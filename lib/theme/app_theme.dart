@@ -14,11 +14,11 @@ class AppTheme {
   static final Color tertiaryBackgroundColor = Color(0xFF1C252E);
   static final Color tertiaryBackgroundColorDark = Color(0xFF1C252E);
 
-  static final Color primaryForegroundColor = Color(0xFFAAB8C5);
+  static final Color primaryForegroundColor = Color(0xFF42474D);
   static final Color primaryForegroundColorDark = Color(0xFFAAB8C5);
-  static final Color secondaryForegroundColor = Color(0xFF8391A2);
+  static final Color secondaryForegroundColor = Color(0xFF666666);
   static final Color secondaryForegroundColorDark = Color(0xFF8391A2);
-  static final Color tertiaryForegroundColor = Color(0xFF8391A2);
+  static final Color tertiaryForegroundColor = Color(0xFF525A66);
   static final Color tertiaryForegroundColorDark = Color(0xFF8391A2);
 
   // Key elements colors
@@ -30,18 +30,19 @@ class AppTheme {
   static final Color dangerColor = Color(0xFFe96767);
   static final Color dangerColorActive = Color(0xFFba5252);
 
-  static final Color formFieldColor = Color(0x2F394380);
-  static final Color formFieldColorDark = Color(0x2F394380);
-  static final Color formFieldBorderColor = Color(0xFF2F3943);
+  static final Color formFieldColor = Color(0x80A3B6CC);
+  static final Color formFieldColorDark = Color(0xFF262F39);
+  static final Color formFieldBorderColor = Color(0xCCA3B6CC);
   static final Color formFieldBorderColorDark = Color(0xFF2F3943);
-  static final Color formFieldBorderColorActive = Color(0xFF2F3943);
-  static final Color formFieldBorderColorDisabled = Color(0xFF2F3943);
+  static final Color formFieldBorderColorActive = Color(0xFF2E8DE6);
+  static final Color formFieldBorderColorActiveDark = Color(0xFF596D80);
+  static final Color formFieldBorderColorDisabled = Color(0xFF596D80);
   static final Color formFieldBorderColorError = Color(
     0xFFF2A4A4,
   ).withAlpha(127);
   static final Color formFieldBorderColorErrorActive = Color(
     0xFFF2A4A4,
-  ).withAlpha(127);
+  );
 
   // Appbar properties
   static final double appbarElevation = 8;
@@ -142,6 +143,7 @@ class AppTheme {
     elevation: WidgetStateProperty.all<double>(0),
     backgroundColor: WidgetStateProperty.all<Color>(primaryColor),
     foregroundColor: WidgetStateProperty.all<Color>(Colors.white),
+    overlayColor: WidgetStateProperty.all<Color>(primaryColorActive),
     shape: WidgetStateProperty.all<RoundedRectangleBorder>(
       RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(10),
@@ -168,6 +170,26 @@ class AppTheme {
     // ),
   );
 
+  static final TextButtonThemeData defaultTextButtonTheme = TextButtonThemeData(
+    style: TextButton.styleFrom(
+      visualDensity: VisualDensity.compact,
+      minimumSize: Size.zero,
+      padding: EdgeInsets.symmetric(horizontal: 4),
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    ),
+  );
+
+  static final CheckboxThemeData defaultCheckboxTheme = CheckboxThemeData(
+    fillColor: WidgetStateProperty.resolveWith<Color>((Set<WidgetState> states) {
+      if (states.contains(WidgetState.selected)) {
+        return primaryColor;
+      }
+      return Colors.transparent;
+    }),
+    checkColor: WidgetStateProperty.all<Color>(Colors.white),
+    side: BorderSide(color: primaryColor),
+  );
+
   /// The light theme properties for this app.
   static final ThemeData lightTheme = ThemeData(
     useMaterial3: true,
@@ -188,8 +210,46 @@ class AppTheme {
       foregroundColor: Colors.white,
     ),
     iconButtonTheme: defaultIconButtonTheme,
+    textButtonTheme: defaultTextButtonTheme,
 
     scaffoldBackgroundColor: primaryBackgroundColor,
+
+    textSelectionTheme: TextSelectionThemeData(
+      cursorColor: primaryForegroundColorDark,
+      selectionColor: primaryForegroundColorDark.withAlpha(120),
+      selectionHandleColor: primaryForegroundColorDark,
+    ),
+    inputDecorationTheme: InputDecorationThemeData(
+      hintStyle: AppTheme.defaultTextTheme.bodySmall?.copyWith(
+        color: AppTheme.secondaryForegroundColor.withAlpha(120),
+      ),
+      filled: true,
+      fillColor: formFieldColor,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: BorderSide(color: AppTheme.formFieldBorderColor),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: BorderSide(color: AppTheme.formFieldBorderColor),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: BorderSide(color: AppTheme.formFieldBorderColorActive),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: BorderSide(color: AppTheme.dangerColor),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: BorderSide(color: AppTheme.dangerColorActive),
+      ),
+      // suffixIconColor: AppTheme.secondaryForegroundColor,
+    ),
+
+
+    checkboxTheme: defaultCheckboxTheme,
   );
 
   /// The dark theme properties for this app.
@@ -259,6 +319,9 @@ class AppTheme {
       ),
     ),
 
+    elevatedButtonTheme: ElevatedButtonThemeData(
+      style: defaultPrimaryButtonStyle,
+    ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: defaultOutlinedButtonStyle,
     ),
@@ -267,7 +330,44 @@ class AppTheme {
       foregroundColor: Colors.white,
     ),
     iconButtonTheme: defaultIconButtonTheme,
+    textButtonTheme: defaultTextButtonTheme,
 
     scaffoldBackgroundColor: primaryBackgroundColorDark,
+
+    textSelectionTheme: TextSelectionThemeData(
+      cursorColor: primaryForegroundColorDark,
+      selectionColor: primaryForegroundColorDark.withAlpha(120),
+      selectionHandleColor: primaryForegroundColorDark,
+    ),
+    inputDecorationTheme: InputDecorationThemeData(
+      hintStyle: AppTheme.defaultTextTheme.bodySmall?.copyWith(
+        color: AppTheme.secondaryForegroundColorDark.withAlpha(120),
+      ),
+      filled: true,
+      fillColor: formFieldColorDark,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: BorderSide(color: AppTheme.formFieldBorderColorDark),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: BorderSide(color: AppTheme.formFieldBorderColorDark),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: BorderSide(color: AppTheme.formFieldBorderColorActiveDark),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: BorderSide(color: AppTheme.formFieldBorderColorError),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: BorderSide(color: AppTheme.formFieldBorderColorErrorActive),
+      ),
+      // suffixIconColor: AppTheme.secondaryForegroundColorDark,
+    ),
+
+    checkboxTheme: defaultCheckboxTheme,
   );
 }

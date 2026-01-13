@@ -3,6 +3,9 @@ import 'package:provider/provider.dart';
 import 'package:nexora/providers/auth_provider.dart';
 import 'package:nexora/routes/app_routes.dart';
 
+/// The splash screen.
+///
+/// It consists of all the operations necessary to execute before app launch.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -17,6 +20,11 @@ class _SplashScreenState extends State<SplashScreen> {
     _initializeApp();
   }
 
+  /// The initialization process.
+  ///
+  /// It checks if the user is already authenticated.
+  /// If so, it navigates to the home screen,
+  /// otherwise it navigates to the login screen.
   Future<void> _initializeApp() async {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     await authProvider.checkAuth();

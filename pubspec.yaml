@@ -38,6 +38,7 @@ dependencies:
   intl: ^0.20.2
   google_fonts: ^6.3.3
   iconify_flutter: ^0.0.7
+  email_validator: ^3.0.0
 
 dev_dependencies:
   flutter_test:
