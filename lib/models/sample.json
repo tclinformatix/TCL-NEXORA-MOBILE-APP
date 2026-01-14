@@ -1,0 +1,17 @@
+{
+  "refresh":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoicmVmcmVzaCIsImV4cCI6MTc3NjE2MzUyMCwiaWF0IjoxNzY4Mzg3NTIwLCJqdGkiOiIyZmNkNDQ5OThkY2Q0ZTNlOWIyNDZhNzM1MjZkYmRhNyIsInVzZXJfaWQiOiJlNDJiMTZlOS0zYThiLTRkMmMtOTM5MS0xNDBlMzIyNmYzMjcifQ.9sNYdKM4fi8uaAY1rQ9LfJ9rWW_2qs78wfH6N_n5T6Y",
+  "access":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzczNTcxNTIwLCJpYXQiOjE3NjgzODc1MjAsImp0aSI6ImZiZjU5MjNiNWQ2ZjRhMzNiMWU2N2NhYTM4ZTRmODc3IiwidXNlcl9pZCI6ImU0MmIxNmU5LTNhOGItNGQyYy05MzkxLTE0MGUzMjI2ZjMyNyJ9.YbPCPr7YPGtVX1xkU2VPewqG0VlSrcZIHRELyYBpaiQ",
+  "user":{
+    "id":"e42b16e9-3a8b-4d2c-9391-140e3226f327",
+    "employee_id":null,
+    "company_id":null,
+    "username":"admin2",
+    "email":null,
+    "is_staff":true,
+    "is_active":true,
+    "is_verified":true,
+    "date_joined":"2026-01-11T12:09:51.930230+06:00",
+    "last_login":"2026-01-14T16:45:20.646745+06:00",
+    "is_employee":null},
+  "super_user":true
+}

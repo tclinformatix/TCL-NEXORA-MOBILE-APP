@@ -21,7 +21,9 @@ Widget textFormField(
   bool isReadOnly = false,
   Widget? trailing,
   VoidCallback? onToggleVisibility,
+  void Function(String?)? onChanged,
   String? Function(String?)? validator,
+  String? errorText,
 }) {
   return Column(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -42,13 +44,15 @@ Widget textFormField(
       TextFormField(
         controller: controller,
         autofocus: autoFocus,
+        onChanged: onChanged,
         onTapOutside: (event) => FocusScope.of(context).unfocus(),
         obscureText: obscureText,
         enabled: enabled,
         style: Theme.of(context).textTheme.bodySmall,
-        validator: validator,
+        validator: errorText != null ? null : validator,
         decoration: InputDecoration(
           hintText: hint,
+          errorText: errorText,
           errorStyle: Theme.of(context).textTheme.labelLarge?.apply(
             color: AppTheme.dangerColor,
           ),

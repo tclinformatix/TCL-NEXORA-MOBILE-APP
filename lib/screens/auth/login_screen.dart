@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:nexora/screens/auth/reset_password_screen.dart';
-import 'package:nexora/screens/auth/signup_screen.dart';
+import 'package:fluttertoast/fluttertoast.dart';
 import 'package:nexora/utils/form_validators.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/providers/auth_provider.dart';
@@ -45,6 +44,7 @@ class _LoginScreenState extends State<LoginScreen> {
   /// Handles the sign-in process.
   Future<void> _handleSignIn() async {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    if (authProvider.status == AuthStatus.authenticating) return;
     if (!_formKey.currentState!.validate()) return;
 
     final success = await authProvider.signIn(
@@ -55,9 +55,7 @@ class _LoginScreenState extends State<LoginScreen> {
     if (success && mounted) {
       Navigator.pushReplacementNamed(context, AppRoutes.home);
     } else if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Invalid credentials')),
-      );
+      Fluttertoast.showToast(msg: authProvider.errorMessage ?? 'Authentication failed');
     }
   }
 
@@ -73,7 +71,6 @@ class _LoginScreenState extends State<LoginScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 24.0),
           child: Form(
             key: _formKey,
-            autovalidateMode: AutovalidateMode.onUnfocus,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
@@ -102,7 +99,13 @@ class _LoginScreenState extends State<LoginScreen> {
                   hint: 'Enter Employee ID or Email',
                   controller: _emailController,
                   autoFocus: true,
-                  validator: EmailValidation.validate
+                  validator: EmailAndIdValidation.validate,
+                  // validator: (value) => wrapValidator(
+                  //   context,
+                  //   'identifier',
+                  //   EmailAndIdValidation.validate,
+                  //   value,
+                  // ),
                 ),
                 const SizedBox(height: 20),
                 textFormField(
@@ -127,7 +130,13 @@ class _LoginScreenState extends State<LoginScreen> {
                   onToggleVisibility: () {
                     setState(() => _obscurePassword = !_obscurePassword);
                   },
-                  validator: PasswordValidation.validate
+                  // validator: PasswordValidation.validate,
+                  // validator: (value) => wrapValidator(
+                  //   context,
+                  //   'password',
+                  //   PasswordValidation.validate,
+                  //   value,
+                  // ),
                 ),
                 const SizedBox(height: 50),
                 SizedBox(
@@ -141,8 +150,8 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                       overlayColor: WidgetStateProperty.all<Color>(AppTheme.dangerColorActive),
                       shape: WidgetStateProperty.all<RoundedRectangleBorder>(
-                        RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
+                        const RoundedRectangleBorder(
+                          borderRadius: BorderRadius.all(Radius.circular(8)),
                           side: BorderSide(color: AppTheme.dangerColor),
                         ),
                       ),

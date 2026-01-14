@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fluttertoast/fluttertoast.dart';
 import 'package:nexora/screens/auth/login_screen.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/providers/auth_provider.dart';
@@ -6,6 +7,7 @@ import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/theme/app_theme.dart';
 
 import '../../theme/theme_provider.dart';
+import '../../utils/form_validators.dart';
 import '../../widgets/forms/text_form_field.dart';
 
 /// The Sign-Up screen.
@@ -60,35 +62,34 @@ class _SignupScreenState extends State<SignupScreen> {
   /// If the user is successfully created, it navigates to the home screen,
   /// otherwise it shows a snackbar with an error message.
   Future<void> _handleSignUp() async {
-    if (!_formKey.currentState!.validate()) return;
-
     if (!_acceptTerms) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please accept Terms and Conditions')),
-      );
+      Fluttertoast.showToast(msg: 'Please accept Terms and Conditions');
       return;
     }
 
     if (_passwordController.text != _confirmPasswordController.text) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Passwords do not match')),
-      );
+      Fluttertoast.showToast(msg: 'Passwords do not match');
       return;
     }
 
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    if (!_formKey.currentState!.validate()) return;
+
+    final authProvider = context.read<AuthProvider>();
     final success = await authProvider.signUp(
       _emailController.text,
       _passwordController.text,
+      _confirmPasswordController.text,
     );
 
-    if (success && mounted) {
-      Navigator.pushReplacementNamed(context, AppRoutes.home);
-    } else if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Failed to create account')),
-      );
+    if (!mounted) return;
+
+    if (success) {
+      Fluttertoast.showToast(msg: authProvider.infoMessage ?? 'Account created. Please verify your email.');
+      Navigator.pushReplacementNamed(context, AppRoutes.login);
+      return;
     }
+
+    Fluttertoast.showToast(msg: authProvider.errorMessage ?? 'An error occurred');
   }
 
   @override
@@ -103,7 +104,6 @@ class _SignupScreenState extends State<SignupScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 24.0),
           child: Form(
             key: _formKey,
-            autovalidateMode: AutovalidateMode.onUnfocus,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
@@ -131,6 +131,13 @@ class _SignupScreenState extends State<SignupScreen> {
                   label: 'Employee ID or Email',
                   hint: 'Enter Employee ID or Email',
                   controller: _emailController,
+                  validator: EmailAndIdValidation.validate,
+                  // validator: (value) => wrapValidator(
+                  //   context,
+                  //   'identifier',
+                  //   EmailAndIdValidation.validate,
+                  //   value,
+                  // ),
                 ),
                 const SizedBox(height: 20),
                 textFormField(
@@ -143,6 +150,13 @@ class _SignupScreenState extends State<SignupScreen> {
                   onToggleVisibility: () {
                     setState(() => _obscurePassword = !_obscurePassword);
                   },
+                  validator: PasswordValidation.validate,
+                  // validator: (value) => wrapValidator(
+                  //   context,
+                  //   'password',
+                  //   PasswordValidation.validate,
+                  //   value,
+                  // ),
                 ),
                 const SizedBox(height: 20),
                 textFormField(
@@ -155,6 +169,13 @@ class _SignupScreenState extends State<SignupScreen> {
                   onToggleVisibility: () {
                     setState(() => _obscureConfirmPassword = !_obscureConfirmPassword);
                   },
+                  validator: PasswordValidation.validate,
+                  // validator: (value) => wrapValidator(
+                  //   context,
+                  //   'password',
+                  //   PasswordValidation.validate,
+                  //   value,
+                  // ),
                 ),
                 const SizedBox(height: 16),
                 Row(
@@ -190,7 +211,7 @@ class _SignupScreenState extends State<SignupScreen> {
                       shape: WidgetStateProperty.all<RoundedRectangleBorder>(
                         RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(8),
-                          side: BorderSide(color: AppTheme.dangerColor),
+                          side: const BorderSide(color: AppTheme.dangerColor),
                         ),
                       ),
                     ),
@@ -231,60 +252,6 @@ class _SignupScreenState extends State<SignupScreen> {
           ),
         ),
       ),
-    );
-  }
-
-  Widget _buildTextField({
-    required String label,
-    required String hint,
-    required TextEditingController controller,
-    bool isPassword = false,
-    bool obscureText = false,
-    VoidCallback? onToggleVisibility,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: AppTheme.defaultTextTheme.bodySmall?.copyWith(
-            fontWeight: FontWeight.bold,
-            color: Colors.white,
-          ),
-        ),
-        const SizedBox(height: 8),
-        TextField(
-          controller: controller,
-          obscureText: obscureText,
-          style: const TextStyle(color: Colors.white),
-          decoration: InputDecoration(
-            hintText: hint,
-            hintStyle: AppTheme.defaultTextTheme.bodySmall?.copyWith(
-              color: AppTheme.secondaryForegroundColorDark,
-            ),
-            filled: true,
-            fillColor: AppTheme.formFieldColorDark,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: BorderSide(color: AppTheme.formFieldBorderColorDark),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: BorderSide(color: AppTheme.formFieldBorderColorDark),
-            ),
-            suffixIcon: isPassword
-                ? IconButton(
-                    icon: Icon(
-                      obscureText ? Icons.visibility_off : Icons.visibility,
-                      color: AppTheme.secondaryForegroundColorDark,
-                      size: 20,
-                    ),
-                    onPressed: onToggleVisibility,
-                  )
-                : null,
-          ),
-        ),
-      ],
     );
   }
 }

@@ -20,6 +20,31 @@ class EmailValidation {
   }
 }
 
+/// Email and ID validation class for authentication.
+///
+/// Uses the [EmailValidator] package
+///
+/// https://pub.dev/packages/email_validator
+///
+/// to validate the email, and a regular expression to validate the ID.
+class EmailAndIdValidation {
+  // static final RegExp idRegex = RegExp(r'[a-zA-Z\d]+$');
+
+  static String? validate(String? value) {
+    if (value == null || value.isEmpty) {
+      return 'Please enter your employee ID or email';
+    }
+    else if (!value.contains("@")) {
+      return null;
+    }
+    else if (EmailValidator.validate(value) /*|| idRegex.hasMatch(value)*/) {
+      return null;
+    } else {
+      return 'Please enter a valid email or employee ID';
+    }
+  }
+}
+
 /// Password validation class.
 class PasswordValidation {
   /// Password validation Regular Expression.
@@ -32,9 +57,7 @@ class PasswordValidation {
   /// (?=.*\d) : Must contain at least one digit
   ///
   /// [a-zA-Z\d]+$ : Must consist ONLY of alphanumeric characters (no spaces/symbols)
-  static final RegExp passwordRegex = RegExp(
-    r'^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)[a-zA-Z\d]+$',
-  );
+  static final RegExp passwordRegex = RegExp(r'(?=.*\d)[a-zA-Z\d]+$');
 
   /// Password validation function.
   ///

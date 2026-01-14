@@ -5,13 +5,29 @@ import 'package:nexora/theme/theme_provider.dart';
 import 'package:nexora/providers/auth_provider.dart';
 import 'package:nexora/routes/app_routes.dart';
 
+import 'repositories/auth_repository.dart';
+import 'services/api_service.dart';
+import 'services/auth_storage.dart';
+
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => ThemeProvider()),
-        ChangeNotifierProvider(create: (_) => AuthProvider()),
+        Provider(create: (_) => ApiService()),
+        Provider(create: (_) => AuthStorage()),
+        Provider(
+          create: (context) => AuthRepository(
+            apiService: context.read<ApiService>(),
+            authStorage: context.read<AuthStorage>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => AuthProvider(
+            authRepository: context.read<AuthRepository>(),
+          ),
+        ),
       ],
       child: const MyApp(),
     ),

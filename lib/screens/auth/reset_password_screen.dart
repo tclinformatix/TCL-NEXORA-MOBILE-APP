@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:fluttertoast/fluttertoast.dart';
 import 'package:provider/provider.dart';
 
+import '../../providers/auth_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/theme_provider.dart';
 import '../../utils/form_validators.dart';
@@ -22,8 +24,32 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   final _emailController = TextEditingController();
 
   @override
+  void dispose() {
+    _emailController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _handleResetRequest() async {
+    final authProvider = context.read<AuthProvider>();
+    if (authProvider.status == AuthStatus.authenticating) return;
+    if (!_formKey.currentState!.validate()) return;
+
+    final success = await authProvider.requestPasswordReset(_emailController.text);
+    if (!mounted) return;
+
+    if (success) {
+      Fluttertoast.showToast(msg: authProvider.infoMessage ?? 'Reset code sent.');
+      return;
+    }
+
+    Fluttertoast.showToast(msg: authProvider.errorMessage ?? 'Request failed');
+  }
+
+  @override
   Widget build(BuildContext context) {
     final themeProvider = context.watch<ThemeProvider>();
+    final authProvider = context.watch<AuthProvider>();
+
     return Scaffold(
       backgroundColor: themeProvider.isDarkMode ?
       AppTheme.tertiaryBackgroundColorDark : AppTheme.secondaryBackgroundColor,
@@ -32,7 +58,6 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 24.0),
           child: Form(
             key: _formKey,
-            autovalidateMode: AutovalidateMode.onUnfocus,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
@@ -61,18 +86,14 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                     hint: 'Enter Employee ID or Email',
                     controller: _emailController,
                     autoFocus: true,
-                    validator: EmailValidation.validate
+                    validator: EmailAndIdValidation.validate
                 ),
                 const SizedBox(height: 50),
                 SizedBox(
                   width: double.infinity,
                   height: 50,
                   child: ElevatedButton(
-                    onPressed: () {
-                      if (_formKey.currentState!.validate()) {
-                        // Handle form submission
-                      }
-                    },
+                    onPressed: _handleResetRequest,
                     style: Theme.of(context).elevatedButtonTheme.style?.copyWith(
                       backgroundColor: WidgetStateProperty.all<Color>(
                         AppTheme.dangerColor,
@@ -81,17 +102,19 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                       shape: WidgetStateProperty.all<RoundedRectangleBorder>(
                         RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(8),
-                          side: BorderSide(color: AppTheme.dangerColor),
+                          side: const BorderSide(color: AppTheme.dangerColor),
                         ),
                       ),
                     ),
-                    child: Text(
-                      'Reset Password',
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
-                    ),
+                    child: authProvider.status == AuthStatus.authenticating
+                        ? const CircularProgressIndicator(color: Colors.white)
+                        : Text(
+                            'Reset Password',
+                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
+                          ),
                   ),
                 ),
 
