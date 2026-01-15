@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:fluttertoast/fluttertoast.dart';
 import 'package:nexora/screens/auth/login_screen.dart';
+import 'package:nexora/widgets/general/show_toast_message.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/providers/auth_provider.dart';
 import 'package:nexora/routes/app_routes.dart';
@@ -63,16 +63,24 @@ class _SignupScreenState extends State<SignupScreen> {
   /// otherwise it shows a snackbar with an error message.
   Future<void> _handleSignUp() async {
     if (!_acceptTerms) {
-      Fluttertoast.showToast(msg: 'Please accept Terms and Conditions');
-      return;
-    }
-
-    if (_passwordController.text != _confirmPasswordController.text) {
-      Fluttertoast.showToast(msg: 'Passwords do not match');
+      CustomToast.showToast(
+        context,
+        'Please accept Terms and Conditions',
+        type: ToastType.warning,
+      );
       return;
     }
 
     if (!_formKey.currentState!.validate()) return;
+
+    if (_passwordController.text != _confirmPasswordController.text) {
+      CustomToast.showToast(
+        context,
+        'Passwords do not match',
+        type: ToastType.warning,
+      );
+      return;
+    }
 
     final authProvider = context.read<AuthProvider>();
     final success = await authProvider.signUp(
@@ -84,12 +92,20 @@ class _SignupScreenState extends State<SignupScreen> {
     if (!mounted) return;
 
     if (success) {
-      Fluttertoast.showToast(msg: authProvider.infoMessage ?? 'Account created. Please verify your email.');
+      CustomToast.showToast(
+        context,
+        authProvider.infoMessage ?? 'Account created. Please verify your email.',
+        type: ToastType.success,
+      );
       Navigator.pushReplacementNamed(context, AppRoutes.login);
       return;
     }
 
-    Fluttertoast.showToast(msg: authProvider.errorMessage ?? 'An error occurred');
+    CustomToast.showToast(
+      context,
+      authProvider.errorMessage ?? 'An error occurred',
+      type: ToastType.error,
+    );
   }
 
   @override
@@ -100,156 +116,169 @@ class _SignupScreenState extends State<SignupScreen> {
       backgroundColor: themeProvider.isDarkMode ?
       AppTheme.tertiaryBackgroundColorDark : AppTheme.secondaryBackgroundColor,
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24.0),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                const SizedBox(height: 40),
-                Image.asset(
-                  'assets/logos/nexora_logo.png',
-                  height: 80,
-                ),
-                const SizedBox(height: 24),
-                Text(
-                  'CREATE ACCOUNT',
-                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'Enter your Employee ID or Email to create your account',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-                const SizedBox(height: 32),
-                textFormField(
-                  context,
-                  label: 'Employee ID or Email',
-                  hint: 'Enter Employee ID or Email',
-                  controller: _emailController,
-                  validator: EmailAndIdValidation.validate,
-                  // validator: (value) => wrapValidator(
-                  //   context,
-                  //   'identifier',
-                  //   EmailAndIdValidation.validate,
-                  //   value,
-                  // ),
-                ),
-                const SizedBox(height: 20),
-                textFormField(
-                  context,
-                  label: 'Password',
-                  hint: 'Enter your password',
-                  controller: _passwordController,
-                  isPassword: true,
-                  obscureText: _obscurePassword,
-                  onToggleVisibility: () {
-                    setState(() => _obscurePassword = !_obscurePassword);
-                  },
-                  validator: PasswordValidation.validate,
-                  // validator: (value) => wrapValidator(
-                  //   context,
-                  //   'password',
-                  //   PasswordValidation.validate,
-                  //   value,
-                  // ),
-                ),
-                const SizedBox(height: 20),
-                textFormField(
-                  context,
-                  label: 'Confirm Password',
-                  hint: 'Confirm your password',
-                  controller: _confirmPasswordController,
-                  isPassword: true,
-                  obscureText: _obscureConfirmPassword,
-                  onToggleVisibility: () {
-                    setState(() => _obscureConfirmPassword = !_obscureConfirmPassword);
-                  },
-                  validator: PasswordValidation.validate,
-                  // validator: (value) => wrapValidator(
-                  //   context,
-                  //   'password',
-                  //   PasswordValidation.validate,
-                  //   value,
-                  // ),
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Checkbox(
-                      value: _acceptTerms,
-                      onChanged: (value) {
-                        setState(() => _acceptTerms = value ?? false);
-                      },
-                      // activeColor: AppTheme.primaryColor,
-                      // checkColor: Colors.white,
-                      // side: const BorderSide(color: Colors.white),
-                    ),
-                    Expanded(
-                      child: Text(
-                        'I accept Terms and Conditions',
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 32),
-                SizedBox(
-                  width: double.infinity,
-                  height: 50,
-                  child: ElevatedButton(
-                    onPressed: _handleSignUp,
-                    style: Theme.of(context).elevatedButtonTheme.style?.copyWith(
-                      backgroundColor: WidgetStateProperty.all<Color>(
-                        AppTheme.dangerColor,
-                      ),
-                      overlayColor: WidgetStateProperty.all<Color>(AppTheme.dangerColorActive),
-                      shape: WidgetStateProperty.all<RoundedRectangleBorder>(
-                        RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                          side: const BorderSide(color: AppTheme.dangerColor),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return Center(
+              child: SizedBox(
+                width: constraints.maxWidth > 600 ? 600 : constraints.maxWidth,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                  child: Form(
+                    key: _formKey,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        const SizedBox(height: 40),
+                        Image.asset(
+                          'assets/logos/nexora_logo.png',
+                          height: 80,
                         ),
-                      ),
-                    ),
-                    child: context.watch<AuthProvider>().status == AuthStatus.authenticating
-                        ? const CircularProgressIndicator(color: Colors.white)
-                        : Text(
-                            'Create Account',
-                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
+                        const SizedBox(height: 24),
+                        Text(
+                          'CREATE ACCOUNT',
+                          style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
                           ),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          'Enter your Employee ID or Email to create your account',
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                        const SizedBox(height: 32),
+                        textFormField(
+                          context: context,
+                          label: 'Employee ID or Email',
+                          hint: 'Enter Employee ID or Email',
+                          controller: _emailController,
+                          onChanged: (value) {
+                            context.read<AuthProvider>().clearFieldErrors();
+                          },
+                          validator: EmailAndIdValidation.validate,
+                          errorText: context.watch<AuthProvider>().fieldErrors!['employee_id_or_email'],
+                          // validator: (value) => wrapValidator(
+                          //   context,
+                          //   'identifier',
+                          //   EmailAndIdValidation.validate,
+                          //   value,
+                          // ),
+                        ),
+                        const SizedBox(height: 20),
+                        textFormField(
+                          context: context,
+                          label: 'Password',
+                          hint: 'Enter your password',
+                          controller: _passwordController,
+                          isPassword: true,
+                          obscureText: _obscurePassword,
+                          onToggleVisibility: () {
+                            setState(() => _obscurePassword = !_obscurePassword);
+                          },
+                          onChanged: (value) {
+                            context.read<AuthProvider>().clearFieldErrors();
+                          },
+                          validator: PasswordValidation.validate,
+                          errorText: context.watch<AuthProvider>().fieldErrors!['password'],
+                          // validator: (value) => wrapValidator(
+                          //   context,
+                          //   'password',
+                          //   PasswordValidation.validate,
+                          //   value,
+                          // ),
+                        ),
+                        const SizedBox(height: 20),
+                        textFormField(
+                          context: context,
+                          label: 'Confirm Password',
+                          hint: 'Confirm your password',
+                          controller: _confirmPasswordController,
+                          isPassword: true,
+                          obscureText: _obscureConfirmPassword,
+                          onToggleVisibility: () {
+                            setState(() => _obscureConfirmPassword = !_obscureConfirmPassword);
+                          },
+                          onChanged: (value) {
+                            context.read<AuthProvider>().clearFieldErrors();
+                          },
+                          validator: PasswordValidation.validate,
+                          errorText: context.watch<AuthProvider>().fieldErrors!['password_confirm'],
+                        ),
+                        const SizedBox(height: 16),
+                        Row(
+                          children: [
+                            Checkbox(
+                              value: _acceptTerms,
+                              semanticLabel: "Accept Terms and Conditions",
+                              onChanged: (value) {
+                                setState(() => _acceptTerms = value ?? false);
+                              },
+                            ),
+                            Expanded(
+                              child: Text(
+                                'I accept Terms and Conditions',
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 32),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 50,
+                          child: ElevatedButton(
+                            onPressed: _handleSignUp,
+                            style: Theme.of(context).elevatedButtonTheme.style?.copyWith(
+                              backgroundColor: WidgetStateProperty.all<Color>(
+                                AppTheme.dangerColor,
+                              ),
+                              overlayColor: WidgetStateProperty.all<Color>(AppTheme.dangerColorActive),
+                              shape: WidgetStateProperty.all<RoundedRectangleBorder>(
+                                RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                  side: const BorderSide(color: AppTheme.dangerColor),
+                                ),
+                              ),
+                            ),
+                            child: context.watch<AuthProvider>().status == AuthStatus.authenticating
+                                ? const CircularProgressIndicator(color: Colors.white)
+                                : Text(
+                                    'Create Account',
+                                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                          ),
+                        ),
+                        const SizedBox(height: 60),
+                        Wrap(
+                          // mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              'Already have an account? ',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                            TextButton(
+                              onPressed: () => Navigator.pop(context),
+                              child: Text(
+                                'Sign In',
+                                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  decoration: TextDecoration.underline,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 24),
+                      ],
+                    ),
                   ),
                 ),
-                const SizedBox(height: 60),
-                Wrap(
-                  // mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      'Already have an account? ',
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                    TextButton(
-                      onPressed: () => Navigator.pop(context),
-                      child: Text(
-                        'Sign In',
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          decoration: TextDecoration.underline,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 24),
-              ],
-            ),
-          ),
+              ),
+            );
+          }
         ),
       ),
     );

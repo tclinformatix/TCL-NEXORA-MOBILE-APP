@@ -16,6 +16,8 @@ class AuthProvider extends ChangeNotifier {
   AuthStatus _status = AuthStatus.initial;
   User? _user;
   String? _errorMessage;
+  Map<String, dynamic>? _fieldErrors = {};
+
   String? _infoMessage;
 
   AuthProvider({required AuthRepository authRepository}) : _authRepository = authRepository;
@@ -30,9 +32,16 @@ class AuthProvider extends ChangeNotifier {
 
   String? get errorMessage => _errorMessage;
 
+  Map<String, dynamic>? get fieldErrors => _fieldErrors;
+
   String? get infoMessage => _infoMessage;
 
   bool get isAuthenticated => _status == AuthStatus.authenticated;
+
+  void clearFieldErrors() {
+    _fieldErrors = {};
+    notifyListeners();
+  }
 
   /// The function that checks if a user is already authenticated and logged in.
   Future<void> checkAuth() async {
@@ -56,6 +65,7 @@ class AuthProvider extends ChangeNotifier {
   Future<bool> signIn(String email, String password) async {
     _status = AuthStatus.authenticating;
     _errorMessage = null;
+    _fieldErrors = {};
     _infoMessage = null;
     notifyListeners();
 
@@ -69,6 +79,7 @@ class AuthProvider extends ChangeNotifier {
       notifyListeners();
       return true;
     } on ApiException catch (e) {
+      _fieldErrors = e.details ?? {};
       _errorMessage = e.message;
       _status = AuthStatus.unauthenticated;
       notifyListeners();
@@ -85,6 +96,7 @@ class AuthProvider extends ChangeNotifier {
   Future<bool> signUp(String email, String password, String passwordConfirm) async {
     _status = AuthStatus.authenticating;
     _errorMessage = null;
+    _fieldErrors = {};
     _infoMessage = null;
     notifyListeners();
 
@@ -100,6 +112,9 @@ class AuthProvider extends ChangeNotifier {
       return true;
     } on ApiException catch (e) {
       _errorMessage = e.message;
+      _fieldErrors = e.details != null && e.details!.isNotEmpty ? e.details?.map((key, value) {
+        return MapEntry(key, value is List ? value[0] : value);
+      }) : {};
       _status = AuthStatus.unauthenticated;
       notifyListeners();
       return false;
@@ -114,6 +129,7 @@ class AuthProvider extends ChangeNotifier {
   Future<bool> requestPasswordReset(String identifier) async {
     _status = AuthStatus.authenticating;
     _errorMessage = null;
+    _fieldErrors = {};
     _infoMessage = null;
     notifyListeners();
 
@@ -125,6 +141,7 @@ class AuthProvider extends ChangeNotifier {
       return true;
     } on ApiException catch (e) {
       _errorMessage = e.message;
+      _fieldErrors = e.details ?? {};
       _status = AuthStatus.unauthenticated;
       notifyListeners();
       return false;

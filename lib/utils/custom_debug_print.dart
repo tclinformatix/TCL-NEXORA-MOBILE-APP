@@ -1,7 +1,4 @@
 import 'package:flutter/foundation.dart';
 
-void customDebugPrint(String text) {
-  if(kDebugMode) {
-    debugPrint(text);
-  }
-}
+/// Print debug message only in debug mode.
+void customDebugPrint(String text) => kDebugMode ? debugPrint(text) : null;

@@ -11,7 +11,7 @@ class AppTheme {
   static const Color secondaryBackgroundColor = Color(0xFFF3F3F3);
   static const Color primaryBackgroundColorDark = Color(0xFF141A21);
   static const Color secondaryBackgroundColorDark = Color(0xFF202831);
-  static const Color tertiaryBackgroundColor = Color(0xFF1C252E);
+  static const Color tertiaryBackgroundColor = Color(0xFFD9ECFF);
   static const Color tertiaryBackgroundColorDark = Color(0xFF1C252E);
 
   static const Color primaryForegroundColor = Color(0xFF42474D);

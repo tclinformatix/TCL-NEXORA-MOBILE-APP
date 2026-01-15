@@ -1,4 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:nexora/theme/app_theme.dart';
+import 'package:nexora/theme/theme_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/providers/auth_provider.dart';
 import 'package:nexora/routes/app_routes.dart';
@@ -29,18 +33,24 @@ class _SplashScreenState extends State<SplashScreen> {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     await authProvider.checkAuth();
 
-    if (mounted) {
-      if (authProvider.isAuthenticated) {
-        Navigator.pushReplacementNamed(context, AppRoutes.home);
-      } else {
-        Navigator.pushReplacementNamed(context, AppRoutes.login);
+    Timer(const Duration(seconds: 1), () {
+      if (mounted) {
+        if (authProvider.isAuthenticated) {
+          Navigator.pushReplacementNamed(context, AppRoutes.home);
+        } else {
+          Navigator.pushReplacementNamed(context, AppRoutes.login);
+        }
       }
-    }
+    });
   }
 
   @override
   Widget build(BuildContext context) {
+    ThemeProvider themeProvider = context.watch<ThemeProvider>();
+
     return Scaffold(
+      backgroundColor: themeProvider.isDarkMode ?
+      AppTheme.tertiaryBackgroundColorDark : AppTheme.tertiaryBackgroundColor,
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,

@@ -1,7 +1,5 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
-
 import '../models/auth_models.dart';
 import '../models/user_model.dart';
 import '../services/api_service.dart';
@@ -10,6 +8,9 @@ import '../utils/api_endpoints.dart';
 import '../utils/api_exception.dart';
 import '../utils/custom_debug_print.dart';
 
+/// AuthRepository class for handling authentication-related operations.
+///
+/// It uses [ApiService] to make API requests and [AuthStorage] to store and retrieve authentication data.
 class AuthRepository {
   final ApiService _apiService;
   final AuthStorage _authStorage;
@@ -18,6 +19,12 @@ class AuthRepository {
       : _apiService = apiService,
         _authStorage = authStorage;
 
+  /// Signs in a user with the given identifier and password.
+  ///
+  /// If the user is verified, it saves the tokens and user data in the storage,
+  /// and clears the pending user ID storage.
+  /// If the user is not verified, it saves the user ID in the pending user ID storage.
+  /// Otherwise, it throws an [ApiException] with the appropriate error message.
   Future<LoginResult> signIn({required String identifier, required String password}) async {
     final response = await _apiService.post(
       ApiEndpoints.login,
@@ -70,6 +77,10 @@ class AuthRepository {
     );
   }
 
+  /// Signs up a new user with the given employee ID or email, password, and password confirmation.
+  ///
+  /// If the signup is successful, it saves the user ID in the pending user ID storage.
+  /// Otherwise, it throws an [ApiException] with the appropriate error message.
   Future<SignupResult> signUp({
     required String employeeIdOrEmail,
     required String password,
@@ -93,6 +104,8 @@ class AuthRepository {
       return result;
     }
 
+    customDebugPrint('signUp FAIL status=${response.statusCode} body=${response.body}');
+
     throw ApiException(
       statusCode: response.statusCode,
       message: _extractMessage(decoded) ?? 'Signup failed',
@@ -100,6 +113,10 @@ class AuthRepository {
     );
   }
 
+  /// Requests a password reset for the given identifier.
+  ///
+  /// If the request is successful, it saves the user ID in the reset user ID storage.
+  /// Otherwise, it throws an [ApiException] with the appropriate error message.
   Future<PasswordResetRequestResult> requestPasswordReset({required String identifier}) async {
     final response = await _apiService.post(
       ApiEndpoints.passwordResetRequest,
@@ -124,17 +141,27 @@ class AuthRepository {
     );
   }
 
+  /// Retrieves the cached user data from the storage.
+  ///
+  /// Returns null if the user data is not found.
   Future<User?> getCachedUser() => _authStorage.readUser();
 
+  /// Checks if there is an access token in the storage.
+  ///
+  /// Returns true if there is an access token, false otherwise.
   Future<bool> hasAccessToken() async {
     final token = await _authStorage.readAccessToken();
     return token != null && token.isNotEmpty;
   }
 
+  /// Signs out the current user by clearing the tokens and user data from the storage.
   Future<void> signOut() async {
     await _authStorage.clearAll();
   }
 
+  /// Safely decodes the JSON response body.
+  ///
+  /// Returns an empty map if the body is empty.
   Map<String, dynamic> _safeDecode(String body) {
     if (body.isEmpty) return <String, dynamic>{};
     try {
@@ -146,14 +173,25 @@ class AuthRepository {
     }
   }
 
+  /// Extracts the error message from the decoded JSON response.
+  ///
+  /// Returns null if the error message is not found.
   String? _extractMessage(Map<String, dynamic> decoded) {
     if (decoded.containsKey('error')) {
       final error = decoded['error'];
-      if (error is String && error.isNotEmpty) return error;
+      if (error is String && error.isNotEmpty) {
+        return error;
+      }
+      else {
+        return null;
+      }
     }
-    else {
+    else if (decoded.containsKey('message')) {
       final message = decoded['message'];
       if (message is String && message.isNotEmpty) return message;
+    }
+    else {
+      Map<String, dynamic> fieldErrors = decoded;
     }
 
     return null;

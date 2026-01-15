@@ -4,13 +4,27 @@ import '../../theme/app_theme.dart';
 /// Custom TextField design for the app.
 ///
 /// [label], [hint], and [controller] are required and must not be null.
-///  [autoFocus], [isPassword], [obscureText], [enabled], and [isReadOnly] are optional and default to false.
-///  [trailing] is an optional widget that can be placed at the end of the text field.
 ///
-///  Use the callback function [onToggleVisibility] to toggle the visibility of the password.
+///  [autoFocus], [isPassword], [obscureText], [enabled], and [isReadOnly] are optional and default to false.
+///
+///  [labelTrailing] is an optional widget that appear at the end of the text field.
+///
+///  [prefix] and [prefixIcon] are optional widgets that appear at the beginning of the text field.
+///  [prefixIcon] appears before [prefix] if both are provided.
+///
+///  [suffix] and [suffixIcon] are optional widgets that appear at the end of the text field.
+///  [suffix] appears before [suffixIcon] if both are provided.
+///  If [isPassword] is true, a [IconButton] will replace the suffix,
+///  and toggle the visibility of the password when pressed.
+///
+///  The callback function [onToggleVisibility] must be provided if [isPassword] is true,
+///  to toggle the visibility of the password.
+///
 ///  Use the callback function [validator] to validate the input.
-Widget textFormField(
-  BuildContext context, {
+///  If [errorText] is provided, it will take precedence over the output of the
+///  validator, if that is also provided.
+Widget textFormField({
+  required BuildContext context,
   required String label,
   required String hint,
   required TextEditingController controller,
@@ -19,7 +33,11 @@ Widget textFormField(
   bool obscureText = false,
   bool enabled = true,
   bool isReadOnly = false,
-  Widget? trailing,
+  Widget? labelTrailing,
+  Widget? prefix,
+  Widget? prefixIcon,
+  Widget? suffix,
+  Widget? suffixIcon,
   VoidCallback? onToggleVisibility,
   void Function(String?)? onChanged,
   String? Function(String?)? validator,
@@ -35,13 +53,14 @@ Widget textFormField(
             label,
             style: Theme.of(context).textTheme.labelLarge,
           ),
-          if (trailing != null) trailing,
+          if (labelTrailing != null) labelTrailing,
         ],
       ),
 
       const SizedBox(height: 8),
 
       TextFormField(
+        autovalidateMode: AutovalidateMode.onUserInteraction,
         controller: controller,
         autofocus: autoFocus,
         onChanged: onChanged,
@@ -57,15 +76,19 @@ Widget textFormField(
             color: AppTheme.dangerColor,
           ),
           errorMaxLines: 10,
+          prefix: prefix,
+          prefixIcon: prefixIcon,
+          suffix: suffix,
           suffixIcon: isPassword
               ? IconButton(
             icon: Icon(
               obscureText ? Icons.visibility_off : Icons.visibility,
               size: 20,
             ),
+            tooltip: obscureText ? 'Show password' : 'Hide password',
             onPressed: onToggleVisibility,
           )
-              : null,
+              : suffixIcon,
         ),
       ),
     ],

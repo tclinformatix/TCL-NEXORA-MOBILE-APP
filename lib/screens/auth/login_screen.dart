@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:fluttertoast/fluttertoast.dart';
 import 'package:nexora/utils/form_validators.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/providers/auth_provider.dart';
@@ -8,6 +7,7 @@ import 'package:nexora/theme/app_theme.dart';
 
 import '../../theme/theme_provider.dart';
 import '../../widgets/forms/text_form_field.dart';
+import '../../widgets/general/show_toast_message.dart';
 
 /// The Sign-In screen.
 ///
@@ -53,9 +53,18 @@ class _LoginScreenState extends State<LoginScreen> {
     );
 
     if (success && mounted) {
+      CustomToast.showToast(
+        context,
+        'Signed in successfully',
+        type: ToastType.success,
+      );
       Navigator.pushReplacementNamed(context, AppRoutes.home);
     } else if (mounted) {
-      Fluttertoast.showToast(msg: authProvider.errorMessage ?? 'Authentication failed');
+      CustomToast.showToast(
+        context,
+        authProvider.errorMessage ?? 'Authentication failed',
+        type: ToastType.error,
+      );
     }
   }
 
@@ -67,130 +76,139 @@ class _LoginScreenState extends State<LoginScreen> {
       backgroundColor: themeProvider.isDarkMode ?
       AppTheme.tertiaryBackgroundColorDark : AppTheme.secondaryBackgroundColor,
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24.0),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                const SizedBox(height: 60),
-                Image.asset(
-                  'assets/logos/nexora_logo.png',
-                  height: 100,
-                ),
-                const SizedBox(height: 32),
-                Text(
-                  'SIGN IN',
-                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'Enter your Employee ID or email address and password to access the system.',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-                const SizedBox(height: 40),
-                textFormField(
-                  context,
-                  label: 'Employee ID or Email',
-                  hint: 'Enter Employee ID or Email',
-                  controller: _emailController,
-                  autoFocus: true,
-                  validator: EmailAndIdValidation.validate,
-                  // validator: (value) => wrapValidator(
-                  //   context,
-                  //   'identifier',
-                  //   EmailAndIdValidation.validate,
-                  //   value,
-                  // ),
-                ),
-                const SizedBox(height: 20),
-                textFormField(
-                  context,
-                  label: 'Password',
-                  trailing: TextButton(
-                    onPressed: () {
-                      Navigator.pushNamed(context, AppRoutes.resetPassword);
-                    },
-                    child: Text(
-                      'Reset password?',
-                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                        // color: AppTheme.secondaryForegroundColorDark,
-                        decoration: TextDecoration.underline,
-                      ),
-                    ),
-                  ),
-                  hint: 'Enter your password',
-                  controller: _passwordController,
-                  isPassword: true,
-                  obscureText: _obscurePassword,
-                  onToggleVisibility: () {
-                    setState(() => _obscurePassword = !_obscurePassword);
-                  },
-                  // validator: PasswordValidation.validate,
-                  // validator: (value) => wrapValidator(
-                  //   context,
-                  //   'password',
-                  //   PasswordValidation.validate,
-                  //   value,
-                  // ),
-                ),
-                const SizedBox(height: 50),
-                SizedBox(
-                  width: double.infinity,
-                  height: 50,
-                  child: ElevatedButton(
-                    onPressed: _handleSignIn,
-                    style: Theme.of(context).elevatedButtonTheme.style?.copyWith(
-                      backgroundColor: WidgetStateProperty.all<Color>(
-                        AppTheme.dangerColor,
-                      ),
-                      overlayColor: WidgetStateProperty.all<Color>(AppTheme.dangerColorActive),
-                      shape: WidgetStateProperty.all<RoundedRectangleBorder>(
-                        const RoundedRectangleBorder(
-                          borderRadius: BorderRadius.all(Radius.circular(8)),
-                          side: BorderSide(color: AppTheme.dangerColor),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return Center(
+              child: SizedBox(
+                width: constraints.maxWidth > 600 ? 600 : constraints.maxWidth,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                  child: Form(
+                    key: _formKey,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        const SizedBox(height: 60),
+                        Image.asset(
+                          'assets/logos/nexora_logo.png',
+                          height: 100,
                         ),
-                      ),
-                    ),
-                    child: context.watch<AuthProvider>().status == AuthStatus.authenticating
-                        ? const CircularProgressIndicator(color: Colors.white)
-                        : Text(
-                            'Sign In',
-                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
+                        const SizedBox(height: 32),
+                        Text(
+                          'SIGN IN',
+                          style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          'Enter your Employee ID or email address and password to access the system.',
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                        const SizedBox(height: 40),
+                        textFormField(
+                          context: context,
+                          label: 'Employee ID or Email',
+                          hint: 'Enter Employee ID or Email',
+                          controller: _emailController,
+                          autoFocus: true,
+                          validator: EmailAndIdValidation.validate,
+                          // validator: (value) => wrapValidator(
+                          //   context,
+                          //   'identifier',
+                          //   EmailAndIdValidation.validate,
+                          //   value,
+                          // ),
+                        ),
+                        const SizedBox(height: 20),
+                        textFormField(
+                          context: context,
+                          label: 'Password',
+                          labelTrailing: TextButton(
+                            onPressed: () {
+                              Navigator.pushNamed(context, AppRoutes.resetPassword);
+                            },
+                            child: Text(
+                              'Reset password?',
+                              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                                // color: AppTheme.secondaryForegroundColorDark,
+                                decoration: TextDecoration.underline,
+                              ),
                             ),
                           ),
+                          hint: 'Enter your password',
+                          controller: _passwordController,
+                          isPassword: true,
+                          obscureText: _obscurePassword,
+                          onToggleVisibility: () {
+                            setState(() => _obscurePassword = !_obscurePassword);
+                          },
+                          // validator: PasswordValidation.validate,
+                          // validator: (value) => wrapValidator(
+                          //   context,
+                          //   'password',
+                          //   PasswordValidation.validate,
+                          //   value,
+                          // ),
+                        ),
+                        const SizedBox(height: 50),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 50,
+                          child: ElevatedButton(
+                            onPressed: _handleSignIn,
+                            style: Theme.of(context).elevatedButtonTheme.style?.copyWith(
+                              backgroundColor: WidgetStateProperty.all<Color>(
+                                AppTheme.dangerColor,
+                              ),
+                              overlayColor: WidgetStateProperty.all<Color>(AppTheme.dangerColorActive),
+                              shape: WidgetStateProperty.all<RoundedRectangleBorder>(
+                                const RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.all(Radius.circular(8)),
+                                  side: BorderSide(color: AppTheme.dangerColor),
+                                ),
+                              ),
+                            ),
+                            child: context.watch<AuthProvider>().status == AuthStatus.authenticating
+                                ? const CircularProgressIndicator(color: Colors.white)
+                                : Text(
+                                    'Sign In',
+                                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                          ),
+                        ),
+                        const SizedBox(height: 80),
+                        Wrap(
+                          // mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              'New here? ',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                            TextButton(
+                              onPressed: () => Navigator.pushNamed(context, AppRoutes.signup),
+                              child: Text(
+                                'Sign Up',
+                                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  decoration: TextDecoration.underline,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 24),
+                      ],
+                    ),
                   ),
                 ),
-                const SizedBox(height: 80),
-                Wrap(
-                  // mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      'New here? ',
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                    TextButton(
-                      onPressed: () => Navigator.pushNamed(context, AppRoutes.signup),
-                      child: Text(
-                        'Sign Up',
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          decoration: TextDecoration.underline,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 24),
-              ],
-            ),
-          ),
+              ),
+            );
+          }
         ),
       ),
     );

@@ -1,3 +1,6 @@
+/// The API endpoints class.
+///
+/// It contains the all the API endpoints needed for the app.
 class ApiEndpoints {
   static const String login = '/auth/login/';
   static const String signup = '/auth/signup/';
