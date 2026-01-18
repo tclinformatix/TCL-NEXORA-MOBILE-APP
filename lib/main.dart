@@ -15,8 +15,13 @@ void main() {
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => ThemeProvider()),
-        Provider(create: (_) => ApiService()),
         Provider(create: (_) => AuthStorage()),
+        Provider(
+          create: (context) => ApiService(
+            authStorage: context.read<AuthStorage>(),
+          ),
+          dispose: (_, apiService) => apiService.dispose(),
+        ),
         Provider(
           create: (context) => AuthRepository(
             apiService: context.read<ApiService>(),
@@ -26,6 +31,7 @@ void main() {
         ChangeNotifierProvider(
           create: (context) => AuthProvider(
             authRepository: context.read<AuthRepository>(),
+            apiService: context.read<ApiService>(),
           ),
         ),
       ],
@@ -44,6 +50,7 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       title: 'Nexora',
       debugShowCheckedModeBanner: false,
+      navigatorKey: AppRoutes.navigatorKey,
       themeMode: themeProvider.themeMode,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,

@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../models/user_model.dart';
 import '../repositories/auth_repository.dart';
+import '../services/api_service.dart';
+import '../routes/app_routes.dart';
 import '../utils/api_exception.dart';
 
 /// Enum for all the possible authentication states.
@@ -12,6 +16,8 @@ enum AuthStatus { authenticated, unauthenticated, authenticating, initial }
 /// It is used to manage the authentication state of the user.
 class AuthProvider extends ChangeNotifier {
   final AuthRepository _authRepository;
+  final ApiService _apiService;
+  late final StreamSubscription<void> _forcedLogoutSub;
 
   AuthStatus _status = AuthStatus.initial;
   User? _user;
@@ -21,7 +27,20 @@ class AuthProvider extends ChangeNotifier {
   String? _infoMessage;
   String? _pendingUserId;
 
-  AuthProvider({required AuthRepository authRepository}) : _authRepository = authRepository;
+  AuthProvider({required AuthRepository authRepository, required ApiService apiService})
+      : _authRepository = authRepository,
+        _apiService = apiService {
+    _forcedLogoutSub = _apiService.onForcedLogout.listen((_) {
+      _resetAuthState();
+      _navigateToSplash();
+    });
+  }
+
+  @override
+  void dispose() {
+    _forcedLogoutSub.cancel();
+    super.dispose();
+  }
 
   AuthStatus get status => _status;
 
@@ -40,6 +59,24 @@ class AuthProvider extends ChangeNotifier {
   String? get pendingUserId => _pendingUserId;
 
   bool get isAuthenticated => _status == AuthStatus.authenticated;
+
+  void _resetAuthState() {
+    _status = AuthStatus.unauthenticated;
+    _user = null;
+    _errorMessage = null;
+    _infoMessage = null;
+    _pendingUserId = null;
+    _fieldErrors = {};
+    notifyListeners();
+  }
+
+  void _navigateToSplash() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final navigator = AppRoutes.navigatorKey.currentState;
+      if (navigator == null) return;
+      navigator.pushNamedAndRemoveUntil(AppRoutes.splash, (route) => false);
+    });
+  }
 
   /// Clears all the field specific errors.
   void clearFieldErrors() {
@@ -258,11 +295,7 @@ class AuthProvider extends ChangeNotifier {
   /// And resets [_errorMessage], [infoMessage], and [_pendingUserId] to `null`.
   Future<void> signOut() async {
     await _authRepository.signOut();
-    _status = AuthStatus.unauthenticated;
-    _user = null;
-    _errorMessage = null;
-    _infoMessage = null;
-    _pendingUserId = null;
-    notifyListeners();
+    _resetAuthState();
+    _navigateToSplash();
   }
 }

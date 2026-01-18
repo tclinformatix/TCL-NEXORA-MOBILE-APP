@@ -10,6 +10,7 @@ import 'package:nexora/screens/home_screen.dart';
 ///
 /// It contains the whole routing setup for the app.
 class AppRoutes {
+  static final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
   static const String splash = '/';
   static const String login = '/login';
   static const String signup = '/signup';

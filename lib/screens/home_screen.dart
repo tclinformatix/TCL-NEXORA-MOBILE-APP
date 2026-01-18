@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/providers/auth_provider.dart';
-import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/theme/theme_provider.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -24,9 +23,6 @@ class HomeScreen extends StatelessWidget {
             icon: const Icon(Icons.logout),
             onPressed: () async {
               await authProvider.signOut();
-              if (context.mounted) {
-                Navigator.pushReplacementNamed(context, AppRoutes.login);
-              }
             },
           ),
         ],

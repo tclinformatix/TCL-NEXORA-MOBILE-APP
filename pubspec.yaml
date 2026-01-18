@@ -18,6 +18,8 @@ dependencies:
   iconify_flutter: ^0.0.7
   email_validator: ^3.0.0
   http: ^1.6.0
+  dio: ^5.9.0
+  synchronized: ^3.4.0
   flutter_secure_storage: ^10.0.0
   fluttertoast: ^9.0.0
   toastification: ^3.0.3

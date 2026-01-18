@@ -34,10 +34,10 @@ class AuthRepository {
       requiresAuth: false,
     );
 
-    final decoded = _safeDecode(response.body);
-    customDebugPrint("Verify email response status: ${response.statusCode}\n: ${response.body}");
+    final decoded = _safeDecode(response.data);
+    customDebugPrint("Verify email response status: ${response.statusCode}\n: ${response.data}");
 
-    if (response.statusCode >= 200 && response.statusCode < 300) {
+    if (response.statusCode! >= 200 && response.statusCode! < 300) {
       final result = VerifyEmailResult.fromJson(decoded);
       await _authStorage.saveTokens(result.tokens);
       await _authStorage.clearPendingUserId();
@@ -64,10 +64,10 @@ class AuthRepository {
       requiresAuth: false,
     );
 
-    final decoded = _safeDecode(response.body);
-    customDebugPrint("Resend verification response status: ${response.statusCode}\n: ${response.body}");
+    final decoded = _safeDecode(response.data);
+    customDebugPrint("Resend verification response status: ${response.statusCode}\n: ${response.data}");
 
-    if (response.statusCode >= 200 && response.statusCode < 300) {
+    if (response.statusCode! >= 200 && response.statusCode! < 300) {
       return ResendVerificationResult.fromJson(decoded);
     }
 
@@ -94,8 +94,8 @@ class AuthRepository {
       requiresAuth: false,
     );
 
-    final decoded = _safeDecode(response.body);
-    customDebugPrint("Sign in response status: ${response.statusCode}\n: ${response.body}");
+    final decoded = _safeDecode(response.data);
+    customDebugPrint("Sign in response status: ${response.statusCode}\n: ${response.data}");
 
     // if (response.statusCode >= 200 && response.statusCode < 300) {
     //   debugPrint('1. signIn[$reqId] success status=${response.statusCode}');
@@ -107,7 +107,7 @@ class AuthRepository {
     //   return result;
     // }
 
-    if (response.statusCode >= 200 && response.statusCode < 300) {
+    if (response.statusCode! >= 200 && response.statusCode! < 300) {
       try {
         final result = LoginResult.fromJson(decoded);
 
@@ -128,7 +128,7 @@ class AuthRepository {
       await _authStorage.savePendingUserId(decoded['user_id'] as String);
     }
 
-    customDebugPrint('signIn FAIL status=${response.statusCode} body=${response.body}');
+    customDebugPrint('signIn FAIL status=${response.statusCode} body=${response.data}');
     throw ApiException(
       statusCode: response.statusCode,
       message: _extractMessage(decoded) ?? 'Authentication failed',
@@ -155,7 +155,7 @@ class AuthRepository {
       requiresAuth: false,
     );
 
-    final decoded = _safeDecode(response.body);
+    final decoded = _safeDecode(response.data);
 
     if (response.statusCode == 201 || response.statusCode == 200) {
       final result = SignupResult.fromJson(decoded);
@@ -163,7 +163,7 @@ class AuthRepository {
       return result;
     }
 
-    customDebugPrint('signUp FAIL status=${response.statusCode} body=${response.body}');
+    customDebugPrint('signUp FAIL status=${response.statusCode} body=${response.data}');
 
     throw ApiException(
       statusCode: response.statusCode,
@@ -183,9 +183,9 @@ class AuthRepository {
       requiresAuth: false,
     );
 
-    final decoded = _safeDecode(response.body);
+    final decoded = _safeDecode(response.data);
 
-    if (response.statusCode >= 200 && response.statusCode < 300) {
+    if (response.statusCode! >= 200 && response.statusCode! < 300) {
       final result = PasswordResetRequestResult.fromJson(decoded);
       if (result.userId != null) {
         await _authStorage.saveResetUserId(result.userId!);
@@ -223,7 +223,11 @@ class AuthRepository {
   /// Safely decodes the JSON response body.
   ///
   /// Returns an empty map if the body is empty.
-  Map<String, dynamic> _safeDecode(String body) {
+  Map<String, dynamic> _safeDecode(dynamic body) {
+    if (body == null) return <String, dynamic>{};
+    if (body is Map<String, dynamic>) return body;
+    if (body is Map) return body.cast<String, dynamic>();
+    if (body is! String) return <String, dynamic>{};
     if (body.isEmpty) return <String, dynamic>{};
     try {
       final decoded = jsonDecode(body);

@@ -1,47 +1,79 @@
-import 'dart:convert';
+import 'dart:async';
 import 'dart:io';
+
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:synchronized/synchronized.dart';
+
+import '../models/user_model.dart';
+import '../utils/api_endpoints.dart';
+import '../utils/custom_debug_print.dart';
+import 'auth_storage.dart';
 
 /// ApiService class for making HTTP requests to the API.
 class ApiService {
   static final String baseUrl = kReleaseMode ? 'https://api.example.com/api' :
   Platform.isAndroid ? 'http://10.0.2.2:8000/api' : 'http://127.0.0.1:8000/api'; // Replace with actual base URL
 
-  final http.Client _client = http.Client();
-  final _storage = const FlutterSecureStorage();
+  final Dio _dio;
+  final AuthStorage _authStorage;
+  final StreamController<void> _forcedLogoutController = StreamController<void>.broadcast();
 
-  /// Helper method to get headers for API requests.
-  ///
-  /// If [requiresAuth] is true, it includes the access token in the headers.
-  Future<Map<String, String>> _getHeaders({bool requiresAuth = true}) async {
-    final headers = {
-      'Content-Type': 'application/json',
-      'Accept': 'application/json',
-    };
+  ApiService({required AuthStorage authStorage})
+      : _authStorage = authStorage,
+        _dio = Dio(
+          BaseOptions(
+            baseUrl: baseUrl,
+            validateStatus: (_) => true,
+            headers: const {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+            },
+          ),
+        ) {
+    _dio.interceptors.add(
+      _AuthInterceptor(
+        dio: _dio,
+        authStorage: _authStorage,
+        onForcedLogout: _handleForcedLogout,
+      ),
+    );
+  }
 
-    if (requiresAuth) {
-      final token = await _storage.read(key: 'access_token');
-      if (token != null) {
-        headers['Authorization'] = 'Bearer $token';
-      }
+  Dio get dio => _dio;
+
+  Stream<void> get onForcedLogout => _forcedLogoutController.stream;
+
+  Future<void> _handleForcedLogout() async {
+    await _authStorage.clearAll();
+    if (!_forcedLogoutController.isClosed) {
+      _forcedLogoutController.add(null);
     }
-    return headers;
+  }
+
+  void dispose() {
+    _forcedLogoutController.close();
+    _dio.close(force: true);
   }
 
   /// Helper method to make a POST request to the API.
   ///
   /// If [requiresAuth] is true, it includes the access token in the headers.
-  Future<http.Response> post(String endpoint, Map<String, dynamic> data, {bool requiresAuth = false}) async {
-    final headers = await _getHeaders(requiresAuth: requiresAuth);
+  Future<Response<dynamic>> post(
+    String endpoint,
+    Map<String, dynamic> data, {
+    bool requiresAuth = false,
+  }) async {
     try {
-      final response = await _client.post(
-        Uri.parse('$baseUrl$endpoint'),
-        headers: headers,
-        body: jsonEncode(data),
+      return await _dio.post(
+        endpoint,
+        data: data,
+        options: Options(
+          extra: {
+            'requiresAuth': requiresAuth,
+          },
+        ),
       );
-      return response;
     } catch (e) {
       rethrow;
     }
@@ -50,18 +82,162 @@ class ApiService {
   /// Helper method to make a GET request to the API.
   ///
   /// If [requiresAuth] is true, it includes the access token in the headers.
-  Future<http.Response> get(String endpoint, {bool requiresAuth = true}) async {
-    final headers = await _getHeaders(requiresAuth: requiresAuth);
+  Future<Response<dynamic>> get(String endpoint, {bool requiresAuth = true}) async {
     try {
-      final response = await _client.get(
-        Uri.parse('$baseUrl$endpoint'),
-        headers: headers,
+      return await _dio.get(
+        endpoint,
+        options: Options(
+          extra: {
+            'requiresAuth': requiresAuth,
+          },
+        ),
       );
-      return response;
     } catch (e) {
       rethrow;
     }
   }
+}
 
-  // Handle errors and token refreshing logic here later
+class _AuthInterceptor extends Interceptor {
+  final Dio _dio;
+  final AuthStorage _authStorage;
+  final Future<void> Function() _onForcedLogout;
+  final Lock _refreshLock = Lock();
+  Future<AuthTokens?>? _refreshing;
+
+  _AuthInterceptor({
+    required Dio dio,
+    required AuthStorage authStorage,
+    required Future<void> Function() onForcedLogout,
+  })  : _dio = dio,
+        _authStorage = authStorage,
+        _onForcedLogout = onForcedLogout;
+
+  @override
+  void onRequest(RequestOptions options, RequestInterceptorHandler handler) async {
+    final requiresAuth = options.extra['requiresAuth'] == true;
+    if (!requiresAuth) {
+      handler.next(options);
+      return;
+    }
+
+    final accessToken = await _authStorage.readAccessToken();
+    if (accessToken != null && accessToken.isNotEmpty) {
+      options.headers['Authorization'] = 'Bearer $accessToken';
+    }
+
+    handler.next(options);
+  }
+
+  @override
+  void onResponse(Response response, ResponseInterceptorHandler handler) async {
+    final statusCode = response.statusCode;
+    final requiresAuth = response.requestOptions.extra['requiresAuth'] == true;
+    final alreadyRetried = response.requestOptions.extra['__retried'] == true;
+
+    if (statusCode != 401 || !requiresAuth || alreadyRetried) {
+      handler.next(response);
+      return;
+    }
+
+    if (response.requestOptions.path.endsWith(ApiEndpoints.tokenRefresh)) {
+      await _logout();
+      handler.next(response);
+      return;
+    }
+
+    try {
+      final tokens = await _refreshTokens();
+      if (tokens == null) {
+        await _logout();
+        handler.next(response);
+        return;
+      }
+
+      final retryOptions = response.requestOptions;
+      retryOptions.headers['Authorization'] = 'Bearer ${tokens.access}';
+      retryOptions.extra['__retried'] = true;
+
+      final retryResponse = await _dio.fetch<dynamic>(retryOptions);
+      handler.resolve(retryResponse);
+    } catch (_) {
+      handler.next(response);
+    }
+  }
+
+  Future<AuthTokens?> _refreshTokens() async {
+    late Future<AuthTokens?> refreshFuture;
+
+    await _refreshLock.synchronized(() async {
+      if (_refreshing != null) {
+        refreshFuture = _refreshing!;
+        return;
+      }
+
+      final completer = Completer<AuthTokens?>();
+      _refreshing = completer.future;
+      refreshFuture = completer.future;
+      unawaited(_doRefresh(completer));
+    });
+
+    return await refreshFuture;
+  }
+
+  Future<void> _doRefresh(Completer<AuthTokens?> completer) async {
+    try {
+      final refreshToken = await _authStorage.readRefreshToken();
+      if (refreshToken == null || refreshToken.isEmpty) {
+        completer.complete(null);
+        return;
+      }
+
+      final refreshDio = Dio(
+        BaseOptions(
+          baseUrl: ApiService.baseUrl,
+          validateStatus: (_) => true,
+          headers: const {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+          },
+        ),
+      );
+
+      final res = await refreshDio.post<dynamic>(
+        ApiEndpoints.tokenRefresh,
+        data: {
+          'refresh': refreshToken,
+        },
+      );
+
+      final data = res.data;
+      if (res.statusCode != null && res.statusCode! >= 200 && res.statusCode! < 300 && data is Map) {
+        final access = data['access'] as String?;
+        final newRefresh = (data['refresh'] as String?) ?? refreshToken;
+
+        if (access == null || access.isEmpty) {
+          completer.complete(null);
+          return;
+        }
+
+        final tokens = AuthTokens(access: access, refresh: newRefresh);
+        await _authStorage.saveTokens(tokens);
+        completer.complete(tokens);
+        return;
+      }
+
+      completer.complete(null);
+    } on DioException catch (e) {
+      customDebugPrint('Token refresh failed: ${e.response?.statusCode} ${e.response?.data}');
+      completer.complete(null);
+    } catch (e) {
+      customDebugPrint('Token refresh error: $e');
+      completer.complete(null);
+    } finally {
+      _refreshing = null;
+    }
+  }
+
+  Future<void> _logout() async {
+    await _onForcedLogout();
+  }
 }
