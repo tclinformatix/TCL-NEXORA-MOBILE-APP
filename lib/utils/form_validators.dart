@@ -65,7 +65,7 @@ class PasswordValidation {
   /// Returns a string error message if the password is
   /// less than 8 characters long, or is invalid,
   /// based on the regular expression [passwordRegex].
-  static String? validate(String? value) {
+  static String? validateNewPassword(String? value) {
     if (value == null || value.isEmpty) {
       return 'Please enter your password';
     }
@@ -75,6 +75,14 @@ class PasswordValidation {
     if (!passwordRegex.hasMatch(value)) {
       return 'Password must contain at least one uppercase letter, one lowercase letter, and one number';
     }
+    return null; // Return null if the password is valid
+  }
+
+  static String? validateExistingPassword(String? value) {
+    if (value == null || value.isEmpty) {
+      return 'Please enter your password';
+    }
+
     return null; // Return null if the password is valid
   }
 }

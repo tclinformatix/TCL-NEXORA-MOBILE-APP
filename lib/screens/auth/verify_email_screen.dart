@@ -170,127 +170,129 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
-            return Center(
-              child: SizedBox(
-                width: constraints.maxWidth > 600 ? 600 : constraints.maxWidth,
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(horizontal: 24.0),
-                  child: Form(
-                    key: _formKey,
-                    autovalidateMode: AutovalidateMode.onUserInteraction,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        const SizedBox(height: 60),
-
-                        Image.asset(
-                          'assets/logos/nexora_logo.png',
-                          height: 100,
-                        ),
-
-                        const SizedBox(height: 32),
-
-                        Text(
-                          'VERIFY EMAIL',
-                          style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                                fontWeight: FontWeight.bold,
-                              ),
-                        ),
-
-                        const SizedBox(height: 12),
-
-                        Text(
-                          'Please enter the 6-digit verification code sent to your email address.',
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-
-                        const SizedBox(height: 24),
-
-                        Text(
-                          "The code will expire in ${DateFormat.jm().format(_lastResend.add(const Duration(hours: 1)))}",
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-
-                        const SizedBox(height: 40),
-
-                        textFormField(
-                          context: context,
-                          label: 'Verification Code',
-                          hint: 'Enter 6-digit code',
-                          controller: _codeController,
-                          autoFocus: true,
-                          validator: _validateCode,
-                          errorText: authProvider.fieldErrors?['verification_code'],
-                          onChanged: (_) => context.read<AuthProvider>().clearFieldErrors(),
-                        ),
-
-                        const SizedBox(height: 30),
-
-                        SizedBox(
-                          width: double.infinity,
-                          height: 50,
-                          child: ElevatedButton(
-                            onPressed: _handleVerify,
-                            style: Theme.of(context).elevatedButtonTheme.style?.copyWith(
-                                  backgroundColor: WidgetStateProperty.all<Color>(
-                                    AppTheme.dangerColor,
-                                  ),
-                                  overlayColor: WidgetStateProperty.all<Color>(AppTheme.dangerColorActive),
-                                  shape: WidgetStateProperty.all<RoundedRectangleBorder>(
-                                    const RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.all(Radius.circular(8)),
-                                      side: BorderSide(color: AppTheme.dangerColor),
-                                    ),
-                                  ),
-                                ),
-                            child: authProvider.status == AuthStatus.authenticating
-                                ? const CircularProgressIndicator(color: Colors.white)
-                                : Text(
-                                    'Verify Email',
-                                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                          fontWeight: FontWeight.bold,
-                                          color: Colors.white,
-                                        ),
-                                  ),
+            return SingleChildScrollView(
+              child: Center(
+                child: SizedBox(
+                  width: constraints.maxWidth > 600 ? 600 : constraints.maxWidth,
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                    child: Form(
+                      key: _formKey,
+                      autovalidateMode: AutovalidateMode.onUserInteraction,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          const SizedBox(height: 60),
+              
+                          Image.asset(
+                            'assets/logos/nexora_logo.png',
+                            height: 100,
                           ),
-                        ),
-
-                        const SizedBox(height: 16),
-
-                        TextButton(
-                          onPressed: _handleResend,
-                          child: Text(
-                            "Didn't receive code? Resend",
-                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                  decoration: TextDecoration.underline,
+              
+                          const SizedBox(height: 32),
+              
+                          Text(
+                            'VERIFY EMAIL',
+                            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                                  fontWeight: FontWeight.bold,
                                 ),
                           ),
-                        ),
-
-                        const SizedBox(height: 60),
-
-                        Wrap(
-                          children: [
-                            Text(
-                              'Back to ',
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                            TextButton(
-                              onPressed: () => Navigator.pushReplacementNamed(context, AppRoutes.login),
-                              child: Text(
-                                'Sign In',
-                                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                      fontWeight: FontWeight.bold,
-                                      decoration: TextDecoration.underline,
+              
+                          const SizedBox(height: 12),
+              
+                          Text(
+                            'Please enter the 6-digit verification code sent to your email address.',
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+              
+                          const SizedBox(height: 24),
+              
+                          Text(
+                            "The code will expire in ${DateFormat.jm().format(_lastResend.add(const Duration(hours: 1)))}",
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+              
+                          const SizedBox(height: 40),
+              
+                          textFormField(
+                            context: context,
+                            label: 'Verification Code',
+                            hint: 'Enter 6-digit code',
+                            controller: _codeController,
+                            autoFocus: true,
+                            validator: _validateCode,
+                            errorText: authProvider.fieldErrors?['verification_code'],
+                            onChanged: (_) => context.read<AuthProvider>().clearFieldErrors(),
+                          ),
+              
+                          const SizedBox(height: 30),
+              
+                          SizedBox(
+                            width: double.infinity,
+                            height: 50,
+                            child: ElevatedButton(
+                              onPressed: _handleVerify,
+                              style: Theme.of(context).elevatedButtonTheme.style?.copyWith(
+                                    backgroundColor: WidgetStateProperty.all<Color>(
+                                      AppTheme.dangerColor,
                                     ),
-                              ),
+                                    overlayColor: WidgetStateProperty.all<Color>(AppTheme.dangerColorActive),
+                                    shape: WidgetStateProperty.all<RoundedRectangleBorder>(
+                                      const RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.all(Radius.circular(8)),
+                                        side: BorderSide(color: AppTheme.dangerColor),
+                                      ),
+                                    ),
+                                  ),
+                              child: authProvider.status == AuthStatus.authenticating
+                                  ? const CircularProgressIndicator(color: Colors.white)
+                                  : Text(
+                                      'Verify Email',
+                                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                            fontWeight: FontWeight.bold,
+                                            color: Colors.white,
+                                          ),
+                                    ),
                             ),
-                          ],
-                        ),
-
-                        const SizedBox(height: 24),
-                      ],
+                          ),
+              
+                          const SizedBox(height: 16),
+              
+                          TextButton(
+                            onPressed: _handleResend,
+                            child: Text(
+                              "Didn't receive code? Resend",
+                              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                    decoration: TextDecoration.underline,
+                                  ),
+                            ),
+                          ),
+              
+                          const SizedBox(height: 60),
+              
+                          Wrap(
+                            children: [
+                              Text(
+                                'Back to ',
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                              TextButton(
+                                onPressed: () => Navigator.pushReplacementNamed(context, AppRoutes.login),
+                                child: Text(
+                                  'Sign In',
+                                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                        fontWeight: FontWeight.bold,
+                                        decoration: TextDecoration.underline,
+                                      ),
+                                ),
+                              ),
+                            ],
+                          ),
+              
+                          const SizedBox(height: 24),
+                        ],
+                      ),
                     ),
                   ),
                 ),

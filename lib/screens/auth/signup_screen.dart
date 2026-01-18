@@ -122,11 +122,10 @@ class _SignupScreenState extends State<SignupScreen> {
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
-            return Center(
-              child: SizedBox(
-                width: constraints.maxWidth > 600 ? 600 : constraints.maxWidth,
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(horizontal: 24.0),
+            return SingleChildScrollView(
+              child: Center(
+                child: SizedBox(
+                  width: constraints.maxWidth > 600 ? 600 : constraints.maxWidth,
                   child: Form(
                     key: _formKey,
                     autovalidateMode: AutovalidateMode.onUserInteraction,
@@ -183,7 +182,7 @@ class _SignupScreenState extends State<SignupScreen> {
                           onChanged: (value) {
                             context.read<AuthProvider>().clearFieldErrors();
                           },
-                          validator: PasswordValidation.validate,
+                          validator: PasswordValidation.validateNewPassword,
                           errorText: context.watch<AuthProvider>().fieldErrors!['password'],
                           // validator: (value) => wrapValidator(
                           //   context,
@@ -206,7 +205,7 @@ class _SignupScreenState extends State<SignupScreen> {
                           onChanged: (value) {
                             context.read<AuthProvider>().clearFieldErrors();
                           },
-                          validator: PasswordValidation.validate,
+                          validator: PasswordValidation.validateNewPassword,
                           errorText: context.watch<AuthProvider>().fieldErrors!['password_confirm'],
                         ),
                         const SizedBox(height: 16),

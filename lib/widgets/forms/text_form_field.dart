@@ -41,6 +41,7 @@ Widget textFormField({
   VoidCallback? onToggleVisibility,
   void Function(String?)? onChanged,
   String? Function(String?)? validator,
+  String? Function(String?)? onFieldSubmitted,
   String? errorText,
   AutovalidateMode autoValidateMode = AutovalidateMode.disabled,
 }) {
@@ -61,6 +62,7 @@ Widget textFormField({
       const SizedBox(height: 8),
 
       TextFormField(
+        onFieldSubmitted: onFieldSubmitted,
         autovalidateMode: autoValidateMode,
         controller: controller,
         autofocus: autoFocus,

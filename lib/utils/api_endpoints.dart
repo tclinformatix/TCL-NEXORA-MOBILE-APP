@@ -2,20 +2,30 @@
 ///
 /// It contains the all the API endpoints needed for the app.
 class ApiEndpoints {
-  static const String login = '/auth/login/';
-  static const String signup = '/auth/signup/';
-  static const String verifyEmail = '/auth/verify-email/';
-  static const String resendVerification = '/auth/resend-verification/';
-  static const String tokenRefresh = '/auth/token/refresh/';
+  // Auth endpoints
+  static const String authBaseUrl = '/auth/';
 
-  static const String passwordResetRequest = '/auth/password-reset/request/';
-  static const String passwordResetConfirm = '/auth/password-reset/confirm/';
-  static const String changePassword = '/auth/change-password/';
+  static const String login = '$authBaseUrl/login/';
+  static const String signup = '$authBaseUrl/signup/';
+  static const String verifyEmail = '$authBaseUrl/verify-email/';
+  static const String resendVerification = '$authBaseUrl/resend-verification/';
+  static const String tokenRefresh = '$authBaseUrl/token/refresh/';
 
-  static const String logout = '/auth/logout/';
+  static const String passwordResetRequest = '$authBaseUrl/password-reset/request/';
+  static const String passwordResetConfirm = '$authBaseUrl/password-reset/confirm/';
+  static const String changePassword = '$authBaseUrl/change-password/';
 
-  static const String getUserDetails = 'auth/get-user-details/';
-  static const String updateProfile = 'auth/update-profile/';
+  static const String logout = '$authBaseUrl/logout/';
 
-  static const String validateToken = '/auth/service/service-validate-token/';
+  static const String getUserDetails = '$authBaseUrl/get-user-details/';
+  static const String updateProfile = '$authBaseUrl/update-profile/';
+
+  static const String validateToken = '$authBaseUrl/service/service-validate-token/';
+
+
+  // Employee endpoints
+  static const String employeeBaseUrl = '/employee/employees/';
+
+  static const String fetchAllEmployees = '$employeeBaseUrl/fetch-all/';
+
 }

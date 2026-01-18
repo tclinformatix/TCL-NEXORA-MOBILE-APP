@@ -92,11 +92,10 @@ class _LoginScreenState extends State<LoginScreen> {
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
-            return Center(
-              child: SizedBox(
-                width: constraints.maxWidth > 600 ? 600 : constraints.maxWidth,
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(horizontal: 24.0),
+            return SingleChildScrollView(
+              child: Center(
+                child: SizedBox(
+                  width: constraints.maxWidth > 600 ? 600 : constraints.maxWidth,
                   child: Form(
                     autovalidateMode: AutovalidateMode.onUserInteraction,
                     key: _formKey,
@@ -129,6 +128,10 @@ class _LoginScreenState extends State<LoginScreen> {
                           controller: _emailController,
                           autoFocus: true,
                           validator: EmailAndIdValidation.validate,
+                          onFieldSubmitted: (value) {
+                            _handleSignIn();
+                            return null;
+                          },
                           // validator: (value) => wrapValidator(
                           //   context,
                           //   'identifier',
@@ -159,7 +162,11 @@ class _LoginScreenState extends State<LoginScreen> {
                           onToggleVisibility: () {
                             setState(() => _obscurePassword = !_obscurePassword);
                           },
-                          // validator: PasswordValidation.validate,
+                          onFieldSubmitted: (value) {
+                            _handleSignIn();
+                            return null;
+                          },
+                          validator: PasswordValidation.validateExistingPassword,
                           // validator: (value) => wrapValidator(
                           //   context,
                           //   'password',
