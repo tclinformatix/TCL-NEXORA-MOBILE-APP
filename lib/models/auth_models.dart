@@ -49,3 +49,33 @@ class PasswordResetRequestResult {
     );
   }
 }
+
+/// VerifyEmailResult class for parsing the verify email response into a VerifyEmailResult model class object.
+class VerifyEmailResult {
+  final AuthTokens tokens;
+  final String message;
+
+  VerifyEmailResult({required this.tokens, required this.message});
+
+  /// Factory method for creating a VerifyEmailResult object from a JSON map.
+  factory VerifyEmailResult.fromJson(Map<String, dynamic> json) {
+    return VerifyEmailResult(
+      tokens: AuthTokens.fromJson(json),
+      message: (json['message'] as String?) ?? 'Email verified successfully.',
+    );
+  }
+}
+
+/// ResendVerificationResult class for parsing the resend verification response into a ResendVerificationResult model class object.
+class ResendVerificationResult {
+  final String message;
+
+  ResendVerificationResult({required this.message});
+
+  /// Factory method for creating a ResendVerificationResult object from a JSON map.
+  factory ResendVerificationResult.fromJson(Map<String, dynamic> json) {
+    return ResendVerificationResult(
+      message: (json['message'] as String?) ?? 'Verification code sent successfully',
+    );
+  }
+}

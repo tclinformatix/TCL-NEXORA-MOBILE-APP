@@ -19,6 +19,65 @@ class AuthRepository {
       : _apiService = apiService,
         _authStorage = authStorage;
 
+
+  /// Verifies the email of a user with the given user ID and verification code.
+  ///
+  /// If the verification is successful, it saves the tokens and clears the pending user ID storage.
+  /// Otherwise, it throws an [ApiException] with the appropriate error message.
+  Future<VerifyEmailResult> verifyEmail({required String userId, required String verificationCode}) async {
+    final response = await _apiService.post(
+      ApiEndpoints.verifyEmail,
+      {
+        'user_id': userId,
+        'verification_code': verificationCode,
+      },
+      requiresAuth: false,
+    );
+
+    final decoded = _safeDecode(response.body);
+    customDebugPrint("Verify email response status: ${response.statusCode}\n: ${response.body}");
+
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      final result = VerifyEmailResult.fromJson(decoded);
+      await _authStorage.saveTokens(result.tokens);
+      await _authStorage.clearPendingUserId();
+      return result;
+    }
+
+    throw ApiException(
+      statusCode: response.statusCode,
+      message: _extractMessage(decoded) ?? 'Email verification failed',
+      details: decoded,
+    );
+  }
+
+  /// Resends the verification code for a user with the given user ID.
+  ///
+  /// If the resend is successful, it returns a [ResendVerificationResult] object with the appropriate message.
+  /// Otherwise, it throws an [ApiException] with the appropriate error message.
+  Future<ResendVerificationResult> resendVerification({required String userId}) async {
+    final response = await _apiService.post(
+      ApiEndpoints.resendVerification,
+      {
+        'user_id': userId,
+      },
+      requiresAuth: false,
+    );
+
+    final decoded = _safeDecode(response.body);
+    customDebugPrint("Resend verification response status: ${response.statusCode}\n: ${response.body}");
+
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      return ResendVerificationResult.fromJson(decoded);
+    }
+
+    throw ApiException(
+      statusCode: response.statusCode,
+      message: _extractMessage(decoded) ?? 'Failed to resend verification code',
+      details: decoded,
+    );
+  }
+
   /// Signs in a user with the given identifier and password.
   ///
   /// If the user is verified, it saves the tokens and user data in the storage,
@@ -126,7 +185,7 @@ class AuthRepository {
 
     final decoded = _safeDecode(response.body);
 
-    if (response.statusCode == 200) {
+    if (response.statusCode >= 200 && response.statusCode < 300) {
       final result = PasswordResetRequestResult.fromJson(decoded);
       if (result.userId != null) {
         await _authStorage.saveResetUserId(result.userId!);
@@ -145,6 +204,8 @@ class AuthRepository {
   ///
   /// Returns null if the user data is not found.
   Future<User?> getCachedUser() => _authStorage.readUser();
+
+  Future<String?> getPendingUserId() => _authStorage.readPendingUserId();
 
   /// Checks if there is an access token in the storage.
   ///
@@ -189,9 +250,6 @@ class AuthRepository {
     else if (decoded.containsKey('message')) {
       final message = decoded['message'];
       if (message is String && message.isNotEmpty) return message;
-    }
-    else {
-      Map<String, dynamic> fieldErrors = decoded;
     }
 
     return null;

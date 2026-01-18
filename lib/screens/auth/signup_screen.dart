@@ -97,7 +97,11 @@ class _SignupScreenState extends State<SignupScreen> {
         authProvider.infoMessage ?? 'Account created. Please verify your email.',
         type: ToastType.success,
       );
-      Navigator.pushReplacementNamed(context, AppRoutes.login);
+      Navigator.pushReplacementNamed(
+        context,
+        AppRoutes.verifyEmail,
+        arguments: authProvider.pendingUserId,
+      );
       return;
     }
 
@@ -125,6 +129,7 @@ class _SignupScreenState extends State<SignupScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 24.0),
                   child: Form(
                     key: _formKey,
+                    autovalidateMode: AutovalidateMode.onUserInteraction,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [

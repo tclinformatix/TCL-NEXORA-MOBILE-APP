@@ -42,6 +42,7 @@ Widget textFormField({
   void Function(String?)? onChanged,
   String? Function(String?)? validator,
   String? errorText,
+  AutovalidateMode autoValidateMode = AutovalidateMode.disabled,
 }) {
   return Column(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -60,7 +61,7 @@ Widget textFormField({
       const SizedBox(height: 8),
 
       TextFormField(
-        autovalidateMode: AutovalidateMode.onUserInteraction,
+        autovalidateMode: autoValidateMode,
         controller: controller,
         autofocus: autoFocus,
         onChanged: onChanged,

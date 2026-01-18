@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:nexora/utils/form_validators.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/providers/auth_provider.dart';
@@ -60,6 +61,19 @@ class _LoginScreenState extends State<LoginScreen> {
       );
       Navigator.pushReplacementNamed(context, AppRoutes.home);
     } else if (mounted) {
+      if (authProvider.errorMessage == 'Email not verified' && authProvider.pendingUserId != null) {
+        CustomToast.showToast(
+          context,
+          'Please verify your email. A new verification code has been sent.',
+          type: ToastType.warning,
+        );
+        Navigator.pushReplacementNamed(
+          context,
+          AppRoutes.verifyEmail,
+          arguments: authProvider.pendingUserId,
+        );
+        return;
+      }
       CustomToast.showToast(
         context,
         authProvider.errorMessage ?? 'Authentication failed',
@@ -84,6 +98,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.symmetric(horizontal: 24.0),
                   child: Form(
+                    autovalidateMode: AutovalidateMode.onUserInteraction,
                     key: _formKey,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.center,

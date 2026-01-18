@@ -36,7 +36,7 @@ class HomeScreen extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(
-              'Welcome, ${authProvider.user ?? 'User'}!',
+              'Welcome, ${authProvider.userName ?? 'User'}!',
               style: Theme.of(context).textTheme.headlineMedium,
             ),
             const SizedBox(height: 20),
