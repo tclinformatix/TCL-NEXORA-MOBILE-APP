@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:nexora/utils/form_validators.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/providers/auth_provider.dart';
@@ -59,7 +58,7 @@ class _LoginScreenState extends State<LoginScreen> {
         'Signed in successfully',
         type: ToastType.success,
       );
-      Navigator.pushReplacementNamed(context, AppRoutes.home);
+      Navigator.pushReplacementNamed(context, AppRoutes.dashboardsAnalytics);
     } else if (mounted) {
       if (authProvider.errorMessage == 'Email not verified' && authProvider.pendingUserId != null) {
         CustomToast.showToast(
@@ -94,8 +93,9 @@ class _LoginScreenState extends State<LoginScreen> {
           builder: (context, constraints) {
             return SingleChildScrollView(
               child: Center(
-                child: SizedBox(
+                child: Container(
                   width: constraints.maxWidth > 600 ? 600 : constraints.maxWidth,
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: Form(
                     autovalidateMode: AutovalidateMode.onUserInteraction,
                     key: _formKey,

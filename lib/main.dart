@@ -6,6 +6,8 @@ import 'package:nexora/providers/auth_provider.dart';
 import 'package:nexora/routes/app_routes.dart';
 
 import 'repositories/auth_repository.dart';
+import 'repositories/employee_repository.dart';
+import 'providers/employee_provider.dart';
 import 'services/api_service.dart';
 import 'services/auth_storage.dart';
 
@@ -28,10 +30,20 @@ void main() {
             authStorage: context.read<AuthStorage>(),
           ),
         ),
+        Provider(
+          create: (context) => EmployeeRepository(
+            apiService: context.read<ApiService>(),
+          ),
+        ),
         ChangeNotifierProvider(
           create: (context) => AuthProvider(
             authRepository: context.read<AuthRepository>(),
             apiService: context.read<ApiService>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => EmployeeProvider(
+            employeeRepository: context.read<EmployeeRepository>(),
           ),
         ),
       ],

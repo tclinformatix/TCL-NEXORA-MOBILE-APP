@@ -124,8 +124,9 @@ class _SignupScreenState extends State<SignupScreen> {
           builder: (context, constraints) {
             return SingleChildScrollView(
               child: Center(
-                child: SizedBox(
+                child: Container(
                   width: constraints.maxWidth > 600 ? 600 : constraints.maxWidth,
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: Form(
                     key: _formKey,
                     autovalidateMode: AutovalidateMode.onUserInteraction,

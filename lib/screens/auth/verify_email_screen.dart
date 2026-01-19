@@ -28,7 +28,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
   final _formKey = GlobalKey<FormState>();
   final _codeController = TextEditingController();
 
-  DateTime _lastResend = DateTime.now();
+  final DateTime _lastResend = DateTime.now();
 
   String? _resolvedUserId;
 
@@ -109,7 +109,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
         authProvider.infoMessage ?? 'Email verified successfully.',
         type: ToastType.success,
       );
-      Navigator.pushReplacementNamed(context, AppRoutes.home);
+      Navigator.pushReplacementNamed(context, AppRoutes.dashboardsAnalytics);
       return;
     }
 
@@ -172,8 +172,9 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
           builder: (context, constraints) {
             return SingleChildScrollView(
               child: Center(
-                child: SizedBox(
+                child: Container(
                   width: constraints.maxWidth > 600 ? 600 : constraints.maxWidth,
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.symmetric(horizontal: 24.0),
                     child: Form(

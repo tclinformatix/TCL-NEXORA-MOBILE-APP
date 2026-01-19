@@ -101,15 +101,15 @@ class AppTheme {
       color: secondaryForegroundColor,
     ),
     titleLarge: defaultTextStyle.copyWith(
-      fontSize: 30,
-      color: primaryForegroundColor,
-    ),
-    titleMedium: defaultTextStyle.copyWith(
       fontSize: 25,
       color: primaryForegroundColor,
     ),
-    titleSmall: defaultTextStyle.copyWith(
+    titleMedium: defaultTextStyle.copyWith(
       fontSize: 20,
+      color: primaryForegroundColor,
+    ),
+    titleSmall: defaultTextStyle.copyWith(
+      fontSize: 15,
       color: secondaryForegroundColor,
     ),
     bodyLarge: defaultTextStyle.copyWith(
@@ -138,6 +138,73 @@ class AppTheme {
     ),
   );
 
+  static final TextTheme defaultTextThemeDark = defaultTextTheme.apply(
+    displayColor: primaryForegroundColorDark,
+    bodyColor: secondaryForegroundColorDark,
+  );
+
+  // static final TextTheme defaultTextThemeDark = TextTheme(
+  //   displayLarge: defaultTextStyle.copyWith(
+  //     fontSize: 40,
+  //     color: primaryForegroundColorDark,
+  //   ),
+  //   displayMedium: defaultTextStyle.copyWith(
+  //     fontSize: 35,
+  //     color: primaryForegroundColorDark,
+  //   ),
+  //   displaySmall: defaultTextStyle.copyWith(
+  //     fontSize: 30,
+  //     color: secondaryForegroundColorDark,
+  //   ),
+  //   headlineLarge: defaultTextStyle.copyWith(
+  //     fontSize: 25,
+  //     color: primaryForegroundColorDark,
+  //   ),
+  //   headlineMedium: defaultTextStyle.copyWith(
+  //     fontSize: 20,
+  //     color: primaryForegroundColorDark,
+  //   ),
+  //   headlineSmall: defaultTextStyle.copyWith(
+  //     fontSize: 15,
+  //     color: secondaryForegroundColorDark,
+  //   ),
+  //   titleLarge: defaultTextStyle.copyWith(
+  //     fontSize: 30,
+  //     color: primaryForegroundColorDark,
+  //   ),
+  //   titleMedium: defaultTextStyle.copyWith(
+  //     fontSize: 25,
+  //     color: primaryForegroundColorDark,
+  //   ),
+  //   titleSmall: defaultTextStyle.copyWith(
+  //     fontSize: 20,
+  //     color: secondaryForegroundColorDark,
+  //   ),
+  //   bodyLarge: defaultTextStyle.copyWith(
+  //     fontSize: 18,
+  //     color: primaryForegroundColorDark,
+  //   ),
+  //   bodyMedium: defaultTextStyle.copyWith(
+  //     fontSize: 16,
+  //     color: primaryForegroundColorDark,
+  //   ),
+  //   bodySmall: defaultTextStyle.copyWith(
+  //     fontSize: 14,
+  //     color: primaryForegroundColorDark,
+  //   ),
+  //   labelLarge: defaultTextStyle.copyWith(
+  //     fontSize: 12,
+  //     color: primaryForegroundColorDark,
+  //   ),
+  //   labelMedium: defaultTextStyle.copyWith(
+  //     fontSize: 10,
+  //     color: primaryForegroundColorDark,
+  //   ),
+  //   labelSmall: defaultTextStyle.copyWith(
+  //     fontSize: 8,
+  //     color: secondaryForegroundColorDark,
+  //   ),
+  // );
 
 
   // Actionable elements styles
@@ -192,6 +259,64 @@ class AppTheme {
     side: const BorderSide(color: primaryColor),
   );
 
+  static final InputDecorationThemeData lightInputDecorationTheme = InputDecorationThemeData(
+    hintStyle: AppTheme.defaultTextTheme.bodySmall?.copyWith(
+      color: AppTheme.secondaryForegroundColor.withAlpha(120),
+    ),
+    filled: true,
+    fillColor: formFieldColor,
+    border: const OutlineInputBorder(
+      borderRadius: BorderRadius.all(Radius.circular(8)),
+      borderSide: BorderSide(color: AppTheme.formFieldBorderColor),
+    ),
+    enabledBorder: const OutlineInputBorder(
+      borderRadius: BorderRadius.all(Radius.circular(8)),
+      borderSide: BorderSide(color: AppTheme.formFieldBorderColor),
+    ),
+    focusedBorder: const OutlineInputBorder(
+      borderRadius: BorderRadius.all(Radius.circular(8)),
+      borderSide: BorderSide(color: AppTheme.formFieldBorderColorActive),
+    ),
+    errorBorder: const OutlineInputBorder(
+      borderRadius: BorderRadius.all(Radius.circular(8)),
+      borderSide: BorderSide(color: AppTheme.dangerColor),
+    ),
+    focusedErrorBorder: const OutlineInputBorder(
+      borderRadius: BorderRadius.all(Radius.circular(8)),
+      borderSide: BorderSide(color: AppTheme.dangerColorActive),
+    ),
+    // suffixIconColor: AppTheme.secondaryForegroundColor,
+  );
+
+  static final InputDecorationThemeData darkInputDecorationTheme = InputDecorationThemeData(
+    hintStyle: AppTheme.defaultTextTheme.bodySmall?.copyWith(
+      color: AppTheme.secondaryForegroundColorDark.withAlpha(120),
+    ),
+    filled: true,
+    fillColor: formFieldColorDark,
+    border: const OutlineInputBorder(
+      borderRadius: BorderRadius.all(Radius.circular(8)),
+      borderSide: BorderSide(color: AppTheme.formFieldBorderColorDark),
+    ),
+    enabledBorder: const OutlineInputBorder(
+      borderRadius: BorderRadius.all(Radius.circular(8)),
+      borderSide: BorderSide(color: AppTheme.formFieldBorderColorDark),
+    ),
+    focusedBorder: const OutlineInputBorder(
+      borderRadius: BorderRadius.all(Radius.circular(8)),
+      borderSide: BorderSide(color: AppTheme.formFieldBorderColorActiveDark),
+    ),
+    errorBorder: OutlineInputBorder(
+      borderRadius: const BorderRadius.all(Radius.circular(8)),
+      borderSide: BorderSide(color: AppTheme.formFieldBorderColorError),
+    ),
+    focusedErrorBorder: const OutlineInputBorder(
+      borderRadius: BorderRadius.all(Radius.circular(8)),
+      borderSide: BorderSide(color: AppTheme.formFieldBorderColorErrorActive),
+    ),
+    // suffixIconColor: AppTheme.secondaryForegroundColorDark,
+  );
+
   /// The light theme properties for this app.
   static final ThemeData lightTheme = ThemeData(
     useMaterial3: true,
@@ -200,6 +325,7 @@ class AppTheme {
 
     appBarTheme: defaultAppBarTheme,
     textTheme: defaultTextTheme,
+    primaryTextTheme: defaultTextTheme,
 
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: defaultPrimaryButtonStyle,
@@ -216,42 +342,24 @@ class AppTheme {
 
     scaffoldBackgroundColor: primaryBackgroundColor,
 
+    checkboxTheme: defaultCheckboxTheme,
+
     textSelectionTheme: TextSelectionThemeData(
       cursorColor: primaryForegroundColorDark,
       selectionColor: primaryForegroundColorDark.withAlpha(120),
       selectionHandleColor: primaryForegroundColorDark,
     ),
-    inputDecorationTheme: InputDecorationThemeData(
-      hintStyle: AppTheme.defaultTextTheme.bodySmall?.copyWith(
-        color: AppTheme.secondaryForegroundColor.withAlpha(120),
-      ),
-      filled: true,
-      fillColor: formFieldColor,
-      border: const OutlineInputBorder(
-        borderRadius: BorderRadius.all(Radius.circular(8)),
-        borderSide: BorderSide(color: AppTheme.formFieldBorderColor),
-      ),
-      enabledBorder: const OutlineInputBorder(
-        borderRadius: BorderRadius.all(Radius.circular(8)),
-        borderSide: BorderSide(color: AppTheme.formFieldBorderColor),
-      ),
-      focusedBorder: const OutlineInputBorder(
-        borderRadius: BorderRadius.all(Radius.circular(8)),
-        borderSide: BorderSide(color: AppTheme.formFieldBorderColorActive),
-      ),
-      errorBorder: const OutlineInputBorder(
-        borderRadius: BorderRadius.all(Radius.circular(8)),
-        borderSide: BorderSide(color: AppTheme.dangerColor),
-      ),
-      focusedErrorBorder: const OutlineInputBorder(
-        borderRadius: BorderRadius.all(Radius.circular(8)),
-        borderSide: BorderSide(color: AppTheme.dangerColorActive),
-      ),
-      // suffixIconColor: AppTheme.secondaryForegroundColor,
+    inputDecorationTheme: lightInputDecorationTheme,
+    dropdownMenuTheme: DropdownMenuThemeData(
+      inputDecorationTheme: lightInputDecorationTheme,
+      textStyle: defaultTextTheme.bodySmall,
     ),
 
+    listTileTheme: const ListTileThemeData(
+      visualDensity: VisualDensity.compact,
+    )
 
-    checkboxTheme: defaultCheckboxTheme,
+
   );
 
   /// The dark theme properties for this app.
@@ -273,53 +381,8 @@ class AppTheme {
       ),
     ),
 
-    textTheme: defaultTextTheme.copyWith(
-      displayLarge: defaultTextTheme.displayLarge?.copyWith(
-        color: primaryForegroundColorDark,
-      ),
-      displayMedium: defaultTextTheme.displayMedium?.copyWith(
-        color: primaryForegroundColorDark,
-      ),
-      displaySmall: defaultTextTheme.displaySmall?.copyWith(
-        color: secondaryForegroundColorDark,
-      ),
-      headlineLarge: defaultTextTheme.headlineLarge?.copyWith(
-        color: primaryForegroundColorDark,
-      ),
-      headlineMedium: defaultTextTheme.headlineMedium?.copyWith(
-        color: primaryForegroundColorDark,
-      ),
-      headlineSmall: defaultTextTheme.headlineSmall?.copyWith(
-        color: secondaryForegroundColorDark,
-      ),
-      titleLarge: defaultTextTheme.titleLarge?.copyWith(
-        color: primaryForegroundColorDark,
-      ),
-      titleMedium: defaultTextTheme.titleMedium?.copyWith(
-        color: primaryForegroundColorDark,
-      ),
-      titleSmall: defaultTextTheme.titleSmall?.copyWith(
-        color: secondaryForegroundColorDark,
-      ),
-      bodyLarge: defaultTextTheme.bodyLarge?.copyWith(
-        color: primaryForegroundColorDark,
-      ),
-      bodyMedium: defaultTextTheme.bodyMedium?.copyWith(
-        color: primaryForegroundColorDark,
-      ),
-      bodySmall: defaultTextTheme.bodySmall?.copyWith(
-        color: primaryForegroundColorDark,
-      ),
-      labelLarge: defaultTextTheme.labelLarge?.copyWith(
-        color: primaryForegroundColorDark,
-      ),
-      labelMedium: defaultTextTheme.labelMedium?.copyWith(
-        color: primaryForegroundColorDark,
-      ),
-      labelSmall: defaultTextTheme.labelSmall?.copyWith(
-        color: secondaryForegroundColorDark,
-      ),
-    ),
+    textTheme: defaultTextThemeDark,
+    primaryTextTheme: defaultTextThemeDark,
 
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: defaultPrimaryButtonStyle,
@@ -336,40 +399,24 @@ class AppTheme {
 
     scaffoldBackgroundColor: primaryBackgroundColorDark,
 
+    checkboxTheme: defaultCheckboxTheme,
+
     textSelectionTheme: TextSelectionThemeData(
       cursorColor: primaryForegroundColorDark,
       selectionColor: primaryForegroundColorDark.withAlpha(120),
       selectionHandleColor: primaryForegroundColorDark,
     ),
-    inputDecorationTheme: InputDecorationThemeData(
-      hintStyle: AppTheme.defaultTextTheme.bodySmall?.copyWith(
-        color: AppTheme.secondaryForegroundColorDark.withAlpha(120),
+    inputDecorationTheme: darkInputDecorationTheme,
+
+    dropdownMenuTheme: DropdownMenuThemeData(
+      inputDecorationTheme: darkInputDecorationTheme.copyWith(isDense: true),
+      textStyle: defaultTextTheme.bodySmall?.copyWith(
+        color: primaryForegroundColorDark,
       ),
-      filled: true,
-      fillColor: formFieldColorDark,
-      border: const OutlineInputBorder(
-        borderRadius: BorderRadius.all(Radius.circular(8)),
-        borderSide: BorderSide(color: AppTheme.formFieldBorderColorDark),
-      ),
-      enabledBorder: const OutlineInputBorder(
-        borderRadius: BorderRadius.all(Radius.circular(8)),
-        borderSide: BorderSide(color: AppTheme.formFieldBorderColorDark),
-      ),
-      focusedBorder: const OutlineInputBorder(
-        borderRadius: BorderRadius.all(Radius.circular(8)),
-        borderSide: BorderSide(color: AppTheme.formFieldBorderColorActiveDark),
-      ),
-      errorBorder: OutlineInputBorder(
-        borderRadius: const BorderRadius.all(Radius.circular(8)),
-        borderSide: BorderSide(color: AppTheme.formFieldBorderColorError),
-      ),
-      focusedErrorBorder: const OutlineInputBorder(
-        borderRadius: BorderRadius.all(Radius.circular(8)),
-        borderSide: BorderSide(color: AppTheme.formFieldBorderColorErrorActive),
-      ),
-      // suffixIconColor: AppTheme.secondaryForegroundColorDark,
     ),
 
-    checkboxTheme: defaultCheckboxTheme,
+    listTileTheme: const ListTileThemeData(
+      visualDensity: VisualDensity.compact,
+    )
   );
 }

@@ -25,7 +25,7 @@ import '../../theme/app_theme.dart';
 ///  validator, if that is also provided.
 Widget textFormField({
   required BuildContext context,
-  required String label,
+  String? label,
   required String hint,
   required TextEditingController controller,
   bool autoFocus = false,
@@ -48,18 +48,24 @@ Widget textFormField({
   return Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
+
       Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        mainAxisAlignment: label != null && labelTrailing != null ?
+        MainAxisAlignment.spaceBetween : labelTrailing == null ?
+        MainAxisAlignment.start : MainAxisAlignment.end,
         children: [
-          Text(
-            label,
-            style: Theme.of(context).textTheme.labelLarge,
-          ),
+          if(label != null)...[
+            Text(
+              label,
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
+          ],
+
           if (labelTrailing != null) labelTrailing,
         ],
       ),
 
-      const SizedBox(height: 8),
+      if(label != null || labelTrailing != null) const SizedBox(height: 8),
 
       TextFormField(
         onFieldSubmitted: onFieldSubmitted,
@@ -81,7 +87,7 @@ Widget textFormField({
           errorMaxLines: 10,
           prefix: prefix,
           prefixIcon: prefixIcon,
-          suffix: suffix,
+          contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           suffixIcon: isPassword
               ? IconButton(
             icon: Icon(
@@ -91,7 +97,14 @@ Widget textFormField({
             tooltip: obscureText ? 'Show password' : 'Hide password',
             onPressed: onToggleVisibility,
           )
-              : suffixIcon,
+              : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (suffix != null) suffix,
+                  if (suffix != null && suffixIcon != null) const SizedBox(width: 2),
+                  if (suffixIcon != null) suffixIcon,
+                ],
+              ),
         ),
       ),
     ],

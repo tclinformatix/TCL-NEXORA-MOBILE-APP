@@ -66,8 +66,9 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
           builder: (context, constraints) {
             return SingleChildScrollView(
               child: Center(
-                child: SizedBox(
+                child: Container(
                   width: constraints.maxWidth > 600 ? 600 : constraints.maxWidth,
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.symmetric(horizontal: 24.0),
                     child: Form(
