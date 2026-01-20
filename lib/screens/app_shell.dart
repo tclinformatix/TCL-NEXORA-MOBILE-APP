@@ -9,6 +9,7 @@ class AppShell extends StatelessWidget {
   final String currentRoute;
   final String title;
   final Widget child;
+  final Widget? appBarBottomWidget;
   final List<Widget>? actions;
 
   AppShell({
@@ -17,6 +18,7 @@ class AppShell extends StatelessWidget {
     required this.title,
     required this.child,
     this.actions,
+    this.appBarBottomWidget,
   });
 
   List<Map<String, dynamic>> drawerItems = [
@@ -39,9 +41,9 @@ class AppShell extends StatelessWidget {
           'route': AppRoutes.employeesEmployeeList
         },
         {
-          'title': 'Manager List',
+          'title': 'Add Employee',
           'icon': Icons.groups_outlined,
-          'route': AppRoutes.employeesEmployeeList
+          'route': AppRoutes.employeesAddEmployee
         },
       ],
     }
@@ -162,8 +164,8 @@ class AppShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final authProvider = context.read<AuthProvider>();
-    final themeProvider = context.watch<ThemeProvider>();
+    // final authProvider = context.read<AuthProvider>();
+    // final themeProvider = context.watch<ThemeProvider>();
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -183,11 +185,13 @@ class AppShell extends StatelessWidget {
             actions: actions,
           ),
           drawer: _buildDrawer(context),
-          body: Row(
-            children: [
-              // if (isWide) _buildRail(context),
-              Expanded(child: child),
-            ],
+          body: SafeArea(
+            child: Row(
+              children: [
+                // if (isWide) _buildRail(context),
+                Expanded(child: child),
+              ],
+            ),
           ),
         );
       },

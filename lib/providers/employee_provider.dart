@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../models/employee_basic_model.dart';
+import '../models/employee_model.dart';
 import '../repositories/employee_repository.dart';
 import '../utils/api_exception.dart';
 
@@ -10,7 +10,7 @@ class EmployeeProvider extends ChangeNotifier {
   final EmployeeRepository _employeeRepository;
 
   EmployeeListStatus _status = EmployeeListStatus.initial;
-  List<EmployeeBasic> _employees = const [];
+  List<EmployeeModel> _employees = const [];
   String? _errorMessage;
 
   EmployeeProvider({required EmployeeRepository employeeRepository})
@@ -18,7 +18,7 @@ class EmployeeProvider extends ChangeNotifier {
 
   EmployeeListStatus get status => _status;
 
-  List<EmployeeBasic> get employees => _employees;
+  List<EmployeeModel> get employees => _employees;
 
   String? get errorMessage => _errorMessage;
 

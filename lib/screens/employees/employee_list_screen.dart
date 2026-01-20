@@ -1,8 +1,13 @@
+import 'dart:io';
+
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:dropdown_button2/dropdown_button2.dart';
 import 'package:flutter/material.dart';
+import 'package:nexora/utils/custom_debug_print.dart';
 import 'package:nexora/widgets/general/custom_expansion_panel.dart';
 import 'package:provider/provider.dart';
 
-import '../../models/employee_basic_model.dart';
+import '../../models/employee_model.dart';
 import '../../providers/employee_provider.dart';
 import '../../routes/app_routes.dart';
 import '../../widgets/forms/text_form_field.dart';
@@ -18,12 +23,14 @@ class EmployeeListScreen extends StatefulWidget {
 class _EmployeeListScreenState extends State<EmployeeListScreen> {
   final TextEditingController _searchController = TextEditingController();
 
-  bool isFiltersExpanded = false;
-  MenuController menuController = MenuController();
+  CustomExpansionPanelController filtersMenuController = CustomExpansionPanelController();
 
-  ExpansibleController filtersMenuController = ExpansibleController();
-
-  CustomExpansionPanelController customFiltersMenuController = CustomExpansionPanelController();
+  List<String> employeeStatus = [
+    "Active",
+    "Inactive",
+    "Terminated",
+    "Resigned"
+  ];
 
   @override
   void initState() {
@@ -43,12 +50,18 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
     super.dispose();
   }
 
-  List<EmployeeBasic> _filtered(List<EmployeeBasic> employees) {
+  List<EmployeeModel> _filtered(List<EmployeeModel> employees) {
     final q = _searchController.text.trim().toLowerCase();
     if (q.isEmpty) return employees;
 
     return employees.where((e) {
-      return e.employeeId.toLowerCase().contains(q) || e.fullName.toLowerCase().contains(q);
+      return e.employeeId.toLowerCase().contains(q) ||
+          (e.fullName != null && e.fullName!.toLowerCase().contains(q)) ||
+          ([e.firstName, e.middleName, e.lastName].where((e) => e != null && e.isNotEmpty).join(' ').toLowerCase().contains(q)) ||
+          ([e.firstName, e.lastName].where((e) => e != null && e.isNotEmpty).join(' ').toLowerCase().contains(q)) ||
+          (e.firstName != null && e.firstName!.toLowerCase().contains(q)) ||
+          (e.middleName != null && e.middleName!.toLowerCase().contains(q)) ||
+          (e.lastName != null && e.lastName!.toLowerCase().contains(q));
     }).toList();
   }
 
@@ -65,7 +78,9 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
         ),
 
         IconButton(
-          onPressed: () {},
+          onPressed: () {
+            Navigator.pushNamed(context, AppRoutes.employeesAddEmployee);
+          },
           icon: const Icon(Icons.person_add_alt_rounded),
           tooltip: 'Add Employee',
         ),
@@ -137,14 +152,14 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                 ) : null,
                 suffixIcon: IconButton(
                   onPressed: () {
-                    customFiltersMenuController.toggle();
+                    filtersMenuController.toggle();
                   },
                   icon: const Icon(Icons.filter_alt_rounded),
                   tooltip: 'Search Filters',
                 ),
               ),
               body: _buildFilters(),
-              controller: customFiltersMenuController,
+              controller: filtersMenuController,
             ),
             const SizedBox(height: 12,),
 
@@ -211,7 +226,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                     onRefresh: () => context.read<EmployeeProvider>().fetchAllEmployees(force: true),
                     child: ListView.separated(
                       itemCount: employees.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 10),
+                      separatorBuilder: (_, __) => const SizedBox(height: 5),
                       itemBuilder: (context, index) {
                         return _EmployeeCard(employee: employees[index]);
                       },
@@ -230,90 +245,102 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text("Search Filters", style: Theme.of(context).textTheme.bodySmall,),
-        const SizedBox(height: 12),
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Text("Company", style: Theme.of(context).textTheme.labelLarge,),
-        ),
-        DropdownButtonFormField<String>(
-          style: Theme.of(context).textTheme.bodySmall,
-          initialValue: 'All Companies',
-          items: const [
-            DropdownMenuItem(value: 'All Companies', child: Text('All Companies')),
+        Row(
+          children: [
+            Expanded(child: Text("Search Filters", style: Theme.of(context).textTheme.bodySmall,)),
+            IconButton(
+              onPressed: () {
+                filtersMenuController.collapse();
+              },
+              icon: const Icon(Icons.keyboard_arrow_up_rounded),
+              tooltip: 'Close Search Filters',
+            ),
           ],
+        ),
+        // const SizedBox(height: 12),
+        SearchFilter(
+          label: 'Company',
+          icon: Icons.apartment_rounded,
+          defaultValue: 'All Companies',
           onChanged: (_) {},
-          decoration: const InputDecoration(
-            contentPadding: EdgeInsets.zero,
-            prefixIcon: Icon(Icons.apartment_outlined),
-          ),
         ),
         const SizedBox(height: 10),
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Text("Locations", style: Theme.of(context).textTheme.labelLarge,),
-        ),
-        DropdownButtonFormField<String>(
-          style: Theme.of(context).textTheme.bodySmall,
-          initialValue: 'All Locations',
-          items: const [
-            DropdownMenuItem(value: 'All Locations', child: Text('All Locations')),
-          ],
+        SearchFilter(
+          label: 'Location',
+          icon: Icons.location_on_rounded,
+          defaultValue: 'All Locations',
           onChanged: (_) {},
-          decoration: const InputDecoration(
-            contentPadding: EdgeInsets.zero,
-            prefixIcon: Icon(Icons.location_on_outlined),
-          ),
         ),
         const SizedBox(height: 10),
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Text("Departments", style: Theme.of(context).textTheme.labelLarge,),
-        ),
-        DropdownButtonFormField<String>(
-          style: Theme.of(context).textTheme.bodySmall,
-          initialValue: 'All Departments',
-          items: const [
-            DropdownMenuItem(value: 'All Departments', child: Text('All Departments')),
-          ],
+        SearchFilter(
+          label: 'Department',
+          icon: Icons.account_tree_rounded,
+          defaultValue: 'All Departments',
           onChanged: (_) {},
-          decoration: const InputDecoration(
-            contentPadding: EdgeInsets.zero,
-            prefixIcon: Icon(Icons.account_tree_outlined),
-          ),
         ),
         const SizedBox(height: 10),
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Text("Designations", style: Theme.of(context).textTheme.labelLarge,),
-        ),
-        DropdownButtonFormField<String>(
-          style: Theme.of(context).textTheme.bodySmall,
-          initialValue: 'All Designations',
-          items: const [
-            DropdownMenuItem(value: 'All Designations', child: Text('All Designations')),
-          ],
+        SearchFilter(
+          label: 'Designation',
+          icon: Icons.badge_rounded,
+          defaultValue: 'All Designations',
           onChanged: (_) {},
-          decoration: const InputDecoration(
-            contentPadding: EdgeInsets.zero,
-            prefixIcon: Icon(Icons.badge_outlined),
-          ),
         ),
         const SizedBox(height: 10),
+        SearchFilter(
+          label: 'Status',
+          icon: Icons.tune_rounded,
+          defaultValue: 'Status',
+          values: employeeStatus,
+          onChanged: (_) {},
+        ),
+        const SizedBox(height: 10),
+        const Divider()
+      ],
+    );
+  }
+}
+
+class SearchFilter extends StatelessWidget{
+  final String label;
+  final IconData icon;
+  final String defaultValue;
+  final List<String>? values;
+  final void Function(String?) onChanged;
+
+  const SearchFilter({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.defaultValue,
+    this.values,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
-          child: Text("Status", style: Theme.of(context).textTheme.labelLarge,),
+          child: Text(label, style: Theme.of(context).textTheme.labelLarge,),
         ),
-        DropdownButtonFormField<String>(
+        DropdownButtonFormField2<String>(
           style: Theme.of(context).textTheme.bodySmall,
-          initialValue: 'Status',
-          items: const [
-            DropdownMenuItem(value: 'Status', child: Text('Status')),
+          value: defaultValue,
+          items: [
+            DropdownMenuItem(value: defaultValue, child: Text(defaultValue)),
+
+            if(values != null && values!.isNotEmpty)...[
+              for(String value in values!)...[
+                DropdownMenuItem(value: value, child: Text(value)),
+              ]
+            ]
           ],
-          onChanged: (_) {},
-          decoration: const InputDecoration(
+          onChanged: onChanged,
+          decoration: InputDecoration(
             contentPadding: EdgeInsets.zero,
-            prefixIcon: Icon(Icons.tune_outlined),
+            prefixIcon: Icon(icon),
           ),
         ),
       ],
@@ -322,7 +349,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
 }
 
 class _EmployeeCard extends StatelessWidget {
-  final EmployeeBasic employee;
+  final EmployeeModel employee;
 
   const _EmployeeCard({required this.employee});
 
@@ -334,48 +361,73 @@ class _EmployeeCard extends StatelessWidget {
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(14.0),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Column(
           children: [
-            CircleAvatar(
-              radius: 22,
-              child: Text(employee.initials.isEmpty ? 'E' : employee.initials),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                CircleAvatar(
+                  radius: 22,
+                  child: employee.photoUrl != null ?
+                  CachedNetworkImage(
+                    imageUrl: employee.photoUrl!,
+                    placeholder: (context, url) => const CircularProgressIndicator(),
+                    errorWidget: (context, url, error) {
+                      return Text(
+                        employee.initials.isEmpty ? 'E' : employee.initials,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w600
+                        ),
+                      );
+                    },
+                  ) :
+                  Text(
+                    employee.initials.isEmpty ? 'E' : employee.initials,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: Text(
-                          employee.fullName,
-                          style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
+                      Text(
+                        "ID: ${employee.employeeId}",
+                        style: Theme.of(context).textTheme.labelMedium,
+                      ),
+                      Text(
+                        employee.fullName ??
+                            [employee.firstName, employee.middleName, employee.lastName]
+                                .where((e) => e != null && e.isNotEmpty)
+                                .join(' ').trim(),
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w600
                         ),
                       ),
-                      _StatusChip(text: statusText),
+                      // const SizedBox(height: 4),
+                      Text(
+                        employee.designationName ?? 'N/A',
+                        style: Theme.of(context).textTheme.labelLarge,
+                      )
                     ],
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    employee.employeeId,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 12,
-                    runSpacing: 6,
-                    children: [
-                      _InfoPill(label: 'Designation', value: employee.designation?.toString() ?? 'N/A'),
-                      _InfoPill(label: 'Department', value: employee.department?.toString() ?? 'N/A'),
-                      _InfoPill(label: 'Company', value: employee.company?.toString() ?? 'N/A'),
-                      _InfoPill(label: 'Location', value: employee.workingLocation?.toString() ?? 'N/A'),
-                      _InfoPill(label: 'Joining', value: employee.joiningDate ?? 'N/A'),
-                    ],
-                  ),
-                ],
-              ),
+                ),
+                const SizedBox(width: 4),
+                _StatusChip(status: statusText),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                _InfoPill(label: 'Department', value: employee.departmentName?.toString() ?? 'N/A'),
+                _InfoPill(label: 'Company', value: employee.companyName?.toString() ?? 'N/A'),
+                _InfoPill(label: 'Location', value: employee.workingLocationName?.toString() ?? 'N/A'),
+                _InfoPill(label: 'Joining', value: employee.joiningDate ?? 'N/A'),
+              ],
             ),
           ],
         ),
@@ -385,17 +437,16 @@ class _EmployeeCard extends StatelessWidget {
 }
 
 class _StatusChip extends StatelessWidget {
-  final String text;
+  final String status;
 
-  const _StatusChip({required this.text});
+  const _StatusChip({required this.status});
+
+
 
   @override
   Widget build(BuildContext context) {
-    final lower = text.toLowerCase();
-    Color? bg;
-
-    if (lower == 'active') bg = Colors.green.withAlpha(50);
-    if (lower == 'inactive') bg = Colors.red.withAlpha(50);
+    final lower = status.toLowerCase();
+    Color? bg = EmployeeModel.statusColors[status];
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -404,8 +455,8 @@ class _StatusChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
-        text,
-        style: Theme.of(context).textTheme.labelLarge,
+        status,
+        style: Theme.of(context).textTheme.labelLarge?.copyWith(color: Colors.white),
       ),
     );
   }
@@ -420,7 +471,7 @@ class _InfoPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(10),

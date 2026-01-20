@@ -115,10 +115,11 @@ class _CustomExpansionPanelState extends State<CustomExpansionPanel> with Ticker
   @override
   Widget build(BuildContext context) {
     return Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
         widget.header,
 
-        const SizedBox(height: 8,),
+        const SizedBox(height: 4,),
 
         SizeTransition(
           sizeFactor: _sizeTween.animate(_animation),

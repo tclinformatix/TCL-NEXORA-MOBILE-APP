@@ -1,17 +1,51 @@
+//{
+//  "refresh":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoicmVmcmVzaCIsImV4cCI6MTc3NjE2MzUyMCwiaWF0IjoxNzY4Mzg3NTIwLCJqdGkiOiIyZmNkNDQ5OThkY2Q0ZTNlOWIyNDZhNzM1MjZkYmRhNyIsInVzZXJfaWQiOiJlNDJiMTZlOS0zYThiLTRkMmMtOTM5MS0xNDBlMzIyNmYzMjcifQ.9sNYdKM4fi8uaAY1rQ9LfJ9rWW_2qs78wfH6N_n5T6Y",
+//  "access":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzczNTcxNTIwLCJpYXQiOjE3NjgzODc1MjAsImp0aSI6ImZiZjU5MjNiNWQ2ZjRhMzNiMWU2N2NhYTM4ZTRmODc3IiwidXNlcl9pZCI6ImU0MmIxNmU5LTNhOGItNGQyYy05MzkxLTE0MGUzMjI2ZjMyNyJ9.YbPCPr7YPGtVX1xkU2VPewqG0VlSrcZIHRELyYBpaiQ",
+//  "user":{
+//    "id":"e42b16e9-3a8b-4d2c-9391-140e3226f327",
+//    "employee_id":null,
+//    "company_id":null,
+//    "username":"admin2",
+//    "email":null,
+//    "is_staff":true,
+//    "is_active":true,
+//    "is_verified":true,
+//    "date_joined":"2026-01-11T12:09:51.930230+06:00",
+//    "last_login":"2026-01-14T16:45:20.646745+06:00",
+//    "is_employee":null},
+//  "super_user":true
+//}
+
 {
-  "refresh":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoicmVmcmVzaCIsImV4cCI6MTc3NjE2MzUyMCwiaWF0IjoxNzY4Mzg3NTIwLCJqdGkiOiIyZmNkNDQ5OThkY2Q0ZTNlOWIyNDZhNzM1MjZkYmRhNyIsInVzZXJfaWQiOiJlNDJiMTZlOS0zYThiLTRkMmMtOTM5MS0xNDBlMzIyNmYzMjcifQ.9sNYdKM4fi8uaAY1rQ9LfJ9rWW_2qs78wfH6N_n5T6Y",
-  "access":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzczNTcxNTIwLCJpYXQiOjE3NjgzODc1MjAsImp0aSI6ImZiZjU5MjNiNWQ2ZjRhMzNiMWU2N2NhYTM4ZTRmODc3IiwidXNlcl9pZCI6ImU0MmIxNmU5LTNhOGItNGQyYy05MzkxLTE0MGUzMjI2ZjMyNyJ9.YbPCPr7YPGtVX1xkU2VPewqG0VlSrcZIHRELyYBpaiQ",
-  "user":{
-    "id":"e42b16e9-3a8b-4d2c-9391-140e3226f327",
-    "employee_id":null,
-    "company_id":null,
-    "username":"admin2",
-    "email":null,
-    "is_staff":true,
-    "is_active":true,
-    "is_verified":true,
-    "date_joined":"2026-01-11T12:09:51.930230+06:00",
-    "last_login":"2026-01-14T16:45:20.646745+06:00",
-    "is_employee":null},
-  "super_user":true
+  "employee_id": "TCL10001",
+  "employee_first_name": "Tanvir",
+  "employee_middle_name": null,
+  "employee_last_name": "Ahmed",
+  "employee_full_name": "Tanvir Ahmed",
+  "employee_formatted_name": "TCL10001 Tanvir Ahmed",
+
+  "employee_contact_number": "+880 9638-993333",
+  "employee_email": "tanvirahmed@tcl-bd.com",
+  "employee_photo_url": "http://10.0.2.2:8000/media_files/employee_photos/TCL10001/MD_sir_Picture.jpeg",
+  "employee_photo": "http://10.0.2.2:8000/media_files/employee_photos/TCL10001/MD_sir_Picture.jpeg",
+
+  "employee_company_name": "Tanvir Constructions Limited",
+  "employee_department_name": "Top Management",
+  "employee_designation_name": "Managing Director (MD)",
+  "employee_working_location_name": "Head Office",
+
+  "employee_status": "Active",
+
+  "employee_hiring_date": null,
+  "employee_joining_date": "2012-01-17",
+  "employee_termination_date": null,
+  "employee_resigned_date": null,
+  "employee_retired_date": null,
+
+  "employee_company": 1,
+  "employee_appointment_location": 1,
+  "employee_working_location": 1,
+  "employee_salary_location": null,
+  "employee_department": 8,
+  "employee_designation": 8
 }

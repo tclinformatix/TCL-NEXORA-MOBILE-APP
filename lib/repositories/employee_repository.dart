@@ -1,6 +1,8 @@
 import 'dart:convert';
 
-import '../models/employee_basic_model.dart';
+import 'package:nexora/utils/custom_debug_print.dart';
+
+import '../models/employee_model.dart';
 import '../services/api_service.dart';
 import '../utils/api_endpoints.dart';
 import '../utils/api_exception.dart';
@@ -10,7 +12,7 @@ class EmployeeRepository {
 
   EmployeeRepository({required ApiService apiService}) : _apiService = apiService;
 
-  Future<List<EmployeeBasic>> fetchAllEmployees({int? companyId}) async {
+  Future<List<EmployeeModel>> fetchAllEmployees({int? companyId}) async {
     final endpoint = companyId == null
         ? ApiEndpoints.fetchAllEmployees
         : '${ApiEndpoints.fetchAllEmployees}?company_id=$companyId';
@@ -19,8 +21,10 @@ class EmployeeRepository {
 
     if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
       final decoded = _safeDecode(response.data);
+      customDebugPrint("Employee fetch response:\n ${decoded.toString()}");
       final list = _extractList(decoded);
-      return list.map(EmployeeBasic.fromJson).toList();
+      // customDebugPrint(list.isNotEmpty ? "Employee[0]: ${list.first}" : "No employees found");
+      return list.map(EmployeeModel.fromJson).toList();
     }
 
     final decoded = _safeDecode(response.data);

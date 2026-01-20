@@ -7,11 +7,11 @@ class AppTheme {
   AppTheme._();
 
   // Background and Foreground colors
-  static const Color primaryBackgroundColor = Color(0xFFFFFFFF);
+  static const Color primaryBackgroundColor = Color(0xFFF9F9FC);
   static const Color secondaryBackgroundColor = Color(0xFFF3F3F3);
   static const Color primaryBackgroundColorDark = Color(0xFF141A21);
   static const Color secondaryBackgroundColorDark = Color(0xFF202831);
-  static const Color tertiaryBackgroundColor = Color(0xFFD9ECFF);
+  static const Color tertiaryBackgroundColor = Color(0xFFFFFFFF);
   static const Color tertiaryBackgroundColorDark = Color(0xFF1C252E);
 
   static const Color primaryForegroundColor = Color(0xFF42474D);
@@ -138,11 +138,6 @@ class AppTheme {
     ),
   );
 
-  static final TextTheme defaultTextThemeDark = defaultTextTheme.apply(
-    displayColor: primaryForegroundColorDark,
-    bodyColor: secondaryForegroundColorDark,
-  );
-
   // static final TextTheme defaultTextThemeDark = TextTheme(
   //   displayLarge: defaultTextStyle.copyWith(
   //     fontSize: 40,
@@ -206,6 +201,53 @@ class AppTheme {
   //   ),
   // );
 
+  static final TextTheme defaultTextThemeDark = defaultTextTheme.copyWith(
+    displayLarge: defaultTextTheme.displayLarge?.copyWith(
+      color: primaryForegroundColorDark,
+    ),
+    displayMedium: defaultTextTheme.displayMedium?.copyWith(
+      color: primaryForegroundColorDark,
+    ),
+    displaySmall: defaultTextTheme.displaySmall?.copyWith(
+      color: secondaryForegroundColorDark,
+    ),
+    headlineLarge: defaultTextTheme.headlineLarge?.copyWith(
+      color: primaryForegroundColorDark,
+    ),
+    headlineMedium: defaultTextTheme.headlineMedium?.copyWith(
+      color: primaryForegroundColorDark,
+    ),
+    headlineSmall: defaultTextTheme.headlineSmall?.copyWith(
+      color: secondaryForegroundColorDark,
+    ),
+    titleLarge: defaultTextTheme.titleLarge?.copyWith(
+      color: primaryForegroundColorDark,
+    ),
+    titleMedium: defaultTextTheme.titleMedium?.copyWith(
+      color: primaryForegroundColorDark,
+    ),
+    titleSmall: defaultTextTheme.titleSmall?.copyWith(
+      color: secondaryForegroundColorDark,
+    ),
+    bodyLarge: defaultTextTheme.bodyLarge?.copyWith(
+      color: primaryForegroundColorDark,
+    ),
+    bodyMedium: defaultTextTheme.bodyMedium?.copyWith(
+      color: primaryForegroundColorDark,
+    ),
+    bodySmall: defaultTextTheme.bodySmall?.copyWith(
+      color: secondaryForegroundColorDark,
+    ),
+    labelLarge: defaultTextTheme.labelLarge?.copyWith(
+      color: secondaryForegroundColorDark,
+    ),
+    labelMedium: defaultTextTheme.labelMedium?.copyWith(
+      color: primaryForegroundColorDark,
+    ),
+    labelSmall: defaultTextTheme.labelSmall?.copyWith(
+      color: secondaryForegroundColorDark,
+    ),
+  );
 
   // Actionable elements styles
   static final ButtonStyle defaultPrimaryButtonStyle = ButtonStyle(
@@ -317,11 +359,19 @@ class AppTheme {
     // suffixIconColor: AppTheme.secondaryForegroundColorDark,
   );
 
+  static final CardThemeData defaultCardTheme = CardThemeData(
+    color: tertiaryBackgroundColor,
+    elevation: 2,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(10),
+    ),
+  );
+
   /// The light theme properties for this app.
   static final ThemeData lightTheme = ThemeData(
     useMaterial3: true,
     brightness: Brightness.light,
-    colorSchemeSeed: Colors.white,
+    colorSchemeSeed: secondaryBackgroundColor,
 
     appBarTheme: defaultAppBarTheme,
     textTheme: defaultTextTheme,
@@ -357,8 +407,9 @@ class AppTheme {
 
     listTileTheme: const ListTileThemeData(
       visualDensity: VisualDensity.compact,
-    )
+    ),
 
+    cardTheme: defaultCardTheme,
 
   );
 
@@ -366,7 +417,7 @@ class AppTheme {
   static final ThemeData darkTheme = ThemeData(
     useMaterial3: true,
     brightness: Brightness.dark,
-    colorSchemeSeed: secondaryBackgroundColor,
+    colorSchemeSeed: secondaryBackgroundColorDark,
 
     appBarTheme: defaultAppBarTheme.copyWith(
       backgroundColor: primaryBackgroundColorDark,
@@ -417,6 +468,10 @@ class AppTheme {
 
     listTileTheme: const ListTileThemeData(
       visualDensity: VisualDensity.compact,
-    )
+    ),
+
+    cardTheme: defaultCardTheme.copyWith(
+      color: tertiaryBackgroundColorDark,
+    ),
   );
 }
