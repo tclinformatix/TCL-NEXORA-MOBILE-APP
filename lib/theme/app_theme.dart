@@ -30,7 +30,7 @@ class AppTheme {
   static const Color dangerColor = Color(0xFFe96767);
   static const Color dangerColorActive = Color(0xFFba5252);
 
-  static const Color formFieldColor = Color(0x80A3B6CC);
+  static const Color formFieldColor = Color(0x4DA3B6CC);
   static const Color formFieldColorDark = Color(0xFF262F39);
   static const Color formFieldBorderColor = Color(0xCCA3B6CC);
   static const Color formFieldBorderColorDark = Color(0xFF2F3943);

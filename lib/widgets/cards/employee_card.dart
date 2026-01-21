@@ -1,0 +1,267 @@
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../models/employee_model.dart';
+import '../../theme/app_theme.dart';
+
+class EmployeeCard extends StatelessWidget {
+  final EmployeeModel employee;
+  final int? actionButtonCount;
+  final BuildContext? context;
+
+  EmployeeCard({super.key, required this.context, required this.employee, this.actionButtonCount = 3});
+
+  final List<EmployeeCardAction> actions = [
+    EmployeeCardAction(
+      icon: Icons.visibility_outlined,
+      color: Colors.white,
+      label: 'View Employee',
+      onPressed: () {},
+    ),
+    EmployeeCardAction(
+      icon: Icons.edit_document,
+      color: AppTheme.primaryColor,
+      label: 'Edit Employee',
+      onPressed: () {},
+    ),
+    EmployeeCardAction(
+      icon: Icons.analytics_outlined,
+      color: Colors.cyan,
+      label: 'Attendance Reports',
+      onPressed: () {},
+    ),
+    EmployeeCardAction(
+      icon: Icons.upload_file_outlined,
+      color: Colors.cyan,
+      label: 'Export Payroll Statement',
+      onPressed: () {},
+    ),
+    EmployeeCardAction(
+      icon: Icons.person_add,
+      color: Colors.orange,
+      label: 'Create User Account',
+      onPressed: () {},
+    ),
+    EmployeeCardAction(
+      icon: Icons.delete_rounded,
+      color: AppTheme.dangerColor,
+      label: 'Delete Employee',
+      onPressed: () {},
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final status = (employee.status ?? '').trim();
+    final statusText = status.isEmpty ? 'N/A' : status;
+
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: BorderSide(
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        )
+      ),
+      margin: const EdgeInsets.symmetric(vertical: 4),
+      child: Padding(
+        padding: const EdgeInsets.all(14.0),
+        child: Column(
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                CircleAvatar(
+                  radius: 22,
+                  child: employee.photoUrl != null ?
+                  CachedNetworkImage(
+                    imageUrl: employee.photoUrl!,
+                    placeholder: (context, url) => const CircularProgressIndicator(),
+                    errorWidget: (context, url, error) {
+                      return Text(
+                        employee.initials.isEmpty ? 'E' : employee.initials,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w600
+                        ),
+                      );
+                    },
+                  ) :
+                  Text(
+                    employee.initials.isEmpty ? 'E' : employee.initials,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        employee.fullName ??
+                            [employee.firstName, employee.middleName, employee.lastName]
+                                .where((e) => e != null && e.isNotEmpty)
+                                .join(' ').trim(),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            fontWeight: FontWeight.w600
+                        ),
+                      ),
+                      // const SizedBox(height: 4),
+                      Text(
+                        employee.designationName ?? 'N/A',
+                        style: Theme.of(context).textTheme.labelLarge,
+                      ),
+                      Text(
+                          [employee.departmentName, employee.companyName].where((e) => e != null && e.isNotEmpty).join(', '),
+                          style: Theme.of(context).textTheme.labelMedium
+                      )
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      "ID: ${employee.employeeId}",
+                      style: Theme.of(context).textTheme.labelMedium,
+                    ),
+                    const SizedBox(height: 2),
+                    _StatusChip(status: statusText),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surfaceContainerHighest.withAlpha(150),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  InfoRow(icon: Icons.phone, value: employee.contactNumber ?? "N/A",),
+                  const SizedBox(height: 6),
+                  InfoRow(icon: Icons.email_rounded, value: employee.email ?? "N/A",),
+                  const SizedBox(height: 6),
+                  InfoRow(icon: Icons.location_on_rounded, value: employee.workingLocationName ?? "N/A",)
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 8),
+
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: Wrap(
+                alignment: WrapAlignment.end,
+                runAlignment: WrapAlignment.end,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  ...actions.take(actionButtonCount ?? actions.length).map((e) {
+                    return IconButton.filled(
+                      onPressed: e.onPressed,
+                      style: IconButton.styleFrom(
+                        backgroundColor: e.color.withAlpha(30),
+                        foregroundColor: e.color,
+                        shape: const CircleBorder(),
+                      ),
+                      tooltip: e.label,
+                      visualDensity: VisualDensity.comfortable,
+                      icon: Icon(e.icon,),
+                    );
+                  }).toList(),
+
+                  if(actionButtonCount != null && actionButtonCount! < actions.length)...[
+                    PopupMenuButton(
+                      style: IconButton.styleFrom(visualDensity: VisualDensity.comfortable, shape: const CircleBorder(),),
+                      position: PopupMenuPosition.under,
+                      tooltip: 'More',
+                      itemBuilder: (context) => actions.skip(actionButtonCount!).map((e) {
+                        return PopupMenuItem(
+                          onTap: e.onPressed,
+                          child: ListTile(
+                            leading: Icon(e.icon),
+                            title: Text(e.label),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ],
+                ],
+              ),
+            )
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class EmployeeCardAction {
+  final IconData icon;
+  final Color color;
+  final String label;
+  final void Function() onPressed;
+
+  const EmployeeCardAction({
+    required this.icon,
+    required this.color,
+    required this.label,
+    required this.onPressed,
+  });
+}
+
+class InfoRow extends StatelessWidget {
+  final IconData icon;
+  final String value;
+
+  const InfoRow({
+    super.key,
+    required this.icon,
+    required this.value,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 15,),
+          const SizedBox(width: 6),
+          Flexible(child: Text(value, style: Theme.of(context).textTheme.labelLarge,)),
+        ]);
+  }
+}
+
+class _StatusChip extends StatelessWidget {
+  final String status;
+
+  const _StatusChip({required this.status});
+
+
+
+  @override
+  Widget build(BuildContext context) {
+    Color? bg = EmployeeModel.statusColors[status];
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: bg ?? Theme.of(context).colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        status,
+        style: Theme.of(context).textTheme.labelMedium?.copyWith(color: Colors.white),
+      ),
+    );
+  }
+}

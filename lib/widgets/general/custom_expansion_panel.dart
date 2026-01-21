@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 class CustomExpansionPanel extends StatefulWidget {
   final Widget header;
   final Widget body;
+  final Color backgroundColor;
+  final EdgeInsets padding;
   final bool isExpanded;
   final CustomExpansionPanelController? controller;
 
@@ -10,6 +12,8 @@ class CustomExpansionPanel extends StatefulWidget {
     super.key,
     required this.header,
     required this.body,
+    this.backgroundColor = Colors.transparent,
+    this.padding = EdgeInsets.zero,
     this.isExpanded = true,
     this.controller,
   });
@@ -48,13 +52,6 @@ class _CustomExpansionPanelState extends State<CustomExpansionPanel> with Ticker
     _syncAnimationToExpandedState(animate: false);
     _attachExternalController(widget.controller);
     super.initState();
-  }
-
-  // toggle expandable without setState,
-  // so that the widget does not rebuild itself.
-  void _expandOnChanged() {
-    _isExpanded = !_isExpanded;
-    _syncAnimationToExpandedState();
   }
 
   void _attachExternalController(CustomExpansionPanelController? controller) {
@@ -114,18 +111,22 @@ class _CustomExpansionPanelState extends State<CustomExpansionPanel> with Ticker
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        widget.header,
+    return Container(
+      color: widget.backgroundColor,
+      padding: widget.padding,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          widget.header,
 
-        const SizedBox(height: 4,),
+          const SizedBox(height: 4,),
 
-        SizeTransition(
-          sizeFactor: _sizeTween.animate(_animation),
-          child: widget.body,
-        ),
-      ],
+          SizeTransition(
+            sizeFactor: _sizeTween.animate(_animation),
+            child: widget.body,
+          ),
+        ],
+      ),
     );
   }
 }

@@ -21,7 +21,7 @@ class AppShell extends StatelessWidget {
     this.appBarBottomWidget,
   });
 
-  List<Map<String, dynamic>> drawerItems = [
+  final List<Map<String, dynamic>> drawerItems = [
     {
       "parent": "Dashboards",
       "children": [
@@ -101,16 +101,21 @@ class AppShell extends StatelessWidget {
 
             ...drawerItems.map((item) {
               return ExpansionTile(
+                dense: true,
                 visualDensity: VisualDensity.compact,
                 initiallyExpanded: item['children'].where((child) => child['route'] == currentRoute).isNotEmpty,
-                title: Text(item['parent'] as String),
+                title: Text(
+                  item['parent'] as String,
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
                 children: (item['children'] as List)
                   .map<Widget>((child) {
                     final childMap = child as Map<String, dynamic>;
                     return ListTile(
+                      dense: true,
                       visualDensity: VisualDensity.compact,
                       titleTextStyle: Theme.of(context).textTheme.bodySmall,
-                      leading: Icon(childMap['icon'] as IconData),
+                      leading: Icon(childMap['icon'] as IconData,),
                       title: Text(childMap['title'] as String),
                       onTap: () {
                         _navigate(context, childMap['route'] as String);
