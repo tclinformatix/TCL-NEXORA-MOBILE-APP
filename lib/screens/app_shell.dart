@@ -194,7 +194,9 @@ class AppShell extends StatelessWidget {
             child: Row(
               children: [
                 // if (isWide) _buildRail(context),
-                Expanded(child: child),
+                Expanded(
+                  child: child
+                ),
               ],
             ),
           ),

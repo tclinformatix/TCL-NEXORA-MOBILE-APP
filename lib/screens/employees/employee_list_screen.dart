@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:nexora/widgets/general/custom_expansion_panel.dart';
 import 'package:provider/provider.dart';
+import '../../models/company_department_model.dart';
+import '../../models/company_location_model.dart';
+import '../../models/company_model.dart';
+import '../../models/designation_model.dart';
 import '../../models/employee_model.dart';
+import '../../providers/business_company_provider.dart';
 import '../../providers/employee_provider.dart';
 import '../../routes/app_routes.dart';
 import '../../widgets/cards/employee_card.dart';
@@ -21,6 +26,12 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
 
   CustomExpansionPanelController filtersMenuController = CustomExpansionPanelController();
 
+  int? _selectedCompanyId;
+  int? _selectedLocationId;
+  int? _selectedDepartmentId;
+  int? _selectedDesignationId;
+  String? _selectedStatus;
+
   List<String> employeeStatus = [
     "Active",
     "Inactive",
@@ -37,6 +48,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<EmployeeProvider>().fetchAllEmployees();
+      context.read<BusinessCompanyProvider>().fetchAllFilterData();
     });
   }
 
@@ -49,14 +61,48 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
 
   List<EmployeeModel> _filtered(List<EmployeeModel> employees) {
     final q = _searchController.text.trim().toLowerCase();
-    if (q.isEmpty) return employees;
 
     return employees.where((e) {
+      if (_selectedCompanyId != null && e.company != _selectedCompanyId) return false;
+      if (_selectedLocationId != null && e.workingLocation != _selectedLocationId) return false;
+      if (_selectedDepartmentId != null && e.department != _selectedDepartmentId) return false;
+      if (_selectedDesignationId != null && e.designation != _selectedDesignationId) return false;
+      if (_selectedStatus != null && (e.status ?? '').toLowerCase() != _selectedStatus!.toLowerCase()) return false;
+
+      if (q.isEmpty) return true;
       return e.employeeId.toLowerCase().contains(q) ||
           (e.fullName != null && e.fullName!.toLowerCase().contains(q)) ||
           ([e.firstName, e.middleName, e.lastName].where((e) => e != null && e.isNotEmpty).join(' ').toLowerCase().contains(q)) ||
           ([e.firstName, e.lastName].where((e) => e != null && e.isNotEmpty).join(' ').toLowerCase().contains(q));
     }).toList();
+  }
+
+  String? _companyNameById(List<CompanyModel> companies, int? id) {
+    if (id == null) return null;
+    final matches = companies.where((c) => c.id == id).toList();
+    if (matches.isEmpty) return null;
+    return matches.first.name;
+  }
+
+  String? _locationNameById(List<CompanyLocationModel> locations, int? id) {
+    if (id == null) return null;
+    final matches = locations.where((l) => l.id == id).toList();
+    if (matches.isEmpty) return null;
+    return matches.first.name;
+  }
+
+  String? _departmentNameById(List<CompanyDepartmentModel> departments, int? id) {
+    if (id == null) return null;
+    final matches = departments.where((d) => d.id == id).toList();
+    if (matches.isEmpty) return null;
+    return matches.first.name;
+  }
+
+  String? _designationTitleById(List<DesignationModel> designations, int? id) {
+    if (id == null) return null;
+    final matches = designations.where((d) => d.id == id).toList();
+    if (matches.isEmpty) return null;
+    return matches.first.title;
   }
 
   @override
@@ -147,6 +193,11 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                       onPressed: () {
                         filtersMenuController.toggle();
                       },
+                      color: _selectedCompanyId != null ||
+                          _selectedLocationId != null ||
+                          _selectedDepartmentId != null ||
+                          _selectedDesignationId != null ||
+                          _selectedStatus != null ? Colors.red : null,
                       icon: const Icon(Icons.filter_alt_rounded),
                       tooltip: 'Search Filters',
                     ),
@@ -190,9 +241,20 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                   final employees = _filtered(provider.employees);
               
                   if (employees.isEmpty) {
-                    return const SliverFillRemaining(
+                    return SliverFillRemaining(
                         hasScrollBody: false,
-                        child: Center(child: Text('No employees found'))
+                        child: Center(child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.person_off_rounded,
+                              size: 100,
+                              color: Colors.grey.withAlpha(120),
+                            ),
+                            const SizedBox(height: 12),
+                            const Text('No employees found'),
+                          ],
+                        ))
                     );
                   }
               
@@ -235,14 +297,79 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
     return LayoutBuilder(
       builder: (context, constraints) {
         double filterWidth = constraints.maxWidth > 600 ? 300 : constraints.maxWidth;
-        return Consumer<EmployeeProvider>(
-          builder: (context, employeeProvider, _) {
+        return Consumer<BusinessCompanyProvider>(
+          builder: (context, businessProvider, _) {
+            final allCompanies = businessProvider.companies;
+            final allLocations = businessProvider.locations;
+            final allDepartments = businessProvider.departments;
+            final allDesignations = businessProvider.designations;
+
+            final companyValues = allCompanies
+                .map((e) => e.name)
+                .where((e) => e.isNotEmpty)
+                .toSet()
+                .toList()
+              ..sort();
+
+            final filteredLocations = _selectedCompanyId == null
+                ? allLocations
+                : allLocations.where((l) => l.companyId == _selectedCompanyId).toList();
+
+            final locationValues = filteredLocations
+                .map((e) => e.name)
+                .where((e) => e.isNotEmpty)
+                .toSet()
+                .toList()
+              ..sort();
+
+            final filteredDepartments = allDepartments.where((d) {
+              if (_selectedCompanyId != null && d.companyId != _selectedCompanyId) return false;
+              if (_selectedLocationId != null && d.locationId != _selectedLocationId) return false;
+              return true;
+            }).toList();
+
+            final departmentValues = filteredDepartments
+                .map((e) => e.name)
+                .where((e) => e.isNotEmpty)
+                .toSet()
+                .toList()
+              ..sort();
+
+            final filteredDesignations = allDesignations.where((d) {
+              if (_selectedCompanyId != null && d.companyId != _selectedCompanyId) return false;
+              if (_selectedDepartmentId != null && d.departmentId != _selectedDepartmentId) return false;
+              return true;
+            }).toList();
+
+            final designationValues = filteredDesignations
+                .map((e) => e.title)
+                .where((e) => e.isNotEmpty)
+                .toSet()
+                .toList()
+              ..sort();
+
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
                     Expanded(child: Text("Search Filters", style: Theme.of(context).textTheme.bodySmall,)),
+                    if(_selectedCompanyId != null || _selectedLocationId != null ||
+                        _selectedDepartmentId != null || _selectedDesignationId != null ||
+                        _selectedStatus != null)...[
+                      TextButton(
+                        onPressed: () {
+                          setState(() {
+                            _selectedCompanyId =
+                            _selectedLocationId =
+                            _selectedDepartmentId =
+                            _selectedDesignationId =
+                            _selectedStatus = null;
+                          });
+                        },
+                        child: const Text('Clear All'),
+                      ),
+                    ],
                     IconButton(
                       onPressed: () {
                         filtersMenuController.collapse();
@@ -264,36 +391,127 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                       icon: Icons.apartment_rounded,
                       width: filterWidth,
                       defaultValue: 'All Companies',
-                      onChanged: (_) {},
+                      selectedValue: _selectedCompanyId == null
+                          ? null
+                          : _companyNameById(allCompanies, _selectedCompanyId),
+                      values: companyValues,
+                      onChanged: (value) {
+                        setState(() {
+                          if (value == null || value == 'All Companies') {
+                            _selectedCompanyId = null;
+                            _selectedLocationId = null;
+                            _selectedDepartmentId = null;
+                            _selectedDesignationId = null;
+                            return;
+                          }
+                          final matches = allCompanies.where((c) => c.name == value).toList();
+                          _selectedCompanyId = matches.isEmpty ? null : matches.first.id;
+                          _selectedLocationId = null;
+                          _selectedDepartmentId = null;
+                          _selectedDesignationId = null;
+                        });
+                      },
                     ),
                     SearchFilterDropdown(
                       label: 'Location',
                       icon: Icons.location_on_rounded,
                       width: filterWidth,
                       defaultValue: 'All Locations',
-                      onChanged: (_) {},
+                      enabled: _selectedCompanyId != null,
+                      selectedValue: _selectedLocationId == null
+                          ? null
+                          : _locationNameById(allLocations, _selectedLocationId),
+                      values: locationValues,
+                      onChanged: (value) {
+                        setState(() {
+                          if (_selectedCompanyId == null) {
+                            _selectedLocationId = null;
+                            _selectedDepartmentId = null;
+                            _selectedDesignationId = null;
+                            return;
+                          }
+                          if (value == null || value == 'All Locations') {
+                            _selectedLocationId = null;
+                            _selectedDepartmentId = null;
+                            _selectedDesignationId = null;
+                            return;
+                          }
+                          final matches = filteredLocations.where((l) => l.name == value).toList();
+                          _selectedLocationId = matches.isEmpty ? null : matches.first.id;
+                          _selectedDepartmentId = null;
+                          _selectedDesignationId = null;
+                        });
+                      },
                     ),
                     SearchFilterDropdown(
                       label: 'Department',
                       icon: Icons.account_tree_rounded,
                       width: filterWidth,
                       defaultValue: 'All Departments',
-                      onChanged: (_) {},
+                      enabled: _selectedCompanyId != null,
+                      selectedValue: _selectedDepartmentId == null
+                          ? null
+                          : _departmentNameById(allDepartments, _selectedDepartmentId),
+                      values: departmentValues,
+                      onChanged: (value) {
+                        setState(() {
+                          if (_selectedCompanyId == null) {
+                            _selectedDepartmentId = null;
+                            _selectedDesignationId = null;
+                            return;
+                          }
+                          if (value == null || value == 'All Departments') {
+                            _selectedDepartmentId = null;
+                            _selectedDesignationId = null;
+                            return;
+                          }
+                          final matches = filteredDepartments.where((d) => d.name == value).toList();
+                          _selectedDepartmentId = matches.isEmpty ? null : matches.first.id;
+                          _selectedDesignationId = null;
+                        });
+                      },
                     ),
                     SearchFilterDropdown(
                       label: 'Designation',
                       icon: Icons.badge_rounded,
                       width: filterWidth,
                       defaultValue: 'All Designations',
-                      onChanged: (_) {},
+                      enabled: _selectedCompanyId != null,
+                      selectedValue: _selectedDesignationId == null
+                          ? null
+                          : _designationTitleById(allDesignations, _selectedDesignationId),
+                      values: designationValues,
+                      onChanged: (value) {
+                        setState(() {
+                          if (_selectedCompanyId == null) {
+                            _selectedDesignationId = null;
+                            return;
+                          }
+                          if (value == null || value == 'All Designations') {
+                            _selectedDesignationId = null;
+                            return;
+                          }
+                          final matches = filteredDesignations.where((d) => d.title == value).toList();
+                          _selectedDesignationId = matches.isEmpty ? null : matches.first.id;
+                        });
+                      },
                     ),
                     SearchFilterDropdown(
                       label: 'Status',
                       icon: Icons.tune_rounded,
                       width: filterWidth,
                       defaultValue: 'Status',
+                      selectedValue: _selectedStatus,
                       values: employeeStatus,
-                      onChanged: (_) {},
+                      onChanged: (value) {
+                        setState(() {
+                          if (value == null || value == 'Status') {
+                            _selectedStatus = null;
+                            return;
+                          }
+                          _selectedStatus = value;
+                        });
+                      },
                     ),
                   ],
                 ),

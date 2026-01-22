@@ -36,7 +36,8 @@ class AppTheme {
   static const Color formFieldBorderColorDark = Color(0xFF2F3943);
   static const Color formFieldBorderColorActive = Color(0xFF2E8DE6);
   static const Color formFieldBorderColorActiveDark = Color(0xFF596D80);
-  static const Color formFieldBorderColorDisabled = Color(0xFF596D80);
+  static const Color formFieldBorderColorDisabled = Color(0xFFCFDAE6);
+  static const Color formFieldBorderColorDisabledDark = Color(0x335C6166);
   static final Color formFieldBorderColorError = const Color(
     0xFFF2A4A4,
   ).withAlpha(127);
@@ -327,6 +328,10 @@ class AppTheme {
       borderRadius: BorderRadius.all(Radius.circular(8)),
       borderSide: BorderSide(color: AppTheme.dangerColorActive),
     ),
+    disabledBorder: const OutlineInputBorder(
+      borderRadius: BorderRadius.all(Radius.circular(8)),
+      borderSide: BorderSide(color: AppTheme.formFieldBorderColorDisabled),
+    ),
     // suffixIconColor: AppTheme.secondaryForegroundColor,
   );
 
@@ -336,25 +341,23 @@ class AppTheme {
     ),
     filled: true,
     fillColor: formFieldColorDark,
-    border: const OutlineInputBorder(
-      borderRadius: BorderRadius.all(Radius.circular(8)),
-      borderSide: BorderSide(color: AppTheme.formFieldBorderColorDark),
+    border: lightInputDecorationTheme.border?.copyWith(
+      borderSide: const BorderSide(color: AppTheme.formFieldBorderColorDark),
     ),
-    enabledBorder: const OutlineInputBorder(
-      borderRadius: BorderRadius.all(Radius.circular(8)),
-      borderSide: BorderSide(color: AppTheme.formFieldBorderColorDark),
+    enabledBorder: lightInputDecorationTheme.enabledBorder?.copyWith(
+      borderSide: const BorderSide(color: AppTheme.formFieldBorderColorDark),
     ),
-    focusedBorder: const OutlineInputBorder(
-      borderRadius: BorderRadius.all(Radius.circular(8)),
-      borderSide: BorderSide(color: AppTheme.formFieldBorderColorActiveDark),
+    focusedBorder: lightInputDecorationTheme.focusedBorder?.copyWith(
+      borderSide: const BorderSide(color: AppTheme.formFieldBorderColorActiveDark),
     ),
-    errorBorder: OutlineInputBorder(
-      borderRadius: const BorderRadius.all(Radius.circular(8)),
+    errorBorder: lightInputDecorationTheme.errorBorder?.copyWith(
       borderSide: BorderSide(color: AppTheme.formFieldBorderColorError),
     ),
-    focusedErrorBorder: const OutlineInputBorder(
-      borderRadius: BorderRadius.all(Radius.circular(8)),
-      borderSide: BorderSide(color: AppTheme.formFieldBorderColorErrorActive),
+    focusedErrorBorder: lightInputDecorationTheme.focusedErrorBorder?.copyWith(
+      borderSide: const BorderSide(color: AppTheme.formFieldBorderColorErrorActive),
+    ),
+    disabledBorder: lightInputDecorationTheme.disabledBorder?.copyWith(
+      borderSide: const BorderSide(color: AppTheme.formFieldBorderColorDisabledDark),
     ),
     // suffixIconColor: AppTheme.secondaryForegroundColorDark,
   );

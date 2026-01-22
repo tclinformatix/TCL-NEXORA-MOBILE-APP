@@ -6,6 +6,8 @@ class SearchFilterDropdown extends StatelessWidget{
   final IconData icon;
   final double width;
   final String defaultValue;
+  final String? selectedValue;
+  final bool enabled;
   final List<String>? values;
   final void Function(String?) onChanged;
 
@@ -15,6 +17,8 @@ class SearchFilterDropdown extends StatelessWidget{
     required this.icon,
     this.width = double.infinity,
     required this.defaultValue,
+    this.selectedValue,
+    this.enabled = true,
     this.values,
     required this.onChanged,
   });
@@ -30,24 +34,42 @@ class SearchFilterDropdown extends StatelessWidget{
             padding: const EdgeInsets.only(bottom: 8),
             child: Text(label, style: Theme.of(context).textTheme.labelLarge,),
           ),
-          DropdownButtonFormField2<String>(
-            isExpanded: true,
-            style: Theme.of(context).textTheme.bodySmall,
-            value: defaultValue,
-            items: [
-              DropdownMenuItem(value: defaultValue, child: Text(defaultValue)),
-              if(values != null && values!.isNotEmpty)...[
-                for(String value in values!)...[
-                  DropdownMenuItem(value: value, child: Text(value)),
-                ]
+          Row(
+            children: [
+              Expanded(
+                child: DropdownButtonFormField2<String>(
+                  dropdownStyleData: const DropdownStyleData(maxHeight: 300),
+                  isExpanded: true,
+                  style: Theme.of(context).textTheme.bodySmall,
+                  value: selectedValue ?? defaultValue,
+                  items: [
+                    DropdownMenuItem(value: defaultValue, child: Text(defaultValue)),
+                    if(values != null && values!.isNotEmpty)...[
+                      for(String value in values!)...[
+                        DropdownMenuItem(value: value, child: Text(value)),
+                      ]
+                    ]
+                  ],
+                  onChanged: enabled ? onChanged : null,
+                  decoration: InputDecoration(
+                    enabled: enabled,
+                    visualDensity: VisualDensity.compact,
+                    contentPadding: EdgeInsets.zero,
+                    prefixIcon: Icon(icon),
+                  ),
+                ),
+              ),
+
+              if(enabled && selectedValue != null)...[
+                IconButton(
+                  onPressed: () {
+                    onChanged(null);
+                  },
+                  icon: const Icon(Icons.clear),
+                  tooltip: 'Clear Filter',
+                )
               ]
             ],
-            onChanged: onChanged,
-            decoration: InputDecoration(
-              visualDensity: VisualDensity.compact,
-              contentPadding: EdgeInsets.zero,
-              prefixIcon: Icon(icon),
-            ),
           ),
         ],
       ),
