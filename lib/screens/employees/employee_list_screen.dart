@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:nexora/modals/employees/employeeList/employee_list_analytics_modal.dart';
 import 'package:nexora/widgets/general/custom_expansion_panel.dart';
+import 'package:nexora/widgets/general/custom_sliver_app_bar.dart';
 import 'package:provider/provider.dart';
 import '../../models/company_department_model.dart';
 import '../../models/company_location_model.dart';
@@ -23,8 +25,6 @@ class EmployeeListScreen extends StatefulWidget {
 
 class _EmployeeListScreenState extends State<EmployeeListScreen> {
   final TextEditingController _searchController = TextEditingController();
-
-  CustomExpansionPanelController filtersMenuController = CustomExpansionPanelController();
 
   int? _selectedCompanyId;
   int? _selectedLocationId;
@@ -55,7 +55,6 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
   @override
   void dispose() {
     _searchController.dispose();
-    filtersMenuController.dispose();
     super.dispose();
   }
 
@@ -109,186 +108,202 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
   Widget build(BuildContext context) {
     return AppShell(
       currentRoute: AppRoutes.employeesEmployeeList,
-      title: 'Employee List',
-      actions: [
-        IconButton(
-          onPressed: () {},
-          icon: const Icon(Icons.analytics_rounded),
-          tooltip: 'Analytics',
-        ),
-
-        IconButton(
-          onPressed: () {
-            Navigator.pushNamed(context, AppRoutes.employeesAddEmployee);
-          },
-          icon: const Icon(Icons.person_add_alt_rounded),
-          tooltip: 'Add Employee',
-        ),
-
-        PopupMenuButton(
-          position: PopupMenuPosition.under,
-          tooltip: 'More',
-          itemBuilder: (context) {
-            return [
-              PopupMenuItem(
-                onTap: () {},
-                child: const ListTile(
-                  leading: Icon(Icons.file_upload_outlined),
-                  title: Text('Export'),
-                ),
-              ),
-              PopupMenuItem(
-                onTap: () {},
-                child: const ExpansionTile(
-                  leading: Icon(Icons.grid_view_rounded),
-                  childrenPadding: EdgeInsets.only(left: 12),
-                  title: Text('Bulk Operations'),
-                  children: [
-                    ListTile(
-                      leading: Icon(Icons.person_add_alt_rounded),
-                      title: Text("Bulk Add Employees"),
-                    ),
-                    ListTile(
-                      leading: Icon(Icons.contact_emergency_rounded),
-                      title: Text("Bulk Add Personal Info"),
-                    ),
-                    ListTile(
-                      leading: Icon(Icons.phone),
-                      title: Text("Bulk Add Contact Info"),
-                    ),
-                    ListTile(
-                      leading: Icon(Icons.attach_money_rounded),
-                      title: Text("Bulk Add Bank Info"),
-                    ),
-                  ],
-                ),
-              ),
-            ];
-          },
-        ),
-
-      ],
-      child: RefreshIndicator(
-        onRefresh: () => context.read<EmployeeProvider>().fetchAllEmployees(force: true),
-        child: CustomScrollView(
-          slivers: [
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: 16.0),
-              sliver: SliverFloatingHeader(
-                snapMode: FloatingHeaderSnapMode.overlay,
-                child: CustomExpansionPanel(
-                  backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-                  padding: const EdgeInsets.only(bottom: 5),
-                  header: textFormField(
-                    context: context,
-                    hint: "Search Employees...",
-                    prefixIcon: const Icon(Icons.search),
-                    controller: _searchController,
-                    suffix: _searchController.text.isNotEmpty ? IconButton(
-                      onPressed: _searchController.clear,
-                      icon: const Icon(Icons.clear),
-                      tooltip: 'Clear search',
-                    ) : null,
-                    suffixIcon: IconButton(
-                      onPressed: () {
-                        filtersMenuController.toggle();
-                      },
-                      color: _selectedCompanyId != null ||
-                          _selectedLocationId != null ||
-                          _selectedDepartmentId != null ||
-                          _selectedDesignationId != null ||
-                          _selectedStatus != null ? Colors.red : null,
-                      icon: const Icon(Icons.filter_alt_rounded),
-                      tooltip: 'Search Filters',
-                    ),
-                  ),
-                  body: _buildFilters(),
-                  controller: filtersMenuController,
-                )
-              ),
-            ),
-
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: 16.0),
-              sliver: Consumer<EmployeeProvider>(
-                builder: (context, provider, _) {
-                  if (provider.status == EmployeeListStatus.loading || provider.status == EmployeeListStatus.initial) {
-                    return const SliverFillRemaining(
-                        hasScrollBody: false,
-                        child: Center(child: CircularProgressIndicator())
-                    );
-                  }
-              
-                  if (provider.status == EmployeeListStatus.error) {
-                    return SliverFillRemaining(
-                      hasScrollBody: false,
-                      child: Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(provider.errorMessage ?? 'Failed to load employees'),
-                            const SizedBox(height: 12),
-                            ElevatedButton(
-                              onPressed: () => context.read<EmployeeProvider>().fetchAllEmployees(force: true),
-                              child: const Text('Retry'),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  }
-              
-                  final employees = _filtered(provider.employees);
-              
-                  if (employees.isEmpty) {
-                    return SliverFillRemaining(
-                        hasScrollBody: false,
-                        child: Center(child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.person_off_rounded,
-                              size: 100,
-                              color: Colors.grey.withAlpha(120),
-                            ),
-                            const SizedBox(height: 12),
-                            const Text('No employees found'),
-                          ],
-                        ))
-                    );
-                  }
-              
-                  return SliverList.separated(
-                    itemCount: employees.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 5),
-                    itemBuilder: (context, index) {
-                      return LayoutBuilder(
-                        builder: (context, constraints) {
-                          int? actionButtonCount;
-                          if (constraints.maxWidth < 300) {
-                            actionButtonCount = 2;
-                          }
-                          if (constraints.maxWidth > 300 && constraints.maxWidth <= 400) {
-                            actionButtonCount = 3;
-                          }
-                          else if (constraints.maxWidth > 400 && constraints.maxWidth <= 600) {
-                            actionButtonCount = 4;
-                          }
-                          return EmployeeCard(
-                            context: context,
-                            employee: employees[index],
-                            actionButtonCount: actionButtonCount,
-                          );
-                        }
+      endDrawer: _buildFilters(),
+      child: Builder(
+        builder: (context) {
+          return CustomScrollView(
+            slivers: [
+              CustomSliverAppBar(
+                title: 'Employee List',
+                actions: [
+                  IconButton(
+                    onPressed: () {
+                      showModalBottomSheet(
+                        // showDragHandle: true,
+                        // showDragHandle: true,
+                        isScrollControlled: true,
+                        // constraints: BoxConstraints(
+                        //   maxHeight: MediaQuery.of(context).size.height * 0.9,
+                        // ),
+                        useSafeArea: true,
+                        context: context,
+                        builder: (context) {
+                          return const EmployeeListAnalyticsModal();
+                        },
                       );
                     },
-                  );
-                },
-              ),
-            ),
+                    icon: const Icon(Icons.analytics_rounded),
+                    tooltip: 'Analytics',
+                  ),
 
-          ],
-        ),
+                  IconButton(
+                    onPressed: () {
+                      Navigator.pushNamed(context, AppRoutes.employeesAddEmployee);
+                    },
+                    icon: const Icon(Icons.person_add_alt_rounded),
+                    tooltip: 'Add Employee',
+                  ),
+
+                  PopupMenuButton(
+                    position: PopupMenuPosition.under,
+                    tooltip: 'More',
+                    itemBuilder: (context) {
+                      return [
+                        PopupMenuItem(
+                          onTap: () {},
+                          child: const ListTile(
+                            leading: Icon(Icons.file_upload_outlined),
+                            title: Text('Export'),
+                          ),
+                        ),
+                        PopupMenuItem(
+                          onTap: () {},
+                          child: ExpansionTile(
+                            leading: const Icon(Icons.grid_view_rounded),
+                            childrenPadding: const EdgeInsets.only(left: 12),
+                            title: const Text('Bulk Operations'),
+                            children: [
+                              ListTile(
+                                onTap: () {},
+                                leading: const Icon(Icons.person_add_alt_rounded),
+                                title: const Text("Bulk Add Employees"),
+                              ),
+                              ListTile(
+                                onTap: () {},
+                                leading: const Icon(Icons.contact_emergency_rounded),
+                                title: const Text("Bulk Add Personal Info"),
+                              ),
+                              ListTile(
+                                onTap: () {},
+                                leading: const Icon(Icons.phone),
+                                title: const Text("Bulk Add Contact Info"),
+                              ),
+                              ListTile(
+                                onTap: () {},
+                                leading: const Icon(Icons.attach_money_rounded),
+                                title: const Text("Bulk Add Bank Info"),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ];
+                    },
+                  ),
+
+                ],
+                appBarBottomWidget: PreferredSize(
+                  preferredSize: const Size.fromHeight(kToolbarHeight),
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8),
+                    child: textFormField(
+                      context: context,
+                      hint: "Search Employees...",
+                      prefixIcon: const Icon(Icons.search),
+                      controller: _searchController,
+                      suffix: _searchController.text.isNotEmpty ? IconButton(
+                        onPressed: _searchController.clear,
+                        icon: const Icon(Icons.clear),
+                        tooltip: 'Clear search',
+                      ) : null,
+                      suffixIcon: IconButton(
+                        onPressed: () {
+                          Scaffold.of(context).openEndDrawer();
+                        },
+                        color: _selectedCompanyId != null ||
+                            _selectedLocationId != null ||
+                            _selectedDepartmentId != null ||
+                            _selectedDesignationId != null ||
+                            _selectedStatus != null ? Colors.red : null,
+                        icon: const Icon(Icons.filter_alt_rounded),
+                        tooltip: 'Search Filters',
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                sliver: Consumer<EmployeeProvider>(
+                  builder: (context, provider, _) {
+                    if (provider.status == EmployeeListStatus.loading || provider.status == EmployeeListStatus.initial) {
+                      return const SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: Center(child: CircularProgressIndicator())
+                      );
+                    }
+
+                    if (provider.status == EmployeeListStatus.error) {
+                      return SliverFillRemaining(
+                        hasScrollBody: false,
+                        child: Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(provider.errorMessage ?? 'Failed to load employees'),
+                              const SizedBox(height: 12),
+                              ElevatedButton(
+                                onPressed: () => context.read<EmployeeProvider>().fetchAllEmployees(force: true),
+                                child: const Text('Retry'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }
+
+                    final employees = _filtered(provider.employees);
+
+                    if (employees.isEmpty) {
+                      return SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: Center(child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.person_off_rounded,
+                                size: 100,
+                                color: Colors.grey.withAlpha(120),
+                              ),
+                              const SizedBox(height: 12),
+                              const Text('No employees found'),
+                            ],
+                          ))
+                      );
+                    }
+
+                    return SliverList.separated(
+                      itemCount: employees.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 5),
+                      itemBuilder: (context, index) {
+                        return LayoutBuilder(
+                            builder: (context, constraints) {
+                              int? actionButtonCount;
+                              if (constraints.maxWidth < 300) {
+                                actionButtonCount = 2;
+                              }
+                              if (constraints.maxWidth > 300 && constraints.maxWidth <= 400) {
+                                actionButtonCount = 3;
+                              }
+                              else if (constraints.maxWidth > 400 && constraints.maxWidth <= 600) {
+                                actionButtonCount = 4;
+                              }
+                              return EmployeeCard(
+                                context: context,
+                                employee: employees[index],
+                                actionButtonCount: actionButtonCount,
+                              );
+                            }
+                        );
+                      },
+                    );
+                  },
+                ),
+              ),
+
+            ],
+          );
+        }
       ),
     );
   }
@@ -348,176 +363,206 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                 .toList()
               ..sort();
 
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(child: Text("Search Filters", style: Theme.of(context).textTheme.bodySmall,)),
-                    if(_selectedCompanyId != null || _selectedLocationId != null ||
-                        _selectedDepartmentId != null || _selectedDesignationId != null ||
-                        _selectedStatus != null)...[
-                      TextButton(
+            return ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: constraints.maxHeight,
+                maxWidth: filterWidth,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  DrawerHeader(
+                    padding: const EdgeInsetsGeometry.only(top: 30),
+                    child: Column(
+                      children: [
+                        Expanded(
+                          child: Row(
+                            children: [
+                              const Expanded(child: Text("Search Filters")),
+
+                              IconButton(
+                                onPressed: () {
+                                  Scaffold.of(context).closeEndDrawer();
+                                },
+                                icon: const Icon(Icons.close),
+                              ),
+                            ],
+                          ),
+                        ),
+
+                      ],
+                    ),
+                  ),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    alignment: WrapAlignment.start,
+                    crossAxisAlignment: WrapCrossAlignment.start,
+                    children: [
+                      SearchFilterDropdown(
+                        label: 'Company',
+                        icon: Icons.apartment_rounded,
+                        width: filterWidth,
+                        defaultValue: 'All Companies',
+                        selectedValue: _selectedCompanyId == null
+                            ? null
+                            : _companyNameById(allCompanies, _selectedCompanyId),
+                        values: companyValues,
+                        onChanged: (value) {
+                          setState(() {
+                            if (value == null || value == 'All Companies') {
+                              _selectedCompanyId = null;
+                              _selectedLocationId = null;
+                              _selectedDepartmentId = null;
+                              _selectedDesignationId = null;
+                              return;
+                            }
+                            final matches = allCompanies.where((c) => c.name == value).toList();
+                            _selectedCompanyId = matches.isEmpty ? null : matches.first.id;
+                            _selectedLocationId = null;
+                            _selectedDepartmentId = null;
+                            _selectedDesignationId = null;
+                          });
+                        },
+                      ),
+                      SearchFilterDropdown(
+                        label: 'Location',
+                        icon: Icons.location_on_rounded,
+                        width: filterWidth,
+                        defaultValue: 'All Locations',
+                        enabled: _selectedCompanyId != null,
+                        selectedValue: _selectedLocationId == null
+                            ? null
+                            : _locationNameById(allLocations, _selectedLocationId),
+                        values: locationValues,
+                        onChanged: (value) {
+                          setState(() {
+                            if (_selectedCompanyId == null) {
+                              _selectedLocationId = null;
+                              _selectedDepartmentId = null;
+                              _selectedDesignationId = null;
+                              return;
+                            }
+                            if (value == null || value == 'All Locations') {
+                              _selectedLocationId = null;
+                              _selectedDepartmentId = null;
+                              _selectedDesignationId = null;
+                              return;
+                            }
+                            final matches = filteredLocations.where((l) => l.name == value).toList();
+                            _selectedLocationId = matches.isEmpty ? null : matches.first.id;
+                            _selectedDepartmentId = null;
+                            _selectedDesignationId = null;
+                          });
+                        },
+                      ),
+                      SearchFilterDropdown(
+                        label: 'Department',
+                        icon: Icons.account_tree_rounded,
+                        width: filterWidth,
+                        defaultValue: 'All Departments',
+                        enabled: _selectedCompanyId != null,
+                        selectedValue: _selectedDepartmentId == null
+                            ? null
+                            : _departmentNameById(allDepartments, _selectedDepartmentId),
+                        values: departmentValues,
+                        onChanged: (value) {
+                          setState(() {
+                            if (_selectedCompanyId == null) {
+                              _selectedDepartmentId = null;
+                              _selectedDesignationId = null;
+                              return;
+                            }
+                            if (value == null || value == 'All Departments') {
+                              _selectedDepartmentId = null;
+                              _selectedDesignationId = null;
+                              return;
+                            }
+                            final matches = filteredDepartments.where((d) => d.name == value).toList();
+                            _selectedDepartmentId = matches.isEmpty ? null : matches.first.id;
+                            _selectedDesignationId = null;
+                          });
+                        },
+                      ),
+                      SearchFilterDropdown(
+                        label: 'Designation',
+                        icon: Icons.badge_rounded,
+                        width: filterWidth,
+                        defaultValue: 'All Designations',
+                        enabled: _selectedCompanyId != null,
+                        selectedValue: _selectedDesignationId == null
+                            ? null
+                            : _designationTitleById(allDesignations, _selectedDesignationId),
+                        values: designationValues,
+                        onChanged: (value) {
+                          setState(() {
+                            if (_selectedCompanyId == null) {
+                              _selectedDesignationId = null;
+                              return;
+                            }
+                            if (value == null || value == 'All Designations') {
+                              _selectedDesignationId = null;
+                              return;
+                            }
+                            final matches = filteredDesignations.where((d) => d.title == value).toList();
+                            _selectedDesignationId = matches.isEmpty ? null : matches.first.id;
+                          });
+                        },
+                      ),
+                      SearchFilterDropdown(
+                        label: 'Status',
+                        icon: Icons.tune_rounded,
+                        width: filterWidth,
+                        defaultValue: 'Status',
+                        selectedValue: _selectedStatus,
+                        values: employeeStatus,
+                        onChanged: (value) {
+                          setState(() {
+                            if (value == null || value == 'Status') {
+                              _selectedStatus = null;
+                              return;
+                            }
+                            _selectedStatus = value;
+                          });
+                        },
+                      ),
+
+                      // Align(
+                      //   alignment: Alignment.centerRight,
+                      //   child: IconButton(
+                      //     visualDensity: VisualDensity.compact,
+                      //     onPressed: () {
+                      //       filtersMenuController.collapse();
+                      //     },
+                      //     icon: const Icon(Icons.keyboard_arrow_up_rounded),
+                      //     tooltip: 'Close Search Filters',
+                      //   ),
+                      // ),
+                    ],
+                  ),
+                  const Divider(height: 40,),
+
+                  if(_selectedCompanyId != null || _selectedLocationId != null ||
+                      _selectedDepartmentId != null || _selectedDesignationId != null ||
+                      _selectedStatus != null)...[
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: ElevatedButton(
                         onPressed: () {
                           setState(() {
                             _selectedCompanyId =
-                            _selectedLocationId =
-                            _selectedDepartmentId =
-                            _selectedDesignationId =
-                            _selectedStatus = null;
+                                _selectedLocationId =
+                                _selectedDepartmentId =
+                                _selectedDesignationId =
+                                _selectedStatus = null;
                           });
                         },
                         child: const Text('Clear All'),
                       ),
-                    ],
-                    IconButton(
-                      onPressed: () {
-                        filtersMenuController.collapse();
-                      },
-                      icon: const Icon(Icons.keyboard_arrow_up_rounded),
-                      tooltip: 'Close Search Filters',
                     ),
                   ],
-                ),
-                // const SizedBox(height: 12),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  alignment: WrapAlignment.start,
-                  crossAxisAlignment: WrapCrossAlignment.start,
-                  children: [
-                    SearchFilterDropdown(
-                      label: 'Company',
-                      icon: Icons.apartment_rounded,
-                      width: filterWidth,
-                      defaultValue: 'All Companies',
-                      selectedValue: _selectedCompanyId == null
-                          ? null
-                          : _companyNameById(allCompanies, _selectedCompanyId),
-                      values: companyValues,
-                      onChanged: (value) {
-                        setState(() {
-                          if (value == null || value == 'All Companies') {
-                            _selectedCompanyId = null;
-                            _selectedLocationId = null;
-                            _selectedDepartmentId = null;
-                            _selectedDesignationId = null;
-                            return;
-                          }
-                          final matches = allCompanies.where((c) => c.name == value).toList();
-                          _selectedCompanyId = matches.isEmpty ? null : matches.first.id;
-                          _selectedLocationId = null;
-                          _selectedDepartmentId = null;
-                          _selectedDesignationId = null;
-                        });
-                      },
-                    ),
-                    SearchFilterDropdown(
-                      label: 'Location',
-                      icon: Icons.location_on_rounded,
-                      width: filterWidth,
-                      defaultValue: 'All Locations',
-                      enabled: _selectedCompanyId != null,
-                      selectedValue: _selectedLocationId == null
-                          ? null
-                          : _locationNameById(allLocations, _selectedLocationId),
-                      values: locationValues,
-                      onChanged: (value) {
-                        setState(() {
-                          if (_selectedCompanyId == null) {
-                            _selectedLocationId = null;
-                            _selectedDepartmentId = null;
-                            _selectedDesignationId = null;
-                            return;
-                          }
-                          if (value == null || value == 'All Locations') {
-                            _selectedLocationId = null;
-                            _selectedDepartmentId = null;
-                            _selectedDesignationId = null;
-                            return;
-                          }
-                          final matches = filteredLocations.where((l) => l.name == value).toList();
-                          _selectedLocationId = matches.isEmpty ? null : matches.first.id;
-                          _selectedDepartmentId = null;
-                          _selectedDesignationId = null;
-                        });
-                      },
-                    ),
-                    SearchFilterDropdown(
-                      label: 'Department',
-                      icon: Icons.account_tree_rounded,
-                      width: filterWidth,
-                      defaultValue: 'All Departments',
-                      enabled: _selectedCompanyId != null,
-                      selectedValue: _selectedDepartmentId == null
-                          ? null
-                          : _departmentNameById(allDepartments, _selectedDepartmentId),
-                      values: departmentValues,
-                      onChanged: (value) {
-                        setState(() {
-                          if (_selectedCompanyId == null) {
-                            _selectedDepartmentId = null;
-                            _selectedDesignationId = null;
-                            return;
-                          }
-                          if (value == null || value == 'All Departments') {
-                            _selectedDepartmentId = null;
-                            _selectedDesignationId = null;
-                            return;
-                          }
-                          final matches = filteredDepartments.where((d) => d.name == value).toList();
-                          _selectedDepartmentId = matches.isEmpty ? null : matches.first.id;
-                          _selectedDesignationId = null;
-                        });
-                      },
-                    ),
-                    SearchFilterDropdown(
-                      label: 'Designation',
-                      icon: Icons.badge_rounded,
-                      width: filterWidth,
-                      defaultValue: 'All Designations',
-                      enabled: _selectedCompanyId != null,
-                      selectedValue: _selectedDesignationId == null
-                          ? null
-                          : _designationTitleById(allDesignations, _selectedDesignationId),
-                      values: designationValues,
-                      onChanged: (value) {
-                        setState(() {
-                          if (_selectedCompanyId == null) {
-                            _selectedDesignationId = null;
-                            return;
-                          }
-                          if (value == null || value == 'All Designations') {
-                            _selectedDesignationId = null;
-                            return;
-                          }
-                          final matches = filteredDesignations.where((d) => d.title == value).toList();
-                          _selectedDesignationId = matches.isEmpty ? null : matches.first.id;
-                        });
-                      },
-                    ),
-                    SearchFilterDropdown(
-                      label: 'Status',
-                      icon: Icons.tune_rounded,
-                      width: filterWidth,
-                      defaultValue: 'Status',
-                      selectedValue: _selectedStatus,
-                      values: employeeStatus,
-                      onChanged: (value) {
-                        setState(() {
-                          if (value == null || value == 'Status') {
-                            _selectedStatus = null;
-                            return;
-                          }
-                          _selectedStatus = value;
-                        });
-                      },
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                const Divider()
-              ],
+                ],
+              ),
             );
           }
         );

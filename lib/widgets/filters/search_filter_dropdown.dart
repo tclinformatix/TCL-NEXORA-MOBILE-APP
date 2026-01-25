@@ -8,6 +8,7 @@ class SearchFilterDropdown extends StatelessWidget{
   final String defaultValue;
   final String? selectedValue;
   final bool enabled;
+  final bool isDense;
   final List<String>? values;
   final void Function(String?) onChanged;
 
@@ -19,6 +20,7 @@ class SearchFilterDropdown extends StatelessWidget{
     required this.defaultValue,
     this.selectedValue,
     this.enabled = true,
+    this.isDense = true,
     this.values,
     required this.onChanged,
   });
@@ -30,9 +32,24 @@ class SearchFilterDropdown extends StatelessWidget{
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Text(label, style: Theme.of(context).textTheme.labelLarge,),
+          Row(
+            children: [
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(label, style: Theme.of(context).textTheme.labelLarge,),
+                ),
+              ),
+
+              if(enabled && selectedValue != null)...[
+                TextButton(
+                  onPressed: () {
+                    onChanged(null);
+                  },
+                  child: const Text('Clear'),
+                )
+              ]
+            ],
           ),
           Row(
             children: [
@@ -42,6 +59,14 @@ class SearchFilterDropdown extends StatelessWidget{
                   isExpanded: true,
                   style: Theme.of(context).textTheme.bodySmall,
                   value: selectedValue ?? defaultValue,
+                  selectedItemBuilder: ((context) {
+                    return [
+                      defaultValue,
+                      ...(values ?? []),
+                    ].map<Widget>((item) {
+                      return Text(item, style: Theme.of(context).textTheme.bodySmall?.copyWith(overflow: TextOverflow.ellipsis),);
+                    }).toList();
+                  }),
                   items: [
                     DropdownMenuItem(value: defaultValue, child: Text(defaultValue)),
                     if(values != null && values!.isNotEmpty)...[
@@ -53,6 +78,7 @@ class SearchFilterDropdown extends StatelessWidget{
                   onChanged: enabled ? onChanged : null,
                   decoration: InputDecoration(
                     enabled: enabled,
+                    isDense: isDense,
                     visualDensity: VisualDensity.compact,
                     contentPadding: EdgeInsets.zero,
                     prefixIcon: Icon(icon),
@@ -60,15 +86,15 @@ class SearchFilterDropdown extends StatelessWidget{
                 ),
               ),
 
-              if(enabled && selectedValue != null)...[
-                IconButton(
-                  onPressed: () {
-                    onChanged(null);
-                  },
-                  icon: const Icon(Icons.clear),
-                  tooltip: 'Clear Filter',
-                )
-              ]
+              // if(enabled && selectedValue != null)...[
+              //   IconButton(
+              //     onPressed: () {
+              //       onChanged(null);
+              //     },
+              //     icon: const Icon(Icons.clear),
+              //     tooltip: 'Clear Filter',
+              //   )
+              // ]
             ],
           ),
         ],

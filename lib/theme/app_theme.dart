@@ -370,6 +370,21 @@ class AppTheme {
     ),
   );
 
+  static const BottomSheetThemeData defaultBottomSheetTheme = BottomSheetThemeData(
+    dragHandleSize: Size(72, 6),
+  );
+
+  static ChipThemeData defaultChipTheme = ChipThemeData(
+    padding: const EdgeInsets.symmetric(horizontal: 8),
+    labelPadding: EdgeInsets.zero,
+    disabledColor: Colors.grey.withAlpha(30),
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadiusGeometry.circular(24),
+    )
+  );
+
+
+
   /// The light theme properties for this app.
   static final ThemeData lightTheme = ThemeData(
     useMaterial3: true,
@@ -396,6 +411,7 @@ class AppTheme {
     scaffoldBackgroundColor: primaryBackgroundColor,
 
     checkboxTheme: defaultCheckboxTheme,
+    chipTheme: defaultChipTheme,
 
     textSelectionTheme: TextSelectionThemeData(
       cursorColor: primaryForegroundColorDark,
@@ -413,6 +429,7 @@ class AppTheme {
     ),
 
     cardTheme: defaultCardTheme,
+    bottomSheetTheme: defaultBottomSheetTheme,
 
   );
 
@@ -454,6 +471,7 @@ class AppTheme {
     scaffoldBackgroundColor: primaryBackgroundColorDark,
 
     checkboxTheme: defaultCheckboxTheme,
+    chipTheme: defaultChipTheme,
 
     textSelectionTheme: TextSelectionThemeData(
       cursorColor: primaryForegroundColorDark,
@@ -476,5 +494,7 @@ class AppTheme {
     cardTheme: defaultCardTheme.copyWith(
       color: tertiaryBackgroundColorDark,
     ),
+
+    bottomSheetTheme: defaultBottomSheetTheme,
   );
 }

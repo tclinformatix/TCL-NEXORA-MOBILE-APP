@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:nexora/widgets/general/custom_sliver_app_bar.dart';
 
 import '../../routes/app_routes.dart';
 import '../app_shell.dart';
@@ -15,10 +16,10 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen> {
   Widget build(BuildContext context) {
     return AppShell(
       currentRoute: AppRoutes.employeesAddEmployee,
-      title: 'Add Employee',
-      child: const Column(
-        children: [
-          Expanded(child: Center(child: Text("Add Employee"),),)
+      child: const CustomScrollView(
+        slivers: [
+          CustomSliverAppBar(title: 'Add Employee'),
+          SliverFillRemaining(child: Center(child: Text("Add Employee"),),)
         ],
       ),
     );

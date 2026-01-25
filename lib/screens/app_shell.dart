@@ -7,18 +7,14 @@ import '../theme/theme_provider.dart';
 
 class AppShell extends StatelessWidget {
   final String currentRoute;
-  final String title;
   final Widget child;
-  final Widget? appBarBottomWidget;
-  final List<Widget>? actions;
+  final Widget? endDrawer;
 
   AppShell({
     super.key,
     required this.currentRoute,
-    required this.title,
     required this.child,
-    this.actions,
-    this.appBarBottomWidget,
+    this.endDrawer,
   });
 
   final List<Map<String, dynamic>> drawerItems = [
@@ -166,6 +162,17 @@ class AppShell extends StatelessWidget {
       ),
     );
   }
+  
+  Widget? _buildEndDrawer(BuildContext context) {
+    return endDrawer != null ? Drawer(
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: endDrawer!,
+        ),
+      ),
+    ) : null;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -176,20 +183,21 @@ class AppShell extends StatelessWidget {
       builder: (context, constraints) {
 
         return Scaffold(
-          appBar: AppBar(
-            title: Text(
-              title,
-              style: title.length > 15
-                  ? Theme.of(context).textTheme.titleSmall
-                  : title.length > 10 && title.length <= 15
-                  ? Theme.of(context).textTheme.titleMedium
-                  : Theme.of(context).textTheme.titleLarge,
-            ),
-            titleSpacing: 0,
-            actionsIconTheme: Theme.of(context).iconTheme.copyWith(size: 24),
-            actions: actions,
-          ),
+          // appBar: AppBar(
+          //   title: Text(
+          //     title,
+          //     style: title.length > 15
+          //         ? Theme.of(context).textTheme.titleSmall
+          //         : title.length > 10 && title.length <= 15
+          //         ? Theme.of(context).textTheme.titleMedium
+          //         : Theme.of(context).textTheme.titleLarge,
+          //   ),
+          //   titleSpacing: 0,
+          //   actionsIconTheme: Theme.of(context).iconTheme.copyWith(size: 24),
+          //   actions: actions,
+          // ),
           drawer: _buildDrawer(context),
+          endDrawer: _buildEndDrawer(context),
           body: SafeArea(
             child: Row(
               children: [
