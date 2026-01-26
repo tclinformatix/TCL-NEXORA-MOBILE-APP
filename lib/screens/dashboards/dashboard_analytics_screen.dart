@@ -26,7 +26,7 @@ class DashboardAnalyticsScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'This is a placeholder screen. You can add KPIs/charts here to match the web ERP analytics dashboard.',
+                    'Placeholder Dashboard Analytics screen.\nTODO: Add KPIs/charts here to match the web ERP analytics dashboard.',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                   const SizedBox(height: 16),

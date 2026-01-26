@@ -28,6 +28,10 @@ class ApiEndpoints {
 
   static const String fetchAllEmployees = '$employeeBaseUrl/fetch-all/';
 
+  static const String employeeNewcomerBaseUrl = '/employee/employee-newcomer/';
+
+  static const String employeeNewcomerTerminationCount = '${employeeNewcomerBaseUrl}count/';
+
   // Business & Company endpoints
   static const String businessCompanyBaseUrl = '/business_company/';
 

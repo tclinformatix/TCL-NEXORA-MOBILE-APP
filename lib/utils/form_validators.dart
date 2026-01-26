@@ -86,3 +86,12 @@ class PasswordValidation {
     return null; // Return null if the password is valid
   }
 }
+
+class TextFormFieldValidation {
+  static String? validate(String? value) {
+    if (value == null || value.isEmpty) {
+      return "This field is required";
+    }
+    return null;
+  }
+}

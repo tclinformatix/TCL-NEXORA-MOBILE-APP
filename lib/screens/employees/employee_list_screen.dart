@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:nexora/modals/employees/employeeList/employee_list_analytics_modal.dart';
-import 'package:nexora/widgets/general/custom_expansion_panel.dart';
 import 'package:nexora/widgets/general/custom_sliver_app_bar.dart';
 import 'package:provider/provider.dart';
 import '../../models/company_department_model.dart';
