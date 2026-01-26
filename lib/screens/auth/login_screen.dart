@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:nexora/utils/form_validators.dart';
 import 'package:provider/provider.dart';
-import 'package:nexora/providers/auth_provider.dart';
+import 'package:nexora/providers/authProviders/auth_provider.dart';
 import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/theme/app_theme.dart';
 

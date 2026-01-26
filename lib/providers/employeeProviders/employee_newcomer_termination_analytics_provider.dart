@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../repositories/employee_repository.dart';
-import '../utils/api_exception.dart';
+import '../../repositories/employee_repository.dart';
+import '../../utils/api_exception.dart';
 
 enum EmployeeAnalyticsStatus { initial, loading, loaded, error }
 

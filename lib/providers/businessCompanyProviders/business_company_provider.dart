@@ -1,12 +1,12 @@
 
 import 'package:flutter/material.dart';
 
-import '../models/company_department_model.dart';
-import '../models/company_location_model.dart';
-import '../models/company_model.dart';
-import '../models/designation_model.dart';
-import '../repositories/business_company_repository.dart';
-import '../utils/api_exception.dart';
+import '../../models/company_department_model.dart';
+import '../../models/company_location_model.dart';
+import '../../models/company_model.dart';
+import '../../models/designation_model.dart';
+import '../../repositories/business_company_repository.dart';
+import '../../utils/api_exception.dart';
 
 enum BusinessCompanyDataStatus { initial, loading, loaded, error }
 

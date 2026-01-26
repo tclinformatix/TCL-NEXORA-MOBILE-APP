@@ -2,13 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:nexora/modals/employees/employeeList/employee_list_analytics_modal.dart';
 import 'package:nexora/widgets/general/custom_sliver_app_bar.dart';
 import 'package:provider/provider.dart';
+import '../../modals/employees/employeeList/employee_export_data_modal.dart';
 import '../../models/company_department_model.dart';
 import '../../models/company_location_model.dart';
 import '../../models/company_model.dart';
 import '../../models/designation_model.dart';
 import '../../models/employee_model.dart';
-import '../../providers/business_company_provider.dart';
-import '../../providers/employee_provider.dart';
+import '../../providers/businessCompanyProviders/business_company_provider.dart';
+import '../../providers/employeeProviders/employee_provider.dart';
 import '../../routes/app_routes.dart';
 import '../../widgets/cards/employee_card.dart';
 import '../../widgets/filters/search_filter_dropdown.dart';
@@ -118,12 +119,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                   IconButton(
                     onPressed: () {
                       showModalBottomSheet(
-                        // showDragHandle: true,
-                        // showDragHandle: true,
                         isScrollControlled: true,
-                        // constraints: BoxConstraints(
-                        //   maxHeight: MediaQuery.of(context).size.height * 0.9,
-                        // ),
                         useSafeArea: true,
                         context: context,
                         builder: (context) {
@@ -149,7 +145,16 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                     itemBuilder: (context) {
                       return [
                         PopupMenuItem(
-                          onTap: () {},
+                          onTap: () {
+                            showModalBottomSheet(
+                              isScrollControlled: true,
+                              useSafeArea: true,
+                              context: context,
+                              builder: (context) {
+                                return const EmployeeExportDataModal();
+                              },
+                            );
+                          },
                           child: const ListTile(
                             leading: Icon(Icons.file_upload_outlined),
                             title: Text('Export'),

@@ -2,15 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/theme/app_theme.dart';
 import 'package:nexora/theme/theme_provider.dart';
-import 'package:nexora/providers/auth_provider.dart';
+import 'package:nexora/providers/authProviders/auth_provider.dart';
 import 'package:nexora/routes/app_routes.dart';
 
 import 'repositories/auth_repository.dart';
 import 'repositories/business_company_repository.dart';
 import 'repositories/employee_repository.dart';
-import 'providers/employee_provider.dart';
-import 'providers/employee_newcomer_termination_analytics_provider.dart';
-import 'providers/business_company_provider.dart';
+import 'providers/employeeProviders/employee_provider.dart';
+import 'providers/employeeProviders/employee_newcomer_termination_analytics_provider.dart';
+import 'providers/businessCompanyProviders/business_company_provider.dart';
 import 'services/api_service.dart';
 import 'services/auth_storage.dart';
 

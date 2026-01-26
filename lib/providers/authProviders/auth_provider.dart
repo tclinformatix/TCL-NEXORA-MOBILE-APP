@@ -2,11 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../models/user_model.dart';
-import '../repositories/auth_repository.dart';
-import '../services/api_service.dart';
-import '../routes/app_routes.dart';
-import '../utils/api_exception.dart';
+import '../../models/user_model.dart';
+import '../../repositories/auth_repository.dart';
+import '../../services/api_service.dart';
+import '../../routes/app_routes.dart';
+import '../../utils/api_exception.dart';
 
 /// Enum for all the possible authentication states.
 enum AuthStatus { authenticated, unauthenticated, authenticating, initial }

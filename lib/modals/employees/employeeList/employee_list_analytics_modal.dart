@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:nexora/providers/business_company_provider.dart';
-import 'package:nexora/providers/employee_newcomer_termination_analytics_provider.dart';
+import 'package:nexora/providers/businessCompanyProviders/business_company_provider.dart';
+import 'package:nexora/providers/employeeProviders/employee_newcomer_termination_analytics_provider.dart';
 import 'package:nexora/utils/form_validators.dart';
 import 'package:nexora/widgets/forms/text_form_field.dart';
 import 'package:provider/provider.dart';
@@ -368,7 +368,7 @@ class _AnalyticsOverviewCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = Theme.of(context).brightness == Brightness.dark ? Colors.cyan.shade200 : Colors.cyan.shade800;
+    final textColor = Theme.of(context).brightness == Brightness.dark ? Colors.cyan.shade200 : Colors.cyan.shade800;
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -379,13 +379,13 @@ class _AnalyticsOverviewCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.info_outline_rounded, size: 20, color: c),
+              Icon(Icons.info_outline_rounded, size: 20, color: textColor),
               const SizedBox(width: 8),
               Flexible(
                 child: Text(
                   'Analytics Overview',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: c,
+                        color: textColor,
                         fontWeight: FontWeight.bold,
                       ),
                 ),
@@ -396,7 +396,7 @@ class _AnalyticsOverviewCard extends StatelessWidget {
           Text(
             'View newcomers and separations (resignations/terminations) for a selected date range.'
             'Configure filters to narrow down the data as needed.',
-            style: Theme.of(context).textTheme.labelLarge?.copyWith(color: c),
+            style: Theme.of(context).textTheme.labelLarge?.copyWith(color: textColor),
           ),
         ],
       ),

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../models/employee_model.dart';
-import '../repositories/employee_repository.dart';
-import '../utils/api_exception.dart';
+import '../../models/employee_model.dart';
+import '../../repositories/employee_repository.dart';
+import '../../utils/api_exception.dart';
 
 enum EmployeeListStatus { initial, loading, loaded, error }
 

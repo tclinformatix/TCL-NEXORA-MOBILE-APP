@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:nexora/screens/auth/login_screen.dart';
 import 'package:nexora/widgets/general/show_toast_message.dart';
 import 'package:provider/provider.dart';
-import 'package:nexora/providers/auth_provider.dart';
+import 'package:nexora/providers/authProviders/auth_provider.dart';
 import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/theme/app_theme.dart';
 
