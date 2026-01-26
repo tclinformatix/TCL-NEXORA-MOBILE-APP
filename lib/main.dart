@@ -9,6 +9,7 @@ import 'repositories/auth_repository.dart';
 import 'repositories/business_company_repository.dart';
 import 'repositories/employee_repository.dart';
 import 'providers/employee_provider.dart';
+import 'providers/employee_newcomer_termination_analytics_provider.dart';
 import 'providers/business_company_provider.dart';
 import 'services/api_service.dart';
 import 'services/auth_storage.dart';
@@ -50,6 +51,11 @@ void main() {
         ),
         ChangeNotifierProvider(
           create: (context) => EmployeeProvider(
+            employeeRepository: context.read<EmployeeRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => EmployeeNewcomerTerminationAnalyticsProvider(
             employeeRepository: context.read<EmployeeRepository>(),
           ),
         ),
