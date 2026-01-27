@@ -32,12 +32,12 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
   int? _selectedDesignationId;
   String? _selectedStatus;
 
-  List<String> employeeStatus = [
-    "Active",
-    "Inactive",
-    "Terminated",
-    "Resigned"
-  ];
+  // List<String> employeeStatus = [
+  //   "Active",
+  //   "Inactive",
+  //   "Terminated",
+  //   "Resigned"
+  // ];
 
   @override
   void initState() {
@@ -48,7 +48,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<EmployeeProvider>().fetchAllEmployees();
-      context.read<BusinessCompanyProvider>().fetchAllFilterData();
+      context.read<BusinessCompanyProvider>().fetchAllFilterData(force: true);
     });
   }
 
@@ -519,7 +519,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                         width: filterWidth,
                         defaultValue: 'Status',
                         selectedValue: _selectedStatus,
-                        values: employeeStatus,
+                        values: context.select<EmployeeProvider, List<String>>((p) => p.employeeStatuses),
                         onChanged: (value) {
                           setState(() {
                             if (value == null || value == 'Status') {

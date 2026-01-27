@@ -33,6 +33,7 @@ Widget textFormField({
   bool obscureText = false,
   bool enabled = true,
   bool isReadOnly = false,
+  bool isDense = false,
   Widget? labelTrailing,
   Widget? prefix,
   Widget? prefixIcon,
@@ -82,6 +83,8 @@ Widget textFormField({
         style: Theme.of(context).textTheme.bodySmall,
         validator: errorText != null ? null : validator,
         decoration: InputDecoration(
+          isDense: isDense,
+          visualDensity: isDense ? VisualDensity.compact : null,
           hintText: hint,
           errorText: errorText,
           errorStyle: Theme.of(context).textTheme.labelLarge?.apply(
@@ -90,7 +93,7 @@ Widget textFormField({
           errorMaxLines: 10,
           prefix: prefix,
           prefixIcon: prefixIcon,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          contentPadding: EdgeInsets.symmetric(horizontal: isDense ? 8 : 12, vertical: 4),
           suffixIcon: isPassword
               ? IconButton(
             icon: Icon(
@@ -102,10 +105,17 @@ Widget textFormField({
           )
               : Row(
                 mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  if (suffix != null) suffix,
-                  if (suffix != null && suffixIcon != null) const SizedBox(width: 2),
-                  if (suffixIcon != null) suffixIcon,
+                  if (suffix != null) Padding(
+                    padding: EdgeInsetsDirectional.only(end: suffix is IconButton || suffixIcon != null ? 0 : 8),
+                    child: suffix,
+                  ),
+                  if (suffix != null && suffixIcon != null) const SizedBox(width: 4),
+                  if (suffixIcon != null) Padding(
+                    padding: EdgeInsetsDirectional.only(end: suffixIcon is IconButton ? 0 : 8),
+                    child: suffixIcon,
+                  ),
                 ],
               ),
         ),

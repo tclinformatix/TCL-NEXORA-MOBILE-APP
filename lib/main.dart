@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:nexora/modals/employees/employeeList/employee_export_data_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/theme/app_theme.dart';
 import 'package:nexora/theme/theme_provider.dart';
@@ -56,6 +57,11 @@ void main() {
         ),
         ChangeNotifierProvider(
           create: (context) => EmployeeNewcomerTerminationAnalyticsProvider(
+            employeeRepository: context.read<EmployeeRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => EmployeeExportDataProvider(
             employeeRepository: context.read<EmployeeRepository>(),
           ),
         ),

@@ -9,6 +9,13 @@ enum EmployeeListStatus { initial, loading, loaded, error }
 class EmployeeProvider extends ChangeNotifier {
   final EmployeeRepository _employeeRepository;
 
+  List<String> get employeeStatuses => [
+    "Active",
+    "Inactive",
+    "Terminated",
+    "Resigned"
+  ];
+
   EmployeeListStatus _status = EmployeeListStatus.initial;
   List<EmployeeModel> _employees = const [];
   String? _errorMessage;

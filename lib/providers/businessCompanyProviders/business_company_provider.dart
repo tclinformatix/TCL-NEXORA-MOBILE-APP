@@ -1,4 +1,6 @@
 
+import 'dart:developer';
+
 import 'package:flutter/material.dart';
 
 import '../../models/company_department_model.dart';
@@ -33,6 +35,7 @@ class BusinessCompanyProvider extends ChangeNotifier {
 
   Future<void> fetchAllFilterData({bool force = false}) async {
     if (!force && (_status == BusinessCompanyDataStatus.loading || _status == BusinessCompanyDataStatus.loaded)) {
+      log('DEBUG: Business Company Filter data already loaded');
       return;
     }
 
@@ -59,7 +62,7 @@ class BusinessCompanyProvider extends ChangeNotifier {
       _status = BusinessCompanyDataStatus.error;
       _errorMessage = e.message ?? 'Failed to load filter data';
       notifyListeners();
-    } catch (_) {
+    } catch (e) {
       _status = BusinessCompanyDataStatus.error;
       _errorMessage = 'Network error. Please check your connection and try again.';
       notifyListeners();

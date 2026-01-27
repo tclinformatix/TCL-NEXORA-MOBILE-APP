@@ -1,0 +1,401 @@
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
+import '../../../repositories/employee_repository.dart';
+import '../../../utils/api_exception.dart';
+
+enum EmployeeExportDataStatus { initial, loading, loaded, error }
+
+class EmployeeExportDataProvider extends ChangeNotifier {
+  final EmployeeRepository _employeeRepository;
+
+  EmployeeExportDataProvider({required EmployeeRepository employeeRepository})
+      : _employeeRepository = employeeRepository;
+
+  EmployeeExportDataStatus _exportDataStatus = EmployeeExportDataStatus.initial;
+  EmployeeExportDataStatus _exportFormatsStatus = EmployeeExportDataStatus.initial;
+  EmployeeExportDataStatus _exportPreviewStatus = EmployeeExportDataStatus.initial;
+  EmployeeExportDataStatus _exportFileStatus = EmployeeExportDataStatus.initial;
+
+  int? _exportDataCompanyId;
+  int? _exportDataLocationId;
+  int? _exportDataDepartmentId;
+
+  String? _exportDataEmployeeStatus;
+
+  DateTime? _hireDateFrom;
+  DateTime? _hireDateTo;
+
+  String? _exportDataSearchQuery = '';
+
+  String _selectedPdfLayout = 'portrait';
+
+  bool? _exportDataIncludeDetailedInformation;
+
+  bool _exportDataPreviewRequested = false;
+  bool _exportDataReportRequested = false;
+
+  String? _exportDataErrorMessage;
+
+  Map<String, dynamic>? _exportFormats;
+  Map<String, dynamic>? _exportPreview;
+
+  int _exportPreviewLimitRate = 10;
+
+  DownloadedFile? _lastDownloadedFile;
+
+  EmployeeExportDataStatus get exportDataStatus => _exportDataStatus;
+
+  EmployeeExportDataStatus get exportFormatsStatus => _exportFormatsStatus;
+
+  EmployeeExportDataStatus get exportPreviewStatus => _exportPreviewStatus;
+
+  EmployeeExportDataStatus get exportFileStatus => _exportFileStatus;
+
+  int? get exportDataCompanyId => _exportDataCompanyId;
+  int? get exportDataLocationId => _exportDataLocationId;
+  int? get exportDataDepartmentId => _exportDataDepartmentId;
+
+  String? get exportDataEmployeeStatus => _exportDataEmployeeStatus;
+
+  String? get exportDataSearchQuery => _exportDataSearchQuery;
+  String? get selectedPdfLayout => _selectedPdfLayout;
+
+  bool? get exportDataIncludeDetailedInformation => _exportDataIncludeDetailedInformation;
+
+  bool get exportDataPreviewRequested => _exportDataPreviewRequested;
+
+  bool get exportDataReportRequested => _exportDataReportRequested;
+
+  String? get exportDataErrorMessage => _exportDataErrorMessage;
+
+  Map<String, dynamic>? get exportFormats => _exportFormats;
+
+  Map<String, dynamic>? get exportPreview => _exportPreview;
+
+  int get exportPreviewLimitRate => _exportPreviewLimitRate;
+
+  DownloadedFile? get lastDownloadedFile => _lastDownloadedFile;
+
+  bool get isCompanySelected => _exportDataCompanyId != null;
+
+  bool get isLoadingAny => _exportFormatsStatus == EmployeeExportDataStatus.loading || _exportPreviewStatus == EmployeeExportDataStatus.loading || _exportFileStatus == EmployeeExportDataStatus.loading;
+
+  bool get isCsvAvailable => (_exportFormats is Map) && ((_exportFormats!['csv'] is Map) ? ((_exportFormats!['csv']['available'] == true)) : false);
+
+  bool get isExcelAvailable => (_exportFormats is Map) && ((_exportFormats!['excel'] is Map) ? ((_exportFormats!['excel']['available'] == true)) : false);
+
+  bool get isPdfAvailable => (_exportFormats is Map) && ((_exportFormats!['pdf'] is Map) ? ((_exportFormats!['pdf']['available'] == true)) : false);
+
+  String? get exportDataHireDateFromDisplay {
+    final d = _hireDateFrom;
+    if (d == null) return null;
+    return DateFormat('dd-MM-yyyy').format(d);
+  }
+
+  String? get exportDataHireDateToDisplay {
+    final d = _hireDateTo;
+    if (d == null) return null;
+    return DateFormat('dd-MM-yyyy').format(d);
+  }
+
+  String? get exportDataHireDateFromForApi {
+    final d = _hireDateFrom;
+    if (d == null) return null;
+    return DateFormat('yyyy-MM-dd').format(d);
+  }
+
+  String? get exportDataHireDateToForApi {
+    final d = _hireDateTo;
+    if (d == null) return null;
+    return DateFormat('yyyy-MM-dd').format(d);
+  }
+
+  void _resetExportDataState() {
+    _exportPreview = null;
+    _exportDataPreviewRequested = false;
+    _exportDataReportRequested = false;
+    _exportDataErrorMessage = null;
+  }
+
+  void setExportDataCompanyId(int? companyId) {
+    _exportDataCompanyId = companyId;
+    _exportDataLocationId = null;
+    _exportDataDepartmentId = null;
+    _exportDataEmployeeStatus = null;
+    _resetExportDataState();
+    notifyListeners();
+  }
+
+  void setExportDataLocationId(int? locationId) {
+    _exportDataLocationId = locationId;
+    _resetExportDataState();
+    notifyListeners();
+  }
+
+  void setExportDataDepartmentId(int? departmentId) {
+    _exportDataDepartmentId = departmentId;
+    _resetExportDataState();
+    notifyListeners();
+  }
+
+  void setExportDataEmployeeStatus(String? status) {
+    _exportDataEmployeeStatus = status;
+    _resetExportDataState();
+    notifyListeners();
+  }
+
+  void setExportDataHireDateFrom(DateTime? date) {
+    _hireDateFrom = date;
+    _resetExportDataState();
+    notifyListeners();
+  }
+
+  void setExportDataHireDateTo(DateTime? date) {
+    _hireDateTo = date;
+    _exportPreview = null;
+    _exportDataPreviewRequested = false;
+    _exportDataErrorMessage = null;
+    notifyListeners();
+  }
+
+  void setExportDataIncludeDetailedInformation(bool? value) {
+    _exportDataIncludeDetailedInformation = value;
+    _exportPreview = null;
+    _exportDataPreviewRequested = false;
+    _exportDataErrorMessage = null;
+    notifyListeners();
+  }
+
+  void setExportPdfLayout(String value) {
+    final v = value.trim().toLowerCase();
+    _selectedPdfLayout = v;
+    notifyListeners();
+  }
+
+  void setExportPreviewLimitRate(int value) {
+    _exportPreviewLimitRate = value;
+    notifyListeners();
+  }
+
+  void setExportDataSearchQuery(String? value) {
+    _exportDataSearchQuery = value;
+    notifyListeners();
+  }
+
+  Future<void> loadExportFormats({bool force = false}) async {
+    if (!force && (_exportFormatsStatus == EmployeeExportDataStatus.loading || _exportFormatsStatus == EmployeeExportDataStatus.loaded)) {
+      return;
+    }
+
+    _exportFormatsStatus = EmployeeExportDataStatus.loading;
+    _exportDataErrorMessage = null;
+    notifyListeners();
+
+    try {
+      final res = await _employeeRepository.fetchEmployeeExportFormats();
+      _exportFormats = res;
+      _exportFormatsStatus = EmployeeExportDataStatus.loaded;
+      notifyListeners();
+    } on ApiException catch (e) {
+      _exportFormatsStatus = EmployeeExportDataStatus.error;
+      _exportDataErrorMessage = e.message ?? 'Failed to load export formats';
+      notifyListeners();
+    } catch (_) {
+      _exportFormatsStatus = EmployeeExportDataStatus.error;
+      _exportDataErrorMessage = 'Network error. Please check your connection and try again.';
+      notifyListeners();
+    }
+  }
+
+  Future<bool> loadExportPreview() async {
+    _exportDataPreviewRequested = true;
+    _exportPreviewStatus = EmployeeExportDataStatus.loading;
+    _exportDataErrorMessage = null;
+    _exportPreview = null;
+    notifyListeners();
+
+    final companyId = _exportDataCompanyId;
+    if (companyId == null) {
+      _exportPreviewStatus = EmployeeExportDataStatus.error;
+      _exportDataErrorMessage = 'Company is required';
+      notifyListeners();
+      return false;
+    }
+
+    try {
+      final res = await _employeeRepository.fetchEmployeeExportPreview(
+        companyId: companyId,
+        locationId: _exportDataLocationId,
+        departmentId: _exportDataDepartmentId,
+        status: _exportDataEmployeeStatus,
+        hireDateFrom: exportDataHireDateFromForApi,
+        hireDateTo: exportDataHireDateToForApi,
+        searchTerm: _exportDataSearchQuery,
+        detailed: _exportDataIncludeDetailedInformation,
+        limitRate: _exportPreviewLimitRate,
+      );
+      _exportPreview = res;
+      _exportPreviewStatus = EmployeeExportDataStatus.loaded;
+      notifyListeners();
+      return true;
+    } on ApiException catch (e) {
+      _exportPreviewStatus = EmployeeExportDataStatus.error;
+      _exportDataErrorMessage = e.message ?? 'Failed to load preview';
+      notifyListeners();
+      return false;
+    } catch (_) {
+      _exportPreviewStatus = EmployeeExportDataStatus.error;
+      _exportDataErrorMessage = 'Network error. Please check your connection and try again.';
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<DownloadedFile?> exportCsv() async {
+    final companyId = _exportDataCompanyId;
+    if (companyId == null) {
+      _exportDataErrorMessage = 'Company is required';
+      notifyListeners();
+      return null;
+    }
+
+    _exportDataReportRequested = true;
+    _exportFileStatus = EmployeeExportDataStatus.loading;
+    _exportDataErrorMessage = null;
+    notifyListeners();
+
+    try {
+      final file = await _employeeRepository.exportEmployeeCsv(
+        companyId: companyId,
+        locationId: _exportDataLocationId,
+        departmentId: _exportDataDepartmentId,
+        status: _exportDataEmployeeStatus,
+        hireDateFrom: exportDataHireDateFromForApi,
+        hireDateTo: exportDataHireDateToForApi,
+        searchTerm: _exportDataSearchQuery,
+        detailed: _exportDataIncludeDetailedInformation,
+      );
+      _lastDownloadedFile = file;
+      _exportFileStatus = EmployeeExportDataStatus.loaded;
+      notifyListeners();
+      return file;
+    } on ApiException catch (e) {
+      _exportFileStatus = EmployeeExportDataStatus.error;
+      _exportDataErrorMessage = e.message ?? 'Export failed';
+      notifyListeners();
+      return null;
+    } catch (_) {
+      _exportFileStatus = EmployeeExportDataStatus.error;
+      _exportDataErrorMessage = 'Network error. Please check your connection and try again.';
+      notifyListeners();
+      return null;
+    }
+  }
+
+  Future<DownloadedFile?> exportExcel() async {
+    final companyId = _exportDataCompanyId;
+    if (companyId == null) {
+      _exportDataErrorMessage = 'Company is required';
+      notifyListeners();
+      return null;
+    }
+
+    _exportDataReportRequested = true;
+    _exportFileStatus = EmployeeExportDataStatus.loading;
+    _exportDataErrorMessage = null;
+    notifyListeners();
+
+    try {
+      final file = await _employeeRepository.exportEmployeeExcel(
+        companyId: companyId,
+        locationId: _exportDataLocationId,
+        departmentId: _exportDataDepartmentId,
+        status: _exportDataEmployeeStatus,
+        hireDateFrom: exportDataHireDateFromForApi,
+        hireDateTo: exportDataHireDateToForApi,
+        searchTerm: _exportDataSearchQuery,
+        detailed: _exportDataIncludeDetailedInformation,
+      );
+      _lastDownloadedFile = file;
+      _exportFileStatus = EmployeeExportDataStatus.loaded;
+      notifyListeners();
+      return file;
+    } on ApiException catch (e) {
+      _exportFileStatus = EmployeeExportDataStatus.error;
+      _exportDataErrorMessage = e.message ?? 'Export failed';
+      notifyListeners();
+      return null;
+    } catch (_) {
+      _exportFileStatus = EmployeeExportDataStatus.error;
+      _exportDataErrorMessage = 'Network error. Please check your connection and try again.';
+      notifyListeners();
+      return null;
+    }
+  }
+
+  Future<DownloadedFile?> exportPdf() async {
+    final companyId = _exportDataCompanyId;
+    if (companyId == null) {
+      _exportDataErrorMessage = 'Company is required';
+      notifyListeners();
+      return null;
+    }
+
+    _exportDataReportRequested = true;
+    _exportFileStatus = EmployeeExportDataStatus.loading;
+    _exportDataErrorMessage = null;
+    notifyListeners();
+
+    try {
+      final file = await _employeeRepository.exportEmployeePdf(
+        companyId: companyId,
+        layout: _selectedPdfLayout,
+        locationId: _exportDataLocationId,
+        departmentId: _exportDataDepartmentId,
+        status: _exportDataEmployeeStatus,
+        hireDateFrom: exportDataHireDateFromForApi,
+        hireDateTo: exportDataHireDateToForApi,
+        searchTerm: _exportDataSearchQuery,
+        detailed: _exportDataIncludeDetailedInformation,
+      );
+      _lastDownloadedFile = file;
+      _exportFileStatus = EmployeeExportDataStatus.loaded;
+      notifyListeners();
+      return file;
+    } on ApiException catch (e) {
+      _exportFileStatus = EmployeeExportDataStatus.error;
+      _exportDataErrorMessage = e.message ?? 'Export failed';
+      notifyListeners();
+      return null;
+    } catch (_) {
+      _exportFileStatus = EmployeeExportDataStatus.error;
+      _exportDataErrorMessage = 'Network error. Please check your connection and try again.';
+      notifyListeners();
+      return null;
+    }
+  }
+
+  void resetExportDataState() {
+    _exportDataCompanyId = null;
+    _exportDataLocationId = null;
+    _exportDataDepartmentId = null;
+    _exportDataEmployeeStatus = null;
+    _exportDataSearchQuery = '';
+    _hireDateFrom = null;
+    _hireDateTo = null;
+    _exportDataIncludeDetailedInformation = false;
+    _exportDataPreviewRequested = false;
+    _exportDataReportRequested = false;
+    _exportDataErrorMessage = null;
+    _exportFormats = null;
+    _exportPreview = null;
+    _lastDownloadedFile = null;
+    _exportDataStatus = EmployeeExportDataStatus.initial;
+    _exportFormatsStatus = EmployeeExportDataStatus.initial;
+    _exportPreviewStatus = EmployeeExportDataStatus.initial;
+    _exportFileStatus = EmployeeExportDataStatus.initial;
+    _selectedPdfLayout = 'portrait';
+    notifyListeners();
+  }
+}

@@ -32,6 +32,14 @@ class ApiEndpoints {
 
   static const String employeeNewcomerTerminationCount = '${employeeNewcomerBaseUrl}count/';
 
+  static const String employeeExportDataBaseUrl = '/employee/employee-export-data/';
+
+  static const String employeeExportCsv = '${employeeExportDataBaseUrl}export-csv/';
+  static const String employeeExportExcel = '${employeeExportDataBaseUrl}export-excel/';
+  static const String employeeExportPdf = '${employeeExportDataBaseUrl}export-pdf/';
+  static const String employeeExportFormats = '${employeeExportDataBaseUrl}export-formats/';
+  static const String employeeExportPreview = '${employeeExportDataBaseUrl}export-preview/';
+
   // Business & Company endpoints
   static const String businessCompanyBaseUrl = '/business_company/';
 

@@ -252,28 +252,59 @@ class AppTheme {
 
   // Actionable elements styles
   static final ButtonStyle defaultPrimaryButtonStyle = ButtonStyle(
-    elevation: WidgetStateProperty.all<double>(0),
-    backgroundColor: WidgetStateProperty.all<Color>(primaryColor),
-    foregroundColor: WidgetStateProperty.all<Color>(Colors.white),
+    elevation: WidgetStateProperty.all<double>(5),
+    backgroundColor: WidgetStateColor.resolveWith((states) {
+      if (states.contains(WidgetState.disabled)) {
+        return Colors.grey;
+      }
+      return primaryColor;
+    }),
+    foregroundColor: WidgetStateColor.resolveWith((states) {
+      if (states.contains(WidgetState.disabled)) {
+        return Colors.grey.shade700;
+      }
+      return Colors.white;
+    }),
     overlayColor: WidgetStateProperty.all<Color>(primaryColorActive),
     shape: WidgetStateProperty.all<RoundedRectangleBorder>(
       const RoundedRectangleBorder(
         borderRadius: BorderRadius.all(Radius.circular(10)),
-        side: BorderSide(color: primaryColor),
       ),
     ),
   );
 
   static final ButtonStyle defaultOutlinedButtonStyle = ButtonStyle(
     elevation: WidgetStateProperty.all<double>(0),
-    backgroundColor: WidgetStateProperty.all<Color>(Colors.transparent),
-    foregroundColor: WidgetStateProperty.all<Color>(primaryColor),
-    shape: WidgetStateProperty.all<RoundedRectangleBorder>(
-      const RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(10)),
-        side: BorderSide(color: primaryColor),
-      ),
-    ),
+    foregroundColor: WidgetStateColor.resolveWith((states) {
+      if (states.contains(WidgetState.disabled)) {
+        return primaryColor.withAlpha(100);
+      }
+      if (
+      states.contains(WidgetState.hovered) ||
+          states.contains(WidgetState.pressed) ||
+          states.contains(WidgetState.focused)
+      ) {
+        return Colors.white;
+      }
+      return primaryColor;
+    }),
+    backgroundColor: WidgetStateColor.resolveWith((states) {
+      if (
+      states.contains(WidgetState.hovered) ||
+          states.contains(WidgetState.pressed) ||
+          states.contains(WidgetState.focused)
+      ) {
+        return primaryColor;
+      }
+      return Colors.transparent;
+    }),
+    side: WidgetStateBorderSide.resolveWith((states) {
+      return BorderSide(
+        color: states.contains(WidgetState.disabled) ?
+        primaryColor.withAlpha(100) :
+        primaryColor,
+      );
+    }),
   );
 
   static const IconButtonThemeData defaultIconButtonTheme = IconButtonThemeData(
@@ -383,13 +414,17 @@ class AppTheme {
     )
   );
 
-
+  static DatePickerThemeData defaultDatePickerTheme = DatePickerThemeData(
+    confirmButtonStyle: defaultPrimaryButtonStyle.copyWith(
+      padding: WidgetStateProperty.all(const EdgeInsets.all(16)),
+    ),
+  );
 
   /// The light theme properties for this app.
   static final ThemeData lightTheme = ThemeData(
     useMaterial3: true,
     brightness: Brightness.light,
-    colorSchemeSeed: secondaryBackgroundColor,
+    colorSchemeSeed: primaryColor,
 
     appBarTheme: defaultAppBarTheme,
     textTheme: defaultTextTheme,
@@ -399,7 +434,41 @@ class AppTheme {
       style: defaultPrimaryButtonStyle,
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
-      style: defaultOutlinedButtonStyle,
+      style: defaultOutlinedButtonStyle.copyWith(
+        foregroundColor: WidgetStateColor.resolveWith((states) {
+          if (states.contains(WidgetState.disabled)) {
+            return primaryColor.withAlpha(120);
+          }
+          if (
+            states.contains(WidgetState.hovered) ||
+            states.contains(WidgetState.pressed) ||
+            states.contains(WidgetState.focused)
+          ) {
+            return Colors.white;
+          }
+          return primaryColor;
+        }),
+        backgroundColor: WidgetStateColor.resolveWith((states) {
+          if (
+            states.contains(WidgetState.hovered) ||
+            states.contains(WidgetState.pressed) ||
+            states.contains(WidgetState.focused)
+          ) {
+            return primaryColor;
+          }
+          return Colors.transparent;
+        }),
+        shape: WidgetStateOutlinedBorder.resolveWith((states) {
+          return RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(15),
+            side: BorderSide(
+              color: states.contains(WidgetState.disabled) ?
+              primaryColor.withAlpha(120) :
+              primaryColor,
+            ),
+          );
+        }),
+      ),
     ),
     floatingActionButtonTheme: const FloatingActionButtonThemeData(
       backgroundColor: primaryColor,
@@ -431,13 +500,14 @@ class AppTheme {
     cardTheme: defaultCardTheme,
     bottomSheetTheme: defaultBottomSheetTheme,
 
+    datePickerTheme: defaultDatePickerTheme,
   );
 
   /// The dark theme properties for this app.
   static final ThemeData darkTheme = ThemeData(
     useMaterial3: true,
     brightness: Brightness.dark,
-    colorSchemeSeed: secondaryBackgroundColorDark,
+    colorSchemeSeed: primaryColor,
 
     appBarTheme: defaultAppBarTheme.copyWith(
       backgroundColor: primaryBackgroundColorDark,
@@ -496,5 +566,7 @@ class AppTheme {
     ),
 
     bottomSheetTheme: defaultBottomSheetTheme,
+
+    datePickerTheme: defaultDatePickerTheme,
   );
 }

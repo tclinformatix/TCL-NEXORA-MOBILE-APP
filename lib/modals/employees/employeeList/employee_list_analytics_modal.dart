@@ -424,6 +424,7 @@ class _DateRangeRow extends StatelessWidget {
         Expanded(
           child: textFormField(
             context: context,
+            isDense: true,
             label: 'Start Date',
             hint: 'Start date',
             controller: startDateController,
@@ -437,6 +438,7 @@ class _DateRangeRow extends StatelessWidget {
         Expanded(
           child: textFormField(
             context: context,
+            isDense: true,
             label: 'End Date',
             hint: 'End date',
             controller: endDateController,
@@ -492,7 +494,6 @@ class _CompanyLocationFilters extends StatelessWidget {
           label: 'Company',
           icon: Icons.apartment_rounded,
           defaultValue: 'All Companies',
-          isDense: false,
           selectedValue: selectedCompanyId == null ? null : _companyNameById(allCompanies, selectedCompanyId),
           values: companyValues,
           onChanged: (value) {
@@ -510,7 +511,6 @@ class _CompanyLocationFilters extends StatelessWidget {
           icon: Icons.location_on_rounded,
           defaultValue: 'All Locations',
           enabled: selectedCompanyId != null,
-          isDense: false,
           selectedValue: selectedLocationId == null ? null : _locationNameById(allLocations, selectedLocationId),
           values: locationValues,
           onChanged: (value) {

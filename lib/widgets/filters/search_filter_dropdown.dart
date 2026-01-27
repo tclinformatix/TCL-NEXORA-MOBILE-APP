@@ -41,7 +41,7 @@ class SearchFilterDropdown extends StatelessWidget{
                 ),
               ),
 
-              if(enabled && selectedValue != null)...[
+              if(enabled && selectedValue != null && selectedValue != defaultValue)...[
                 TextButton(
                   onPressed: () {
                     onChanged(null);
@@ -61,14 +61,14 @@ class SearchFilterDropdown extends StatelessWidget{
                   value: selectedValue ?? defaultValue,
                   selectedItemBuilder: ((context) {
                     return [
-                      defaultValue,
+                      if(values == null || !values!.contains(defaultValue)) defaultValue,
                       ...(values ?? []),
                     ].map<Widget>((item) {
                       return Text(item, style: Theme.of(context).textTheme.bodySmall?.copyWith(overflow: TextOverflow.ellipsis),);
                     }).toList();
                   }),
                   items: [
-                    DropdownMenuItem(value: defaultValue, child: Text(defaultValue)),
+                    if(values == null || !values!.contains(defaultValue)) DropdownMenuItem(value: defaultValue, child: Text(defaultValue)),
                     if(values != null && values!.isNotEmpty)...[
                       for(String value in values!)...[
                         DropdownMenuItem(value: value, child: Text(value)),
