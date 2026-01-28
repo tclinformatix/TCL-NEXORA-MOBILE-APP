@@ -39,7 +39,6 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
 
     if (success) {
       CustomToast.showToast(
-        context,
         authProvider.errorMessage ?? 'Reset code sent',
         type: ToastType.success,
       );
@@ -47,7 +46,6 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     }
 
     CustomToast.showToast(
-      context,
       authProvider.errorMessage ?? 'Request failed',
       type: ToastType.error,
     );

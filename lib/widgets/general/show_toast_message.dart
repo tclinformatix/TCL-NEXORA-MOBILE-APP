@@ -67,13 +67,11 @@ class CustomToast {
 
   /// Shows a toast message.
   ///
-  /// [context] must be provided for Windows, MacOS, and Web implementation.
-  ///
   /// [message] is the message to be displayed.
   ///
   /// [type] is optional and can be used to customize the appearance of the toast.
   /// If it is not provided, it will default to [ToastType.info].
-  static void showToast(BuildContext context, String message, {ToastType? type}) {
+  static void showToast(String message, {ToastType? type}) {
     if(Platform.isAndroid || Platform.isIOS) {
       Fluttertoast.showToast(
         msg: message,
@@ -83,7 +81,6 @@ class CustomToast {
     }
     else if(Platform.isWindows || Platform.isMacOS || kIsWeb) {
       toastification.show(
-        context: context,
         style: ToastificationStyle.minimal,
         type: _getToastificationType(type),
         title: Text(message),

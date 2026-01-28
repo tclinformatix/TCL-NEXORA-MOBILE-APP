@@ -64,7 +64,6 @@ class _SignupScreenState extends State<SignupScreen> {
   Future<void> _handleSignUp() async {
     if (!_acceptTerms) {
       CustomToast.showToast(
-        context,
         'Please accept Terms and Conditions',
         type: ToastType.warning,
       );
@@ -75,7 +74,6 @@ class _SignupScreenState extends State<SignupScreen> {
 
     if (_passwordController.text != _confirmPasswordController.text) {
       CustomToast.showToast(
-        context,
         'Passwords do not match',
         type: ToastType.warning,
       );
@@ -93,7 +91,6 @@ class _SignupScreenState extends State<SignupScreen> {
 
     if (success) {
       CustomToast.showToast(
-        context,
         authProvider.infoMessage ?? 'Account created. Please verify your email.',
         type: ToastType.success,
       );
@@ -106,7 +103,6 @@ class _SignupScreenState extends State<SignupScreen> {
     }
 
     CustomToast.showToast(
-      context,
       authProvider.errorMessage ?? 'An error occurred',
       type: ToastType.error,
     );

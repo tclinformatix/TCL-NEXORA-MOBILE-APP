@@ -89,7 +89,6 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
     final userId = _resolvedUserId;
     if (userId == null) {
       CustomToast.showToast(
-        context,
         'User ID not found. Please sign up again.',
         type: ToastType.error,
       );
@@ -105,7 +104,6 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
 
     if (success) {
       CustomToast.showToast(
-        context,
         authProvider.infoMessage ?? 'Email verified successfully.',
         type: ToastType.success,
       );
@@ -114,7 +112,6 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
     }
 
     CustomToast.showToast(
-      context,
       authProvider.errorMessage ?? 'Email verification failed',
       type: ToastType.error,
     );
@@ -132,7 +129,6 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
     final userId = _resolvedUserId;
     if (userId == null) {
       CustomToast.showToast(
-        context,
         'User ID not found. Please sign up again.',
         type: ToastType.error,
       );
@@ -144,7 +140,6 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
 
     if (success) {
       CustomToast.showToast(
-        context,
         authProvider.infoMessage ?? 'Verification code sent successfully',
         type: ToastType.info,
       );
@@ -152,7 +147,6 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
     }
 
     CustomToast.showToast(
-      context,
       authProvider.errorMessage ?? 'Failed to resend verification code',
       type: ToastType.error,
     );

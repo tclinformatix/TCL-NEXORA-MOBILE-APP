@@ -54,7 +54,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
     if (success && mounted) {
       CustomToast.showToast(
-        context,
         'Signed in successfully',
         type: ToastType.success,
       );
@@ -62,7 +61,6 @@ class _LoginScreenState extends State<LoginScreen> {
     } else if (mounted) {
       if (authProvider.errorMessage == 'Email not verified' && authProvider.pendingUserId != null) {
         CustomToast.showToast(
-          context,
           'Please verify your email. A new verification code has been sent.',
           type: ToastType.warning,
         );
@@ -74,7 +72,6 @@ class _LoginScreenState extends State<LoginScreen> {
         return;
       }
       CustomToast.showToast(
-        context,
         authProvider.errorMessage ?? 'Authentication failed',
         type: ToastType.error,
       );

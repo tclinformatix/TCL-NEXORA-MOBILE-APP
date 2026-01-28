@@ -5,6 +5,7 @@ import 'package:nexora/theme/app_theme.dart';
 import 'package:nexora/theme/theme_provider.dart';
 import 'package:nexora/providers/authProviders/auth_provider.dart';
 import 'package:nexora/routes/app_routes.dart';
+import 'package:toastification/toastification.dart';
 
 import 'repositories/auth_repository.dart';
 import 'repositories/business_company_repository.dart';
@@ -98,15 +99,17 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final themeProvider = context.watch<ThemeProvider>();
 
-    return MaterialApp(
-      title: 'Nexora',
-      debugShowCheckedModeBanner: false,
-      navigatorKey: AppRoutes.navigatorKey,
-      themeMode: themeProvider.themeMode,
-      theme: AppTheme.lightTheme,
-      darkTheme: AppTheme.darkTheme,
-      initialRoute: AppRoutes.splash,
-      routes: AppRoutes.routes,
+    return ToastificationWrapper(
+      child: MaterialApp(
+        title: 'Nexora',
+        debugShowCheckedModeBanner: false,
+        navigatorKey: AppRoutes.navigatorKey,
+        themeMode: themeProvider.themeMode,
+        theme: AppTheme.lightTheme,
+        darkTheme: AppTheme.darkTheme,
+        initialRoute: AppRoutes.splash,
+        routes: AppRoutes.routes,
+      ),
     );
   }
 }

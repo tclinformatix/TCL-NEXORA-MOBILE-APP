@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:file_saver/file_saver.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:nexora/widgets/general/show_toast_message.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -19,6 +21,8 @@ class DownloadManager {
   final Dio _dio;
   final NotificationService _notifications;
 
+  static const MethodChannel _platformFilesChannel = MethodChannel('com.tclinformatix.nexora/files');
+
   DownloadManager({required Dio dio, required NotificationService notifications})
       : _dio = dio,
         _notifications = notifications;
@@ -30,6 +34,45 @@ class DownloadManager {
       caseSensitive: false,
     ).firstMatch(header);
     return match?.group(1);
+  }
+
+  String? _mimeTypeStringForExtension(String extension) {
+    final ext = extension.toLowerCase();
+    switch (ext) {
+      case 'pdf':
+        return 'application/pdf';
+      case 'xlsx':
+        return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+      case 'xls':
+        return 'application/vnd.ms-excel';
+      case 'csv':
+        return 'text/csv';
+      default:
+        return null;
+    }
+  }
+
+  Future<String> _saveToAndroidDownloads({
+    required List<int> bytes,
+    required String fileName,
+    required String mimeType,
+    String subDir = 'NEXORA',
+  }) async {
+    final savedRef = await _platformFilesChannel.invokeMethod<String>(
+      'saveToDownloads',
+      {
+        'bytes': Uint8List.fromList(bytes),
+        'fileName': fileName,
+        'mimeType': mimeType,
+        'subDir': subDir,
+      },
+    );
+
+    if (savedRef == null || savedRef.isEmpty) {
+      throw Exception('Failed to save file to Downloads');
+    }
+
+    return savedRef;
   }
 
   Future<DownloadResult> downloadToDownloads({
@@ -100,13 +143,34 @@ class DownloadManager {
 
       final ext = p.extension(resolvedFilename).replaceFirst('.', '');
       final baseName = p.basenameWithoutExtension(resolvedFilename);
+      final mimeTypeString = _mimeTypeStringForExtension(ext) ?? 'application/octet-stream';
 
-      final savedPathResult = await FileSaver.instance.saveFile(
-        name: baseName,
-        filePath: tmpPath,
-        fileExtension: ext,
-        mimeType: mimeType,
-      );
+      final String savedPathResult;
+      if (!kIsWeb && Platform.isAndroid) {
+        final bytes = await File(tmpPath).readAsBytes();
+        savedPathResult = await _saveToAndroidDownloads(
+          bytes: bytes,
+          fileName: '$baseName.$ext',
+          mimeType: mimeTypeString,
+          subDir: 'NEXORA',
+        );
+      } else if (!kIsWeb && Platform.isIOS) {
+        final docs = await getApplicationDocumentsDirectory();
+        final dir = Directory(p.join(docs.path, 'NEXORA'));
+        if (!await dir.exists()) {
+          await dir.create(recursive: true);
+        }
+        final outPath = p.join(dir.path, '$baseName.$ext');
+        await File(tmpPath).copy(outPath);
+        savedPathResult = outPath;
+      } else {
+        savedPathResult = await FileSaver.instance.saveFile(
+          name: baseName,
+          filePath: tmpPath,
+          fileExtension: ext,
+          mimeType: mimeType,
+        );
+      }
 
       savedPath = savedPathResult;
 
@@ -115,6 +179,7 @@ class DownloadManager {
         title: 'Download complete',
         body: resolvedFilename,
         filePath: savedPathResult,
+        mimeType: mimeTypeString,
       );
 
       return DownloadResult(fileName: resolvedFilename, savedPath: savedPathResult);
@@ -124,6 +189,7 @@ class DownloadManager {
         title: 'Download failed',
         body: fileName,
       );
+      CustomToast.showToast('Download failed${savedPath != null ? ' for:\n$fileName.${savedPath.split('.').last}' : ':\n$e'}', type: ToastType.error);
       rethrow;
     } finally {
       if (!kIsWeb) {
