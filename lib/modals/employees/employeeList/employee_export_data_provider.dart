@@ -1,16 +1,24 @@
+import 'dart:developer';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:file_saver/file_saver.dart';
 
 import '../../../repositories/employee_repository.dart';
+import '../../../services/download_manager.dart';
 import '../../../utils/api_exception.dart';
 
 enum EmployeeExportDataStatus { initial, loading, loaded, error }
 
 class EmployeeExportDataProvider extends ChangeNotifier {
   final EmployeeRepository _employeeRepository;
+  final DownloadManager _downloadManager;
 
-  EmployeeExportDataProvider({required EmployeeRepository employeeRepository})
-      : _employeeRepository = employeeRepository;
+  EmployeeExportDataProvider({
+    required EmployeeRepository employeeRepository,
+    required DownloadManager downloadManager,
+  })  : _employeeRepository = employeeRepository,
+        _downloadManager = downloadManager;
 
   EmployeeExportDataStatus _exportDataStatus = EmployeeExportDataStatus.initial;
   EmployeeExportDataStatus _exportFormatsStatus = EmployeeExportDataStatus.initial;
@@ -42,7 +50,7 @@ class EmployeeExportDataProvider extends ChangeNotifier {
 
   int _exportPreviewLimitRate = 10;
 
-  DownloadedFile? _lastDownloadedFile;
+  DownloadResult? _lastDownloadedFile;
 
   EmployeeExportDataStatus get exportDataStatus => _exportDataStatus;
 
@@ -75,7 +83,26 @@ class EmployeeExportDataProvider extends ChangeNotifier {
 
   int get exportPreviewLimitRate => _exportPreviewLimitRate;
 
-  DownloadedFile? get lastDownloadedFile => _lastDownloadedFile;
+  DownloadResult? get lastDownloadedFile => _lastDownloadedFile;
+
+  String _defaultExportFilename(String extension) {
+    final ts = DateFormat('yyyyMMdd_HHmmss').format(DateTime.now());
+    return 'Employees_$ts.$extension';
+  }
+
+  MimeType _mimeTypeForExtension(String extension) {
+    final ext = extension.toLowerCase();
+    switch (ext) {
+      case 'csv':
+        return MimeType.csv;
+      case 'xlsx':
+        return MimeType.microsoftExcel;
+      case 'pdf':
+        return MimeType.pdf;
+      default:
+        return MimeType.other;
+    }
+  }
 
   bool get isCompanySelected => _exportDataCompanyId != null;
 
@@ -252,7 +279,7 @@ class EmployeeExportDataProvider extends ChangeNotifier {
     }
   }
 
-  Future<DownloadedFile?> exportCsv() async {
+  Future<DownloadResult?> exportCsv() async {
     final companyId = _exportDataCompanyId;
     if (companyId == null) {
       _exportDataErrorMessage = 'Company is required';
@@ -266,7 +293,8 @@ class EmployeeExportDataProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final file = await _employeeRepository.exportEmployeeCsv(
+      final url = _employeeRepository.buildEmployeeExportUrl(
+        format: EmployeeExportFormat.csv,
         companyId: companyId,
         locationId: _exportDataLocationId,
         departmentId: _exportDataDepartmentId,
@@ -276,11 +304,20 @@ class EmployeeExportDataProvider extends ChangeNotifier {
         searchTerm: _exportDataSearchQuery,
         detailed: _exportDataIncludeDetailedInformation,
       );
-      _lastDownloadedFile = file;
+
+      final filename = _defaultExportFilename('csv');
+      final result = await _downloadManager.downloadToDownloads(
+        url: url,
+        fileName: filename,
+        mimeType: _mimeTypeForExtension('csv'),
+      );
+
+      _lastDownloadedFile = result;
       _exportFileStatus = EmployeeExportDataStatus.loaded;
       notifyListeners();
-      return file;
+      return result;
     } on ApiException catch (e) {
+      log("exportCsv error: ${e.toString()}");
       _exportFileStatus = EmployeeExportDataStatus.error;
       _exportDataErrorMessage = e.message ?? 'Export failed';
       notifyListeners();
@@ -293,7 +330,7 @@ class EmployeeExportDataProvider extends ChangeNotifier {
     }
   }
 
-  Future<DownloadedFile?> exportExcel() async {
+  Future<DownloadResult?> exportExcel() async {
     final companyId = _exportDataCompanyId;
     if (companyId == null) {
       _exportDataErrorMessage = 'Company is required';
@@ -307,7 +344,8 @@ class EmployeeExportDataProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final file = await _employeeRepository.exportEmployeeExcel(
+      final url = _employeeRepository.buildEmployeeExportUrl(
+        format: EmployeeExportFormat.excel,
         companyId: companyId,
         locationId: _exportDataLocationId,
         departmentId: _exportDataDepartmentId,
@@ -317,11 +355,20 @@ class EmployeeExportDataProvider extends ChangeNotifier {
         searchTerm: _exportDataSearchQuery,
         detailed: _exportDataIncludeDetailedInformation,
       );
-      _lastDownloadedFile = file;
+
+      final filename = _defaultExportFilename('xlsx');
+      final result = await _downloadManager.downloadToDownloads(
+        url: url,
+        fileName: filename,
+        mimeType: _mimeTypeForExtension('xlsx'),
+      );
+
+      _lastDownloadedFile = result;
       _exportFileStatus = EmployeeExportDataStatus.loaded;
       notifyListeners();
-      return file;
+      return result;
     } on ApiException catch (e) {
+      log("exportExcel error: ${e.toString()}");
       _exportFileStatus = EmployeeExportDataStatus.error;
       _exportDataErrorMessage = e.message ?? 'Export failed';
       notifyListeners();
@@ -334,7 +381,7 @@ class EmployeeExportDataProvider extends ChangeNotifier {
     }
   }
 
-  Future<DownloadedFile?> exportPdf() async {
+  Future<DownloadResult?> exportPdf() async {
     final companyId = _exportDataCompanyId;
     if (companyId == null) {
       _exportDataErrorMessage = 'Company is required';
@@ -348,7 +395,8 @@ class EmployeeExportDataProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final file = await _employeeRepository.exportEmployeePdf(
+      final url = _employeeRepository.buildEmployeeExportUrl(
+        format: EmployeeExportFormat.pdf,
         companyId: companyId,
         layout: _selectedPdfLayout,
         locationId: _exportDataLocationId,
@@ -359,11 +407,20 @@ class EmployeeExportDataProvider extends ChangeNotifier {
         searchTerm: _exportDataSearchQuery,
         detailed: _exportDataIncludeDetailedInformation,
       );
-      _lastDownloadedFile = file;
+
+      final filename = _defaultExportFilename('pdf');
+      final result = await _downloadManager.downloadToDownloads(
+        url: url,
+        fileName: filename,
+        mimeType: _mimeTypeForExtension('pdf'),
+      );
+
+      _lastDownloadedFile = result;
       _exportFileStatus = EmployeeExportDataStatus.loaded;
       notifyListeners();
-      return file;
+      return result;
     } on ApiException catch (e) {
+      log("exportPdf error: ${e.toString()}");
       _exportFileStatus = EmployeeExportDataStatus.error;
       _exportDataErrorMessage = e.message ?? 'Export failed';
       notifyListeners();

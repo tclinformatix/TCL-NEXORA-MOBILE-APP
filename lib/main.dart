@@ -12,21 +12,35 @@ import 'repositories/employee_repository.dart';
 import 'providers/employeeProviders/employee_provider.dart';
 import 'providers/employeeProviders/employee_newcomer_termination_analytics_provider.dart';
 import 'providers/businessCompanyProviders/business_company_provider.dart';
+import 'services/download_manager.dart';
 import 'services/api_service.dart';
 import 'services/auth_storage.dart';
+import 'services/notification_service.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  final notificationService = NotificationService();
+  await notificationService.initialize();
+  await notificationService.requestPermissions();
+
   runApp(
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => ThemeProvider()),
         Provider(create: (_) => AuthStorage()),
+        Provider.value(value: notificationService),
         Provider(
           create: (context) => ApiService(
             authStorage: context.read<AuthStorage>(),
           ),
           dispose: (_, apiService) => apiService.dispose(),
+        ),
+        Provider(
+          create: (context) => DownloadManager(
+            dio: context.read<ApiService>().dio,
+            notifications: context.read<NotificationService>(),
+          ),
         ),
         Provider(
           create: (context) => AuthRepository(
@@ -63,6 +77,7 @@ void main() {
         ChangeNotifierProvider(
           create: (context) => EmployeeExportDataProvider(
             employeeRepository: context.read<EmployeeRepository>(),
+            downloadManager: context.read<DownloadManager>(),
           ),
         ),
         ChangeNotifierProvider(

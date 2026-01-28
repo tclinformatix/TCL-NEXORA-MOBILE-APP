@@ -8,6 +8,12 @@ import '../services/api_service.dart';
 import '../utils/api_endpoints.dart';
 import '../utils/api_exception.dart';
 
+enum EmployeeExportFormat {
+  csv,
+  excel,
+  pdf,
+}
+
 class DownloadedFile {
   final Uint8List bytes;
   final String filename;
@@ -132,6 +138,49 @@ class EmployeeRepository {
         searchTerm: searchTerm,
       ),
     );
+  }
+
+  String buildEmployeeExportUrl({
+    required EmployeeExportFormat format,
+    required int companyId,
+    bool? detailed = false,
+    int? locationId,
+    int? departmentId,
+    String? status,
+    String? hireDateFrom,
+    String? hireDateTo,
+    String? searchTerm,
+    String? layout,
+  }) {
+    final String basePath;
+    switch (format) {
+      case EmployeeExportFormat.csv:
+        basePath = ApiEndpoints.employeeExportCsv;
+        break;
+      case EmployeeExportFormat.excel:
+        basePath = ApiEndpoints.employeeExportExcel;
+        break;
+      case EmployeeExportFormat.pdf:
+        basePath = ApiEndpoints.employeeExportPdf;
+        break;
+    }
+
+    final queryParameters = _buildExportQueryParams(
+      companyId: companyId,
+      detailed: detailed,
+      locationId: locationId,
+      departmentId: departmentId,
+      status: status,
+      hireDateFrom: hireDateFrom,
+      hireDateTo: hireDateTo,
+      searchTerm: searchTerm,
+    );
+
+    if (format == EmployeeExportFormat.pdf && layout != null && layout.isNotEmpty) {
+      queryParameters['layout'] = layout;
+    }
+
+    return Uri(path: basePath, queryParameters: queryParameters).toString();
   }
 
   Future<DownloadedFile> exportEmployeeExcel({

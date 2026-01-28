@@ -69,7 +69,7 @@ class _EmployeeExportDataModalState extends State<EmployeeExportDataModal> {
     final file = await context.read<EmployeeExportDataProvider>().exportCsv();
     if (!mounted || file == null) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('CSV ready: ${file.filename} (${file.bytes.length} bytes)')),
+      SnackBar(content: Text('Saved: ${file.fileName}')),
     );
   }
 
@@ -77,7 +77,7 @@ class _EmployeeExportDataModalState extends State<EmployeeExportDataModal> {
     final file = await context.read<EmployeeExportDataProvider>().exportExcel();
     if (!mounted || file == null) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Excel ready: ${file.filename} (${file.bytes.length} bytes)')),
+      SnackBar(content: Text('Saved: ${file.fileName}')),
     );
   }
 
@@ -85,7 +85,7 @@ class _EmployeeExportDataModalState extends State<EmployeeExportDataModal> {
     final file = await context.read<EmployeeExportDataProvider>().exportPdf();
     if (!mounted || file == null) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('PDF ready: ${file.filename} (${file.bytes.length} bytes)')),
+      SnackBar(content: Text('Saved: ${file.fileName}')),
     );
   }
 
@@ -813,6 +813,7 @@ class _PreviewTable extends StatelessWidget {
               child: _PreviewKpiTile(
                 title: 'Total Records',
                 value: totalRecords.toString(),
+                titleColor: AppTheme.primaryColor,
                 valueColor: AppTheme.primaryColor,
               ),
             ),
