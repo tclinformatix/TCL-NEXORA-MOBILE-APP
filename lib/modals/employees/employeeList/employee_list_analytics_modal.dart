@@ -97,7 +97,7 @@ class _EmployeeListAnalyticsModalState extends State<EmployeeListAnalyticsModal>
       ..sort();
 
     return Padding(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
       child: CustomScrollView(
         controller: _scrollController,
         slivers: [

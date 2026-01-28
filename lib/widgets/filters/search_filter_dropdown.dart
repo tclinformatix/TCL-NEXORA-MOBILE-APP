@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 
 class SearchFilterDropdown extends StatelessWidget{
   final String label;
-  final IconData icon;
+  final IconData? icon;
   final double width;
   final String defaultValue;
   final String? selectedValue;
@@ -15,7 +15,7 @@ class SearchFilterDropdown extends StatelessWidget{
   const SearchFilterDropdown({
     super.key,
     required this.label,
-    required this.icon,
+    this.icon,
     this.width = double.infinity,
     required this.defaultValue,
     this.selectedValue,
@@ -81,7 +81,7 @@ class SearchFilterDropdown extends StatelessWidget{
                     isDense: isDense,
                     visualDensity: VisualDensity.compact,
                     contentPadding: EdgeInsets.zero,
-                    prefixIcon: Icon(icon),
+                    prefixIcon: icon != null ? Icon(icon) : null,
                   ),
                 ),
               ),

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:nexora/modals/employees/employeeList/employee_export_data_provider.dart';
+import 'package:nexora/providers/employeeProviders/employee_export_data_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/theme/app_theme.dart';
 import 'package:nexora/theme/theme_provider.dart';

@@ -2,7 +2,7 @@
 import 'dart:developer';
 
 import 'package:flutter/material.dart';
-import 'package:nexora/modals/employees/employeeList/employee_export_data_provider.dart';
+import 'package:nexora/providers/employeeProviders/employee_export_data_provider.dart';
 import 'package:nexora/models/company_department_model.dart';
 import 'package:nexora/theme/app_theme.dart';
 import 'package:nexora/utils/string_transformations.dart';
@@ -16,6 +16,7 @@ import '../../../models/company_model.dart';
 import '../../../providers/businessCompanyProviders/business_company_provider.dart';
 import '../../../providers/employeeProviders/employee_provider.dart';
 import '../../../widgets/filters/search_filter_dropdown.dart';
+import '../../../widgets/general/bullet_list.dart';
 
 class EmployeeExportDataModal extends StatefulWidget {
   const EmployeeExportDataModal({super.key});
@@ -133,7 +134,7 @@ class _EmployeeExportDataModalState extends State<EmployeeExportDataModal> {
       ..sort();
 
     return Padding(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
       child: CustomScrollView(
         controller: _scrollController,
         slivers: [
@@ -325,7 +326,7 @@ class _ExportInstructionsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textColor = Theme.of(context).brightness == Brightness.dark ? Colors.cyan.shade200 : Colors.cyan.shade800;
+    final textColor = Theme.of(context).brightness == Brightness.dark ? Colors.teal.shade200 : Colors.teal.shade800;
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -350,36 +351,9 @@ class _ExportInstructionsCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 4),
-          _BulletList(items: exportInstructions, color: textColor),
+          BulletList(items: exportInstructions, color: textColor),
         ],
       ),
-    );
-  }
-}
-
-class _BulletList extends StatelessWidget {
-  final List<String> items;
-  final Color? color;
-
-  const _BulletList({required this.items, required this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: items.map((e) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Icon(Icons.circle, size: 8, color: color),
-            const SizedBox(width: 8),
-            Expanded(child: Text(e, style: Theme.of(context).textTheme.labelLarge?.copyWith(
-              color: color,
-            ))),
-          ],
-        ),
-      )).toList()
     );
   }
 }
