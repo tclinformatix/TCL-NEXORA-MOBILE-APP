@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../../repositories/employee_repository.dart';
+import '../../repositories/employeeRepositories/employee_list_repository.dart';
 import '../../utils/api_exception.dart';
 
 enum EmployeeAnalyticsStatus { initial, loading, loaded, error }
 
 class EmployeeNewcomerTerminationAnalyticsProvider extends ChangeNotifier {
-  final EmployeeRepository _employeeRepository;
+  final EmployeeListRepository _employeeRepository;
 
   EmployeeAnalyticsStatus _analyticsStatus = EmployeeAnalyticsStatus.initial;
   DateTime? _analyticsStartDate = DateTime.now();
@@ -36,7 +36,7 @@ class EmployeeNewcomerTerminationAnalyticsProvider extends ChangeNotifier {
   String _analyticsNewcomersSearchQuery = '';
   String _analyticsSeparationsSearchQuery = '';
 
-  EmployeeNewcomerTerminationAnalyticsProvider({required EmployeeRepository employeeRepository})
+  EmployeeNewcomerTerminationAnalyticsProvider({required EmployeeListRepository employeeRepository})
       : _employeeRepository = employeeRepository;
 
   EmployeeAnalyticsStatus get analyticsStatus => _analyticsStatus;

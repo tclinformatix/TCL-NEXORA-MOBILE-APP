@@ -1,12 +1,12 @@
 import 'dart:convert';
 
-import '../models/auth_models.dart';
-import '../models/user_model.dart';
-import '../services/api_service.dart';
-import '../services/auth_storage.dart';
-import '../utils/api_endpoints.dart';
-import '../utils/api_exception.dart';
-import '../utils/custom_debug_print.dart';
+import '../../models/auth_models.dart';
+import '../../models/user_model.dart';
+import '../../services/api_service.dart';
+import '../../services/auth_storage.dart';
+import '../../utils/api_endpoints.dart';
+import '../../utils/api_exception.dart';
+import '../../utils/custom_debug_print.dart';
 
 /// AuthRepository class for handling authentication-related operations.
 ///

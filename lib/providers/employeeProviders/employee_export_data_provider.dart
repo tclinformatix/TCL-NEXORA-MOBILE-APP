@@ -5,18 +5,18 @@ import 'package:intl/intl.dart';
 import 'package:file_saver/file_saver.dart';
 import 'package:nexora/widgets/general/show_toast_message.dart';
 
-import '../../repositories/employee_repository.dart';
+import '../../repositories/employeeRepositories/employee_list_repository.dart';
 import '../../services/download_manager.dart';
 import '../../utils/api_exception.dart';
 
 enum EmployeeExportDataStatus { initial, loading, loaded, error }
 
 class EmployeeExportDataProvider extends ChangeNotifier {
-  final EmployeeRepository _employeeRepository;
+  final EmployeeListRepository _employeeRepository;
   final DownloadManager _downloadManager;
 
   EmployeeExportDataProvider({
-    required EmployeeRepository employeeRepository,
+    required EmployeeListRepository employeeRepository,
     required DownloadManager downloadManager,
   })  : _employeeRepository = employeeRepository,
         _downloadManager = downloadManager;

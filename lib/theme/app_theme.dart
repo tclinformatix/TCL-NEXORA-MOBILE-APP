@@ -24,9 +24,15 @@ class AppTheme {
   // Key elements colors
   static const Color primaryColor = Color(0xFF604ae3);
   static const Color primaryColorActive = Color(0xFF4d3bb6);
-  static const Color primaryColorDisabled = Color(0xFFFFFFFF);
   static const Color primaryBorderColorActive = Color(0xFF4d3bb6);
-  static const Color primaryBorderColorDisabled = Color(0xFFFFFFFF);
+
+  static const Color secondaryColor = Color(0xFF9035E3);
+  static const Color secondaryColorActive = Color(0xFF8230CC);
+  static const Color secondaryBorderColorActive = Color(0xFF8230CC);
+
+  static const Color disabledBackgroundColor = Color(0xFFB3B3B3);
+  static const Color disabledForegroundColor = Color(0xFF535B66);
+
   static const Color dangerColor = Color(0xFFe96767);
   static const Color dangerColorActive = Color(0xFFba5252);
 
@@ -255,13 +261,13 @@ class AppTheme {
     elevation: WidgetStateProperty.all<double>(5),
     backgroundColor: WidgetStateColor.resolveWith((states) {
       if (states.contains(WidgetState.disabled)) {
-        return Colors.grey;
+        return disabledBackgroundColor;
       }
       return primaryColor;
     }),
     foregroundColor: WidgetStateColor.resolveWith((states) {
       if (states.contains(WidgetState.disabled)) {
-        return Colors.grey.shade700;
+        return disabledForegroundColor;
       }
       return Colors.white;
     }),

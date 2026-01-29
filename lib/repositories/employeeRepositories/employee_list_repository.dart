@@ -3,10 +3,10 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 
-import '../models/employee_model.dart';
-import '../services/api_service.dart';
-import '../utils/api_endpoints.dart';
-import '../utils/api_exception.dart';
+import '../../models/employee_model.dart';
+import '../../services/api_service.dart';
+import '../../utils/api_endpoints.dart';
+import '../../utils/api_exception.dart';
 
 enum EmployeeExportFormat {
   csv,
@@ -26,10 +26,10 @@ class DownloadedFile {
   });
 }
 
-class EmployeeRepository {
+class EmployeeListRepository {
   final ApiService _apiService;
 
-  EmployeeRepository({required ApiService apiService}) : _apiService = apiService;
+  EmployeeListRepository({required ApiService apiService}) : _apiService = apiService;
 
   Future<List<EmployeeModel>> fetchAllEmployees({int? companyId}) async {
     final endpoint = companyId == null

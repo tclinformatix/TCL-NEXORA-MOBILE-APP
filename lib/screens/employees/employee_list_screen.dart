@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:nexora/modals/employees/employeeList/bulk_add_bank_information_modal.dart';
+import 'package:nexora/modals/employees/employeeList/bulk_add_contact_information_modal.dart';
+import 'package:nexora/modals/employees/employeeList/bulk_add_employees_modal.dart';
 import 'package:nexora/modals/employees/employeeList/employee_list_analytics_modal.dart';
 import 'package:nexora/widgets/general/custom_sliver_app_bar.dart';
 import 'package:provider/provider.dart';
-import '../../modals/employees/employeeList/employee_bulk_add_personal_information_modal.dart';
+import '../../modals/employees/employeeList/bulk_add_personal_information_modal.dart';
 import '../../modals/employees/employeeList/employee_export_data_modal.dart';
 import '../../models/company_department_model.dart';
 import '../../models/company_location_model.dart';
@@ -169,7 +172,16 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                             title: const Text('Bulk Operations'),
                             children: [
                               ListTile(
-                                onTap: () {},
+                                onTap: () {
+                                  showModalBottomSheet(
+                                    isScrollControlled: true,
+                                    useSafeArea: true,
+                                    context: context,
+                                    builder: (context) {
+                                      return const BulkAddEmployeesModal();
+                                    },
+                                  );
+                                },
                                 leading: const Icon(Icons.person_add_alt_rounded),
                                 title: const Text("Bulk Add Employees"),
                               ),
@@ -180,7 +192,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                                     useSafeArea: true,
                                     context: context,
                                     builder: (context) {
-                                      return const EmployeeBulkAddPersonalInformationModal();
+                                      return const BulkAddPersonalInformationModal();
                                     },
                                   );
                                 },
@@ -188,12 +200,30 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                                 title: const Text("Bulk Add Personal Info"),
                               ),
                               ListTile(
-                                onTap: () {},
+                                onTap: () {
+                                  showModalBottomSheet(
+                                    isScrollControlled: true,
+                                    useSafeArea: true,
+                                    context: context,
+                                    builder: (context) {
+                                      return const BulkAddContactInformationModal();
+                                    },
+                                  );
+                                },
                                 leading: const Icon(Icons.phone),
                                 title: const Text("Bulk Add Contact Info"),
                               ),
                               ListTile(
-                                onTap: () {},
+                                onTap: () {
+                                  showModalBottomSheet(
+                                    isScrollControlled: true,
+                                    useSafeArea: true,
+                                    context: context,
+                                    builder: (context) {
+                                      return const BulkAddBankInformationModal();
+                                    },
+                                  );
+                                },
                                 leading: const Icon(Icons.attach_money_rounded),
                                 title: const Text("Bulk Add Bank Info"),
                               ),

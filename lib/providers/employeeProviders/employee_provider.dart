@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../../models/employee_model.dart';
-import '../../repositories/employee_repository.dart';
+import '../../repositories/employeeRepositories/employee_list_repository.dart';
 import '../../utils/api_exception.dart';
 
 enum EmployeeListStatus { initial, loading, loaded, error }
 
 class EmployeeProvider extends ChangeNotifier {
-  final EmployeeRepository _employeeRepository;
+  final EmployeeListRepository _employeeRepository;
 
   List<String> get employeeStatuses => [
     "Active",
@@ -20,7 +20,7 @@ class EmployeeProvider extends ChangeNotifier {
   List<EmployeeModel> _employees = const [];
   String? _errorMessage;
 
-  EmployeeProvider({required EmployeeRepository employeeRepository})
+  EmployeeProvider({required EmployeeListRepository employeeRepository})
       : _employeeRepository = employeeRepository;
 
   EmployeeListStatus get status => _status;

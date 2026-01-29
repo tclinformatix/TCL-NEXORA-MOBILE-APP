@@ -1,13 +1,13 @@
 
 import 'dart:convert';
 
-import '../models/company_department_model.dart';
-import '../models/company_location_model.dart';
-import '../models/company_model.dart';
-import '../models/designation_model.dart';
-import '../services/api_service.dart';
-import '../utils/api_endpoints.dart';
-import '../utils/api_exception.dart';
+import '../../models/company_department_model.dart';
+import '../../models/company_location_model.dart';
+import '../../models/company_model.dart';
+import '../../models/designation_model.dart';
+import '../../services/api_service.dart';
+import '../../utils/api_endpoints.dart';
+import '../../utils/api_exception.dart';
 
 class BusinessCompanyRepository {
   final ApiService _apiService;

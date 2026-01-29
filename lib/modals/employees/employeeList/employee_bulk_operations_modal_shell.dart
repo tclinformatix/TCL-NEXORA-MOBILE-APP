@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:nexora/theme/app_theme.dart';
 import 'package:nexora/widgets/filters/search_filter_dropdown.dart';
 import 'package:nexora/widgets/general/bullet_list_with_title.dart';
 import 'package:nexora/widgets/general/numbered_list.dart';
@@ -9,6 +10,8 @@ class EmployeeBulkOperationsModalShell extends StatefulWidget {
   final EmployeeBulkOperationsInstructions instructions;
   final String templateDownloadInstruction;
   final EmployeeBulkOperationsInstructions? excelRequirements;
+  final String submitButtonLabel;
+  final int uploadSizeLimit;
 
   const EmployeeBulkOperationsModalShell({
     super.key,
@@ -17,6 +20,8 @@ class EmployeeBulkOperationsModalShell extends StatefulWidget {
     required this.instructions,
     required this.templateDownloadInstruction,
     this.excelRequirements,
+    required this.submitButtonLabel,
+    required this.uploadSizeLimit,
   });
 
   @override
@@ -27,7 +32,7 @@ class _EmployeeBulkOperationsModalShellState extends State<EmployeeBulkOperation
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 30),
       child: CustomScrollView(
         slivers: [
           SliverToBoxAdapter(
@@ -57,7 +62,7 @@ class _EmployeeBulkOperationsModalShellState extends State<EmployeeBulkOperation
                   },
                 ),
                 const SizedBox(height: 20),
-                _UploadFileSection(isCompanySelected: false),
+                _UploadFileSection(isCompanySelected: false, uploadSizeLimit: widget.uploadSizeLimit,),
 
                 if(widget.excelRequirements != null)...[
                   const SizedBox(height: 20),
@@ -66,6 +71,39 @@ class _EmployeeBulkOperationsModalShellState extends State<EmployeeBulkOperation
                     requirementsColor: Colors.brown,
                   ),
                 ],
+
+                const SizedBox(height: 20),
+
+                SizedBox(
+                  width: double.infinity,
+                  child: Wrap(
+                    alignment: WrapAlignment.end,
+                    crossAxisAlignment: WrapCrossAlignment.start,
+                    spacing: 12,
+                    runSpacing: 12,
+                    children: [
+                      ElevatedButton(
+                        onPressed: () {
+                          Navigator.pop(context);
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.secondaryColor,
+                          overlayColor: AppTheme.secondaryColorActive,
+                        ),
+                        child: const Text("Cancel"),
+                      ),
+                      ElevatedButton.icon(
+                        onPressed: () {},
+                        icon: const Icon(Icons.file_upload_outlined),
+                        label: Text(widget.submitButtonLabel),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.primaryColor,
+                          overlayColor: AppTheme.primaryColorActive
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
 
               ],
             ),
@@ -189,8 +227,9 @@ class _DownloadTemplateSection extends StatelessWidget {
 
 class _UploadFileSection extends StatelessWidget {
   final bool isCompanySelected;
+  final int uploadSizeLimit;
 
-  const _UploadFileSection({required this.isCompanySelected});
+  const _UploadFileSection({required this.isCompanySelected, required this.uploadSizeLimit});
 
   @override
   Widget build(BuildContext context) {
@@ -202,8 +241,22 @@ class _UploadFileSection extends StatelessWidget {
           style: Theme.of(context).textTheme.bodyMedium,
         ),
         const SizedBox(height: 6),
-        // TODO: Add file upload widget that shows an icon, and "No file selected"
-        // TODO: text if no file is selected, otherwise show the file name
+
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: Colors.grey.withAlpha(40),
+            borderRadius: BorderRadius.circular(16),
+          ),
+          // child: _FileSelectedSection(
+          //   fileName: "Sample File.xlsx",
+          //   onFileRemove: () {
+          //
+          //   },
+          // ),
+          child: _NoFileSelectedSection(isCompanySelected: isCompanySelected),
+        ),
 
         const SizedBox(height: 8),
         if(!isCompanySelected)...[
@@ -213,7 +266,77 @@ class _UploadFileSection extends StatelessWidget {
               color: Colors.red,
             ),
           )
+        ]
+        else...[
+          Text(
+            "Supported formats: .xlsx, .xls (Max size: ${uploadSizeLimit}MB)",
+            style: Theme.of(context).textTheme.labelLarge,
+          )
         ],
+      ],
+    );
+  }
+}
+
+class _NoFileSelectedSection extends StatelessWidget {
+  final bool isCompanySelected;
+
+  const _NoFileSelectedSection({required this.isCompanySelected});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Icon(
+          Icons.file_present_outlined,
+          size: 80,
+          color: Colors.grey.withAlpha(120),
+        ),
+        const SizedBox(height: 12),
+        const Text(
+          "No file chosen",
+        ),
+        const SizedBox(height: 12),
+        ElevatedButton(
+          onPressed: !isCompanySelected ? null :
+            () {
+
+            },
+          child: const Text("Choose File"),
+        ),
+      ],
+    );
+  }
+}
+
+class _FileSelectedSection extends StatelessWidget {
+  final String fileName;
+  final void Function() onFileRemove;
+
+  const _FileSelectedSection({required this.fileName, required this.onFileRemove});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Icon(
+          Icons.insert_drive_file_rounded,
+          size: 40,
+          color: Colors.green.shade700.withAlpha(120),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            fileName,
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
+        ),
+        IconButton(
+          onPressed: onFileRemove,
+          icon: const Icon(Icons.close),
+        ),
       ],
     );
   }

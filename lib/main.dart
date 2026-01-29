@@ -7,9 +7,9 @@ import 'package:nexora/providers/authProviders/auth_provider.dart';
 import 'package:nexora/routes/app_routes.dart';
 import 'package:toastification/toastification.dart';
 
-import 'repositories/auth_repository.dart';
-import 'repositories/business_company_repository.dart';
-import 'repositories/employee_repository.dart';
+import 'repositories/authRepositories/auth_repository.dart';
+import 'repositories/businessCompanyRepositories/business_company_repository.dart';
+import 'repositories/employeeRepositories/employee_list_repository.dart';
 import 'providers/employeeProviders/employee_provider.dart';
 import 'providers/employeeProviders/employee_newcomer_termination_analytics_provider.dart';
 import 'providers/businessCompanyProviders/business_company_provider.dart';
@@ -50,7 +50,7 @@ Future<void> main() async {
           ),
         ),
         Provider(
-          create: (context) => EmployeeRepository(
+          create: (context) => EmployeeListRepository(
             apiService: context.read<ApiService>(),
           ),
         ),
@@ -67,17 +67,17 @@ Future<void> main() async {
         ),
         ChangeNotifierProvider(
           create: (context) => EmployeeProvider(
-            employeeRepository: context.read<EmployeeRepository>(),
+            employeeRepository: context.read<EmployeeListRepository>(),
           ),
         ),
         ChangeNotifierProvider(
           create: (context) => EmployeeNewcomerTerminationAnalyticsProvider(
-            employeeRepository: context.read<EmployeeRepository>(),
+            employeeRepository: context.read<EmployeeListRepository>(),
           ),
         ),
         ChangeNotifierProvider(
           create: (context) => EmployeeExportDataProvider(
-            employeeRepository: context.read<EmployeeRepository>(),
+            employeeRepository: context.read<EmployeeListRepository>(),
             downloadManager: context.read<DownloadManager>(),
           ),
         ),

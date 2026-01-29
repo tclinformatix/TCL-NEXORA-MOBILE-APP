@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:nexora/modals/employees/employeeList/employee_bulk_operations_modal_shell.dart';
 
-class EmployeeBulkAddPersonalInformationModal extends StatefulWidget {
-  const EmployeeBulkAddPersonalInformationModal({super.key});
+class BulkAddPersonalInformationModal extends StatefulWidget {
+  const BulkAddPersonalInformationModal({super.key});
 
   @override
-  State<EmployeeBulkAddPersonalInformationModal> createState() => _EmployeeBulkAddPersonalInformationModalState();
+  State<BulkAddPersonalInformationModal> createState() => _BulkAddPersonalInformationModalState();
 }
 
-class _EmployeeBulkAddPersonalInformationModalState extends State<EmployeeBulkAddPersonalInformationModal> {
+class _BulkAddPersonalInformationModalState extends State<BulkAddPersonalInformationModal> {
   EmployeeBulkOperationsInstructions instructions = EmployeeBulkOperationsInstructions(
     title: "How to bulk add personal information:",
     items: [
@@ -41,6 +41,8 @@ class _EmployeeBulkAddPersonalInformationModalState extends State<EmployeeBulkAd
       instructions: instructions,
       templateDownloadInstruction: "Download the Excel template with the required format for personal information",
       excelRequirements: excelRequirements,
+      submitButtonLabel: "Upload Personal Information",
+      uploadSizeLimit: 5,
     );
   }
 }
