@@ -64,7 +64,7 @@ class EmployeeCard extends StatelessWidget {
       ),
       margin: const EdgeInsets.symmetric(vertical: 4),
       child: Padding(
-        padding: const EdgeInsets.all(14.0),
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
         child: Column(
           children: [
             Row(
@@ -97,38 +97,51 @@ class EmployeeCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        employee.fullName ??
-                            [employee.firstName, employee.middleName, employee.lastName]
-                                .where((e) => e != null && e.isNotEmpty)
-                                .join(' ').trim(),
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            fontWeight: FontWeight.w600
-                        ),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  employee.fullName ??
+                                      [employee.firstName, employee.middleName, employee.lastName]
+                                          .where((e) => e != null && e.isNotEmpty)
+                                          .join(' ').trim(),
+                                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                      fontWeight: FontWeight.w600
+                                  ),
+                                ),
+                                // const SizedBox(height: 4),
+                                Text(
+                                  employee.designationName ?? 'N/A',
+                                  style: Theme.of(context).textTheme.labelLarge,
+                                ),
+
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Text(
+                                "ID: ${employee.employeeId}",
+                                style: Theme.of(context).textTheme.labelMedium,
+                              ),
+                              const SizedBox(height: 2),
+                              _StatusChip(status: statusText),
+                            ],
+                          ),
+                        ],
                       ),
-                      // const SizedBox(height: 4),
-                      Text(
-                        employee.designationName ?? 'N/A',
-                        style: Theme.of(context).textTheme.labelLarge,
-                      ),
+                      const SizedBox(height: 4),
                       Text(
                           [employee.departmentName, employee.companyName].where((e) => e != null && e.isNotEmpty).join(', '),
                           style: Theme.of(context).textTheme.labelMedium
                       )
                     ],
                   ),
-                ),
-                const SizedBox(width: 4),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      "ID: ${employee.employeeId}",
-                      style: Theme.of(context).textTheme.labelMedium,
-                    ),
-                    const SizedBox(height: 2),
-                    _StatusChip(status: statusText),
-                  ],
                 ),
               ],
             ),
@@ -140,19 +153,20 @@ class EmployeeCard extends StatelessWidget {
                 color: Theme.of(context).colorScheme.surfaceContainerHighest.withAlpha(150),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: Wrap(
+                alignment: WrapAlignment.start,
+                runAlignment: WrapAlignment.start,
+                spacing: 20,
+                runSpacing: 6,
                 children: [
-                  InfoRow(icon: Icons.phone, value: employee.contactNumber ?? "N/A",),
-                  const SizedBox(height: 6),
-                  InfoRow(icon: Icons.email_rounded, value: employee.email ?? "N/A",),
-                  const SizedBox(height: 6),
-                  InfoRow(icon: Icons.location_on_rounded, value: employee.workingLocationName ?? "N/A",)
+                  InfoRow(icon: Icons.phone, value: employee.contactNumber != null && employee.contactNumber!.isNotEmpty ? employee.contactNumber! : "N/A",),
+                  InfoRow(icon: Icons.email_rounded, value: employee.email != null && employee.email!.isNotEmpty ? employee.email! : "N/A",),
+                  InfoRow(icon: Icons.location_on_rounded, value: employee.workingLocationName != null && employee.workingLocationName!.isNotEmpty ? employee.workingLocationName! : "N/A",)
                 ],
               ),
             ),
 
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
 
             Align(
               alignment: AlignmentDirectional.centerEnd,

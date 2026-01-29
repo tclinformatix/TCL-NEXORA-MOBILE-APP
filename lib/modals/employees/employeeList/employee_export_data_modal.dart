@@ -17,6 +17,7 @@ import '../../../providers/businessCompanyProviders/business_company_provider.da
 import '../../../providers/employeeProviders/employee_provider.dart';
 import '../../../widgets/filters/search_filter_dropdown.dart';
 import '../../../widgets/general/bullet_list.dart';
+import '../../../widgets/general/modal_header_sliver_app_bar.dart';
 
 class EmployeeExportDataModal extends StatefulWidget {
   const EmployeeExportDataModal({super.key});
@@ -135,181 +136,153 @@ class _EmployeeExportDataModalState extends State<EmployeeExportDataModal> {
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
-      child: CustomScrollView(
+      child: NestedScrollView(
         controller: _scrollController,
-        slivers: [
-          const SliverToBoxAdapter(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _ModalHeader(),
-                Divider(height: 20),
-                _ExportInstructionsCard(),
-                SizedBox(height: 20),
-              ],
-            ),
-          ),
-          SliverToBoxAdapter(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _CompanyLocationDepartmentStatusFilters(
-                  allCompanies: allCompanies,
-                  allLocations: allLocations,
-                  allDepartments: allDepartments,
-                  companyValues: companyValues,
-                  locationValues: locationValues,
-                  departmentValues: departmentValues,
-                  filteredLocations: filteredLocations,
-                  filteredDepartments: filteredDepartments,
-                  selectedCompanyId: exportDataCompanyId,
-                  selectedLocationId: exportDataLocationId,
-                  selectedDepartmentId: exportDataDepartmentId,
-                  selectedStatus: exportDataEmployeeStatus,
-                ),
-
-                const SizedBox(height: 12),
-
-                _HireDateRangeRow(
-                  hireDateFromController: _hireDateFromController,
-                  hireDateToController: _hireDateToController,
-                  onPickHireDateFrom: () async {
-                    final provider = context.read<EmployeeExportDataProvider>();
-                    final picked = await showDatePicker(
-                      context: context,
-                      firstDate: DateTime(2022),
-                      lastDate: DateTime.now(),
-                      // initialDate: DateTime.now(),
-                      helpText: 'Hire Date From',
-                    );
-                    if (picked == null) return;
-                    if (!mounted) return;
-                    provider.setExportDataHireDateFrom(picked);
-                    _hireDateFromController.text = DateFormat('dd-MM-yyyy').format(picked);
-                  },
-                  onPickHireDateTo: () async {
-                    final provider = context.read<EmployeeExportDataProvider>();
-                    final picked = await showDatePicker(
-                      context: context,
-                      firstDate: DateTime(2022),
-                      lastDate: DateTime.now(),
-                      // initialDate: DateTime.now(),
-                      helpText: 'Hire Date To',
-                    );
-                    if (picked == null) return;
-                    if (!mounted) return;
-                    provider.setExportDataHireDateTo(picked);
-                    _hireDateToController.text = DateFormat('dd-MM-yyyy').format(picked);
-                  },
-                ),
-
-                const SizedBox(height: 16),
-
-                textFormField(
-                  context: context,
-                  controller: _searchTermController,
-                  label:"Search Term",
-                  hint: "Search by ID, name, email...",
-                  isDense: true,
-                  onChanged: (value) {
-                    context.read<EmployeeExportDataProvider>().setExportDataSearchQuery(value);
-                  },
-                ),
-
-                const SizedBox(height: 16),
-
-                Consumer<EmployeeExportDataProvider>(
-                  builder: (context, provider, _) {
-                    return Column(
-                      children: [
-                        SearchFilterDropdown(
-                          label: 'PDF Layout',
-                          icon: Icons.picture_as_pdf_outlined,
-                          defaultValue: 'Portrait',
-                          selectedValue: provider.selectedPdfLayout?.capitalize(),
-                          values: const ['Landscape', 'Portrait'],
-                          onChanged: (value) {
-                            if (value == null) {
-                              context.read<EmployeeExportDataProvider>().setExportPdfLayout('Portrait');
-                              return;
-                            }
-                            context.read<EmployeeExportDataProvider>().setExportPdfLayout(value);
-                          },
-                        ),
-
-                        const SizedBox(height: 16),
-
-                        CheckboxListTile(
-                          contentPadding: EdgeInsets.zero,
-                          value: provider.exportDataIncludeDetailedInformation ?? false,
-                          title: Text(
-                            'Include detailed information (personal, contact, education, etc.)',
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                          onChanged: (v) {
-                            context.read<EmployeeExportDataProvider>()
-                                .setExportDataIncludeDetailedInformation(v == false ? null : v);
-                          },
-                        ),
-                        // SwitchListTile(
-                        //   contentPadding: EdgeInsets.zero,
-                        //   value: provider.exportDataIncludeDetailedInformation,
-                        //   title: const Text('Include detailed information'),
-                        //   onChanged: (v) => context.read<EmployeeExportDataProvider>().setExportDataIncludeDetailedInformation(v),
-                        // ),
-
-                      ],
-                    );
-                  },
-                ),
-
-                const SizedBox(height: 16),
-
-                _ExportPreviewSection(
-                  previewKey: _previewKey,
-                  preview: _preview,
-                ),
-
-                const SizedBox(height: 16),
-
-                _ExportFormatsSection(
-                  onExportCsv: _exportCsv,
-                  onExportExcel: _exportExcel,
-                  onExportPdf: _exportPdf,
-                ),
-              ],
-            ),
-          ),
+        headerSliverBuilder: (context, innerBoxIsScrolled) => [
+          ModalHeaderSliverAppBar(
+            icon: Icons.upload_file_outlined,
+            title: 'Export Employee Data',
+            onClose: () {
+              context.read<EmployeeExportDataProvider>().resetExportDataState();
+              Navigator.pop(context);
+            },
+          )
         ],
-      ),
-    );
-  }
-}
+        body: ListView(
+          children: [
+              const SizedBox(height: 10),
 
-class _ModalHeader extends StatelessWidget {
-  const _ModalHeader();
+              const _ExportInstructionsCard(),
 
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        const Icon(Icons.upload_file_outlined),
-        const SizedBox(width: 12),
-        const Expanded(
-          child: Text('Export Employee Data'),
+              const SizedBox(height: 20),
+
+              _CompanyLocationDepartmentStatusFilters(
+                allCompanies: allCompanies,
+                allLocations: allLocations,
+                allDepartments: allDepartments,
+                companyValues: companyValues,
+                locationValues: locationValues,
+                departmentValues: departmentValues,
+                filteredLocations: filteredLocations,
+                filteredDepartments: filteredDepartments,
+                selectedCompanyId: exportDataCompanyId,
+                selectedLocationId: exportDataLocationId,
+                selectedDepartmentId: exportDataDepartmentId,
+                selectedStatus: exportDataEmployeeStatus,
+              ),
+
+              const SizedBox(height: 12),
+
+              _HireDateRangeRow(
+                hireDateFromController: _hireDateFromController,
+                hireDateToController: _hireDateToController,
+                onPickHireDateFrom: () async {
+                  final provider = context.read<EmployeeExportDataProvider>();
+                  final picked = await showDatePicker(
+                    context: context,
+                    firstDate: DateTime(2022),
+                    lastDate: DateTime.now(),
+                    // initialDate: DateTime.now(),
+                    helpText: 'Hire Date From',
+                  );
+                  if (picked == null) return;
+                  if (!mounted) return;
+                  provider.setExportDataHireDateFrom(picked);
+                  _hireDateFromController.text = DateFormat('dd-MM-yyyy').format(picked);
+                },
+                onPickHireDateTo: () async {
+                  final provider = context.read<EmployeeExportDataProvider>();
+                  final picked = await showDatePicker(
+                    context: context,
+                    firstDate: DateTime(2022),
+                    lastDate: DateTime.now(),
+                    // initialDate: DateTime.now(),
+                    helpText: 'Hire Date To',
+                  );
+                  if (picked == null) return;
+                  if (!mounted) return;
+                  provider.setExportDataHireDateTo(picked);
+                  _hireDateToController.text = DateFormat('dd-MM-yyyy').format(picked);
+                },
+              ),
+
+              const SizedBox(height: 16),
+
+              textFormField(
+                context: context,
+                controller: _searchTermController,
+                label:"Search Term",
+                hint: "Search by ID, name, email...",
+                isDense: true,
+                onChanged: (value) {
+                  context.read<EmployeeExportDataProvider>().setExportDataSearchQuery(value);
+                },
+              ),
+
+              const SizedBox(height: 16),
+
+              Consumer<EmployeeExportDataProvider>(
+                builder: (context, provider, _) {
+                  return Column(
+                    children: [
+                      SearchFilterDropdown(
+                        label: 'PDF Layout',
+                        icon: Icons.picture_as_pdf_outlined,
+                        defaultValue: 'Portrait',
+                        selectedValue: provider.selectedPdfLayout?.capitalize(),
+                        values: const ['Landscape', 'Portrait'],
+                        onChanged: (value) {
+                          if (value == null) {
+                            context.read<EmployeeExportDataProvider>().setExportPdfLayout('Portrait');
+                            return;
+                          }
+                          context.read<EmployeeExportDataProvider>().setExportPdfLayout(value);
+                        },
+                      ),
+
+                      const SizedBox(height: 16),
+
+                      CheckboxListTile(
+                        contentPadding: EdgeInsets.zero,
+                        value: provider.exportDataIncludeDetailedInformation ?? false,
+                        title: Text(
+                          'Include detailed information (personal, contact, education, etc.)',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                        onChanged: (v) {
+                          context.read<EmployeeExportDataProvider>()
+                              .setExportDataIncludeDetailedInformation(v == false ? null : v);
+                        },
+                      ),
+                      // SwitchListTile(
+                      //   contentPadding: EdgeInsets.zero,
+                      //   value: provider.exportDataIncludeDetailedInformation,
+                      //   title: const Text('Include detailed information'),
+                      //   onChanged: (v) => context.read<EmployeeExportDataProvider>().setExportDataIncludeDetailedInformation(v),
+                      // ),
+
+                    ],
+                  );
+                },
+              ),
+
+              const SizedBox(height: 16),
+
+              _ExportPreviewSection(
+                previewKey: _previewKey,
+                preview: _preview,
+              ),
+
+              const SizedBox(height: 16),
+
+              _ExportFormatsSection(
+                onExportCsv: _exportCsv,
+                onExportExcel: _exportExcel,
+                onExportPdf: _exportPdf,
+              ),
+            ],
         ),
-        const SizedBox(width: 4),
-        IconButton(
-          visualDensity: VisualDensity.compact,
-          onPressed: () {
-            context.read<EmployeeExportDataProvider>().resetExportDataState();
-            Navigator.pop(context);
-          },
-          icon: const Icon(Icons.close),
-          tooltip: 'Close',
-        )
-      ],
+      ),
     );
   }
 }
@@ -901,7 +874,13 @@ class _ExportFormatsSection extends StatelessWidget {
             final isExporting = provider.exportFileStatus == EmployeeExportDataStatus.loading;
 
             return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (!hasCompany) ...[
+                  // const SizedBox(height: 8),
+                  Text('Select a company to enable exports.', style: Theme.of(context).textTheme.labelLarge),
+                  const SizedBox(height: 8),
+                ],
                 _FormatTile(
                   icon: Icons.dataset_outlined,
                   title: 'CSV',
@@ -931,10 +910,7 @@ class _ExportFormatsSection extends StatelessWidget {
                   buttonLabel: 'Export PDF',
                   onPressed: (!hasCompany || isExporting || !provider.isPdfAvailable) ? null : onExportPdf,
                 ),
-                if (!hasCompany) ...[
-                  const SizedBox(height: 8),
-                  Text('Select a company to enable exports.', style: Theme.of(context).textTheme.labelLarge),
-                ],
+
               ],
             );
           },

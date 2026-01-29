@@ -4,6 +4,7 @@ import 'package:nexora/providers/businessCompanyProviders/business_company_provi
 import 'package:nexora/providers/employeeProviders/employee_newcomer_termination_analytics_provider.dart';
 import 'package:nexora/utils/form_validators.dart';
 import 'package:nexora/widgets/forms/text_form_field.dart';
+import 'package:nexora/widgets/general/modal_header_sliver_app_bar.dart';
 import 'package:provider/provider.dart';
 
 import '../../../models/company_location_model.dart';
@@ -98,145 +99,124 @@ class _EmployeeListAnalyticsModalState extends State<EmployeeListAnalyticsModal>
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
-      child: CustomScrollView(
+      child: NestedScrollView(
         controller: _scrollController,
-        slivers: [
-          const SliverToBoxAdapter(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _ModalHeader(),
-                Divider(height: 20),
-                _AnalyticsOverviewCard(),
-                SizedBox(height: 20),
-              ],
-            ),
+        headerSliverBuilder: (context, innerBoxIsScrolled) => [
+          ModalHeaderSliverAppBar(
+            icon: Icons.analytics_rounded,
+            title: 'Employee Newcomer & Termination Analytics',
+            onClose: () {
+              Navigator.pop(context);
+            },
           ),
-          SliverToBoxAdapter(
-            child: Column(
-              children: [
-                Form(
-                  key: _formKey,
-                  child: _DateRangeRow(
-                    startDateController: startDateController,
-                    endDateController: endDateController,
-                    onPickStartDate: () async {
-                      final provider = context.read<EmployeeNewcomerTerminationAnalyticsProvider>();
-                      final picked = await showDatePicker(
-                        context: context,
-                        firstDate: DateTime(2022),
-                        lastDate: DateTime(2030),
-                        initialDate: DateTime.now(),
-                        helpText: 'Start Date',
-                      );
-                      if (picked == null) return;
-                      if (!mounted) return;
-                      provider.setAnalyticsStartDate(picked);
-                      startDateController.text = DateFormat('dd-MM-yyyy').format(picked);
-                    },
-                    onPickEndDate: () async {
-                      final provider = context.read<EmployeeNewcomerTerminationAnalyticsProvider>();
-                      final picked = await showDatePicker(
-                        context: context,
-                        firstDate: DateTime(2022),
-                        lastDate: DateTime(2030),
-                        initialDate: DateTime.now(),
-                        helpText: 'End Date',
-                      );
-                      if (picked == null) return;
-                      if (!mounted) return;
-                      provider.setAnalyticsEndDate(picked);
-                      endDateController.text = DateFormat('dd-MM-yyyy').format(picked);
-                    },
-                  ),
-                ),
-                const SizedBox(height: 16),
-                _CompanyLocationFilters(
-                  allCompanies: allCompanies,
-                  allLocations: allLocations,
-                  companyValues: companyValues,
-                  locationValues: locationValues,
-                  selectedCompanyId: analyticsCompanyId,
-                  selectedLocationId: analyticsLocationId,
-                  filteredLocations: filteredLocations,
-                ),
-                const SizedBox(height: 20),
-              ],
+        ],
+        body: ListView(
+          physics: const NeverScrollableScrollPhysics(),
+          children: [
+            const SizedBox(height: 10),
+            const _AnalyticsOverviewCard(),
+            const SizedBox(height: 20),
+            Form(
+              key: _formKey,
+              child: _DateRangeRow(
+                startDateController: startDateController,
+                endDateController: endDateController,
+                onPickStartDate: () async {
+                  final provider = context.read<EmployeeNewcomerTerminationAnalyticsProvider>();
+                  final picked = await showDatePicker(
+                    context: context,
+                    firstDate: DateTime(2022),
+                    lastDate: DateTime(2030),
+                    initialDate: DateTime.now(),
+                    helpText: 'Start Date',
+                  );
+                  if (picked == null) return;
+                  if (!mounted) return;
+                  provider.setAnalyticsStartDate(picked);
+                  startDateController.text = DateFormat('dd-MM-yyyy').format(picked);
+                },
+                onPickEndDate: () async {
+                  final provider = context.read<EmployeeNewcomerTerminationAnalyticsProvider>();
+                  final picked = await showDatePicker(
+                    context: context,
+                    firstDate: DateTime(2022),
+                    lastDate: DateTime(2030),
+                    initialDate: DateTime.now(),
+                    helpText: 'End Date',
+                  );
+                  if (picked == null) return;
+                  if (!mounted) return;
+                  provider.setAnalyticsEndDate(picked);
+                  endDateController.text = DateFormat('dd-MM-yyyy').format(picked);
+                },
+              ),
             ),
-          ),
-          SliverToBoxAdapter(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Employee Status Filters', style: Theme.of(context).textTheme.bodySmall),
-                const SizedBox(height: 8),
-                Consumer<EmployeeNewcomerTerminationAnalyticsProvider>(
-                  builder: (context, provider, _) {
-                    final selectedFilters = provider.analyticsEmployeeStatusFilters;
-                    return Wrap(
-                      spacing: 8,
-                      alignment: WrapAlignment.start,
-                      children: [
-                        ...selectedFilters.keys.map((filter) {
-                          return FilterChip(
-                            label: Text(filter),
-                            selected: selectedFilters[filter] ?? false,
-                            selectedColor: Colors.teal.shade700.withAlpha(100),
-                            onSelected: (value) {
-                              context.read<EmployeeNewcomerTerminationAnalyticsProvider>().toggleAnalyticsEmployeeStatusFilter(filter, value);
-                            },
-                          );
-                        }),
-                      ],
-                    );
-                  },
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  '*Leave unselected to include all statuses',
-                  style: Theme.of(context).textTheme.labelLarge,
-                ),
-                const SizedBox(height: 20),
-              ],
+            const SizedBox(height: 16),
+            _CompanyLocationFilters(
+              allCompanies: allCompanies,
+              allLocations: allLocations,
+              companyValues: companyValues,
+              locationValues: locationValues,
+              selectedCompanyId: analyticsCompanyId,
+              selectedLocationId: analyticsLocationId,
+              filteredLocations: filteredLocations,
             ),
-          ),
-          SliverToBoxAdapter(
-            child: Consumer<EmployeeNewcomerTerminationAnalyticsProvider>(
+            const SizedBox(height: 20),
+            Text('Employee Status Filters', style: Theme.of(context).textTheme.bodySmall),
+            const SizedBox(height: 8),
+            Consumer<EmployeeNewcomerTerminationAnalyticsProvider>(
               builder: (context, provider, _) {
-                return Column(
+                final selectedFilters = provider.analyticsEmployeeStatusFilters;
+                return Wrap(
+                  spacing: 8,
+                  alignment: WrapAlignment.start,
                   children: [
-                    CheckboxListTile(
-                      contentPadding: EdgeInsets.zero,
-                      dense: true,
-                      value: provider.analyticsIncludeNewcomers,
-                      title: Text(
-                        'Include Newcomers',
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                      onChanged: (value) {
-                        context.read<EmployeeNewcomerTerminationAnalyticsProvider>().setAnalyticsIncludeNewcomers(value ?? false);
-                      },
-                    ),
-                    CheckboxListTile(
-                      contentPadding: EdgeInsets.zero,
-                      dense: true,
-                      value: provider.analyticsIncludeSeparations,
-                      title: Text(
-                        'Include Separations (Resignations/Terminations)',
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                      onChanged: (value) {
-                        context.read<EmployeeNewcomerTerminationAnalyticsProvider>().setAnalyticsIncludeSeparations(value ?? false);
-                      },
-                    ),
-                    const SizedBox(height: 20),
+                    ...selectedFilters.keys.map((filter) {
+                      return FilterChip(
+                        label: Text(filter),
+                        selected: selectedFilters[filter] ?? false,
+                        selectedColor: Colors.teal.shade700.withAlpha(100),
+                        onSelected: (value) {
+                          context.read<EmployeeNewcomerTerminationAnalyticsProvider>().toggleAnalyticsEmployeeStatusFilter(filter, value);
+                        },
+                      );
+                    }),
                   ],
                 );
               },
             ),
-          ),
-          SliverToBoxAdapter(
-            child: Selector<EmployeeNewcomerTerminationAnalyticsProvider, EmployeeAnalyticsStatus>(
+            const SizedBox(height: 6),
+            Text(
+              '*Leave unselected to include all statuses',
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
+            const SizedBox(height: 20),
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              value: context.select<EmployeeNewcomerTerminationAnalyticsProvider, bool>((p) => p.analyticsIncludeNewcomers),
+              title: Text(
+                'Include Newcomers',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              onChanged: (value) {
+                context.read<EmployeeNewcomerTerminationAnalyticsProvider>().setAnalyticsIncludeNewcomers(value ?? false);
+              },
+            ),
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              value: context.select<EmployeeNewcomerTerminationAnalyticsProvider, bool>((p) => p.analyticsIncludeSeparations),
+              title: Text(
+                'Include Separations (Resignations/Terminations)',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              onChanged: (value) {
+                context.read<EmployeeNewcomerTerminationAnalyticsProvider>().setAnalyticsIncludeSeparations(value ?? false);
+              },
+            ),
+            const SizedBox(height: 20),
+            Selector<EmployeeNewcomerTerminationAnalyticsProvider, EmployeeAnalyticsStatus>(
               selector: (_, p) => p.analyticsStatus,
               builder: (context, status, _) {
                 return ElevatedButton.icon(
@@ -252,19 +232,15 @@ class _EmployeeListAnalyticsModalState extends State<EmployeeListAnalyticsModal>
                 );
               },
             ),
-          ),
-          SliverToBoxAdapter(
-            key: _resultsKey,
-            child: Selector<EmployeeNewcomerTerminationAnalyticsProvider, bool>(
+            Selector<EmployeeNewcomerTerminationAnalyticsProvider, bool>(
+              key: _resultsKey,
               selector: (_, p) => p.analyticsReportRequested,
               builder: (context, requested, _) {
                 if (!requested) return const SizedBox.shrink();
                 return const _AnalyticsResultsHeader();
               },
             ),
-          ),
-          SliverToBoxAdapter(
-            child: Selector<EmployeeNewcomerTerminationAnalyticsProvider, EmployeeAnalyticsStatus>(
+            Selector<EmployeeNewcomerTerminationAnalyticsProvider, EmployeeAnalyticsStatus>(
               selector: (_, p) => p.analyticsStatus,
               builder: (context, status, _) {
                 if (status == EmployeeAnalyticsStatus.loading) {
@@ -276,9 +252,7 @@ class _EmployeeListAnalyticsModalState extends State<EmployeeListAnalyticsModal>
                 return const SizedBox.shrink();
               },
             ),
-          ),
-          SliverToBoxAdapter(
-            child: Selector<EmployeeNewcomerTerminationAnalyticsProvider, String?>(
+            Selector<EmployeeNewcomerTerminationAnalyticsProvider, String?>(
               selector: (_, p) => p.analyticsErrorMessage,
               builder: (context, error, _) {
                 if (error == null) return const SizedBox.shrink();
@@ -301,9 +275,7 @@ class _EmployeeListAnalyticsModalState extends State<EmployeeListAnalyticsModal>
                 );
               },
             ),
-          ),
-          SliverToBoxAdapter(
-            child: Selector<EmployeeNewcomerTerminationAnalyticsProvider, Map<String, dynamic>?>(
+            Selector<EmployeeNewcomerTerminationAnalyticsProvider, Map<String, dynamic>?>(
               selector: (_, p) => p.analyticsReport,
               builder: (context, report, _) {
                 final status = context.select<EmployeeNewcomerTerminationAnalyticsProvider, EmployeeAnalyticsStatus>((p) => p.analyticsStatus);
@@ -327,38 +299,240 @@ class _EmployeeListAnalyticsModalState extends State<EmployeeListAnalyticsModal>
                 );
               },
             ),
-          ),
-          const SliverToBoxAdapter(child: SizedBox(height: 24)),
-        ],
-      ),
-    );
-  }
-}
-
-class _ModalHeader extends StatelessWidget {
-  const _ModalHeader();
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Icon(Icons.analytics_rounded),
-        const SizedBox(width: 12),
-        const Expanded(
-          child: Text('Employee Newcomer & Termination Analytics'),
+            const SizedBox(height: 24)
+          ],
         ),
-        const SizedBox(width: 4),
-        IconButton(
-          visualDensity: VisualDensity.compact,
-          onPressed: () {
-
-            Navigator.pop(context);
-          },
-          icon: const Icon(Icons.close),
-          tooltip: 'Close',
-        )
-      ],
+        // slivers: [
+        //   const SliverToBoxAdapter(
+        //     child: Column(
+        //       crossAxisAlignment: CrossAxisAlignment.start,
+        //       children: [
+        //         _ModalHeader(),
+        //         Divider(height: 20),
+        //         _AnalyticsOverviewCard(),
+        //         SizedBox(height: 20),
+        //       ],
+        //     ),
+        //   ),
+        //   SliverToBoxAdapter(
+        //     child: Column(
+        //       children: [
+        //         Form(
+        //           key: _formKey,
+        //           child: _DateRangeRow(
+        //             startDateController: startDateController,
+        //             endDateController: endDateController,
+        //             onPickStartDate: () async {
+        //               final provider = context.read<EmployeeNewcomerTerminationAnalyticsProvider>();
+        //               final picked = await showDatePicker(
+        //                 context: context,
+        //                 firstDate: DateTime(2022),
+        //                 lastDate: DateTime(2030),
+        //                 initialDate: DateTime.now(),
+        //                 helpText: 'Start Date',
+        //               );
+        //               if (picked == null) return;
+        //               if (!mounted) return;
+        //               provider.setAnalyticsStartDate(picked);
+        //               startDateController.text = DateFormat('dd-MM-yyyy').format(picked);
+        //             },
+        //             onPickEndDate: () async {
+        //               final provider = context.read<EmployeeNewcomerTerminationAnalyticsProvider>();
+        //               final picked = await showDatePicker(
+        //                 context: context,
+        //                 firstDate: DateTime(2022),
+        //                 lastDate: DateTime(2030),
+        //                 initialDate: DateTime.now(),
+        //                 helpText: 'End Date',
+        //               );
+        //               if (picked == null) return;
+        //               if (!mounted) return;
+        //               provider.setAnalyticsEndDate(picked);
+        //               endDateController.text = DateFormat('dd-MM-yyyy').format(picked);
+        //             },
+        //           ),
+        //         ),
+        //         const SizedBox(height: 16),
+        //         _CompanyLocationFilters(
+        //           allCompanies: allCompanies,
+        //           allLocations: allLocations,
+        //           companyValues: companyValues,
+        //           locationValues: locationValues,
+        //           selectedCompanyId: analyticsCompanyId,
+        //           selectedLocationId: analyticsLocationId,
+        //           filteredLocations: filteredLocations,
+        //         ),
+        //         const SizedBox(height: 20),
+        //       ],
+        //     ),
+        //   ),
+        //   SliverToBoxAdapter(
+        //     child: Column(
+        //       crossAxisAlignment: CrossAxisAlignment.start,
+        //       children: [
+        //         Text('Employee Status Filters', style: Theme.of(context).textTheme.bodySmall),
+        //         const SizedBox(height: 8),
+        //         Consumer<EmployeeNewcomerTerminationAnalyticsProvider>(
+        //           builder: (context, provider, _) {
+        //             final selectedFilters = provider.analyticsEmployeeStatusFilters;
+        //             return Wrap(
+        //               spacing: 8,
+        //               alignment: WrapAlignment.start,
+        //               children: [
+        //                 ...selectedFilters.keys.map((filter) {
+        //                   return FilterChip(
+        //                     label: Text(filter),
+        //                     selected: selectedFilters[filter] ?? false,
+        //                     selectedColor: Colors.teal.shade700.withAlpha(100),
+        //                     onSelected: (value) {
+        //                       context.read<EmployeeNewcomerTerminationAnalyticsProvider>().toggleAnalyticsEmployeeStatusFilter(filter, value);
+        //                     },
+        //                   );
+        //                 }),
+        //               ],
+        //             );
+        //           },
+        //         ),
+        //         const SizedBox(height: 6),
+        //         Text(
+        //           '*Leave unselected to include all statuses',
+        //           style: Theme.of(context).textTheme.labelLarge,
+        //         ),
+        //         const SizedBox(height: 20),
+        //       ],
+        //     ),
+        //   ),
+        //   SliverToBoxAdapter(
+        //     child: Consumer<EmployeeNewcomerTerminationAnalyticsProvider>(
+        //       builder: (context, provider, _) {
+        //         return Column(
+        //           children: [
+        //             CheckboxListTile(
+        //               contentPadding: EdgeInsets.zero,
+        //               dense: true,
+        //               value: provider.analyticsIncludeNewcomers,
+        //               title: Text(
+        //                 'Include Newcomers',
+        //                 style: Theme.of(context).textTheme.bodySmall,
+        //               ),
+        //               onChanged: (value) {
+        //                 context.read<EmployeeNewcomerTerminationAnalyticsProvider>().setAnalyticsIncludeNewcomers(value ?? false);
+        //               },
+        //             ),
+        //             CheckboxListTile(
+        //               contentPadding: EdgeInsets.zero,
+        //               dense: true,
+        //               value: provider.analyticsIncludeSeparations,
+        //               title: Text(
+        //                 'Include Separations (Resignations/Terminations)',
+        //                 style: Theme.of(context).textTheme.bodySmall,
+        //               ),
+        //               onChanged: (value) {
+        //                 context.read<EmployeeNewcomerTerminationAnalyticsProvider>().setAnalyticsIncludeSeparations(value ?? false);
+        //               },
+        //             ),
+        //             const SizedBox(height: 20),
+        //           ],
+        //         );
+        //       },
+        //     ),
+        //   ),
+        //   SliverToBoxAdapter(
+        //     child: Selector<EmployeeNewcomerTerminationAnalyticsProvider, EmployeeAnalyticsStatus>(
+        //       selector: (_, p) => p.analyticsStatus,
+        //       builder: (context, status, _) {
+        //         return ElevatedButton.icon(
+        //           onPressed: status == EmployeeAnalyticsStatus.loading ? null : _generateReport,
+        //           icon: const Icon(Icons.analytics_outlined),
+        //           label: Text(
+        //             'Generate Report',
+        //             style: Theme.of(context).textTheme.bodySmall?.copyWith(
+        //               color: Colors.white,
+        //               fontWeight: FontWeight.bold,
+        //             ),
+        //           ),
+        //         );
+        //       },
+        //     ),
+        //   ),
+        //   SliverToBoxAdapter(
+        //     key: _resultsKey,
+        //     child: Selector<EmployeeNewcomerTerminationAnalyticsProvider, bool>(
+        //       selector: (_, p) => p.analyticsReportRequested,
+        //       builder: (context, requested, _) {
+        //         if (!requested) return const SizedBox.shrink();
+        //         return const _AnalyticsResultsHeader();
+        //       },
+        //     ),
+        //   ),
+        //   SliverToBoxAdapter(
+        //     child: Selector<EmployeeNewcomerTerminationAnalyticsProvider, EmployeeAnalyticsStatus>(
+        //       selector: (_, p) => p.analyticsStatus,
+        //       builder: (context, status, _) {
+        //         if (status == EmployeeAnalyticsStatus.loading) {
+        //           return const Padding(
+        //             padding: EdgeInsets.symmetric(vertical: 24),
+        //             child: Center(child: CircularProgressIndicator()),
+        //           );
+        //         }
+        //         return const SizedBox.shrink();
+        //       },
+        //     ),
+        //   ),
+        //   SliverToBoxAdapter(
+        //     child: Selector<EmployeeNewcomerTerminationAnalyticsProvider, String?>(
+        //       selector: (_, p) => p.analyticsErrorMessage,
+        //       builder: (context, error, _) {
+        //         if (error == null) return const SizedBox.shrink();
+        //         return Padding(
+        //           padding: const EdgeInsets.only(top: 12),
+        //           child: Column(
+        //             crossAxisAlignment: CrossAxisAlignment.start,
+        //             children: [
+        //               Text(error, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.red)),
+        //               const SizedBox(height: 12),
+        //               Align(
+        //                 alignment: Alignment.centerLeft,
+        //                 child: ElevatedButton(
+        //                   onPressed: _generateReport,
+        //                   child: const Text('Retry'),
+        //                 ),
+        //               ),
+        //             ],
+        //           ),
+        //         );
+        //       },
+        //     ),
+        //   ),
+        //   SliverToBoxAdapter(
+        //     child: Selector<EmployeeNewcomerTerminationAnalyticsProvider, Map<String, dynamic>?>(
+        //       selector: (_, p) => p.analyticsReport,
+        //       builder: (context, report, _) {
+        //         final status = context.select<EmployeeNewcomerTerminationAnalyticsProvider, EmployeeAnalyticsStatus>((p) => p.analyticsStatus);
+        //         if (status == EmployeeAnalyticsStatus.loading) return const SizedBox.shrink();
+        //         if (context.select<EmployeeNewcomerTerminationAnalyticsProvider, String?>((p) => p.analyticsErrorMessage) != null) {
+        //           return const SizedBox.shrink();
+        //         }
+        //         if (context.select<EmployeeNewcomerTerminationAnalyticsProvider, bool>((p) => p.analyticsReportRequested) && report == null) {
+        //           return Padding(
+        //             padding: const EdgeInsets.only(top: 12),
+        //             child: Text('No report data', style: Theme.of(context).textTheme.labelLarge),
+        //           );
+        //         }
+        //         if (report == null) return const SizedBox.shrink();
+        //         return _AnalyticsReportBody(
+        //           report: report,
+        //           newcomersSearchController: _newcomersSearchController,
+        //           separationsSearchController: _separationsSearchController,
+        //           onNewcomersQueryChanged: (q) => context.read<EmployeeNewcomerTerminationAnalyticsProvider>().setAnalyticsNewcomersSearchQuery(q),
+        //           onSeparationsQueryChanged: (q) => context.read<EmployeeNewcomerTerminationAnalyticsProvider>().setAnalyticsSeparationsSearchQuery(q),
+        //         );
+        //       },
+        //     ),
+        //   ),
+        //   const SliverToBoxAdapter(child: SizedBox(height: 24)),
+        // ],
+      ),
     );
   }
 }
