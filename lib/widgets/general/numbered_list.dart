@@ -3,8 +3,9 @@ import 'package:flutter/material.dart';
 class NumberedList extends StatelessWidget {
   final List<String> items;
   final Color? color;
+  final double? indent;
 
-  const NumberedList({super.key, required this.items, required this.color});
+  const NumberedList({super.key, required this.items, required this.color, this.indent});
 
   @override
   Widget build(BuildContext context) {
@@ -16,7 +17,7 @@ class NumberedList extends StatelessWidget {
       children: [
         for (int i = 0; i < items.length; i++) ...[
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 2),
+            padding: EdgeInsets.fromLTRB(indent ?? 0, 2, 0, 2),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

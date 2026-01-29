@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:nexora/providers/employeeProviders/employee_bulk_operations_provider.dart';
 import 'package:nexora/providers/employeeProviders/employee_export_data_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/theme/app_theme.dart';
@@ -77,6 +78,12 @@ Future<void> main() async {
         ),
         ChangeNotifierProvider(
           create: (context) => EmployeeExportDataProvider(
+            employeeRepository: context.read<EmployeeListRepository>(),
+            downloadManager: context.read<DownloadManager>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => EmployeeBulkOperationsProvider(
             employeeRepository: context.read<EmployeeListRepository>(),
             downloadManager: context.read<DownloadManager>(),
           ),

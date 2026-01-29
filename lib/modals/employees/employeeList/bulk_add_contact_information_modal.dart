@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:nexora/modals/employees/employeeList/employee_bulk_operations_modal_shell.dart';
+import 'package:nexora/providers/employeeProviders/employee_bulk_operations_provider.dart';
 
 class BulkAddContactInformationModal extends StatefulWidget {
   const BulkAddContactInformationModal({super.key});
@@ -43,6 +44,7 @@ class _BulkAddContactInformationModalState extends State<BulkAddContactInformati
       excelRequirements: excelRequirements,
       submitButtonLabel: "Upload Contact Information",
       uploadSizeLimit: 5,
+      operationType: EmployeeBulkOperationType.addContactInfo,
     );
   }
 }

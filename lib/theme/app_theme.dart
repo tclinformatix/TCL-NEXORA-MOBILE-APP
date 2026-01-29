@@ -504,7 +504,9 @@ class AppTheme {
     ),
 
     cardTheme: defaultCardTheme,
-    bottomSheetTheme: defaultBottomSheetTheme,
+    bottomSheetTheme: defaultBottomSheetTheme.copyWith(
+      modalBackgroundColor: secondaryBackgroundColor
+    ),
 
     datePickerTheme: defaultDatePickerTheme,
   );
@@ -571,7 +573,9 @@ class AppTheme {
       color: tertiaryBackgroundColorDark,
     ),
 
-    bottomSheetTheme: defaultBottomSheetTheme,
+    bottomSheetTheme: defaultBottomSheetTheme.copyWith(
+        modalBackgroundColor: secondaryBackgroundColorDark
+    ),
 
     datePickerTheme: defaultDatePickerTheme,
   );

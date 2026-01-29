@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:nexora/modals/employees/employeeList/employee_bulk_operations_modal_shell.dart';
+import 'package:nexora/providers/employeeProviders/employee_bulk_operations_provider.dart';
 
 class BulkAddEmployeesModal extends StatefulWidget {
   const BulkAddEmployeesModal({super.key});
@@ -28,6 +29,7 @@ class _BulkAddEmployeesModalState extends State<BulkAddEmployeesModal> {
       templateDownloadInstruction: "Download the Excel template with your company's departments, designations, and locations",
       submitButtonLabel: "Upload Employees",
       uploadSizeLimit: 10,
+      operationType: EmployeeBulkOperationType.addEmployees,
     );
   }
 }

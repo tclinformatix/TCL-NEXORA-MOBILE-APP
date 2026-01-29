@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:nexora/modals/employees/employeeList/employee_bulk_operations_modal_shell.dart';
+import 'package:nexora/providers/employeeProviders/employee_bulk_operations_provider.dart';
 
 class BulkAddBankInformationModal extends StatefulWidget {
   const BulkAddBankInformationModal({super.key});
@@ -42,6 +43,7 @@ class _BulkAddBankInformationModalState extends State<BulkAddBankInformationModa
       excelRequirements: excelRequirements,
       submitButtonLabel: "Upload bank Information",
       uploadSizeLimit: 5,
+      operationType: EmployeeBulkOperationType.addBankInfo,
     );
   }
 }

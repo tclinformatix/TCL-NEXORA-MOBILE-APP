@@ -408,4 +408,186 @@ class EmployeeListRepository {
     }
     return null;
   }
+
+  String buildBulkAddEmployeesTemplateDownloadUrl({required int companyId}) {
+    return Uri(
+      path: ApiEndpoints.employeeBulkAddEmployeesTemplateDownload,
+      queryParameters: {
+        'company_pk': companyId.toString(),
+      },
+    ).toString();
+  }
+
+  String buildBulkPersonalInfoTemplateDownloadUrl() {
+    return ApiEndpoints.employeePersonalInfoBulkTemplateDownload;
+  }
+
+  String buildBulkContactInfoTemplateDownloadUrl() {
+    return ApiEndpoints.employeeContactInfoBulkTemplateDownload;
+  }
+
+  String buildBulkBankInfoTemplateDownloadUrl() {
+    return ApiEndpoints.employeeBankInfoBulkTemplateDownload;
+  }
+
+  Future<Map<String, dynamic>> uploadBulkAddEmployees({
+    required int companyId,
+    required MultipartFile file,
+  }) async {
+    final endpoint = Uri(
+      path: ApiEndpoints.employeeBulkAddEmployeesUpload,
+      queryParameters: {
+        'company_pk': companyId.toString(),
+      },
+    ).toString();
+
+    final form = FormData.fromMap({
+      'company_pk': companyId.toString(),
+      'file': file,
+    });
+
+    final response = await _apiService.dio.post<dynamic>(
+      endpoint,
+      data: form,
+      options: Options(
+        contentType: 'multipart/form-data',
+        extra: const {
+          'requiresAuth': true,
+        },
+      ),
+    );
+
+    final decoded = _safeDecode(response.data);
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      if (decoded is Map<String, dynamic>) return decoded;
+      if (decoded is Map) return decoded.cast<String, dynamic>();
+      return <String, dynamic>{};
+    }
+
+    throw ApiException(
+      statusCode: response.statusCode,
+      message: _extractMessage(decoded) ?? 'Upload failed',
+      details: decoded is Map<String, dynamic> ? decoded : null,
+    );
+  }
+
+  Future<Map<String, dynamic>> uploadBulkPersonalInfo({
+    required int companyId,
+    required MultipartFile file,
+  }) async {
+    final endpoint = Uri(
+      path: ApiEndpoints.employeePersonalInfoBulkUpload,
+      queryParameters: {
+        'company_id': companyId.toString(),
+      },
+    ).toString();
+
+    final form = FormData.fromMap({
+      'file': file,
+    });
+
+    final response = await _apiService.dio.post<dynamic>(
+      endpoint,
+      data: form,
+      options: Options(
+        contentType: 'multipart/form-data',
+        extra: const {
+          'requiresAuth': true,
+        },
+      ),
+    );
+
+    final decoded = _safeDecode(response.data);
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      if (decoded is Map<String, dynamic>) return decoded;
+      if (decoded is Map) return decoded.cast<String, dynamic>();
+      return <String, dynamic>{};
+    }
+
+    throw ApiException(
+      statusCode: response.statusCode,
+      message: _extractMessage(decoded) ?? 'Upload failed',
+      details: decoded is Map<String, dynamic> ? decoded : null,
+    );
+  }
+
+  Future<Map<String, dynamic>> uploadBulkContactInfo({
+    required int companyId,
+    required MultipartFile file,
+  }) async {
+    final endpoint = Uri(
+      path: ApiEndpoints.employeeContactInfoBulkUpload,
+      queryParameters: {
+        'company_id': companyId.toString(),
+      },
+    ).toString();
+
+    final form = FormData.fromMap({
+      'file': file,
+    });
+
+    final response = await _apiService.dio.post<dynamic>(
+      endpoint,
+      data: form,
+      options: Options(
+        contentType: 'multipart/form-data',
+        extra: const {
+          'requiresAuth': true,
+        },
+      ),
+    );
+
+    final decoded = _safeDecode(response.data);
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      if (decoded is Map<String, dynamic>) return decoded;
+      if (decoded is Map) return decoded.cast<String, dynamic>();
+      return <String, dynamic>{};
+    }
+
+    throw ApiException(
+      statusCode: response.statusCode,
+      message: _extractMessage(decoded) ?? 'Upload failed',
+      details: decoded is Map<String, dynamic> ? decoded : null,
+    );
+  }
+
+  Future<Map<String, dynamic>> uploadBulkBankInfo({
+    required int companyId,
+    required MultipartFile file,
+  }) async {
+    final endpoint = Uri(
+      path: ApiEndpoints.employeeBankInfoBulkUpload,
+      queryParameters: {
+        'comapny_id': companyId.toString(),
+      },
+    ).toString();
+
+    final form = FormData.fromMap({
+      'file': file,
+    });
+
+    final response = await _apiService.dio.post<dynamic>(
+      endpoint,
+      data: form,
+      options: Options(
+        contentType: 'multipart/form-data',
+        extra: const {
+          'requiresAuth': true,
+        },
+      ),
+    );
+
+    final decoded = _safeDecode(response.data);
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      if (decoded is Map<String, dynamic>) return decoded;
+      if (decoded is Map) return decoded.cast<String, dynamic>();
+      return <String, dynamic>{};
+    }
+
+    throw ApiException(
+      statusCode: response.statusCode,
+      message: _extractMessage(decoded) ?? 'Upload failed',
+      details: decoded is Map<String, dynamic> ? decoded : null,
+    );
+  }
 }

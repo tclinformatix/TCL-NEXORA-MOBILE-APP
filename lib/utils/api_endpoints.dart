@@ -40,6 +40,22 @@ class ApiEndpoints {
   static const String employeeExportFormats = '${employeeExportDataBaseUrl}export-formats/';
   static const String employeeExportPreview = '${employeeExportDataBaseUrl}export-preview/';
 
+  static const String employeeBulkOperationsBaseUrl = '/employee/employee-bulk-operations/';
+  static const String employeeBulkAddEmployeesTemplateDownload = '${employeeBulkOperationsBaseUrl}download-bulk-employee-add-template/';
+  static const String employeeBulkAddEmployeesUpload = '${employeeBulkOperationsBaseUrl}bulk-add-employee/';
+
+  static const String employeePersonalInfoBaseUrl = '/employee/employee-personal-info/';
+  static const String employeePersonalInfoBulkTemplateDownload = '${employeePersonalInfoBaseUrl}personal-information-bulk-template-download/';
+  static const String employeePersonalInfoBulkUpload = '${employeePersonalInfoBaseUrl}personal-information-bulk-upload/';
+
+  static const String employeeContactInfoBaseUrl = '/employee/employee-contact-info/';
+  static const String employeeContactInfoBulkTemplateDownload = '${employeeContactInfoBaseUrl}contact-information-bulk-template-download/';
+  static const String employeeContactInfoBulkUpload = '${employeeContactInfoBaseUrl}contact-information-bulk-upload/';
+
+  static const String employeeBankInfoBaseUrl = '/employee/employee-bank-info/';
+  static const String employeeBankInfoBulkTemplateDownload = '${employeeBankInfoBaseUrl}bank-bulk-template-download/';
+  static const String employeeBankInfoBulkUpload = '${employeeBankInfoBaseUrl}bank-bulk-upload/';
+
   // Business & Company endpoints
   static const String businessCompanyBaseUrl = '/business_company/';
 
