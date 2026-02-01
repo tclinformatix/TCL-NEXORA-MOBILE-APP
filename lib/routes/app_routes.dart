@@ -7,6 +7,7 @@ import 'package:nexora/screens/employees/add_employee_screen.dart';
 import 'package:nexora/screens/splash_screen.dart';
 import 'package:nexora/screens/dashboards/dashboard_analytics_screen.dart';
 import 'package:nexora/screens/employees/employee_list_screen.dart';
+import 'package:nexora/screens/feature_placeholder_screen.dart';
 
 /// The app routes class.
 ///
@@ -14,15 +15,67 @@ import 'package:nexora/screens/employees/employee_list_screen.dart';
 class AppRoutes {
   static final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
   static const String splash = '/';
+
+  // Auth Routes
   static const String login = '/login';
   static const String signup = '/signup';
   static const String verifyEmail = '/verify-email';
   static const String home = '/home';
   static const String resetPassword = '/reset-password';
+
+  // Dashboards Routes
   static const String dashboardsAnalytics = '/dashboards/analytics';
 
+  // Employees Routes
   static const String employeesEmployeeList = '/employees/employee-list';
   static const String employeesAddEmployee = '/employees/add-employee';
+
+  static const String dynamicFeaturePrefix = '/feature';
+
+  static String featureRoute({required String groupKey, required String featureName}) {
+    return '$dynamicFeaturePrefix/$groupKey/$featureName';
+  }
+
+  static bool isDynamicFeatureRoute(String route) {
+    return route.startsWith('$dynamicFeaturePrefix/');
+  }
+
+  static Route<dynamic>? onGenerateRoute(RouteSettings settings) {
+    final name = settings.name;
+    if (name == null || name.isEmpty) return null;
+
+    if (isDynamicFeatureRoute(name)) {
+      String? title;
+      final args = settings.arguments;
+      if (args is Map && args['title'] is String) {
+        title = args['title'] as String;
+      }
+
+      return MaterialPageRoute(
+        settings: settings,
+        builder: (context) => FeaturePlaceholderScreen(
+          currentRoute: name,
+          title: title ?? _titleFromDynamicRoute(name),
+        ),
+      );
+    }
+
+    return null;
+  }
+
+  static String _titleFromDynamicRoute(String route) {
+    final trimmed = route.startsWith('/') ? route.substring(1) : route;
+    final parts = trimmed.split('/');
+    if (parts.length >= 3) {
+      final feature = parts[2];
+      return feature
+          .split('-')
+          .where((p) => p.isNotEmpty)
+          .map((p) => p.length == 1 ? p.toUpperCase() : '${p[0].toUpperCase()}${p.substring(1)}')
+          .join(' ');
+    }
+    return 'Feature';
+  }
 
 
   static Map<String, WidgetBuilder> get routes => {

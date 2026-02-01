@@ -1,7 +1,11 @@
+import 'dart:developer';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../models/featureModels.dart';
 import '../providers/authProviders/auth_provider.dart';
+import '../providers/permissionsProviders/permissions_provider.dart';
 import '../routes/app_routes.dart';
 import '../theme/theme_provider.dart';
 
@@ -17,42 +21,54 @@ class AppShell extends StatelessWidget {
     this.endDrawer,
   });
 
-  final List<Map<String, dynamic>> drawerItems = [
-    {
-      "parent": "Dashboards",
-      "children": [
-        {
-          'title': 'Analytics',
-          'icon': Icons.analytics_outlined,
-          'route': AppRoutes.dashboardsAnalytics
-        }
-      ],
-    },
-    {
-      "parent": "Employees",
-      "children": [
-        {
-          'title': 'Employee List',
-          'icon': Icons.groups_outlined,
-          'route': AppRoutes.employeesEmployeeList
-        },
-        {
-          'title': 'Add Employee',
-          'icon': Icons.groups_outlined,
-          'route': AppRoutes.employeesAddEmployee
-        },
-      ],
-    }
-  ];
-
   void _navigate(BuildContext context, String route) {
     if (route == currentRoute) return;
     Navigator.pushReplacementNamed(context, route);
   }
 
+  String _resolveRoute(String groupKey, SecondaryFeatureModel feature) {
+    final name = feature.name;
+    if (groupKey == 'dashboards' && name == 'analytics') {
+      return AppRoutes.dashboardsAnalytics;
+    }
+    if (groupKey == 'employees' && name == 'employee-list') {
+      return AppRoutes.employeesEmployeeList;
+    }
+    if (groupKey == 'employees' && name == 'add-employee') {
+      return AppRoutes.employeesAddEmployee;
+    }
+
+    return AppRoutes.featureRoute(groupKey: groupKey, featureName: name ?? 'unknown');
+  }
+
+  IconData _resolveIcon(String groupKey) {
+    if (groupKey == 'dashboards') return Icons.speed_rounded;
+    if (groupKey == 'employees') return Icons.groups_rounded;
+    if (groupKey == 'attendance') return Icons.access_time_rounded;
+    if (groupKey == 'leave-management') return Icons.event_available_outlined;
+    if (groupKey == 'loan') return Icons.handshake_outlined;
+    if (groupKey == 'salary') return Icons.payments_outlined;
+    if (groupKey == 'salary-appraisal') return Icons.money;
+    if (groupKey == 'payroll') return Icons.payment_rounded;
+    if (groupKey == 'core-hr') return Icons.badge_outlined;
+    if (groupKey == 'business-company') return Icons.apartment_outlined;
+    if (groupKey == 'permissions') return Icons.admin_panel_settings_outlined;
+    if (groupKey == 'investment') return Icons.trending_up;
+    return Icons.grid_view_outlined;
+  }
+
   Widget _buildDrawer(BuildContext context) {
     final authProvider = context.read<AuthProvider>();
+    final permissionsProvider = context.watch<PermissionsProvider>();
     final themeProvider = context.watch<ThemeProvider>();
+
+    final userId = authProvider.currentUser?.username;
+    if (userId != null && userId.isNotEmpty) {
+      Future.microtask(() => permissionsProvider.ensureLoaded(userId: userId));
+    }
+
+    final permitted = permissionsProvider.permittedFeatures;
+
     return Drawer(
       child: SafeArea(
         child: ListView(
@@ -94,69 +110,57 @@ class AppShell extends StatelessWidget {
               ),
             ),
 
+            if (permissionsProvider.status == PermissionsStatus.loading)
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                child: LinearProgressIndicator(minHeight: 2),
+              ),
+            if (permissionsProvider.status == PermissionsStatus.error)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                child: Text(
+                  permissionsProvider.errorMessage ?? 'Failed to load permissions',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
 
-            ...drawerItems.map((item) {
+            ...permitted.map((primary) {
+              final groupKey = primary.key ?? '';
+              final children = primary.children ?? const <SecondaryFeatureModel>[];
+              final routes = children.map((c) => _resolveRoute(groupKey, c)).toList();
+
               return ExpansionTile(
                 dense: true,
                 visualDensity: VisualDensity.compact,
-                initiallyExpanded: item['children'].where((child) => child['route'] == currentRoute).isNotEmpty,
+                initiallyExpanded: routes.contains(currentRoute),
                 title: Text(
-                  item['parent'] as String,
+                  primary.label ?? groupKey,
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),
-                children: (item['children'] as List)
-                  .map<Widget>((child) {
-                    final childMap = child as Map<String, dynamic>;
-                    return ListTile(
-                      dense: true,
-                      visualDensity: VisualDensity.compact,
-                      titleTextStyle: Theme.of(context).textTheme.bodySmall,
-                      leading: Icon(childMap['icon'] as IconData,),
-                      title: Text(childMap['title'] as String),
-                      onTap: () {
-                        _navigate(context, childMap['route'] as String);
-                      },
-                      selected: currentRoute == childMap['route'],
-                    );
-                  })
-                  .toList(),
+                leading: Icon(_resolveIcon(groupKey), size: 20,),
+                children: children.map((childFeature) {
+                  final route = _resolveRoute(groupKey, childFeature);
+                  return ListTile(
+                    dense: true,
+                    visualDensity: VisualDensity.compact,
+                    titleTextStyle: Theme.of(context).textTheme.bodySmall,
+                    title: Text(childFeature.label ?? (childFeature.name ?? 'Feature')),
+                    leading: const SizedBox(width: 16),
+                    onTap: () {
+                      final args = {
+                        'title': childFeature.label,
+                      };
+                      if (AppRoutes.isDynamicFeatureRoute(route)) {
+                        Navigator.pushReplacementNamed(context, route, arguments: args);
+                        return;
+                      }
+                      _navigate(context, route);
+                    },
+                    selected: currentRoute == route,
+                  );
+                }).toList(),
               );
             }).toList(),
-
-            // ExpansionTile(
-            //   initiallyExpanded: selected == 0,
-            //   title: const Text('Dashboards'),
-            //   children: [
-            //     ListTile(
-            //       selected: selected == 0,
-            //       leading: const Icon(Icons.analytics_outlined),
-            //       title: const Text('Analytics'),
-            //       onTap: () => _navigate(context, AppRoutes.dashboardsAnalytics),
-            //     ),
-            //   ],
-            // ),
-            // ExpansionTile(
-            //   visualDensity: VisualDensity.compact,
-            //   initiallyExpanded: selected == 1,
-            //   title: const Text('Employees'),
-            //   children: [
-            //     ListTile(
-            //       titleTextStyle: Theme.of(context).textTheme.bodySmall,
-            //       selected: selected == 1,
-            //       leading: const Icon(Icons.groups_outlined),
-            //       title: const Text('Employee List'),
-            //       onTap: () => _navigate(context, AppRoutes.employeesEmployeeList),
-            //     ),
-            //     ListTile(
-            //       titleTextStyle: Theme.of(context).textTheme.bodySmall,
-            //       // selected: selected == 1,
-            //       leading: const Icon(Icons.groups_outlined),
-            //       title: const Text('Manager List'),
-            //       onTap: () {},
-            //     ),
-            //
-            //   ],
-            // ),
           ],
         ),
       ),

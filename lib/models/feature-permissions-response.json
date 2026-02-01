@@ -1,0 +1,598 @@
+{
+  "feature_permissions": {
+    "employees": {
+      "id": 13,
+      "label": "Employees",
+      "has_permission": true,
+      "children": [
+        {
+          "id": 15,
+          "name": "add-employee",
+          "has_permission": false,
+          "label": "Add Employee"
+        },
+        {
+          "id": 75,
+          "name": "company-termination",
+          "has_permission": false,
+          "label": "Company Termination"
+        },
+        {
+          "id": 20,
+          "name": "employee-allowances",
+          "has_permission": false,
+          "label": "Employee Allowances"
+        },
+        {
+          "id": 21,
+          "name": "employee-deductions",
+          "has_permission": false,
+          "label": "Employee Deductions"
+        },
+        {
+          "id": 71,
+          "name": "employee-hierarchy",
+          "has_permission": true,
+          "label": "Employee Hierarchy"
+        },
+        {
+          "id": 77,
+          "name": "employee-investment",
+          "has_permission": true,
+          "label": "Employee Investment"
+        },
+        {
+          "id": 14,
+          "name": "employee-list",
+          "has_permission": false,
+          "label": "Employee List"
+        },
+        {
+          "id": 22,
+          "name": "employee-loans",
+          "has_permission": false,
+          "label": "Employee Loans"
+        },
+        {
+          "id": 17,
+          "name": "employee-resignation",
+          "has_permission": true,
+          "label": "My Resignation Requests"
+        },
+        {
+          "id": 23,
+          "name": "employee-salary-management",
+          "has_permission": false,
+          "label": "Employee Salary Management"
+        },
+        {
+          "id": 24,
+          "name": "employee-salary-structures",
+          "has_permission": false,
+          "label": "Employee Salary Structures"
+        },
+        {
+          "id": 96,
+          "name": "employee-working-location-transfer",
+          "has_permission": true,
+          "label": "Location Transfer Request"
+        },
+        {
+          "id": 97,
+          "name": "employee-working-location-transfer-approval",
+          "has_permission": false,
+          "label": "Location Transfer Approval"
+        },
+        {
+          "id": 98,
+          "name": "employee-working-location-transfer-signatory",
+          "has_permission": false,
+          "label": "Location Transfer Signatory"
+        },
+        {
+          "id": 70,
+          "name": "my-loan-requests",
+          "has_permission": true,
+          "label": "Employee Loan Requests"
+        },
+        {
+          "id": 18,
+          "name": "termination-approval",
+          "has_permission": false,
+          "label": "Termination Approval"
+        },
+        {
+          "id": 19,
+          "name": "termination-signatory",
+          "has_permission": false,
+          "label": "Termination Signatory"
+        }
+      ]
+    },
+    "dashboards": {
+      "id": 1,
+      "label": "Dashboards",
+      "has_permission": true,
+      "children": [
+        {
+          "id": 2,
+          "name": "analytics",
+          "has_permission": true,
+          "label": "Analytics"
+        },
+        {
+          "id": 69,
+          "name": "hr-dashboard",
+          "has_permission": false,
+          "label": "HR Dashboard"
+        },
+        {
+          "id": 72,
+          "name": "my-attendance-report",
+          "has_permission": true,
+          "label": "My Attendance Report"
+        }
+      ]
+    },
+    "attendance": {
+      "id": 25,
+      "label": "Attendance",
+      "has_permission": true,
+      "children": [
+        {
+          "id": 30,
+          "name": "attendance-regularization-request",
+          "has_permission": true,
+          "label": "Regularization Request"
+        },
+        {
+          "id": 26,
+          "name": "attendance-settings",
+          "has_permission": false,
+          "label": "Attendance Settings"
+        },
+        {
+          "id": 94,
+          "name": "employee-specific-holidays",
+          "has_permission": false,
+          "label": "Employee Specific Holidays"
+        },
+        {
+          "id": 33,
+          "name": "holiday",
+          "has_permission": true,
+          "label": "Holiday"
+        },
+        {
+          "id": 29,
+          "name": "manual-attendance",
+          "has_permission": false,
+          "label": "Manual Attendance"
+        },
+        {
+          "id": 32,
+          "name": "overtime-records",
+          "has_permission": false,
+          "label": "Overtime Records"
+        },
+        {
+          "id": 31,
+          "name": "overtime-types",
+          "has_permission": false,
+          "label": "Overtime Types"
+        },
+        {
+          "id": 28,
+          "name": "record-attendance",
+          "has_permission": false,
+          "label": "Attendance Records"
+        },
+        {
+          "id": 27,
+          "name": "workshifts",
+          "has_permission": true,
+          "label": "Workshifts"
+        }
+      ]
+    },
+    "salary-appraisal": {
+      "id": 81,
+      "label": "Salary Appraisal",
+      "has_permission": false,
+      "children": [
+        {
+          "id": 90,
+          "name": "auto-created-appraisals",
+          "has_permission": false,
+          "label": "Auto Created Appraisals"
+        },
+        {
+          "id": 88,
+          "name": "company-salary-appraisal-settings",
+          "has_permission": false,
+          "label": "Settings"
+        },
+        {
+          "id": 82,
+          "name": "employee-salary-increment-request",
+          "has_permission": false,
+          "label": "Increment Request"
+        },
+        {
+          "id": 85,
+          "name": "hr-salary-appraisal",
+          "has_permission": false,
+          "label": "HR Salary Appraisal"
+        },
+        {
+          "id": 84,
+          "name": "salary-increment-approval",
+          "has_permission": false,
+          "label": "Approval"
+        },
+        {
+          "id": 83,
+          "name": "salary-increment-signatory-layer",
+          "has_permission": false,
+          "label": "Signatory Layer"
+        }
+      ]
+    },
+    "salary": {
+      "id": 49,
+      "label": "Salary",
+      "has_permission": false,
+      "children": [
+        {
+          "id": 57,
+          "name": "bonus-records",
+          "has_permission": false,
+          "label": "Bonus Records"
+        },
+        {
+          "id": 56,
+          "name": "bonus-types",
+          "has_permission": false,
+          "label": "Bonus Types"
+        },
+        {
+          "id": 55,
+          "name": "salary-advance-management",
+          "has_permission": false,
+          "label": "Salary Advance Management"
+        },
+        {
+          "id": 52,
+          "name": "salary-allowance-deduction",
+          "has_permission": false,
+          "label": "Allowance and Deduction"
+        },
+        {
+          "id": 53,
+          "name": "salary-allowance-type",
+          "has_permission": false,
+          "label": "Salary Allowance Type"
+        },
+        {
+          "id": 54,
+          "name": "salary-deduction-type",
+          "has_permission": false,
+          "label": "Salary Deduction Type"
+        },
+        {
+          "id": 50,
+          "name": "salary-grades",
+          "has_permission": false,
+          "label": "Salary Grades"
+        },
+        {
+          "id": 51,
+          "name": "salary-structures",
+          "has_permission": false,
+          "label": "Salary Structures"
+        }
+      ]
+    },
+    "business-company": {
+      "id": 3,
+      "label": "Business & Company",
+      "has_permission": false,
+      "children": [
+        {
+          "id": 6,
+          "name": "company",
+          "has_permission": false,
+          "label": "Company"
+        },
+        {
+          "id": 9,
+          "name": "company-department",
+          "has_permission": false,
+          "label": "Company Department"
+        },
+        {
+          "id": 8,
+          "name": "company-department-type",
+          "has_permission": false,
+          "label": "Company Department Type"
+        },
+        {
+          "id": 5,
+          "name": "company-group",
+          "has_permission": false,
+          "label": "Company Group"
+        },
+        {
+          "id": 7,
+          "name": "company-location",
+          "has_permission": false,
+          "label": "Company Location"
+        },
+        {
+          "id": 12,
+          "name": "company-relationship",
+          "has_permission": false,
+          "label": "Company Relationship"
+        },
+        {
+          "id": 10,
+          "name": "designation",
+          "has_permission": false,
+          "label": "Designation"
+        },
+        {
+          "id": 11,
+          "name": "employee-id-settings",
+          "has_permission": false,
+          "label": "Employee Id Settings"
+        },
+        {
+          "id": 4,
+          "name": "industry",
+          "has_permission": false,
+          "label": "Industry"
+        }
+      ]
+    },
+    "core-hr": {
+      "id": 86,
+      "label": "Core HR",
+      "has_permission": false,
+      "children": [
+        {
+          "id": 87,
+          "name": "generate-documents",
+          "has_permission": false,
+          "label": "Generate Documents"
+        }
+      ]
+    },
+    "leave-management": {
+      "id": 34,
+      "label": "Leave Management",
+      "has_permission": true,
+      "children": [
+        {
+          "id": 92,
+          "name": "employee-encashment",
+          "has_permission": false,
+          "label": "Employee Encashment"
+        },
+        {
+          "id": 41,
+          "name": "employee-leave",
+          "has_permission": true,
+          "label": "Employee Leave Request"
+        },
+        {
+          "id": 93,
+          "name": "encashment-approval",
+          "has_permission": false,
+          "label": "Encashment Approval"
+        },
+        {
+          "id": 91,
+          "name": "encashment-signatory-layers",
+          "has_permission": false,
+          "label": "Encashment Signatory Layers"
+        },
+        {
+          "id": 95,
+          "name": "hr-encashment",
+          "has_permission": false,
+          "label": "Encashment by HR"
+        },
+        {
+          "id": 40,
+          "name": "hr-leave-requests",
+          "has_permission": false,
+          "label": "HR Leave Requests"
+        },
+        {
+          "id": 36,
+          "name": "leave-approval",
+          "has_permission": false,
+          "label": "Leave Approval"
+        },
+        {
+          "id": 37,
+          "name": "leave-balance",
+          "has_permission": false,
+          "label": "Leave Balance"
+        },
+        {
+          "id": 35,
+          "name": "leave-policy",
+          "has_permission": true,
+          "label": "Leave Policy"
+        },
+        {
+          "id": 38,
+          "name": "leave-reports",
+          "has_permission": false,
+          "label": "Leave Reports"
+        },
+        {
+          "id": 39,
+          "name": "signatory-layers",
+          "has_permission": false,
+          "label": "Signatory Layers"
+        }
+      ]
+    },
+    "permissions": {
+      "id": 64,
+      "label": "Permissions",
+      "has_permission": false,
+      "children": [
+        {
+          "id": 68,
+          "name": "employee-permissions",
+          "has_permission": false,
+          "label": "Employee Permissions"
+        },
+        {
+          "id": 66,
+          "name": "employee-role-assign",
+          "has_permission": false,
+          "label": "Employee Role Assign"
+        },
+        {
+          "id": 65,
+          "name": "role-management",
+          "has_permission": false,
+          "label": "Role Management"
+        },
+        {
+          "id": 67,
+          "name": "role-permissions",
+          "has_permission": false,
+          "label": "Role Permissions"
+        }
+      ]
+    },
+    "investment": {
+      "id": 78,
+      "label": "Investment",
+      "has_permission": false,
+      "children": [
+        {
+          "id": 80,
+          "name": "investment-approval",
+          "has_permission": false,
+          "label": "Investment Approval"
+        },
+        {
+          "id": 79,
+          "name": "investment-signatory",
+          "has_permission": false,
+          "label": "Investment Signatory"
+        }
+      ]
+    },
+    "loan": {
+      "id": 58,
+      "label": "Loan",
+      "has_permission": true,
+      "children": [
+        {
+          "id": 59,
+          "name": "loan-analytics",
+          "has_permission": false,
+          "label": "Loan Analytics"
+        },
+        {
+          "id": 60,
+          "name": "loan-calculator",
+          "has_permission": true,
+          "label": "Loan Calculator"
+        },
+        {
+          "id": 61,
+          "name": "loan-repayments",
+          "has_permission": false,
+          "label": "Loan Repayments"
+        },
+        {
+          "id": 62,
+          "name": "loan-reports",
+          "has_permission": false,
+          "label": "Loan Reports"
+        },
+        {
+          "id": 63,
+          "name": "loan-types",
+          "has_permission": true,
+          "label": "Loan Types"
+        }
+      ]
+    },
+    "payroll": {
+      "id": 42,
+      "label": "Payroll",
+      "has_permission": false,
+      "children": [
+        {
+          "id": 44,
+          "name": "pay-period",
+          "has_permission": false,
+          "label": "Pay Period"
+        },
+        {
+          "id": 47,
+          "name": "payment-method-management",
+          "has_permission": false,
+          "label": "Payment Method"
+        },
+        {
+          "id": 74,
+          "name": "payroll-approval",
+          "has_permission": false,
+          "label": "Payroll Approval"
+        },
+        {
+          "id": 46,
+          "name": "payroll-record-management",
+          "has_permission": false,
+          "label": "Payroll Record"
+        },
+        {
+          "id": 45,
+          "name": "payroll-run-management",
+          "has_permission": false,
+          "label": "Payroll Run"
+        },
+        {
+          "id": 43,
+          "name": "payroll-settings",
+          "has_permission": false,
+          "label": "Payroll Settings"
+        },
+        {
+          "id": 73,
+          "name": "payroll-signatory",
+          "has_permission": false,
+          "label": "Payroll Signatory"
+        },
+        {
+          "id": 48,
+          "name": "tax-brackets",
+          "has_permission": false,
+          "label": "Tax Brackets"
+        },
+        {
+          "id": 76,
+          "name": "tax-management",
+          "has_permission": false,
+          "label": "Tax Management"
+        }
+      ]
+    }
+  },
+  "user_info": {
+    "id": "3d05bc92-ee56-4d8c-bbae-812ef228219f",
+    "username": "TCL10126",
+    "is_superuser": false,
+    "total_features": 19
+  }
+}

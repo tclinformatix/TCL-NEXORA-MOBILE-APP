@@ -22,6 +22,13 @@ class ApiEndpoints {
 
   static const String validateToken = '$authBaseUrl/service/service-validate-token/';
 
+  // Permission endpoints
+  static const String permissionBaseUrl = '/service_permission/';
+
+  static const String permissionCheckBaseUrl = '$permissionBaseUrl/permission-check/';
+
+  static const String fetchAllFeaturePermissions = '$permissionCheckBaseUrl/feature-permissions/';
+
 
   // Employee endpoints
   static const String employeeBaseUrl = '/employee/';

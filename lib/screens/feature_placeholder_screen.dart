@@ -1,0 +1,58 @@
+import 'package:flutter/material.dart';
+import 'package:nexora/widgets/general/custom_sliver_app_bar.dart';
+
+import '../routes/app_routes.dart';
+import 'app_shell.dart';
+
+class FeaturePlaceholderScreen extends StatelessWidget {
+  final String currentRoute;
+  final String title;
+
+  const FeaturePlaceholderScreen({
+    super.key,
+    required this.currentRoute,
+    required this.title,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return AppShell(
+      currentRoute: currentRoute,
+      child: CustomScrollView(
+        slivers: [
+          CustomSliverAppBar(title: title),
+          SliverFillRemaining(
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      title,
+                      style: Theme.of(context).textTheme.headlineSmall,
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'This feature page is not implemented yet.\n\nRoute: $currentRoute',
+                      style: Theme.of(context).textTheme.bodySmall,
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 16),
+                    FilledButton(
+                      onPressed: () {
+                        Navigator.pushReplacementNamed(context, AppRoutes.home);
+                      },
+                      child: const Text('Back to Home'),
+                    )
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

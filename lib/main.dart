@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:nexora/providers/employeeProviders/employee_bulk_operations_provider.dart';
 import 'package:nexora/providers/employeeProviders/employee_export_data_provider.dart';
+import 'package:nexora/providers/permissionsProviders/permissions_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/theme/app_theme.dart';
 import 'package:nexora/theme/theme_provider.dart';
@@ -11,6 +12,7 @@ import 'package:toastification/toastification.dart';
 import 'repositories/authRepositories/auth_repository.dart';
 import 'repositories/businessCompanyRepositories/business_company_repository.dart';
 import 'repositories/employeeRepositories/employee_list_repository.dart';
+import 'repositories/permissionsRepositories/check_permissions_repository.dart';
 import 'providers/employeeProviders/employee_provider.dart';
 import 'providers/employeeProviders/employee_newcomer_termination_analytics_provider.dart';
 import 'providers/businessCompanyProviders/business_company_provider.dart';
@@ -60,10 +62,20 @@ Future<void> main() async {
             apiService: context.read<ApiService>(),
           ),
         ),
+        Provider(
+          create: (context) => CheckPermissionsRepository(
+            apiService: context.read<ApiService>(),
+          ),
+        ),
         ChangeNotifierProvider(
           create: (context) => AuthProvider(
             authRepository: context.read<AuthRepository>(),
             apiService: context.read<ApiService>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => PermissionsProvider(
+            repository: context.read<CheckPermissionsRepository>(),
           ),
         ),
         ChangeNotifierProvider(
@@ -116,6 +128,7 @@ class MyApp extends StatelessWidget {
         darkTheme: AppTheme.darkTheme,
         initialRoute: AppRoutes.splash,
         routes: AppRoutes.routes,
+        onGenerateRoute: AppRoutes.onGenerateRoute,
       ),
     );
   }
