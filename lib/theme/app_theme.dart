@@ -283,7 +283,7 @@ class AppTheme {
     elevation: WidgetStateProperty.all<double>(0),
     foregroundColor: WidgetStateColor.resolveWith((states) {
       if (states.contains(WidgetState.disabled)) {
-        return primaryColor.withAlpha(100);
+        return Colors.blueGrey.withAlpha(120);
       }
       if (
       states.contains(WidgetState.hovered) ||
@@ -307,7 +307,7 @@ class AppTheme {
     side: WidgetStateBorderSide.resolveWith((states) {
       return BorderSide(
         color: states.contains(WidgetState.disabled) ?
-        primaryColor.withAlpha(100) :
+        Colors.blueGrey.withAlpha(120) :
         primaryColor,
       );
     }),
@@ -440,41 +440,7 @@ class AppTheme {
       style: defaultPrimaryButtonStyle,
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
-      style: defaultOutlinedButtonStyle.copyWith(
-        foregroundColor: WidgetStateColor.resolveWith((states) {
-          if (states.contains(WidgetState.disabled)) {
-            return primaryColor.withAlpha(120);
-          }
-          if (
-            states.contains(WidgetState.hovered) ||
-            states.contains(WidgetState.pressed) ||
-            states.contains(WidgetState.focused)
-          ) {
-            return Colors.white;
-          }
-          return primaryColor;
-        }),
-        backgroundColor: WidgetStateColor.resolveWith((states) {
-          if (
-            states.contains(WidgetState.hovered) ||
-            states.contains(WidgetState.pressed) ||
-            states.contains(WidgetState.focused)
-          ) {
-            return primaryColor;
-          }
-          return Colors.transparent;
-        }),
-        shape: WidgetStateOutlinedBorder.resolveWith((states) {
-          return RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(15),
-            side: BorderSide(
-              color: states.contains(WidgetState.disabled) ?
-              primaryColor.withAlpha(120) :
-              primaryColor,
-            ),
-          );
-        }),
-      ),
+      style: defaultOutlinedButtonStyle,
     ),
     floatingActionButtonTheme: const FloatingActionButtonThemeData(
       backgroundColor: primaryColor,

@@ -24,15 +24,15 @@ class ApiEndpoints {
 
 
   // Employee endpoints
-  static const String employeeBaseUrl = '/employee/employees/';
+  static const String employeeBaseUrl = '/employee/';
 
-  static const String fetchAllEmployees = '$employeeBaseUrl/fetch-all/';
+  static const String fetchAllEmployees = '$employeeBaseUrl/employees/fetch-all/';
 
-  static const String employeeNewcomerBaseUrl = '/employee/employee-newcomer/';
+  static const String employeeNewcomerBaseUrl = '$employeeBaseUrl/employee-newcomer/';
 
   static const String employeeNewcomerTerminationCount = '${employeeNewcomerBaseUrl}count/';
 
-  static const String employeeExportDataBaseUrl = '/employee/employee-export-data/';
+  static const String employeeExportDataBaseUrl = '$employeeBaseUrl/employee-export-data/';
 
   static const String employeeExportCsv = '${employeeExportDataBaseUrl}export-csv/';
   static const String employeeExportExcel = '${employeeExportDataBaseUrl}export-excel/';
@@ -40,19 +40,19 @@ class ApiEndpoints {
   static const String employeeExportFormats = '${employeeExportDataBaseUrl}export-formats/';
   static const String employeeExportPreview = '${employeeExportDataBaseUrl}export-preview/';
 
-  static const String employeeBulkOperationsBaseUrl = '/employee/employee-bulk-operations/';
+  static const String employeeBulkOperationsBaseUrl = '$employeeBaseUrl/employee-bulk-operations/';
   static const String employeeBulkAddEmployeesTemplateDownload = '${employeeBulkOperationsBaseUrl}download-bulk-employee-add-template/';
   static const String employeeBulkAddEmployeesUpload = '${employeeBulkOperationsBaseUrl}bulk-add-employee/';
 
-  static const String employeePersonalInfoBaseUrl = '/employee/employee-personal-info/';
+  static const String employeePersonalInfoBaseUrl = '$employeeBaseUrl/employee-personal-info/';
   static const String employeePersonalInfoBulkTemplateDownload = '${employeePersonalInfoBaseUrl}personal-information-bulk-template-download/';
   static const String employeePersonalInfoBulkUpload = '${employeePersonalInfoBaseUrl}personal-information-bulk-upload/';
 
-  static const String employeeContactInfoBaseUrl = '/employee/employee-contact-info/';
+  static const String employeeContactInfoBaseUrl = '$employeeBaseUrl/employee-contact-info/';
   static const String employeeContactInfoBulkTemplateDownload = '${employeeContactInfoBaseUrl}contact-information-bulk-template-download/';
   static const String employeeContactInfoBulkUpload = '${employeeContactInfoBaseUrl}contact-information-bulk-upload/';
 
-  static const String employeeBankInfoBaseUrl = '/employee/employee-bank-info/';
+  static const String employeeBankInfoBaseUrl = '$employeeBaseUrl/employee-bank-info/';
   static const String employeeBankInfoBulkTemplateDownload = '${employeeBankInfoBaseUrl}bank-bulk-template-download/';
   static const String employeeBankInfoBulkUpload = '${employeeBankInfoBaseUrl}bank-bulk-upload/';
 

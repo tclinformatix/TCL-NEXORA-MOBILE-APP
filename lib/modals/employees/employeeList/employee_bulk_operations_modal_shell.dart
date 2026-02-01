@@ -303,34 +303,39 @@ class _DownloadTemplateSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.grey.withAlpha(30),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            "Step 1: Download Template",
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              fontWeight: FontWeight.bold,
-            ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          "Step 1: Download Template",
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+            fontWeight: FontWeight.bold,
           ),
-          const SizedBox(height: 6),
-          Text(
-            instruction,
-            style: Theme.of(context).textTheme.labelLarge,
+        ),
+        const SizedBox(height: 6),
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Colors.grey.withAlpha(30),
+            borderRadius: BorderRadius.circular(16),
           ),
-          const SizedBox(height: 8),
-          OutlinedButton.icon(
-            onPressed: !isCompanySelected ? null : onDownload,
-            icon: const Icon(Icons.file_download_outlined),
-            label: const Text("Download Template"),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                instruction,
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: !isCompanySelected ? null : onDownload,
+                icon: const Icon(Icons.file_download_outlined),
+                label: const Text("Download Template"),
+              ),
+            ],
           ),
-        ]
-      ),
+        ),
+      ]
     );
   }
 }

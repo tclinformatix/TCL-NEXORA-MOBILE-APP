@@ -159,9 +159,20 @@ class EmployeeCard extends StatelessWidget {
                 spacing: 20,
                 runSpacing: 6,
                 children: [
-                  InfoRow(icon: Icons.phone, value: employee.contactNumber != null && employee.contactNumber!.isNotEmpty ? employee.contactNumber! : "N/A",),
-                  InfoRow(icon: Icons.email_rounded, value: employee.email != null && employee.email!.isNotEmpty ? employee.email! : "N/A",),
-                  InfoRow(icon: Icons.location_on_rounded, value: employee.workingLocationName != null && employee.workingLocationName!.isNotEmpty ? employee.workingLocationName! : "N/A",)
+                  InfoRow(
+                    icon: Icons.phone,
+                    value: employee.contactNumber != null && employee.contactNumber!.isNotEmpty ?
+                            employee.contactNumber! : "N/A",
+                  ),
+                  InfoRow(
+                    icon: Icons.email_rounded,
+                    value: employee.email != null && employee.email!.isNotEmpty ?
+                    employee.email! : "N/A",
+                  ),
+                  InfoRow(
+                    icon: Icons.location_on_rounded,
+                    value: employee.workingLocationName != null && employee.workingLocationName!.isNotEmpty ?
+                    employee.workingLocationName! : "N/A",)
                 ],
               ),
             ),
