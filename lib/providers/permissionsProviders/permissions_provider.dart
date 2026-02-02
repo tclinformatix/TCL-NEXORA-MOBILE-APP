@@ -40,14 +40,17 @@ class PermissionsProvider extends ChangeNotifier {
               .toList();
           return PrimaryFeatureModel(
             key: primary.key,
+            priority: primary.priority,
             id: primary.id,
             label: primary.label,
             hasPermission: primary.hasPermission,
             children: permittedChildren,
           );
         })
-        .where((p) => (p.children?.isNotEmpty ?? false) && (p.hasPermission == true || (p.children?.isNotEmpty ?? false)))
-        .toList();
+        .where((p) {
+          return (p.children?.isNotEmpty ?? false) &&
+              (p.hasPermission == true || (p.children?.isNotEmpty ?? false));
+        }).toList();
   }
 
   Future<void> ensureLoaded({required String userId, bool force = false}) async {

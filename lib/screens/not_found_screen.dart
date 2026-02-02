@@ -4,11 +4,11 @@ import 'package:nexora/widgets/general/custom_sliver_app_bar.dart';
 import '../routes/app_routes.dart';
 import 'app_shell.dart';
 
-class FeaturePlaceholderScreen extends StatelessWidget {
+class NotFoundScreen extends StatelessWidget {
   final String currentRoute;
   final String title;
 
-  const FeaturePlaceholderScreen({
+  const NotFoundScreen({
     super.key,
     required this.currentRoute,
     required this.title,
@@ -29,13 +29,13 @@ class FeaturePlaceholderScreen extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      title,
-                      style: Theme.of(context).textTheme.headlineSmall,
+                      "NOT FOUND",
+                      style: Theme.of(context).textTheme.displayLarge,
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      'This feature page is not implemented yet.\n\nRoute: $currentRoute',
+                      'This page does not exist (yet, possibly).\n\nRoute: $currentRoute',
                       style: Theme.of(context).textTheme.bodySmall,
                       textAlign: TextAlign.center,
                     ),

@@ -4,10 +4,11 @@ import 'package:nexora/screens/auth/reset_password_screen.dart';
 import 'package:nexora/screens/auth/signup_screen.dart';
 import 'package:nexora/screens/auth/verify_email_screen.dart';
 import 'package:nexora/screens/employees/add_employee_screen.dart';
+import 'package:nexora/screens/settings_screen.dart';
 import 'package:nexora/screens/splash_screen.dart';
 import 'package:nexora/screens/dashboards/dashboard_analytics_screen.dart';
 import 'package:nexora/screens/employees/employee_list_screen.dart';
-import 'package:nexora/screens/feature_placeholder_screen.dart';
+import 'package:nexora/screens/not_found_screen.dart';
 
 /// The app routes class.
 ///
@@ -30,21 +31,24 @@ class AppRoutes {
   static const String employeesEmployeeList = '/employees/employee-list';
   static const String employeesAddEmployee = '/employees/add-employee';
 
-  static const String dynamicFeaturePrefix = '/feature';
 
-  static String featureRoute({required String groupKey, required String featureName}) {
-    return '$dynamicFeaturePrefix/$groupKey/$featureName';
+  static const String settings = '/settings';
+
+
+
+  static String featureRoute({required String groupKey, String? featureName}) {
+    return '$groupKey/${featureName ?? ''}';
   }
 
-  static bool isDynamicFeatureRoute(String route) {
-    return route.startsWith('$dynamicFeaturePrefix/');
+  static bool isUnknownRoute(String route) {
+    return !AppRoutes.routes.containsKey(route);
   }
 
   static Route<dynamic>? onGenerateRoute(RouteSettings settings) {
     final name = settings.name;
     if (name == null || name.isEmpty) return null;
 
-    if (isDynamicFeatureRoute(name)) {
+    if (isUnknownRoute(name)) {
       String? title;
       final args = settings.arguments;
       if (args is Map && args['title'] is String) {
@@ -53,7 +57,7 @@ class AppRoutes {
 
       return MaterialPageRoute(
         settings: settings,
-        builder: (context) => FeaturePlaceholderScreen(
+        builder: (context) => NotFoundScreen(
           currentRoute: name,
           title: title ?? _titleFromDynamicRoute(name),
         ),
@@ -93,5 +97,8 @@ class AppRoutes {
 
     employeesEmployeeList: (context) => const EmployeeListScreen(),
     employeesAddEmployee: (context) => const AddEmployeeScreen(),
+
+    settings: (context) => const SettingsScreen(),
+
   };
 }

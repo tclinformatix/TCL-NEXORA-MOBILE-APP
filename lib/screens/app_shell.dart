@@ -28,17 +28,18 @@ class AppShell extends StatelessWidget {
 
   String _resolveRoute(String groupKey, SecondaryFeatureModel feature) {
     final name = feature.name;
-    if (groupKey == 'dashboards' && name == 'analytics') {
-      return AppRoutes.dashboardsAnalytics;
+
+    if (groupKey == 'dashboards') {
+      if (name == 'analytics') return AppRoutes.dashboardsAnalytics;
     }
-    if (groupKey == 'employees' && name == 'employee-list') {
-      return AppRoutes.employeesEmployeeList;
+    if (groupKey == 'employees') {
+      if (name == 'employee-list') return AppRoutes.employeesEmployeeList;
     }
-    if (groupKey == 'employees' && name == 'add-employee') {
-      return AppRoutes.employeesAddEmployee;
+    if (groupKey == 'employees') {
+      if (name == 'add-employee') return AppRoutes.employeesAddEmployee;
     }
 
-    return AppRoutes.featureRoute(groupKey: groupKey, featureName: name ?? 'unknown');
+    return AppRoutes.featureRoute(groupKey: groupKey, featureName: name);
   }
 
   IconData _resolveIcon(String groupKey) {
@@ -150,7 +151,7 @@ class AppShell extends StatelessWidget {
                       final args = {
                         'title': childFeature.label,
                       };
-                      if (AppRoutes.isDynamicFeatureRoute(route)) {
+                      if (AppRoutes.isUnknownRoute(route)) {
                         Navigator.pushReplacementNamed(context, route, arguments: args);
                         return;
                       }
@@ -161,6 +162,16 @@ class AppShell extends StatelessWidget {
                 }).toList(),
               );
             }).toList(),
+            ListTile(
+              dense: true,
+              visualDensity: VisualDensity.compact,
+              // titleTextStyle: Theme.of(context).textTheme.bodyMedium,
+              title: Text('Settings', style: Theme.of(context).textTheme.bodyMedium,),
+              leading: const Icon(Icons.settings_rounded, size: 20,),
+              onTap: () {
+                _navigate(context, AppRoutes.settings);
+              },
+            ),
           ],
         ),
       ),

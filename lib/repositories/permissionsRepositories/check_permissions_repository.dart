@@ -21,7 +21,11 @@ class CheckPermissionsRepository {
     if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
       final decoded = _safeDecode(response.data);
       final featurePermissions = _extractFeaturePermissions(decoded);
-      return featurePermissions.entries.map((e) => PrimaryFeatureModel.fromJsonWithKey(e.key, e.value)).toList();
+      List<PrimaryFeatureModel> primaryFeatures = featurePermissions.entries.map((e) {
+        return PrimaryFeatureModel.fromJsonWithKey(e.key, e.value);
+      }).toList();
+      primaryFeatures.sort((a, b) => a.priority.compareTo(b.priority));
+      return primaryFeatures;
     }
 
     final decoded = _safeDecode(response.data);
