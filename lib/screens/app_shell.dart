@@ -1,9 +1,8 @@
-import 'dart:developer';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../models/featureModels.dart';
+import '../models/feature_models.dart';
 import '../providers/authProviders/auth_provider.dart';
 import '../providers/permissionsProviders/permissions_provider.dart';
 import '../routes/app_routes.dart';
@@ -14,7 +13,7 @@ class AppShell extends StatelessWidget {
   final Widget child;
   final Widget? endDrawer;
 
-  AppShell({
+  const AppShell({
     super.key,
     required this.currentRoute,
     required this.child,

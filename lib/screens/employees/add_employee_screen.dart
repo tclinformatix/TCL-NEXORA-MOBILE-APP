@@ -14,9 +14,9 @@ class AddEmployeeScreen extends StatefulWidget {
 class _AddEmployeeScreenState extends State<AddEmployeeScreen> {
   @override
   Widget build(BuildContext context) {
-    return AppShell(
+    return const AppShell(
       currentRoute: AppRoutes.employeesAddEmployee,
-      child: const CustomScrollView(
+      child: CustomScrollView(
         slivers: [
           CustomSliverAppBar(title: 'Add Employee'),
           SliverFillRemaining(child: Center(child: Text("Add Employee"),),)

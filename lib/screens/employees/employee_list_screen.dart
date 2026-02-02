@@ -4,6 +4,7 @@ import 'package:nexora/modals/employees/employeeList/bulk_add_contact_informatio
 import 'package:nexora/modals/employees/employeeList/bulk_add_employees_modal.dart';
 import 'package:nexora/modals/employees/employeeList/employee_list_analytics_modal.dart';
 import 'package:nexora/widgets/general/custom_sliver_app_bar.dart';
+import 'package:nexora/widgets/loaders/skeleton/employee_list_skeleton_loader.dart';
 import 'package:provider/provider.dart';
 import '../../modals/employees/employeeList/bulk_add_personal_information_modal.dart';
 import '../../modals/employees/employeeList/employee_export_data_modal.dart';
@@ -145,6 +146,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
 
                   PopupMenuButton(
                     position: PopupMenuPosition.under,
+                    offset: const Offset(0, 6),
                     tooltip: 'More',
                     itemBuilder: (context) {
                       return [
@@ -266,43 +268,47 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                 ),
               ),
 
-              SliverPadding(
-                padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                sliver: Consumer<EmployeeProvider>(
-                  builder: (context, provider, _) {
-                    if (provider.status == EmployeeListStatus.loading || provider.status == EmployeeListStatus.initial) {
-                      return const SliverFillRemaining(
-                          hasScrollBody: false,
-                          child: Center(child: CircularProgressIndicator())
-                      );
-                    }
-
-                    if (provider.status == EmployeeListStatus.error) {
-                      return SliverFillRemaining(
+              Consumer<EmployeeProvider>(
+                builder: (context, provider, _) {
+                  if (provider.status == EmployeeListStatus.loading || provider.status == EmployeeListStatus.initial) {
+                    return const SliverFillRemaining(
                         hasScrollBody: false,
-                        child: Center(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(provider.errorMessage ?? 'Failed to load employees'),
-                              const SizedBox(height: 12),
-                              ElevatedButton(
-                                onPressed: () => context.read<EmployeeProvider>().fetchAllEmployees(force: true),
-                                child: const Text('Retry'),
-                              ),
-                            ],
-                          ),
+                        child: Center(child: EmployeeListSkeletonLoader())
+                    );
+                  }
+
+                  if (provider.status == EmployeeListStatus.error) {
+                    return SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Text(provider.errorMessage ?? 'Failed to load employees'),
+                            const SizedBox(height: 12),
+                            ElevatedButton(
+                              onPressed: () => context.read<EmployeeProvider>().fetchAllEmployees(force: true),
+                              child: const Text('Retry'),
+                            ),
+                          ],
                         ),
-                      );
-                    }
+                      ),
+                    );
+                  }
 
-                    final employees = _filtered(provider.employees);
+                  final employees = _filtered(provider.employees);
 
-                    if (employees.isEmpty) {
-                      return SliverFillRemaining(
-                          hasScrollBody: false,
-                          child: Center(child: Column(
+                  if (employees.isEmpty) {
+                    return SliverFillRemaining(
+                        hasScrollBody: false,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
                               Icon(
                                 Icons.person_off_rounded,
@@ -312,37 +318,37 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                               const SizedBox(height: 12),
                               const Text('No employees found'),
                             ],
-                          ))
-                      );
-                    }
-
-                    return SliverList.separated(
-                      itemCount: employees.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 5),
-                      itemBuilder: (context, index) {
-                        return LayoutBuilder(
-                            builder: (context, constraints) {
-                              int? actionButtonCount;
-                              if (constraints.maxWidth < 300) {
-                                actionButtonCount = 2;
-                              }
-                              if (constraints.maxWidth > 300 && constraints.maxWidth <= 400) {
-                                actionButtonCount = 3;
-                              }
-                              else if (constraints.maxWidth > 400 && constraints.maxWidth <= 600) {
-                                actionButtonCount = 4;
-                              }
-                              return EmployeeCard(
-                                context: context,
-                                employee: employees[index],
-                                actionButtonCount: actionButtonCount,
-                              );
-                            }
-                        );
-                      },
+                          ),
+                        )
                     );
-                  },
-                ),
+                  }
+
+                  return SliverList.separated(
+                    itemCount: employees.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 5),
+                    itemBuilder: (context, index) {
+                      return LayoutBuilder(
+                          builder: (context, constraints) {
+                            int? actionButtonCount;
+                            if (constraints.maxWidth < 300) {
+                              actionButtonCount = 2;
+                            }
+                            if (constraints.maxWidth > 300 && constraints.maxWidth <= 400) {
+                              actionButtonCount = 3;
+                            }
+                            else if (constraints.maxWidth > 400 && constraints.maxWidth <= 600) {
+                              actionButtonCount = 4;
+                            }
+                            return EmployeeCard(
+                              context: context,
+                              employee: employees[index],
+                              actionButtonCount: actionButtonCount,
+                            );
+                          }
+                      );
+                    },
+                  );
+                },
               ),
 
             ],

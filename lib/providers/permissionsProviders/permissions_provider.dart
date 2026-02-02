@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../models/featureModels.dart';
+import '../../models/feature_models.dart';
 import '../../repositories/permissionsRepositories/check_permissions_repository.dart';
 import '../../utils/api_exception.dart';
 

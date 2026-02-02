@@ -35,6 +35,7 @@ dependencies:
   flutter_local_notifications: ^20.0.0
   open_filex_plus: ^4.7.2
   path: ^1.9.1
+  shimmer: ^3.0.0
 
 dev_dependencies:
   flutter_test:

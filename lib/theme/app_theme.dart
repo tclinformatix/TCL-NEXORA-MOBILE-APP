@@ -426,6 +426,14 @@ class AppTheme {
     ),
   );
 
+  static PopupMenuThemeData defaultPopupMenuTheme = PopupMenuThemeData(
+    position: PopupMenuPosition.under,
+    elevation: 8,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(10),
+    ),
+  );
+
   /// The light theme properties for this app.
   static final ThemeData lightTheme = ThemeData(
     useMaterial3: true,
@@ -475,6 +483,7 @@ class AppTheme {
     ),
 
     datePickerTheme: defaultDatePickerTheme,
+    popupMenuTheme: defaultPopupMenuTheme,
   );
 
   /// The dark theme properties for this app.
@@ -544,5 +553,6 @@ class AppTheme {
     ),
 
     datePickerTheme: defaultDatePickerTheme,
+    popupMenuTheme: defaultPopupMenuTheme,
   );
 }

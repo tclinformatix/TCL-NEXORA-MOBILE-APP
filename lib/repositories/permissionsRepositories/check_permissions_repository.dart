@@ -1,13 +1,13 @@
 import 'dart:convert';
 
-import 'package:nexora/models/featureModels.dart';
+import 'package:nexora/models/feature_models.dart';
 import 'package:nexora/services/api_service.dart';
 import 'package:nexora/utils/api_exception.dart';
 
 import '../../utils/api_endpoints.dart';
 
 class CheckPermissionsRepository {
-  ApiService _apiService;
+  final ApiService _apiService;
 
   CheckPermissionsRepository({required ApiService apiService}) : _apiService = apiService;
 
