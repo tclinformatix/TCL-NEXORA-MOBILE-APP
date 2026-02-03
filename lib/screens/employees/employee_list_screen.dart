@@ -170,7 +170,6 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                           onTap: () {},
                           child: ExpansionTile(
                             leading: const Icon(Icons.grid_view_rounded),
-                            childrenPadding: const EdgeInsets.only(left: 12),
                             title: const Text('Bulk Operations'),
                             children: [
                               ListTile(
@@ -184,6 +183,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                                     },
                                   );
                                 },
+                                contentPadding: const EdgeInsets.only(left: 12),
                                 leading: const Icon(Icons.person_add_alt_rounded),
                                 title: const Text("Bulk Add Employees"),
                               ),
@@ -198,6 +198,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                                     },
                                   );
                                 },
+                                contentPadding: const EdgeInsets.only(left: 12),
                                 leading: const Icon(Icons.contact_emergency_rounded),
                                 title: const Text("Bulk Add Personal Info"),
                               ),
@@ -212,6 +213,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                                     },
                                   );
                                 },
+                                contentPadding: const EdgeInsets.only(left: 12),
                                 leading: const Icon(Icons.phone),
                                 title: const Text("Bulk Add Contact Info"),
                               ),
@@ -226,6 +228,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                                     },
                                   );
                                 },
+                                contentPadding: const EdgeInsets.only(left: 12),
                                 leading: const Icon(Icons.attach_money_rounded),
                                 title: const Text("Bulk Add Bank Info"),
                               ),

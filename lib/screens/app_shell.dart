@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import 'package:nexora/widgets/loaders/skeleton/app_shell_drawer_skeleton_loader.dart';
 import 'package:provider/provider.dart';
 
 import '../models/feature_models.dart';
@@ -113,7 +114,7 @@ class AppShell extends StatelessWidget {
             if (permissionsProvider.status == PermissionsStatus.loading)
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                child: LinearProgressIndicator(minHeight: 2),
+                child: AppShellDrawerSkeletonLoader(),
               ),
             if (permissionsProvider.status == PermissionsStatus.error)
               Padding(

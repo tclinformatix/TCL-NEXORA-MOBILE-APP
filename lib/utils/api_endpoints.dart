@@ -37,31 +37,31 @@ class ApiEndpoints {
 
   static const String employeeNewcomerBaseUrl = '$employeeBaseUrl/employee-newcomer/';
 
-  static const String employeeNewcomerTerminationCount = '${employeeNewcomerBaseUrl}count/';
+  static const String employeeNewcomerTerminationCount = '$employeeNewcomerBaseUrl/count/';
 
   static const String employeeExportDataBaseUrl = '$employeeBaseUrl/employee-export-data/';
 
-  static const String employeeExportCsv = '${employeeExportDataBaseUrl}export-csv/';
-  static const String employeeExportExcel = '${employeeExportDataBaseUrl}export-excel/';
-  static const String employeeExportPdf = '${employeeExportDataBaseUrl}export-pdf/';
-  static const String employeeExportFormats = '${employeeExportDataBaseUrl}export-formats/';
-  static const String employeeExportPreview = '${employeeExportDataBaseUrl}export-preview/';
+  static const String employeeExportCsv = '$employeeExportDataBaseUrl/export-csv/';
+  static const String employeeExportExcel = '$employeeExportDataBaseUrl/export-excel/';
+  static const String employeeExportPdf = '$employeeExportDataBaseUrl/export-pdf/';
+  static const String employeeExportFormats = '$employeeExportDataBaseUrl/export-formats/';
+  static const String employeeExportPreview = '$employeeExportDataBaseUrl/export-preview/';
 
   static const String employeeBulkOperationsBaseUrl = '$employeeBaseUrl/employee-bulk-operations/';
-  static const String employeeBulkAddEmployeesTemplateDownload = '${employeeBulkOperationsBaseUrl}download-bulk-employee-add-template/';
-  static const String employeeBulkAddEmployeesUpload = '${employeeBulkOperationsBaseUrl}bulk-add-employee/';
+  static const String employeeBulkAddEmployeesTemplateDownload = '$employeeBulkOperationsBaseUrl/download-bulk-employee-add-template/';
+  static const String employeeBulkAddEmployeesUpload = '$employeeBulkOperationsBaseUrl/bulk-add-employee/';
 
   static const String employeePersonalInfoBaseUrl = '$employeeBaseUrl/employee-personal-info/';
-  static const String employeePersonalInfoBulkTemplateDownload = '${employeePersonalInfoBaseUrl}personal-information-bulk-template-download/';
-  static const String employeePersonalInfoBulkUpload = '${employeePersonalInfoBaseUrl}personal-information-bulk-upload/';
+  static const String employeePersonalInfoBulkTemplateDownload = '$employeePersonalInfoBaseUrl/personal-information-bulk-template-download/';
+  static const String employeePersonalInfoBulkUpload = '$employeePersonalInfoBaseUrl/personal-information-bulk-upload/';
 
   static const String employeeContactInfoBaseUrl = '$employeeBaseUrl/employee-contact-info/';
-  static const String employeeContactInfoBulkTemplateDownload = '${employeeContactInfoBaseUrl}contact-information-bulk-template-download/';
-  static const String employeeContactInfoBulkUpload = '${employeeContactInfoBaseUrl}contact-information-bulk-upload/';
+  static const String employeeContactInfoBulkTemplateDownload = '$employeeContactInfoBaseUrl/contact-information-bulk-template-download/';
+  static const String employeeContactInfoBulkUpload = '$employeeContactInfoBaseUrl/contact-information-bulk-upload/';
 
   static const String employeeBankInfoBaseUrl = '$employeeBaseUrl/employee-bank-info/';
-  static const String employeeBankInfoBulkTemplateDownload = '${employeeBankInfoBaseUrl}bank-bulk-template-download/';
-  static const String employeeBankInfoBulkUpload = '${employeeBankInfoBaseUrl}bank-bulk-upload/';
+  static const String employeeBankInfoBulkTemplateDownload = '$employeeBankInfoBaseUrl/bank-bulk-template-download/';
+  static const String employeeBankInfoBulkUpload = '$employeeBankInfoBaseUrl/bank-bulk-upload/';
 
   // Business & Company endpoints
   static const String businessCompanyBaseUrl = '/business_company/';
@@ -70,5 +70,21 @@ class ApiEndpoints {
   static const String fetchAllLocations = '$businessCompanyBaseUrl/company-location/fetch-all/';
   static const String fetchAllDepartments = '$businessCompanyBaseUrl/company-department/fetch-all/';
   static const String fetchAllDesignations = '$businessCompanyBaseUrl/company-designation/fetch-all/';
+
+  // Attendance endpoints
+  static const String attendanceBaseUrl = '/service_attendance/';
+
+  static const String attendanceSettingsBaseUrl = '$attendanceBaseUrl/attendance-settings/';
+
+  static const String attendanceWorkshiftsBaseUrl = '$attendanceBaseUrl/workshifts/';
+
+  static const String attendanceRecordsBaseUrl = '$attendanceBaseUrl/attendance-records/';
+  static const String attendanceEmployeeDailyPdf = '$attendanceRecordsBaseUrl/employee-daily-pdf/';
+  static const String attendanceEmployeeMonthlyExcel = '$attendanceRecordsBaseUrl/employee-monthly-excel/';
+
+
+  static const String attendanceRegularizationRequestsBaseUrl = '$attendanceBaseUrl/attendance-regularization-requests/';
+
+
 
 }

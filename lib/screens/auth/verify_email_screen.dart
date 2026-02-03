@@ -233,8 +233,8 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                                       AppTheme.dangerColor,
                                     ),
                                     overlayColor: WidgetStateProperty.all<Color>(AppTheme.dangerColorActive),
-                                    shape: WidgetStateProperty.all<RoundedRectangleBorder>(
-                                      const RoundedRectangleBorder(
+                                    shape: WidgetStateProperty.all<RoundedSuperellipseBorder>(
+                                      const RoundedSuperellipseBorder(
                                         borderRadius: BorderRadius.all(Radius.circular(8)),
                                         side: BorderSide(color: AppTheme.dangerColor),
                                       ),

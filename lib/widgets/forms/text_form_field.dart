@@ -111,7 +111,7 @@ Widget textFormField({
                     padding: EdgeInsetsDirectional.only(end: suffix is IconButton || suffixIcon != null ? 0 : 8),
                     child: suffix,
                   ),
-                  if (suffix != null && suffixIcon != null) const SizedBox(width: 4),
+                  // if (suffix != null && suffixIcon != null) const SizedBox(width: 2),
                   if (suffixIcon != null) Padding(
                     padding: EdgeInsetsDirectional.only(end: suffixIcon is IconButton ? 0 : 8),
                     child: suffixIcon,

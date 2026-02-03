@@ -12,8 +12,6 @@ class EmployeeListSkeletonLoader extends StatelessWidget {
         EmployeeListSkeletonCard(),
         EmployeeListSkeletonCard(),
         EmployeeListSkeletonCard(),
-        EmployeeListSkeletonCard(),
-        EmployeeListSkeletonCard(),
       ],
     );
   }
@@ -26,10 +24,10 @@ class EmployeeListSkeletonCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       elevation: 0,
-      shape: RoundedRectangleBorder(
+      shape: RoundedSuperellipseBorder(
         borderRadius: BorderRadius.circular(10),
       ),
-      margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 16),
+      margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
       child: Shimmer.fromColors(
         baseColor: Colors.grey.withAlpha(140),
         highlightColor: Colors.grey.withAlpha(50),

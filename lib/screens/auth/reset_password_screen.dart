@@ -113,8 +113,8 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                                   AppTheme.dangerColor,
                                 ),
                                 overlayColor: WidgetStateProperty.all<Color>(AppTheme.dangerColorActive),
-                                shape: WidgetStateProperty.all<RoundedRectangleBorder>(
-                                  RoundedRectangleBorder(
+                                shape: WidgetStateProperty.all<RoundedSuperellipseBorder>(
+                                  RoundedSuperellipseBorder(
                                     borderRadius: BorderRadius.circular(8),
                                     side: const BorderSide(color: AppTheme.dangerColor),
                                   ),

@@ -7,23 +7,12 @@ import '../../models/employee_model.dart';
 import '../../services/api_service.dart';
 import '../../utils/api_endpoints.dart';
 import '../../utils/api_exception.dart';
+import '../../utils/downloaded_file_class.dart';
 
 enum EmployeeExportFormat {
   csv,
   excel,
   pdf,
-}
-
-class DownloadedFile {
-  final Uint8List bytes;
-  final String filename;
-  final String? contentType;
-
-  const DownloadedFile({
-    required this.bytes,
-    required this.filename,
-    this.contentType,
-  });
 }
 
 class EmployeeListRepository {

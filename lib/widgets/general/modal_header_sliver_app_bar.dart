@@ -15,7 +15,7 @@ class ModalHeaderSliverAppBar extends StatelessWidget {
       actionsPadding: const EdgeInsets.all(0),
       shape: Border(bottom: BorderSide(color: Theme.of(context).dividerColor)),
       leading: const Icon(Icons.upload_file_outlined),
-      title: const Text('Export Employee Data', maxLines: 2,),
+      title: Text(title, maxLines: 2,),
       titleTextStyle: Theme.of(context).textTheme.bodyMedium,
       backgroundColor: Theme.of(context).bottomSheetTheme.modalBackgroundColor,
       actions: [

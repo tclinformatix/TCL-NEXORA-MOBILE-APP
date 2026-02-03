@@ -7,11 +7,11 @@ class AppTheme {
   AppTheme._();
 
   // Background and Foreground colors
-  static const Color primaryBackgroundColor = Color(0xFFF9F9FC);
-  static const Color secondaryBackgroundColor = Color(0xFFF3F3F3);
+  static const Color primaryBackgroundColor = Color(0xFFF0F0F2);
+  static const Color secondaryBackgroundColor = Color(0xFFE6E6E6);
   static const Color primaryBackgroundColorDark = Color(0xFF141A21);
   static const Color secondaryBackgroundColorDark = Color(0xFF202831);
-  static const Color tertiaryBackgroundColor = Color(0xFFFFFFFF);
+  static const Color tertiaryBackgroundColor = Color(0xFFFAFAFA);
   static const Color tertiaryBackgroundColorDark = Color(0xFF1C252E);
 
   static const Color primaryForegroundColor = Color(0xFF42474D);
@@ -272,8 +272,8 @@ class AppTheme {
       return Colors.white;
     }),
     overlayColor: WidgetStateProperty.all<Color>(primaryColorActive),
-    shape: WidgetStateProperty.all<RoundedRectangleBorder>(
-      const RoundedRectangleBorder(
+    shape: WidgetStateProperty.all<RoundedSuperellipseBorder>(
+      const RoundedSuperellipseBorder(
         borderRadius: BorderRadius.all(Radius.circular(10)),
       ),
     ),
@@ -402,20 +402,33 @@ class AppTheme {
   static final CardThemeData defaultCardTheme = CardThemeData(
     color: tertiaryBackgroundColor,
     elevation: 2,
-    shape: RoundedRectangleBorder(
+    shape: RoundedSuperellipseBorder(
       borderRadius: BorderRadius.circular(10),
     ),
   );
 
-  static const BottomSheetThemeData defaultBottomSheetTheme = BottomSheetThemeData(
+  static DialogThemeData defaultDialogTheme = DialogThemeData(
+    shape: RoundedSuperellipseBorder(
+      borderRadius: BorderRadius.circular(16),
+    ),
+    backgroundColor: tertiaryBackgroundColor,
+  );
+
+  static BottomSheetThemeData defaultBottomSheetTheme = const BottomSheetThemeData(
     dragHandleSize: Size(72, 6),
+    shape: RoundedSuperellipseBorder(
+      borderRadius: BorderRadius.only(
+        topLeft: Radius.circular(26),
+        topRight: Radius.circular(26),
+      )
+    )
   );
 
   static ChipThemeData defaultChipTheme = ChipThemeData(
     padding: const EdgeInsets.symmetric(horizontal: 8),
     labelPadding: EdgeInsets.zero,
     disabledColor: Colors.grey.withAlpha(30),
-    shape: RoundedRectangleBorder(
+    shape: RoundedSuperellipseBorder(
       borderRadius: BorderRadiusGeometry.circular(24),
     )
   );
@@ -429,8 +442,8 @@ class AppTheme {
   static PopupMenuThemeData defaultPopupMenuTheme = PopupMenuThemeData(
     position: PopupMenuPosition.under,
     elevation: 8,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(10),
+    shape: RoundedSuperellipseBorder(
+      borderRadius: BorderRadius.circular(16),
     ),
   );
 
@@ -478,12 +491,14 @@ class AppTheme {
     ),
 
     cardTheme: defaultCardTheme,
+    dialogTheme: defaultDialogTheme,
     bottomSheetTheme: defaultBottomSheetTheme.copyWith(
       modalBackgroundColor: secondaryBackgroundColor
     ),
 
     datePickerTheme: defaultDatePickerTheme,
     popupMenuTheme: defaultPopupMenuTheme,
+
   );
 
   /// The dark theme properties for this app.
@@ -547,7 +562,9 @@ class AppTheme {
     cardTheme: defaultCardTheme.copyWith(
       color: tertiaryBackgroundColorDark,
     ),
-
+    dialogTheme: defaultDialogTheme.copyWith(
+      backgroundColor: tertiaryBackgroundColorDark,
+    ),
     bottomSheetTheme: defaultBottomSheetTheme.copyWith(
         modalBackgroundColor: secondaryBackgroundColorDark
     ),

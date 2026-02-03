@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../../models/employee_model.dart';
 import '../../theme/app_theme.dart';
+import '../dialogs/employee_attendance_reports_dialog.dart';
 
 class EmployeeCard extends StatelessWidget {
   final EmployeeModel employee;
@@ -10,44 +11,50 @@ class EmployeeCard extends StatelessWidget {
 
   EmployeeCard({super.key, required this.context, required this.employee, this.actionButtonCount = 3});
 
-  final List<EmployeeCardAction> actions = [
-    EmployeeCardAction(
-      icon: Icons.visibility_outlined,
-      color: Colors.white,
-      label: 'View Employee',
-      onPressed: () {},
-    ),
-    EmployeeCardAction(
-      icon: Icons.edit_document,
-      color: AppTheme.primaryColor,
-      label: 'Edit Employee',
-      onPressed: () {},
-    ),
-    EmployeeCardAction(
-      icon: Icons.analytics_outlined,
-      color: Colors.cyan,
-      label: 'Attendance Reports',
-      onPressed: () {},
-    ),
-    EmployeeCardAction(
-      icon: Icons.upload_file_outlined,
-      color: Colors.cyan,
-      label: 'Export Payroll Statement',
-      onPressed: () {},
-    ),
-    EmployeeCardAction(
-      icon: Icons.person_add,
-      color: Colors.orange,
-      label: 'Create User Account',
-      onPressed: () {},
-    ),
-    EmployeeCardAction(
-      icon: Icons.delete_rounded,
-      color: AppTheme.dangerColor,
-      label: 'Delete Employee',
-      onPressed: () {},
-    ),
-  ];
+  List<EmployeeCardAction> getActions(EmployeeModel employee) {
+    return [
+      EmployeeCardAction(
+        icon: Icons.visibility_outlined,
+        color: Colors.white,
+        label: 'View Employee',
+        onPressed: (context) {},
+      ),
+      EmployeeCardAction(
+        icon: Icons.edit_document,
+        color: AppTheme.primaryColor,
+        label: 'Edit Employee',
+        onPressed: (context) {},
+      ),
+      EmployeeCardAction(
+        icon: Icons.analytics_outlined,
+        color: Colors.cyan,
+        label: 'Attendance Reports',
+        onPressed: (context) => showDialog(
+          useSafeArea: true,
+          context: context,
+          builder: (context) => EmployeeAttendanceReportsDialog(employee: employee,),
+        ),
+      ),
+      EmployeeCardAction(
+        icon: Icons.upload_file_outlined,
+        color: Colors.cyan,
+        label: 'Export Payroll Statement',
+        onPressed: (context) {},
+      ),
+      EmployeeCardAction(
+        icon: Icons.person_add,
+        color: Colors.orange,
+        label: 'Create User Account',
+        onPressed: (context) {},
+      ),
+      EmployeeCardAction(
+        icon: Icons.delete_rounded,
+        color: AppTheme.dangerColor,
+        label: 'Delete Employee',
+        onPressed: (context) {},
+      ),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -58,8 +65,8 @@ class EmployeeCard extends StatelessWidget {
       onTap: () {},
       child: Card(
         elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(12),
           side: BorderSide(
             color: Theme.of(context).colorScheme.surfaceContainerHighest,
           )
@@ -137,9 +144,11 @@ class EmployeeCard extends StatelessWidget {
                               position: PopupMenuPosition.under,
                               offset: const Offset(0, 6),
                               tooltip: 'More',
-                              itemBuilder: (context) => actions.map((e) {
+                              itemBuilder: (context) => getActions(employee).map((e) {
                                 return PopupMenuItem(
-                                  onTap: e.onPressed,
+                                  onTap: () {
+                                    e.onPressed(context);
+                                  },
                                   child: ListTile(
                                     leading: Icon(e.icon),
                                     title: Text(e.label),
@@ -264,7 +273,7 @@ class EmployeeCardAction {
   final IconData icon;
   final Color color;
   final String label;
-  final void Function() onPressed;
+  final void Function(BuildContext context) onPressed;
 
   const EmployeeCardAction({
     required this.icon,
