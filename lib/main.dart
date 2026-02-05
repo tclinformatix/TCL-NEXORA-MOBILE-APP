@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:nexora/providers/attendanceProviders/attendance_record_provider.dart';
 import 'package:nexora/providers/employeeProviders/employee_bulk_operations_provider.dart';
 import 'package:nexora/providers/employeeProviders/employee_export_data_provider.dart';
 import 'package:nexora/providers/permissionsProviders/permissions_provider.dart';
+import 'package:nexora/repositories/attendanceRepositories/attendance_record_repository.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/theme/app_theme.dart';
 import 'package:nexora/theme/theme_provider.dart';
@@ -67,6 +69,12 @@ Future<void> main() async {
             apiService: context.read<ApiService>(),
           ),
         ),
+        Provider(
+          create: (context) => AttendanceRecordRepository(
+              apiService: context.read<ApiService>(),
+              downloadManager: context.read<DownloadManager>()
+          ),
+        ),
         ChangeNotifierProvider(
           create: (context) => AuthProvider(
             authRepository: context.read<AuthRepository>(),
@@ -105,6 +113,11 @@ Future<void> main() async {
             repository: context.read<BusinessCompanyRepository>(),
           ),
         ),
+        ChangeNotifierProvider(
+          create: (context) => AttendanceRecordProvider(
+              attendanceRecordRepository: context.read<AttendanceRecordRepository>(),
+          ),
+        )
       ],
       child: const MyApp(),
     ),

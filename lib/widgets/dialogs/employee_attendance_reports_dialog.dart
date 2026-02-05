@@ -1,7 +1,11 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:nexora/models/employee_model.dart';
+import 'package:nexora/providers/attendanceProviders/attendance_record_provider.dart';
 import 'package:nexora/theme/app_theme.dart';
+import 'package:provider/provider.dart';
+
+import '../../repositories/attendanceRepositories/attendance_record_repository.dart';
 
 class EmployeeAttendanceReportsDialog extends StatelessWidget {
   final EmployeeModel employee;
@@ -9,66 +13,82 @@ class EmployeeAttendanceReportsDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Dialog(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+    return Consumer<AttendanceRecordProvider>(
+      builder: (context, attendanceRecordProvider, child) {
+        return Dialog(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(child: Text("Attendance Reports", style: Theme.of(context).textTheme.bodyLarge,)),
+                Row(
+                  children: [
+                    Expanded(child: Text("Attendance Reports", style: Theme.of(context).textTheme.bodyLarge,)),
 
-                IconButton(
-                  onPressed: () {
-                    Navigator.pop(context);
+                    IconButton(
+                      onPressed: () {
+                        Navigator.pop(context);
+                      },
+                      icon: const Icon(Icons.close),
+                    )
+                  ],
+                ),
+
+                const SizedBox(height: 16,),
+
+                ListTile(
+                  onTap: () {
+                    showModalBottomSheet(
+                      // useSafeArea: true,
+                      isScrollControlled: true,
+                      context: context,
+                      builder: (context) => AttendanceTypeMenu(employee: employee,),
+                    );
                   },
-                  icon: const Icon(Icons.close),
+                  leading: const Icon(Icons.calendar_month_rounded),
+                  title: const Text("View Reports"),
+                  titleTextStyle: Theme.of(context).textTheme.bodySmall,
+                ),
+
+                const Divider(height: 30,),
+
+                Text("Quick Exports", style: Theme.of(context).textTheme.bodyLarge,),
+
+                const SizedBox(height: 16,),
+
+                attendanceRecordProvider.attendanceReportStatus == AttendanceRecordStatus.loading ?
+                const Center(child: CircularProgressIndicator()) :
+                Row(
+                  children: [
+                    Expanded(child: _SquareButton(
+                      icon: Icons.insert_drive_file_rounded,
+                      label: "Today's PDF",
+                      onPressed: () {
+                        attendanceRecordProvider.setAttendanceReportCompanyId(employee.company);
+                        attendanceRecordProvider.setAttendanceReportEmployeeId(employee.employeeId);
+                        attendanceRecordProvider.setAttendanceReportDate(DateTime.now());
+                        attendanceRecordProvider.downloadAttendanceReport(AttendanceRecordType.dailyPdf);
+                      },
+                    )),
+                    const SizedBox(width: 16,),
+                    Expanded(child: _SquareButton(
+                      icon: Icons.table_chart,
+                      label: "Monthly Excel",
+                      onPressed: () {
+                        attendanceRecordProvider.setAttendanceReportCompanyId(employee.company);
+                        attendanceRecordProvider.setAttendanceReportEmployeeId(employee.employeeId);
+                        attendanceRecordProvider.setAttendanceReportDate(DateTime.now());
+                        attendanceRecordProvider.downloadAttendanceReport(AttendanceRecordType.monthlyExcel);
+                      },
+                    )),
+                  ],
                 )
               ],
             ),
-
-            const SizedBox(height: 16,),
-
-            ListTile(
-              onTap: () {
-                showModalBottomSheet(
-                  // useSafeArea: true,
-                  isScrollControlled: true,
-                  context: context,
-                  builder: (context) => AttendanceTypeMenu(employee: employee,),
-                );
-              },
-              leading: const Icon(Icons.calendar_month_rounded),
-              title: const Text("View Reports"),
-              titleTextStyle: Theme.of(context).textTheme.bodySmall,
-            ),
-
-            const Divider(height: 30,),
-
-            Text("Quick Exports", style: Theme.of(context).textTheme.bodyLarge,),
-
-            const SizedBox(height: 16,),
-
-            Row(
-              children: [
-                Expanded(child: _SquareButton(
-                  icon: Icons.insert_drive_file_rounded,
-                  label: "Today's PDF",
-                  onPressed: () {},
-                )),
-                const SizedBox(width: 16,),
-                Expanded(child: _SquareButton(
-                  icon: Icons.table_chart,
-                  label: "Monthly Excel",
-                  onPressed: () {},
-                )),
-              ],
-            )
-          ],
-        ),
-      ),
+          ),
+        );
+      }
     );
   }
 }
@@ -236,9 +256,9 @@ class ReportTypeSelectorCard extends StatelessWidget {
 class _SquareButton extends StatelessWidget {
   final IconData icon;
   final String label;
-  final void Function() onPressed;
+  final void Function()? onPressed;
 
-  const _SquareButton({required this.icon, required this.label, required this.onPressed});
+  const _SquareButton({required this.icon, required this.label, this.onPressed});
 
   @override
   Widget build(BuildContext context) {
@@ -246,6 +266,7 @@ class _SquareButton extends StatelessWidget {
       message: label,
       triggerMode: TooltipTriggerMode.longPress,
       child: InkWell(
+        overlayColor: Theme.of(context).outlinedButtonTheme.style?.overlayColor,
         customBorder: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
         onTap: onPressed,
         child: Container(
@@ -259,7 +280,7 @@ class _SquareButton extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.center,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 30,),
+              Icon(icon, size: 30, color: onPressed != null ? Colors.grey.withAlpha(180) : null,),
               const SizedBox(height: 8,),
               Text(label, style: Theme.of(context).textTheme.bodySmall,),
             ],

@@ -79,9 +79,18 @@ class ApiEndpoints {
   static const String attendanceWorkshiftsBaseUrl = '$attendanceBaseUrl/workshifts/';
 
   static const String attendanceRecordsBaseUrl = '$attendanceBaseUrl/attendance-records/';
-  static const String attendanceEmployeeDailyPdf = '$attendanceRecordsBaseUrl/employee-daily-pdf/';
-  static const String attendanceEmployeeMonthlyExcel = '$attendanceRecordsBaseUrl/employee-monthly-excel/';
+  static const String attendanceEmployeeDailyReport = '$attendanceRecordsBaseUrl/employee-daily-report/';
+  static const String attendanceEmployeeWeeklyReport = '$attendanceRecordsBaseUrl/employee-weekly-report/';
+  static const String attendanceEmployeeMonthlyReport = '$attendanceRecordsBaseUrl/employee-monthly-report/';
 
+  static const String attendanceEmployeeDailyPdf = '$attendanceRecordsBaseUrl/employee-daily-pdf/';
+  static const String attendanceEmployeeDailyExcel = '$attendanceRecordsBaseUrl/employee-daily-excel/';
+  static const String attendanceEmployeeWeeklyPdf = '$attendanceRecordsBaseUrl/employee-weekly-pdf/';
+  static const String attendanceEmployeeWeeklyExcel = '$attendanceRecordsBaseUrl/employee-weekly-excel/';
+  static const String attendanceEmployeeMonthlyPdf = '$attendanceRecordsBaseUrl/employee-monthly-pdf/';
+  static const String attendanceEmployeeMonthlyExcel = '$attendanceRecordsBaseUrl/employee-monthly-excel/';
+  static const String attendanceEmployeeCustomRangePdf = '$attendanceRecordsBaseUrl/employee-custom-range-pdf/';
+  static const String attendanceEmployeeCustomRangeExcel = '$attendanceRecordsBaseUrl/employee-custom-range-excel/';
 
   static const String attendanceRegularizationRequestsBaseUrl = '$attendanceBaseUrl/attendance-regularization-requests/';
 

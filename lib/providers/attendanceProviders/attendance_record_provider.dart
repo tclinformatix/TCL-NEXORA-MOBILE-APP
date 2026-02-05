@@ -1,7 +1,6 @@
-import 'package:file_saver/file_saver.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:nexora/repositories/attendanceRepositories/attendance_record_repository.dart';
+import 'package:nexora/widgets/general/show_toast_message.dart';
 
 import '../../services/download_manager.dart';
 import '../../utils/api_exception.dart';
@@ -12,19 +11,17 @@ enum AttendanceRecordStatus { initial, loading, loaded, error }
 
 class AttendanceRecordProvider extends ChangeNotifier {
   final AttendanceRecordRepository _attendanceRecordRepository;
-  final DownloadManager _downloadManager;
 
   AttendanceRecordProvider({
     required AttendanceRecordRepository attendanceRecordRepository,
-    required DownloadManager downloadManager,
-  })  : _attendanceRecordRepository = attendanceRecordRepository,
-        _downloadManager = downloadManager;
+  })  : _attendanceRecordRepository = attendanceRecordRepository;
 
   int? _attendanceReportCompanyId;
   String? _attendanceReportEmployeeId;
   DateTime? _attendanceReportDate;
   DateTime? _attendanceReportDateFrom;
   DateTime? _attendanceReportDateTo;
+  String? _attendanceReportErrorMessage;
 
   AttendanceRecordStatus _attendanceReportStatus = AttendanceRecordStatus.initial;
 
@@ -34,12 +31,40 @@ class AttendanceRecordProvider extends ChangeNotifier {
   DateTime? get attendanceReportDate => _attendanceReportDate;
   DateTime? get attendanceReportDateFrom => _attendanceReportDateFrom;
   DateTime? get attendanceReportDateTo => _attendanceReportDateTo;
+  String? get attendanceReportErrorMessage => _attendanceReportErrorMessage;
   AttendanceRecordStatus get attendanceReportStatus => _attendanceReportStatus;
 
+  void setAttendanceReportCompanyId(int? companyId) {
+    _attendanceReportCompanyId = companyId;
+    notifyListeners();
+  }
 
-  Future<DownloadResult?> downloadDailyPdf() async {
+  void setAttendanceReportEmployeeId(String? employeeId) {
+    _attendanceReportEmployeeId = employeeId;
+    notifyListeners();
+  }
+
+  void setAttendanceReportDate(DateTime? date) {
+    _attendanceReportDate = date;
+    notifyListeners();
+  }
+
+  void setAttendanceReportDateFrom(DateTime? date) {
+    _attendanceReportDateFrom = date;
+    notifyListeners();
+  }
+
+  void setAttendanceReportDateTo(DateTime? date) {
+    _attendanceReportDateTo = date;
+    notifyListeners();
+  }
+
+  Future<DownloadResult?> downloadAttendanceReport(AttendanceRecordType type) async {
     final companyId = _attendanceReportCompanyId;
-    if (companyId == null) {
+    final employeeId = _attendanceReportEmployeeId;
+    if (companyId == null || employeeId == null) {
+      _attendanceReportErrorMessage = 'Company and employee are required';
+      notifyListeners();
       return null;
     }
 
@@ -47,34 +72,31 @@ class AttendanceRecordProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final url = _attendanceRecordRepository.buildAttendanceReportUrl(
-        format: AttendanceRecordFileFormat.pdf,
+
+      final result = await _attendanceRecordRepository.downloadAttendanceReport(
+        type: type,
         companyId: companyId,
-        employeeId: _attendanceReportEmployeeId!,
-        attendanceReportDate: DateFormat('yyyy-MM-dd').format(_attendanceReportDate!),
-      );
-
-      const filename = 'Attendance Report.pdf';
-
-      final result = await _downloadManager.downloadToDownloads(
-        url: url,
-        fileName: filename,
-        mimeType: MimeType.pdf,
+        employeeId: employeeId,
+        attendanceReportDate: _attendanceReportDate,
+        attendanceReportDateFrom: _attendanceReportDateFrom,
+        attendanceReportDateTo: _attendanceReportDateTo,
       );
 
       _attendanceReportStatus = AttendanceRecordStatus.loaded;
       notifyListeners();
+      CustomToast.showToast("Download Successful:\n${result?.fileName}");
       return result;
     } on ApiException catch (e) {
       _attendanceReportStatus = AttendanceRecordStatus.error;
+      _attendanceReportErrorMessage = e.message ?? 'Download failed';
       notifyListeners();
       return null;
     }
     catch (_) {
       _attendanceReportStatus = AttendanceRecordStatus.error;
+      _attendanceReportErrorMessage = 'Network error. Please check your connection and try again.';
       notifyListeners();
       return null;
     }
-
   }
 }

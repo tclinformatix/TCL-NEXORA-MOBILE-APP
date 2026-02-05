@@ -103,32 +103,6 @@ class EmployeeListRepository {
     );
   }
 
-  Future<DownloadedFile> exportEmployeeCsv({
-    required int companyId,
-    bool? detailed = false,
-    int? locationId,
-    int? departmentId,
-    String? status,
-    String? hireDateFrom,
-    String? hireDateTo,
-    String? searchTerm,
-  }) async {
-    return _downloadExportFile(
-      basePath: ApiEndpoints.employeeExportCsv,
-      extensionFallback: 'csv',
-      queryParameters: _buildExportQueryParams(
-        companyId: companyId,
-        detailed: detailed,
-        locationId: locationId,
-        departmentId: departmentId,
-        status: status,
-        hireDateFrom: hireDateFrom,
-        hireDateTo: hireDateTo,
-        searchTerm: searchTerm,
-      ),
-    );
-  }
-
   String buildEmployeeExportUrl({
     required EmployeeExportFormat format,
     required int companyId,
@@ -172,62 +146,6 @@ class EmployeeListRepository {
     return Uri(path: basePath, queryParameters: queryParameters).toString();
   }
 
-  Future<DownloadedFile> exportEmployeeExcel({
-    required int companyId,
-    bool? detailed = false,
-    int? locationId,
-    int? departmentId,
-    String? status,
-    String? hireDateFrom,
-    String? hireDateTo,
-    String? searchTerm,
-  }) async {
-    return _downloadExportFile(
-      basePath: ApiEndpoints.employeeExportExcel,
-      extensionFallback: 'xlsx',
-      queryParameters: _buildExportQueryParams(
-        companyId: companyId,
-        detailed: detailed,
-        locationId: locationId,
-        departmentId: departmentId,
-        status: status,
-        hireDateFrom: hireDateFrom,
-        hireDateTo: hireDateTo,
-        searchTerm: searchTerm,
-      ),
-    );
-  }
-
-  Future<DownloadedFile> exportEmployeePdf({
-    required int companyId,
-    String layout = 'landscape',
-    int? locationId,
-    int? departmentId,
-    String? status,
-    String? hireDateFrom,
-    String? hireDateTo,
-    String? searchTerm,
-    bool? detailed = false,
-  }) async {
-    final queryParameters = _buildExportQueryParams(
-      companyId: companyId,
-      detailed: detailed,
-      locationId: locationId,
-      departmentId: departmentId,
-      status: status,
-      hireDateFrom: hireDateFrom,
-      hireDateTo: hireDateTo,
-      searchTerm: searchTerm,
-    );
-    queryParameters['layout'] = layout;
-
-    return _downloadExportFile(
-      basePath: ApiEndpoints.employeeExportPdf,
-      extensionFallback: 'pdf',
-      queryParameters: queryParameters,
-    );
-  }
-
   Map<String, String> _buildExportQueryParams({
     required int companyId,
     bool? detailed,
@@ -249,59 +167,6 @@ class EmployeeListRepository {
     if (hireDateTo != null && hireDateTo.isNotEmpty) query['hire_date_to'] = hireDateTo;
     if (searchTerm != null && searchTerm.isNotEmpty) query['search'] = searchTerm;
     return query;
-  }
-
-  Future<DownloadedFile> _downloadExportFile({
-    required String basePath,
-    required String extensionFallback,
-    required Map<String, String> queryParameters,
-  }) async {
-    final endpoint = Uri(path: basePath, queryParameters: queryParameters).toString();
-
-    final response = await _apiService.dio.get<List<int>>(
-      endpoint,
-      options: Options(
-        responseType: ResponseType.bytes,
-        extra: {
-          'requiresAuth': true,
-        },
-      ),
-    );
-
-    final statusCode = response.statusCode;
-    final bytes = Uint8List.fromList(response.data ?? const <int>[]);
-
-    if (statusCode != null && statusCode >= 200 && statusCode < 300) {
-      final contentDisposition = response.headers.value('content-disposition');
-      final filename = _filenameFromContentDisposition(contentDisposition) ?? 'Employees_${DateTime.now().millisecondsSinceEpoch}.$extensionFallback';
-      final contentType = response.headers.value('content-type');
-      return DownloadedFile(bytes: bytes, filename: filename, contentType: contentType);
-    }
-
-    final decoded = _safeDecode(_tryDecodeBytesToString(bytes));
-    throw ApiException(
-      statusCode: statusCode,
-      message: _extractMessage(decoded) ?? 'Export failed',
-      details: decoded is Map<String, dynamic> ? decoded : null,
-    );
-  }
-
-  String? _tryDecodeBytesToString(Uint8List bytes) {
-    if (bytes.isEmpty) return null;
-    try {
-      return utf8.decode(bytes);
-    } catch (_) {
-      return null;
-    }
-  }
-
-  String? _filenameFromContentDisposition(String? header) {
-    if (header == null || header.isEmpty) return null;
-    final match = RegExp(
-      "filename\\*?=(?:UTF-8'')?\"?([^\";]+)\"?",
-      caseSensitive: false,
-    ).firstMatch(header);
-    return match?.group(1);
   }
 
   Future<Map<String, dynamic>> fetchEmployeeNewcomerTerminationCount({
