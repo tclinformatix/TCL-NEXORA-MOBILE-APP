@@ -95,7 +95,7 @@ class AuthRepository {
     );
 
     final decoded = _safeDecode(response.data);
-    customDebugPrint("Sign in response status: ${response.statusCode}\n: ${response.data}");
+    customDebugPrint("Sign in response status: ${response.statusCode}");
 
     // if (response.statusCode >= 200 && response.statusCode < 300) {
     //   debugPrint('1. signIn[$reqId] success status=${response.statusCode}');

@@ -140,18 +140,6 @@ class _LoginScreenState extends State<LoginScreen> {
                         textFormField(
                           context: context,
                           label: 'Password',
-                          labelTrailing: TextButton(
-                            onPressed: () {
-                              Navigator.pushNamed(context, AppRoutes.resetPassword);
-                            },
-                            child: Text(
-                              'Reset password?',
-                              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                                // color: AppTheme.secondaryForegroundColorDark,
-                                decoration: TextDecoration.underline,
-                              ),
-                            ),
-                          ),
                           hint: 'Enter your password',
                           controller: _passwordController,
                           isPassword: true,
@@ -171,7 +159,23 @@ class _LoginScreenState extends State<LoginScreen> {
                           //   value,
                           // ),
                         ),
-                        const SizedBox(height: 50),
+                        const SizedBox(height: 8),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton(
+                            onPressed: () {
+                              Navigator.pushNamed(context, AppRoutes.resetPassword);
+                            },
+                            child: Text(
+                              'Reset password?',
+                              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                                // color: AppTheme.secondaryForegroundColorDark,
+                                decoration: TextDecoration.underline,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 40),
                         SizedBox(
                           width: double.infinity,
                           height: 50,
@@ -200,7 +204,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   ),
                           ),
                         ),
-                        const SizedBox(height: 80),
+                        const SizedBox(height: 60),
                         Wrap(
                           // mainAxisAlignment: MainAxisAlignment.center,
                           children: [

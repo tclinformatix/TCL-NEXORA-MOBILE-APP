@@ -1,19 +1,22 @@
+import 'dart:developer';
+
 import 'user_model.dart';
 
 /// LoginResult class for parsing the login response into a LoginResult model class object.
 class LoginResult {
   final AuthTokens tokens;
   final User user;
-  final bool? superUser;
 
-  LoginResult({required this.tokens, required this.user, this.superUser});
+  LoginResult({required this.tokens, required this.user,});
 
   /// Factory method for creating a LoginResult object from a JSON map.
   factory LoginResult.fromJson(Map<String, dynamic> json) {
+    log("\nLogin response: $json\n");
+    final userMap = json['user'] as Map<String, dynamic>;
+    userMap['super_user'] = json['super_user'] as bool?;
     return LoginResult(
       tokens: AuthTokens.fromJson(json),
-      user: User.fromJson(json['user'] as Map<String, dynamic>),
-      superUser: json['super_user'] as bool?,
+      user: User.fromJson(userMap),
     );
   }
 }

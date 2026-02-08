@@ -9,7 +9,7 @@ class EmployeeCard extends StatelessWidget {
   final int? actionButtonCount;
   final BuildContext? context;
 
-  EmployeeCard({super.key, required this.context, required this.employee, this.actionButtonCount = 3});
+  const EmployeeCard({super.key, required this.context, required this.employee, this.actionButtonCount = 3});
 
   List<EmployeeCardAction> getActions(EmployeeModel employee) {
     return [
