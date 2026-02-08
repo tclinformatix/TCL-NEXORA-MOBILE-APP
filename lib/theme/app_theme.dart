@@ -277,6 +277,7 @@ class AppTheme {
         borderRadius: BorderRadius.all(Radius.circular(10)),
       ),
     ),
+    textStyle: WidgetStateProperty.all<TextStyle>(defaultTextTheme.bodyMedium!)
   );
 
   static final ButtonStyle defaultOutlinedButtonStyle = ButtonStyle(

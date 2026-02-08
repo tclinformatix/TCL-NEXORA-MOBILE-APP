@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 
@@ -7,7 +6,6 @@ import '../../models/employee_model.dart';
 import '../../services/api_service.dart';
 import '../../utils/api_endpoints.dart';
 import '../../utils/api_exception.dart';
-import '../../utils/downloaded_file_class.dart';
 
 enum EmployeeExportFormat {
   csv,

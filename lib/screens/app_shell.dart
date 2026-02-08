@@ -34,9 +34,13 @@ class AppShell extends StatelessWidget {
     }
     if (groupKey == 'employees') {
       if (name == 'employee-list') return AppRoutes.employeesEmployeeList;
-    }
-    if (groupKey == 'employees') {
       if (name == 'add-employee') return AppRoutes.employeesAddEmployee;
+    }
+    if (groupKey == 'salary-advance') {
+      if (name == 'salary-advance-settings') return AppRoutes.salaryAdvanceSettings;
+      if (name == 'salary-advance-signatory-layer') return AppRoutes.salaryAdvanceSignatoryLayer;
+      if (name == 'salary-advance-approval') return AppRoutes.salaryAdvanceApproval;
+      if (name == 'salary-advance-management') return AppRoutes.salaryAdvanceManagement;
     }
 
     return AppRoutes.featureRoute(groupKey: groupKey, featureName: name);
@@ -162,6 +166,68 @@ class AppShell extends StatelessWidget {
                 }).toList(),
               );
             }).toList(),
+            Builder(
+              builder: (context) {
+                List<SecondaryFeatureModel> salaryAdvanceFeatures = [
+                  SecondaryFeatureModel(
+                    id: 1,
+                    priority: 1,
+                    label: 'Settings',
+                    name: 'salary-advance-settings',
+                    hasPermission: true,
+                  ),
+                  SecondaryFeatureModel(
+                    id: 2,
+                    priority: 2,
+                    label: 'Signatory Layers',
+                    name: 'salary-advance-signatory-layer',
+                    hasPermission: true,
+                  ),
+                  SecondaryFeatureModel(
+                    id: 3,
+                    priority: 3,
+                    label: 'Approval',
+                    name: 'salary-advance-approval',
+                    hasPermission: true,
+                  ),
+                  SecondaryFeatureModel(
+                    id: 4,
+                    priority: 4,
+                    label: 'Advance Management',
+                    name: 'salary-advance-management',
+                    hasPermission: true,
+                  ),
+                ];
+                return ExpansionTile(
+                  dense: true,
+                  visualDensity: VisualDensity.compact,
+                  initiallyExpanded: currentRoute == AppRoutes.salaryAdvanceApproval || currentRoute == AppRoutes.salaryAdvanceSignatoryLayer || currentRoute == AppRoutes.salaryAdvanceManagement || currentRoute == AppRoutes.salaryAdvanceSettings,
+                  title: Text('Salary Advance', style: Theme.of(context).textTheme.bodyMedium,),
+                  leading: const Icon(Icons.attach_money_rounded, size: 20,),
+                  children: salaryAdvanceFeatures.map((childFeature) {
+                    final route = _resolveRoute('salary-advance', childFeature);
+                    return ListTile(
+                      dense: true,
+                      visualDensity: VisualDensity.compact,
+                      titleTextStyle: Theme.of(context).textTheme.bodySmall,
+                      title: Text(childFeature.label!),
+                      leading: const SizedBox(width: 16),
+                      onTap: () {
+                        final args = {
+                          'title': childFeature.label,
+                        };
+                        if (AppRoutes.isUnknownRoute(route)) {
+                          Navigator.pushReplacementNamed(
+                              context, route, arguments: args);
+                        }
+                        _navigate(context, route);
+                      },
+                      selected: currentRoute == route,
+                    );
+                  }).toList(),
+                );
+              }
+            ),
             ListTile(
               dense: true,
               visualDensity: VisualDensity.compact,

@@ -192,15 +192,24 @@ const Map<String, dynamic> featurePriorities = {
       'salary-increment-signatory-layer': 6,
     },
   },
-  'investment': {
+  'salary-advance': {
     'priority': 10,
+    'children': {
+      'salary-advance-settings': 1,
+      'salary-advance-signatory-layer': 2,
+      'salary-advance-approval': 3,
+      'salary-advance-management': 4,
+    },
+  },
+  'investment': {
+    'priority': 11,
     'children': {
       'investment-approval': 1,
       'investment-signatory': 2,
     },
   },
   'loan': {
-    'priority': 11,
+    'priority': 12,
     'children': {
       'loan-analytics': 1,
       'loan-calculator': 2,
@@ -210,7 +219,7 @@ const Map<String, dynamic> featurePriorities = {
     },
   },
   'permissions': {
-    'priority': 12,
+    'priority': 13,
     'children': {
       'employee-permissions': 1,
       'employee-role-assign': 2,

@@ -4,11 +4,16 @@ import 'package:nexora/screens/auth/reset_password_screen.dart';
 import 'package:nexora/screens/auth/signup_screen.dart';
 import 'package:nexora/screens/auth/verify_email_screen.dart';
 import 'package:nexora/screens/employees/add_employee_screen.dart';
+import 'package:nexora/screens/salaryAdvance/salary_advance_settings.dart';
+import 'package:nexora/screens/salaryAdvance/salary_advance_signatory_layers.dart';
 import 'package:nexora/screens/settings_screen.dart';
 import 'package:nexora/screens/splash_screen.dart';
 import 'package:nexora/screens/dashboards/dashboard_analytics_screen.dart';
 import 'package:nexora/screens/employees/employee_list_screen.dart';
 import 'package:nexora/screens/not_found_screen.dart';
+
+import '../screens/salaryAdvance/salary_advance_approval.dart';
+import '../screens/salaryAdvance/salary_advance_management.dart';
 
 /// The app routes class.
 ///
@@ -31,6 +36,11 @@ class AppRoutes {
   static const String employeesEmployeeList = '/employees/employee-list';
   static const String employeesAddEmployee = '/employees/add-employee';
 
+  // Salary Advance Routes
+  static const String salaryAdvanceSettings = '/salary-advance/salary-advance-settings';
+  static const String salaryAdvanceSignatoryLayer = '/salary-advance/salary-advance-signatory-layer';
+  static const String salaryAdvanceApproval = '/salary-advance/salary-advance-approval';
+  static const String salaryAdvanceManagement = '/salary-advance/salary-advance-management';
 
   static const String settings = '/settings';
 
@@ -99,6 +109,11 @@ class AppRoutes {
     employeesAddEmployee: (context) => const AddEmployeeScreen(),
 
     settings: (context) => const SettingsScreen(),
+
+    salaryAdvanceSettings: (context) => const SalaryAdvanceSettings(),
+    salaryAdvanceSignatoryLayer: (context) => const SalaryAdvanceSignatoryLayers(),
+    salaryAdvanceApproval: (context) => const SalaryAdvanceApproval(),
+    salaryAdvanceManagement: (context) => const SalaryAdvanceManagement(),
 
   };
 }

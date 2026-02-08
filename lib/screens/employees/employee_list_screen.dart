@@ -3,15 +3,12 @@ import 'package:nexora/modals/employees/employeeList/bulk_add_bank_information_m
 import 'package:nexora/modals/employees/employeeList/bulk_add_contact_information_modal.dart';
 import 'package:nexora/modals/employees/employeeList/bulk_add_employees_modal.dart';
 import 'package:nexora/modals/employees/employeeList/employee_list_analytics_modal.dart';
+import 'package:nexora/utils/filter_util_methods.dart';
 import 'package:nexora/widgets/general/custom_sliver_app_bar.dart';
 import 'package:nexora/widgets/loaders/skeleton/employee_list_skeleton_loader.dart';
 import 'package:provider/provider.dart';
 import '../../modals/employees/employeeList/bulk_add_personal_information_modal.dart';
 import '../../modals/employees/employeeList/employee_export_data_modal.dart';
-import '../../models/company_department_model.dart';
-import '../../models/company_location_model.dart';
-import '../../models/company_model.dart';
-import '../../models/designation_model.dart';
 import '../../models/employee_model.dart';
 import '../../providers/businessCompanyProviders/business_company_provider.dart';
 import '../../providers/employeeProviders/employee_provider.dart';
@@ -79,34 +76,6 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
           ([e.firstName, e.middleName, e.lastName].where((e) => e != null && e.isNotEmpty).join(' ').toLowerCase().contains(q)) ||
           ([e.firstName, e.lastName].where((e) => e != null && e.isNotEmpty).join(' ').toLowerCase().contains(q));
     }).toList();
-  }
-
-  String? _companyNameById(List<CompanyModel> companies, int? id) {
-    if (id == null) return null;
-    final matches = companies.where((c) => c.id == id).toList();
-    if (matches.isEmpty) return null;
-    return matches.first.name;
-  }
-
-  String? _locationNameById(List<CompanyLocationModel> locations, int? id) {
-    if (id == null) return null;
-    final matches = locations.where((l) => l.id == id).toList();
-    if (matches.isEmpty) return null;
-    return matches.first.name;
-  }
-
-  String? _departmentNameById(List<CompanyDepartmentModel> departments, int? id) {
-    if (id == null) return null;
-    final matches = departments.where((d) => d.id == id).toList();
-    if (matches.isEmpty) return null;
-    return matches.first.name;
-  }
-
-  String? _designationTitleById(List<DesignationModel> designations, int? id) {
-    if (id == null) return null;
-    final matches = designations.where((d) => d.id == id).toList();
-    if (matches.isEmpty) return null;
-    return matches.first.title;
   }
 
   @override
@@ -459,7 +428,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                         defaultValue: 'All Companies',
                         selectedValue: _selectedCompanyId == null
                             ? null
-                            : _companyNameById(allCompanies, _selectedCompanyId),
+                            : FilterUtilityMethods.companyNameById(allCompanies, _selectedCompanyId),
                         values: companyValues,
                         onChanged: (value) {
                           setState(() {
@@ -486,7 +455,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                         enabled: _selectedCompanyId != null,
                         selectedValue: _selectedLocationId == null
                             ? null
-                            : _locationNameById(allLocations, _selectedLocationId),
+                            : FilterUtilityMethods.locationNameById(allLocations, _selectedLocationId),
                         values: locationValues,
                         onChanged: (value) {
                           setState(() {
@@ -517,7 +486,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                         enabled: _selectedCompanyId != null,
                         selectedValue: _selectedDepartmentId == null
                             ? null
-                            : _departmentNameById(allDepartments, _selectedDepartmentId),
+                            : FilterUtilityMethods.departmentNameById(allDepartments, _selectedDepartmentId),
                         values: departmentValues,
                         onChanged: (value) {
                           setState(() {
@@ -545,7 +514,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                         enabled: _selectedCompanyId != null,
                         selectedValue: _selectedDesignationId == null
                             ? null
-                            : _designationTitleById(allDesignations, _selectedDesignationId),
+                            : FilterUtilityMethods.designationTitleById(allDesignations, _selectedDesignationId),
                         values: designationValues,
                         onChanged: (value) {
                           setState(() {

@@ -95,5 +95,30 @@ class ApiEndpoints {
   static const String attendanceRegularizationRequestsBaseUrl = '$attendanceBaseUrl/attendance-regularization-requests/';
 
 
+  // Salary Advance Endpoints
+  static const String salaryAdvanceBaseUrl = '/salary_advances/';
+  static const String salaryAdvanceEmployeeBaseUrl = '$salaryAdvanceBaseUrl/employee/';
+  static const String salaryAdvanceSettingsBaseUrl = '$salaryAdvanceBaseUrl/settings/';
+  static const String salaryAdvanceSignatoryBaseUrl = '$salaryAdvanceBaseUrl/signatory/';
+
+  static const String salaryAdvanceFetchAll = '$salaryAdvanceBaseUrl/fetch-all/';
+  static const String salaryAdvanceCreate = '$salaryAdvanceBaseUrl/create/';
+  static const String salaryAdvanceSalaryTable = '$salaryAdvanceBaseUrl/salary-table/';
+
+  static const String salaryAdvanceExportPdf = '$salaryAdvanceBaseUrl/export-pdf/';
+  static const String salaryAdvanceExportExcel = '$salaryAdvanceBaseUrl/export-excel/';
+
+  static const String salaryAdvanceEmployeeFetchAll = '$salaryAdvanceEmployeeBaseUrl/fetch-all/';
+  static const String salaryAdvanceEmployeeFetchUtils = '$salaryAdvanceEmployeeBaseUrl/fetch-employee-utils/';
+  static const String salaryAdvanceEmployeeFetchSalaryAdvance = '$salaryAdvanceEmployeeBaseUrl/fetch-employee-salary-advance/';
+  static const String salaryAdvanceEmployeeCreate = '$salaryAdvanceEmployeeBaseUrl/create/';
+
+  static const String salaryAdvanceSettingsCreate = '$salaryAdvanceSettingsBaseUrl/create/';
+
+  static const String salaryAdvanceSignatoryFetchAll = '$salaryAdvanceSignatoryBaseUrl/fetch-all/';
+  static const String salaryAdvanceSignatoryFetchUtils = '$salaryAdvanceSignatoryBaseUrl/fetch-utils/';
+  static const String salaryAdvanceSignatoryCreate = '$salaryAdvanceSignatoryBaseUrl/create/';
+
+
 
 }

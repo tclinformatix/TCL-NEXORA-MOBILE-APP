@@ -47,6 +47,11 @@ Widget textFormField({
   String? errorText,
   AutovalidateMode autoValidateMode = AutovalidateMode.disabled,
 }) {
+  TextStyle hintTextStyle = hint.length > 50
+      ? Theme.of(context).textTheme.labelMedium!
+      : hint.length > 30 && hint.length <= 50
+      ? Theme.of(context).textTheme.labelLarge!
+      : Theme.of(context).textTheme.bodySmall!;
   return Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
@@ -86,6 +91,7 @@ Widget textFormField({
           isDense: isDense,
           visualDensity: isDense ? VisualDensity.compact : null,
           hintText: hint,
+          hintStyle: hintTextStyle,
           errorText: errorText,
           errorStyle: Theme.of(context).textTheme.labelLarge?.apply(
             color: AppTheme.dangerColor,
