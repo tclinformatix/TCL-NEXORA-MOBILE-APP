@@ -1,11 +1,11 @@
 
 import 'package:flutter/material.dart';
+import 'package:nexora/providers/appShellProviders/app_shell_drawer_provider.dart';
 import 'package:nexora/widgets/loaders/skeleton/app_shell_drawer_skeleton_loader.dart';
 import 'package:provider/provider.dart';
 
 import '../models/feature_models.dart';
 import '../providers/authProviders/auth_provider.dart';
-import '../providers/permissionsProviders/permissions_provider.dart';
 import '../routes/app_routes.dart';
 import '../theme/theme_provider.dart';
 
@@ -28,7 +28,7 @@ class AppShell extends StatelessWidget {
 
   Widget _buildDrawer(BuildContext context) {
     final authProvider = context.read<AuthProvider>();
-    final permissionsProvider = context.watch<PermissionsProvider>();
+    final permissionsProvider = context.watch<AppShellDrawerProvider>();
     final themeProvider = context.watch<ThemeProvider>();
 
     final userId = authProvider.currentUser?.username;

@@ -173,7 +173,7 @@ const Map<String, dynamic> featurePriorities = {
       },
       'employee-resignation': {
         'priority': 4,
-        'label': 'Employee Resignation',
+        'label': 'My Resignation Requests',
       },
       'termination-approval': {
         'priority': 5,
@@ -197,7 +197,7 @@ const Map<String, dynamic> featurePriorities = {
       },
       'my-loan-requests': {
         'priority': 10,
-        'label': 'My Loan Requests',
+        'label': 'Employee Loan Requests',
       },
       'employee-salary-management': {
         'priority': 11,
@@ -217,15 +217,15 @@ const Map<String, dynamic> featurePriorities = {
       },
       'employee-working-location-transfer': {
         'priority': 15,
-        'label': 'Employee Working Location Transfer',
+        'label': 'Location Transfer Request',
       },
       'employee-working-location-transfer-approval': {
         'priority': 16,
-        'label': 'Employee Working Location Transfer Approval',
+        'label': 'Location Transfer Approval',
       },
       'employee-working-location-transfer-signatory': {
         'priority': 17,
-        'label': 'Employee Working Location Transfer Signatory',
+        'label': 'Location Transfer Signatory',
       },
     },
   },
@@ -501,8 +501,31 @@ const Map<String, dynamic> featurePriorities = {
       },
     },
   },
-  'permissions': {
+  'accounting': {
     'priority': 13,
+    'icon': Icons.account_balance_wallet_outlined,
+    'label': 'Accounting',
+    'children': {
+      'accounting-configuration': {
+        'priority': 1,
+        'label': 'Accounting Configuration'
+      },
+      'chart-of-accounts': {
+        'priority': 2,
+        'label': 'Chart of Accounts'
+      },
+      'journal-type': {
+        'priority': 3,
+        'label': 'Journal Type'
+      },
+      'journal-list': {
+        'priority': 4,
+        'label': 'Journal List'
+      }
+    }
+  },
+  'permissions': {
+    'priority': 14,
     'icon': Icons.admin_panel_settings_outlined,
     'label': 'Permissions',
     'children': {

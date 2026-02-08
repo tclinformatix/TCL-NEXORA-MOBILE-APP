@@ -28,6 +28,8 @@ class ApiEndpoints {
   static const String permissionCheckBaseUrl = '$permissionBaseUrl/permission-check/';
 
   static const String fetchAllFeaturePermissions = '$permissionCheckBaseUrl/feature-permissions/';
+  static const String checkSpecificPermission = '$permissionCheckBaseUrl/check-permission/';
+  static const String checkBulkPermissions = '$permissionCheckBaseUrl/bulk-check/';
 
 
   // Employee endpoints

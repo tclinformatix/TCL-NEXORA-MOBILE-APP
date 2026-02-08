@@ -15,15 +15,16 @@ enum EmployeeExportFormat {
 
 class EmployeeListRepository {
   final ApiService _apiService;
+  final BackendSource backend;
 
-  EmployeeListRepository({required ApiService apiService}) : _apiService = apiService;
+  EmployeeListRepository({required ApiService apiService, this.backend = BackendSource.hrm}) : _apiService = apiService;
 
   Future<List<EmployeeModel>> fetchAllEmployees({int? companyId}) async {
     final endpoint = companyId == null
         ? ApiEndpoints.fetchAllEmployees
         : '${ApiEndpoints.fetchAllEmployees}?company_id=$companyId';
 
-    final response = await _apiService.get(endpoint, requiresAuth: true);
+    final response = await _apiService.get(endpoint, requiresAuth: true, backend: backend);
 
     if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
       final decoded = _safeDecode(response.data);
@@ -40,7 +41,7 @@ class EmployeeListRepository {
   }
 
   Future<Map<String, dynamic>> fetchEmployeeExportFormats() async {
-    final response = await _apiService.get(ApiEndpoints.employeeExportFormats, requiresAuth: true);
+    final response = await _apiService.get(ApiEndpoints.employeeExportFormats, requiresAuth: true, backend: backend);
     final decoded = _safeDecode(response.data);
 
     if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
@@ -141,7 +142,8 @@ class EmployeeListRepository {
       queryParameters['layout'] = layout;
     }
 
-    return Uri(path: basePath, queryParameters: queryParameters).toString();
+    final endpoint = Uri(path: basePath, queryParameters: queryParameters).toString();
+    return _apiService.absoluteUrl(backend: backend, endpoint: endpoint);
   }
 
   Map<String, String> _buildExportQueryParams({
@@ -262,24 +264,26 @@ class EmployeeListRepository {
   }
 
   String buildBulkAddEmployeesTemplateDownloadUrl({required int companyId}) {
-    return Uri(
+    final endpoint = Uri(
       path: ApiEndpoints.employeeBulkAddEmployeesTemplateDownload,
       queryParameters: {
         'company_pk': companyId.toString(),
       },
     ).toString();
+
+    return _apiService.absoluteUrl(backend: backend, endpoint: endpoint);
   }
 
   String buildBulkPersonalInfoTemplateDownloadUrl() {
-    return ApiEndpoints.employeePersonalInfoBulkTemplateDownload;
+    return _apiService.absoluteUrl(backend: backend, endpoint: ApiEndpoints.employeePersonalInfoBulkTemplateDownload);
   }
 
   String buildBulkContactInfoTemplateDownloadUrl() {
-    return ApiEndpoints.employeeContactInfoBulkTemplateDownload;
+    return _apiService.absoluteUrl(backend: backend, endpoint: ApiEndpoints.employeeContactInfoBulkTemplateDownload);
   }
 
   String buildBulkBankInfoTemplateDownloadUrl() {
-    return ApiEndpoints.employeeBankInfoBulkTemplateDownload;
+    return _apiService.absoluteUrl(backend: backend, endpoint: ApiEndpoints.employeeBankInfoBulkTemplateDownload);
   }
 
   Future<Map<String, dynamic>> uploadBulkAddEmployees({
@@ -293,13 +297,15 @@ class EmployeeListRepository {
       },
     ).toString();
 
+    final url = _apiService.absoluteUrl(backend: backend, endpoint: endpoint);
+
     final form = FormData.fromMap({
       'company_pk': companyId.toString(),
       'file': file,
     });
 
     final response = await _apiService.dio.post<dynamic>(
-      endpoint,
+      url,
       data: form,
       options: Options(
         contentType: 'multipart/form-data',
@@ -334,12 +340,14 @@ class EmployeeListRepository {
       },
     ).toString();
 
+    final url = _apiService.absoluteUrl(backend: backend, endpoint: endpoint);
+
     final form = FormData.fromMap({
       'file': file,
     });
 
     final response = await _apiService.dio.post<dynamic>(
-      endpoint,
+      url,
       data: form,
       options: Options(
         contentType: 'multipart/form-data',
@@ -374,12 +382,14 @@ class EmployeeListRepository {
       },
     ).toString();
 
+    final url = _apiService.absoluteUrl(backend: backend, endpoint: endpoint);
+
     final form = FormData.fromMap({
       'file': file,
     });
 
     final response = await _apiService.dio.post<dynamic>(
-      endpoint,
+      url,
       data: form,
       options: Options(
         contentType: 'multipart/form-data',
@@ -414,12 +424,14 @@ class EmployeeListRepository {
       },
     ).toString();
 
+    final url = _apiService.absoluteUrl(backend: backend, endpoint: endpoint);
+
     final form = FormData.fromMap({
       'file': file,
     });
 
     final response = await _apiService.dio.post<dynamic>(
-      endpoint,
+      url,
       data: form,
       options: Options(
         contentType: 'multipart/form-data',

@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:nexora/providers/appShellProviders/app_shell_drawer_provider.dart';
 import 'package:nexora/providers/attendanceProviders/attendance_record_provider.dart';
 import 'package:nexora/providers/employeeProviders/employee_bulk_operations_provider.dart';
 import 'package:nexora/providers/employeeProviders/employee_export_data_provider.dart';
-import 'package:nexora/providers/permissionsProviders/permissions_provider.dart';
+import 'package:nexora/repositories/appShellRepositories/app_shell_drawer_repository.dart';
 import 'package:nexora/repositories/attendanceRepositories/attendance_record_repository.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/theme/app_theme.dart';
@@ -14,7 +15,6 @@ import 'package:toastification/toastification.dart';
 import 'repositories/authRepositories/auth_repository.dart';
 import 'repositories/businessCompanyRepositories/business_company_repository.dart';
 import 'repositories/employeeRepositories/employee_list_repository.dart';
-import 'repositories/permissionsRepositories/check_permissions_repository.dart';
 import 'providers/employeeProviders/employee_provider.dart';
 import 'providers/employeeProviders/employee_newcomer_termination_analytics_provider.dart';
 import 'providers/businessCompanyProviders/business_company_provider.dart';
@@ -65,7 +65,7 @@ Future<void> main() async {
           ),
         ),
         Provider(
-          create: (context) => CheckPermissionsRepository(
+          create: (context) => AppShellDrawerRepository(
             apiService: context.read<ApiService>(),
           ),
         ),
@@ -82,8 +82,8 @@ Future<void> main() async {
           ),
         ),
         ChangeNotifierProvider(
-          create: (context) => PermissionsProvider(
-            repository: context.read<CheckPermissionsRepository>(),
+          create: (context) => AppShellDrawerProvider(
+            repository: context.read<AppShellDrawerRepository>(),
           ),
         ),
         ChangeNotifierProvider(

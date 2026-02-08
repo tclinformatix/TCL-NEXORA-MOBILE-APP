@@ -26,8 +26,9 @@ enum AttendanceRecordType {
 class AttendanceRecordRepository {
   final ApiService _apiService;
   final DownloadManager _downloadManager;
+  final BackendSource backend;
 
-  AttendanceRecordRepository({required ApiService apiService, required DownloadManager downloadManager}) : _apiService = apiService, _downloadManager = downloadManager;
+  AttendanceRecordRepository({required ApiService apiService, required DownloadManager downloadManager, this.backend = BackendSource.hrm}) : _apiService = apiService, _downloadManager = downloadManager;
 
   String buildAttendanceReportUrl({
     required AttendanceRecordType type,
@@ -100,7 +101,8 @@ class AttendanceRecordRepository {
       queryParameters['date'] = DateFormat('yyyy-MM-dd').format(attendanceReportDate!);
     }
 
-    return Uri(path: basePath, queryParameters: queryParameters).toString();
+    final endpoint = Uri(path: basePath, queryParameters: queryParameters).toString();
+    return _apiService.absoluteUrl(backend: backend, endpoint: endpoint);
   }
 
   Future<DownloadResult?> downloadAttendanceReport({

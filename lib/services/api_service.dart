@@ -10,6 +10,34 @@ import '../utils/api_endpoints.dart';
 import '../utils/custom_debug_print.dart';
 import 'auth_storage.dart';
 
+enum BackendSource {
+  hrm,
+  erp,
+}
+
+class BackendConfig {
+  static String apiBaseUrl(BackendSource source) {
+    if (kReleaseMode) {
+      return ApiService.baseUrl;
+    }
+
+    final int port = switch (source) {
+      BackendSource.hrm => 8000,
+      BackendSource.erp => 4000,
+    };
+
+    final host = Platform.isAndroid ? 'http://10.0.2.2:$port' : 'http://127.0.0.1:$port';
+    return '$host/api';
+  }
+
+  static String absoluteUrl({required BackendSource source, required String endpoint}) {
+    final base = apiBaseUrl(source);
+    if (endpoint.startsWith('http://') || endpoint.startsWith('https://')) return endpoint;
+    if (endpoint.startsWith('/')) return '$base$endpoint';
+    return '$base/$endpoint';
+  }
+}
+
 /// ApiService class for making HTTP requests to the API.
 class ApiService {
   static final String baseUrl = kReleaseMode ? 'https://api.example.com/api' :
@@ -63,6 +91,7 @@ class ApiService {
     String endpoint,
     Map<String, dynamic> data, {
     bool requiresAuth = false,
+    BackendSource? backend,
   }) async {
     try {
       return await _dio.post(
@@ -71,6 +100,7 @@ class ApiService {
         options: Options(
           extra: {
             'requiresAuth': requiresAuth,
+            if (backend != null) 'backend': backend,
           },
         ),
       );
@@ -82,19 +112,28 @@ class ApiService {
   /// Helper method to make a GET request to the API.
   ///
   /// If [requiresAuth] is true, it includes the access token in the headers.
-  Future<Response<dynamic>> get(String endpoint, {bool requiresAuth = true}) async {
+  Future<Response<dynamic>> get(
+    String endpoint, {
+    bool requiresAuth = true,
+    BackendSource? backend,
+  }) async {
     try {
       return await _dio.get(
         endpoint,
         options: Options(
           extra: {
             'requiresAuth': requiresAuth,
+            if (backend != null) 'backend': backend,
           },
         ),
       );
     } catch (e) {
       rethrow;
     }
+  }
+
+  String absoluteUrl({required BackendSource backend, required String endpoint}) {
+    return BackendConfig.absoluteUrl(source: backend, endpoint: endpoint);
   }
 }
 
@@ -115,6 +154,11 @@ class _AuthInterceptor extends Interceptor {
 
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) async {
+    final backend = options.extra['backend'];
+    if (backend is BackendSource) {
+      options.baseUrl = BackendConfig.apiBaseUrl(backend);
+    }
+
     final requiresAuth = options.extra['requiresAuth'] == true;
     if (!requiresAuth) {
       handler.next(options);

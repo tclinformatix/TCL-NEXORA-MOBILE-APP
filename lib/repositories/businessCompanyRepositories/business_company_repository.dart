@@ -11,26 +11,27 @@ import '../../utils/api_exception.dart';
 
 class BusinessCompanyRepository {
   final ApiService _apiService;
+  final BackendSource backend;
 
-  BusinessCompanyRepository({required ApiService apiService}) : _apiService = apiService;
+  BusinessCompanyRepository({required ApiService apiService, this.backend = BackendSource.hrm}) : _apiService = apiService;
 
   Future<List<CompanyModel>> fetchAllCompanies() async {
-    final response = await _apiService.get(ApiEndpoints.fetchAllCompanies, requiresAuth: true);
+    final response = await _apiService.get(ApiEndpoints.fetchAllCompanies, requiresAuth: true, backend: backend);
     return _mapList(response.data, CompanyModel.fromJson, fallbackMessage: 'Failed to fetch companies', statusCode: response.statusCode);
   }
 
   Future<List<CompanyLocationModel>> fetchAllLocations() async {
-    final response = await _apiService.get(ApiEndpoints.fetchAllLocations, requiresAuth: true);
+    final response = await _apiService.get(ApiEndpoints.fetchAllLocations, requiresAuth: true, backend: backend);
     return _mapList(response.data, CompanyLocationModel.fromJson, fallbackMessage: 'Failed to fetch locations', statusCode: response.statusCode);
   }
 
   Future<List<CompanyDepartmentModel>> fetchAllDepartments() async {
-    final response = await _apiService.get(ApiEndpoints.fetchAllDepartments, requiresAuth: true);
+    final response = await _apiService.get(ApiEndpoints.fetchAllDepartments, requiresAuth: true, backend: backend);
     return _mapList(response.data, CompanyDepartmentModel.fromJson, fallbackMessage: 'Failed to fetch departments', statusCode: response.statusCode);
   }
 
   Future<List<DesignationModel>> fetchAllDesignations() async {
-    final response = await _apiService.get(ApiEndpoints.fetchAllDesignations, requiresAuth: true);
+    final response = await _apiService.get(ApiEndpoints.fetchAllDesignations, requiresAuth: true, backend: backend);
     return _mapList(response.data, DesignationModel.fromJson, fallbackMessage: 'Failed to fetch designations', statusCode: response.statusCode);
   }
 

@@ -6,10 +6,11 @@ import 'package:nexora/utils/api_exception.dart';
 
 import '../../utils/api_endpoints.dart';
 
-class CheckPermissionsRepository {
+class AppShellDrawerRepository {
   final ApiService _apiService;
+  final BackendSource backend;
 
-  CheckPermissionsRepository({required ApiService apiService}) : _apiService = apiService;
+  AppShellDrawerRepository({required ApiService apiService, this.backend = BackendSource.hrm}) : _apiService = apiService;
 
   Future<List<PrimaryFeatureModel>> buildAllFeatures() async {
     int primaryCount = 0;
@@ -55,7 +56,7 @@ class CheckPermissionsRepository {
         ? ApiEndpoints.fetchAllFeaturePermissions
         : '${ApiEndpoints.fetchAllFeaturePermissions}?user_id=$userId';
 
-    final response = await _apiService.get(endpoint, requiresAuth: true);
+    final response = await _apiService.get(endpoint, requiresAuth: true, backend: backend);
 
     if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
       final decoded = _safeDecode(response.data);

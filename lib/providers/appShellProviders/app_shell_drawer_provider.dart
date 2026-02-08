@@ -1,17 +1,16 @@
 import 'package:flutter/material.dart';
 
 import '../../models/feature_models.dart';
-import '../../repositories/permissionsRepositories/check_permissions_repository.dart';
+import '../../repositories/appShellRepositories/app_shell_drawer_repository.dart';
 import '../../utils/api_exception.dart';
 
 enum PermissionsStatus { initial, loading, loaded, error }
 
-class PermissionsProvider extends ChangeNotifier {
-  final CheckPermissionsRepository _repository;
+class AppShellDrawerProvider extends ChangeNotifier {
+  final AppShellDrawerRepository _repository;
 
   PermissionsStatus _status = PermissionsStatus.initial;
   List<PrimaryFeatureModel> _features = const [];
-  List<PrimaryFeatureModel> _permittedFeatures = const [];
   String? _errorMessage;
   String? _loadedUserId;
 
@@ -21,7 +20,7 @@ class PermissionsProvider extends ChangeNotifier {
   static const int _maxAutoRetries = 3;
   static const Duration _retryCooldown = Duration(seconds: 8);
 
-  PermissionsProvider({required CheckPermissionsRepository repository}) : _repository = repository;
+  AppShellDrawerProvider({required AppShellDrawerRepository repository}) : _repository = repository;
 
   PermissionsStatus get status => _status;
 
