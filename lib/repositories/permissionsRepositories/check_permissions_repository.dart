@@ -11,6 +11,45 @@ class CheckPermissionsRepository {
 
   CheckPermissionsRepository({required ApiService apiService}) : _apiService = apiService;
 
+  Future<List<PrimaryFeatureModel>> buildAllFeatures() async {
+    int primaryCount = 0;
+    int secondaryCount = 0;
+    final primaryFeatures = <PrimaryFeatureModel>[];
+    for (final entry in featurePriorities.entries) {
+      final groupKey = entry.key;
+      final children = entry.value['children'];
+      if (children is Map) {
+        primaryCount++;
+        primaryFeatures.add(
+          PrimaryFeatureModel(
+            key: groupKey,
+            priority: entry.value['priority'],
+            icon: entry.value['icon'],
+            id: primaryCount,
+            label: entry.value['label'],
+            hasPermission: true,
+            children: children.entries.map((entry) {
+              secondaryCount++;
+              final name = entry.key;
+              final priority = entry.value['priority'] as int;
+              final label = entry.value['label'] as String;
+
+              return SecondaryFeatureModel(
+                id: secondaryCount,
+                priority: priority,
+                name: name,
+                hasPermission: true,
+                label: label,
+              );
+            }).toList()
+          )
+        );
+      }
+    }
+
+    return primaryFeatures;
+  }
+
   Future<List<PrimaryFeatureModel>> fetchAllFeaturePermissions({String? userId}) async {
     final endpoint = userId == null
         ? ApiEndpoints.fetchAllFeaturePermissions

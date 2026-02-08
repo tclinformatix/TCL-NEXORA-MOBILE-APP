@@ -77,6 +77,25 @@ class AppRoutes {
     return null;
   }
 
+  static String resolveRoute(String groupKey, String featureName) {
+
+    if (groupKey == 'dashboards') {
+      if (featureName == 'analytics') return AppRoutes.dashboardsAnalytics;
+    }
+    if (groupKey == 'employees') {
+      if (featureName == 'employee-list') return AppRoutes.employeesEmployeeList;
+      if (featureName == 'add-employee') return AppRoutes.employeesAddEmployee;
+    }
+    if (groupKey == 'salary-advance') {
+      if (featureName == 'salary-advance-settings') return AppRoutes.salaryAdvanceSettings;
+      if (featureName == 'salary-advance-signatory-layer') return AppRoutes.salaryAdvanceSignatoryLayer;
+      if (featureName == 'salary-advance-approval') return AppRoutes.salaryAdvanceApproval;
+      if (featureName == 'salary-advance-management') return AppRoutes.salaryAdvanceManagement;
+    }
+
+    return featureRoute(groupKey: groupKey, featureName: featureName);
+  }
+
   static String _titleFromDynamicRoute(String route) {
     final trimmed = route.startsWith('/') ? route.substring(1) : route;
     final parts = trimmed.split('/');

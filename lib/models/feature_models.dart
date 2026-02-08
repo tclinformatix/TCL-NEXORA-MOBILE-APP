@@ -1,6 +1,9 @@
+import 'package:flutter/material.dart';
+
 class PrimaryFeatureModel {
   final String? key;
   final int priority;
+  final IconData icon;
   final int? id;
   final String? label;
   final bool? hasPermission;
@@ -9,6 +12,7 @@ class PrimaryFeatureModel {
   PrimaryFeatureModel({
     required this.key,
     required this.priority,
+    required this.icon,
     required this.id,
     required this.label,
     required this.hasPermission,
@@ -28,6 +32,7 @@ class PrimaryFeatureModel {
     return PrimaryFeatureModel(
       key: key,
       priority: featurePriorities.containsKey(key) ? featurePriorities[key]['priority'] : featurePriorities.keys.length + 1,
+      icon: featurePriorities.containsKey(key) ? featurePriorities[key]['icon'] : Icons.grid_view_outlined,
       id: json['id'] as int?,
       label: json['label'] as String?,
       hasPermission: json['has_permission'] as bool?,
@@ -42,6 +47,7 @@ class SecondaryFeatureModel {
   final String? name;
   final bool? hasPermission;
   final String? label;
+  final String? route;
 
   SecondaryFeatureModel({
     required this.id,
@@ -49,17 +55,18 @@ class SecondaryFeatureModel {
     required this.name,
     required this.hasPermission,
     required this.label,
+    this.route,
   });
 
   factory SecondaryFeatureModel.fromJson(Map<String, dynamic> json, String groupKey) {
     bool groupKeyExist = featurePriorities.containsKey(groupKey)
         && featurePriorities[groupKey]['children'] != null
-        && (featurePriorities[groupKey]['children'] as Map<String, int>).isNotEmpty;
+        && (featurePriorities[groupKey]['children'] as Map<String, dynamic>).isNotEmpty;
 
-    bool featureExist = groupKeyExist && (featurePriorities[groupKey]['children'] as Map<String, int>).containsKey(json['name']);
+    bool featureExist = groupKeyExist && (featurePriorities[groupKey]['children'] as Map<String, dynamic>).containsKey(json['name']);
 
     int priority = groupKeyExist ? featureExist
-          ? (featurePriorities[groupKey]['children'] as Map<String, int>)[json['name']]
+          ? (featurePriorities[groupKey]['children'] as Map<String, dynamic>)[json['name']]['priority'] as int
           : featurePriorities[groupKey]['children'].keys.length + 1
       : 1;
 
@@ -76,155 +83,445 @@ class SecondaryFeatureModel {
 const Map<String, dynamic> featurePriorities = {
   'dashboards': {
     'priority': 1,
+    'icon': Icons.speed_rounded,
+    'label': 'Dashboards',
     'children': {
-      'analytics': 1,
-      'my-attendance-report': 2,
-      'hr-dashboard': 3,
+      'analytics': {
+        'priority': 1,
+        'label': 'Analytics',
+      },
+      'my-attendance-report': {
+        'priority': 2,
+        'label': 'My Attendance Report',
+      },
+      'hr-dashboard': {
+        'priority': 3,
+        'label': 'HR Dashboard',
+      },
     },
   },
   'business-company': {
     'priority': 2,
+    'icon': Icons.apartment_outlined,
+    'label': 'Business & Company',
     'children': {
-      'industry': 1,
-      'company-group': 2,
-      'company': 3,
-      'company-location': 4,
-      'company-department-type': 5,
-      'company-department': 6,
-      'designation': 7,
-      'employee-id-settings': 8,
-      'company-relationship': 9,
+      'industry': {
+        'priority': 1,
+        'label': 'Industry',
+      },
+      'company-group': {
+        'priority': 2,
+        'label': 'Company Group',
+      },
+      'company': {
+        'priority': 3,
+        'label': 'Company',
+      },
+      'company-location': {
+        'priority': 4,
+        'label': 'Company Location',
+      },
+      'company-department-type': {
+        'priority': 5,
+        'label': 'Company Department Type',
+      },
+      'company-department': {
+        'priority': 6,
+        'label': 'Company Department',
+      },
+      'designation': {
+        'priority': 7,
+        'label': 'Designation',
+      },
+      'employee-id-settings': {
+        'priority': 8,
+        'label': 'Employee ID Settings',
+      },
+      'company-relationship': {
+        'priority': 9,
+        'label': 'Company Relationship',
+      },
     },
   },
   'core-hr': {
     'priority': 3,
+    'icon': Icons.badge_outlined,
+    'label': 'Core HR',
     'children': {
-      'generate-documents': 1,
+      'generate-documents': {
+        'priority': 1,
+        'label': 'Generate Documents',
+      },
     },
   },
   'employees': {
     'priority': 4,
+    'icon': Icons.groups_rounded,
+    'label': 'Employees',
     'children': {
-      'employee-list': 1,
-      'add-employee': 2,
-      'company-termination': 3,
-      'employee-resignation': 4,
-      'termination-approval': 5,
-      'termination-signatory': 6,
-      'employee-allowances': 7,
-      'employee-deductions': 8,
-      'employee-loans': 9,
-      'my-loan-requests': 10,
-      'employee-salary-management': 11,
-      'employee-salary-structures': 12,
-      'employee-investment': 13,
-      'employee-hierarchy': 14,
-      'employee-working-location-transfer': 15,
-      'employee-working-location-transfer-approval': 16,
-      'employee-working-location-transfer-signatory': 17,
+      'employee-list': {
+        'priority': 1,
+        'label': 'Employee List',
+      },
+      'add-employee': {
+        'priority': 2,
+        'label': 'Add Employee',
+      },
+      'company-termination': {
+        'priority': 3,
+        'label': 'Company Termination',
+      },
+      'employee-resignation': {
+        'priority': 4,
+        'label': 'Employee Resignation',
+      },
+      'termination-approval': {
+        'priority': 5,
+        'label': 'Termination Approval',
+      },
+      'termination-signatory': {
+        'priority': 6,
+        'label': 'Termination Signatory',
+      },
+      'employee-allowances': {
+        'priority': 7,
+        'label': 'Employee Allowances',
+      },
+      'employee-deductions': {
+        'priority': 8,
+        'label': 'Employee Deductions',
+      },
+      'employee-loans': {
+        'priority': 9,
+        'label': 'Employee Loans',
+      },
+      'my-loan-requests': {
+        'priority': 10,
+        'label': 'My Loan Requests',
+      },
+      'employee-salary-management': {
+        'priority': 11,
+        'label': 'Employee Salary Management',
+      },
+      'employee-salary-structures': {
+        'priority': 12,
+        'label': 'Employee Salary Structures',
+      },
+      'employee-investment': {
+        'priority': 13,
+        'label': 'Employee Investment',
+      },
+      'employee-hierarchy': {
+        'priority': 14,
+        'label': 'Employee Hierarchy',
+      },
+      'employee-working-location-transfer': {
+        'priority': 15,
+        'label': 'Employee Working Location Transfer',
+      },
+      'employee-working-location-transfer-approval': {
+        'priority': 16,
+        'label': 'Employee Working Location Transfer Approval',
+      },
+      'employee-working-location-transfer-signatory': {
+        'priority': 17,
+        'label': 'Employee Working Location Transfer Signatory',
+      },
     },
   },
   'attendance': {
     'priority': 5,
+    'icon': Icons.access_time_rounded,
+    'label': 'Attendance',
     'children': {
-      'attendance-settings': 1,
-      'workshifts': 2,
-      'record-attendance': 3,
-      'manual-attendance': 4,
-      'attendance-regularization-request': 5,
-      'overtime-types': 6,
-      'overtime-records': 7,
-      'holiday': 8,
-      'employee-specific-holidays': 9,
+      'attendance-settings': {
+        'priority': 1,
+        'label': 'Attendance Settings',
+      },
+      'workshifts': {
+        'priority': 2,
+        'label': 'Workshifts',
+      },
+      'record-attendance': {
+        'priority': 3,
+        'label': 'Record Attendance',
+      },
+      'manual-attendance': {
+        'priority': 4,
+        'label': 'Manual Attendance',
+      },
+      'attendance-regularization-request': {
+        'priority': 5,
+        'label': 'Attendance Regularization Request',
+      },
+      'overtime-types': {
+        'priority': 6,
+        'label': 'Overtime Types',
+      },
+      'overtime-records': {
+        'priority': 7,
+        'label': 'Overtime Records',
+      },
+      'holiday': {
+        'priority': 8,
+        'label': 'Holiday',
+      },
+      'employee-specific-holidays': {
+        'priority': 9,
+        'label': 'Employee Specific Holidays',
+      },
     },
   },
   'leave-management': {
     'priority': 6,
+    'icon': Icons.event_available_outlined,
+    'label': 'Leave Management',
     'children': {
-      'employee-encashment': 1,
-      'employee-leave': 2,
-      'encashment-approval': 3,
-      'encashment-signatory-layers': 4,
-      'hr-encashment': 5,
-      'hr-leave-requests': 6,
-      'leave-approval': 7,
-      'leave-balance': 8,
-      'leave-policy': 9,
-      'leave-reports': 10,
-      'signatory-layers': 11,
-    },
+      'employee-encashment': {
+        'priority': 1,
+        'label': 'Employee Encashment',
+      },
+      'employee-leave': {
+        'priority': 2,
+        'label': 'Employee Leave',
+      },
+      'encashment-approval': {
+        'priority': 3,
+        'label': 'Encashment Approval',
+      },
+      'encashment-signatory-layers': {
+        'priority': 4,
+        'label': 'Encashment Signatory Layers'
+      },
+      'hr-encashment': {
+        'priority': 5,
+        'label': 'HR Encashment',
+      },
+      'hr-leave-requests': {
+        'priority': 6,
+        'label': 'HR Leave Requests',
+      },
+      'leave-approval': {
+        'priority': 7,
+        'label': 'Leave Approval',
+      },
+      'leave-balance': {
+        'priority': 8,
+        'label': 'Leave Balance',
+      },
+      'leave-policy': {
+        'priority': 9,
+        'label': 'Leave Policy',
+      },
+      'leave-reports': {
+        'priority': 10,
+        'label': 'Leave Reports',
+      },
+      'signatory-layers': {
+        'priority': 11,
+        'label': 'Signatory Layers',
+      },
+    }
   },
   'payroll': {
     'priority': 7,
+    'icon': Icons.payment_rounded,
+    'label': 'Payroll',
     'children': {
-      'pay-period': 1,
-      'payment-method-management': 2,
-      'payroll-approval': 3,
-      'payroll-record-management': 4,
-      'payroll-run-management': 5,
-      'payroll-settings': 6,
-      'payroll-signatory': 7,
-      'tax-brackets': 8,
-      'tax-management': 9,
+      'pay-period': {
+        'priority': 1,
+        'label': 'Pay Period',
+      },
+      'payment-method-management': {
+        'priority': 2,
+        'label': 'Payment Method Management',
+      },
+      'payroll-approval': {
+        'priority': 3,
+        'label': 'Payroll Approval',
+      },
+      'payroll-record-management': {
+        'priority': 4,
+        'label': 'Payroll Record Management',
+      },
+      'payroll-run-management': {
+        'priority': 5,
+        'label': 'Payroll Run Management',
+      },
+      'payroll-settings': {
+        'priority': 6,
+        'label': 'Payroll Settings',
+      },
+      'payroll-signatory': {
+        'priority': 7,
+        'label': 'Payroll Signatory',
+      },
+      'tax-brackets': {
+        'priority': 8,
+        'label': 'Tax Brackets',
+      },
+      'tax-management': {
+        'priority': 9,
+        'label': 'Tax Management',
+      },
     },
   },
   'salary': {
     'priority': 8,
+    'icon': Icons.payments_outlined,
+    'label': 'Salary',
     'children': {
-      'bonus-records': 1,
-      'bonus-types': 2,
-      'salary-advance-management': 3,
-      'salary-allowance-deduction': 4,
-      'salary-allowance-type': 5,
-      'salary-deduction-type': 6,
-      'salary-grades': 7,
-      'salary-structures': 8,
+      'bonus-records': {
+        'priority': 1,
+        'label': 'Bonus Records',
+      },
+      'bonus-types': {
+        'priority': 2,
+        'label': 'Bonus Types',
+      },
+      'salary-advance-management': {
+        'priority': 3,
+        'label': 'Salary Advance Management',
+      },
+      'salary-allowance-deduction': {
+        'priority': 4,
+        'label': 'Salary Allowance Deduction',
+      },
+      'salary-allowance-type': {
+        'priority': 5,
+        'label': 'Salary Allowance Type',
+      },
+      'salary-deduction-type': {
+        'priority': 6,
+        'label': 'Salary Deduction Type',
+      },
+      'salary-grades': {
+        'priority': 7,
+        'label': 'Salary Grades',
+      },
+      'salary-structures': {
+        'priority': 8,
+        'label': 'Salary Structures',
+      },
     },
   },
   'salary-appraisal': {
     'priority': 9,
+    'icon': Icons.money,
+    'label': 'Salary Appraisal',
     'children': {
-      'auto-created-appraisals': 1,
-      'company-salary-appraisal-settings': 2,
-      'employee-salary-increment-request': 3,
-      'hr-salary-appraisal': 4,
-      'salary-increment-approval': 5,
-      'salary-increment-signatory-layer': 6,
+      'auto-created-appraisals': {
+        'priority': 1,
+        'label': 'Auto Created Appraisals',
+      },
+      'company-salary-appraisal-settings': {
+        'priority': 2,
+        'label': 'Company Salary Appraisal Settings',
+      },
+      'employee-salary-increment-request': {
+        'priority': 3,
+        'label': 'Employee Salary Increment Request',
+      },
+      'hr-salary-appraisal': {
+        'priority': 4,
+        'label': 'HR Salary Appraisal',
+      },
+      'salary-increment-approval': {
+        'priority': 5,
+        'label': 'Salary Increment Approval',
+      },
+      'salary-increment-signatory-layer': {
+        'priority': 6,
+        'label': 'Salary Increment Signatory Layer',
+      },
     },
   },
   'salary-advance': {
     'priority': 10,
+    'icon': Icons.attach_money_rounded,
+    'label': 'Salary Advance',
     'children': {
-      'salary-advance-settings': 1,
-      'salary-advance-signatory-layer': 2,
-      'salary-advance-approval': 3,
-      'salary-advance-management': 4,
+      'salary-advance-settings': {
+        'priority': 1,
+        'label': 'Salary Advance Settings',
+      },
+      'salary-advance-signatory-layer': {
+        'priority': 2,
+        'label': 'Salary Advance Signatory Layer',
+      },
+      'salary-advance-approval': {
+        'priority': 3,
+        'label': 'Salary Advance Approval',
+      },
+      'salary-advance-management': {
+        'priority': 4,
+        'label': 'Salary Advance Management',
+      },
     },
   },
   'investment': {
     'priority': 11,
+    'icon': Icons.trending_up_rounded,
+    'label': 'Investment',
     'children': {
-      'investment-approval': 1,
-      'investment-signatory': 2,
+      'investment-approval': {
+        'priority': 1,
+        'label': 'Investment Approval'
+      },
+      'investment-signatory': {
+        'priority': 2,
+        'label': 'Investment Signatory'
+      },
     },
   },
   'loan': {
     'priority': 12,
+    'icon': Icons.handshake_outlined,
+    'label': 'Loan',
     'children': {
-      'loan-analytics': 1,
-      'loan-calculator': 2,
-      'loan-repayments': 3,
-      'loan-reports': 4,
-      'loan-types': 5,
+      'loan-analytics': {
+        'priority': 1,
+        'label': 'Loan Analytics',
+      },
+      'loan-calculator': {
+        'priority': 2,
+        'label': 'Loan Calculator',
+      },
+      'loan-repayments': {
+        'priority': 3,
+        'label': 'Loan Repayments',
+      },
+      'loan-reports': {
+        'priority': 4,
+        'label': 'Loan Reports',
+      },
+      'loan-types': {
+        'priority': 5,
+        'label': 'Loan Types',
+      },
     },
   },
   'permissions': {
     'priority': 13,
+    'icon': Icons.admin_panel_settings_outlined,
+    'label': 'Permissions',
     'children': {
-      'employee-permissions': 1,
-      'employee-role-assign': 2,
-      'role-management': 3,
-      'role-permissions': 4,
+      'employee-permissions': {
+        'priority': 1,
+        'label': 'Employee Permissions',
+      },
+      'employee-role-assign': {
+        'priority': 2,
+        'label': 'Employee Role Assign',
+      },
+      'role-management': {
+        'priority': 3,
+        'label': 'Role Management',
+      },
+      'role-permissions': {
+        'priority': 4,
+        'label': 'Role Permissions',
+      },
     },
   },
 };

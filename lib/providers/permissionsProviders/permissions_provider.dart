@@ -11,6 +11,7 @@ class PermissionsProvider extends ChangeNotifier {
 
   PermissionsStatus _status = PermissionsStatus.initial;
   List<PrimaryFeatureModel> _features = const [];
+  List<PrimaryFeatureModel> _permittedFeatures = const [];
   String? _errorMessage;
   String? _loadedUserId;
 
@@ -32,28 +33,47 @@ class PermissionsProvider extends ChangeNotifier {
 
   int get retryCount => _retryCount;
 
-  List<PrimaryFeatureModel> get permittedFeatures {
-    return _features
-        .map((primary) {
-          final permittedChildren = (primary.children ?? const <SecondaryFeatureModel>[])
-              .where((c) => c.hasPermission == true)
-              .toList();
-          return PrimaryFeatureModel(
-            key: primary.key,
-            priority: primary.priority,
-            id: primary.id,
-            label: primary.label,
-            hasPermission: primary.hasPermission,
-            children: permittedChildren,
-          );
-        })
-        .where((p) {
-          return (p.children?.isNotEmpty ?? false) &&
-              (p.hasPermission == true || (p.children?.isNotEmpty ?? false));
-        }).toList();
-  }
+  Future<void> ensureLoaded({required bool isSuperUser, required String userId, bool force = false}) async {
+    if (isSuperUser) {
+      _status = PermissionsStatus.loading;
+      _errorMessage = null;
+      _loadedUserId = userId;
+      notifyListeners();
 
-  Future<void> ensureLoaded({required String userId, bool force = false}) async {
+      try {
+        final list = await _repository.buildAllFeatures();
+        _features = list;
+        _loadedUserId = userId;
+        _retryCount = 0;
+        _lastFailureAt = null;
+        _status = PermissionsStatus.loaded;
+        notifyListeners();
+      } on ApiException catch (e) {
+        _status = PermissionsStatus.error;
+        _errorMessage = e.message ?? 'Failed to load permissions';
+        _lastFailureAt = DateTime.now();
+
+        final message = (e.message ?? '').toLowerCase();
+        final nonRetryable = (e.statusCode == 404) || message.contains('user not found');
+        if (nonRetryable) {
+          _retryCount = _maxAutoRetries;
+        } else {
+          _retryCount = 1;
+        }
+        notifyListeners();
+      } catch (_) {
+        _status = PermissionsStatus.error;
+        _errorMessage = 'Network error. Please check your connection and try again.';
+        _lastFailureAt = DateTime.now();
+        _retryCount = 1;
+        notifyListeners();
+      } finally {
+        _status = PermissionsStatus.loaded;
+        notifyListeners();
+      }
+      return;
+    }
+
     final isSameUser = _loadedUserId == userId;
 
     if (!isSameUser) {
