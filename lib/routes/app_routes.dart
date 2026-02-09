@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:nexora/screens/accounting/accounting_configuration.dart';
+import 'package:nexora/screens/accounting/chart_of_accounts.dart';
+import 'package:nexora/screens/accounting/journal_list.dart';
+import 'package:nexora/screens/accounting/journal_type.dart';
 import 'package:nexora/screens/auth/login_screen.dart';
 import 'package:nexora/screens/auth/reset_password_screen.dart';
 import 'package:nexora/screens/auth/signup_screen.dart';
@@ -42,6 +46,14 @@ class AppRoutes {
   static const String salaryAdvanceApproval = '/salary-advance/salary-advance-approval';
   static const String salaryAdvanceManagement = '/salary-advance/salary-advance-management';
 
+  // Accounting Routes
+  static const String accountingConfiguration = '/accounting/accounting-configuration';
+  static const String accountingChartOfAccounts = '/accounting/chart-of-accounts';
+  static const String accountingJournalType = '/accounting/journal-type';
+  static const String accountingJournalList = '/accounting/journal-list';
+
+
+  // General
   static const String settings = '/settings';
 
 
@@ -92,6 +104,12 @@ class AppRoutes {
       if (featureName == 'salary-advance-approval') return AppRoutes.salaryAdvanceApproval;
       if (featureName == 'salary-advance-management') return AppRoutes.salaryAdvanceManagement;
     }
+    if (groupKey == 'accounting') {
+      if (featureName == 'accounting-configuration') return AppRoutes.accountingConfiguration;
+      if (featureName == 'chart-of-accounts') return AppRoutes.accountingChartOfAccounts;
+      if (featureName == 'journal-type') return AppRoutes.accountingJournalType;
+      if (featureName == 'journal-list') return AppRoutes.accountingJournalList;
+    }
 
     return featureRoute(groupKey: groupKey, featureName: featureName);
   }
@@ -127,12 +145,16 @@ class AppRoutes {
     employeesEmployeeList: (context) => const EmployeeListScreen(),
     employeesAddEmployee: (context) => const AddEmployeeScreen(),
 
-    settings: (context) => const SettingsScreen(),
-
     salaryAdvanceSettings: (context) => const SalaryAdvanceSettings(),
     salaryAdvanceSignatoryLayer: (context) => const SalaryAdvanceSignatoryLayers(),
     salaryAdvanceApproval: (context) => const SalaryAdvanceApproval(),
     salaryAdvanceManagement: (context) => const SalaryAdvanceManagement(),
 
+    accountingConfiguration: (context) => const AccountingConfiguration(),
+    accountingChartOfAccounts: (context) => const ChartOfAccounts(),
+    accountingJournalType: (context) => const JournalType(),
+    accountingJournalList: (context) => const JournalList(),
+
+    settings: (context) => const SettingsScreen(),
   };
 }

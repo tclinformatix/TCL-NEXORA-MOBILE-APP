@@ -4,20 +4,26 @@ class CustomSliverAppBar extends StatelessWidget {
   final String title;
   final PreferredSize? appBarBottomWidget;
   final List<Widget>? actions;
+  final bool? floating;
+  final bool? pinned;
+  final bool? snap;
 
   const CustomSliverAppBar({
     super.key,
     required this.title,
     this.actions,
     this.appBarBottomWidget,
+    this.floating = true,
+    this.pinned = false,
+    this.snap = true,
   });
 
   @override
   Widget build(BuildContext context) {
     return SliverAppBar(
-      floating: true,
-      pinned: false,
-      snap: true,
+      floating: floating ?? true,
+      pinned: pinned ?? false,
+      snap: snap ?? true,
       title: Text(
         title,
         style: title.length > 15

@@ -329,6 +329,12 @@ class AppTheme {
     ),
   );
 
+  static final FloatingActionButtonThemeData defaultFloatingActionButtonTheme = FloatingActionButtonThemeData(
+    shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
+    backgroundColor: primaryColor,
+    foregroundColor: Colors.white,
+  );
+
   static final CheckboxThemeData defaultCheckboxTheme = CheckboxThemeData(
     fillColor: WidgetStateProperty.resolveWith<Color>((Set<WidgetState> states) {
       if (states.contains(WidgetState.selected)) {
@@ -412,6 +418,7 @@ class AppTheme {
     shape: RoundedSuperellipseBorder(
       borderRadius: BorderRadius.circular(16),
     ),
+    insetPadding: const EdgeInsets.all(16),
     backgroundColor: tertiaryBackgroundColor,
   );
 

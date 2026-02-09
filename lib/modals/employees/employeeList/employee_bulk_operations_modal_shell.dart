@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 
 import '../../../models/company_model.dart';
 import '../../../providers/businessCompanyProviders/business_company_provider.dart';
+import '../../../widgets/general/modal_header_sliver_app_bar.dart';
 
 class EmployeeBulkOperationsModalShell extends StatefulWidget {
   final IconData icon;
@@ -132,7 +133,14 @@ class _EmployeeBulkOperationsModalShellState extends State<EmployeeBulkOperation
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: NestedScrollView(
         headerSliverBuilder: (context, innerBoxIsScrolled) => [
-          _ModalHeader(icon: widget.icon, title: widget.title)
+          ModalHeaderSliverAppBar(
+            icon: widget.icon,
+            title: widget.title,
+            onClose: () {
+              context.read<EmployeeBulkOperationsProvider>().reset();
+              Navigator.pop(context);
+            },
+          )
         ],
         body: ListView(
           children: [
@@ -223,36 +231,36 @@ class _EmployeeBulkOperationsModalShellState extends State<EmployeeBulkOperation
   }
 }
 
-class _ModalHeader extends StatelessWidget {
-  final IconData icon;
-  final String title;
-
-  const _ModalHeader({required this.icon, required this.title});
-
-  @override
-  Widget build(BuildContext context) {
-    return SliverAppBar(
-      pinned: true,
-      leadingWidth: 20,
-      actionsPadding: const EdgeInsets.all(0),
-      shape: Border(bottom: BorderSide(color: Theme.of(context).dividerColor)),
-      leading: Icon(icon),
-      title: Text(title, maxLines: 2,),
-      titleTextStyle: Theme.of(context).textTheme.bodyMedium,
-      backgroundColor: Theme.of(context).bottomSheetTheme.modalBackgroundColor,
-      actions: [
-        IconButton(
-          onPressed: () {
-            context.read<EmployeeBulkOperationsProvider>().reset();
-            Navigator.pop(context);
-          },
-          icon: const Icon(Icons.close),
-          tooltip: 'Close',
-        ),
-      ],
-    );
-  }
-}
+// class _ModalHeader extends StatelessWidget {
+//   final IconData icon;
+//   final String title;
+//
+//   const _ModalHeader({required this.icon, required this.title});
+//
+//   @override
+//   Widget build(BuildContext context) {
+//     return SliverAppBar(
+//       pinned: true,
+//       leadingWidth: 20,
+//       actionsPadding: const EdgeInsets.all(0),
+//       shape: Border(bottom: BorderSide(color: Theme.of(context).dividerColor)),
+//       leading: Icon(icon),
+//       title: Text(title, maxLines: 2,),
+//       titleTextStyle: Theme.of(context).textTheme.bodyMedium,
+//       backgroundColor: Theme.of(context).bottomSheetTheme.modalBackgroundColor,
+//       actions: [
+//         IconButton(
+//           onPressed: () {
+//             context.read<EmployeeBulkOperationsProvider>().reset();
+//             Navigator.pop(context);
+//           },
+//           icon: const Icon(Icons.close),
+//           tooltip: 'Close',
+//         ),
+//       ],
+//     );
+//   }
+// }
 
 class _InstructionsCard extends StatelessWidget {
   final EmployeeBulkOperationsInstructions instructions;

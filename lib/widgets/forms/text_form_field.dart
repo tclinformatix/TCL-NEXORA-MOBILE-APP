@@ -26,7 +26,7 @@ import '../../theme/app_theme.dart';
 Widget textFormField({
   required BuildContext context,
   String? label,
-  required String hint,
+  String? hint,
   required TextEditingController controller,
   bool autoFocus = false,
   bool isPassword = false,
@@ -34,6 +34,7 @@ Widget textFormField({
   bool enabled = true,
   bool isReadOnly = false,
   bool isDense = false,
+  TextInputType? textInputType,
   Widget? labelTrailing,
   Widget? prefix,
   Widget? prefixIcon,
@@ -47,7 +48,7 @@ Widget textFormField({
   String? errorText,
   AutovalidateMode autoValidateMode = AutovalidateMode.disabled,
 }) {
-  TextStyle hintTextStyle = hint.length > 50
+  TextStyle? hintTextStyle = hint == null || hint.length > 50
       ? Theme.of(context).textTheme.labelMedium!
       : hint.length > 30 && hint.length <= 50
       ? Theme.of(context).textTheme.labelLarge!
@@ -79,6 +80,7 @@ Widget textFormField({
         autovalidateMode: autoValidateMode,
         controller: controller,
         readOnly: isReadOnly,
+        keyboardType: textInputType,
         autofocus: autoFocus,
         onChanged: onChanged,
         onTap: onTap,

@@ -13,12 +13,14 @@ class AppShell extends StatelessWidget {
   final String currentRoute;
   final Widget child;
   final Widget? endDrawer;
+  final Widget? floatingActionButton;
 
   const AppShell({
     super.key,
     required this.currentRoute,
     required this.child,
     this.endDrawer,
+    this.floatingActionButton,
   });
 
   void _navigate(BuildContext context, String route) {
@@ -189,6 +191,7 @@ class AppShell extends StatelessWidget {
           // ),
           drawer: _buildDrawer(context),
           endDrawer: _buildEndDrawer(context),
+          floatingActionButton: floatingActionButton,
           body: SafeArea(
             child: Row(
               children: [

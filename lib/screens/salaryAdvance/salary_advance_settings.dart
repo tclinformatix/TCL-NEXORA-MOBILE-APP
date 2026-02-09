@@ -3,6 +3,7 @@ import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/screens/app_shell.dart';
 import 'package:provider/provider.dart';
 
+import '../../models/company_model.dart';
 import '../../providers/businessCompanyProviders/business_company_provider.dart';
 import '../../utils/filter_util_methods.dart';
 import '../../widgets/filters/search_filter_dropdown.dart';
@@ -123,10 +124,9 @@ class _SalaryAdvanceSettingsState extends State<SalaryAdvanceSettings> {
     return LayoutBuilder(
         builder: (context, constraints) {
           double filterWidth = constraints.maxWidth > 600 ? 300 : constraints.maxWidth;
-          return Consumer<BusinessCompanyProvider>(
-              builder: (context, businessProvider, _) {
-                final allCompanies = businessProvider.companies;
-
+          return Selector<BusinessCompanyProvider, List<CompanyModel>>(
+              selector: (context, provider) => provider.companies,
+              builder: (context, allCompanies, _) {
                 final companyValues = allCompanies
                     .map((e) => e.name)
                     .where((e) => e.isNotEmpty)
