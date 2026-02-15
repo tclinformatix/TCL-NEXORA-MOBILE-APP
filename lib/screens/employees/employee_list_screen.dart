@@ -14,8 +14,10 @@ import '../../providers/businessCompanyProviders/business_company_provider.dart'
 import '../../providers/employeeProviders/employee_provider.dart';
 import '../../routes/app_routes.dart';
 import '../../widgets/cards/employee_card.dart';
+import '../../widgets/cards/outlined_error_card.dart';
 import '../../widgets/filters/search_filter_dropdown.dart';
 import '../../widgets/forms/text_form_field.dart';
+import '../../widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
 import '../app_shell.dart';
 
 class EmployeeListScreen extends StatefulWidget {
@@ -415,122 +417,135 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                       ],
                     ),
                   ),
+                  if (businessProvider.status == BusinessCompanyDataStatus.loading) ...[
+                    const FiltersListSkeletonLoader(itemCount: 4),
+                  ],
+                  if (businessProvider.status == BusinessCompanyDataStatus.error) ...[
+                    OutlinedErrorCard(
+                      title: 'Filter Data Error',
+                      message: businessProvider.errorMessage ?? 'Failed to load filter data',
+                      isExpanded: true,
+                    ),
+                  ],
                   Wrap(
                     spacing: 10,
                     runSpacing: 10,
                     alignment: WrapAlignment.start,
                     crossAxisAlignment: WrapCrossAlignment.start,
                     children: [
-                      SearchFilterDropdown(
-                        label: 'Company',
-                        icon: Icons.apartment_rounded,
-                        width: filterWidth,
-                        defaultValue: 'All Companies',
-                        selectedValue: _selectedCompanyId == null
-                            ? null
-                            : FilterUtilityMethods.companyNameById(allCompanies, _selectedCompanyId),
-                        values: companyValues,
-                        onChanged: (value) {
-                          setState(() {
-                            if (value == null || value == 'All Companies') {
-                              _selectedCompanyId = null;
+                      if (!(businessProvider.status == BusinessCompanyDataStatus.loading))...[
+                        SearchFilterDropdown(
+                          label: 'Company',
+                          icon: Icons.apartment_rounded,
+                          width: filterWidth,
+                          defaultValue: 'All Companies',
+                          selectedValue: _selectedCompanyId == null
+                              ? null
+                              : FilterUtilityMethods.companyNameById(allCompanies, _selectedCompanyId),
+                          values: companyValues,
+                          onChanged: (value) {
+                            setState(() {
+                              if (value == null || value == 'All Companies') {
+                                _selectedCompanyId = null;
+                                _selectedLocationId = null;
+                                _selectedDepartmentId = null;
+                                _selectedDesignationId = null;
+                                return;
+                              }
+                              final matches = allCompanies.where((c) => c.name == value).toList();
+                              _selectedCompanyId = matches.isEmpty ? null : matches.first.id;
                               _selectedLocationId = null;
                               _selectedDepartmentId = null;
                               _selectedDesignationId = null;
-                              return;
-                            }
-                            final matches = allCompanies.where((c) => c.name == value).toList();
-                            _selectedCompanyId = matches.isEmpty ? null : matches.first.id;
-                            _selectedLocationId = null;
-                            _selectedDepartmentId = null;
-                            _selectedDesignationId = null;
-                          });
-                        },
-                      ),
-                      SearchFilterDropdown(
-                        label: 'Location',
-                        icon: Icons.location_on_rounded,
-                        width: filterWidth,
-                        defaultValue: 'All Locations',
-                        enabled: _selectedCompanyId != null,
-                        selectedValue: _selectedLocationId == null
-                            ? null
-                            : FilterUtilityMethods.locationNameById(allLocations, _selectedLocationId),
-                        values: locationValues,
-                        onChanged: (value) {
-                          setState(() {
-                            if (_selectedCompanyId == null) {
-                              _selectedLocationId = null;
+                            });
+                          },
+                        ),
+                        SearchFilterDropdown(
+                          label: 'Location',
+                          icon: Icons.location_on_rounded,
+                          width: filterWidth,
+                          defaultValue: 'All Locations',
+                          enabled: _selectedCompanyId != null,
+                          selectedValue: _selectedLocationId == null
+                              ? null
+                              : FilterUtilityMethods.locationNameById(allLocations, _selectedLocationId),
+                          values: locationValues,
+                          onChanged: (value) {
+                            setState(() {
+                              if (_selectedCompanyId == null) {
+                                _selectedLocationId = null;
+                                _selectedDepartmentId = null;
+                                _selectedDesignationId = null;
+                                return;
+                              }
+                              if (value == null || value == 'All Locations') {
+                                _selectedLocationId = null;
+                                _selectedDepartmentId = null;
+                                _selectedDesignationId = null;
+                                return;
+                              }
+                              final matches = filteredLocations.where((l) => l.name == value).toList();
+                              _selectedLocationId = matches.isEmpty ? null : matches.first.id;
                               _selectedDepartmentId = null;
                               _selectedDesignationId = null;
-                              return;
-                            }
-                            if (value == null || value == 'All Locations') {
-                              _selectedLocationId = null;
-                              _selectedDepartmentId = null;
+                            });
+                          },
+                        ),
+                        SearchFilterDropdown(
+                          label: 'Department',
+                          icon: Icons.account_tree_rounded,
+                          width: filterWidth,
+                          defaultValue: 'All Departments',
+                          enabled: _selectedCompanyId != null,
+                          selectedValue: _selectedDepartmentId == null
+                              ? null
+                              : FilterUtilityMethods.departmentNameById(allDepartments, _selectedDepartmentId),
+                          values: departmentValues,
+                          onChanged: (value) {
+                            setState(() {
+                              if (_selectedCompanyId == null) {
+                                _selectedDepartmentId = null;
+                                _selectedDesignationId = null;
+                                return;
+                              }
+                              if (value == null || value == 'All Departments') {
+                                _selectedDepartmentId = null;
+                                _selectedDesignationId = null;
+                                return;
+                              }
+                              final matches = filteredDepartments.where((d) => d.name == value).toList();
+                              _selectedDepartmentId = matches.isEmpty ? null : matches.first.id;
                               _selectedDesignationId = null;
-                              return;
-                            }
-                            final matches = filteredLocations.where((l) => l.name == value).toList();
-                            _selectedLocationId = matches.isEmpty ? null : matches.first.id;
-                            _selectedDepartmentId = null;
-                            _selectedDesignationId = null;
-                          });
-                        },
-                      ),
-                      SearchFilterDropdown(
-                        label: 'Department',
-                        icon: Icons.account_tree_rounded,
-                        width: filterWidth,
-                        defaultValue: 'All Departments',
-                        enabled: _selectedCompanyId != null,
-                        selectedValue: _selectedDepartmentId == null
-                            ? null
-                            : FilterUtilityMethods.departmentNameById(allDepartments, _selectedDepartmentId),
-                        values: departmentValues,
-                        onChanged: (value) {
-                          setState(() {
-                            if (_selectedCompanyId == null) {
-                              _selectedDepartmentId = null;
-                              _selectedDesignationId = null;
-                              return;
-                            }
-                            if (value == null || value == 'All Departments') {
-                              _selectedDepartmentId = null;
-                              _selectedDesignationId = null;
-                              return;
-                            }
-                            final matches = filteredDepartments.where((d) => d.name == value).toList();
-                            _selectedDepartmentId = matches.isEmpty ? null : matches.first.id;
-                            _selectedDesignationId = null;
-                          });
-                        },
-                      ),
-                      SearchFilterDropdown(
-                        label: 'Designation',
-                        icon: Icons.badge_rounded,
-                        width: filterWidth,
-                        defaultValue: 'All Designations',
-                        enabled: _selectedCompanyId != null,
-                        selectedValue: _selectedDesignationId == null
-                            ? null
-                            : FilterUtilityMethods.designationTitleById(allDesignations, _selectedDesignationId),
-                        values: designationValues,
-                        onChanged: (value) {
-                          setState(() {
-                            if (_selectedCompanyId == null) {
-                              _selectedDesignationId = null;
-                              return;
-                            }
-                            if (value == null || value == 'All Designations') {
-                              _selectedDesignationId = null;
-                              return;
-                            }
-                            final matches = filteredDesignations.where((d) => d.title == value).toList();
-                            _selectedDesignationId = matches.isEmpty ? null : matches.first.id;
-                          });
-                        },
-                      ),
+                            });
+                          },
+                        ),
+                        SearchFilterDropdown(
+                          label: 'Designation',
+                          icon: Icons.badge_rounded,
+                          width: filterWidth,
+                          defaultValue: 'All Designations',
+                          enabled: _selectedCompanyId != null,
+                          selectedValue: _selectedDesignationId == null
+                              ? null
+                              : FilterUtilityMethods.designationTitleById(allDesignations, _selectedDesignationId),
+                          values: designationValues,
+                          onChanged: (value) {
+                            setState(() {
+                              if (_selectedCompanyId == null) {
+                                _selectedDesignationId = null;
+                                return;
+                              }
+                              if (value == null || value == 'All Designations') {
+                                _selectedDesignationId = null;
+                                return;
+                              }
+                              final matches = filteredDesignations.where((d) => d.title == value).toList();
+                              _selectedDesignationId = matches.isEmpty ? null : matches.first.id;
+                            });
+                          },
+                        ),
+                      ],
+
                       SearchFilterDropdown(
                         label: 'Status',
                         icon: Icons.tune_rounded,

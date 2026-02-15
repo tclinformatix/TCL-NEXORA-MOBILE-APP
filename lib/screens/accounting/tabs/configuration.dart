@@ -1,10 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:nexora/theme/app_theme.dart';
-import 'package:nexora/utils/form_validators.dart';
-import 'package:nexora/widgets/filters/search_filter_dropdown.dart';
-import 'package:nexora/widgets/forms/text_form_field.dart';
-
-import '../../../widgets/general/modal_header_sliver_app_bar.dart';
+import '../../../modals/accounting/accounting_configuration_edit_modal.dart';
 
 class Configuration extends StatelessWidget {
   const Configuration({super.key});
@@ -56,8 +52,10 @@ class Configuration extends StatelessWidget {
                 headerBackgroundColor: Colors.orange.shade100,
                 headerForegroundColor: Colors.orange.shade800,
                 children: [
-                  const Text("Allow Transactions on header"),
-                  const Text("Enforce Parent Type Match"),
+                  KpiBlock(
+                    title: "Allow Transactions on header",
+                    subtitle: "No"
+                  ),
                 ],
               )
             ]),
@@ -195,415 +193,73 @@ class DeleteSettingsDialog extends StatelessWidget {
   }
 }
 
-class EditConfigurationModal extends StatefulWidget {
-  const EditConfigurationModal({super.key});
+class KpiBlock extends StatelessWidget {
+  final String title;
+  final String subtitle;
 
-  @override
-  State<EditConfigurationModal> createState() => _EditConfigurationModalState();
-}
-
-class _EditConfigurationModalState extends State<EditConfigurationModal> {
-
-  GlobalKey codeGenerationSettingsFormKey = GlobalKey();
-
-  bool? isSingleCOA = true;
-  String? selectedCodeFormat;
-  bool? allowTransactionsOnHeader;
-  bool? enforceParentTypeMatch;
-  bool? allowMultiCurrency;
+  const KpiBlock({super.key, required this.title, required this.subtitle});
 
   @override
   Widget build(BuildContext context) {
-    // return Padding(
-    //   padding: const EdgeInsetsGeometry.symmetric(horizontal: 16, vertical: 8),
-    //   child: NestedScrollView(
-    //     headerSliverBuilder: (context, innerBoxIsScrolled) => [
-    //       ModalHeaderSliverAppBar(
-    //         icon: Icons.edit_outlined,
-    //         title: "Edit Configuration",
-    //         onClose: () {
-    //           Navigator.pop(context);
-    //         }
-    //       ),
-    //     ],
-    //     body: SingleChildScrollView(
-    //       child: Column(
-    //         children: [
-    //           const SizedBox(height: 16),
-    //
-    //           _customExpansionTile(
-    //             icon: Icons.account_balance_outlined,
-    //             title: "Chart of Accounts Setup",
-    //             child: _chartOfAccountsSetup(),
-    //           ),
-    //
-    //           _customExpansionTile(
-    //             icon: Icons.code_rounded,
-    //             title: "Code Generation Settings",
-    //             child: _codeGenerationSettings(),
-    //           ),
-    //
-    //           _customExpansionTile(
-    //             icon: Icons.library_books_outlined,
-    //             title: "Account Settings",
-    //             child: _accountSettings(),
-    //           ),
-    //
-    //           _customExpansionTile(
-    //             icon: Icons.calendar_month_outlined,
-    //             title: "Fiscal Year Settings",
-    //             child: _fiscalYearSettings(),
-    //           ),
-    //
-    //           _customExpansionTile(
-    //             icon: Icons.monetization_on_outlined,
-    //             title: "Currency Settings",
-    //             child: _currencySettings(),
-    //           ),
-    //
-    //           _customExpansionTile(
-    //             icon: Icons.groups_2_outlined,
-    //             title: "Industry Template",
-    //             child: _industryTemplate(),
-    //           ),
-    //
-    //           const SizedBox(height: 16),
-    //         ],
-    //       ),
-    //     )
-    //   ),
-    // );
-    return Padding(
-      padding: const EdgeInsetsGeometry.symmetric(horizontal: 16, vertical: 8),
-      child: CustomScrollView(
-        shrinkWrap: true,
-        slivers: [
-          ModalHeaderSliverAppBar(
-              icon: Icons.edit_outlined,
-              title: "Edit Configuration",
-              onClose: () {
-                Navigator.pop(context);
-              }
-          ),
-          SliverToBoxAdapter(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const SizedBox(height: 16),
-
-                _customExpansionTile(
-                  icon: Icons.account_balance_outlined,
-                  title: "Chart of Accounts Setup",
-                  child: _chartOfAccountsSetup(),
-                ),
-
-                _customExpansionTile(
-                  icon: Icons.code_rounded,
-                  title: "Code Generation Settings",
-                  child: _codeGenerationSettings(),
-                ),
-
-                _customExpansionTile(
-                  icon: Icons.library_books_outlined,
-                  title: "Account Settings",
-                  child: _accountSettings(),
-                ),
-
-                _customExpansionTile(
-                  icon: Icons.calendar_month_outlined,
-                  title: "Fiscal Year Settings",
-                  child: _fiscalYearSettings(),
-                ),
-
-                _customExpansionTile(
-                  icon: Icons.monetization_on_outlined,
-                  title: "Currency Settings",
-                  child: _currencySettings(),
-                ),
-
-                _customExpansionTile(
-                  icon: Icons.groups_2_outlined,
-                  title: "Industry Template",
-                  child: _industryTemplate(),
-                ),
-
-                const SizedBox(height: 16),
-              ],
-            ),
-          )
-        ]
-      ),
-    );
-  }
-
-
-  
-  Widget _customExpansionTile({
-    required IconData icon,
-    required String title,
-    required Widget child,
-  }) {
-    return ExpansionTile(
-      leading: Icon(icon),
-      title: Text(title, style: Theme.of(context).textTheme.bodySmall?.copyWith(
-        color: Theme.of(context).expansionTileTheme.textColor
-      ),),
-      shape: LinearBorder.none,
-      splashColor: Colors.transparent,
-      tilePadding: EdgeInsets.zero,
-      childrenPadding: EdgeInsets.zero,
-      children: [
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: ShapeDecoration(
-            color: Colors.grey.withAlpha(Theme.of(context).brightness == Brightness.dark ? 30 : 60),
-            shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(12))
-          ),
-          child: child,
-        ),
-      ],
-    );
-  }
-
-  Widget _chartOfAccountsSetup() {
-    return RadioGroup(
-      onChanged: (value) {
-        if (!mounted) return;
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          setState(() {
-            isSingleCOA = value;
-          });
-        });
-      },
-      groupValue: isSingleCOA,
-      child: const Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text("COA Type"),
-          RadioListTile(
-            dense: true,
-            contentPadding: EdgeInsets.zero,
-            value: true,
-            title: Text("Single COA"),
-          ),
-          RadioListTile(
-            dense: true,
-            contentPadding: EdgeInsets.zero,
-            value: false,
-            title: Text("Multiple COA"),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _codeGenerationSettings() {
-
-    final maxHierarchyDepthController = TextEditingController();
-    return Form(
-      key: codeGenerationSettingsFormKey,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SearchFilterDropdown(
-            isDense: false,
-            label: "Code Format",
-            defaultValue: "Hierarchical (1000, 1100, 1110)",
-            onChanged: (value) {
-              if (!mounted) return;
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                setState(() {
-                  selectedCodeFormat = value;
-                });
-              });
-            },
-            values: const [
-              "Hierarchical (1000, 1100, 1110)",
-              "Sequential (1000, 1001, 1002)",
-            ],
-          ),
-          const SizedBox(height: 12),
-          SearchFilterDropdown(
-            isDense: false,
-            label: "Spacing Strategy",
-            defaultValue: "Large Spacing (1000)",
-            onChanged: (value) {
-              if (!mounted) return;
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                setState(() {
-                  selectedCodeFormat = value;
-                });
-              });
-            },
-            values: const [
-              "Small Spacing (10)",
-              "Medium Spacing (100)",
-              "Large Spacing (1000)",
-              "Intelligent (Auto-adjust)"
-            ],
-          ),
-          const SizedBox(height: 12),
-          textFormField(
-            context: context,
-            textInputType: TextInputType.number,
-            label: "Max Hierarchy Depth",
-            controller: maxHierarchyDepthController,
-            validator: (value) {
-              if (value == null || value.isEmpty) return "This field is required";
-
-              if (int.tryParse(value) == null) return "Invalid number";
-
-              if (int.parse(value) < 2 || int.parse(value) > 10) {
-                return "Must be between 2 and 10";
-              } else {
-                return null;
-              }
-            }
-          ),
-          const SizedBox(height: 4),
-          Text(
-            "Maximum allowed hierarchy depth (2-10)",
-            style: Theme.of(context).textTheme.labelLarge,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _accountSettings() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        CheckboxListTile(
-          dense: true,
-          contentPadding: EdgeInsets.zero,
-          value: allowTransactionsOnHeader ?? false,
-          onChanged: (value) {
-            if (!mounted) return;
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              setState(() {
-                allowTransactionsOnHeader = value;
-              });
-            });
-          },
-          title: const Text("Allow Transactions on Header Accounts"),
-          subtitle: const Text("Allow direct transactions on header (parent) accounts"),
-        ),
-        CheckboxListTile(
-          dense: true,
-          contentPadding: EdgeInsets.zero,
-          value: enforceParentTypeMatch ?? false,
-          onChanged: (value) {
-            if (!mounted) return;
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              setState(() {
-                enforceParentTypeMatch = value;
-              });
-            });
-          },
-          title: const Text("Enforce Parent Type Match"),
-          subtitle: const Text("Child accounts must have same type as parent"),
-        ),
-      ],
-    );
-  }
-
-  Widget _fiscalYearSettings() {
-    List<String> months = [
-      'January',
-      'February',
-      'March',
-      'April',
-      'May',
-      'June',
-      'July',
-      'August',
-      'September',
-      'October',
-      'November',
-      'December'
-    ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SearchFilterDropdown(
-          isDense: false,
-          label: "Fiscal Year Start Month",
-          defaultValue: "January",
-          values: months,
-          onChanged: (value) {
-
-          }
-        ),
-        const SizedBox(height: 8),
-        SearchFilterDropdown(
-            isDense: false,
-            label: "Fiscal Year Start Day",
-            defaultValue: "January",
-            values: List.generate(31, (index) => (index + 1).toString()),
-            onChanged: (value) {
-
-            }
-        ),
-      ],
-    );
-  }
-
-  Widget _currencySettings() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SearchFilterDropdown(
-          isDense: false,
-          label: "Base Currency",
-          defaultValue: "Select Currency",
-          values: [],
-          onChanged: (value) {
-
-          }
-        ),
-
-        const SizedBox(height: 12),
-
-        CheckboxListTile(
-          dense: true,
-          contentPadding: EdgeInsets.zero,
-          value: allowMultiCurrency ?? false,
-          onChanged: (value) {
-            if (!mounted) return;
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              setState(() {
-                allowMultiCurrency = value;
-              });
-            });
-          },
-          title: const Text("Enable Multi-Currency Support"),
-          subtitle: const Text("Allow transactions in multiple currencies"),
-        ),
-      ],
-    );
-  }
-
-  Widget _industryTemplate() {
-    final industryTemplateController = TextEditingController();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        textFormField(
-          context: context,
-          textInputType: TextInputType.number,
-          label: "Industry Template (Optional)",
-          hint: "e.g., Construction, Retail, Manufacturing",
-          controller: industryTemplateController,
+        Text(
+          title,
+          style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: 4),
         Text(
-          "Industry template used for initial COA setup",
-          style: Theme.of(context).textTheme.labelLarge,
+          subtitle,
+          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+            fontWeight: FontWeight.bold
+          ),
         ),
       ],
     );
   }
 }
+
+class KpiBlockBadge extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final Color? badgeColor;
+
+  const KpiBlockBadge({super.key, required this.title, required this.subtitle, this.badgeColor});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          title,
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        const SizedBox(height: 4),
+        Chip(
+          visualDensity: VisualDensity.compact,
+          padding: const EdgeInsetsGeometry.symmetric(horizontal: 12, vertical: 2),
+          shape: RoundedSuperellipseBorder(
+            borderRadius: BorderRadius.circular(8),
+          ),
+          color: WidgetStateProperty.all(badgeColor ?? AppTheme.primaryColor),
+          label: Text(
+            subtitle,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Colors.white,
+              fontWeight: FontWeight.bold
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+
+
 
 

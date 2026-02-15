@@ -7,6 +7,8 @@ import 'package:nexora/screens/accounting/tabs/fiscal_period.dart';
 import 'package:nexora/screens/accounting/tabs/fiscal_year.dart';
 import 'package:nexora/screens/accounting/tabs/fx_rates.dart';
 import 'package:nexora/screens/app_shell.dart';
+import 'package:nexora/widgets/cards/outlined_error_card.dart';
+import 'package:nexora/widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/businessCompanyProviders/business_company_provider.dart';
@@ -23,6 +25,14 @@ class AccountingConfiguration extends StatefulWidget {
 
 class _AccountingConfigurationState extends State<AccountingConfiguration> {
   int? _selectedCompanyId;
+
+  @override
+  void initState() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<BusinessCompanyProvider>().fetchAllFilterData(force: true);
+    });
+    super.initState();
+  }
 
   @override
   void dispose() {
@@ -87,10 +97,9 @@ class _AccountingConfigurationState extends State<AccountingConfiguration> {
     return LayoutBuilder(
       builder: (context, constraints) {
         double filterWidth = constraints.maxWidth > 600 ? 300 : constraints.maxWidth;
-        return Selector<BusinessCompanyProvider, List<CompanyModel>>(
-          selector: (context, provider) => provider.companies,
-          builder: (context, allCompanies, _) {
-            final companyValues = allCompanies
+        return Consumer<BusinessCompanyProvider>(
+          builder: (context, provider, _) {
+            final companyValues = provider.companies
                 .map((e) => e.name)
                 .where((e) => e.isNotEmpty)
                 .toSet()
@@ -127,6 +136,14 @@ class _AccountingConfigurationState extends State<AccountingConfiguration> {
                       ],
                     ),
                   ),
+                  provider.status == BusinessCompanyDataStatus.loading ?
+                  const FiltersListSkeletonLoader(itemCount: 1) :
+                  provider.status == BusinessCompanyDataStatus.error ?
+                  OutlinedErrorCard(
+                    title: 'Filter Data Error',
+                    message: provider.errorMessage ?? 'Failed to load filter data',
+                    isExpanded: true,
+                  ) :
                   SearchFilterDropdown(
                     label: 'Company',
                     icon: Icons.apartment_rounded,
@@ -134,7 +151,7 @@ class _AccountingConfigurationState extends State<AccountingConfiguration> {
                     defaultValue: 'All Companies',
                     selectedValue: _selectedCompanyId == null
                         ? null
-                        : FilterUtilityMethods.companyNameById(allCompanies, _selectedCompanyId),
+                        : FilterUtilityMethods.companyNameById(provider.companies, _selectedCompanyId),
                     values: companyValues,
                     onChanged: (value) {
                       setState(() {
@@ -142,7 +159,7 @@ class _AccountingConfigurationState extends State<AccountingConfiguration> {
                           _selectedCompanyId = null;
                           return;
                         }
-                        final matches = allCompanies.where((c) => c.name == value).toList();
+                        final matches = provider.companies.where((c) => c.name == value).toList();
                         _selectedCompanyId = matches.isEmpty ? null : matches.first.id;
                       });
                     },
