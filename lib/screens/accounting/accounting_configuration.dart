@@ -63,6 +63,7 @@ class _AccountingConfigurationState extends State<AccountingConfiguration> {
               appBarBottomWidget: const PreferredSize(
                 preferredSize: Size.fromHeight(kToolbarHeight - 14),
                 child: TabBar(
+                  padding: EdgeInsetsGeometry.symmetric(horizontal: 4),
                   isScrollable: true,
                   tabAlignment: TabAlignment.start,
                   tabs: [
@@ -76,17 +77,14 @@ class _AccountingConfigurationState extends State<AccountingConfiguration> {
               ),
             ),
           ],
-          body: const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16),
-            child: TabBarView(
-              children: [
-                Configuration(),
-                Currency(),
-                FxRates(),
-                FiscalYear(),
-                FiscalPeriod()
-              ],
-            ),
+          body: const TabBarView(
+            children: [
+              Configuration(),
+              Currency(),
+              FxRates(),
+              FiscalYear(),
+              FiscalPeriod()
+            ],
           ),
         ),
       ),
@@ -121,7 +119,7 @@ class _AccountingConfigurationState extends State<AccountingConfiguration> {
                         Expanded(
                           child: Row(
                             children: [
-                              const Expanded(child: Text("Search Filters")),
+                              const Expanded(child: Text("Select Company")),
 
                               IconButton(
                                 onPressed: () {

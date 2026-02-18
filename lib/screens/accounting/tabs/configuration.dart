@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:nexora/theme/app_theme.dart';
+import 'package:nexora/widgets/general/expandable_fab.dart';
 import '../../../modals/accounting/accounting_configuration_edit_modal.dart';
 
 class Configuration extends StatelessWidget {
@@ -8,13 +9,10 @@ class Configuration extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      floatingActionButton: Column(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        mainAxisSize: MainAxisSize.min,
+      floatingActionButton: ExpandableFab(
+        distance: 112,
         children: [
-          FloatingActionButton(
-            heroTag: "delete-hero",
-            shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
+          ActionButton(
             onPressed: () => showDialog(
               context: context,
               builder: (context) => DeleteSettingsDialog(
@@ -22,42 +20,152 @@ class Configuration extends StatelessWidget {
                 onDelete: () {},
               ),
             ),
-            backgroundColor: AppTheme.dangerColor,
-            foregroundColor: Colors.white,
-            child: const Icon(Icons.delete_rounded),
+            icon: Icons.delete_rounded,
+            color: AppTheme.dangerColor,
           ),
-          const SizedBox(height: 12),
-          FloatingActionButton(
-            heroTag: "edit-hero",
-            shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
+          ActionButton(
             onPressed: () => showModalBottomSheet(
               context: context,
               useSafeArea: true,
               isScrollControlled: true,
               builder: (context) => const EditConfigurationModal(),
             ),
-            child: const Icon(Icons.edit),
+            icon: Icons.edit,
+            color: AppTheme.primaryColor,
           ),
         ],
       ),
       body: CustomScrollView(
         slivers: [
           SliverList(
-            delegate: SliverChildListDelegate([
-              const SizedBox(height: 8,),
-      
+            delegate: SliverChildListDelegate.fixed([
+              const SizedBox(height: 12,),
+
+              const ConfigDisplayCard(
+                title: "Chart of Accounts Setup",
+                icon: Icons.manage_accounts_rounded,
+                headerBackgroundColor: AppTheme.primaryColor,
+                headerForegroundColor: Colors.white,
+                children: [
+                  KpiBlockBadge(
+                    title: "COA Type",
+                    subtitle: "Multiple"
+                  ),
+                  KpiBlock(
+                    title: "Entity Type",
+                    subtitle: "Location/Branch"
+                  ),
+                  KpiBlock(
+                    title: "Sync Depth",
+                    subtitle: "0 levels"
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 16,),
+
+              ConfigDisplayCard(
+                title: "Code Generation Settings",
+                icon: Icons.code_rounded,
+                headerBackgroundColor: Colors.teal.shade200,
+                headerForegroundColor: Colors.teal.shade800,
+                children: const [
+                  KpiBlockBadge(
+                    title: "Code Format",
+                    subtitle: "HIERARCHICAL"
+                  ),
+                  KpiBlock(
+                    title: "Spacing Strategy",
+                    subtitle: "Large Spacing (1000)"
+                  ),
+                  KpiBlock(
+                    title: "Max Hierarchy Depth",
+                    subtitle: "5 levels"
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 16,),
+
               ConfigDisplayCard(
                 title: "Account Settings",
                 icon: Icons.settings,
                 headerBackgroundColor: Colors.orange.shade100,
                 headerForegroundColor: Colors.orange.shade800,
                 children: [
-                  KpiBlock(
+                  const KpiBlockBadge(
                     title: "Allow Transactions on header",
-                    subtitle: "No"
+                    subtitle: "No",
+                    badgeColor: AppTheme.dangerColor,
+                  ),
+                  KpiBlockBadge(
+                    title: "Enforce Parent Type Match",
+                    subtitle: "Yes",
+                    badgeColor: Colors.green.shade400
                   ),
                 ],
-              )
+              ),
+
+              const SizedBox(height: 12,),
+
+              ConfigDisplayCard(
+                title: "Fiscal Year Settings",
+                icon: Icons.date_range_rounded,
+                headerBackgroundColor: Colors.green.shade100,
+                headerForegroundColor: Colors.green.shade800,
+                children: const [
+                  KpiBlock(
+                    title: "Fiscal Year Start",
+                    subtitle: "7/6 (Month/Day)",
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 12,),
+
+              const ConfigDisplayCard(
+                title: "Currency Settings",
+                icon: Icons.monetization_on_outlined,
+                headerBackgroundColor: AppTheme.primaryColor,
+                headerForegroundColor: Colors.white,
+                children: [
+                  KpiBlockBadge(
+                    title: "Base Currency",
+                    subtitle: "BDT",
+                  ),
+                  KpiBlockBadge(
+                      title: "Multi Currency Enabled",
+                      subtitle: "No",
+                      badgeColor: AppTheme.dangerColor
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 12,),
+
+              ConfigDisplayCard(
+                title: "System Information",
+                icon: Icons.info_outline_rounded,
+                headerBackgroundColor: Colors.grey.shade400,
+                headerForegroundColor: Colors.grey.shade900,
+                children: const [
+                  KpiBlock(
+                    title: "Company",
+                    subtitle: "Tanvir Constructions Limited",
+                  ),
+                  KpiBlock(
+                    title: "Created At",
+                    subtitle: "29/01/2026",
+                  ),
+                  KpiBlock(
+                    title: "Last Updated",
+                    subtitle: "15/02/2026",
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 80,),
+
             ]),
           )
         ],
@@ -85,6 +193,7 @@ class ConfigDisplayCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 20),
       shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -99,7 +208,7 @@ class ConfigDisplayCard extends StatelessWidget {
             ),
             width: double.infinity,
 
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(12),
             child: Row(
               children: [
                 Icon(icon, size: 16, color: headerForegroundColor),
@@ -109,7 +218,7 @@ class ConfigDisplayCard extends StatelessWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: children.map((child) {
@@ -207,12 +316,12 @@ class KpiBlock extends StatelessWidget {
       children: [
         Text(
           title,
-          style: Theme.of(context).textTheme.bodySmall,
+          style: Theme.of(context).textTheme.labelLarge,
         ),
         const SizedBox(height: 4),
         Text(
           subtitle,
-          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
             fontWeight: FontWeight.bold
           ),
         ),
@@ -236,17 +345,18 @@ class KpiBlockBadge extends StatelessWidget {
       children: [
         Text(
           title,
-          style: Theme.of(context).textTheme.bodySmall,
+          style: Theme.of(context).textTheme.labelLarge,
         ),
         const SizedBox(height: 4),
-        Chip(
-          visualDensity: VisualDensity.compact,
-          padding: const EdgeInsetsGeometry.symmetric(horizontal: 12, vertical: 2),
-          shape: RoundedSuperellipseBorder(
-            borderRadius: BorderRadius.circular(8),
+        Container(
+          padding: const EdgeInsetsGeometry.symmetric(horizontal: 8, vertical: 2),
+          decoration: ShapeDecoration(
+            shape: RoundedSuperellipseBorder(
+              borderRadius: BorderRadius.circular(8),
+            ),
+            color: badgeColor ?? AppTheme.primaryColor,
           ),
-          color: WidgetStateProperty.all(badgeColor ?? AppTheme.primaryColor),
-          label: Text(
+          child: Text(
             subtitle,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
               color: Colors.white,
@@ -254,6 +364,7 @@ class KpiBlockBadge extends StatelessWidget {
             ),
           ),
         ),
+        const SizedBox(height: 2),
       ],
     );
   }

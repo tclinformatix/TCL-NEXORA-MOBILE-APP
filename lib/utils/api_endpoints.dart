@@ -122,5 +122,16 @@ class ApiEndpoints {
   static const String salaryAdvanceSignatoryCreate = '$salaryAdvanceSignatoryBaseUrl/create/';
 
 
+  // Accounting Endpoints
+  static const String accountingBaseUrl = '/accounting/';
+  static const String accountingUtilsBaseUrl = '$accountingBaseUrl/accounting-utils/';
+  // Accounting Configuration
+  static const String accountingConfigurationBaseUrl = '$accountingBaseUrl/configuration/';
+  static const String accountingConfigurationUtils = '$accountingUtilsBaseUrl/accounting-configuration/utils/';
+  static const String accountingConfigurationGetConfigs = '$accountingConfigurationBaseUrl/get-configs/';
+  static String accountingConfigurationGetConfig(String pk) => '$accountingConfigurationBaseUrl/$pk/get-config/';
+  static const String accountingConfigurationCreateConfig = '$accountingConfigurationBaseUrl/create-config/';
+  static const String accountingConfigurationUpdateConfig = '$accountingConfigurationBaseUrl/update-config/';
+
 
 }

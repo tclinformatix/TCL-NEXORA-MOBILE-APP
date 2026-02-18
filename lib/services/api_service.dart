@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -134,6 +135,32 @@ class ApiService {
 
   String absoluteUrl({required BackendSource backend, required String endpoint}) {
     return BackendConfig.absoluteUrl(source: backend, endpoint: endpoint);
+  }
+
+  dynamic safeDecode(dynamic body) {
+    if (body == null) return null;
+    if (body is List) return body;
+    if (body is Map<String, dynamic>) return body;
+    if (body is Map) return body.cast<String, dynamic>();
+    if (body is String) {
+      if (body.isEmpty) return null;
+      try {
+        return jsonDecode(body);
+      } catch (_) {
+        return null;
+      }
+    }
+    return null;
+  }
+
+  String? extractMessage(dynamic decoded) {
+    if (decoded is Map<String, dynamic>) {
+      final error = decoded['error'];
+      if (error is String && error.isNotEmpty) return error;
+      final message = decoded['message'];
+      if (message is String && message.isNotEmpty) return message;
+    }
+    return null;
   }
 }
 
