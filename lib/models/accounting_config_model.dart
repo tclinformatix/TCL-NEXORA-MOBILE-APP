@@ -24,10 +24,33 @@ const sampleResponse = [
   }
 ];
 
+const defaultConfig = [
+  {
+    "code_format": "HIERARCHICAL",
+    "spacing_strategy": "INTELLIGENT",
+    "get_spacicing_strategy_display": "Intelligent (Auto-adjust based on level)",
+    "max_hierarchy_depth": 5,
+    "allow_transactions_on_header": false,
+    "coa_type": "SINGLE",
+    "sync_depth": 0,
+    "coa_entity_type": null,
+    "coa_entity_type_display": null,
+    "enforce_parent_type_match": true,
+    "fiscal_year_start_month": 1,
+    "fiscal_year_start_day": 1,
+    "currency": 0,
+    "currency_code": null,
+    "enable_multi_currency": false,
+    "industry_template": "",
+    "created_at": null,
+    "updated_at": null
+  }
+];
+
 class AccountingConfig {
-  final String primaryKey;
-  final String companyUuid;
-  final String companyName;
+  final String? primaryKey;
+  final String? companyUuid;
+  final String? companyName;
   final String? codeFormat;
   final String? spacingStrategy;
   final String? getSpacingStrategyDisplay;
@@ -95,6 +118,32 @@ class AccountingConfig {
       createdAt: DateTime.parse(json['created_at']),
       updatedAt: DateTime.parse(json['updated_at'])
     );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'pk': primaryKey,
+      'company': companyUuid,
+      'company_name': companyName,
+      'code_format': codeFormat,
+      'spacing_strategy': spacingStrategy,
+      'get_spacicing_strategy_display': getSpacingStrategyDisplay,
+      'max_hierarchy_depth': maxHierarchyDepth,
+      'allow_transactions_on_header': allowTransactionsOnHeader,
+      'coa_type': coaType,
+      'sync_depth': syncDepth,
+      'coa_entity_type': coaEntityType,
+      'coa_entity_type_display': coaEntityTypeDisplay,
+      'enforce_parent_type_match': enforceParentTypeMatch,
+      'fiscal_year_start_month': fiscalYearStartMonth,
+      'fiscal_year_start_day': fiscalYearStartDay,
+      'currency': currency,
+      'currency_code': currencyCode,
+      'enable_multi_currency': enableMultiCurrency,
+      'industry_template': industryTemplate,
+      'created_at': createdAt?.toIso8601String(),
+      'updated_at': updatedAt?.toIso8601String()
+    };
   }
 }
 

@@ -77,4 +77,56 @@ class AcountingConfigurationRepository {
       );
     }
   }
+
+  Future<AccountingConfig> updateConfig(String primaryKey, AccountingConfig config) async {
+    final response = await _apiService.put(
+      ApiEndpoints.accountingConfigurationUpdateConfig(primaryKey),
+      Map.fromEntries(
+          config.toJson().entries
+              .where((entry) => entry.value != null)
+              .map((entry) => MapEntry(entry.key, entry.value!))
+      ),
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return AccountingConfig.fromJson(decoded);
+    }
+    else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: _apiService.extractMessage(decoded) ?? 'Failed to update config',
+        details: decoded is Map<String, dynamic> ? decoded : null,
+      );
+    }
+  }
+
+  Future<AccountingConfig> createConfig(String primaryKey, AccountingConfig config) async {
+    final response = await _apiService.put(
+      ApiEndpoints.accountingConfigurationUpdateConfig(primaryKey),
+      Map.fromEntries(
+        config.toJson().entries
+        .where((entry) => entry.value != null)
+        .map((entry) => MapEntry(entry.key, entry.value!))
+      ),
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return AccountingConfig.fromJson(decoded);
+    }
+    else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: _apiService.extractMessage(decoded) ?? 'Failed to update config',
+        details: decoded is Map<String, dynamic> ? decoded : null,
+      );
+    }
+  }
 }

@@ -1,17 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../widgets/filters/search_filter_dropdown.dart';
 import '../../widgets/forms/text_form_field.dart';
 import '../../widgets/general/modal_header_sliver_app_bar.dart';
 
-class EditConfigurationModal extends StatefulWidget {
-  const EditConfigurationModal({super.key});
+class AccountingConfigurationFormModal extends StatefulWidget {
+  const AccountingConfigurationFormModal({super.key});
 
   @override
-  State<EditConfigurationModal> createState() => _EditConfigurationModalState();
+  State<AccountingConfigurationFormModal> createState() => _AccountingConfigurationFormModalState();
 }
 
-class _EditConfigurationModalState extends State<EditConfigurationModal> {
+class _AccountingConfigurationFormModalState extends State<AccountingConfigurationFormModal> {
 
   GlobalKey codeGenerationSettingsFormKey = GlobalKey();
 
@@ -20,6 +21,30 @@ class _EditConfigurationModalState extends State<EditConfigurationModal> {
   bool? allowTransactionsOnHeader;
   bool? enforceParentTypeMatch;
   bool? allowMultiCurrency;
+  String? selectedCoaEntityType;
+
+  List<List<String>> coaEntityTypes = [
+    [
+      "LOCATION",
+      "Location/Branch"
+    ],
+    [
+      "SISTER_CONCERN",
+      "Sister Concern"
+    ],
+    [
+      "PROJECT",
+      "Project"
+    ],
+    [
+      "DEPARTMENT",
+      "Department"
+    ],
+    [
+      "COST_CENTER",
+      "Cost Center"
+    ]
+  ];
 
   final List<ExpansibleController> _controllers = List.generate(6, (index) => ExpansibleController());
 
@@ -82,6 +107,16 @@ class _EditConfigurationModalState extends State<EditConfigurationModal> {
                     title: "Industry Template",
                     child: _industryTemplate(),
                   ),
+
+                  const SizedBox(height: 16),
+
+                  ElevatedButton.icon(
+                    onPressed: () {
+
+                    },
+                    icon: const Icon(Icons.check_circle_outline_rounded),
+                    label: const Text("Update Configuration"),
+                  ),
                 ],
               ),
             ),
@@ -130,6 +165,7 @@ class _EditConfigurationModalState extends State<EditConfigurationModal> {
   }
 
   Widget _chartOfAccountsSetup() {
+    final syncDepthController = TextEditingController();
     return RadioGroup(
       onChanged: (value) {
         if (!mounted) return;
@@ -140,7 +176,7 @@ class _EditConfigurationModalState extends State<EditConfigurationModal> {
         });
       },
       groupValue: isSingleCOA,
-      child: const Column(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text("COA Type"),
@@ -156,6 +192,36 @@ class _EditConfigurationModalState extends State<EditConfigurationModal> {
             value: false,
             title: Text("Multiple COA"),
           ),
+          if(isSingleCOA == false)...[
+            SizedBox(height: 12),
+            SearchFilterDropdown(
+              isDense: false,
+              label: "Entity Type",
+              defaultValue: "Select Entity Type",
+              values: coaEntityTypes.map((e) => e[1]).toList(),
+              onChanged: (value) {
+                if (!mounted) return;
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  setState(() {
+                    selectedCoaEntityType = value;
+                  });
+                });
+              },
+            ),
+            SizedBox(height: 12),
+            textFormField(
+              context: context,
+              textInputType: TextInputType.number,
+              label: "Sync Depth",
+              controller: syncDepthController,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly]
+            ),
+            SizedBox(height: 4),
+            Text(
+              'Hierarchy depth to sync with mother COA (0 = no sync)',
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
+          ],
         ],
       ),
     );
@@ -212,6 +278,7 @@ class _EditConfigurationModalState extends State<EditConfigurationModal> {
               textInputType: TextInputType.number,
               label: "Max Hierarchy Depth",
               controller: maxHierarchyDepthController,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               validator: (value) {
                 if (value == null || value.isEmpty) return "This field is required";
 

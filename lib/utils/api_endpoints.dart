@@ -131,7 +131,7 @@ class ApiEndpoints {
   static const String accountingConfigurationGetConfigs = '$accountingConfigurationBaseUrl/get-configs/';
   static String accountingConfigurationGetConfig(String pk) => '$accountingConfigurationBaseUrl/$pk/get-config/';
   static const String accountingConfigurationCreateConfig = '$accountingConfigurationBaseUrl/create-config/';
-  static const String accountingConfigurationUpdateConfig = '$accountingConfigurationBaseUrl/update-config/';
-
+  static String accountingConfigurationUpdateConfig(String pk) => '$accountingConfigurationBaseUrl/update-config/$pk/';
+  static String accountingConfigurationDeleteConfig(String pk) => '$accountingConfigurationBaseUrl/$pk/delete-config/';
 
 }

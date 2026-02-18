@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../theme/app_theme.dart';
 
 /// Custom TextField design for the app.
@@ -35,6 +36,7 @@ Widget textFormField({
   bool isReadOnly = false,
   bool isDense = false,
   TextInputType? textInputType,
+  List<TextInputFormatter>? inputFormatters,
   Widget? labelTrailing,
   Widget? prefix,
   Widget? prefixIcon,
@@ -81,6 +83,7 @@ Widget textFormField({
         controller: controller,
         readOnly: isReadOnly,
         keyboardType: textInputType,
+        inputFormatters: inputFormatters,
         autofocus: autoFocus,
         onChanged: onChanged,
         onTap: onTap,

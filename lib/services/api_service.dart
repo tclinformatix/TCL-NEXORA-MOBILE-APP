@@ -133,6 +133,26 @@ class ApiService {
     }
   }
 
+  Future<Response<dynamic>> put(
+    String endpoint,
+    Map<String, dynamic> data,
+    { bool requiresAuth = true, BackendSource? backend, }
+  ) async {
+    try {
+      return await _dio.put(
+        endpoint,
+        options: Options(
+          extra: {
+            'requiresAuth': requiresAuth,
+            if (backend != null) 'backend': backend,
+          },
+        ),
+      );
+    } catch (e) {
+      rethrow;
+    }
+  }
+
   String absoluteUrl({required BackendSource backend, required String endpoint}) {
     return BackendConfig.absoluteUrl(source: backend, endpoint: endpoint);
   }

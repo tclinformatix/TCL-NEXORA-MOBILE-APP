@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:nexora/theme/app_theme.dart';
 import 'package:nexora/widgets/general/expandable_fab.dart';
-import '../../../modals/accounting/accounting_configuration_edit_modal.dart';
+import '../../../modals/accounting/accounting_configuration_form_modal.dart';
 
 class Configuration extends StatelessWidget {
   const Configuration({super.key});
@@ -28,7 +28,7 @@ class Configuration extends StatelessWidget {
               context: context,
               useSafeArea: true,
               isScrollControlled: true,
-              builder: (context) => const EditConfigurationModal(),
+              builder: (context) => const AccountingConfigurationFormModal(),
             ),
             icon: Icons.edit,
             color: AppTheme.primaryColor,
