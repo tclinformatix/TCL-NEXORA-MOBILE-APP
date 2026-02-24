@@ -127,7 +127,6 @@ class _LoginScreenState extends State<LoginScreen> {
                           validator: EmailAndIdValidation.validate,
                           onFieldSubmitted: (value) {
                             _handleSignIn();
-                            return null;
                           },
                           // validator: (value) => wrapValidator(
                           //   context,
@@ -149,7 +148,6 @@ class _LoginScreenState extends State<LoginScreen> {
                           },
                           onFieldSubmitted: (value) {
                             _handleSignIn();
-                            return null;
                           },
                           validator: PasswordValidation.validateExistingPassword,
                           // validator: (value) => wrapValidator(

@@ -1,6 +1,8 @@
 import 'package:dropdown_button2/dropdown_button2.dart';
 import 'package:flutter/material.dart';
 
+import '../../theme/app_theme.dart';
+
 class SearchFilterDropdown extends StatelessWidget{
   final String label;
   final IconData? icon;
@@ -11,6 +13,8 @@ class SearchFilterDropdown extends StatelessWidget{
   final bool isDense;
   final List<String>? values;
   final void Function(String?) onChanged;
+  final String? Function(String?)? validator;
+  final AutovalidateMode? autoValidateMode;
 
   const SearchFilterDropdown({
     super.key,
@@ -23,6 +27,8 @@ class SearchFilterDropdown extends StatelessWidget{
     this.isDense = true,
     this.values,
     required this.onChanged,
+    this.validator,
+    this.autoValidateMode,
   });
 
   @override
@@ -55,6 +61,7 @@ class SearchFilterDropdown extends StatelessWidget{
             children: [
               Expanded(
                 child: DropdownButtonFormField2<String>(
+                  autovalidateMode: autoValidateMode,
                   dropdownStyleData: const DropdownStyleData(maxHeight: 300),
                   isExpanded: true,
                   style: Theme.of(context).textTheme.bodySmall,
@@ -76,12 +83,18 @@ class SearchFilterDropdown extends StatelessWidget{
                     ]
                   ],
                   onChanged: enabled ? onChanged : null,
+                  validator: validator,
                   decoration: InputDecoration(
                     enabled: enabled,
                     isDense: isDense,
-                    visualDensity: VisualDensity.compact,
+                    visualDensity: isDense ? VisualDensity.compact : null,
                     contentPadding: EdgeInsets.zero,
                     prefixIcon: icon != null ? Icon(icon) : null,
+                    errorMaxLines: 10,
+                    errorStyle: Theme.of(context).textTheme.labelLarge?.apply(
+                      color: AppTheme.dangerColor,
+                    ),
+
                   ),
                 ),
               ),

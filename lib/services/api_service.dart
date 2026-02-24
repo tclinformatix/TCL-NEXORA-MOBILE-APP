@@ -141,6 +141,26 @@ class ApiService {
     try {
       return await _dio.put(
         endpoint,
+        data: data,
+        options: Options(
+          extra: {
+            'requiresAuth': requiresAuth,
+            if (backend != null) 'backend': backend,
+          },
+        ),
+      );
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  Future<Response<dynamic>> delete(
+    String endpoint,
+    { bool requiresAuth = true, BackendSource? backend, }
+  ) async {
+    try {
+      return await _dio.delete(
+        endpoint,
         options: Options(
           extra: {
             'requiresAuth': requiresAuth,

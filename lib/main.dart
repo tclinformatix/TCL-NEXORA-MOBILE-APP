@@ -3,6 +3,7 @@ import 'package:nexora/providers/appShellProviders/app_shell_drawer_provider.dar
 import 'package:nexora/providers/attendanceProviders/attendance_record_provider.dart';
 import 'package:nexora/providers/employeeProviders/employee_bulk_operations_provider.dart';
 import 'package:nexora/providers/employeeProviders/employee_export_data_provider.dart';
+import 'package:nexora/providers/accounting/accounting_configuration_provider.dart';
 import 'package:nexora/repositories/appShellRepositories/app_shell_drawer_repository.dart';
 import 'package:nexora/repositories/attendanceRepositories/attendance_record_repository.dart';
 import 'package:provider/provider.dart';
@@ -13,6 +14,7 @@ import 'package:nexora/routes/app_routes.dart';
 import 'package:toastification/toastification.dart';
 
 import 'repositories/authRepositories/auth_repository.dart';
+import 'repositories/accountingRepositories/acounting_configuration_repository.dart';
 import 'repositories/businessCompanyRepositories/business_company_repository.dart';
 import 'repositories/employeeRepositories/employee_list_repository.dart';
 import 'providers/employeeProviders/employee_provider.dart';
@@ -70,6 +72,11 @@ Future<void> main() async {
           ),
         ),
         Provider(
+          create: (context) => AcountingConfigurationRepository(
+            apiService: context.read<ApiService>(),
+          ),
+        ),
+        Provider(
           create: (context) => AttendanceRecordRepository(
               apiService: context.read<ApiService>(),
               downloadManager: context.read<DownloadManager>()
@@ -116,6 +123,11 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => AttendanceRecordProvider(
               attendanceRecordRepository: context.read<AttendanceRecordRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => AccountingConfigurationProvider(
+            repository: context.read<AcountingConfigurationRepository>(),
           ),
         )
       ],

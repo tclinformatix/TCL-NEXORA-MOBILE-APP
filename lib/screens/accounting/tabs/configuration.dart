@@ -1,175 +1,312 @@
 import 'package:flutter/material.dart';
+import 'package:nexora/models/accounting_config_model.dart';
+import 'package:nexora/providers/accounting/accounting_configuration_provider.dart';
 import 'package:nexora/theme/app_theme.dart';
 import 'package:nexora/widgets/general/expandable_fab.dart';
+import 'package:nexora/widgets/loaders/skeleton/accounting_configuration_skeleton_loaders.dart';
+import 'package:provider/provider.dart';
 import '../../../modals/accounting/accounting_configuration_form_modal.dart';
 
-class Configuration extends StatelessWidget {
+class Configuration extends StatefulWidget {
   const Configuration({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      floatingActionButton: ExpandableFab(
-        distance: 112,
-        children: [
-          ActionButton(
-            onPressed: () => showDialog(
-              context: context,
-              builder: (context) => DeleteSettingsDialog(
-                companyName: "Company Name",
-                onDelete: () {},
-              ),
-            ),
-            icon: Icons.delete_rounded,
-            color: AppTheme.dangerColor,
-          ),
-          ActionButton(
-            onPressed: () => showModalBottomSheet(
-              context: context,
-              useSafeArea: true,
-              isScrollControlled: true,
-              builder: (context) => const AccountingConfigurationFormModal(),
-            ),
-            icon: Icons.edit,
-            color: AppTheme.primaryColor,
-          ),
-        ],
-      ),
-      body: CustomScrollView(
-        slivers: [
-          SliverList(
-            delegate: SliverChildListDelegate.fixed([
-              const SizedBox(height: 12,),
+  State<Configuration> createState() => _ConfigurationState();
+}
 
-              const ConfigDisplayCard(
-                title: "Chart of Accounts Setup",
-                icon: Icons.manage_accounts_rounded,
-                headerBackgroundColor: AppTheme.primaryColor,
-                headerForegroundColor: Colors.white,
-                children: [
-                  KpiBlockBadge(
-                    title: "COA Type",
-                    subtitle: "Multiple"
-                  ),
-                  KpiBlock(
-                    title: "Entity Type",
-                    subtitle: "Location/Branch"
-                  ),
+class _ConfigurationState extends State<Configuration> {
+  @override
+  void initState() {
+    super.initState();
+    _refresh();
+  }
+
+  void _refresh() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final provider = context.read<AccountingConfigurationProvider>();
+      final uuid = provider.selectedCompanyUuid;
+      if (uuid != null) {
+        provider.fetchConfig(primaryKey: uuid);
+      }
+    });
+  }
+
+  Future<void> _openCreateModal(BuildContext context) async {
+    final AccountingConfig? result = await showModalBottomSheet<AccountingConfig>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (context) => AccountingConfigurationFormModal(
+        mode: AccountingConfigurationFormMode.create,
+        initialConfig: AccountingConfig.fromDefault(
+          companyUuid: context.read<AccountingConfigurationProvider>().selectedCompanyUuid!,
+          companyName: context.read<AccountingConfigurationProvider>().selectedCompany?.name ?? ''
+        ),
+        currencies: context.select((AccountingConfigurationProvider provider) => provider.currencies),
+        coaEntityTypes: context.select((AccountingConfigurationProvider provider) => provider.entityTypes),
+      ),
+    );
+
+    if (result == null || !context.mounted) return;
+    await context.read<AccountingConfigurationProvider>().createConfig(config: result);
+  }
+
+  Future<void> _openEditModal(BuildContext context, {required String companyUuid, required AccountingConfig existing}) async {
+    final AccountingConfig? result = await showModalBottomSheet<AccountingConfig>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (context) => AccountingConfigurationFormModal(
+        mode: AccountingConfigurationFormMode.edit,
+        initialConfig: existing,
+        currencies: context.select((AccountingConfigurationProvider provider) => provider.currencies),
+        coaEntityTypes: context.select((AccountingConfigurationProvider provider) => provider.entityTypes),
+      ),
+    );
+
+    if (!context.mounted || result == null) return;
+    await context.read<AccountingConfigurationProvider>().updateConfig(primaryKey: companyUuid, newConfig: result);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<AccountingConfigurationProvider>(
+      builder: (context, provider, _) {
+        final selectedUuid = provider.selectedCompanyUuid;
+        final hasCompanies = provider.companies.isNotEmpty;
+
+        final showNoCompanies =
+            provider.utilsStatus == AccountingConfigurationStatus.loaded && !hasCompanies;
+
+        final floatingActionButton = (selectedUuid == null || showNoCompanies)
+            ? null
+            : provider.configStatus == AccountingConfigurationStatus.loaded && provider.config != null
+                ? ExpandableFab(
+                    distance: 112,
+                    children: [
+                      ActionButton(
+                        onPressed: () => showDialog(
+                          context: context,
+                          builder: (context) => DeleteSettingsDialog(
+                            companyName: provider.selectedCompany?.name,
+                            onDelete: () async {
+                              await context.read<AccountingConfigurationProvider>().deleteConfig(primaryKey: selectedUuid);
+                              if (!context.mounted) return;
+                              Navigator.pop(context);
+                            },
+                          ),
+                        ),
+                        icon: Icons.delete_rounded,
+                        color: AppTheme.dangerColor,
+                      ),
+                      ActionButton(
+                        onPressed: () => _openEditModal(
+                          context,
+                          companyUuid: selectedUuid,
+                          existing: provider.config!,
+                        ),
+                        icon: Icons.edit,
+                        color: AppTheme.primaryColor,
+                      ),
+                    ],
+                  )
+                : FloatingActionButton(
+                    shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
+                    onPressed: () => _openCreateModal(context),
+                    child: const Icon(Icons.add_rounded),
+                  );
+
+        if (provider.utilsStatus == AccountingConfigurationStatus.loading) {
+          return const AccountingConfigSkeletonLoader();
+        }
+
+        if (showNoCompanies) {
+          return const Center(child: Text('No companies found'));
+        }
+
+        if (selectedUuid == null) {
+          return const Center(child: Text('Select a company from filters'));
+        }
+
+        final body = switch (provider.configStatus) {
+          AccountingConfigurationStatus.loading => const AccountingConfigSkeletonLoader(),
+          AccountingConfigurationStatus.error => Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(provider.configError ?? 'Failed to load configuration', textAlign: TextAlign.center,),
+            ],
+          ),
+          AccountingConfigurationStatus.empty => _noConfigView(),
+          AccountingConfigurationStatus.loaded => _buildConfigView(provider.config),
+          AccountingConfigurationStatus.initial => const SizedBox.shrink(),
+        };
+
+        return Scaffold(
+          floatingActionButton: floatingActionButton,
+          body: body,
+        );
+      },
+    );
+  }
+
+  Widget _noConfigView() {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            children: [
+              const Icon(Icons.settings_outlined, size: 60),
+              const SizedBox(height: 12),
+              Text(
+                'No Accounting configuration',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                "This company doesn't have an accounting configuration yet.",
+                style: Theme.of(context).textTheme.bodySmall,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 16),
+              ElevatedButton.icon(
+                onPressed: () => _openCreateModal(context),
+                icon: const Icon(Icons.add),
+                label: const Text('Add new configuration'),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildConfigView(AccountingConfig? config) {
+    if (config == null) {
+      return const Center(child: Text('No configurations found'));
+    }
+
+    String yn(bool? v) => (v ?? false) ? 'Yes' : 'No';
+
+    return CustomScrollView(
+      slivers: [
+        SliverList(
+          delegate: SliverChildListDelegate.fixed([
+            const SizedBox(height: 12,),
+
+            ConfigDisplayCard(
+              title: "Chart of Accounts Setup",
+              icon: Icons.manage_accounts_rounded,
+              headerBackgroundColor: AppTheme.primaryColor,
+              headerForegroundColor: Colors.white,
+              children: [
+                KpiBlockBadge(
+                  title: "COA Type",
+                  subtitle: (config.coaType ?? '-'),
+                ),
+                if(config.coaType?.toLowerCase() == 'multiple')...[
+                  if ((config.coaEntityTypeDisplay ?? '').isNotEmpty)
+                    KpiBlock(
+                      title: "Entity Type",
+                      subtitle: config.coaEntityTypeDisplay ?? '-',
+                    ),
+
                   KpiBlock(
                     title: "Sync Depth",
-                    subtitle: "0 levels"
+                    subtitle: "${config.syncDepth ?? 0} levels",
                   ),
                 ],
-              ),
 
-              const SizedBox(height: 16,),
+              ],
+            ),
 
-              ConfigDisplayCard(
-                title: "Code Generation Settings",
-                icon: Icons.code_rounded,
-                headerBackgroundColor: Colors.teal.shade200,
-                headerForegroundColor: Colors.teal.shade800,
-                children: const [
-                  KpiBlockBadge(
-                    title: "Code Format",
-                    subtitle: "HIERARCHICAL"
-                  ),
-                  KpiBlock(
-                    title: "Spacing Strategy",
-                    subtitle: "Large Spacing (1000)"
-                  ),
-                  KpiBlock(
-                    title: "Max Hierarchy Depth",
-                    subtitle: "5 levels"
-                  ),
-                ],
-              ),
+            const SizedBox(height: 16,),
 
-              const SizedBox(height: 16,),
+            ConfigDisplayCard(
+              title: "Code Generation Settings",
+              icon: Icons.code_rounded,
+              headerBackgroundColor: Colors.teal.shade200,
+              headerForegroundColor: Colors.teal.shade800,
+              children: [
+                KpiBlockBadge(
+                  title: "Code Format",
+                  subtitle: (config.codeFormat ?? '-'),
+                ),
+                KpiBlock(
+                  title: "Spacing Strategy",
+                  subtitle: config.getSpacingStrategyDisplay ?? (config.spacingStrategy ?? '-'),
+                ),
+                KpiBlock(
+                  title: "Max Hierarchy Depth",
+                  subtitle: "${config.maxHierarchyDepth ?? '-'} levels",
+                ),
+              ],
+            ),
 
-              ConfigDisplayCard(
-                title: "Account Settings",
-                icon: Icons.settings,
-                headerBackgroundColor: Colors.orange.shade100,
-                headerForegroundColor: Colors.orange.shade800,
-                children: [
-                  const KpiBlockBadge(
-                    title: "Allow Transactions on header",
-                    subtitle: "No",
-                    badgeColor: AppTheme.dangerColor,
-                  ),
-                  KpiBlockBadge(
-                    title: "Enforce Parent Type Match",
-                    subtitle: "Yes",
-                    badgeColor: Colors.green.shade400
-                  ),
-                ],
-              ),
+            const SizedBox(height: 16,),
 
-              const SizedBox(height: 12,),
+            ConfigDisplayCard(
+              title: "Account Settings",
+              icon: Icons.settings,
+              headerBackgroundColor: Colors.orange.shade100,
+              headerForegroundColor: Colors.orange.shade800,
+              children: [
+                KpiBlockBadge(
+                  title: "Allow Transactions on header",
+                  subtitle: yn(config.allowTransactionsOnHeader),
+                  badgeColor: (config.allowTransactionsOnHeader ?? false) ? Colors.green.shade400 : AppTheme.dangerColor,
+                ),
+                KpiBlockBadge(
+                  title: "Enforce Parent Type Match",
+                  subtitle: yn(config.enforceParentTypeMatch),
+                  badgeColor: (config.enforceParentTypeMatch ?? false) ? Colors.green.shade400 : AppTheme.dangerColor,
+                ),
+              ],
+            ),
 
-              ConfigDisplayCard(
-                title: "Fiscal Year Settings",
-                icon: Icons.date_range_rounded,
-                headerBackgroundColor: Colors.green.shade100,
-                headerForegroundColor: Colors.green.shade800,
-                children: const [
-                  KpiBlock(
-                    title: "Fiscal Year Start",
-                    subtitle: "7/6 (Month/Day)",
-                  ),
-                ],
-              ),
+            const SizedBox(height: 12,),
 
-              const SizedBox(height: 12,),
+            ConfigDisplayCard(
+              title: "Fiscal Year Settings",
+              icon: Icons.date_range_rounded,
+              headerBackgroundColor: Colors.green.shade100,
+              headerForegroundColor: Colors.green.shade800,
+              children: [
+                KpiBlock(
+                  title: "Fiscal Year Start",
+                  subtitle: "${config.fiscalYearStartMonth ?? '-'} / ${config.fiscalYearStartDay ?? '-'}",
+                ),
+              ],
+            ),
 
-              const ConfigDisplayCard(
-                title: "Currency Settings",
-                icon: Icons.monetization_on_outlined,
-                headerBackgroundColor: AppTheme.primaryColor,
-                headerForegroundColor: Colors.white,
-                children: [
-                  KpiBlockBadge(
-                    title: "Base Currency",
-                    subtitle: "BDT",
-                  ),
-                  KpiBlockBadge(
-                      title: "Multi Currency Enabled",
-                      subtitle: "No",
-                      badgeColor: AppTheme.dangerColor
-                  ),
-                ],
-              ),
+            const SizedBox(height: 12,),
 
-              const SizedBox(height: 12,),
+            ConfigDisplayCard(
+              title: "Currency Settings",
+              icon: Icons.monetization_on_outlined,
+              headerBackgroundColor: AppTheme.primaryColor,
+              headerForegroundColor: Colors.white,
+              children: [
+                KpiBlockBadge(
+                  title: "Base Currency",
+                  subtitle: config.currencyCode ?? 'Not Set',
+                ),
+                KpiBlockBadge(
+                  title: "Multi Currency Enabled",
+                  subtitle: yn(config.enableMultiCurrency),
+                  badgeColor: (config.enableMultiCurrency ?? false) ? Colors.green.shade400 : AppTheme.dangerColor,
+                ),
+              ],
+            ),
 
-              ConfigDisplayCard(
-                title: "System Information",
-                icon: Icons.info_outline_rounded,
-                headerBackgroundColor: Colors.grey.shade400,
-                headerForegroundColor: Colors.grey.shade900,
-                children: const [
-                  KpiBlock(
-                    title: "Company",
-                    subtitle: "Tanvir Constructions Limited",
-                  ),
-                  KpiBlock(
-                    title: "Created At",
-                    subtitle: "29/01/2026",
-                  ),
-                  KpiBlock(
-                    title: "Last Updated",
-                    subtitle: "15/02/2026",
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 80,),
-
-            ]),
-          )
-        ],
-      ),
+            const SizedBox(height: 80,),
+          ]),
+        )
+      ],
     );
   }
 }
@@ -193,7 +330,7 @@ class ConfigDisplayCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 20),
+      margin: const EdgeInsets.symmetric(horizontal: 16),
       shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
       child: Column(
         mainAxisSize: MainAxisSize.min,

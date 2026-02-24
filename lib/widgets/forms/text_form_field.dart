@@ -46,7 +46,7 @@ Widget textFormField({
   void Function(String?)? onChanged,
   void Function()? onTap,
   String? Function(String?)? validator,
-  String? Function(String?)? onFieldSubmitted,
+  void Function(String?)? onFieldSubmitted,
   String? errorText,
   AutovalidateMode autoValidateMode = AutovalidateMode.disabled,
 }) {

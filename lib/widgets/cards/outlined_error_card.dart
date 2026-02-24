@@ -38,7 +38,7 @@ class OutlinedErrorCard extends StatelessWidget {
           ],
           if (message != null)...[
             Text(
-              title!,
+              message!,
               style: Theme.of(context).textTheme.labelLarge?.copyWith(
                 color: AppTheme.dangerColorActive,
               ),

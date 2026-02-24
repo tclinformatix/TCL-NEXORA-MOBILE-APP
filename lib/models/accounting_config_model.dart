@@ -24,28 +24,26 @@ const sampleResponse = [
   }
 ];
 
-const defaultConfig = [
-  {
-    "code_format": "HIERARCHICAL",
-    "spacing_strategy": "INTELLIGENT",
-    "get_spacicing_strategy_display": "Intelligent (Auto-adjust based on level)",
-    "max_hierarchy_depth": 5,
-    "allow_transactions_on_header": false,
-    "coa_type": "SINGLE",
-    "sync_depth": 0,
-    "coa_entity_type": null,
-    "coa_entity_type_display": null,
-    "enforce_parent_type_match": true,
-    "fiscal_year_start_month": 1,
-    "fiscal_year_start_day": 1,
-    "currency": 0,
-    "currency_code": null,
-    "enable_multi_currency": false,
-    "industry_template": "",
-    "created_at": null,
-    "updated_at": null
-  }
-];
+const Map<String,dynamic> defaultConfig = {
+  "code_format": "HIERARCHICAL",
+  "spacing_strategy": "INTELLIGENT",
+  "get_spacicing_strategy_display": "Intelligent (Auto-adjust based on level)",
+  "max_hierarchy_depth": 5,
+  "allow_transactions_on_header": false,
+  "coa_type": "SINGLE",
+  "sync_depth": 0,
+  "coa_entity_type": null,
+  "coa_entity_type_display": null,
+  "enforce_parent_type_match": true,
+  "fiscal_year_start_month": 1,
+  "fiscal_year_start_day": 1,
+  "currency": 0,
+  "currency_code": null,
+  "enable_multi_currency": false,
+  "industry_template": "",
+  "created_at": null,
+  "updated_at": null
+};
 
 class AccountingConfig {
   final String? primaryKey;
@@ -115,8 +113,35 @@ class AccountingConfig {
       currencyCode: json['currency_code'],
       enableMultiCurrency: json['enable_multi_currency'],
       industryTemplate: json['industry_template'],
-      createdAt: DateTime.parse(json['created_at']),
-      updatedAt: DateTime.parse(json['updated_at'])
+      createdAt: json['created_at'] == null ? null : DateTime.tryParse(json['created_at'].toString()),
+      updatedAt: json['updated_at'] == null ? null : DateTime.tryParse(json['updated_at'].toString())
+    );
+  }
+
+  factory AccountingConfig.fromDefault({required String companyUuid, required String companyName}) {
+    const data = defaultConfig;
+    return AccountingConfig(
+      primaryKey: companyUuid,
+      companyUuid: companyUuid,
+      companyName: companyName,
+      codeFormat: data['code_format'],
+      spacingStrategy: data['spacing_strategy'],
+      getSpacingStrategyDisplay: data['get_spacicing_strategy_display'],
+      maxHierarchyDepth: data['max_hierarchy_depth'],
+      allowTransactionsOnHeader: data['allow_transactions_on_header'],
+      coaType: data['coa_type'],
+      syncDepth: data['sync_depth'],
+      coaEntityType: data['coa_entity_type'],
+      coaEntityTypeDisplay: data['coa_entity_type_display'],
+      enforceParentTypeMatch: data['enforce_parent_type_match'],
+      fiscalYearStartMonth: data['fiscal_year_start_month'],
+      fiscalYearStartDay: data['fiscal_year_start_day'],
+      currency: data['currency'],
+      currencyCode: data['currency_code'],
+      enableMultiCurrency: data['enable_multi_currency'],
+      industryTemplate: data['industry_template'],
+      createdAt: null,
+      updatedAt: null,
     );
   }
 

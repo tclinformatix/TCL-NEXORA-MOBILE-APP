@@ -77,6 +77,7 @@ class CustomToast {
         msg: message,
         backgroundColor: _getToastColor(type),
         textColor: Colors.white,
+        toastLength: Toast.LENGTH_LONG
       );
     }
     else if(Platform.isWindows || Platform.isMacOS || kIsWeb) {

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:nexora/models/company_model.dart';
 import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/screens/accounting/tabs/configuration.dart';
 import 'package:nexora/screens/accounting/tabs/currency.dart';
@@ -7,12 +6,11 @@ import 'package:nexora/screens/accounting/tabs/fiscal_period.dart';
 import 'package:nexora/screens/accounting/tabs/fiscal_year.dart';
 import 'package:nexora/screens/accounting/tabs/fx_rates.dart';
 import 'package:nexora/screens/app_shell.dart';
+import 'package:nexora/providers/accounting/accounting_configuration_provider.dart';
 import 'package:nexora/widgets/cards/outlined_error_card.dart';
 import 'package:nexora/widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
 import 'package:provider/provider.dart';
 
-import '../../providers/businessCompanyProviders/business_company_provider.dart';
-import '../../utils/filter_util_methods.dart';
 import '../../widgets/filters/search_filter_dropdown.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 
@@ -24,12 +22,10 @@ class AccountingConfiguration extends StatefulWidget {
 }
 
 class _AccountingConfigurationState extends State<AccountingConfiguration> {
-  int? _selectedCompanyId;
-
   @override
   void initState() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<BusinessCompanyProvider>().fetchAllFilterData(force: true);
+      context.read<AccountingConfigurationProvider>().fetchUtils(force: true);
     });
     super.initState();
   }
@@ -63,7 +59,6 @@ class _AccountingConfigurationState extends State<AccountingConfiguration> {
               appBarBottomWidget: const PreferredSize(
                 preferredSize: Size.fromHeight(kToolbarHeight - 14),
                 child: TabBar(
-                  padding: EdgeInsetsGeometry.symmetric(horizontal: 4),
                   isScrollable: true,
                   tabAlignment: TabAlignment.start,
                   tabs: [
@@ -95,13 +90,12 @@ class _AccountingConfigurationState extends State<AccountingConfiguration> {
     return LayoutBuilder(
       builder: (context, constraints) {
         double filterWidth = constraints.maxWidth > 600 ? 300 : constraints.maxWidth;
-        return Consumer<BusinessCompanyProvider>(
+        return Consumer<AccountingConfigurationProvider>(
           builder: (context, provider, _) {
             final companyValues = provider.companies
-                .map((e) => e.name)
-                .where((e) => e.isNotEmpty)
-                .toSet()
-                .toList()
+              .map((e) => e.name)
+              .where((e) => e.isNotEmpty)
+              .toList()
               ..sort();
 
             return ConstrainedBox(
@@ -134,44 +128,42 @@ class _AccountingConfigurationState extends State<AccountingConfiguration> {
                       ],
                     ),
                   ),
-                  provider.status == BusinessCompanyDataStatus.loading ?
+
+                  provider.utilsStatus == AccountingConfigurationStatus.loading ?
                   const FiltersListSkeletonLoader(itemCount: 1) :
-                  provider.status == BusinessCompanyDataStatus.error ?
+                  provider.utilsStatus == AccountingConfigurationStatus.error ?
                   OutlinedErrorCard(
                     title: 'Filter Data Error',
-                    message: provider.errorMessage ?? 'Failed to load filter data',
+                    message: provider.utilsError ?? 'Failed to load filter data',
                     isExpanded: true,
                   ) :
                   SearchFilterDropdown(
+                    isDense: false,
                     label: 'Company',
                     icon: Icons.apartment_rounded,
                     width: filterWidth,
                     defaultValue: 'All Companies',
-                    selectedValue: _selectedCompanyId == null
-                        ? null
-                        : FilterUtilityMethods.companyNameById(provider.companies, _selectedCompanyId),
+                    selectedValue: provider.selectedCompany?.name,
                     values: companyValues,
                     onChanged: (value) {
-                      setState(() {
-                        if (value == null || value == 'All Companies') {
-                          _selectedCompanyId = null;
-                          return;
-                        }
-                        final matches = provider.companies.where((c) => c.name == value).toList();
-                        _selectedCompanyId = matches.isEmpty ? null : matches.first.id;
-                      });
+                      if (value == null || value == 'All Companies') {
+                        provider.selectCompany(null);
+                        return;
+                      }
+
+                      final matches = provider.companies.where((c) => c.name == value).toList();
+                      provider.selectCompany(matches.isEmpty ? null : matches.first.id);
                     },
                   ),
+
                   const Divider(height: 40,),
 
-                  if(_selectedCompanyId != null)...[
+                  if(provider.selectedCompanyUuid != null)...[
                     Align(
                       alignment: AlignmentDirectional.centerEnd,
                       child: ElevatedButton(
                         onPressed: () {
-                          setState(() {
-                            _selectedCompanyId = null;
-                          });
+                          provider.selectCompany(null);
                         },
                         child: const Text('Clear All'),
                       ),

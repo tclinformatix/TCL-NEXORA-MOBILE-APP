@@ -134,4 +134,6 @@ class ApiEndpoints {
   static String accountingConfigurationUpdateConfig(String pk) => '$accountingConfigurationBaseUrl/update-config/$pk/';
   static String accountingConfigurationDeleteConfig(String pk) => '$accountingConfigurationBaseUrl/$pk/delete-config/';
 
+  // Accounting Currencies
+  static const String accountingCurrenciesBaseUrl = '$accountingBaseUrl/currencies/';
 }
