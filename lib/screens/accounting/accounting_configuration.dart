@@ -7,7 +7,7 @@ import 'package:nexora/screens/accounting/tabs/fiscal_year.dart';
 import 'package:nexora/screens/accounting/tabs/fx_rates.dart';
 import 'package:nexora/screens/app_shell.dart';
 import 'package:nexora/providers/accounting/accounting_configuration_provider.dart';
-import 'package:nexora/widgets/cards/outlined_error_card.dart';
+import 'package:nexora/widgets/cards/outlined_cards.dart';
 import 'package:nexora/widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
 import 'package:provider/provider.dart';
 
@@ -78,7 +78,7 @@ class _AccountingConfigurationState extends State<AccountingConfiguration> {
               Currency(),
               FxRates(),
               FiscalYear(),
-              FiscalPeriod()
+              FxRates()
             ],
           ),
         ),

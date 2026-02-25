@@ -14,7 +14,7 @@ import '../../providers/businessCompanyProviders/business_company_provider.dart'
 import '../../providers/employeeProviders/employee_provider.dart';
 import '../../routes/app_routes.dart';
 import '../../widgets/cards/employee_card.dart';
-import '../../widgets/cards/outlined_error_card.dart';
+import '../../widgets/cards/outlined_cards.dart';
 import '../../widgets/filters/search_filter_dropdown.dart';
 import '../../widgets/forms/text_form_field.dart';
 import '../../widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
@@ -285,12 +285,17 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                             crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
                               Icon(
-                                Icons.person_off_rounded,
+                                Icons.search_off_rounded,
                                 size: 100,
                                 color: Colors.grey.withAlpha(120),
                               ),
                               const SizedBox(height: 12),
-                              const Text('No employees found'),
+                              Text(
+                                'No employees found',
+                                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                  color: Colors.grey,
+                                ),
+                              ),
                             ],
                           ),
                         )

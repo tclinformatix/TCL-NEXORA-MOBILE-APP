@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:nexora/modals/accounting/accounting_config_currency_form_modal.dart';
 import 'package:nexora/models/currency_model.dart';
-import 'package:nexora/widgets/filters/search_filter_dropdown.dart';
 import 'package:nexora/widgets/forms/text_form_field.dart';
 import 'package:nexora/widgets/loaders/skeleton/accounting_configuration_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
@@ -99,10 +98,17 @@ class _CurrencyState extends State<Currency> {
       }
     );
   }
-  
+
   Widget _buildCurrenciesView(List<CurrencyModel> currencies) {
+    final filteredCurrencies = currencies.where((currency) {
+      final query = _searchController.text.toLowerCase();
+      return currency.name.toLowerCase().contains(query) ||
+          currency.code.toLowerCase().contains(query) ||
+          currency.symbol.toLowerCase().contains(query);
+    }).toList();
+
     return Padding(
-      padding: const EdgeInsetsGeometry.symmetric(horizontal: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       child: CustomScrollView(
         slivers: [
           SliverPadding(
@@ -113,24 +119,54 @@ class _CurrencyState extends State<Currency> {
                 controller: _searchController,
                 hint: 'Search',
                 prefixIcon: const Icon(Icons.search_rounded),
-                onFieldSubmitted: (value) {
-                  // search function
-                  _searchController.clear();
-                }
+                onChanged: (value) {
+                  setState(() {});
+                },
+                suffixIcon: _searchController.text.isNotEmpty ? IconButton(
+                  onPressed: () {
+                    _searchController.clear();
+                    setState(() {});
+                  },
+                  icon: const Icon(Icons.clear_rounded, size: 20),
+                ) : null,
               ),
             ),
           ),
 
-          SliverList.separated(
-            itemBuilder: (context, index) {
-              final currency = currencies[index];
-              return CurrencyListTile(currency: currency);
-            },
-            separatorBuilder: (context, index) {
-              return const SizedBox(height: 8);
-            },
-            itemCount: currencies.length,
-          )
+          if (filteredCurrencies.isEmpty && _searchController.text.isNotEmpty)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.search_off_rounded,
+                      size: 100,
+                      color: Colors.grey.withAlpha(120),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'No results found',
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: Colors.grey,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else
+            SliverList.separated(
+              itemBuilder: (context, index) {
+                final currency = filteredCurrencies[index];
+                return CurrencyListTile(currency: currency);
+              },
+              separatorBuilder: (context, index) {
+                return const SizedBox(height: 8);
+              },
+              itemCount: filteredCurrencies.length,
+            )
         ],
       ),
     );
@@ -212,7 +248,7 @@ class CurrencyListTile extends StatelessWidget {
       child: ListTile(
         contentPadding: const EdgeInsets.fromLTRB(12, 8, 0, 8),
         leading: Container(
-          padding: const EdgeInsetsGeometry.symmetric(horizontal: 8, vertical: 2),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
           decoration: ShapeDecoration(
             shape: RoundedSuperellipseBorder(
               borderRadius: BorderRadius.circular(8),
@@ -257,7 +293,7 @@ class CurrencyListTile extends StatelessWidget {
               onTap: () {
                 showDialog(
                   context: context,
-                  builder: (context) => DeleteCurrencyDialog(
+                  builder: (context) => _DeleteCurrencyDialog(
                     currency: currency,
                     onDelete: () async {
                       await context.read<AccountingConfigurationProvider>().deleteCurrency(currency.id);
@@ -276,11 +312,11 @@ class CurrencyListTile extends StatelessWidget {
   }
 }
 
-class DeleteCurrencyDialog extends StatelessWidget {
+class _DeleteCurrencyDialog extends StatelessWidget {
   final CurrencyModel currency;
   final Function()? onDelete;
 
-  const DeleteCurrencyDialog({super.key, required this.currency, this.onDelete});
+  const _DeleteCurrencyDialog({super.key, required this.currency, this.onDelete});
 
   @override
   Widget build(BuildContext context) {
@@ -342,5 +378,3 @@ class DeleteCurrencyDialog extends StatelessWidget {
     );
   }
 }
-
-

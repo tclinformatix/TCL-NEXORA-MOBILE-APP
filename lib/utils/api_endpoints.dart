@@ -140,5 +140,11 @@ class ApiEndpoints {
   static String accountingCurrenciesUpdate(String pk) => '$accountingCurrenciesBaseUrl/update-currency/$pk/';
   static String accountingCurrenciesDelete(String pk) => '$accountingCurrenciesBaseUrl/delete-currency/$pk/';
 
-
+  // Accounting FxRates
+  static const String accountingFxRatesBaseUrl = '$accountingBaseUrl/fx-rate/';
+  static const String accountingFxRatesFetchAll = '$accountingFxRatesBaseUrl/get-fxrates/';
+  static String accountingFxRatesFetch(String pk) => '$accountingFxRatesBaseUrl/$pk/get-fxrate/';
+  static const String accountingFxRatesCreate = '$accountingFxRatesBaseUrl/create-fxrate/';
+  static String accountingFxRatesUpdate(String pk) => '$accountingFxRatesBaseUrl/update-fxrate/$pk/';
+  static String accountingFxRatesDelete(String pk) => '$accountingFxRatesBaseUrl/$pk/delete-fxrate/';
 }

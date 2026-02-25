@@ -1,5 +1,6 @@
 import 'dart:developer';
 
+import 'package:nexora/models/accounting_config_fxrate_model.dart';
 import 'package:nexora/models/accounting_config_model.dart';
 import 'package:nexora/models/accounting_config_utils_model.dart';
 import 'package:nexora/models/currency_model.dart';
@@ -249,5 +250,117 @@ class AcountingConfigurationRepository {
       backend: backend,
     );
 
+  }
+
+  Future<List<FxRateModel>> fetchFxRates() async {
+    final response = await _apiService.get(
+      ApiEndpoints.accountingFxRatesFetchAll,
+      requiresAuth: true,
+      backend: backend
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      if (decoded is List) {
+        return decoded.map((e) => FxRateModel.fromJson(e)).toList();
+      }
+      else {
+        return [FxRateModel.fromJson(decoded)];
+      }
+    }
+    else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: _apiService.extractMessage(decoded) ?? 'Failed to fetch fx rates',
+        details: decoded is Map<String, dynamic> ? decoded : null,
+      );
+    }
+  }
+
+  Future<FxRateModel> fetchFxRate(String pk) async {
+    final response = await _apiService.get(
+      ApiEndpoints.accountingFxRatesFetch(pk),
+      requiresAuth: true,
+      backend: backend
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return FxRateModel.fromJson(decoded);
+    }
+    else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: _apiService.extractMessage(decoded) ?? 'Failed to fetch fx rate',
+        details: decoded is Map<String, dynamic> ? decoded : null,
+      );
+    }
+  }
+
+  Future<FxRateModel> createFxRate(FxRateModel fxRate) async {
+    final response = await _apiService.post(
+      ApiEndpoints.accountingFxRatesCreate,
+      fxRate.toJson(),
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return FxRateModel.fromJson(decoded);
+    }
+    else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: _apiService.extractMessage(decoded) ?? 'Failed to create fx rate',
+        details: decoded is Map<String, dynamic> ? decoded : null,
+      );
+    }
+  }
+
+  Future<FxRateModel> updateFxRate(String fxRateId, double rate) async {
+    final response = await _apiService.put(
+      ApiEndpoints.accountingFxRatesUpdate(fxRateId),
+      {"rate": rate.toString()},
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return FxRateModel.fromJson(decoded);
+    }
+    else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: _apiService.extractMessage(decoded) ?? 'Failed to update fx rate',
+        details: decoded is Map<String, dynamic> ? decoded : null,
+      );
+    }
+  }
+
+  Future<String?> deleteFxRate(String pk) async {
+    final response = await _apiService.delete(
+      ApiEndpoints.accountingFxRatesDelete(pk),
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return _apiService.extractMessage(decoded);
+    }
+    else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: _apiService.extractMessage(decoded) ?? 'Failed to delete fx rate',
+        details: decoded is Map<String, dynamic> ? decoded : null,
+      );
+    }
   }
 }
