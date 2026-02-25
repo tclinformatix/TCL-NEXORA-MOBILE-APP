@@ -23,4 +23,13 @@ class CurrencyModel {
     symbol: json["symbol"],
     precision: json["precision"],
   );
+
+  Map<String, dynamic> toJson() => {
+    "id": id,
+    "company": companyUuid,
+    "code": code,
+    "name": name,
+    "symbol": symbol,
+    "precision": precision,
+  };
 }

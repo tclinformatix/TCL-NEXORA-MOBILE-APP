@@ -70,6 +70,79 @@ class AcountingConfigurationRepository {
     }
   }
 
+  Future<CurrencyModel> createCurrency(CurrencyModel currency) async {
+    final createMap = currency.toJson();
+    createMap.remove('id');
+    final response = await _apiService.post(
+      ApiEndpoints.accountingCurrenciesCreate,
+      createMap,
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return CurrencyModel.fromJson(decoded);
+    }
+    else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: _apiService.extractMessage(decoded) ?? 'Failed to create currency',
+        details: decoded is Map<String, dynamic> ? decoded : null,
+      );
+    }
+  }
+
+  Future<CurrencyModel> updateCurrency(CurrencyModel currency) async {
+    final updateMap = currency.toJson();
+    updateMap.remove('id');
+    final response = await _apiService.put(
+      ApiEndpoints.accountingCurrenciesUpdate(currency.id.toString()),
+      updateMap,
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+    log(
+      decoded.toString(),
+      name: 'AccountingConfigurationRepository.updateCurrency',
+    );
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return CurrencyModel.fromJson(decoded);
+    }
+    else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: _apiService.extractMessage(decoded) ?? 'Failed to update currency',
+        details: decoded is Map<String, dynamic> ? decoded : null,
+      );
+    }
+  }
+
+  Future<String?> deleteCurrency(int id) async {
+    final response = await _apiService.delete(
+      ApiEndpoints.accountingCurrenciesDelete(id.toString()),
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return _apiService.extractMessage(decoded);
+    }
+    else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: _apiService.extractMessage(decoded) ?? 'Failed to delete currency',
+        details: decoded is Map<String, dynamic> ? decoded : null,
+      );
+    }
+  }
+
   Future<AccountingConfigsResponseModel> fetchAllConfigs() async {
     final response = await _apiService.get(
       ApiEndpoints.accountingConfigurationGetConfigs,

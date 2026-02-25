@@ -136,4 +136,9 @@ class ApiEndpoints {
 
   // Accounting Currencies
   static const String accountingCurrenciesBaseUrl = '$accountingBaseUrl/currencies/';
+  static const String accountingCurrenciesCreate = '$accountingCurrenciesBaseUrl/create-currency/';
+  static String accountingCurrenciesUpdate(String pk) => '$accountingCurrenciesBaseUrl/update-currency/$pk/';
+  static String accountingCurrenciesDelete(String pk) => '$accountingCurrenciesBaseUrl/delete-currency/$pk/';
+
+
 }

@@ -29,6 +29,7 @@ Widget textFormField({
   String? label,
   String? hint,
   required TextEditingController controller,
+  bool isRequired = false,
   bool autoFocus = false,
   bool isPassword = false,
   bool obscureText = false,
@@ -65,10 +66,20 @@ Widget textFormField({
         MainAxisAlignment.start : MainAxisAlignment.end,
         children: [
           if(label != null)...[
-            Text(
-              label,
-              style: Theme.of(context).textTheme.labelLarge,
-            ),
+            RichText(
+              text: TextSpan(
+                text: label,
+                style: Theme.of(context).textTheme.labelLarge,
+                children: [
+                  TextSpan(
+                    text: isRequired ? " *" : "",
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: AppTheme.dangerColor,
+                    )
+                  )
+                ]
+              ),
+            )
           ],
 
           if (labelTrailing != null) labelTrailing,

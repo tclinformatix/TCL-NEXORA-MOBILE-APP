@@ -136,6 +136,62 @@ class AccountingConfigurationProvider extends ChangeNotifier {
     }
   }
 
+  Future<void> createCurrency({required CurrencyModel currency}) async {
+    try {
+      // final createdCurrency = await _repository.createCurrency(currency);
+      await _repository.createCurrency(currency);
+      CustomToast.showToast('Currency created successfully', type: ToastType.success);
+      fetchCurrencies();
+    } on ApiException catch (e) {
+      CustomToast.showToast(e.message ?? 'Failed to create currency', type: ToastType.error);
+    } catch (_) {
+      CustomToast.showToast(
+        'Network error. Please check your connection and try again.',
+        type: ToastType.error
+      );
+    }
+  }
+
+  Future<void> updateCurrency({required CurrencyModel existing, required CurrencyModel currency}) async {
+    final diff = _diffCurrency(existing, currency);
+    if (diff == null) {
+      CustomToast.showToast('No changes to update', type: ToastType.info);
+      return;
+    }
+
+    try {
+      // final updatedCurrency = await _repository.updateCurrency(currency);
+      await _repository.updateCurrency(currency);
+      CustomToast.showToast('Currency updated successfully', type: ToastType.success);
+      fetchCurrencies();
+    } on ApiException catch (e) {
+      CustomToast.showToast(e.message ?? 'Failed to update currency', type: ToastType.error);
+    } catch (_) {
+      CustomToast.showToast(
+        'Network error. Please check your connection and try again.',
+        type: ToastType.error
+      );
+    }
+  }
+
+  Future<void> deleteCurrency(int id) async {
+    try {
+      final message = await _repository.deleteCurrency(id);
+      if (message != null) {
+        CustomToast.showToast(message, type: ToastType.success);
+      }
+      fetchCurrencies();
+    } on ApiException catch (e) {
+      CustomToast.showToast(
+        e.message ?? 'Failed to delete currency', type: ToastType.error);
+    } catch (_) {
+      CustomToast.showToast(
+        'Network error. Please check your connection and try again.',
+        type: ToastType.error
+      );
+    }
+  }
+
   Future<void> selectCompany(String? uuid) async {
     _selectedCompanyUuid = uuid;
     notifyListeners();
@@ -280,7 +336,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
   AccountingConfig? _diffConfig(AccountingConfig oldConfig, AccountingConfig newConfig) {
     bool changed = false;
 
-    T? pick<T>(T? oldV, T? newV) {
+    T? compareAndPickNew<T>(T? oldV, T? newV) {
       if (newV == oldV) return null;
       if (newV == "" && oldV == null) return null;
       if (newV == null && oldV == "") return null;
@@ -292,22 +348,22 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       primaryKey: null,
       companyUuid: oldConfig.companyUuid,
       companyName: null,
-      codeFormat: pick(oldConfig.codeFormat, newConfig.codeFormat),
-      spacingStrategy: pick(oldConfig.spacingStrategy, newConfig.spacingStrategy),
+      codeFormat: compareAndPickNew(oldConfig.codeFormat, newConfig.codeFormat),
+      spacingStrategy: compareAndPickNew(oldConfig.spacingStrategy, newConfig.spacingStrategy),
       getSpacingStrategyDisplay: null,
-      maxHierarchyDepth: pick(oldConfig.maxHierarchyDepth, newConfig.maxHierarchyDepth),
-      allowTransactionsOnHeader: pick(oldConfig.allowTransactionsOnHeader, newConfig.allowTransactionsOnHeader),
-      coaType: pick(oldConfig.coaType, newConfig.coaType),
-      syncDepth: pick(oldConfig.syncDepth, newConfig.syncDepth),
-      coaEntityType: pick(oldConfig.coaEntityType, newConfig.coaEntityType),
+      maxHierarchyDepth: compareAndPickNew(oldConfig.maxHierarchyDepth, newConfig.maxHierarchyDepth),
+      allowTransactionsOnHeader: compareAndPickNew(oldConfig.allowTransactionsOnHeader, newConfig.allowTransactionsOnHeader),
+      coaType: compareAndPickNew(oldConfig.coaType, newConfig.coaType),
+      syncDepth: compareAndPickNew(oldConfig.syncDepth, newConfig.syncDepth),
+      coaEntityType: compareAndPickNew(oldConfig.coaEntityType, newConfig.coaEntityType),
       coaEntityTypeDisplay: null,
-      enforceParentTypeMatch: pick(oldConfig.enforceParentTypeMatch, newConfig.enforceParentTypeMatch),
-      fiscalYearStartMonth: pick(oldConfig.fiscalYearStartMonth, newConfig.fiscalYearStartMonth),
-      fiscalYearStartDay: pick(oldConfig.fiscalYearStartDay, newConfig.fiscalYearStartDay),
-      currency: pick(oldConfig.currency, newConfig.currency),
-      currencyCode: pick(oldConfig.currencyCode, newConfig.currencyCode),
-      enableMultiCurrency: pick(oldConfig.enableMultiCurrency, newConfig.enableMultiCurrency),
-      industryTemplate: pick(oldConfig.industryTemplate, newConfig.industryTemplate),
+      enforceParentTypeMatch: compareAndPickNew(oldConfig.enforceParentTypeMatch, newConfig.enforceParentTypeMatch),
+      fiscalYearStartMonth: compareAndPickNew(oldConfig.fiscalYearStartMonth, newConfig.fiscalYearStartMonth),
+      fiscalYearStartDay: compareAndPickNew(oldConfig.fiscalYearStartDay, newConfig.fiscalYearStartDay),
+      currency: compareAndPickNew(oldConfig.currency, newConfig.currency),
+      currencyCode: compareAndPickNew(oldConfig.currencyCode, newConfig.currencyCode),
+      enableMultiCurrency: compareAndPickNew(oldConfig.enableMultiCurrency, newConfig.enableMultiCurrency),
+      industryTemplate: compareAndPickNew(oldConfig.industryTemplate, newConfig.industryTemplate),
       createdAt: oldConfig.createdAt,
       updatedAt: newConfig.updatedAt,
     );
@@ -315,6 +371,33 @@ class AccountingConfigurationProvider extends ChangeNotifier {
     log(
       'diff: ${diff.toJson()}',
       name: 'AccountingConfigurationProvider.diffConfig',
+    );
+
+    if (!changed) return null;
+    return diff;
+  }
+
+  CurrencyModel? _diffCurrency(CurrencyModel oldCurrency, CurrencyModel newCurrency) {
+    bool changed = false;
+
+    T compareAndPickNew<T>(T oldV, T newV) {
+      if (newV == oldV) return oldV;
+      changed = true;
+      return newV;
+    }
+
+    final diff = CurrencyModel(
+      id: oldCurrency.id,
+      companyUuid: oldCurrency.companyUuid,
+      name: compareAndPickNew(oldCurrency.name, newCurrency.name),
+      code: compareAndPickNew(oldCurrency.code, newCurrency.code),
+      symbol: compareAndPickNew(oldCurrency.symbol, newCurrency.symbol),
+      precision: compareAndPickNew(oldCurrency.precision, newCurrency.precision),
+    );
+
+    log(
+      'diff: ${diff.toJson()}',
+      name: 'AccountingConfigurationProvider.diffCurrency',
     );
 
     if (!changed) return null;

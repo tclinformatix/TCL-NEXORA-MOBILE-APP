@@ -147,119 +147,129 @@ class _AccountingConfigurationFormModalState extends State<AccountingConfigurati
   Widget build(BuildContext context) {
     final title = widget.mode == AccountingConfigurationFormMode.create ? 'Create Configuration' : 'Edit Configuration';
     final submitLabel = widget.mode == AccountingConfigurationFormMode.create ? 'Create Configuration' : 'Update Configuration';
-    return Padding(
-      padding: const EdgeInsetsGeometry.symmetric(horizontal: 16, vertical: 8),
-      child: Form(
-        key: configurationFormKey,
-        child: CustomScrollView(
-            shrinkWrap: true,
-            slivers: [
-              ModalHeaderSliverAppBar(
-                  icon: Icons.edit_outlined,
-                  title: title,
-                  onClose: () {
-                    Navigator.pop(context);
-                  }
-              ),
-        
-              SliverPadding(
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                sliver: SliverList.list(
-                  children: [
-                    _customExpansionTile(
-                      hasError: hasChartOfAccountsError,
-                      index: 0,
-                      icon: Icons.account_balance_outlined,
-                      title: "Chart of Accounts Setup",
-                      child: _chartOfAccountsSetup(),
-                    ),
-        
-                    _customExpansionTile(
-                      hasError: hasCodeGenerationSettingsError,
-                      index: 1,
-                      icon: Icons.code_rounded,
-                      title: "Code Generation Settings",
-                      child: _codeGenerationSettings(),
-                    ),
-        
-                    _customExpansionTile(
-                      index: 2,
-                      icon: Icons.library_books_outlined,
-                      title: "Account Settings",
-                      child: _accountSettings(),
-                    ),
-        
-                    _customExpansionTile(
-                      index: 3,
-                      icon: Icons.calendar_month_outlined,
-                      title: "Fiscal Year Settings",
-                      child: _fiscalYearSettings(),
-                    ),
-        
-                    _customExpansionTile(
-                      index: 4,
-                      icon: Icons.monetization_on_outlined,
-                      title: "Currency Settings",
-                      child: _currencySettings(),
-                    ),
-        
-                    _customExpansionTile(
-                      index: 5,
-                      icon: Icons.groups_2_outlined,
-                      title: "Industry Template",
-                      child: _industryTemplate(),
-                    ),
-        
-                    const SizedBox(height: 16),
-        
-                    ElevatedButton.icon(
-                      onPressed: () {
-                        if (configurationFormKey.currentState != null) {
-                          final ok = configurationFormKey.currentState!.validate();
-                          if (!ok) return;
-                        }
-        
-                        final coaType = (isSingleCOA ?? true) ? 'SINGLE' : 'MULTIPLE';
-        
-                        final int? syncDepth = int.tryParse(_syncDepthController.text.trim());
-                        final int? maxDepth = int.tryParse(_maxHierarchyDepthController.text.trim());
-        
-                        final config = AccountingConfig(
-                          primaryKey: widget.initialConfig.primaryKey,
-                          companyUuid: widget.initialConfig.companyUuid,
-                          companyName: widget.initialConfig.companyName,
-                          codeFormat: selectedCodeFormat ?? widget.initialConfig.codeFormat,
-                          spacingStrategy: selectedSpacingStrategy ?? widget.initialConfig.spacingStrategy,
-                          getSpacingStrategyDisplay: null,
-                          maxHierarchyDepth: maxDepth ?? widget.initialConfig.maxHierarchyDepth,
-                          allowTransactionsOnHeader: allowTransactionsOnHeader ?? widget.initialConfig.allowTransactionsOnHeader,
-                          coaType: coaType,
-                          syncDepth: coaType == 'MULTIPLE' ? (syncDepth ?? widget.initialConfig.syncDepth) : 0,
-                          coaEntityType: coaType == 'MULTIPLE' ? (selectedCoaEntityType ?? widget.initialConfig.coaEntityType) : null,
-                          coaEntityTypeDisplay: null,
-                          enforceParentTypeMatch: enforceParentTypeMatch ?? widget.initialConfig.enforceParentTypeMatch,
-                          fiscalYearStartMonth: fiscalYearStartMonth ?? widget.initialConfig.fiscalYearStartMonth,
-                          fiscalYearStartDay: fiscalYearStartDay ?? widget.initialConfig.fiscalYearStartDay,
-                          currency: _selectedCurrency?.id,
-                          currencyCode: _selectedCurrency?.code,
-                          enableMultiCurrency: allowMultiCurrency ?? widget.initialConfig.enableMultiCurrency,
-                          industryTemplate: _industryTemplateController.text,
-                          createdAt: widget.initialConfig.createdAt,
-                          updatedAt: widget.initialConfig.updatedAt,
-                        );
-
-                        log(config.toJson().toString(), name: 'AccountingConfigurationFormModal.submit');
-
-                        Navigator.pop(context, config);
-                      },
-                      icon: const Icon(Icons.check_circle_outline_rounded),
-                      label: Text(submitLabel),
-                    ),
-                  ],
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsetsGeometry.symmetric(horizontal: 16, vertical: 8),
+        child: Form(
+          key: configurationFormKey,
+          child: CustomScrollView(
+              slivers: [
+                ModalHeaderSliverAppBar(
+                    icon: Icons.edit_outlined,
+                    title: title,
+                    onClose: () {
+                      Navigator.pop(context);
+                    }
                 ),
-              ),
-        
-            ]
+          
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  sliver: SliverList.list(
+                    children: [
+                      _customExpansionTile(
+                        hasError: hasChartOfAccountsError,
+                        index: 0,
+                        icon: Icons.account_balance_outlined,
+                        title: "Chart of Accounts Setup",
+                        child: _chartOfAccountsSetup(),
+                      ),
+          
+                      _customExpansionTile(
+                        hasError: hasCodeGenerationSettingsError,
+                        index: 1,
+                        icon: Icons.code_rounded,
+                        title: "Code Generation Settings",
+                        child: _codeGenerationSettings(),
+                      ),
+          
+                      _customExpansionTile(
+                        index: 2,
+                        icon: Icons.library_books_outlined,
+                        title: "Account Settings",
+                        child: _accountSettings(),
+                      ),
+          
+                      _customExpansionTile(
+                        index: 3,
+                        icon: Icons.calendar_month_outlined,
+                        title: "Fiscal Year Settings",
+                        child: _fiscalYearSettings(),
+                      ),
+          
+                      _customExpansionTile(
+                        index: 4,
+                        icon: Icons.monetization_on_outlined,
+                        title: "Currency Settings",
+                        child: _currencySettings(),
+                      ),
+          
+                      _customExpansionTile(
+                        index: 5,
+                        icon: Icons.groups_2_outlined,
+                        title: "Industry Template",
+                        child: _industryTemplate(),
+                      ),
+          
+                      const SizedBox(height: 16),
+                    ],
+                  ),
+                ),
+      
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      ElevatedButton.icon(
+                        onPressed: () {
+                          if (configurationFormKey.currentState != null) {
+                            final ok = configurationFormKey.currentState!.validate();
+                            if (!ok) return;
+                          }
+      
+                          final coaType = (isSingleCOA ?? true) ? 'SINGLE' : 'MULTIPLE';
+      
+                          final int? syncDepth = int.tryParse(_syncDepthController.text.trim());
+                          final int? maxDepth = int.tryParse(_maxHierarchyDepthController.text.trim());
+      
+                          final config = AccountingConfig(
+                            primaryKey: widget.initialConfig.primaryKey,
+                            companyUuid: widget.initialConfig.companyUuid,
+                            companyName: widget.initialConfig.companyName,
+                            codeFormat: selectedCodeFormat ?? widget.initialConfig.codeFormat,
+                            spacingStrategy: selectedSpacingStrategy ?? widget.initialConfig.spacingStrategy,
+                            getSpacingStrategyDisplay: null,
+                            maxHierarchyDepth: maxDepth ?? widget.initialConfig.maxHierarchyDepth,
+                            allowTransactionsOnHeader: allowTransactionsOnHeader ?? widget.initialConfig.allowTransactionsOnHeader,
+                            coaType: coaType,
+                            syncDepth: coaType == 'MULTIPLE' ? (syncDepth ?? widget.initialConfig.syncDepth) : 0,
+                            coaEntityType: coaType == 'MULTIPLE' ? (selectedCoaEntityType ?? widget.initialConfig.coaEntityType) : null,
+                            coaEntityTypeDisplay: null,
+                            enforceParentTypeMatch: enforceParentTypeMatch ?? widget.initialConfig.enforceParentTypeMatch,
+                            fiscalYearStartMonth: fiscalYearStartMonth ?? widget.initialConfig.fiscalYearStartMonth,
+                            fiscalYearStartDay: fiscalYearStartDay ?? widget.initialConfig.fiscalYearStartDay,
+                            currency: _selectedCurrency?.id,
+                            currencyCode: _selectedCurrency?.code,
+                            enableMultiCurrency: allowMultiCurrency ?? widget.initialConfig.enableMultiCurrency,
+                            industryTemplate: _industryTemplateController.text,
+                            createdAt: widget.initialConfig.createdAt,
+                            updatedAt: widget.initialConfig.updatedAt,
+                          );
+      
+                          log(config.toJson().toString(), name: 'AccountingConfigurationFormModal.submit');
+      
+                          Navigator.pop(context, config);
+                        },
+                        icon: const Icon(Icons.check_circle_outline_rounded),
+                        label: Text(submitLabel),
+                      ),
+                    ],
+                  ),
+                )
+          
+              ]
+          ),
         ),
       ),
     );

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:nexora/modals/accounting/accounting_config_currency_form_modal.dart';
 import 'package:nexora/models/currency_model.dart';
 import 'package:nexora/widgets/filters/search_filter_dropdown.dart';
 import 'package:nexora/widgets/forms/text_form_field.dart';
+import 'package:nexora/widgets/loaders/skeleton/accounting_configuration_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
 
 import '../../../providers/accounting/accounting_configuration_provider.dart';
@@ -43,7 +45,17 @@ class _CurrencyState extends State<Currency> {
   }
 
   Future<void> _openCreateModal(BuildContext context) async {
+    final CurrencyModel? result = await showModalBottomSheet<CurrencyModel>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (context) => const AccountingConfigCurrencyFormModal(
+        mode: AccountingConfigurationCurrencyFormMode.create,
+      ),
+    );
 
+    if (result == null || !context.mounted) return;
+    await context.read<AccountingConfigurationProvider>().createCurrency(currency: result);
   }
 
   @override
@@ -77,7 +89,7 @@ class _CurrencyState extends State<Currency> {
             child: const Icon(Icons.add_rounded),
           ),
           body: provider.currenciesStatus == AccountingConfigurationStatus.loading ?
-            const Center(child: CircularProgressIndicator()) :
+            const AccountingConfigCurrencySkeletonLoader() :
             provider.currenciesStatus == AccountingConfigurationStatus.error ?
             Center(child: Text(provider.currenciesError ?? 'Failed to load currencies')) :
             provider.currenciesStatus == AccountingConfigurationStatus.empty || currencies.isEmpty ? _noConfigView() :
@@ -87,7 +99,7 @@ class _CurrencyState extends State<Currency> {
       }
     );
   }
-
+  
   Widget _buildCurrenciesView(List<CurrencyModel> currencies) {
     return Padding(
       padding: const EdgeInsetsGeometry.symmetric(horizontal: 16),
@@ -127,6 +139,7 @@ class _CurrencyState extends State<Currency> {
   Widget _noConfigView() {
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
           padding: const EdgeInsets.all(16),
@@ -141,11 +154,17 @@ class _CurrencyState extends State<Currency> {
                 ),
                 textAlign: TextAlign.center,
               ),
+              const SizedBox(height: 8),
+              Text(
+                "No currencies have been configured yet.",
+                style: Theme.of(context).textTheme.bodySmall,
+                textAlign: TextAlign.center,
+              ),
               const SizedBox(height: 16),
               ElevatedButton.icon(
                 onPressed: () => _openCreateModal(context),
                 icon: const Icon(Icons.add),
-                label: const Text('Add new currency'),
+                label: const Text('Add First Currency'),
               ),
             ],
           ),
@@ -158,6 +177,33 @@ class _CurrencyState extends State<Currency> {
 class CurrencyListTile extends StatelessWidget {
   final CurrencyModel currency;
   const CurrencyListTile({super.key, required this.currency});
+
+  Future<void> _openEditModal(BuildContext context, {required CurrencyModel existing}) async {
+    final CurrencyModel? result = await showModalBottomSheet<CurrencyModel>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (context) => AccountingConfigCurrencyFormModal(
+        mode: AccountingConfigurationCurrencyFormMode.edit,
+        initialCurrency: existing,
+      ),
+    );
+
+    if (result == null || !context.mounted) return;
+    await context.read<AccountingConfigurationProvider>().updateCurrency(existing: currency, currency: result);
+  }
+
+  void _openViewModal(BuildContext context, {required CurrencyModel existing}) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (context) => AccountingConfigCurrencyFormModal(
+        mode: AccountingConfigurationCurrencyFormMode.view,
+        initialCurrency: existing,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -200,20 +246,99 @@ class CurrencyListTile extends StatelessWidget {
           padding: EdgeInsets.zero,
           itemBuilder: (context) => [
             PopupMenuItem(
-              onTap: () {},
+              onTap: () => _openViewModal(context, existing: currency),
               child: const Text("View Details"),
             ),
             PopupMenuItem(
-              onTap: () {},
+              onTap: () => _openEditModal(context, existing: currency),
               child: const Text("Edit Currency"),
             ),
             PopupMenuItem(
-              onTap: () {},
+              onTap: () {
+                showDialog(
+                  context: context,
+                  builder: (context) => DeleteCurrencyDialog(
+                    currency: currency,
+                    onDelete: () async {
+                      await context.read<AccountingConfigurationProvider>().deleteCurrency(currency.id);
+                      if (!context.mounted) return;
+                      Navigator.pop(context);
+                    },
+                  ),
+                );
+              },
               child: const Text("Delete Currency"),
             ),
           ]
         ),
       ),
+    );
+  }
+}
+
+class DeleteCurrencyDialog extends StatelessWidget {
+  final CurrencyModel currency;
+  final Function()? onDelete;
+
+  const DeleteCurrencyDialog({super.key, required this.currency, this.onDelete});
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
+      icon: const Icon(Icons.warning_amber_rounded, size: 48),
+      iconColor: AppTheme.dangerColor,
+      titlePadding: const EdgeInsets.all(16),
+      contentPadding: const EdgeInsets.all(16),
+      actionsPadding: const EdgeInsets.all(16),
+      title: Text(
+        "Delete Currency",
+        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+          color: AppTheme.dangerColor,
+        ),
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            "Are you sure you want to delete this currency?",
+            style: Theme.of(context).textTheme.bodySmall,
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 12),
+          Container(
+            width: double.infinity,
+            decoration: ShapeDecoration(
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(8)),
+            ),
+            padding: const EdgeInsets.all(16),
+            child: Text(currency.code.isNotEmpty && currency.name.isNotEmpty ? "${currency.code} - ${currency.name}" : "Currency Name"),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            "This action can not be undone.",
+            style: Theme.of(context).textTheme.labelLarge,
+          )
+        ],
+      ),
+      actions: [
+        ElevatedButton(
+          onPressed: () {
+            Navigator.pop(context);
+          },
+          child: const Text("Cancel"),
+        ),
+        ElevatedButton.icon(
+          onPressed: onDelete,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppTheme.dangerColor,
+            foregroundColor: Colors.white,
+          ),
+          icon: const Icon(Icons.delete_rounded),
+          label: const Text("Delete"),
+        )
+      ],
     );
   }
 }

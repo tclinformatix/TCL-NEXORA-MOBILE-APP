@@ -386,6 +386,7 @@ class DeleteSettingsDialog extends StatelessWidget {
       iconColor: AppTheme.dangerColor,
       titlePadding: const EdgeInsets.all(16),
       contentPadding: const EdgeInsets.all(16),
+      actionsPadding: const EdgeInsets.all(16),
       title: Text(
         "Delete Accounting Configuration",
         style: Theme.of(context).textTheme.titleMedium?.copyWith(
