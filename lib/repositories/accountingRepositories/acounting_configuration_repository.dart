@@ -300,9 +300,12 @@ class AcountingConfigurationRepository {
   }
 
   Future<FxRateModel> createFxRate(FxRateModel fxRate) async {
+    final createFxData = fxRate.toJson();
+    createFxData.remove('id');
+
     final response = await _apiService.post(
       ApiEndpoints.accountingFxRatesCreate,
-      fxRate.toJson(),
+      createFxData,
       requiresAuth: true,
       backend: backend,
     );

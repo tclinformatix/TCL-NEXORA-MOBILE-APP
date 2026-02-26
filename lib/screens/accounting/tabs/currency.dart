@@ -59,12 +59,10 @@ class _CurrencyState extends State<Currency> {
 
   @override
   Widget build(BuildContext context) {
-    final currencies = context.select((AccountingConfigurationProvider provider) => provider.currencies);
-
     return Consumer<AccountingConfigurationProvider>(
       builder: (context, provider, _) {
         return Scaffold(
-          floatingActionButton: provider.currenciesError != null ?
+          floatingActionButton: provider.currencies.isNotEmpty ?
           ExpandableFab(
             distance: 112,
             children: [
@@ -91,7 +89,7 @@ class _CurrencyState extends State<Currency> {
             const AccountingConfigCurrencySkeletonLoader() :
             provider.currenciesStatus == AccountingConfigurationStatus.error ?
             Center(child: Text(provider.currenciesError ?? 'Failed to load currencies')) :
-            provider.currenciesStatus == AccountingConfigurationStatus.empty || currencies.isEmpty ? _noConfigView() :
+            provider.currenciesStatus == AccountingConfigurationStatus.empty || provider.currencies.isEmpty ? _noConfigView() :
             provider.currenciesStatus == AccountingConfigurationStatus.initial ? const SizedBox.shrink() :
             _buildCurrenciesView(provider.currencies),
         );

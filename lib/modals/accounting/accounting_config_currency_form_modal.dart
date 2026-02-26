@@ -62,7 +62,7 @@ class _AccountingConfigCurrencyFormModalState extends State<AccountingConfigCurr
           child: CustomScrollView(
             slivers: [
               ModalHeaderSliverAppBar(
-                icon: Icons.edit_outlined,
+                icon: widget.mode == AccountingConfigurationCurrencyFormMode.edit ? Icons.edit_outlined : Icons.attach_money_rounded,
                 title: title,
                 onClose: () {
                   Navigator.pop(context);

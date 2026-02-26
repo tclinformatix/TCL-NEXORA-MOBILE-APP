@@ -10,6 +10,8 @@ import 'package:nexora/repositories/accountingRepositories/acounting_configurati
 import 'package:nexora/utils/api_exception.dart';
 import 'package:nexora/widgets/general/show_toast_message.dart';
 
+import '../../models/accounting_config_fiscal_models.dart';
+
 enum AccountingConfigurationStatus { initial, loading, loaded, empty, error }
 
 class AccountingConfigurationProvider extends ChangeNotifier {
@@ -32,10 +34,8 @@ class AccountingConfigurationProvider extends ChangeNotifier {
   List<FiscalYearModel> _fiscalYearsFromUtils = const [];
   List<List<String>> _entityTypesFromUtils = const [];
 
-
-
-
   String? _selectedCompanyUuid;
+  CurrencyModel? _selectedCurrencyFilter;
 
   AccountingConfig? _config;
   List<CurrencyModel> _currencies = const [];
@@ -69,9 +69,15 @@ class AccountingConfigurationProvider extends ChangeNotifier {
     }
   }
 
+  CurrencyModel? get selectedCurrencyFilter => _selectedCurrencyFilter;
+
   List<CurrencyModel> get currencies => _currencies;
   List<FxRateModel> get fxRates => _fxRates;
 
+  void setSelectedCurrencyFilter(CurrencyModel? currency) {
+    _selectedCurrencyFilter = currency;
+    notifyListeners();
+  }
 
   Future<void> fetchUtils({bool force = false}) async {
     if (!force && (_utilsStatus == AccountingConfigurationStatus.loading || _utilsStatus == AccountingConfigurationStatus.loaded)) {
@@ -146,6 +152,10 @@ class AccountingConfigurationProvider extends ChangeNotifier {
   }
 
   Future<void> createCurrency({required CurrencyModel currency}) async {
+    _currenciesStatus = AccountingConfigurationStatus.loading;
+    _currenciesError = null;
+    notifyListeners();
+
     try {
       // final createdCurrency = await _repository.createCurrency(currency);
       await _repository.createCurrency(currency);
@@ -153,11 +163,17 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       fetchCurrencies();
     } on ApiException catch (e) {
       CustomToast.showToast(e.message ?? 'Failed to create currency', type: ToastType.error);
+      _currenciesStatus = AccountingConfigurationStatus.error;
+      _currenciesError = e.message;
+      notifyListeners();
     } catch (_) {
       CustomToast.showToast(
         'Network error. Please check your connection and try again.',
         type: ToastType.error
       );
+      _currenciesStatus = AccountingConfigurationStatus.error;
+      _currenciesError = 'Network error. Please check your connection and try again.';
+      notifyListeners();
     }
   }
 
@@ -168,6 +184,10 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       return;
     }
 
+    _currenciesStatus = AccountingConfigurationStatus.loading;
+    _currenciesError = null;
+    notifyListeners();
+
     try {
       // final updatedCurrency = await _repository.updateCurrency(currency);
       await _repository.updateCurrency(currency);
@@ -175,11 +195,17 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       fetchCurrencies();
     } on ApiException catch (e) {
       CustomToast.showToast(e.message ?? 'Failed to update currency', type: ToastType.error);
+      _currenciesStatus = AccountingConfigurationStatus.error;
+      _currenciesError = e.message;
+      notifyListeners();
     } catch (_) {
       CustomToast.showToast(
         'Network error. Please check your connection and try again.',
         type: ToastType.error
       );
+      _currenciesStatus = AccountingConfigurationStatus.error;
+      _currenciesError = 'Network error. Please check your connection and try again.';
+      notifyListeners();
     }
   }
 
@@ -353,7 +379,11 @@ class AccountingConfigurationProvider extends ChangeNotifier {
     try {
       final fxRates = await _repository.fetchFxRates();
       _fxRates = fxRates;
-      _fxRatesStatus = AccountingConfigurationStatus.loaded;
+      if (_fxRates.isEmpty) {
+        _fxRatesStatus = AccountingConfigurationStatus.empty;
+      } else {
+        _fxRatesStatus = AccountingConfigurationStatus.loaded;
+      }
       notifyListeners();
     } on ApiException catch (e) {
       _fxRates = const [];
@@ -368,22 +398,70 @@ class AccountingConfigurationProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> updateFxRate({required String fxRateUuid, required double rate}) async {
+  Future<FxRateModel?> createFxRate({required FxRateModel fxRate}) async {
+    _fxRatesStatus = AccountingConfigurationStatus.loading;
+    _fxRatesError = null;
+    notifyListeners();
+
     try {
-      final updatedFxRate = await _repository.updateFxRate(fxRateUuid, rate);
+      final createdFxRate = await _repository.createFxRate(fxRate);
+      CustomToast.showToast('Fx rate created successfully', type: ToastType.success);
+      fetchFxRates();
+      return createdFxRate;
+    } on ApiException catch (e) {
+      CustomToast.showToast(e.message ?? 'Failed to create fx rate', type: ToastType.error);
+      _fxRatesStatus = AccountingConfigurationStatus.error;
+      _fxRatesError = e.message;
+      notifyListeners();
+    } catch (_) {
+      CustomToast.showToast(
+        'Network error. Please check your connection and try again.',
+        type: ToastType.error,
+      );
+      _fxRatesStatus = AccountingConfigurationStatus.error;
+      _fxRatesError = 'Network error. Please check your connection and try again.';
+      notifyListeners();
+    }
+    return null;
+  }
+
+
+  Future<void> updateFxRate({required String fxRateUuid, required double oldRate, required double newRate}) async {
+    if (oldRate == newRate) {
+      CustomToast.showToast('No changes to update', type: ToastType.info);
+      return;
+    }
+
+    _fxRatesStatus = AccountingConfigurationStatus.loading;
+    _fxRatesError = null;
+    notifyListeners();
+
+    try {
+      final updatedFxRate = await _repository.updateFxRate(fxRateUuid, newRate);
       CustomToast.showToast('Fx rate updated successfully', type: ToastType.success);
       fetchFxRates();
     } on ApiException catch (e) {
       CustomToast.showToast(e.message ?? 'Failed to update fx rate', type: ToastType.error);
+      _fxRatesStatus = AccountingConfigurationStatus.error;
+      _fxRatesError = e.message;
+      notifyListeners();
     } catch (_) {
       CustomToast.showToast(
         'Network error. Please check your connection and try again.',
         type: ToastType.error
       );
+      _fxRatesStatus = AccountingConfigurationStatus.error;
+      _fxRatesError = 'Network error. Please check your connection and try again.';
+      notifyListeners();
     }
   }
 
   Future<void> deleteFxRate(String fxRateUuid) async {
+    _fxRatesStatus = AccountingConfigurationStatus.loading;
+    _fxRatesError = null;
+    notifyListeners();
+
+
     try {
       final message = await _repository.deleteFxRate(fxRateUuid);
       if (message != null) {
@@ -393,11 +471,17 @@ class AccountingConfigurationProvider extends ChangeNotifier {
     } on ApiException catch (e) {
       CustomToast.showToast(
         e.message ?? 'Failed to delete fx rate', type: ToastType.error);
+      _fxRatesStatus = AccountingConfigurationStatus.error;
+      _fxRatesError = e.message;
+      notifyListeners();
     } catch (_) {
       CustomToast.showToast(
         'Network error. Please check your connection and try again.',
         type: ToastType.error
       );
+      _fxRatesStatus = AccountingConfigurationStatus.error;
+      _fxRatesError = 'Network error. Please check your connection and try again.';
+      notifyListeners();
     }
   }
 

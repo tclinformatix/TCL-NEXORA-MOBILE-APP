@@ -1,6 +1,11 @@
+import 'dart:developer';
+
 import 'package:flutter/material.dart';
 import 'package:nexora/models/accounting_config_fxrate_model.dart';
+import 'package:nexora/models/currency_model.dart';
+import 'package:nexora/providers/accounting/accounting_configuration_provider.dart';
 import 'package:nexora/widgets/filters/search_filter_dropdown.dart';
+import 'package:provider/provider.dart';
 
 import '../../widgets/forms/text_form_field.dart';
 import '../../widgets/general/bullet_list.dart';
@@ -11,8 +16,10 @@ enum AccountingConfigurationFxRateFormMode { create, edit, view }
 class AccountingConfigurationFxRateFormModal extends StatefulWidget {
   final AccountingConfigurationFxRateFormMode mode;
   final FxRateModel? initialFxRate;
+  final String companyUuid;
+  final List<CurrencyModel> currencies;
 
-  const AccountingConfigurationFxRateFormModal({super.key, required this.mode, this.initialFxRate});
+  const AccountingConfigurationFxRateFormModal({super.key, required this.mode, this.initialFxRate, required this.currencies, required this.companyUuid});
 
   @override
   State<AccountingConfigurationFxRateFormModal> createState() => _AccountingConfigurationFxRateFormModalState();
@@ -22,10 +29,19 @@ class _AccountingConfigurationFxRateFormModalState extends State<AccountingConfi
   final GlobalKey<FormState> fxRateFormKey = GlobalKey<FormState>();
 
   final TextEditingController _rateController = TextEditingController();
+  CurrencyModel? initialFromCurrency;
+  CurrencyModel? initialToCurrency;
+  CurrencyModel? selectedFromCurrency;
+  CurrencyModel? selectedToCurrency;
+
 
   @override
   void initState() {
     _rateController.text = widget.initialFxRate?.rate ?? '';
+    initialFromCurrency = widget.currencies.where((element) => element.code == widget.initialFxRate?.fromCurrencyCode).firstOrNull;
+    initialToCurrency = widget.currencies.where((element) => element.code == widget.initialFxRate?.toCurrencyCode).firstOrNull;
+    selectedFromCurrency = initialFromCurrency;
+    selectedToCurrency = initialToCurrency;
     super.initState();
   }
 
@@ -50,7 +66,7 @@ class _AccountingConfigurationFxRateFormModalState extends State<AccountingConfi
           child: CustomScrollView(
             slivers: [
               ModalHeaderSliverAppBar(
-                icon: Icons.edit_outlined,
+                icon: widget.mode == AccountingConfigurationFxRateFormMode.edit ? Icons.edit_outlined : Icons.currency_exchange_rounded,
                 title: title,
                 onClose: () {
                   Navigator.pop(context);
@@ -62,11 +78,20 @@ class _AccountingConfigurationFxRateFormModalState extends State<AccountingConfi
                 sliver: SliverList.list(
                   children: [
                     SearchFilterDropdown(
+                      isDense: false,
+                      enabled: widget.mode == AccountingConfigurationFxRateFormMode.create,
                       label: 'From Currency',
-                      defaultValue: 'Select currency',
+                      defaultValue: widget.mode == AccountingConfigurationFxRateFormMode.create ? 'Select currency'
+                          : initialFromCurrency != null ? "${initialFromCurrency?.code} - ${initialFromCurrency?.name}" : "",
+                      selectedValue: selectedFromCurrency != null && widget.mode != AccountingConfigurationFxRateFormMode.create
+                          ? "${selectedFromCurrency?.code} - ${selectedFromCurrency?.name}" : null,
                       onChanged: (value) {
-
-                      }
+                        setState(() {
+                          selectedFromCurrency = widget.currencies.where((element) => value == "${element.code} - ${element.name}").firstOrNull;
+                        });
+                      },
+                      values: widget.mode == AccountingConfigurationFxRateFormMode.create ?
+                      widget.currencies.map((e) => "${e.code} - ${e.name}").toList() : [],
                     ),
                     if (widget.mode == AccountingConfigurationFxRateFormMode.edit) ...[
                       Text(
@@ -78,11 +103,20 @@ class _AccountingConfigurationFxRateFormModalState extends State<AccountingConfi
                     const SizedBox(height: 16),
 
                     SearchFilterDropdown(
-                        label: 'To Currency',
-                        defaultValue: 'Select currency',
-                        onChanged: (value) {
-
-                        }
+                      isDense: false,
+                      enabled: widget.mode == AccountingConfigurationFxRateFormMode.create,
+                      label: 'To Currency',
+                      defaultValue: widget.mode == AccountingConfigurationFxRateFormMode.create ? 'Select currency'
+                          : initialToCurrency != null ? "${initialToCurrency?.code} - ${initialToCurrency?.name}" : "",
+                      selectedValue: selectedToCurrency != null && widget.mode != AccountingConfigurationFxRateFormMode.create
+                          ? "${selectedToCurrency?.code} - ${selectedToCurrency?.name}" : null,
+                      onChanged: (value) {
+                        setState(() {
+                          selectedToCurrency = widget.currencies.where((element) => value == "${element.code} - ${element.name}").firstOrNull;
+                        });
+                      },
+                      values: widget.mode == AccountingConfigurationFxRateFormMode.create ?
+                      widget.currencies.map((e) => "${e.code} - ${e.name}").toList() : [],
                     ),
                     if (widget.mode == AccountingConfigurationFxRateFormMode.edit) ...[
                       Text(
@@ -97,7 +131,7 @@ class _AccountingConfigurationFxRateFormModalState extends State<AccountingConfi
                       autoValidateMode: AutovalidateMode.onUnfocus,
                       context: context,
                       isRequired: true,
-                      isReadOnly: widget.mode != AccountingConfigurationFxRateFormMode.create,
+                      isReadOnly: widget.mode == AccountingConfigurationFxRateFormMode.view,
                       label: "Exchange Rate",
                       hint: "e.g., 1.25",
                       controller: _rateController,
@@ -144,8 +178,20 @@ class _AccountingConfigurationFxRateFormModalState extends State<AccountingConfi
                           }
 
                           // prepare data and return
+                          FxRateModel fxRate = FxRateModel(
+                            id: widget.initialFxRate?.id ?? '',
+                            companyUuid: widget.companyUuid,
+                            fromCurrencyId: selectedFromCurrency!.id,
+                            toCurrencyId: selectedToCurrency!.id,
+                            fromCurrencyCode: selectedFromCurrency!.code,
+                            toCurrencyCode: selectedToCurrency!.code,
+                            rate: _rateController.text,
+                            date: DateTime.now(),
+                          );
 
-                          Navigator.pop(context);
+                          log(fxRate.toJson().toString(), name: 'AccountingConfigurationFxRateFormModal.submit');
+
+                          Navigator.pop(context, fxRate);
                         },
                         icon: const Icon(Icons.check_circle_outline_rounded),
                         label: Text(submitLabel),

@@ -134,7 +134,7 @@ class _AccountingConfigurationState extends State<AccountingConfiguration> {
                   provider.utilsStatus == AccountingConfigurationStatus.error ?
                   OutlinedErrorCard(
                     title: 'Filter Data Error',
-                    message: provider.utilsError ?? 'Failed to load filter data',
+                    message: provider.utilsError ?? 'Failed to load company filter data',
                     isExpanded: true,
                   ) :
                   SearchFilterDropdown(
@@ -155,6 +155,32 @@ class _AccountingConfigurationState extends State<AccountingConfiguration> {
                       provider.selectCompany(matches.isEmpty ? null : matches.first.id);
                     },
                   ),
+
+                  const Divider(height: 40,),
+
+                  if (provider.currenciesStatus == AccountingConfigurationStatus.loading)...[
+                    const FiltersListSkeletonLoader(itemCount: 1)
+                  ]
+                  else if (provider.currenciesStatus == AccountingConfigurationStatus.loaded)...[
+                    SearchFilterDropdown(
+                      isDense: false,
+                      label: 'Currency',
+                      icon: Icons.attach_money_rounded,
+                      width: filterWidth,
+                      defaultValue: 'All Currencies',
+                      selectedValue: provider.selectedCurrencyFilter != null ?
+                        "${provider.selectedCurrencyFilter?.code} - ${provider.selectedCurrencyFilter?.name}" : null,
+                      values: provider.currencies.map((e) => "${e.code} - ${e.name}").toList(),
+                      onChanged: (value) {
+                        if (value == null || value == 'All Currencies') {
+                          provider.setSelectedCurrencyFilter(null);
+                          return;
+                        }
+                        final matches = provider.currencies.where((c) => "${c.code} - ${c.name}" == value).toList();
+                        provider.setSelectedCurrencyFilter(matches.isEmpty ? null : matches.first);
+                      }
+                    ),
+                  ],
 
                   const Divider(height: 40,),
 

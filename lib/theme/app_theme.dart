@@ -471,10 +471,7 @@ class AppTheme {
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: defaultOutlinedButtonStyle,
     ),
-    floatingActionButtonTheme: const FloatingActionButtonThemeData(
-      backgroundColor: primaryColor,
-      foregroundColor: Colors.white,
-    ),
+    floatingActionButtonTheme: defaultFloatingActionButtonTheme,
     iconButtonTheme: defaultIconButtonTheme,
     textButtonTheme: defaultTextButtonTheme,
 
@@ -537,10 +534,7 @@ class AppTheme {
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: defaultOutlinedButtonStyle,
     ),
-    floatingActionButtonTheme: const FloatingActionButtonThemeData(
-      backgroundColor: primaryColor,
-      foregroundColor: Colors.white,
-    ),
+    floatingActionButtonTheme: defaultFloatingActionButtonTheme,
     iconButtonTheme: defaultIconButtonTheme,
     textButtonTheme: defaultTextButtonTheme,
 

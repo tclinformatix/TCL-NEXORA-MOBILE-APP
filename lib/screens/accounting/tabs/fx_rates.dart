@@ -6,6 +6,7 @@ import 'package:nexora/widgets/cards/outlined_cards.dart';
 import 'package:nexora/widgets/general/title_value_text.dart';
 import 'package:provider/provider.dart';
 
+import '../../../models/currency_model.dart';
 import '../../../providers/accounting/accounting_configuration_provider.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/forms/text_form_field.dart';
@@ -22,6 +23,33 @@ class FxRates extends StatefulWidget {
 class _FxRatesState extends State<FxRates> {
 
   final TextEditingController _searchController = TextEditingController();
+
+  List<FxRateModel> get _filteredFxRates {
+    final provider = context.read<AccountingConfigurationProvider>();
+    final searchQuery = _searchController.text.toLowerCase().trim();
+    final selectedCurrency = provider.selectedCurrencyFilter;
+    
+    List<FxRateModel> filteredRates = List.from(provider.fxRates);
+    
+    // Apply currency filter if selected
+    if (selectedCurrency != null) {
+      filteredRates = filteredRates.where((fxRate) {
+        return fxRate.fromCurrencyCode == selectedCurrency.code || 
+               fxRate.toCurrencyCode == selectedCurrency.code;
+      }).toList();
+    }
+    
+    // Apply search filter if search query is not empty
+    if (searchQuery.isNotEmpty) {
+      filteredRates = filteredRates.where((fxRate) {
+        return fxRate.fromCurrencyCode.toLowerCase().contains(searchQuery) ||
+               fxRate.toCurrencyCode.toLowerCase().contains(searchQuery) ||
+               fxRate.rate.toLowerCase().contains(searchQuery);
+      }).toList();
+    }
+    
+    return filteredRates;
+  }
 
 
   @override
@@ -48,52 +76,66 @@ class _FxRatesState extends State<FxRates> {
   }
 
   Future<void> _openCreateModal(BuildContext context) async {
+    final FxRateModel? result = await showModalBottomSheet<FxRateModel>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (context) => AccountingConfigurationFxRateFormModal(
+        mode: AccountingConfigurationFxRateFormMode.create,
+        companyUuid: context.read<AccountingConfigurationProvider>().selectedCompanyUuid ?? '',
+        currencies: context.read<AccountingConfigurationProvider>().currencies,
+      ),
+    );
+
+    if (result == null || !context.mounted) return;
+
+    await context.read<AccountingConfigurationProvider>().createFxRate(fxRate: result);
   }
 
   @override
   Widget build(BuildContext context) {
-    final currencies = context.select((AccountingConfigurationProvider provider) => provider.currencies);
-
     return Consumer<AccountingConfigurationProvider>(
-        builder: (context, provider, _) {
-          return Scaffold(
-            floatingActionButton: provider.currenciesError != null ?
-            ExpandableFab(
-              distance: 112,
-              children: [
-                ActionButton(
-                  onPressed: () {},
-                  icon: Icons.history_rounded,
-                  color: AppTheme.secondaryColor,
+      builder: (context, provider, _) {
+        return Scaffold(
+          floatingActionButton: provider.fxRates.isNotEmpty ?
+          ExpandableFab(
+            distance: 112,
+            children: [
+              ActionButton(
+                onPressed: () {},
+                icon: Icons.history_rounded,
+                color: AppTheme.secondaryColor,
+              ),
+              ActionButton(
+                onPressed: () => _openCreateModal(
+                  context,
                 ),
-                ActionButton(
-                  onPressed: () => _openCreateModal(
-                    context,
-                  ),
-                  icon: Icons.add_rounded,
-                  color: AppTheme.primaryColor,
-                ),
-              ],
-            ) :
-            FloatingActionButton(
-              shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
-              onPressed: () => _openCreateModal(context),
-              child: const Icon(Icons.add_rounded),
-            ),
-            body: provider.fxRatesStatus == AccountingConfigurationStatus.loading ?
-            const AccountingConfigCurrencySkeletonLoader() :
-            provider.fxRatesStatus == AccountingConfigurationStatus.error ?
-            Center(child: Text(provider.currenciesError ?? 'Failed to load currencies')) :
-            provider.fxRatesStatus == AccountingConfigurationStatus.empty || currencies.isEmpty ? _noConfigView() :
-            provider.fxRatesStatus == AccountingConfigurationStatus.initial ? const SizedBox.shrink() :
-            // _noConfigView(),
-            _buildFxRatesView(provider.fxRates),
-          );
-        }
+                icon: Icons.add_rounded,
+                color: AppTheme.primaryColor,
+              ),
+            ],
+          ) :
+          provider.currencies.length < 2 ? null :
+          FloatingActionButton(
+            shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
+            onPressed: () => _openCreateModal(context),
+            child: const Icon(Icons.add_rounded),
+          ),
+          body: provider.fxRatesStatus == AccountingConfigurationStatus.loading ?
+          const AccountingConfigCurrencySkeletonLoader() :
+          provider.fxRatesStatus == AccountingConfigurationStatus.error ?
+          Center(child: Text(provider.currenciesError ?? 'Failed to load currencies')) :
+          provider.fxRatesStatus == AccountingConfigurationStatus.empty ? _noConfigView(provider.currencies.length) :
+          provider.fxRatesStatus == AccountingConfigurationStatus.initial ? const SizedBox.shrink() :
+          // _noConfigView(),
+          _buildFxRatesView(_filteredFxRates, provider.currencies),
+        );
+      }
     );
   }
 
-  Widget _buildFxRatesView(List<FxRateModel> fxRates) {
+  Widget _buildFxRatesView(List<FxRateModel> fxRates, List<CurrencyModel> currencies) {
+    final filteredFxRates = _filteredFxRates;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -105,23 +147,29 @@ class _FxRatesState extends State<FxRates> {
               child: textFormField(
                 context: context,
                 controller: _searchController,
-                hint: 'Search',
+                hint: 'Search by currency codes or rate...',
                 prefixIcon: const Icon(Icons.search_rounded),
                 onChanged: (value) {
                   setState(() {});
                 },
-                suffixIcon: _searchController.text.isNotEmpty ? IconButton(
+                suffix: _searchController.text.isNotEmpty ? IconButton(
                   onPressed: () {
                     _searchController.clear();
                     setState(() {});
                   },
                   icon: const Icon(Icons.clear_rounded, size: 20),
                 ) : null,
+                suffixIcon: IconButton(
+                  onPressed: () {
+                    Scaffold.of(context).openEndDrawer();
+                  },
+                  icon: const Icon(Icons.filter_alt_rounded, size: 20),
+                )
               ),
             ),
           ),
 
-          if (fxRates.isEmpty && _searchController.text.isNotEmpty)...[
+          if (filteredFxRates.isEmpty && _searchController.text.isNotEmpty)...[
             SliverFillRemaining(
               hasScrollBody: false,
               child: Center(
@@ -148,13 +196,13 @@ class _FxRatesState extends State<FxRates> {
           else...[
             SliverList.separated(
               itemBuilder: (context, index) {
-                final fxRate = fxRates[index];
-                return FxRateListTile(fxRate: fxRate);
+                final fxRate = filteredFxRates[index];
+                return FxRateListTile(fxRate: fxRate, currencies: currencies);
               },
               separatorBuilder: (context, index) {
                 return const SizedBox(height: 8);
               },
-              itemCount: fxRates.length,
+              itemCount: filteredFxRates.length,
             ),
           ],
         ],
@@ -162,12 +210,12 @@ class _FxRatesState extends State<FxRates> {
     );
   }
 
-  Widget _noConfigView() {
+  Widget _noConfigView(int currenciesLength) {
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
         children: [
-          if (context.read<AccountingConfigurationProvider>().currencies.length < 2)...[
+          if (currenciesLength < 2)...[
             const OutlinedInfoCard(
               icon: Icons.warning_amber_rounded,
               message: "You need at least 2 currencies to create FX rates. Please add currencies first.",
@@ -198,7 +246,8 @@ class _FxRatesState extends State<FxRates> {
                     ),
                     const SizedBox(height: 16),
                     ElevatedButton.icon(
-                      onPressed: () => _openCreateModal(context),
+                      onPressed: currenciesLength < 2 ? null :
+                      () => _openCreateModal(context),
                       icon: const Icon(Icons.add),
                       label: const Text('Add First FX Rate'),
                     ),
@@ -215,7 +264,9 @@ class _FxRatesState extends State<FxRates> {
 
 class FxRateListTile extends StatelessWidget {
   final FxRateModel fxRate;
-  const FxRateListTile({super.key, required this.fxRate});
+  final List<CurrencyModel> currencies;
+
+  const FxRateListTile({super.key, required this.fxRate, required this.currencies});
 
   Future<void> _openEditModal(BuildContext context, {required FxRateModel existing}) async {
     final FxRateModel? result = await showModalBottomSheet<FxRateModel>(
@@ -224,12 +275,15 @@ class FxRateListTile extends StatelessWidget {
       isScrollControlled: true,
       builder: (context) => AccountingConfigurationFxRateFormModal(
         mode: AccountingConfigurationFxRateFormMode.edit,
+        companyUuid: existing.companyUuid,
         initialFxRate: existing,
+        currencies: currencies,
       ),
     );
 
     if (result == null || !context.mounted) return;
-    // update fxrate
+
+    await context.read<AccountingConfigurationProvider>().updateFxRate(fxRateUuid: existing.id, oldRate: double.parse(existing.rate), newRate: double.parse(result.rate));
   }
 
   void _openViewModal(BuildContext context, {required FxRateModel existing}) async {
@@ -239,7 +293,9 @@ class FxRateListTile extends StatelessWidget {
       isScrollControlled: true,
       builder: (context) => AccountingConfigurationFxRateFormModal(
         mode: AccountingConfigurationFxRateFormMode.view,
+        companyUuid: existing.companyUuid,
         initialFxRate: existing,
+        currencies: currencies,
       ),
     );
   }
@@ -291,7 +347,7 @@ class FxRateListTile extends StatelessWidget {
                   builder: (context) => _DeleteFxRateDialog(
                     fxRate: fxRate,
                     onDelete: () async {
-                      // delete fxrate
+                      await context.read<AccountingConfigurationProvider>().deleteFxRate(fxRate.id);
                       if (!context.mounted) return;
                       Navigator.pop(context);
                     },
