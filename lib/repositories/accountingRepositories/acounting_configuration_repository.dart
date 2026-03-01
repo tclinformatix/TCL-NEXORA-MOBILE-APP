@@ -3,7 +3,9 @@ import 'dart:developer';
 import 'package:nexora/models/accounting_config_fxrate_model.dart';
 import 'package:nexora/models/accounting_config_model.dart';
 import 'package:nexora/models/accounting_config_utils_model.dart';
+import 'package:nexora/models/accounting_config_fiscal_models.dart';
 import 'package:nexora/models/currency_model.dart';
+import 'package:nexora/widgets/general/show_toast_message.dart';
 
 import '../../services/api_service.dart';
 import '../../utils/api_endpoints.dart';
@@ -366,4 +368,256 @@ class AcountingConfigurationRepository {
       );
     }
   }
+
+  Future<List<FiscalYearModel>> fetchFiscalYears({required String companyUuid}) async {
+    final response = await _apiService.get(
+      "${ApiEndpoints.accountingFiscalYearFetchAll}?company_uuid=$companyUuid",
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      if (decoded is List) {
+        return decoded.map((e) => FiscalYearModel.fromJson(e)).toList();
+      } else {
+        return [FiscalYearModel.fromJson(decoded)];
+      }
+    } else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: _apiService.extractMessage(decoded) ?? 'Failed to fetch fiscal years',
+        details: decoded is Map<String, dynamic> ? decoded : null,
+      );
+    }
+  }
+
+  Future<FiscalYearModel> createFiscalYear({
+    required String companyUuid,
+    required DateTime startDate,
+    required DateTime endDate,
+    required bool isActive,
+    required bool isClosed,
+  }) async {
+    final response = await _apiService.post(
+      ApiEndpoints.accountingFiscalYearCreate,
+      {
+        'company': companyUuid,
+        'start_date': startDate.toIso8601String().split('T').first,
+        'end_date': endDate.toIso8601String().split('T').first,
+        'is_active': isActive,
+        'is_closed': isClosed,
+      },
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return FiscalYearModel.fromJson(decoded);
+    } else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: _apiService.extractMessage(decoded) ?? 'Failed to create fiscal year',
+        details: decoded is Map<String, dynamic> ? decoded : null,
+      );
+    }
+  }
+
+  Future<FiscalYearModel> updateFiscalYear({
+    required String fiscalYearId,
+    DateTime? startDate,
+    DateTime? endDate,
+    bool? isActive,
+    bool? isClosed,
+  }) async {
+    final data = <String, dynamic>{};
+    if (startDate != null) {
+      data['start_date'] = startDate.toIso8601String().split('T').first;
+    }
+    if (endDate != null) {
+      data['end_date'] = endDate.toIso8601String().split('T').first;
+    }
+    if (isActive != null) {
+      data['is_active'] = isActive;
+    }
+    if (isClosed != null) {
+      data['is_closed'] = isClosed;
+    }
+
+    final response = await _apiService.put(
+      ApiEndpoints.accountingFiscalYearUpdate(fiscalYearId),
+      data,
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return FiscalYearModel.fromJson(decoded);
+    } else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: _apiService.extractMessage(decoded) ?? 'Failed to update fiscal year',
+        details: decoded is Map<String, dynamic> ? decoded : null,
+      );
+    }
+  }
+
+  Future<String?> deleteFiscalYear({required String fiscalYearId}) async {
+    final response = await _apiService.delete(
+      ApiEndpoints.accountingFiscalYearDelete(fiscalYearId),
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return _apiService.extractMessage(decoded);
+    } else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: _apiService.extractMessage(decoded) ?? 'Failed to delete fiscal year',
+        details: decoded is Map<String, dynamic> ? decoded : null,
+      );
+    }
+  }
+
+  Future<List<FiscalPeriodModel>> fetchFiscalPeriods({required String companyUuid}) async {
+    final response = await _apiService.get(
+      "${ApiEndpoints
+          .accountingFiscalPeriodFetchAll}?company_uuid=$companyUuid",
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      if (decoded is List) {
+        return decoded.map((e) => FiscalPeriodModel.fromJson(e)).toList();
+      } else {
+        return [FiscalPeriodModel.fromJson(decoded)];
+      }
+    }
+    else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: _apiService.extractMessage(decoded) ?? 'Failed to fetch fiscal periods',
+        details: decoded is Map<String, dynamic> ? decoded : null,
+      );
+    }
+  }
+
+  Future<FiscalPeriodModel> createFiscalPeriod({
+    required String companyUuid,
+    required String fiscalYearUuid,
+    required DateTime startDate,
+    required DateTime endDate,
+    required String name,
+    required FiscalPeriodStatus status,
+  }) async {
+    final response = await _apiService.post(
+      ApiEndpoints.accountingFiscalPeriodCreate,
+      {
+        'company': companyUuid,
+        'fiscal_year': fiscalYearUuid,
+        'start_date': startDate.toIso8601String().split('T').first,
+        'end_date': endDate.toIso8601String().split('T').first,
+        'name': name,
+        'status': status.name.toUpperCase(),
+      },
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return FiscalPeriodModel.fromJson(decoded);
+    }
+    else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: _apiService.extractMessage(decoded) ?? 'Failed to create fiscal period',
+        details: decoded is Map<String, dynamic> ? decoded : null,
+      );
+    }
+  }
+
+  Future<FiscalPeriodModel> updateFiscalPeriod({
+    required String fiscalPeriodUuid,
+    required String fiscalYearUuid,
+    DateTime? startDate,
+    DateTime? endDate,
+    String? name,
+    FiscalPeriodStatus? status,
+  }) async {
+    if (startDate == null && endDate == null && name == null && status == null) {
+      CustomToast.showToast('No changes to update');
+    }
+
+    final data = <String, dynamic>{
+      'fiscal_year': fiscalYearUuid,
+    };
+
+    if (startDate != null) {
+      data['start_date'] = startDate.toIso8601String().split('T').first;
+    }
+    if (endDate != null) {
+      data['end_date'] = endDate.toIso8601String().split('T').first;
+    }
+    if (name != null) {
+      data['name'] = name;
+    }
+    if (status != null) {
+      data['status'] = status.name.toUpperCase();
+    }
+
+    final response = await _apiService.put(
+      ApiEndpoints.accountingFiscalPeriodUpdate(fiscalPeriodUuid),
+      data,
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return FiscalPeriodModel.fromJson(decoded);
+    }
+    else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: _apiService.extractMessage(decoded) ?? 'Failed to update fiscal period',
+        details: decoded is Map<String, dynamic> ? decoded : null,
+      );
+    }
+  }
+
+  Future<String?> deleteFiscalPeriod({required String fiscalPeriodUuid}) async {
+    final response = await _apiService.delete(
+      ApiEndpoints.accountingFiscalPeriodDelete(fiscalPeriodUuid),
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return _apiService.extractMessage(decoded);
+    }
+    else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: _apiService.extractMessage(decoded) ?? 'Failed to delete fiscal period',
+        details: decoded is Map<String, dynamic> ? decoded : null,
+      );
+    }
+  }
 }
+

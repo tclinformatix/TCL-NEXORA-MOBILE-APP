@@ -2,9 +2,7 @@ import 'dart:developer';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:nexora/providers/accounting/accounting_configuration_provider.dart';
 import 'package:nexora/theme/app_theme.dart';
-import 'package:provider/provider.dart';
 
 import '../../models/accounting_config_model.dart';
 import '../../models/currency_model.dart';

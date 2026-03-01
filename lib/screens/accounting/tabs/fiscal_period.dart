@@ -1,10 +1,594 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:nexora/modals/accounting/accounting_configuration_fiscal_period_form_modal.dart';
+import 'package:nexora/models/accounting_config_fiscal_models.dart';
+import 'package:nexora/providers/accounting/accounting_configuration_provider.dart';
+import 'package:nexora/theme/app_theme.dart';
+import 'package:nexora/widgets/filters/search_filter_dropdown.dart';
+import 'package:nexora/widgets/forms/text_form_field.dart';
+import 'package:nexora/widgets/general/expandable_fab.dart';
+import 'package:nexora/widgets/general/title_value_text.dart';
+import 'package:nexora/widgets/loaders/skeleton/accounting_configuration_skeleton_loaders.dart';
+import 'package:provider/provider.dart';
 
-class FiscalPeriod extends StatelessWidget {
+class FiscalPeriod extends StatefulWidget {
   const FiscalPeriod({super.key});
 
   @override
+  State<FiscalPeriod> createState() => _FiscalPeriodState();
+}
+
+class _FiscalPeriodState extends State<FiscalPeriod> {
+  final TextEditingController _searchController = TextEditingController();
+  final _filterExpansibleController = ExpansibleController();
+
+  String _statusFilter = 'All Status';
+
+  @override
+  void initState() {
+    super.initState();
+    _refresh();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    _filterExpansibleController.dispose();
+    super.dispose();
+  }
+
+  void _refresh() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final provider = context.read<AccountingConfigurationProvider>();
+      final uuid = provider.selectedCompanyUuid;
+      if (uuid != null) {
+        provider.fetchFiscalPeriods();
+      }
+    });
+  }
+
+  List<FiscalPeriodModel> get _filteredFiscalPeriods {
+    final provider = context.read<AccountingConfigurationProvider>();
+    final periods = provider.fiscalPeriodsByCompany;
+    final q = _searchController.text.toLowerCase().trim();
+
+    return periods.where((p) {
+      final statusOk = switch (_statusFilter) {
+        'Open' => p.status == FiscalPeriodStatus.open,
+        'Closed' => p.status == FiscalPeriodStatus.closed,
+        'Locked' => p.status == FiscalPeriodStatus.locked,
+        _ => true,
+      };
+      if (!statusOk) return false;
+
+      if (q.isEmpty) return true;
+
+      final fyLabel = _fiscalYearLabelById(p.fiscalYearId).toLowerCase();
+      final start = DateFormat('dd-MM-yyyy').format(p.startDate).toLowerCase();
+      final end = DateFormat('dd-MM-yyyy').format(p.endDate).toLowerCase();
+      return p.name.toLowerCase().contains(q) || fyLabel.contains(q) || start.contains(q) || end.contains(q);
+    }).toList();
+  }
+
+  String _fiscalYearLabelById(String fiscalYearId) {
+    final provider = context.read<AccountingConfigurationProvider>();
+    final years = provider.fiscalYearsByCompany;
+
+    try {
+      final fy = years.firstWhere((e) => e.id == fiscalYearId);
+      return '${DateFormat('dd-MM-yyyy').format(fy.startDate)} to ${DateFormat('dd-MM-yyyy').format(fy.endDate)}';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  Future<void> _openCreateModal(BuildContext context) async {
+    final provider = context.read<AccountingConfigurationProvider>();
+    final companyUuid = provider.selectedCompanyUuid;
+    if (companyUuid == null) return;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (context) => AccountingConfigurationFiscalPeriodFormModal(
+        mode: AccountingConfigurationFiscalPeriodFormMode.create,
+        companyUuid: companyUuid,
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return const Placeholder();
+    return Consumer<AccountingConfigurationProvider>(
+      builder: (context, provider, _) {
+        return Scaffold(
+          floatingActionButton: provider.fiscalPeriodsByCompany.isNotEmpty
+              ? ExpandableFab(
+                  distance: 112,
+                  children: [
+                    ActionButton(
+                      onPressed: () => _openCreateModal(context),
+                      icon: Icons.add_rounded,
+                      color: AppTheme.primaryColor,
+                    ),
+                  ],
+                )
+              : FloatingActionButton(
+                  shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
+                  onPressed: () => _openCreateModal(context),
+                  child: const Icon(Icons.add_rounded),
+                ),
+          body: provider.fiscalPeriodsStatus == AccountingConfigurationStatus.loading
+              ? const AccountingConfigSkeletonLoader(itemCount: 7, itemHeight: 130)
+              : provider.fiscalPeriodsStatus == AccountingConfigurationStatus.error
+                  ? Center(child: Text(provider.fiscalPeriodsError ?? 'Failed to load fiscal periods'))
+                  : provider.fiscalPeriodsStatus == AccountingConfigurationStatus.empty || provider.fiscalPeriodsByCompany.isEmpty
+                      ? _noConfigView()
+                      : provider.fiscalPeriodsStatus == AccountingConfigurationStatus.initial
+                          ? const SizedBox.shrink()
+                          : _buildFiscalPeriodsView(),
+        );
+      },
+    );
+  }
+
+  Widget _buildFiscalPeriodsView() {
+    final filtered = _filteredFiscalPeriods;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: CustomScrollView(
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(vertical: 8.0),
+            sliver: SliverToBoxAdapter(
+              child: Expansible(
+                headerBuilder: (context, animation) {
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: textFormField(
+                      context: context,
+                      controller: _searchController,
+                      hint: 'Search by period name, fiscal year, or dates...',
+                      prefixIcon: const Icon(Icons.search_rounded),
+                      onChanged: (_) => setState(() {}),
+                      suffix: _searchController.text.isNotEmpty
+                          ? IconButton(
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() {});
+                              },
+                              icon: const Icon(Icons.clear_rounded, size: 20),
+                            )
+                          : null,
+                      suffixIcon: IconButton(
+                        tooltip: 'Open Status Filter',
+                        onPressed: () {
+                          if (_filterExpansibleController.isExpanded) {
+                            _filterExpansibleController.collapse();
+                          } else {
+                            _filterExpansibleController.expand();
+                          }
+                        },
+                        icon: const Icon(Icons.filter_alt_rounded, size: 20),
+                      ),
+                    ),
+                  );
+                },
+                bodyBuilder: (context, animation) {
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: SearchFilterDropdown(
+                      isDense: false,
+                      label: 'Status',
+                      defaultValue: 'All Statuses',
+                      values: const ['Open', 'Closed', 'Locked'],
+                      onChanged: (value) {
+                        if (value == null) return;
+                        setState(() {
+                          _statusFilter = value;
+                        });
+                      },
+                    ),
+                  );
+                },
+                expansibleBuilder: (context, header, body, animation) {
+                  return Column(
+                    children: [
+                      header,
+                      body,
+                    ],
+                  );
+                },
+                controller: _filterExpansibleController,
+              ),
+            ),
+          ),
+          if (filtered.isEmpty && _searchController.text.isNotEmpty)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.search_off_rounded, size: 100, color: Colors.grey.withAlpha(120)),
+                    const SizedBox(height: 12),
+                    Text(
+                      'No results found',
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Colors.grey),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else
+            SliverList.separated(
+              itemBuilder: (context, index) {
+                final fp = filtered[index];
+                return FiscalPeriodListTile(index: index + 1, fiscalPeriod: fp);
+              },
+              separatorBuilder: (context, index) => const SizedBox(height: 8),
+              itemCount: filtered.length,
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _noConfigView() {
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Column(
+            children: [
+              const Icon(Icons.calendar_today_outlined, size: 60),
+              const SizedBox(height: 12),
+              Text(
+                'No Fiscal Periods Found',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'No fiscal periods have been configured yet.',
+                style: Theme.of(context).textTheme.bodySmall,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 16),
+              ElevatedButton.icon(
+                onPressed: () => _openCreateModal(context),
+                icon: const Icon(Icons.add),
+                label: const Text('Add First Fiscal Period'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class FiscalPeriodListTile extends StatelessWidget {
+  final int index;
+  final FiscalPeriodModel fiscalPeriod;
+
+  const FiscalPeriodListTile({super.key, required this.index, required this.fiscalPeriod});
+
+  int get durationDays => fiscalPeriod.endDate.difference(fiscalPeriod.startDate).inDays + 1;
+
+  String _fiscalYearLabel(BuildContext context) {
+    final provider = context.read<AccountingConfigurationProvider>();
+    final years = provider.fiscalYearsByCompany;
+    try {
+      final fy = years.firstWhere((e) => e.id == fiscalPeriod.fiscalYearId);
+      return '${DateFormat('dd-MM-yyyy').format(fy.startDate)} to ${DateFormat('dd-MM-yyyy').format(fy.endDate)}';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  Future<void> _openEditModal(BuildContext context) async {
+    final provider = context.read<AccountingConfigurationProvider>();
+    final companyUuid = provider.selectedCompanyUuid;
+    if (companyUuid == null) return;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (context) => AccountingConfigurationFiscalPeriodFormModal(
+        mode: AccountingConfigurationFiscalPeriodFormMode.edit,
+        companyUuid: companyUuid,
+        initialFiscalPeriod: fiscalPeriod,
+      ),
+    );
+  }
+
+  Future<void> _openViewModal(BuildContext context) async {
+    final provider = context.read<AccountingConfigurationProvider>();
+    final companyUuid = provider.selectedCompanyUuid;
+    if (companyUuid == null) return;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (context) => AccountingConfigurationFiscalPeriodFormModal(
+        mode: AccountingConfigurationFiscalPeriodFormMode.view,
+        companyUuid: companyUuid,
+        initialFiscalPeriod: fiscalPeriod,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final statusLabel = switch (fiscalPeriod.status) {
+      FiscalPeriodStatus.open => 'Open',
+      FiscalPeriodStatus.closed => 'Closed',
+      FiscalPeriodStatus.locked => 'Locked',
+    };
+
+    final statusColor = switch (fiscalPeriod.status) {
+      FiscalPeriodStatus.open => Colors.green,
+      FiscalPeriodStatus.closed => AppTheme.secondaryColor,
+      FiscalPeriodStatus.locked => Colors.blueGrey,
+    };
+
+    return Card(
+      margin: EdgeInsets.zero,
+      child: ListTile(
+        contentPadding: const EdgeInsets.fromLTRB(12, 8, 0, 8),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              alignment: WrapAlignment.start,
+              spacing: 12,
+              runSpacing: 4,
+              children: [
+                Text(
+                  fiscalPeriod.name,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+                ),
+                _statusBadge(context, label: statusLabel, color: statusColor),
+              ],
+            ),
+
+            if (_fiscalYearLabel(context).isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  const Icon(Icons.calendar_month_outlined, size: 16),
+                  const SizedBox(width: 4),
+                  TitleValueText(
+                    title: 'Fiscal Year:',
+                    value: _fiscalYearLabel(context),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
+        subtitle: Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(8),
+                decoration: ShapeDecoration(
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(8)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.calendar_today_rounded, size: 16),
+                        const SizedBox(width: 4),
+                        RichText(
+                          text: TextSpan(
+                            text: DateFormat('dd MMM yyyy').format(fiscalPeriod.startDate),
+                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                            children: [
+                              const WidgetSpan(
+                                child: Padding(
+                                  padding: EdgeInsets.symmetric(horizontal: 4),
+                                  child: Icon(Icons.arrow_right_alt_rounded),
+                                ),
+                                alignment: PlaceholderAlignment.middle,
+                              ),
+                              TextSpan(
+                                text: DateFormat('dd MMM yyyy').format(fiscalPeriod.endDate),
+                                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        const Icon(Icons.timelapse_rounded, size: 16),
+                        const SizedBox(width: 4),
+                        TitleValueText(
+                          title: 'Duration:',
+                          value: '$durationDays days',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        trailing: PopupMenuButton(
+          padding: EdgeInsets.zero,
+          itemBuilder: (context) {
+            final items = <PopupMenuEntry<dynamic>>[];
+            items.add(
+              PopupMenuItem(
+                onTap: () => _openViewModal(context),
+                child: const Text('View Details'),
+              ),
+            );
+
+            if (fiscalPeriod.status != FiscalPeriodStatus.locked) {
+              items.add(
+                PopupMenuItem(
+                  onTap: () => _openEditModal(context),
+                  child: const Text('Edit Fiscal Period'),
+                ),
+              );
+            }
+
+            if (fiscalPeriod.status != FiscalPeriodStatus.locked) {
+              items.add(
+                PopupMenuItem(
+                  onTap: () {
+                    showDialog(
+                      context: context,
+                      builder: (context) => _DeleteFiscalPeriodDialog(
+                        fiscalPeriod: fiscalPeriod,
+                        onDelete: () async {
+                          await context.read<AccountingConfigurationProvider>().deleteFiscalPeriod(fiscalPeriodUuid: fiscalPeriod.id);
+                          if (!context.mounted) return;
+                          Navigator.pop(context);
+                        },
+                      ),
+                    );
+                  },
+                  child: const Text('Delete Fiscal Period'),
+                ),
+              );
+            }
+
+            return items;
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _statusBadge(BuildContext context, {required String label, required Color color}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: ShapeDecoration(
+        shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(8)),
+        color: color.withAlpha(40),
+      ),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+              color: color,
+              fontWeight: FontWeight.bold,
+            ),
+      ),
+    );
+  }
+}
+
+class _DeleteFiscalPeriodDialog extends StatelessWidget {
+  final FiscalPeriodModel fiscalPeriod;
+  final Function()? onDelete;
+
+  const _DeleteFiscalPeriodDialog({required this.fiscalPeriod, this.onDelete});
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
+      icon: const Icon(Icons.warning_amber_rounded, size: 48),
+      iconColor: AppTheme.dangerColor,
+      titlePadding: const EdgeInsets.all(16),
+      contentPadding: const EdgeInsets.all(16),
+      actionsPadding: const EdgeInsets.all(16),
+      title: Text(
+        'Delete Fiscal Period',
+        style: Theme.of(context).textTheme.titleMedium?.copyWith(color: AppTheme.dangerColor),
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            'Are you sure you want to delete this fiscal period?',
+            style: Theme.of(context).textTheme.bodySmall,
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 12),
+          Container(
+            width: double.infinity,
+            decoration: ShapeDecoration(
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(8)),
+            ),
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  fiscalPeriod.name,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 8),
+                RichText(
+                  text: TextSpan(
+                    text: DateFormat('dd MMM yyyy').format(fiscalPeriod.startDate),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
+                    children: [
+                      const WidgetSpan(
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 4),
+                          child: Icon(Icons.arrow_right_alt_rounded),
+                        ),
+                        alignment: PlaceholderAlignment.middle,
+                      ),
+                      TextSpan(
+                        text: DateFormat('dd MMM yyyy').format(fiscalPeriod.endDate),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'This action can not be undone.',
+            style: Theme.of(context).textTheme.labelLarge,
+          ),
+        ],
+      ),
+      actions: [
+        ElevatedButton(
+          onPressed: () {
+            Navigator.pop(context);
+          },
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton.icon(
+          onPressed: onDelete,
+          style: ElevatedButton.styleFrom(backgroundColor: AppTheme.dangerColor, foregroundColor: Colors.white),
+          icon: const Icon(Icons.delete_rounded),
+          label: const Text('Delete'),
+        ),
+      ],
+    );
   }
 }

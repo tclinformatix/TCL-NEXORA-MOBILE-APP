@@ -51,9 +51,9 @@ Widget textFormField({
   String? errorText,
   AutovalidateMode autoValidateMode = AutovalidateMode.disabled,
 }) {
-  TextStyle? hintTextStyle = hint == null || hint.length > 50
+  TextStyle? hintTextStyle = hint == null || hint.length > 60
       ? Theme.of(context).textTheme.labelMedium!
-      : hint.length > 30 && hint.length <= 50
+      : hint.length > 40 && hint.length <= 60
       ? Theme.of(context).textTheme.labelLarge!
       : Theme.of(context).textTheme.bodySmall!;
   return Column(

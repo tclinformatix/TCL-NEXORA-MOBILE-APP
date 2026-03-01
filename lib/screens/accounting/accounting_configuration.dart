@@ -50,10 +50,11 @@ class _AccountingConfigurationState extends State<AccountingConfiguration> {
               title: 'Accounting Configuration',
               actions: [
                 IconButton(
-                    onPressed: () {
-                      Scaffold.of(context).openEndDrawer();
-                    },
-                    icon: const Icon(Icons.filter_alt_rounded,)
+                  tooltip: 'Accounting Config Filters',
+                  onPressed: () {
+                    Scaffold.of(context).openEndDrawer();
+                  },
+                  icon: const Icon(Icons.filter_alt_rounded,)
                 ),
               ],
               appBarBottomWidget: const PreferredSize(
@@ -78,7 +79,7 @@ class _AccountingConfigurationState extends State<AccountingConfiguration> {
               Currency(),
               FxRates(),
               FiscalYear(),
-              FxRates()
+              FiscalPeriod()
             ],
           ),
         ),
@@ -155,32 +156,6 @@ class _AccountingConfigurationState extends State<AccountingConfiguration> {
                       provider.selectCompany(matches.isEmpty ? null : matches.first.id);
                     },
                   ),
-
-                  const Divider(height: 40,),
-
-                  if (provider.currenciesStatus == AccountingConfigurationStatus.loading)...[
-                    const FiltersListSkeletonLoader(itemCount: 1)
-                  ]
-                  else if (provider.currenciesStatus == AccountingConfigurationStatus.loaded)...[
-                    SearchFilterDropdown(
-                      isDense: false,
-                      label: 'Currency',
-                      icon: Icons.attach_money_rounded,
-                      width: filterWidth,
-                      defaultValue: 'All Currencies',
-                      selectedValue: provider.selectedCurrencyFilter != null ?
-                        "${provider.selectedCurrencyFilter?.code} - ${provider.selectedCurrencyFilter?.name}" : null,
-                      values: provider.currencies.map((e) => "${e.code} - ${e.name}").toList(),
-                      onChanged: (value) {
-                        if (value == null || value == 'All Currencies') {
-                          provider.setSelectedCurrencyFilter(null);
-                          return;
-                        }
-                        final matches = provider.currencies.where((c) => "${c.code} - ${c.name}" == value).toList();
-                        provider.setSelectedCurrencyFilter(matches.isEmpty ? null : matches.first);
-                      }
-                    ),
-                  ],
 
                   const Divider(height: 40,),
 

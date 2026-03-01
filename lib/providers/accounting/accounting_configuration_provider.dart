@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:nexora/models/accounting_config_company_model.dart';
 import 'package:nexora/models/accounting_config_fxrate_model.dart';
 import 'package:nexora/models/accounting_config_model.dart';
-import 'package:nexora/models/accounting_config_utils_model.dart';
 import 'package:nexora/models/currency_model.dart';
 import 'package:nexora/repositories/accountingRepositories/acounting_configuration_repository.dart';
 import 'package:nexora/utils/api_exception.dart';
@@ -24,11 +23,15 @@ class AccountingConfigurationProvider extends ChangeNotifier {
   AccountingConfigurationStatus _configStatus = AccountingConfigurationStatus.initial;
   AccountingConfigurationStatus _currenciesStatus = AccountingConfigurationStatus.initial;
   AccountingConfigurationStatus _fxRatesStatus = AccountingConfigurationStatus.initial;
+  AccountingConfigurationStatus _fiscalYearsStatus = AccountingConfigurationStatus.initial;
+  AccountingConfigurationStatus _fiscalPeriodsStatus = AccountingConfigurationStatus.initial;
 
   String? _utilsError;
   String? _configError;
   String? _currenciesError;
   String? _fxRatesError;
+  String? _fiscalYearsError;
+  String? _fiscalPeriodsError;
 
   List<AccountingConfigCompanyModel> _companiesFromUtils = const [];
   List<FiscalYearModel> _fiscalYearsFromUtils = const [];
@@ -40,17 +43,23 @@ class AccountingConfigurationProvider extends ChangeNotifier {
   AccountingConfig? _config;
   List<CurrencyModel> _currencies = const [];
   List<FxRateModel> _fxRates = const [];
+  List<FiscalYearModel> _fiscalYears = const [];
+  List<FiscalPeriodModel> _fiscalPeriods = const [];
 
   AccountingConfigurationStatus get utilsStatus => _utilsStatus;
   AccountingConfigurationStatus get configStatus => _configStatus;
   AccountingConfigurationStatus get currenciesStatus => _currenciesStatus;
   AccountingConfigurationStatus get fxRatesStatus => _fxRatesStatus;
-
+  AccountingConfigurationStatus get fiscalYearsStatus => _fiscalYearsStatus;
+  AccountingConfigurationStatus get fiscalPeriodsStatus => _fiscalPeriodsStatus;
 
   String? get utilsError => _utilsError;
   String? get configError => _configError;
   String? get currenciesError => _currenciesError;
   String? get fxRatesError => _fxRatesError;
+  String? get fiscalYearsError => _fiscalYearsError;
+  String? get fiscalPeriodsError => _fiscalPeriodsError;
+
 
   List<AccountingConfigCompanyModel> get companies => _companiesFromUtils;
   List<FiscalYearModel> get fiscalYears => _fiscalYearsFromUtils;
@@ -73,6 +82,8 @@ class AccountingConfigurationProvider extends ChangeNotifier {
 
   List<CurrencyModel> get currencies => _currencies;
   List<FxRateModel> get fxRates => _fxRates;
+  List<FiscalYearModel> get fiscalYearsByCompany => _fiscalYears;
+  List<FiscalPeriodModel> get fiscalPeriodsByCompany => _fiscalPeriods;
 
   void setSelectedCurrencyFilter(CurrencyModel? currency) {
     _selectedCurrencyFilter = currency;
@@ -104,6 +115,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       if (_selectedCompanyUuid != null) {
         await fetchConfig(primaryKey: _selectedCompanyUuid!);
         await fetchCurrencies();
+        await fetchFiscalYears();
       }
     } on ApiException catch (e) {
       _utilsStatus = AccountingConfigurationStatus.error;
@@ -240,12 +252,145 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       _currenciesError = null;
       _fxRatesStatus = AccountingConfigurationStatus.initial;
       _fxRatesError = null;
+      _fiscalYears = const [];
+      _fiscalYearsStatus = AccountingConfigurationStatus.initial;
+      _fiscalPeriodsStatus = AccountingConfigurationStatus.initial;
+      _fiscalYearsError = null;
       notifyListeners();
       return;
     }
 
     await fetchConfig(primaryKey: uuid);
     await fetchCurrencies();
+    await fetchFiscalYears();
+    await fetchFiscalPeriods();
+  }
+
+  Future<void> fetchFiscalYears() async {
+    _fiscalYearsStatus = AccountingConfigurationStatus.loading;
+    _fiscalYearsError = null;
+    notifyListeners();
+
+    try {
+      final companyUuid = _selectedCompanyUuid;
+      if (companyUuid == null) {
+        _fiscalYears = const [];
+        _fiscalYearsStatus = AccountingConfigurationStatus.error;
+        _fiscalYearsError = 'No company selected';
+        notifyListeners();
+        return;
+      }
+
+      final fiscalYears = await _repository.fetchFiscalYears(companyUuid: companyUuid);
+      _fiscalYears = fiscalYears;
+      if (_fiscalYears.isEmpty) {
+        _fiscalYearsStatus = AccountingConfigurationStatus.empty;
+      } else {
+        _fiscalYearsStatus = AccountingConfigurationStatus.loaded;
+      }
+      notifyListeners();
+    } on ApiException catch (e) {
+      _fiscalYears = const [];
+      _fiscalYearsError = e.message ?? 'Failed to load fiscal years';
+      _fiscalYearsStatus = AccountingConfigurationStatus.error;
+      notifyListeners();
+    } catch (_) {
+      _fiscalYears = const [];
+      _fiscalYearsError = 'Network error. Please check your connection and try again.';
+      _fiscalYearsStatus = AccountingConfigurationStatus.error;
+      notifyListeners();
+    }
+  }
+
+  Future<FiscalYearModel?> createFiscalYear({
+    required String companyUuid,
+    required DateTime startDate,
+    required DateTime endDate,
+    required bool isActive,
+    required bool isClosed,
+  }) async {
+    _fiscalYearsStatus = AccountingConfigurationStatus.loading;
+    _fiscalYearsError = null;
+    notifyListeners();
+
+    try {
+      final created = await _repository.createFiscalYear(
+        companyUuid: companyUuid,
+        startDate: startDate,
+        endDate: endDate,
+        isActive: isActive,
+        isClosed: isClosed,
+      );
+      CustomToast.showToast('Fiscal year created successfully', type: ToastType.success);
+      await fetchFiscalYears();
+      return created;
+    } on ApiException catch (e) {
+      _fiscalYearsStatus = AccountingConfigurationStatus.loaded;
+      CustomToast.showToast(e.message ?? 'Failed to create fiscal year', type: ToastType.error);
+      notifyListeners();
+      rethrow;
+    } catch (_) {
+      _fiscalYearsStatus = AccountingConfigurationStatus.loaded;
+      CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
+      notifyListeners();
+      rethrow;
+    }
+  }
+
+  Future<FiscalYearModel?> updateFiscalYear({
+    required String fiscalYearId,
+    DateTime? startDate,
+    DateTime? endDate,
+    bool? isActive,
+    bool? isClosed,
+  }) async {
+    if (startDate == null && endDate == null && isActive == null && isClosed == null) {
+      CustomToast.showToast('No changes to update', type: ToastType.info);
+      return null;
+    }
+    _fiscalYearsStatus = AccountingConfigurationStatus.loading;
+    _fiscalYearsError = null;
+    notifyListeners();
+
+    try {
+      final updated = await _repository.updateFiscalYear(
+        fiscalYearId: fiscalYearId,
+        startDate: startDate,
+        endDate: endDate,
+        isActive: isActive,
+        isClosed: isClosed,
+      );
+      CustomToast.showToast('Fiscal year updated successfully', type: ToastType.success);
+      await fetchFiscalYears();
+      return updated;
+    } on ApiException catch (e) {
+      _fiscalYearsStatus = AccountingConfigurationStatus.loaded;
+      CustomToast.showToast(e.message ?? 'Failed to update fiscal year', type: ToastType.error);
+      notifyListeners();
+      rethrow;
+    } catch (_) {
+      _fiscalYearsStatus = AccountingConfigurationStatus.loaded;
+      CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
+      notifyListeners();
+      rethrow;
+    }
+  }
+
+  Future<void> deleteFiscalYear({required String fiscalYearId}) async {
+    try {
+      final message = await _repository.deleteFiscalYear(fiscalYearId: fiscalYearId);
+      if (message != null) {
+        CustomToast.showToast(message, type: ToastType.success);
+      }
+      await fetchFiscalYears();
+    } on ApiException catch (e) {
+      CustomToast.showToast(e.message ?? 'Failed to delete fiscal year', type: ToastType.error);
+    } catch (_) {
+      CustomToast.showToast(
+        'Network error. Please check your connection and try again.',
+        type: ToastType.error,
+      );
+    }
   }
 
   Future<void> fetchConfig({required String primaryKey}) async {
@@ -437,7 +582,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final updatedFxRate = await _repository.updateFxRate(fxRateUuid, newRate);
+      await _repository.updateFxRate(fxRateUuid, newRate);
       CustomToast.showToast('Fx rate updated successfully', type: ToastType.success);
       fetchFxRates();
     } on ApiException catch (e) {
@@ -485,6 +630,132 @@ class AccountingConfigurationProvider extends ChangeNotifier {
     }
   }
 
+  Future<void> fetchFiscalPeriods() async {
+    _fiscalPeriodsStatus = AccountingConfigurationStatus.loading;
+    _fiscalPeriodsError = null;
+    notifyListeners();
+
+    try {
+      final companyUuid = _selectedCompanyUuid;
+
+      if (companyUuid == null) {
+        _fiscalPeriods = const [];
+        _fiscalPeriodsStatus = AccountingConfigurationStatus.error;
+        _fiscalPeriodsError = 'No company selected';
+        notifyListeners();
+        return;
+      }
+
+      _fiscalPeriods = await _repository.fetchFiscalPeriods(companyUuid: companyUuid);
+      if (_fiscalPeriods.isEmpty) {
+        _fiscalPeriodsStatus = AccountingConfigurationStatus.empty;
+      }
+      _fiscalPeriodsStatus = AccountingConfigurationStatus.loaded;
+      notifyListeners();
+    } on ApiException catch (e) {
+      _fiscalPeriods = const [];
+      _fiscalPeriodsError = e.message ?? 'Failed to load fiscal periods';
+      _fiscalPeriodsStatus = AccountingConfigurationStatus.error;
+      notifyListeners();
+    } catch (_) {
+      _fiscalPeriods = const [];
+      _fiscalPeriodsError = 'Network error. Please check your connection and try again.';
+      _fiscalPeriodsStatus = AccountingConfigurationStatus.error;
+      notifyListeners();
+    }
+  }
+
+  Future<void> createFiscalPeriod({
+    required String companyUuid,
+    required String fiscalYearUuid,
+    required DateTime startDate,
+    required DateTime endDate,
+    required String name,
+    required FiscalPeriodStatus status,
+  }) async {
+    _fiscalPeriodsStatus = AccountingConfigurationStatus.loading;
+    _fiscalPeriodsError = null;
+    notifyListeners();
+
+    try {
+      await _repository.createFiscalPeriod(
+        companyUuid: companyUuid,
+        fiscalYearUuid: fiscalYearUuid,
+        startDate: startDate,
+        endDate: endDate,
+        name: name,
+        status: status,
+      );
+      CustomToast.showToast('Fiscal period created successfully', type: ToastType.success);
+      await fetchFiscalPeriods();
+    } on ApiException catch (e) {
+      _fiscalPeriodsStatus = AccountingConfigurationStatus.loaded;
+      CustomToast.showToast(e.message ?? 'Failed to create fiscal period', type: ToastType.error);
+      notifyListeners();
+    } catch (_) {
+      _fiscalPeriodsStatus = AccountingConfigurationStatus.loaded;
+      CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
+      notifyListeners();
+    }
+  }
+
+  Future<void>updateFiscalPeriod({
+    required String fiscalPeriodUuid,
+    required String companyUuid,
+    required String fiscalYearUuid,
+    required DateTime startDate,
+    required DateTime endDate,
+    required String name,
+    required FiscalPeriodStatus status,
+  }) async {
+    _fiscalPeriodsStatus = AccountingConfigurationStatus.loading;
+    _fiscalPeriodsError = null;
+    notifyListeners();
+
+    try {
+      await _repository.updateFiscalPeriod(
+        fiscalPeriodUuid: fiscalPeriodUuid,
+        fiscalYearUuid: fiscalYearUuid,
+        startDate: startDate,
+        endDate: endDate,
+        name: name,
+        status: status,
+      );
+      CustomToast.showToast('Fiscal period updated successfully', type: ToastType.success);
+      await fetchFiscalPeriods();
+    } on ApiException catch (e) {
+      _fiscalPeriodsStatus = AccountingConfigurationStatus.loaded;
+      CustomToast.showToast(e.message ?? 'Failed to update fiscal period', type: ToastType.error);
+      notifyListeners();
+    } catch (_) {
+      _fiscalPeriodsStatus = AccountingConfigurationStatus.loaded;
+      CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
+      notifyListeners();
+    }
+  }
+
+  Future<void> deleteFiscalPeriod({required String fiscalPeriodUuid}) async {
+    _fiscalPeriodsStatus = AccountingConfigurationStatus.loading;
+    _fiscalPeriodsError = null;
+    notifyListeners();
+
+    try {
+      final message = await _repository.deleteFiscalPeriod(fiscalPeriodUuid: fiscalPeriodUuid);
+      CustomToast.showToast(message ?? 'Fiscal period deleted successfully', type: ToastType.success);
+      await fetchFiscalPeriods();
+    } on ApiException catch (e) {
+      CustomToast.showToast(e.message ?? 'Failed to delete fiscal period', type: ToastType.error);
+      _fiscalPeriodsStatus = AccountingConfigurationStatus.loaded;
+      notifyListeners();
+    } catch (_) {
+      CustomToast.showToast(
+        'Network error. Please check your connection and try again.',
+        type: ToastType.error
+      );
+      _fiscalPeriodsStatus = AccountingConfigurationStatus.loaded;
+      notifyListeners();
+    }
+  }
 
   AccountingConfig? _diffConfig(AccountingConfig oldConfig, AccountingConfig newConfig) {
     bool changed = false;

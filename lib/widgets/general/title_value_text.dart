@@ -21,8 +21,13 @@ class TitleValueText extends StatelessWidget {
               ),
               TextSpan(
                 text: ' $value',
-                style: valueStyle ?? style ?? Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
+                style: valueStyle ?? (
+                  style != null ? style?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ) :
+                  Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  )
                 ),
               )
             ]

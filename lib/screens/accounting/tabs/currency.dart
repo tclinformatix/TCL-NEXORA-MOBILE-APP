@@ -86,7 +86,7 @@ class _CurrencyState extends State<Currency> {
             child: const Icon(Icons.add_rounded),
           ),
           body: provider.currenciesStatus == AccountingConfigurationStatus.loading ?
-            const AccountingConfigCurrencySkeletonLoader() :
+            const AccountingConfigSkeletonLoader(itemCount: 7, itemHeight: 80) :
             provider.currenciesStatus == AccountingConfigurationStatus.error ?
             Center(child: Text(provider.currenciesError ?? 'Failed to load currencies')) :
             provider.currenciesStatus == AccountingConfigurationStatus.empty || provider.currencies.isEmpty ? _noConfigView() :
@@ -112,21 +112,24 @@ class _CurrencyState extends State<Currency> {
           SliverPadding(
             padding: const EdgeInsets.symmetric(vertical: 8.0),
             sliver: SliverToBoxAdapter(
-              child: textFormField(
-                context: context,
-                controller: _searchController,
-                hint: 'Search',
-                prefixIcon: const Icon(Icons.search_rounded),
-                onChanged: (value) {
-                  setState(() {});
-                },
-                suffixIcon: _searchController.text.isNotEmpty ? IconButton(
-                  onPressed: () {
-                    _searchController.clear();
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: textFormField(
+                  context: context,
+                  controller: _searchController,
+                  hint: 'Search',
+                  prefixIcon: const Icon(Icons.search_rounded),
+                  onChanged: (value) {
                     setState(() {});
                   },
-                  icon: const Icon(Icons.clear_rounded, size: 20),
-                ) : null,
+                  suffixIcon: _searchController.text.isNotEmpty ? IconButton(
+                    onPressed: () {
+                      _searchController.clear();
+                      setState(() {});
+                    },
+                    icon: const Icon(Icons.clear_rounded, size: 20),
+                  ) : null,
+                ),
               ),
             ),
           ),
@@ -314,7 +317,7 @@ class _DeleteCurrencyDialog extends StatelessWidget {
   final CurrencyModel currency;
   final Function()? onDelete;
 
-  const _DeleteCurrencyDialog({super.key, required this.currency, this.onDelete});
+  const _DeleteCurrencyDialog({required this.currency, this.onDelete});
 
   @override
   Widget build(BuildContext context) {

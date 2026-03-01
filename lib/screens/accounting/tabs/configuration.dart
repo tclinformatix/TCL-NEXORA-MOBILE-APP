@@ -117,7 +117,7 @@ class _ConfigurationState extends State<Configuration> {
                   );
 
         if (provider.utilsStatus == AccountingConfigurationStatus.loading) {
-          return const AccountingConfigSkeletonLoader();
+          return const AccountingConfigSkeletonLoader(itemCount: 5, itemHeight: 150);
         }
 
         if (showNoCompanies) {
@@ -129,7 +129,7 @@ class _ConfigurationState extends State<Configuration> {
         }
 
         final body = switch (provider.configStatus) {
-          AccountingConfigurationStatus.loading => const AccountingConfigSkeletonLoader(),
+          AccountingConfigurationStatus.loading => const AccountingConfigSkeletonLoader(itemCount: 5, itemHeight: 150),
           AccountingConfigurationStatus.error => Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [

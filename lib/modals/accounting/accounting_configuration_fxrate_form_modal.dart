@@ -3,9 +3,7 @@ import 'dart:developer';
 import 'package:flutter/material.dart';
 import 'package:nexora/models/accounting_config_fxrate_model.dart';
 import 'package:nexora/models/currency_model.dart';
-import 'package:nexora/providers/accounting/accounting_configuration_provider.dart';
 import 'package:nexora/widgets/filters/search_filter_dropdown.dart';
-import 'package:provider/provider.dart';
 
 import '../../widgets/forms/text_form_field.dart';
 import '../../widgets/general/bullet_list.dart';
@@ -149,6 +147,16 @@ class _AccountingConfigurationFxRateFormModalState extends State<AccountingConfi
 
                     const SizedBox(height: 24),
 
+                    if (_rateController.text != '' && selectedFromCurrency != null && selectedToCurrency != null)...[
+                      _RateBreakdownCard(
+                        fromCurrencyCode: selectedFromCurrency?.code ?? '',
+                        toCurrencyCode: selectedToCurrency?.code ?? '',
+                        rate: _rateController.text != '' ? double.parse(_rateController.text) : 0,
+                      ),
+
+                      const SizedBox(height: 16),
+                    ],
+
                     const _FxRateGuidelines(
                       title: "Guidelines",
                       items: [
@@ -212,7 +220,7 @@ class _RateBreakdownCard extends StatelessWidget {
   final String fromCurrencyCode;
   final String toCurrencyCode;
   final double rate;
-  const _RateBreakdownCard({super.key, required this.fromCurrencyCode, required this.toCurrencyCode, required this.rate});
+  const _RateBreakdownCard({required this.fromCurrencyCode, required this.toCurrencyCode, required this.rate});
 
   @override
   Widget build(BuildContext context) {
@@ -251,7 +259,7 @@ class _RateDetail extends StatelessWidget {
   final String title;
   final String detail;
   final Color color;
-  const _RateDetail({super.key, required this.title, required this.detail, required this.color});
+  const _RateDetail({required this.title, required this.detail, required this.color});
 
   @override
   Widget build(BuildContext context) {
@@ -287,7 +295,7 @@ class _RateDetail extends StatelessWidget {
 class _FxRateGuidelines extends StatelessWidget {
   final String title;
   final List<String> items;
-  const _FxRateGuidelines({super.key, required this.title, required this.items});
+  const _FxRateGuidelines({required this.title, required this.items});
 
   @override
   Widget build(BuildContext context) {

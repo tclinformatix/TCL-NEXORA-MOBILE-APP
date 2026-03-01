@@ -35,13 +35,19 @@ class FiscalYearModel {
   }
 }
 
+enum FiscalPeriodStatus {
+  open,
+  locked,
+  closed
+}
+
 class FiscalPeriodModel {
   final String id;
   final String fiscalYearId;
   final String name;
   final DateTime startDate;
   final DateTime endDate;
-  final String status;
+  final FiscalPeriodStatus status;
 
   FiscalPeriodModel({
     required this.id,
@@ -59,7 +65,10 @@ class FiscalPeriodModel {
       name: (json['name'] ?? '').toString().trim(),
       startDate: DateTime.parse(json['start_date']),
       endDate: DateTime.parse(json['end_date']),
-      status: (json['status'] ?? '').toString().trim(),
+      // status: (json['status'] ?? '').toString().trim(),
+      status: json['status'] == 'OPEN' ? FiscalPeriodStatus.open :
+      json['status'] == 'LOCKED' ? FiscalPeriodStatus.locked :
+      FiscalPeriodStatus.closed,
     );
   }
 }

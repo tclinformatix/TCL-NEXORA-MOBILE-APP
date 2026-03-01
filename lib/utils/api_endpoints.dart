@@ -147,4 +147,19 @@ class ApiEndpoints {
   static const String accountingFxRatesCreate = '$accountingFxRatesBaseUrl/create-fxrate/';
   static String accountingFxRatesUpdate(String pk) => '$accountingFxRatesBaseUrl/update-fxrate/$pk/';
   static String accountingFxRatesDelete(String pk) => '$accountingFxRatesBaseUrl/$pk/delete-fxrate/';
+
+  // Accounting Fiscal Year
+  static const String accountingFiscalYearBaseUrl = '$accountingBaseUrl/fiscal-year/';
+  static const String accountingFiscalYearFetchAll = accountingFiscalYearBaseUrl;
+  static const String accountingFiscalYearCreate = '${accountingFiscalYearBaseUrl}create-fiscal-year/';
+  static String accountingFiscalYearUpdate(String pk) => '${accountingFiscalYearBaseUrl}update-fiscal-year/$pk/';
+  static String accountingFiscalYearDelete(String pk) => '${accountingFiscalYearBaseUrl}delete-fiscal-year/$pk/';
+
+  // Accounting Fiscal Period
+  static const String accountingFiscalPeriodBaseUrl = '$accountingBaseUrl/fiscal-period/';
+  static const String accountingFiscalPeriodFetchAll = accountingFiscalPeriodBaseUrl;
+  static const String accountingFiscalPeriodCreate = '${accountingFiscalPeriodBaseUrl}create-fiscal-period/';
+  static String accountingFiscalPeriodUpdate(String pk) => '${accountingFiscalPeriodBaseUrl}update-fiscal-period/$pk/';
+  static String accountingFiscalPeriodDelete(String pk) => '${accountingFiscalPeriodBaseUrl}delete-fiscal-period/$pk/';
+
 }

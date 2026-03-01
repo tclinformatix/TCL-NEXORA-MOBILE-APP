@@ -9,9 +9,11 @@ import 'package:provider/provider.dart';
 import '../../../models/currency_model.dart';
 import '../../../providers/accounting/accounting_configuration_provider.dart';
 import '../../../theme/app_theme.dart';
+import '../../../widgets/filters/search_filter_dropdown.dart';
 import '../../../widgets/forms/text_form_field.dart';
 import '../../../widgets/general/expandable_fab.dart';
 import '../../../widgets/loaders/skeleton/accounting_configuration_skeleton_loaders.dart';
+import '../../../widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
 
 class FxRates extends StatefulWidget {
   const FxRates({super.key});
@@ -21,36 +23,35 @@ class FxRates extends StatefulWidget {
 }
 
 class _FxRatesState extends State<FxRates> {
-
   final TextEditingController _searchController = TextEditingController();
+  final _filterExpansibleController = ExpansibleController();
 
   List<FxRateModel> get _filteredFxRates {
     final provider = context.read<AccountingConfigurationProvider>();
     final searchQuery = _searchController.text.toLowerCase().trim();
     final selectedCurrency = provider.selectedCurrencyFilter;
-    
+
     List<FxRateModel> filteredRates = List.from(provider.fxRates);
-    
+
     // Apply currency filter if selected
     if (selectedCurrency != null) {
       filteredRates = filteredRates.where((fxRate) {
-        return fxRate.fromCurrencyCode == selectedCurrency.code || 
-               fxRate.toCurrencyCode == selectedCurrency.code;
+        return fxRate.fromCurrencyCode == selectedCurrency.code ||
+            fxRate.toCurrencyCode == selectedCurrency.code;
       }).toList();
     }
-    
+
     // Apply search filter if search query is not empty
     if (searchQuery.isNotEmpty) {
       filteredRates = filteredRates.where((fxRate) {
         return fxRate.fromCurrencyCode.toLowerCase().contains(searchQuery) ||
-               fxRate.toCurrencyCode.toLowerCase().contains(searchQuery) ||
-               fxRate.rate.toLowerCase().contains(searchQuery);
+            fxRate.toCurrencyCode.toLowerCase().contains(searchQuery) ||
+            fxRate.rate.toLowerCase().contains(searchQuery);
       }).toList();
     }
-    
+
     return filteredRates;
   }
-
 
   @override
   void initState() {
@@ -61,6 +62,7 @@ class _FxRatesState extends State<FxRates> {
   @override
   void dispose() {
     _searchController.dispose();
+    _filterExpansibleController.dispose();
     super.dispose();
   }
 
@@ -82,14 +84,20 @@ class _FxRatesState extends State<FxRates> {
       isScrollControlled: true,
       builder: (context) => AccountingConfigurationFxRateFormModal(
         mode: AccountingConfigurationFxRateFormMode.create,
-        companyUuid: context.read<AccountingConfigurationProvider>().selectedCompanyUuid ?? '',
+        companyUuid:
+            context
+                .read<AccountingConfigurationProvider>()
+                .selectedCompanyUuid ??
+            '',
         currencies: context.read<AccountingConfigurationProvider>().currencies,
       ),
     );
 
     if (result == null || !context.mounted) return;
 
-    await context.read<AccountingConfigurationProvider>().createFxRate(fxRate: result);
+    await context.read<AccountingConfigurationProvider>().createFxRate(
+      fxRate: result,
+    );
   }
 
   @override
@@ -97,44 +105,58 @@ class _FxRatesState extends State<FxRates> {
     return Consumer<AccountingConfigurationProvider>(
       builder: (context, provider, _) {
         return Scaffold(
-          floatingActionButton: provider.fxRates.isNotEmpty ?
-          ExpandableFab(
-            distance: 112,
-            children: [
-              ActionButton(
-                onPressed: () {},
-                icon: Icons.history_rounded,
-                color: AppTheme.secondaryColor,
-              ),
-              ActionButton(
-                onPressed: () => _openCreateModal(
-                  context,
+          floatingActionButton: provider.fxRates.isNotEmpty
+              ? ExpandableFab(
+                  distance: 112,
+                  children: [
+                    ActionButton(
+                      onPressed: () {},
+                      icon: Icons.history_rounded,
+                      color: AppTheme.secondaryColor,
+                    ),
+                    ActionButton(
+                      onPressed: () => _openCreateModal(context),
+                      icon: Icons.add_rounded,
+                      color: AppTheme.primaryColor,
+                    ),
+                  ],
+                )
+              : provider.currencies.length < 2
+              ? null
+              : FloatingActionButton(
+                  shape: RoundedSuperellipseBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  onPressed: () => _openCreateModal(context),
+                  child: const Icon(Icons.add_rounded),
                 ),
-                icon: Icons.add_rounded,
-                color: AppTheme.primaryColor,
-              ),
-            ],
-          ) :
-          provider.currencies.length < 2 ? null :
-          FloatingActionButton(
-            shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
-            onPressed: () => _openCreateModal(context),
-            child: const Icon(Icons.add_rounded),
-          ),
-          body: provider.fxRatesStatus == AccountingConfigurationStatus.loading ?
-          const AccountingConfigCurrencySkeletonLoader() :
-          provider.fxRatesStatus == AccountingConfigurationStatus.error ?
-          Center(child: Text(provider.currenciesError ?? 'Failed to load currencies')) :
-          provider.fxRatesStatus == AccountingConfigurationStatus.empty ? _noConfigView(provider.currencies.length) :
-          provider.fxRatesStatus == AccountingConfigurationStatus.initial ? const SizedBox.shrink() :
-          // _noConfigView(),
-          _buildFxRatesView(_filteredFxRates, provider.currencies),
+          body: provider.fxRatesStatus == AccountingConfigurationStatus.loading
+              ? const AccountingConfigSkeletonLoader(
+                  itemCount: 7,
+                  itemHeight: 110,
+                )
+              : provider.fxRatesStatus == AccountingConfigurationStatus.error
+              ? Center(
+                  child: Text(
+                    provider.currenciesError ?? 'Failed to load currencies',
+                  ),
+                )
+              : provider.fxRatesStatus == AccountingConfigurationStatus.empty
+              ? _noConfigView(provider.currencies.length)
+              : provider.fxRatesStatus == AccountingConfigurationStatus.initial
+              ? const SizedBox.shrink()
+              :
+                // _noConfigView(),
+                _buildFxRatesView(_filteredFxRates, provider.currencies),
         );
-      }
+      },
     );
   }
 
-  Widget _buildFxRatesView(List<FxRateModel> fxRates, List<CurrencyModel> currencies) {
+  Widget _buildFxRatesView(
+    List<FxRateModel> fxRates,
+    List<CurrencyModel> currencies,
+  ) {
     final filteredFxRates = _filteredFxRates;
 
     return Padding(
@@ -144,32 +166,90 @@ class _FxRatesState extends State<FxRates> {
           SliverPadding(
             padding: const EdgeInsets.symmetric(vertical: 8.0),
             sliver: SliverToBoxAdapter(
-              child: textFormField(
-                context: context,
-                controller: _searchController,
-                hint: 'Search by currency codes or rate...',
-                prefixIcon: const Icon(Icons.search_rounded),
-                onChanged: (value) {
-                  setState(() {});
+              child: Expansible(
+                headerBuilder: (context, animation) {
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: textFormField(
+                      context: context,
+                      controller: _searchController,
+                      hint: 'Search by currency codes or rate...',
+                      prefixIcon: const Icon(Icons.search_rounded),
+                      onChanged: (value) {
+                        setState(() {});
+                      },
+                      suffix: _searchController.text.isNotEmpty
+                          ? IconButton(
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() {});
+                              },
+                              icon: const Icon(Icons.clear_rounded, size: 20),
+                            )
+                          : null,
+                      suffixIcon: IconButton(
+                        tooltip: 'Open Filters',
+                        onPressed: () {
+                          if (_filterExpansibleController.isExpanded) {
+                            _filterExpansibleController.collapse();
+                          } else {
+                            _filterExpansibleController.expand();
+                          }
+                        },
+                        icon: const Icon(Icons.filter_alt_rounded, size: 20),
+                      ),
+                    ),
+                  );
                 },
-                suffix: _searchController.text.isNotEmpty ? IconButton(
-                  onPressed: () {
-                    _searchController.clear();
-                    setState(() {});
-                  },
-                  icon: const Icon(Icons.clear_rounded, size: 20),
-                ) : null,
-                suffixIcon: IconButton(
-                  onPressed: () {
-                    Scaffold.of(context).openEndDrawer();
-                  },
-                  icon: const Icon(Icons.filter_alt_rounded, size: 20),
-                )
+                bodyBuilder: (context, animation) {
+                  final provider = context
+                      .read<AccountingConfigurationProvider>();
+
+                  if (provider.currenciesStatus ==
+                      AccountingConfigurationStatus.loading) {
+                    return const FiltersListSkeletonLoader(itemCount: 1);
+                  } else if (provider.currenciesStatus ==
+                      AccountingConfigurationStatus.loaded) {
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: SearchFilterDropdown(
+                        isDense: false,
+                        label: 'Currency',
+                        icon: Icons.attach_money_rounded,
+                        defaultValue: 'All Currencies',
+                        selectedValue: provider.selectedCurrencyFilter != null
+                            ? "${provider.selectedCurrencyFilter?.code} - ${provider.selectedCurrencyFilter?.name}"
+                            : null,
+                        values: provider.currencies
+                            .map((e) => "${e.code} - ${e.name}")
+                            .toList(),
+                        onChanged: (value) {
+                          if (value == null || value == 'All Currencies') {
+                            provider.setSelectedCurrencyFilter(null);
+                            return;
+                          }
+                          final matches = provider.currencies
+                              .where((c) => "${c.code} - ${c.name}" == value)
+                              .toList();
+                          provider.setSelectedCurrencyFilter(
+                            matches.isEmpty ? null : matches.first,
+                          );
+                        },
+                      ),
+                    );
+                  } else {
+                    return const SizedBox.shrink();
+                  }
+                },
+                expansibleBuilder: (context, header, body, animation) {
+                  return Column(children: [header, body]);
+                },
+                controller: _filterExpansibleController,
               ),
             ),
           ),
 
-          if (filteredFxRates.isEmpty && _searchController.text.isNotEmpty)...[
+          if (filteredFxRates.isEmpty && _searchController.text.isNotEmpty) ...[
             SliverFillRemaining(
               hasScrollBody: false,
               child: Center(
@@ -184,16 +264,15 @@ class _FxRatesState extends State<FxRates> {
                     const SizedBox(height: 12),
                     Text(
                       'No results found',
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Colors.grey,
-                      ),
+                      style: Theme.of(
+                        context,
+                      ).textTheme.bodyMedium?.copyWith(color: Colors.grey),
                     ),
                   ],
                 ),
               ),
             ),
-          ]
-          else...[
+          ] else ...[
             SliverList.separated(
               itemBuilder: (context, index) {
                 final fxRate = filteredFxRates[index];
@@ -215,10 +294,11 @@ class _FxRatesState extends State<FxRates> {
       padding: const EdgeInsets.all(16),
       child: Column(
         children: [
-          if (currenciesLength < 2)...[
+          if (currenciesLength < 2) ...[
             const OutlinedInfoCard(
               icon: Icons.warning_amber_rounded,
-              message: "You need at least 2 currencies to create FX rates. Please add currencies first.",
+              message:
+                  "You need at least 2 currencies to create FX rates. Please add currencies first.",
               color: Colors.orangeAccent,
             ),
           ],
@@ -246,8 +326,9 @@ class _FxRatesState extends State<FxRates> {
                     ),
                     const SizedBox(height: 16),
                     ElevatedButton.icon(
-                      onPressed: currenciesLength < 2 ? null :
-                      () => _openCreateModal(context),
+                      onPressed: currenciesLength < 2
+                          ? null
+                          : () => _openCreateModal(context),
                       icon: const Icon(Icons.add),
                       label: const Text('Add First FX Rate'),
                     ),
@@ -266,9 +347,16 @@ class FxRateListTile extends StatelessWidget {
   final FxRateModel fxRate;
   final List<CurrencyModel> currencies;
 
-  const FxRateListTile({super.key, required this.fxRate, required this.currencies});
+  const FxRateListTile({
+    super.key,
+    required this.fxRate,
+    required this.currencies,
+  });
 
-  Future<void> _openEditModal(BuildContext context, {required FxRateModel existing}) async {
+  Future<void> _openEditModal(
+    BuildContext context, {
+    required FxRateModel existing,
+  }) async {
     final FxRateModel? result = await showModalBottomSheet<FxRateModel>(
       context: context,
       useSafeArea: true,
@@ -283,10 +371,17 @@ class FxRateListTile extends StatelessWidget {
 
     if (result == null || !context.mounted) return;
 
-    await context.read<AccountingConfigurationProvider>().updateFxRate(fxRateUuid: existing.id, oldRate: double.parse(existing.rate), newRate: double.parse(result.rate));
+    await context.read<AccountingConfigurationProvider>().updateFxRate(
+      fxRateUuid: existing.id,
+      oldRate: double.parse(existing.rate),
+      newRate: double.parse(result.rate),
+    );
   }
 
-  void _openViewModal(BuildContext context, {required FxRateModel existing}) async {
+  void _openViewModal(
+    BuildContext context, {
+    required FxRateModel existing,
+  }) async {
     await showModalBottomSheet<void>(
       context: context,
       useSafeArea: true,
@@ -308,21 +403,18 @@ class FxRateListTile extends StatelessWidget {
         contentPadding: const EdgeInsets.fromLTRB(12, 8, 0, 8),
         title: Row(
           children: [
-            _currencyCodeBadge(code: fxRate.fromCurrencyCode),
+            _CurrencyCodeBadge(code: fxRate.fromCurrencyCode),
             const SizedBox(width: 4),
             const Icon(Icons.arrow_right_alt_rounded),
             const SizedBox(width: 4),
-            _currencyCodeBadge(code: fxRate.toCurrencyCode),
+            _CurrencyCodeBadge(code: fxRate.toCurrencyCode),
           ],
         ),
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const SizedBox(height: 4),
-            TitleValueText(
-              title: "Exchange Rate: ",
-              value: fxRate.rate,
-            ),
+            TitleValueText(title: "Exchange Rate: ", value: fxRate.rate),
             TitleValueText(
               title: "Date: ",
               value: DateFormat('dd-MM-yyyy').format(fxRate.date),
@@ -347,7 +439,9 @@ class FxRateListTile extends StatelessWidget {
                   builder: (context) => _DeleteFxRateDialog(
                     fxRate: fxRate,
                     onDelete: () async {
-                      await context.read<AccountingConfigurationProvider>().deleteFxRate(fxRate.id);
+                      await context
+                          .read<AccountingConfigurationProvider>()
+                          .deleteFxRate(fxRate.id);
                       if (!context.mounted) return;
                       Navigator.pop(context);
                     },
@@ -356,16 +450,16 @@ class FxRateListTile extends StatelessWidget {
               },
               child: const Text("Delete FX Rate"),
             ),
-          ]
+          ],
         ),
       ),
     );
   }
 }
 
-class _currencyCodeBadge extends StatelessWidget {
+class _CurrencyCodeBadge extends StatelessWidget {
   final String code;
-  const _currencyCodeBadge({super.key, required this.code});
+  const _CurrencyCodeBadge({required this.code});
 
   @override
   Widget build(BuildContext context) {
@@ -380,8 +474,8 @@ class _currencyCodeBadge extends StatelessWidget {
       child: Text(
         code,
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: Colors.white,
-            fontWeight: FontWeight.bold
+          color: Colors.white,
+          fontWeight: FontWeight.bold,
         ),
       ),
     );
@@ -392,7 +486,7 @@ class _DeleteFxRateDialog extends StatelessWidget {
   final FxRateModel fxRate;
   final Function()? onDelete;
 
-  const _DeleteFxRateDialog({super.key, required this.fxRate, this.onDelete});
+  const _DeleteFxRateDialog({required this.fxRate, this.onDelete});
 
   @override
   Widget build(BuildContext context) {
@@ -405,9 +499,9 @@ class _DeleteFxRateDialog extends StatelessWidget {
       actionsPadding: const EdgeInsets.all(16),
       title: Text(
         "Delete FX Rate",
-        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-          color: AppTheme.dangerColor,
-        ),
+        style: Theme.of(
+          context,
+        ).textTheme.titleMedium?.copyWith(color: AppTheme.dangerColor),
       ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -422,7 +516,9 @@ class _DeleteFxRateDialog extends StatelessWidget {
             width: double.infinity,
             decoration: ShapeDecoration(
               color: Theme.of(context).colorScheme.surfaceContainerHighest,
-              shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(8)),
+              shape: RoundedSuperellipseBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
             ),
             padding: const EdgeInsets.all(16),
             child: Text("${fxRate.fromCurrencyCode}/${fxRate.toCurrencyCode}"),
@@ -431,7 +527,7 @@ class _DeleteFxRateDialog extends StatelessWidget {
           Text(
             "This action can not be undone.",
             style: Theme.of(context).textTheme.labelLarge,
-          )
+          ),
         ],
       ),
       actions: [
@@ -449,9 +545,8 @@ class _DeleteFxRateDialog extends StatelessWidget {
           ),
           icon: const Icon(Icons.delete_rounded),
           label: const Text("Delete"),
-        )
+        ),
       ],
     );
   }
 }
-

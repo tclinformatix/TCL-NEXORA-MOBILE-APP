@@ -215,7 +215,7 @@ class _AccountingConfigCurrencyFormModalState extends State<AccountingConfigCurr
 class _CurrencyGuidelines extends StatelessWidget {
   final String title;
   final List<String> items;
-  const _CurrencyGuidelines({super.key, required this.title, required this.items});
+  const _CurrencyGuidelines({required this.title, required this.items});
 
   @override
   Widget build(BuildContext context) {
