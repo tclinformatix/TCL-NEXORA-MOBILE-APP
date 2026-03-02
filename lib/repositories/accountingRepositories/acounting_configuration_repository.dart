@@ -537,6 +537,11 @@ class AcountingConfigurationRepository {
 
     final decoded = _apiService.safeDecode(response.data);
 
+    log(
+      response.toString(),
+      name: 'AccountingConfigurationRepository.createFiscalPeriod',
+    );
+
     if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
       return FiscalPeriodModel.fromJson(decoded);
     }
@@ -586,6 +591,11 @@ class AcountingConfigurationRepository {
     );
 
     final decoded = _apiService.safeDecode(response.data);
+
+    log(
+      response.toString(),
+      name: 'AccountingConfigurationRepository.updateFiscalPeriod',
+    );
 
     if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
       return FiscalPeriodModel.fromJson(decoded);

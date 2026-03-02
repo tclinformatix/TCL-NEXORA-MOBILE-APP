@@ -163,7 +163,9 @@ class _FiscalPeriodState extends State<FiscalPeriod> {
                             )
                           : null,
                       suffixIcon: IconButton(
-                        tooltip: 'Open Status Filter',
+                        tooltip: _filterExpansibleController.isExpanded
+                            ? 'Close Status Filter'
+                            : 'Open Status Filter',
                         onPressed: () {
                           if (_filterExpansibleController.isExpanded) {
                             _filterExpansibleController.collapse();
@@ -171,7 +173,12 @@ class _FiscalPeriodState extends State<FiscalPeriod> {
                             _filterExpansibleController.expand();
                           }
                         },
-                        icon: const Icon(Icons.filter_alt_rounded, size: 20),
+                        icon: Icon(
+                          _filterExpansibleController.isExpanded
+                              ? Icons.filter_alt_off_rounded
+                              : Icons.filter_alt_rounded,
+                          size: 20,
+                        ),
                       ),
                     ),
                   );

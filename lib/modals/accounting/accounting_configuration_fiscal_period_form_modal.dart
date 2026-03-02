@@ -49,6 +49,8 @@ class _AccountingConfigurationFiscalPeriodFormModalState extends State<Accountin
   String? _nameError;
   String? _startDateError;
   String? _endDateError;
+  String? _statusError;
+  String? _uniqueNameError;
 
   bool get _isView => widget.mode == AccountingConfigurationFiscalPeriodFormMode.view;
 
@@ -132,17 +134,22 @@ class _AccountingConfigurationFiscalPeriodFormModalState extends State<Accountin
   Future<void> setApiErrorsFromMessage(String? message) async {
     if (message == null) return;
 
+    log(message, name: 'AccountingConfigurationFiscalPeriodFormModal.setApiErrorsFromMessage');
+
+
     const fiscalYearKey = 'fiscal_year:';
     const startKey = 'start_date:';
     const endKey = 'end_date:';
     const nameKey = 'name:';
     const statusKey = 'status:';
+    const uniqueNameKeys = ['name', 'unique'];
 
     String? fiscalYearErr;
     String? startErr;
     String? endErr;
     String? nameErr;
     String? statusErr;
+    String? uniqueNameErr;
 
     if (message.contains(fiscalYearKey)) {
       final after = message.split(fiscalYearKey)[1];
@@ -164,8 +171,11 @@ class _AccountingConfigurationFiscalPeriodFormModalState extends State<Accountin
       final after = message.split(statusKey)[1];
       statusErr = after.split('|').first.trim();
     }
+    if (uniqueNameKeys.any((k) => message.contains(k))) {
+      uniqueNameErr = 'The Period name must be unique within the fiscal year';
+    }
 
-    if (fiscalYearErr == null && startErr == null && endErr == null && nameErr == null && statusErr == null && message.isNotEmpty) {
+    if (fiscalYearErr == null && startErr == null && endErr == null && nameErr == null && statusErr == null && uniqueNameErr == null && message.isNotEmpty) {
       CustomToast.showToast(message, type: ToastType.error);
       return;
     }
@@ -175,16 +185,18 @@ class _AccountingConfigurationFiscalPeriodFormModalState extends State<Accountin
       _startDateError = startErr;
       _endDateError = endErr;
       _nameError = nameErr;
+      _statusError = statusErr;
+      _uniqueNameError = uniqueNameErr;
     });
   }
 
-  Future<void> _pickStartDate(DateTime? initialDate) async {
+  Future<void> _pickStartDate(DateTime? initialDate, DateTime? lastDate) async {
     final now = DateTime.now();
     final picked = await showDatePicker(
       context: context,
       initialDate: _startDate ?? widget.initialFiscalPeriod?.startDate ?? initialDate ?? now,
-      firstDate: DateTime(1990),
-      lastDate: DateTime(2100),
+      firstDate: initialDate ?? DateTime(1990),
+      lastDate: lastDate ?? DateTime(2100),
     );
 
     if (picked == null) return;
@@ -192,22 +204,24 @@ class _AccountingConfigurationFiscalPeriodFormModalState extends State<Accountin
       _startDate = picked;
       _startDateController.text = _formatDate(picked);
       _startDateError = null;
+      _endDateError = null;
     });
   }
 
-  Future<void> _pickEndDate(DateTime? initialDate) async {
+  Future<void> _pickEndDate(DateTime? initialDate, DateTime? lastDate) async {
     final now = DateTime.now();
     final picked = await showDatePicker(
       context: context,
       initialDate: _endDate ?? widget.initialFiscalPeriod?.endDate ?? initialDate ?? now,
-      firstDate: DateTime(1990),
-      lastDate: DateTime(2100),
+      firstDate: initialDate ?? DateTime(1990),
+      lastDate: lastDate ?? DateTime(2100),
     );
 
     if (picked == null) return;
     setState(() {
       _endDate = picked;
       _endDateController.text = _formatDate(picked);
+      _startDateError = null;
       _endDateError = null;
     });
   }
@@ -255,6 +269,8 @@ class _AccountingConfigurationFiscalPeriodFormModalState extends State<Accountin
       _nameError = null;
       _startDateError = null;
       _endDateError = null;
+      _statusError = null;
+      _uniqueNameError = null;
     });
 
     if (_lockedInvariant) {
@@ -414,12 +430,13 @@ class _AccountingConfigurationFiscalPeriodFormModalState extends State<Accountin
                         _nameError = null;
                       });
                     },
-                    errorText: _nameError,
+                    errorText: _nameError ?? _uniqueNameError,
                   ),
 
                   const SizedBox(height: 12),
 
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Expanded(
                         child: textFormField(
@@ -439,7 +456,7 @@ class _AccountingConfigurationFiscalPeriodFormModalState extends State<Accountin
                               return;
                             }
                             else {
-                              _pickStartDate(_selectedFiscalYear?.startDate);
+                              _pickStartDate(_selectedFiscalYear?.startDate, _selectedFiscalYear?.endDate);
                             }
                           },
                           errorText: _startDateError,
@@ -464,7 +481,7 @@ class _AccountingConfigurationFiscalPeriodFormModalState extends State<Accountin
                               return;
                             }
                             else {
-                              _pickEndDate(_selectedFiscalYear?.startDate);
+                              _pickEndDate(_selectedFiscalYear?.startDate, _selectedFiscalYear?.endDate);
                             }
                           },
                           errorText: _endDateError,
@@ -494,6 +511,7 @@ class _AccountingConfigurationFiscalPeriodFormModalState extends State<Accountin
                         _status = s;
                       });
                     },
+                    errorText: _statusError,
                   ),
 
                   const SizedBox(height: 24),

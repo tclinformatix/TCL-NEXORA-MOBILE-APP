@@ -275,37 +275,80 @@ class _AccountingConfigurationFiscalYearFormModalState extends State<AccountingC
               padding: const EdgeInsets.symmetric(vertical: 16),
               sliver: SliverList.list(
                 children: [
-                  textFormField(
-                    context: context,
-                    label: 'Start Date',
-                    hint: 'dd-mm-yyyy',
-                    suffix: Icon(
-                      Icons.calendar_month_outlined,
-                      color: _endDateError != null ? AppTheme.dangerColor : null
-                    ),
-                    isRequired: true,
-                    isReadOnly: true,
-                    enabled: !_isView,
-                    controller: _startDateController,
-                    onTap: _isView ? null : _pickStartDate,
-                    errorText: _startDateError,
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: textFormField(
+                          context: context,
+                          label: 'Start Date',
+                          hint: 'dd-mm-yyyy',
+                          suffix: Icon(
+                              Icons.calendar_month_outlined,
+                              color: _endDateError != null ? AppTheme.dangerColor : null
+                          ),
+                          isRequired: true,
+                          isReadOnly: true,
+                          enabled: !_isView,
+                          controller: _startDateController,
+                          onTap: _isView ? null : _pickStartDate,
+                          errorText: _startDateError,
+                        ),
+                      ),
+
+                      const SizedBox(width: 12),
+
+                      Expanded(
+                        child: textFormField(
+                          context: context,
+                          label: 'End Date',
+                          hint: 'dd-mm-yyyy',
+                          suffix: Icon(
+                              Icons.calendar_month_outlined,
+                              color: _endDateError != null ? AppTheme.dangerColor : null
+                          ),
+                          isRequired: true,
+                          isReadOnly: true,
+                          enabled: !_isView,
+                          controller: _endDateController,
+                          onTap: _isView ? null : _pickEndDate,
+                          errorText: _endDateError,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 12),
-                  textFormField(
-                    context: context,
-                    label: 'End Date',
-                    hint: 'dd-mm-yyyy',
-                    suffix: Icon(
-                      Icons.calendar_month_outlined,
-                      color: _endDateError != null ? AppTheme.dangerColor : null
-                    ),
-                    isRequired: true,
-                    isReadOnly: true,
-                    enabled: !_isView,
-                    controller: _endDateController,
-                    onTap: _isView ? null : _pickEndDate,
-                    errorText: _endDateError,
-                  ),
+
+                  // textFormField(
+                  //   context: context,
+                  //   label: 'Start Date',
+                  //   hint: 'dd-mm-yyyy',
+                  //   suffix: Icon(
+                  //     Icons.calendar_month_outlined,
+                  //     color: _endDateError != null ? AppTheme.dangerColor : null
+                  //   ),
+                  //   isRequired: true,
+                  //   isReadOnly: true,
+                  //   enabled: !_isView,
+                  //   controller: _startDateController,
+                  //   onTap: _isView ? null : _pickStartDate,
+                  //   errorText: _startDateError,
+                  // ),
+                  // const SizedBox(height: 12),
+                  // textFormField(
+                  //   context: context,
+                  //   label: 'End Date',
+                  //   hint: 'dd-mm-yyyy',
+                  //   suffix: Icon(
+                  //     Icons.calendar_month_outlined,
+                  //     color: _endDateError != null ? AppTheme.dangerColor : null
+                  //   ),
+                  //   isRequired: true,
+                  //   isReadOnly: true,
+                  //   enabled: !_isView,
+                  //   controller: _endDateController,
+                  //   onTap: _isView ? null : _pickEndDate,
+                  //   errorText: _endDateError,
+                  // ),
 
                   const SizedBox(height: 16),
 

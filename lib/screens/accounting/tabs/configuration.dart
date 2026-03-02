@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:nexora/models/accounting_config_model.dart';
 import 'package:nexora/providers/accounting/accounting_configuration_provider.dart';
@@ -5,7 +7,9 @@ import 'package:nexora/theme/app_theme.dart';
 import 'package:nexora/widgets/general/expandable_fab.dart';
 import 'package:nexora/widgets/loaders/skeleton/accounting_configuration_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
+import 'package:toastification/toastification.dart';
 import '../../../modals/accounting/accounting_configuration_form_modal.dart';
+import '../../../widgets/general/timeline_entry.dart';
 
 class Configuration extends StatefulWidget {
   const Configuration({super.key});
@@ -82,7 +86,7 @@ class _ConfigurationState extends State<Configuration> {
             ? null
             : provider.configStatus == AccountingConfigurationStatus.loaded && provider.config != null
                 ? ExpandableFab(
-                    distance: 112,
+                    distance: 140,
                     children: [
                       ActionButton(
                         onPressed: () => showDialog(
@@ -98,6 +102,19 @@ class _ConfigurationState extends State<Configuration> {
                         ),
                         icon: Icons.delete_rounded,
                         color: AppTheme.dangerColor,
+                      ),
+                      ActionButton(
+                        onPressed: () {
+                          // Open history modal
+                          showModalBottomSheet(
+                            context: context,
+                            useSafeArea: true,
+                            isScrollControlled: true,
+                            builder: (context) => const AccountingConfigHistoryModal(),
+                          );
+                        },
+                        icon: Icons.history_rounded,
+                        color: AppTheme.secondaryColor,
                       ),
                       ActionButton(
                         onPressed: () => _openEditModal(
@@ -201,8 +218,7 @@ class _ConfigurationState extends State<Configuration> {
             ConfigDisplayCard(
               title: "Chart of Accounts Setup",
               icon: Icons.manage_accounts_rounded,
-              headerBackgroundColor: AppTheme.primaryColor,
-              headerForegroundColor: Colors.white,
+              headerColor: AppTheme.primaryColor,
               children: [
                 KpiBlockBadge(
                   title: "COA Type",
@@ -229,8 +245,7 @@ class _ConfigurationState extends State<Configuration> {
             ConfigDisplayCard(
               title: "Code Generation Settings",
               icon: Icons.code_rounded,
-              headerBackgroundColor: Colors.teal.shade200,
-              headerForegroundColor: Colors.teal.shade800,
+              headerColor: Colors.teal,
               children: [
                 KpiBlockBadge(
                   title: "Code Format",
@@ -252,8 +267,7 @@ class _ConfigurationState extends State<Configuration> {
             ConfigDisplayCard(
               title: "Account Settings",
               icon: Icons.settings,
-              headerBackgroundColor: Colors.orange.shade100,
-              headerForegroundColor: Colors.orange.shade800,
+              headerColor: Colors.orange,
               children: [
                 KpiBlockBadge(
                   title: "Allow Transactions on header",
@@ -273,8 +287,7 @@ class _ConfigurationState extends State<Configuration> {
             ConfigDisplayCard(
               title: "Fiscal Year Settings",
               icon: Icons.date_range_rounded,
-              headerBackgroundColor: Colors.green.shade100,
-              headerForegroundColor: Colors.green.shade800,
+              headerColor: Colors.green,
               children: [
                 KpiBlock(
                   title: "Fiscal Year Start",
@@ -288,8 +301,7 @@ class _ConfigurationState extends State<Configuration> {
             ConfigDisplayCard(
               title: "Currency Settings",
               icon: Icons.monetization_on_outlined,
-              headerBackgroundColor: AppTheme.primaryColor,
-              headerForegroundColor: Colors.white,
+              headerColor: AppTheme.primaryColor,
               children: [
                 KpiBlockBadge(
                   title: "Base Currency",
@@ -315,20 +327,26 @@ class ConfigDisplayCard extends StatelessWidget {
   final String title;
   final IconData icon;
   final List<Widget> children;
-  final Color headerBackgroundColor;
-  final Color headerForegroundColor;
+  final Color headerColor;
+  // final Color headerBackgroundColor;
+  // final Color headerForegroundColor;
 
   const ConfigDisplayCard({
     super.key,
     required this.title,
     required this.icon,
     required this.children,
-    required this.headerBackgroundColor,
-    required this.headerForegroundColor,
+    required this.headerColor,
+    // required this.headerBackgroundColor,
+    // required this.headerForegroundColor,
   });
 
   @override
   Widget build(BuildContext context) {
+    final foregroundColor = Theme.of(context).colorScheme.brightness == Brightness.dark ?
+    headerColor.toMaterialColor.shade300 :
+    headerColor.toMaterialColor.shade800;
+
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
@@ -338,7 +356,7 @@ class ConfigDisplayCard extends StatelessWidget {
         children: [
           Container(
             decoration: ShapeDecoration(
-              color: headerBackgroundColor,
+              color: headerColor.withAlpha(Theme.of(context).colorScheme.brightness == Brightness.dark ? 40 : 70),
               shape: const RoundedSuperellipseBorder(
                 borderRadius: BorderRadiusDirectional.vertical(top: Radius.circular(16))
               )
@@ -348,9 +366,18 @@ class ConfigDisplayCard extends StatelessWidget {
             padding: const EdgeInsets.all(12),
             child: Row(
               children: [
-                Icon(icon, size: 16, color: headerForegroundColor),
+                Icon(
+                  icon,
+                  size: 16,
+                  color: foregroundColor,
+                ),
                 const SizedBox(width: 6),
-                Text(title, style: TextStyle(color: headerForegroundColor)),
+                Text(
+                  title,
+                  style: TextStyle(
+                    color: foregroundColor,
+                  )
+                ),
               ],
             ),
           ),
@@ -507,6 +534,68 @@ class KpiBlockBadge extends StatelessWidget {
     );
   }
 }
+
+class AccountingConfigHistoryModal extends StatelessWidget {
+  const AccountingConfigHistoryModal({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Accounting Configuration History'),
+      ),
+      body: CustomScrollView(
+        slivers: [
+          SliverList.list(
+            children: [
+              TimelineEntry(
+                title: Text('Update'),
+                body: Column(
+                  children: [
+                    Container(height: 60, width: double.infinity, color: Colors.teal,),
+                    const SizedBox(height: 8),
+                    Container(height: 80, width: double.infinity, color: Colors.blue,),
+                    const SizedBox(height: 8),
+                    Container(height: 50, width: double.infinity, color: Colors.red,),
+                    const SizedBox(height: 8),
+                    Container(height: 90, width: double.infinity, color: Colors.green,),
+                  ],
+                ),
+              ),
+              TimelineEntry(
+                title: Text('Delete'),
+              ),
+              TimelineEntry(
+                title: Text('Create'),
+              ),
+              TimelineEntry(
+                title: Text('Update'),
+              ),
+              TimelineEntry(
+                title: Text('Create'),
+                isLastEntry: true,
+                body: Column(
+                  children: [
+                    Container(height: 60, width: double.infinity, color: Colors.teal,),
+                    const SizedBox(height: 8),
+                    Container(height: 80, width: double.infinity, color: Colors.blue,),
+                    const SizedBox(height: 8),
+                    Container(height: 50, width: double.infinity, color: Colors.red,),
+                    const SizedBox(height: 8),
+                    Container(height: 90, width: double.infinity, color: Colors.green,),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+
+
 
 
 

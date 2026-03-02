@@ -14,6 +14,7 @@ class SearchFilterDropdown extends StatelessWidget{
   final List<String>? values;
   final void Function(String?) onChanged;
   final String? Function(String?)? validator;
+  final String? errorText;
   final AutovalidateMode? autoValidateMode;
 
   const SearchFilterDropdown({
@@ -28,6 +29,7 @@ class SearchFilterDropdown extends StatelessWidget{
     this.values,
     required this.onChanged,
     this.validator,
+    this.errorText,
     this.autoValidateMode,
   });
 
@@ -83,18 +85,18 @@ class SearchFilterDropdown extends StatelessWidget{
                     ]
                   ],
                   onChanged: enabled ? onChanged : null,
-                  validator: validator,
+                  validator: errorText != null ? null : validator,
                   decoration: InputDecoration(
                     enabled: enabled,
                     isDense: isDense,
                     visualDensity: isDense ? VisualDensity.compact : null,
                     contentPadding: EdgeInsets.zero,
                     prefixIcon: icon != null ? Icon(icon) : null,
+                    errorText: errorText,
                     errorMaxLines: 10,
                     errorStyle: Theme.of(context).textTheme.labelLarge?.apply(
                       color: AppTheme.dangerColor,
                     ),
-
                   ),
                 ),
               ),

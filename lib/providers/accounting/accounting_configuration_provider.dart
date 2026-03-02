@@ -690,8 +690,9 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       await fetchFiscalPeriods();
     } on ApiException catch (e) {
       _fiscalPeriodsStatus = AccountingConfigurationStatus.loaded;
-      CustomToast.showToast(e.message ?? 'Failed to create fiscal period', type: ToastType.error);
+      // CustomToast.showToast(e.message ?? 'Failed to create fiscal period', type: ToastType.error);
       notifyListeners();
+      rethrow;
     } catch (_) {
       _fiscalPeriodsStatus = AccountingConfigurationStatus.loaded;
       CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
@@ -725,8 +726,9 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       await fetchFiscalPeriods();
     } on ApiException catch (e) {
       _fiscalPeriodsStatus = AccountingConfigurationStatus.loaded;
-      CustomToast.showToast(e.message ?? 'Failed to update fiscal period', type: ToastType.error);
+      // CustomToast.showToast(e.message ?? 'Failed to update fiscal period', type: ToastType.error);
       notifyListeners();
+      rethrow;
     } catch (_) {
       _fiscalPeriodsStatus = AccountingConfigurationStatus.loaded;
       CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
