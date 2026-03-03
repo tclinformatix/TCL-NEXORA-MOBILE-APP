@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:nexora/models/accounting_config_model.dart';
 import 'package:nexora/providers/accounting/accounting_configuration_provider.dart';
@@ -8,8 +6,8 @@ import 'package:nexora/widgets/general/expandable_fab.dart';
 import 'package:nexora/widgets/loaders/skeleton/accounting_configuration_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
+import '../../../modals/accounting/accounting_config_history_modal.dart';
 import '../../../modals/accounting/accounting_configuration_form_modal.dart';
-import '../../../widgets/general/timeline_entry.dart';
 
 class Configuration extends StatefulWidget {
   const Configuration({super.key});
@@ -534,66 +532,6 @@ class KpiBlockBadge extends StatelessWidget {
     );
   }
 }
-
-class AccountingConfigHistoryModal extends StatelessWidget {
-  const AccountingConfigHistoryModal({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Accounting Configuration History'),
-      ),
-      body: CustomScrollView(
-        slivers: [
-          SliverList.list(
-            children: [
-              TimelineEntry(
-                title: Text('Update'),
-                body: Column(
-                  children: [
-                    Container(height: 60, width: double.infinity, color: Colors.teal,),
-                    const SizedBox(height: 8),
-                    Container(height: 80, width: double.infinity, color: Colors.blue,),
-                    const SizedBox(height: 8),
-                    Container(height: 50, width: double.infinity, color: Colors.red,),
-                    const SizedBox(height: 8),
-                    Container(height: 90, width: double.infinity, color: Colors.green,),
-                  ],
-                ),
-              ),
-              TimelineEntry(
-                title: Text('Delete'),
-              ),
-              TimelineEntry(
-                title: Text('Create'),
-              ),
-              TimelineEntry(
-                title: Text('Update'),
-              ),
-              TimelineEntry(
-                title: Text('Create'),
-                isLastEntry: true,
-                body: Column(
-                  children: [
-                    Container(height: 60, width: double.infinity, color: Colors.teal,),
-                    const SizedBox(height: 8),
-                    Container(height: 80, width: double.infinity, color: Colors.blue,),
-                    const SizedBox(height: 8),
-                    Container(height: 50, width: double.infinity, color: Colors.red,),
-                    const SizedBox(height: 8),
-                    Container(height: 90, width: double.infinity, color: Colors.green,),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 
 
 

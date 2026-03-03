@@ -9,6 +9,8 @@ class TimelineEntry extends StatefulWidget {
   final Widget? titleTrailing;
   final Widget? body;
   final Color? color;
+  final Color? expandedColor;
+  final Color? backgroundColor;
   final double? nodeSize;
   final double? connectorThickness;
   final bool? isExpansible;
@@ -22,6 +24,8 @@ class TimelineEntry extends StatefulWidget {
     this.titleTrailing,
     this.body,
     this.color,
+    this.expandedColor,
+    this.backgroundColor,
     this.nodeSize,
     this.connectorThickness,
     this.isExpansible,
@@ -57,7 +61,9 @@ class _TimelineEntryState extends State<TimelineEntry> {
           decoration: BoxDecoration(
             border: BoxBorder.fromLTRB(
               left: BorderSide(
-                color: accentColor,
+                color: _timelineEntryExpansibleController.isExpanded ?
+                widget.expandedColor ?? accentColor :
+                widget.isLastEntry == true ? Colors.transparent : accentColor,
                 width: connectorThickness,
               )
             )
@@ -66,32 +72,26 @@ class _TimelineEntryState extends State<TimelineEntry> {
           child: Expansible(
             controller: _timelineEntryExpansibleController,
             headerBuilder: (context, animation) {
-              return InkWell(
-                onTap: widget.isExpansible == false ? null : () {
-                  if (_timelineEntryExpansibleController.isExpanded) {
-                    _timelineEntryExpansibleController.collapse();
-                  }
-                  else {
-                    _timelineEntryExpansibleController.expand();
-                  }
-                },
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: nodeSize),
-                  child: Row(
-                    children: [
-                      widget.titleLeading ?? const SizedBox.shrink(),
-                      Expanded(child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          widget.title,
-                          const SizedBox(height: 4),
-                          widget.subtitle ?? const SizedBox.shrink(),
-                        ],
-                      )),
-                      const SizedBox(width: 6),
-                      widget.titleTrailing ?? const SizedBox.shrink(),
-                    ],
-                  ),
+              return ConstrainedBox(
+                constraints: BoxConstraints(minHeight: nodeSize),
+                child: Row(
+                  children: [
+                    widget.titleLeading ?? const SizedBox.shrink(),
+                    Expanded(child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(child: widget.title),
+                            const SizedBox(width: 6),
+                            widget.titleTrailing ?? const SizedBox.shrink(),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        widget.subtitle ?? const SizedBox.shrink(),
+                      ],
+                    )),
+                  ],
                 ),
               );
             },
@@ -99,17 +99,30 @@ class _TimelineEntryState extends State<TimelineEntry> {
               return widget.body ?? const SizedBox.shrink();
             },
             expansibleBuilder: (context, header, body, animation) {
-              return Padding(
-                padding: const EdgeInsets.only(left: 8.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    header,
-                    Padding(
-                      padding: EdgeInsets.only(bottom: widget.isLastEntry == true ? 0 : 16),
-                      child: body,
-                    ),
-                  ],
+              return InkWell(
+                splashFactory: _timelineEntryExpansibleController.isExpanded ? NoSplash.splashFactory : null,
+                onTap: widget.isExpansible == false ? null : () {
+                  if (_timelineEntryExpansibleController.isExpanded) {
+                    _timelineEntryExpansibleController.collapse();
+                    setState(() {});
+                  }
+                  else {
+                    _timelineEntryExpansibleController.expand();
+                    setState(() {});
+                  }
+                },
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 8.0, top: 8, bottom: 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      header,
+                      Padding(
+                        padding: EdgeInsets.only(bottom: widget.isLastEntry == true ? 0 : 16),
+                        child: body,
+                      ),
+                    ],
+                  ),
                 ),
               );
             },
@@ -122,9 +135,12 @@ class _TimelineEntryState extends State<TimelineEntry> {
             width: nodeSize,
             height: nodeSize,
             decoration: BoxDecoration(
-                color: accentColor,
-                shape: BoxShape.circle,
-                border: BoxBorder.all(color: Theme.of(context).scaffoldBackgroundColor, width: 8)
+              color: _timelineEntryExpansibleController.isExpanded ? widget.expandedColor ?? accentColor : accentColor,
+              shape: BoxShape.circle,
+              border: BoxBorder.all(
+                color: widget.backgroundColor ?? Theme.of(context).scaffoldBackgroundColor,
+                width: 8
+              )
             ),
           ),
         )

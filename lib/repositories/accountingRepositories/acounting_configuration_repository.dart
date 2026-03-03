@@ -1,6 +1,7 @@
 import 'dart:developer';
 
 import 'package:nexora/models/accounting_config_fxrate_model.dart';
+import 'package:nexora/models/accounting_config_history_model.dart';
 import 'package:nexora/models/accounting_config_model.dart';
 import 'package:nexora/models/accounting_config_utils_model.dart';
 import 'package:nexora/models/accounting_config_fiscal_models.dart';
@@ -37,6 +38,28 @@ class AcountingConfigurationRepository {
       throw ApiException(
         statusCode: response.statusCode,
         message: _apiService.extractMessage(decoded) ?? 'Failed to fetch utils',
+        details: decoded is Map<String, dynamic> ? decoded : null,
+      );
+    }
+  }
+
+  Future<AccountingConfigHistoryResponse> fetchCompanyAccountingConfigModelHistory({
+    required String companyUuid,
+  }) async {
+    final response = await _apiService.get(
+      "${ApiEndpoints.accountingConfigurationBaseUrl}get-company-accounting-configuration-model-history/?company_uuid=$companyUuid",
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return AccountingConfigHistoryResponse.fromJson(decoded);
+    } else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: _apiService.extractMessage(decoded) ?? 'Failed to fetch accounting configuration history',
         details: decoded is Map<String, dynamic> ? decoded : null,
       );
     }
