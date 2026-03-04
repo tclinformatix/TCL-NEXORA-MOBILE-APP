@@ -3,7 +3,7 @@ class AccountingConfigHistoryResponse {
   final String? modelType;
   final int? totalChanges;
   final int? totalInstancesAffected;
-  final Map<String, Map<String, Map<String, List<AccountingConfigHistoryEntry>>>> history;
+  final List<HistoryYear> history;
 
   const AccountingConfigHistoryResponse({
     required this.modelName,
@@ -20,43 +20,11 @@ class AccountingConfigHistoryResponse {
         modelType: null,
         totalChanges: null,
         totalInstancesAffected: null,
-        history: {},
+        history: [],
       );
     }
 
-    Map<String, Map<String, Map<String, List<AccountingConfigHistoryEntry>>>> parsedHistory = {};
-    final historyRaw = json['history'];
-
-    if (historyRaw is Map) {
-      for (final yearEntry in historyRaw.entries) {
-        final yearKey = yearEntry.key?.toString();
-        final monthsRaw = yearEntry.value;
-        if (yearKey == null || monthsRaw is! Map) continue;
-
-        final Map<String, Map<String, List<AccountingConfigHistoryEntry>>> months = {};
-        for (final monthEntry in monthsRaw.entries) {
-          final monthKey = monthEntry.key?.toString();
-          final datesRaw = monthEntry.value;
-          if (monthKey == null || datesRaw is! Map) continue;
-
-          final Map<String, List<AccountingConfigHistoryEntry>> dates = {};
-          for (final dateEntry in datesRaw.entries) {
-            final dateKey = dateEntry.key?.toString();
-            final entriesRaw = dateEntry.value;
-            if (dateKey == null || entriesRaw is! List) continue;
-
-            dates[dateKey] = entriesRaw
-                .whereType<Map<String, dynamic>>()
-                .map(AccountingConfigHistoryEntry.fromJson)
-                .toList();
-          }
-
-          months[monthKey] = dates;
-        }
-
-        parsedHistory[yearKey] = months;
-      }
-    }
+    final parsedHistory = HistoryYear.listFromHistoryJson(json['history']);
 
     return AccountingConfigHistoryResponse(
       modelName: json['model_name']?.toString(),
@@ -71,6 +39,136 @@ class AccountingConfigHistoryResponse {
     if (v is int) return v;
     if (v is String) return int.tryParse(v);
     return null;
+  }
+}
+
+class HistoryYear {
+  final String year;
+  final List<HistoryMonth> months;
+
+  const HistoryYear({
+    required this.year,
+    required this.months,
+  });
+
+  static List<HistoryYear> listFromHistoryJson(dynamic historyRaw) {
+    if (historyRaw is! Map) return const [];
+
+    final List<HistoryYear> years = [];
+    for (final yearEntry in historyRaw.entries) {
+      final yearKey = yearEntry.key?.toString();
+      final monthsRaw = yearEntry.value;
+      if (yearKey == null || monthsRaw is! Map) continue;
+      years.add(
+        HistoryYear(
+          year: yearKey,
+          months: HistoryMonth.listFromMonthsJson(monthsRaw),
+        ),
+      );
+    }
+
+    years.sort((a, b) {
+      final ay = int.tryParse(a.year) ?? -1;
+      final by = int.tryParse(b.year) ?? -1;
+      return by.compareTo(ay);
+    });
+    return years;
+  }
+
+  int get totalEntries {
+    int total = 0;
+    for (final m in months) {
+      total += m.totalEntries;
+    }
+    return total;
+  }
+}
+
+class HistoryMonth {
+  final String month;
+  final List<HistoryDate> dates;
+
+  const HistoryMonth({
+    required this.month,
+    required this.dates,
+  });
+
+  static List<HistoryMonth> listFromMonthsJson(dynamic monthsRaw) {
+    if (monthsRaw is! Map) return const [];
+
+    final List<HistoryMonth> months = [];
+    for (final monthEntry in monthsRaw.entries) {
+      final monthKey = monthEntry.key?.toString();
+      final datesRaw = monthEntry.value;
+      if (monthKey == null || datesRaw is! Map) continue;
+      months.add(
+        HistoryMonth(
+          month: monthKey,
+          dates: HistoryDate.listFromDatesJson(datesRaw),
+        ),
+      );
+    }
+
+    months.sort((a, b) => _monthIndex(b.month).compareTo(_monthIndex(a.month)));
+    return months;
+  }
+
+  static int _monthIndex(String name) {
+    return switch (name.toLowerCase()) {
+      'january' => 1,
+      'february' => 2,
+      'march' => 3,
+      'april' => 4,
+      'may' => 5,
+      'june' => 6,
+      'july' => 7,
+      'august' => 8,
+      'september' => 9,
+      'october' => 10,
+      'november' => 11,
+      'december' => 12,
+      _ => 0,
+    };
+  }
+
+  int get totalEntries {
+    int total = 0;
+    for (final d in dates) {
+      total += d.entries.length;
+    }
+    return total;
+  }
+}
+
+class HistoryDate {
+  final String date;
+  final List<AccountingConfigHistoryEntry> entries;
+
+  const HistoryDate({
+    required this.date,
+    required this.entries,
+  });
+
+  static List<HistoryDate> listFromDatesJson(dynamic datesRaw) {
+    if (datesRaw is! Map) return const [];
+
+    final List<HistoryDate> dates = [];
+    for (final dateEntry in datesRaw.entries) {
+      final dateKey = dateEntry.key?.toString();
+      final entriesRaw = dateEntry.value;
+      if (dateKey == null || entriesRaw is! List) continue;
+
+      final parsedEntries = entriesRaw
+          .whereType<Map<String, dynamic>>()
+          .map(AccountingConfigHistoryEntry.fromJson)
+          .toList();
+
+      dates.add(HistoryDate(date: dateKey, entries: parsedEntries));
+    }
+
+    int asInt(String s) => int.tryParse(s) ?? -1;
+    dates.sort((a, b) => asInt(b.date).compareTo(asInt(a.date)));
+    return dates;
   }
 }
 

@@ -47,7 +47,7 @@ class AcountingConfigurationRepository {
     required String companyUuid,
   }) async {
     final response = await _apiService.get(
-      "${ApiEndpoints.accountingConfigurationBaseUrl}get-company-accounting-configuration-model-history/?company_uuid=$companyUuid",
+      "${ApiEndpoints.accountingConfigurationConfigHistory}?company_uuid=$companyUuid",
       requiresAuth: true,
       backend: backend,
     );

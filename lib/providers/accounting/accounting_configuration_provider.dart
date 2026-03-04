@@ -132,47 +132,52 @@ class AccountingConfigurationProvider extends ChangeNotifier {
 
   AccountingConfigHistoryResponse? get configHistory => _configHistory;
 
+  HistoryYear? _findHistoryYear(String year) {
+    final years = _configHistory?.history;
+    if (years == null || years.isEmpty) return null;
+    try {
+      return years.firstWhere((e) => e.year == year);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  HistoryMonth? _findHistoryMonth({required String year, required String month}) {
+    final y = _findHistoryYear(year);
+    if (y == null) return null;
+    try {
+      return y.months.firstWhere((e) => e.month == month);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  HistoryDate? _findHistoryDate({required String year, required String month, required String date}) {
+    final m = _findHistoryMonth(year: year, month: month);
+    if (m == null) return null;
+    try {
+      return m.dates.firstWhere((e) => e.date == date);
+    } catch (_) {
+      return null;
+    }
+  }
+
   List<String> get historyYears {
     final h = _configHistory?.history;
     if (h == null || h.isEmpty) return const [];
-    final years = h.keys.toList();
-    years.sort((a, b) => b.compareTo(a));
-    return years;
+    return h.map((y) => y.year).toList();
   }
 
   List<String> historyMonths(String year) {
-    final months = _configHistory?.history[year];
-    if (months == null || months.isEmpty) return const [];
-    final keys = months.keys.toList();
-    int monthIndex(String name) {
-      return switch (name.toLowerCase()) {
-        'january' => 1,
-        'february' => 2,
-        'march' => 3,
-        'april' => 4,
-        'may' => 5,
-        'june' => 6,
-        'july' => 7,
-        'august' => 8,
-        'september' => 9,
-        'october' => 10,
-        'november' => 11,
-        'december' => 12,
-        _ => 0,
-      };
-    }
-
-    keys.sort((a, b) => monthIndex(b).compareTo(monthIndex(a)));
-    return keys;
+    final y = _findHistoryYear(year);
+    if (y == null || y.months.isEmpty) return const [];
+    return y.months.map((m) => m.month).toList();
   }
 
   List<String> historyDates({required String year, required String month}) {
-    final dates = _configHistory?.history[year]?[month];
-    if (dates == null || dates.isEmpty) return const [];
-    final keys = dates.keys.toList();
-    int asInt(String s) => int.tryParse(s) ?? -1;
-    keys.sort((a, b) => asInt(b).compareTo(asInt(a)));
-    return keys;
+    final m = _findHistoryMonth(year: year, month: month);
+    if (m == null || m.dates.isEmpty) return const [];
+    return m.dates.map((d) => d.date).toList();
   }
 
   List<AccountingConfigHistoryEntry> historyEntries({
@@ -180,33 +185,32 @@ class AccountingConfigurationProvider extends ChangeNotifier {
     required String month,
     required String date,
   }) {
-    return _configHistory?.history[year]?[month]?[date] ?? const [];
+    return _findHistoryDate(year: year, month: month, date: date)?.entries ?? const [];
   }
 
   int historyCountForYear(String year) {
-    final months = _configHistory?.history[year];
-    if (months == null) return 0;
-    int total = 0;
-    for (final m in months.values) {
-      for (final d in m.values) {
-        total += d.length;
-      }
+    final years = _configHistory?.history;
+    if (years == null || years.isEmpty) return 0;
+    try {
+      return years.firstWhere((y) => y.year == year).totalEntries;
+    } catch (_) {
+      return 0;
     }
-    return total;
   }
 
   int historyCountForMonth({required String year, required String month}) {
-    final dates = _configHistory?.history[year]?[month];
-    if (dates == null) return 0;
-    int total = 0;
-    for (final d in dates.values) {
-      total += d.length;
+    final years = _configHistory?.history;
+    if (years == null || years.isEmpty) return 0;
+    try {
+      final y = years.firstWhere((e) => e.year == year);
+      return y.months.firstWhere((e) => e.month == month).totalEntries;
+    } catch (_) {
+      return 0;
     }
-    return total;
   }
 
   int historyCountForDate({required String year, required String month, required String date}) {
-    return (_configHistory?.history[year]?[month]?[date] ?? const []).length;
+    return historyEntries(year: year, month: month, date: date).length;
   }
 
   void setSelectedCurrencyFilter(CurrencyModel? currency) {
