@@ -50,13 +50,17 @@ class _TimelineEntryState extends State<TimelineEntry> {
   @override
   Widget build(BuildContext context) {
     Color accentColor = widget.color ?? AppTheme.primaryColor;
-    double nodeSize = widget.nodeSize ?? 40;
+    double nodeSize = widget.nodeSize ?? 20;
     double connectorThickness = widget.connectorThickness ?? 4;
-    double connectorMargin = (nodeSize / 2) - (connectorThickness / 2);
+    double connectorLeftMargin = ((nodeSize) / 2) - (connectorThickness / 2);
+    if (connectorLeftMargin < 0) {
+      connectorLeftMargin = 0;
+    }
+    double connectorRightMargin = 12;
     return Stack(
       children: [
         Container(
-          margin: EdgeInsets.only(left: connectorMargin),
+          margin: EdgeInsets.only(left: connectorLeftMargin),
           width: double.infinity,
           decoration: BoxDecoration(
             border: BoxBorder.fromLTRB(
@@ -68,12 +72,12 @@ class _TimelineEntryState extends State<TimelineEntry> {
               )
             )
           ),
-          padding: EdgeInsets.only(left: connectorMargin),
+          padding: EdgeInsets.only(left: connectorLeftMargin + connectorRightMargin),
           child: Expansible(
             controller: _timelineEntryExpansibleController,
             headerBuilder: (context, animation) {
               return ConstrainedBox(
-                constraints: BoxConstraints(minHeight: nodeSize),
+                constraints: BoxConstraints(minHeight: nodeSize + 18),
                 child: Row(
                   children: [
                     widget.titleLeading ?? const SizedBox.shrink(),
@@ -132,15 +136,20 @@ class _TimelineEntryState extends State<TimelineEntry> {
           top: 0,
           left: 0,
           child: Container(
-            width: nodeSize,
-            height: nodeSize,
-            decoration: BoxDecoration(
-              color: _timelineEntryExpansibleController.isExpanded ? widget.expandedColor ?? accentColor : accentColor,
-              shape: BoxShape.circle,
-              border: BoxBorder.all(
-                color: widget.backgroundColor ?? Theme.of(context).scaffoldBackgroundColor,
-                width: 8
-              )
+            padding: const EdgeInsets.fromLTRB(0, 10, 12, 8),
+            color: widget.backgroundColor ?? Theme.of(context).scaffoldBackgroundColor,
+            alignment: Alignment.center,
+            child: Container(
+              width: nodeSize,
+              height: nodeSize,
+              decoration: BoxDecoration(
+                color: _timelineEntryExpansibleController.isExpanded ? widget.expandedColor ?? accentColor : accentColor,
+                shape: BoxShape.circle,
+                // border: BoxBorder.all(
+                //   color: widget.backgroundColor ?? Theme.of(context).scaffoldBackgroundColor,
+                //   width: 8
+                // )
+              ),
             ),
           ),
         )

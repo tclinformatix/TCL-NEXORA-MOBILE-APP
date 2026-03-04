@@ -638,7 +638,7 @@ class _TimelinePage extends StatelessWidget {
         final accent = resolveActionColor(resolveActionType(actionString));
 
         return TimelineEntry(
-          nodeSize: 35,
+          nodeSize: 22,
           connectorThickness: 3,
           isLastEntry: isLast,
           color: Colors.blueGrey,
