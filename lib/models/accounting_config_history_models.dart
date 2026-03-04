@@ -161,7 +161,6 @@ class HistoryDate {
       final parsedEntries = entriesRaw
           .whereType<Map<String, dynamic>>()
           .map(AccountingConfigHistoryEntry.fromJson)
-          .toList();
 
       dates.add(HistoryDate(date: dateKey, entries: parsedEntries));
     }

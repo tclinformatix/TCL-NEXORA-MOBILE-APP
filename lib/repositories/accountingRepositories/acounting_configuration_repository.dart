@@ -1,7 +1,7 @@
 import 'dart:developer';
 
 import 'package:nexora/models/accounting_config_fxrate_model.dart';
-import 'package:nexora/models/accounting_config_history_model.dart';
+import 'package:nexora/models/accounting_config_history_models.dart';
 import 'package:nexora/models/accounting_config_model.dart';
 import 'package:nexora/models/accounting_config_utils_model.dart';
 import 'package:nexora/models/accounting_config_fiscal_models.dart';
@@ -43,11 +43,99 @@ class AcountingConfigurationRepository {
     }
   }
 
+  Future<AccountingConfigHistoryResponse> fetchCurrencyModelHistory({
+    required String companyUuid,
+  }) async {
+    final response = await _apiService.get(
+      "${ApiEndpoints.accountingCurrenciesHistory}?company_uuid=$companyUuid",
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return AccountingConfigHistoryResponse.fromJson(decoded);
+    } else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: _apiService.extractMessage(decoded) ?? 'Failed to fetch currency history',
+        details: decoded is Map<String, dynamic> ? decoded : null,
+      );
+    }
+  }
+
+  Future<AccountingConfigHistoryResponse> fetchFxRateModelHistory({
+    required String companyUuid,
+  }) async {
+    final response = await _apiService.get(
+      "${ApiEndpoints.accountingFxRatesHistory}?company_uuid=$companyUuid",
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return AccountingConfigHistoryResponse.fromJson(decoded);
+    } else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: _apiService.extractMessage(decoded) ?? 'Failed to fetch fx rate history',
+        details: decoded is Map<String, dynamic> ? decoded : null,
+      );
+    }
+  }
+
+  Future<AccountingConfigHistoryResponse> fetchFiscalYearModelHistory({
+    required String companyUuid,
+  }) async {
+    final response = await _apiService.get(
+      "${ApiEndpoints.accountingFiscalYearHistory}?company_uuid=$companyUuid",
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return AccountingConfigHistoryResponse.fromJson(decoded);
+    } else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: _apiService.extractMessage(decoded) ?? 'Failed to fetch fiscal year history',
+        details: decoded is Map<String, dynamic> ? decoded : null,
+      );
+    }
+  }
+
+  Future<AccountingConfigHistoryResponse> fetchFiscalPeriodModelHistory({
+    required String companyUuid,
+  }) async {
+    final response = await _apiService.get(
+      "${ApiEndpoints.accountingFiscalPeriodHistory}?company_uuid=$companyUuid",
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return AccountingConfigHistoryResponse.fromJson(decoded);
+    } else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: _apiService.extractMessage(decoded) ?? 'Failed to fetch fiscal period history',
+        details: decoded is Map<String, dynamic> ? decoded : null,
+      );
+    }
+  }
+
   Future<AccountingConfigHistoryResponse> fetchCompanyAccountingConfigModelHistory({
     required String companyUuid,
   }) async {
     final response = await _apiService.get(
-      "${ApiEndpoints.accountingConfigurationConfigHistory}?company_uuid=$companyUuid",
+      "${ApiEndpoints.accountingConfigurationHistory}?company_uuid=$companyUuid",
       requiresAuth: true,
       backend: backend,
     );

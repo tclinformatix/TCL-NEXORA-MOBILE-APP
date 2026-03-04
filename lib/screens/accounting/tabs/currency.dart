@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:nexora/modals/accounting/accounting_config_currency_form_modal.dart';
+import 'package:nexora/modals/accounting/accounting_config_history_modal.dart';
 import 'package:nexora/models/currency_model.dart';
 import 'package:nexora/widgets/forms/text_form_field.dart';
 import 'package:nexora/widgets/loaders/skeleton/accounting_configuration_skeleton_loaders.dart';
@@ -67,9 +68,19 @@ class _CurrencyState extends State<Currency> {
             distance: 112,
             children: [
               ActionButton(
-                onPressed: () {},
+                onPressed: () {
+                  showModalBottomSheet(
+                    context: context,
+                    useSafeArea: true,
+                    isScrollControlled: true,
+                    builder: (context) => const AccountingConfigHistoryModal(
+                      historyType: AccountingHistoryType.currency,
+                    ),
+                  );
+                },
                 icon: Icons.history_rounded,
                 color: AppTheme.secondaryColor,
+                tooltip: 'View Currency History',
               ),
               ActionButton(
                 onPressed: () => _openCreateModal(
@@ -77,12 +88,14 @@ class _CurrencyState extends State<Currency> {
                 ),
                 icon: Icons.add_rounded,
                 color: AppTheme.primaryColor,
+                tooltip: 'Add New Currency',
               ),
             ],
           ) :
           FloatingActionButton(
             shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
             onPressed: () => _openCreateModal(context),
+            tooltip: 'Add New Currency',
             child: const Icon(Icons.add_rounded),
           ),
           body: provider.currenciesStatus == AccountingConfigurationStatus.loading ?

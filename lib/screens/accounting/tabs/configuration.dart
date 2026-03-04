@@ -100,6 +100,7 @@ class _ConfigurationState extends State<Configuration> {
                         ),
                         icon: Icons.delete_rounded,
                         color: AppTheme.dangerColor,
+                        tooltip: 'Delete Configuration',
                       ),
                       ActionButton(
                         onPressed: () {
@@ -113,6 +114,7 @@ class _ConfigurationState extends State<Configuration> {
                         },
                         icon: Icons.history_rounded,
                         color: AppTheme.secondaryColor,
+                        tooltip: 'View Configuration History',
                       ),
                       ActionButton(
                         onPressed: () => _openEditModal(
@@ -122,12 +124,14 @@ class _ConfigurationState extends State<Configuration> {
                         ),
                         icon: Icons.edit,
                         color: AppTheme.primaryColor,
+                        tooltip: 'Edit Configuration',
                       ),
                     ],
                   )
                 : FloatingActionButton(
                     shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
                     onPressed: () => _openCreateModal(context),
+                    tooltip: 'Add New Configuration',
                     child: const Icon(Icons.add_rounded),
                   );
 

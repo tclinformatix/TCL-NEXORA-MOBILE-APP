@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:nexora/modals/accounting/accounting_config_history_modal.dart';
 import 'package:nexora/modals/accounting/accounting_configuration_fiscal_year_form_modal.dart';
 import 'package:nexora/models/accounting_config_fiscal_models.dart';
 import 'package:nexora/providers/accounting/accounting_configuration_provider.dart';
@@ -95,15 +96,32 @@ class _FiscalYearState extends State<FiscalYear> {
                   distance: 112,
                   children: [
                     ActionButton(
+                      onPressed: () {
+                        showModalBottomSheet(
+                          context: context,
+                          useSafeArea: true,
+                          isScrollControlled: true,
+                          builder: (context) => const AccountingConfigHistoryModal(
+                            historyType: AccountingHistoryType.fiscalYear,
+                          ),
+                        );
+                      },
+                      icon: Icons.history_rounded,
+                      color: AppTheme.secondaryColor,
+                      tooltip: 'View Fiscal Year History',
+                    ),
+                    ActionButton(
                       onPressed: () => _openCreateModal(context),
                       icon: Icons.add_rounded,
                       color: AppTheme.primaryColor,
+                      tooltip: 'Add New Fiscal Year',
                     ),
                   ],
                 )
               : FloatingActionButton(
                   shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
                   onPressed: () => _openCreateModal(context),
+                  tooltip: 'Add New Fiscal Year',
                   child: const Icon(Icons.add_rounded),
                 ),
           body: provider.fiscalYearsStatus == AccountingConfigurationStatus.loading

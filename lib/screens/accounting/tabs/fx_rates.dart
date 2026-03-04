@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:nexora/modals/accounting/accounting_configuration_fxrate_form_modal.dart';
+import 'package:nexora/modals/accounting/accounting_config_history_modal.dart';
 import 'package:nexora/models/accounting_config_fxrate_model.dart';
 import 'package:nexora/widgets/cards/outlined_cards.dart';
 import 'package:nexora/widgets/general/title_value_text.dart';
@@ -110,14 +111,25 @@ class _FxRatesState extends State<FxRates> {
                   distance: 112,
                   children: [
                     ActionButton(
-                      onPressed: () {},
+                      onPressed: () {
+                        showModalBottomSheet(
+                          context: context,
+                          useSafeArea: true,
+                          isScrollControlled: true,
+                          builder: (context) => const AccountingConfigHistoryModal(
+                            historyType: AccountingHistoryType.fxRate,
+                          ),
+                        );
+                      },
                       icon: Icons.history_rounded,
                       color: AppTheme.secondaryColor,
+                      tooltip: 'View FX Rate History',
                     ),
                     ActionButton(
                       onPressed: () => _openCreateModal(context),
                       icon: Icons.add_rounded,
                       color: AppTheme.primaryColor,
+                      tooltip: 'Add New FX Rate',
                     ),
                   ],
                 )
@@ -128,6 +140,7 @@ class _FxRatesState extends State<FxRates> {
                     borderRadius: BorderRadius.circular(16),
                   ),
                   onPressed: () => _openCreateModal(context),
+                  tooltip: 'Add New FX Rate',
                   child: const Icon(Icons.add_rounded),
                 ),
           body: provider.fxRatesStatus == AccountingConfigurationStatus.loading

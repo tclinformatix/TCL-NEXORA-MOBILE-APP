@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:nexora/models/accounting_config_history_model.dart';
+import 'package:nexora/models/accounting_config_history_models.dart';
 import 'package:nexora/providers/accounting/accounting_configuration_provider.dart';
 import 'package:nexora/theme/app_theme.dart';
 import 'package:nexora/widgets/general/action_log_widgets.dart';
@@ -12,7 +12,12 @@ import '../../widgets/general/modal_header_sliver_app_bar.dart';
 import '../../widgets/general/timeline_entry.dart';
 
 class AccountingConfigHistoryModal extends StatefulWidget {
-  const AccountingConfigHistoryModal({super.key});
+  final AccountingHistoryType historyType;
+
+  const AccountingConfigHistoryModal({
+    super.key,
+    this.historyType = AccountingHistoryType.configuration,
+  });
 
   @override
   State<AccountingConfigHistoryModal> createState() => _AccountingConfigHistoryModalState();
@@ -32,7 +37,7 @@ class _AccountingConfigHistoryModalState extends State<AccountingConfigHistoryMo
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      context.read<AccountingConfigurationProvider>().fetchConfigHistory();
+      context.read<AccountingConfigurationProvider>().fetchHistoryByType(widget.historyType);
     });
   }
 
@@ -83,7 +88,7 @@ class _AccountingConfigHistoryModalState extends State<AccountingConfigHistoryMo
   }
 
   String _pageTitle(AccountingConfigurationProvider provider) {
-    final modelName = provider.configHistory?.modelName ?? 'Accounting Configuration';
+    final modelName = provider.historyByType(widget.historyType)?.modelName ?? 'Accounting Configuration';
     return switch (_pageIndex) {
       0 => 'History - $modelName',
       1 => 'Year: ${_selectedYear ?? ''}',
@@ -131,8 +136,8 @@ class _AccountingConfigHistoryModalState extends State<AccountingConfigHistoryMo
           padding: const EdgeInsetsGeometry.symmetric(horizontal: 16, vertical: 8),
           child: Consumer<AccountingConfigurationProvider>(
             builder: (context, provider, _) {
-              final status = provider.configHistoryStatus;
-              final history = provider.configHistory;
+              final status = provider.historyStatusByType(widget.historyType);
+              final history = provider.historyByType(widget.historyType);
 
               final title = _pageTitle(provider);
               final totalChanges = history?.totalChanges;
@@ -154,14 +159,17 @@ class _AccountingConfigHistoryModalState extends State<AccountingConfigHistoryMo
                       child: Row(
                         children: [
                           if(_pageIndex > 0)...[
-                            InkWell(
-                              onTap: _goBack,
-                              customBorder: const CircleBorder(),
-                              child: Padding(
-                                padding: const EdgeInsets.all(6),
-                                child: Icon(
-                                  Icons.arrow_back_rounded,
-                                  color: Theme.of(context).textTheme.bodyMedium?.color,
+                            Tooltip(
+                              message: 'Go Back',
+                              child: InkWell(
+                                onTap: _goBack,
+                                customBorder: const CircleBorder(),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(6),
+                                  child: Icon(
+                                    Icons.arrow_back_rounded,
+                                    color: Theme.of(context).textTheme.bodyMedium?.color,
+                                  ),
                                 ),
                               ),
                             ),
@@ -201,8 +209,9 @@ class _AccountingConfigHistoryModalState extends State<AccountingConfigHistoryMo
                           ),
                           IconButton(
                             onPressed: () {
-                              provider.fetchConfigHistory(force: true);
+                              provider.fetchHistoryByType(widget.historyType, force: true);
                             },
+                            tooltip: 'Refresh',
                             icon: const Icon(Icons.refresh_rounded),
                           )
                         ],
@@ -218,7 +227,7 @@ class _AccountingConfigHistoryModalState extends State<AccountingConfigHistoryMo
                     )) :
                     status == AccountingConfigurationStatus.error ?
                     Center(
-                      child: Text(provider.configHistoryError ?? 'Failed to load history'),
+                      child: Text(provider.historyErrorByType(widget.historyType) ?? 'Failed to load history'),
                     ) :
                     status == AccountingConfigurationStatus.empty ?
                     const Center(
@@ -229,8 +238,8 @@ class _AccountingConfigHistoryModalState extends State<AccountingConfigHistoryMo
                       physics: const NeverScrollableScrollPhysics(),
                       children: [
                         _YearsPage(
-                          years: provider.historyYears,
-                          countForYear: provider.historyCountForYear,
+                          years: provider.historyYearsByType(widget.historyType),
+                          countForYear: (y) => provider.historyCountForYearByType(widget.historyType, y),
                           onSelect: (y) async {
                             setState(() {
                               _selectedYear = y;
@@ -242,8 +251,8 @@ class _AccountingConfigHistoryModalState extends State<AccountingConfigHistoryMo
                         ),
                         _MonthsPage(
                           year: _selectedYear,
-                          months: _selectedYear == null ? const [] : provider.historyMonths(_selectedYear!),
-                          countForMonth: (m) => _selectedYear == null ? 0 : provider.historyCountForMonth(year: _selectedYear!, month: m),
+                          months: _selectedYear == null ? const [] : provider.historyMonthsByType(widget.historyType, _selectedYear!),
+                          countForMonth: (m) => _selectedYear == null ? 0 : provider.historyCountForMonthByType(widget.historyType, year: _selectedYear!, month: m),
                           onSelect: (m) async {
                             setState(() {
                               _selectedMonth = m;
@@ -257,10 +266,10 @@ class _AccountingConfigHistoryModalState extends State<AccountingConfigHistoryMo
                           month: _selectedMonth,
                           dates: (_selectedYear == null || _selectedMonth == null)
                               ? const []
-                              : provider.historyDates(year: _selectedYear!, month: _selectedMonth!),
+                              : provider.historyDatesByType(widget.historyType, year: _selectedYear!, month: _selectedMonth!),
                           countForDate: (d) {
                             if (_selectedYear == null || _selectedMonth == null) return 0;
-                            return provider.historyCountForDate(year: _selectedYear!, month: _selectedMonth!, date: d);
+                            return provider.historyCountForDateByType(widget.historyType, year: _selectedYear!, month: _selectedMonth!, date: d);
                           },
                           onSelect: (d) async {
                             setState(() {
@@ -275,7 +284,7 @@ class _AccountingConfigHistoryModalState extends State<AccountingConfigHistoryMo
                           date: _selectedDate,
                           entries: (_selectedYear == null || _selectedMonth == null || _selectedDate == null)
                               ? const []
-                              : provider.historyEntries(year: _selectedYear!, month: _selectedMonth!, date: _selectedDate!),
+                              : provider.historyEntriesByType(widget.historyType, year: _selectedYear!, month: _selectedMonth!, date: _selectedDate!),
                         ),
                       ],
                     ),

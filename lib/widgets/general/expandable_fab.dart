@@ -98,16 +98,19 @@ class _ExpandableFabState extends State<ExpandableFab> with SingleTickerProvider
       width: 56,
       height: 56,
       child: Center(
-        child: Material(
-          shape: const CircleBorder(),
-          clipBehavior: Clip.antiAlias,
-          color: Colors.grey,
-          elevation: 4,
-          child: InkWell(
-            onTap: _toggle,
-            child: const Padding(
-              padding: EdgeInsets.all(8),
-              child: Icon(Icons.close),
+        child: Tooltip(
+          message: 'Collapse Actions',
+          child: Material(
+            shape: const CircleBorder(),
+            clipBehavior: Clip.antiAlias,
+            color: Colors.grey,
+            elevation: 4,
+            child: InkWell(
+              onTap: _toggle,
+              child: const Padding(
+                padding: EdgeInsets.all(8),
+                child: Icon(Icons.close),
+              ),
             ),
           ),
         ),
@@ -134,6 +137,7 @@ class _ExpandableFabState extends State<ExpandableFab> with SingleTickerProvider
           child: FloatingActionButton(
             shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
             onPressed: _toggle,
+            tooltip: 'Open Actions',
             child: const Icon(Icons.create),
           ),
         ),
@@ -144,26 +148,29 @@ class _ExpandableFabState extends State<ExpandableFab> with SingleTickerProvider
 
 @immutable
 class ActionButton extends StatelessWidget {
-  const ActionButton({super.key, this.onPressed, required this.icon, this.color});
+  const ActionButton({super.key, this.onPressed, required this.icon, this.color, required this.tooltip});
 
   final VoidCallback? onPressed;
   final IconData icon;
   final Color? color;
+  final String tooltip;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Material(
-      shape: const CircleBorder(),
-      clipBehavior: Clip.antiAlias,
-      color: color ?? theme.colorScheme.secondary,
-      elevation: 4,
-      child: InkWell(
-
-        onTap: onPressed,
-        child: Padding(
-          padding: const EdgeInsetsGeometry.all(16),
-          child: Icon(icon, color: Colors.white),
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        shape: const CircleBorder(),
+        clipBehavior: Clip.antiAlias,
+        color: color ?? theme.colorScheme.secondary,
+        elevation: 4,
+        child: InkWell(
+          onTap: onPressed,
+          child: Padding(
+            padding: const EdgeInsetsGeometry.all(16),
+            child: Icon(icon, color: Colors.white),
+          ),
         ),
       ),
     );
