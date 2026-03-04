@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:nexora/modals/accounting/accounting_config_currency_form_modal.dart';
 import 'package:nexora/modals/accounting/accounting_config_history_modal.dart';
+import 'package:nexora/modals/accounting/accounting_config_history_by_id_modal.dart';
 import 'package:nexora/models/currency_model.dart';
 import 'package:nexora/widgets/forms/text_form_field.dart';
 import 'package:nexora/widgets/loaders/skeleton/accounting_configuration_skeleton_loaders.dart';
@@ -8,6 +9,7 @@ import 'package:provider/provider.dart';
 
 import '../../../providers/accounting/accounting_configuration_provider.dart';
 import '../../../theme/app_theme.dart';
+import '../../../widgets/general/chips.dart';
 import '../../../widgets/general/expandable_fab.dart';
 
 class Currency extends StatefulWidget {
@@ -261,22 +263,7 @@ class CurrencyListTile extends StatelessWidget {
       margin: EdgeInsets.zero,
       child: ListTile(
         contentPadding: const EdgeInsets.fromLTRB(12, 8, 0, 8),
-        leading: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-          decoration: ShapeDecoration(
-            shape: RoundedSuperellipseBorder(
-              borderRadius: BorderRadius.circular(8),
-            ),
-            color: AppTheme.primaryColor,
-          ),
-          child: Text(
-            currency.code,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: Colors.white,
-              fontWeight: FontWeight.bold
-            ),
-          ),
-        ),
+        leading: CurrencyCodeChip(code: currency.code),
         title: Text("${currency.name} (${currency.symbol})"),
         subtitle: RichText(
           text: TextSpan(
@@ -298,6 +285,20 @@ class CurrencyListTile extends StatelessWidget {
             PopupMenuItem(
               onTap: () => _openViewModal(context, existing: currency),
               child: const Text("View Details"),
+            ),
+            PopupMenuItem(
+              onTap: () {
+                showModalBottomSheet(
+                  context: context,
+                  useSafeArea: true,
+                  isScrollControlled: true,
+                  builder: (context) => AccountingConfigHistoryByIdModal(
+                    historyType: AccountingHistoryByIdType.currency,
+                    id: currency.id.toString(),
+                  ),
+                );
+              },
+              child: const Text("View Edit History"),
             ),
             PopupMenuItem(
               onTap: () => _openEditModal(context, existing: currency),

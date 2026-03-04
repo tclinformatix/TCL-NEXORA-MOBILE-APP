@@ -43,6 +43,138 @@ class AcountingConfigurationRepository {
     }
   }
 
+  Future<AccountingConfigHistoryByIdResponse<CurrencyHistoryByIdResponse>> fetchCurrencyModelHistoryById({
+    required String companyUuid,
+    required String currencyId,
+  }) async {
+    final response = await _apiService.get(
+      "${ApiEndpoints.accountingCurrenciesHistoryById(currencyId)}?company_uuid=$companyUuid",
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      if (decoded is! Map<String, dynamic>) {
+        throw ApiException(
+          statusCode: response.statusCode,
+          message: 'Invalid currency history response',
+          details: decoded is Map<String, dynamic> ? decoded : null,
+        );
+      }
+      return AccountingConfigHistoryByIdResponse.fromJson(
+        json: decoded,
+        moduleDataParser: CurrencyHistoryByIdResponse.fromJson,
+      );
+    } else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: _apiService.extractMessage(decoded) ?? 'Failed to fetch currency history',
+        details: decoded is Map<String, dynamic> ? decoded : null,
+      );
+    }
+  }
+
+  Future<AccountingConfigHistoryByIdResponse<FxRateHistoryByIdResponse>> fetchFxRateModelHistoryById({
+    required String companyUuid,
+    required String fxRateId,
+  }) async {
+    final response = await _apiService.get(
+      "${ApiEndpoints.accountingFxRatesHistoryById(fxRateId)}?company_uuid=$companyUuid",
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      if (decoded is! Map<String, dynamic>) {
+        throw ApiException(
+          statusCode: response.statusCode,
+          message: 'Invalid fx rate history response',
+          details: decoded is Map<String, dynamic> ? decoded : null,
+        );
+      }
+      return AccountingConfigHistoryByIdResponse.fromJson(
+        json: decoded,
+        moduleDataParser: FxRateHistoryByIdResponse.fromJson,
+      );
+    } else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: _apiService.extractMessage(decoded) ?? 'Failed to fetch fx rate history',
+        details: decoded is Map<String, dynamic> ? decoded : null,
+      );
+    }
+  }
+
+  Future<AccountingConfigHistoryByIdResponse<FiscalYearHistoryByIdResponse>> fetchFiscalYearModelHistoryById({
+    required String companyUuid,
+    required String fiscalYearId,
+  }) async {
+    final response = await _apiService.get(
+      "${ApiEndpoints.accountingFiscalYearHistoryById(fiscalYearId)}?company_uuid=$companyUuid",
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      if (decoded is! Map<String, dynamic>) {
+        throw ApiException(
+          statusCode: response.statusCode,
+          message: 'Invalid fiscal year history response',
+          details: decoded is Map<String, dynamic> ? decoded : null,
+        );
+      }
+      return AccountingConfigHistoryByIdResponse.fromJson(
+        json: decoded,
+        moduleDataParser: FiscalYearHistoryByIdResponse.fromJson,
+      );
+    } else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: _apiService.extractMessage(decoded) ?? 'Failed to fetch fiscal year history',
+        details: decoded is Map<String, dynamic> ? decoded : null,
+      );
+    }
+  }
+
+  Future<AccountingConfigHistoryByIdResponse<FiscalPeriodHistoryByIdResponse>> fetchFiscalPeriodModelHistoryById({
+    required String companyUuid,
+    required String fiscalPeriodId,
+  }) async {
+    final response = await _apiService.get(
+      "${ApiEndpoints.accountingFiscalPeriodHistoryById(fiscalPeriodId)}?company_uuid=$companyUuid",
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      if (decoded is! Map<String, dynamic>) {
+        throw ApiException(
+          statusCode: response.statusCode,
+          message: 'Invalid fiscal period history response',
+          details: decoded is Map<String, dynamic> ? decoded : null,
+        );
+      }
+      return AccountingConfigHistoryByIdResponse.fromJson(
+        json: decoded,
+        moduleDataParser: FiscalPeriodHistoryByIdResponse.fromJson,
+      );
+    } else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: _apiService.extractMessage(decoded) ?? 'Failed to fetch fiscal period history',
+        details: decoded is Map<String, dynamic> ? decoded : null,
+      );
+    }
+  }
+
   Future<AccountingConfigHistoryResponse> fetchCurrencyModelHistory({
     required String companyUuid,
   }) async {

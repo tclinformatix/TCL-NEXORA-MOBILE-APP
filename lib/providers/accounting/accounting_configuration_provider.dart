@@ -22,6 +22,13 @@ enum AccountingHistoryType {
   fiscalPeriod,
 }
 
+enum AccountingHistoryByIdType {
+  currency,
+  fxRate,
+  fiscalYear,
+  fiscalPeriod,
+}
+
 class AccountingConfigurationProvider extends ChangeNotifier {
   final AcountingConfigurationRepository _repository;
 
@@ -40,6 +47,11 @@ class AccountingConfigurationProvider extends ChangeNotifier {
   AccountingConfigurationStatus _fiscalYearHistoryStatus = AccountingConfigurationStatus.initial;
   AccountingConfigurationStatus _fiscalPeriodHistoryStatus = AccountingConfigurationStatus.initial;
 
+  AccountingConfigurationStatus _currencyHistoryByIdStatus = AccountingConfigurationStatus.initial;
+  AccountingConfigurationStatus _fxRateHistoryByIdStatus = AccountingConfigurationStatus.initial;
+  AccountingConfigurationStatus _fiscalYearHistoryByIdStatus = AccountingConfigurationStatus.initial;
+  AccountingConfigurationStatus _fiscalPeriodHistoryByIdStatus = AccountingConfigurationStatus.initial;
+
   String? _utilsError;
   String? _configError;
   String? _currenciesError;
@@ -51,6 +63,11 @@ class AccountingConfigurationProvider extends ChangeNotifier {
   String? _fxRateHistoryError;
   String? _fiscalYearHistoryError;
   String? _fiscalPeriodHistoryError;
+
+  String? _currencyHistoryByIdError;
+  String? _fxRateHistoryByIdError;
+  String? _fiscalYearHistoryByIdError;
+  String? _fiscalPeriodHistoryByIdError;
 
   List<AccountingConfigCompanyModel> _companiesFromUtils = const [];
   List<FiscalYearModel> _fiscalYearsFromUtils = const [];
@@ -71,6 +88,16 @@ class AccountingConfigurationProvider extends ChangeNotifier {
   AccountingConfigHistoryResponse? _fiscalYearHistory;
   AccountingConfigHistoryResponse? _fiscalPeriodHistory;
 
+  AccountingConfigHistoryByIdResponse<CurrencyHistoryByIdResponse>? _currencyHistoryById;
+  AccountingConfigHistoryByIdResponse<FxRateHistoryByIdResponse>? _fxRateHistoryById;
+  AccountingConfigHistoryByIdResponse<FiscalYearHistoryByIdResponse>? _fiscalYearHistoryById;
+  AccountingConfigHistoryByIdResponse<FiscalPeriodHistoryByIdResponse>? _fiscalPeriodHistoryById;
+
+  String? _lastCurrencyHistoryById;
+  String? _lastFxRateHistoryById;
+  String? _lastFiscalYearHistoryById;
+  String? _lastFiscalPeriodHistoryById;
+
   AccountingConfigurationStatus get utilsStatus => _utilsStatus;
   AccountingConfigurationStatus get configStatus => _configStatus;
   AccountingConfigurationStatus get currenciesStatus => _currenciesStatus;
@@ -83,6 +110,11 @@ class AccountingConfigurationProvider extends ChangeNotifier {
   AccountingConfigurationStatus get fiscalYearHistoryStatus => _fiscalYearHistoryStatus;
   AccountingConfigurationStatus get fiscalPeriodHistoryStatus => _fiscalPeriodHistoryStatus;
 
+  AccountingConfigurationStatus get currencyHistoryByIdStatus => _currencyHistoryByIdStatus;
+  AccountingConfigurationStatus get fxRateHistoryByIdStatus => _fxRateHistoryByIdStatus;
+  AccountingConfigurationStatus get fiscalYearHistoryByIdStatus => _fiscalYearHistoryByIdStatus;
+  AccountingConfigurationStatus get fiscalPeriodHistoryByIdStatus => _fiscalPeriodHistoryByIdStatus;
+
   String? get utilsError => _utilsError;
   String? get configError => _configError;
   String? get currenciesError => _currenciesError;
@@ -94,6 +126,11 @@ class AccountingConfigurationProvider extends ChangeNotifier {
   String? get fxRateHistoryError => _fxRateHistoryError;
   String? get fiscalYearHistoryError => _fiscalYearHistoryError;
   String? get fiscalPeriodHistoryError => _fiscalPeriodHistoryError;
+
+  String? get currencyHistoryByIdError => _currencyHistoryByIdError;
+  String? get fxRateHistoryByIdError => _fxRateHistoryByIdError;
+  String? get fiscalYearHistoryByIdError => _fiscalYearHistoryByIdError;
+  String? get fiscalPeriodHistoryByIdError => _fiscalPeriodHistoryByIdError;
 
 
   List<AccountingConfigCompanyModel> get companies => _companiesFromUtils;
@@ -311,6 +348,243 @@ class AccountingConfigurationProvider extends ChangeNotifier {
   AccountingConfigHistoryResponse? get fxRateHistory => _fxRateHistory;
   AccountingConfigHistoryResponse? get fiscalYearHistory => _fiscalYearHistory;
   AccountingConfigHistoryResponse? get fiscalPeriodHistory => _fiscalPeriodHistory;
+
+  AccountingConfigHistoryByIdResponse<CurrencyHistoryByIdResponse>? get currencyHistoryById => _currencyHistoryById;
+  AccountingConfigHistoryByIdResponse<FxRateHistoryByIdResponse>? get fxRateHistoryById => _fxRateHistoryById;
+  AccountingConfigHistoryByIdResponse<FiscalYearHistoryByIdResponse>? get fiscalYearHistoryById => _fiscalYearHistoryById;
+  AccountingConfigHistoryByIdResponse<FiscalPeriodHistoryByIdResponse>? get fiscalPeriodHistoryById => _fiscalPeriodHistoryById;
+
+  AccountingConfigurationStatus historyByIdStatus(AccountingHistoryByIdType type) {
+    return switch (type) {
+      AccountingHistoryByIdType.currency => _currencyHistoryByIdStatus,
+      AccountingHistoryByIdType.fxRate => _fxRateHistoryByIdStatus,
+      AccountingHistoryByIdType.fiscalYear => _fiscalYearHistoryByIdStatus,
+      AccountingHistoryByIdType.fiscalPeriod => _fiscalPeriodHistoryByIdStatus,
+    };
+  }
+
+  String? historyByIdError(AccountingHistoryByIdType type) {
+    return switch (type) {
+      AccountingHistoryByIdType.currency => _currencyHistoryByIdError,
+      AccountingHistoryByIdType.fxRate => _fxRateHistoryByIdError,
+      AccountingHistoryByIdType.fiscalYear => _fiscalYearHistoryByIdError,
+      AccountingHistoryByIdType.fiscalPeriod => _fiscalPeriodHistoryByIdError,
+    };
+  }
+
+  AccountingConfigHistoryByIdResponse<dynamic>? historyById(AccountingHistoryByIdType type) {
+    return switch (type) {
+      AccountingHistoryByIdType.currency => _currencyHistoryById,
+      AccountingHistoryByIdType.fxRate => _fxRateHistoryById,
+      AccountingHistoryByIdType.fiscalYear => _fiscalYearHistoryById,
+      AccountingHistoryByIdType.fiscalPeriod => _fiscalPeriodHistoryById,
+    };
+  }
+
+  Future<void> fetchHistoryById(AccountingHistoryByIdType type, {required String id, bool force = false}) async {
+    return switch (type) {
+      AccountingHistoryByIdType.currency => fetchCurrencyHistoryById(currencyId: id, force: force),
+      AccountingHistoryByIdType.fxRate => fetchFxRateHistoryById(fxRateId: id, force: force),
+      AccountingHistoryByIdType.fiscalYear => fetchFiscalYearHistoryById(fiscalYearId: id, force: force),
+      AccountingHistoryByIdType.fiscalPeriod => fetchFiscalPeriodHistoryById(fiscalPeriodId: id, force: force),
+    };
+  }
+
+  Future<void> fetchCurrencyHistoryById({required String currencyId, bool force = false}) async {
+    if (!force && (_currencyHistoryByIdStatus == AccountingConfigurationStatus.loading || 
+        (_currencyHistoryByIdStatus == AccountingConfigurationStatus.loaded && _lastCurrencyHistoryById == currencyId))) {
+      return;
+    }
+
+    _lastCurrencyHistoryById = currencyId;
+    _currencyHistoryByIdStatus = AccountingConfigurationStatus.loading;
+    _currencyHistoryByIdError = null;
+    notifyListeners();
+
+    try {
+      final companyUuid = _selectedCompanyUuid;
+      if (companyUuid == null) {
+        _currencyHistoryById = null;
+        _currencyHistoryByIdStatus = AccountingConfigurationStatus.error;
+        _currencyHistoryByIdError = 'No company selected';
+        notifyListeners();
+        return;
+      }
+
+      final result = await _repository.fetchCurrencyModelHistoryById(companyUuid: companyUuid, currencyId: currencyId);
+      _currencyHistoryById = result;
+      _currencyHistoryByIdStatus = result.history.isEmpty ? AccountingConfigurationStatus.empty : AccountingConfigurationStatus.loaded;
+      notifyListeners();
+    } on ApiException catch (e) {
+      _currencyHistoryById = null;
+      _currencyHistoryByIdStatus = AccountingConfigurationStatus.error;
+      _currencyHistoryByIdError = e.message ?? 'Failed to load history';
+      notifyListeners();
+    } catch (_) {
+      _currencyHistoryById = null;
+      _currencyHistoryByIdStatus = AccountingConfigurationStatus.error;
+      _currencyHistoryByIdError = 'Network error. Please check your connection and try again.';
+      notifyListeners();
+    }
+  }
+
+  Future<void> fetchFxRateHistoryById({required String fxRateId, bool force = false}) async {
+    if (!force && (_fxRateHistoryByIdStatus == AccountingConfigurationStatus.loading || 
+        (_fxRateHistoryByIdStatus == AccountingConfigurationStatus.loaded && _lastFxRateHistoryById == fxRateId))) {
+      return;
+    }
+
+    _lastFxRateHistoryById = fxRateId;
+    _fxRateHistoryByIdStatus = AccountingConfigurationStatus.loading;
+    _fxRateHistoryByIdError = null;
+    notifyListeners();
+
+    try {
+      final companyUuid = _selectedCompanyUuid;
+      if (companyUuid == null) {
+        _fxRateHistoryById = null;
+        _fxRateHistoryByIdStatus = AccountingConfigurationStatus.error;
+        _fxRateHistoryByIdError = 'No company selected';
+        notifyListeners();
+        return;
+      }
+
+      final result = await _repository.fetchFxRateModelHistoryById(companyUuid: companyUuid, fxRateId: fxRateId);
+      _fxRateHistoryById = result;
+      _fxRateHistoryByIdStatus = result.history.isEmpty ? AccountingConfigurationStatus.empty : AccountingConfigurationStatus.loaded;
+      notifyListeners();
+    } on ApiException catch (e) {
+      _fxRateHistoryById = null;
+      _fxRateHistoryByIdStatus = AccountingConfigurationStatus.error;
+      _fxRateHistoryByIdError = e.message ?? 'Failed to load history';
+      notifyListeners();
+    } catch (_) {
+      _fxRateHistoryById = null;
+      _fxRateHistoryByIdStatus = AccountingConfigurationStatus.error;
+      _fxRateHistoryByIdError = 'Network error. Please check your connection and try again.';
+      notifyListeners();
+    }
+  }
+
+  Future<void> fetchFiscalYearHistoryById({required String fiscalYearId, bool force = false}) async {
+    if (!force && (_fiscalYearHistoryByIdStatus == AccountingConfigurationStatus.loading || 
+        (_fiscalYearHistoryByIdStatus == AccountingConfigurationStatus.loaded && _lastFiscalYearHistoryById == fiscalYearId))) {
+      return;
+    }
+
+    _lastFiscalYearHistoryById = fiscalYearId;
+    _fiscalYearHistoryByIdStatus = AccountingConfigurationStatus.loading;
+    _fiscalYearHistoryByIdError = null;
+    notifyListeners();
+
+    try {
+      final companyUuid = _selectedCompanyUuid;
+      if (companyUuid == null) {
+        _fiscalYearHistoryById = null;
+        _fiscalYearHistoryByIdStatus = AccountingConfigurationStatus.error;
+        _fiscalYearHistoryByIdError = 'No company selected';
+        notifyListeners();
+        return;
+      }
+
+      final result = await _repository.fetchFiscalYearModelHistoryById(companyUuid: companyUuid, fiscalYearId: fiscalYearId);
+      _fiscalYearHistoryById = result;
+      _fiscalYearHistoryByIdStatus = result.history.isEmpty ? AccountingConfigurationStatus.empty : AccountingConfigurationStatus.loaded;
+      notifyListeners();
+    } on ApiException catch (e) {
+      _fiscalYearHistoryById = null;
+      _fiscalYearHistoryByIdStatus = AccountingConfigurationStatus.error;
+      _fiscalYearHistoryByIdError = e.message ?? 'Failed to load history';
+      notifyListeners();
+    } catch (_) {
+      _fiscalYearHistoryById = null;
+      _fiscalYearHistoryByIdStatus = AccountingConfigurationStatus.error;
+      _fiscalYearHistoryByIdError = 'Network error. Please check your connection and try again.';
+      notifyListeners();
+    }
+  }
+
+  Future<void> fetchFiscalPeriodHistoryById({required String fiscalPeriodId, bool force = false}) async {
+    if (!force && (_fiscalPeriodHistoryByIdStatus == AccountingConfigurationStatus.loading || 
+        (_fiscalPeriodHistoryByIdStatus == AccountingConfigurationStatus.loaded && _lastFiscalPeriodHistoryById == fiscalPeriodId))) {
+      return;
+    }
+
+    _lastFiscalPeriodHistoryById = fiscalPeriodId;
+    _fiscalPeriodHistoryByIdStatus = AccountingConfigurationStatus.loading;
+    _fiscalPeriodHistoryByIdError = null;
+    notifyListeners();
+
+    try {
+      final companyUuid = _selectedCompanyUuid;
+      if (companyUuid == null) {
+        _fiscalPeriodHistoryById = null;
+        _fiscalPeriodHistoryByIdStatus = AccountingConfigurationStatus.error;
+        _fiscalPeriodHistoryByIdError = 'No company selected';
+        notifyListeners();
+        return;
+      }
+
+      final result = await _repository.fetchFiscalPeriodModelHistoryById(companyUuid: companyUuid, fiscalPeriodId: fiscalPeriodId);
+      _fiscalPeriodHistoryById = result;
+      _fiscalPeriodHistoryByIdStatus = result.history.isEmpty ? AccountingConfigurationStatus.empty : AccountingConfigurationStatus.loaded;
+      notifyListeners();
+    } on ApiException catch (e) {
+      _fiscalPeriodHistoryById = null;
+      _fiscalPeriodHistoryByIdStatus = AccountingConfigurationStatus.error;
+      _fiscalPeriodHistoryByIdError = e.message ?? 'Failed to load history';
+      notifyListeners();
+    } catch (_) {
+      _fiscalPeriodHistoryById = null;
+      _fiscalPeriodHistoryByIdStatus = AccountingConfigurationStatus.error;
+      _fiscalPeriodHistoryByIdError = 'Network error. Please check your connection and try again.';
+      notifyListeners();
+    }
+  }
+
+  void clearHistoryById(AccountingHistoryByIdType type) {
+    if (type == AccountingHistoryByIdType.currency) {
+      _clearCurrencyHistoryById();
+    } else if (type == AccountingHistoryByIdType.fxRate) {
+      _clearFxRateHistoryById();
+    } else if (type == AccountingHistoryByIdType.fiscalYear) {
+      _clearFiscalYearHistoryById();
+    } else if (type == AccountingHistoryByIdType.fiscalPeriod) {
+      _clearFiscalPeriodHistoryById();
+    }
+  }
+
+  void _clearCurrencyHistoryById() {
+    _currencyHistoryById = null;
+    _currencyHistoryByIdStatus = AccountingConfigurationStatus.initial;
+    _currencyHistoryByIdError = null;
+    _lastCurrencyHistoryById = null;
+    notifyListeners();
+  }
+
+  void _clearFxRateHistoryById() {
+    _fxRateHistoryById = null;
+    _fxRateHistoryByIdStatus = AccountingConfigurationStatus.initial;
+    _fxRateHistoryByIdError = null;
+    _lastFxRateHistoryById = null;
+    notifyListeners();
+  }
+
+  void _clearFiscalYearHistoryById() {
+    _fiscalYearHistoryById = null;
+    _fiscalYearHistoryByIdStatus = AccountingConfigurationStatus.initial;
+    _fiscalYearHistoryByIdError = null;
+    _lastFiscalYearHistoryById = null;
+    notifyListeners();
+  }
+
+  void _clearFiscalPeriodHistoryById() {
+    _fiscalPeriodHistoryById = null;
+    _fiscalPeriodHistoryByIdStatus = AccountingConfigurationStatus.initial;
+    _fiscalPeriodHistoryByIdError = null;
+    _lastFiscalPeriodHistoryById = null;
+    notifyListeners();
+  }
 
   AccountingConfigHistoryResponse? historyByType(AccountingHistoryType type) {
     return switch (type) {

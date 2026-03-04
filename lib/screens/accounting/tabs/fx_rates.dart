@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:nexora/modals/accounting/accounting_configuration_fxrate_form_modal.dart';
 import 'package:nexora/modals/accounting/accounting_config_history_modal.dart';
+import 'package:nexora/modals/accounting/accounting_config_history_by_id_modal.dart';
 import 'package:nexora/models/accounting_config_fxrate_model.dart';
 import 'package:nexora/widgets/cards/outlined_cards.dart';
+import 'package:nexora/widgets/general/chips.dart';
 import 'package:nexora/widgets/general/title_value_text.dart';
 import 'package:provider/provider.dart';
 
@@ -423,11 +425,11 @@ class FxRateListTile extends StatelessWidget {
         contentPadding: const EdgeInsets.fromLTRB(12, 8, 0, 8),
         title: Row(
           children: [
-            _CurrencyCodeBadge(code: fxRate.fromCurrencyCode),
+            CurrencyCodeChip(code: fxRate.fromCurrencyCode),
             const SizedBox(width: 4),
             const Icon(Icons.arrow_right_alt_rounded),
             const SizedBox(width: 4),
-            _CurrencyCodeBadge(code: fxRate.toCurrencyCode),
+            CurrencyCodeChip(code: fxRate.toCurrencyCode),
           ],
         ),
         subtitle: Column(
@@ -447,6 +449,20 @@ class FxRateListTile extends StatelessWidget {
             PopupMenuItem(
               onTap: () => _openViewModal(context, existing: fxRate),
               child: const Text("View Details"),
+            ),
+            PopupMenuItem(
+              onTap: () {
+                showModalBottomSheet(
+                  context: context,
+                  useSafeArea: true,
+                  isScrollControlled: true,
+                  builder: (context) => AccountingConfigHistoryByIdModal(
+                    historyType: AccountingHistoryByIdType.fxRate,
+                    id: fxRate.id,
+                  ),
+                );
+              },
+              child: const Text("View Edit History"),
             ),
             PopupMenuItem(
               onTap: () => _openEditModal(context, existing: fxRate),
@@ -471,31 +487,6 @@ class FxRateListTile extends StatelessWidget {
               child: const Text("Delete FX Rate"),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _CurrencyCodeBadge extends StatelessWidget {
-  final String code;
-  const _CurrencyCodeBadge({required this.code});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: ShapeDecoration(
-        shape: RoundedSuperellipseBorder(
-          borderRadius: BorderRadius.circular(8),
-        ),
-        color: AppTheme.primaryColor,
-      ),
-      child: Text(
-        code,
-        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-          color: Colors.white,
-          fontWeight: FontWeight.bold,
         ),
       ),
     );

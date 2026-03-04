@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 
 class ModalHeaderSliverAppBar extends StatelessWidget {
   final IconData icon;
-  final String title;
+  final String? title;
+  final Widget? titleWidget;
   final void Function() onClose;
 
-  const ModalHeaderSliverAppBar({super.key, required this.icon, required this.title, required this.onClose});
+  const ModalHeaderSliverAppBar({super.key, required this.icon, this.title, this.titleWidget, required this.onClose});
 
   @override
   Widget build(BuildContext context) {
@@ -15,7 +16,7 @@ class ModalHeaderSliverAppBar extends StatelessWidget {
       actionsPadding: const EdgeInsets.all(0),
       shape: Border(bottom: BorderSide(color: Theme.of(context).dividerColor)),
       leading: Icon(icon),
-      title: Text(title, maxLines: 2,),
+      title: titleWidget ?? Text(title ?? '', maxLines: 2,),
       titleTextStyle: Theme.of(context).textTheme.bodyMedium,
       backgroundColor: Theme.of(context).bottomSheetTheme.modalBackgroundColor,
       actions: [

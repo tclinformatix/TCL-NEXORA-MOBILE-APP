@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:nexora/modals/accounting/accounting_config_history_modal.dart';
+import 'package:nexora/modals/accounting/accounting_config_history_by_id_modal.dart';
 import 'package:nexora/modals/accounting/accounting_configuration_fiscal_period_form_modal.dart';
 import 'package:nexora/models/accounting_config_fiscal_models.dart';
 import 'package:nexora/providers/accounting/accounting_configuration_provider.dart';
@@ -470,6 +471,23 @@ class FiscalPeriodListTile extends StatelessWidget {
               PopupMenuItem(
                 onTap: () => _openViewModal(context),
                 child: const Text('View Details'),
+              ),
+            );
+
+            items.add(
+              PopupMenuItem(
+                onTap: () {
+                  showModalBottomSheet(
+                    context: context,
+                    useSafeArea: true,
+                    isScrollControlled: true,
+                    builder: (context) => AccountingConfigHistoryByIdModal(
+                      historyType: AccountingHistoryByIdType.fiscalPeriod,
+                      id: fiscalPeriod.id,
+                    ),
+                  );
+                },
+                child: const Text('View Edit History'),
               ),
             );
 
