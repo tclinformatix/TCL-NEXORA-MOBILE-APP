@@ -284,7 +284,7 @@ class _ConfigurationState extends State<Configuration> {
               ],
             ),
 
-            const SizedBox(height: 12,),
+            const SizedBox(height: 16,),
 
             ConfigDisplayCard(
               title: "Fiscal Year Settings",
@@ -298,7 +298,7 @@ class _ConfigurationState extends State<Configuration> {
               ],
             ),
 
-            const SizedBox(height: 12,),
+            const SizedBox(height: 16,),
 
             ConfigDisplayCard(
               title: "Currency Settings",

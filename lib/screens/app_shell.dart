@@ -1,9 +1,8 @@
 
 import 'package:flutter/material.dart';
-import 'package:nexora/providers/appShellProviders/app_shell_drawer_provider.dart';
+import 'package:nexora/providers/permissions_provider.dart';
 import 'package:nexora/widgets/loaders/skeleton/app_shell_drawer_skeleton_loader.dart';
 import 'package:provider/provider.dart';
-
 import '../models/feature_models.dart';
 import '../providers/authProviders/auth_provider.dart';
 import '../routes/app_routes.dart';
@@ -30,7 +29,7 @@ class AppShell extends StatelessWidget {
 
   Widget _buildDrawer(BuildContext context) {
     final authProvider = context.read<AuthProvider>();
-    final permissionsProvider = context.watch<AppShellDrawerProvider>();
+    final permissionsProvider = context.watch<PermissionsProvider>();
     final themeProvider = context.watch<ThemeProvider>();
 
     final userId = authProvider.currentUser?.username;
@@ -83,16 +82,16 @@ class AppShell extends StatelessWidget {
               ),
             ),
 
-            if (permissionsProvider.status == PermissionsStatus.loading)
+            if (permissionsProvider.featurePermissionsStatus == PermissionsStatus.loading)
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 child: AppShellDrawerSkeletonLoader(),
               ),
-            if (permissionsProvider.status == PermissionsStatus.error)
+            if (permissionsProvider.featurePermissionsStatus == PermissionsStatus.error)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 child: Text(
-                  permissionsProvider.errorMessage ?? 'Failed to load permissions',
+                  permissionsProvider.featurePermissionsErrorMessage ?? 'Failed to load permissions',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ),
@@ -171,38 +170,57 @@ class AppShell extends StatelessWidget {
   Widget build(BuildContext context) {
     // final authProvider = context.read<AuthProvider>();
     // final themeProvider = context.watch<ThemeProvider>();
+    final permissionsProvider = context.watch<PermissionsProvider>();
 
     return LayoutBuilder(
       builder: (context, constraints) {
+        if (permissionsProvider.featurePermissionsStatus == PermissionsStatus.error) {
+          return Scaffold(
+            body: Center(
+              child: Text(
+                permissionsProvider.featurePermissionsErrorMessage ?? 'Failed to load permissions',
+              ),
+            ),
+          );
+        }
+        if (permissionsProvider.featurePermissionsStatus == PermissionsStatus.initial || permissionsProvider.featurePermissionsStatus == PermissionsStatus.loading) {
+          return Scaffold(
+            body: Center(
+              child: CircularProgressIndicator(
+                color: Theme.of(context).colorScheme.primary,
+              ),
+            ),
+          );
+        }
 
         return Scaffold(
-          // appBar: AppBar(
-          //   title: Text(
-          //     title,
-          //     style: title.length > 15
-          //         ? Theme.of(context).textTheme.titleSmall
-          //         : title.length > 10 && title.length <= 15
-          //         ? Theme.of(context).textTheme.titleMedium
-          //         : Theme.of(context).textTheme.titleLarge,
-          //   ),
-          //   titleSpacing: 0,
-          //   actionsIconTheme: Theme.of(context).iconTheme.copyWith(size: 24),
-          //   actions: actions,
-          // ),
-          drawer: _buildDrawer(context),
-          endDrawer: _buildEndDrawer(context),
-          floatingActionButton: floatingActionButton,
-          body: SafeArea(
-            child: Row(
-              children: [
-                // if (isWide) _buildRail(context),
-                Expanded(
-                  child: child
-                ),
-              ],
-            ),
+        // appBar: AppBar(
+        //   title: Text(
+        //     title,
+        //     style: title.length > 15
+        //         ? Theme.of(context).textTheme.titleSmall
+        //         : title.length > 10 && title.length <= 15
+        //         ? Theme.of(context).textTheme.titleMedium
+        //         : Theme.of(context).textTheme.titleLarge,
+        //   ),
+        //   titleSpacing: 0,
+        //   actionsIconTheme: Theme.of(context).iconTheme.copyWith(size: 24),
+        //   actions: actions,
+        // ),
+        drawer: _buildDrawer(context),
+        endDrawer: _buildEndDrawer(context),
+        floatingActionButton: floatingActionButton,
+        body: SafeArea(
+          child: Row(
+            children: [
+              // if (isWide) _buildRail(context),
+              Expanded(
+                child: child
+              ),
+            ],
           ),
-        );
+        ),
+      );
       },
     );
   }

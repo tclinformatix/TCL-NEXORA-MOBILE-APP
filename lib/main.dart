@@ -1,19 +1,18 @@
 import 'package:flutter/material.dart';
-import 'package:nexora/providers/appShellProviders/app_shell_drawer_provider.dart';
+import 'package:nexora/providers/permissions_provider.dart';
 import 'package:nexora/providers/attendanceProviders/attendance_record_provider.dart';
 import 'package:nexora/providers/employeeProviders/employee_bulk_operations_provider.dart';
 import 'package:nexora/providers/employeeProviders/employee_export_data_provider.dart';
 import 'package:nexora/providers/accounting/accounting_configuration_provider.dart';
-import 'package:nexora/repositories/appShellRepositories/app_shell_drawer_repository.dart';
 import 'package:nexora/repositories/attendanceRepositories/attendance_record_repository.dart';
+import 'package:nexora/repositories/permissions_repository.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/theme/app_theme.dart';
 import 'package:nexora/theme/theme_provider.dart';
 import 'package:nexora/providers/authProviders/auth_provider.dart';
 import 'package:nexora/routes/app_routes.dart';
 import 'package:toastification/toastification.dart';
-
-import 'repositories/authRepositories/auth_repository.dart';
+import 'repositories/auth_repository.dart';
 import 'repositories/accountingRepositories/acounting_configuration_repository.dart';
 import 'repositories/businessCompanyRepositories/business_company_repository.dart';
 import 'repositories/employeeRepositories/employee_list_repository.dart';
@@ -67,7 +66,7 @@ Future<void> main() async {
           ),
         ),
         Provider(
-          create: (context) => AppShellDrawerRepository(
+          create: (context) => PermissionsRepository(
             apiService: context.read<ApiService>(),
           ),
         ),
@@ -89,8 +88,8 @@ Future<void> main() async {
           ),
         ),
         ChangeNotifierProvider(
-          create: (context) => AppShellDrawerProvider(
-            repository: context.read<AppShellDrawerRepository>(),
+          create: (context) => PermissionsProvider(
+            repository: context.read<PermissionsRepository>(),
           ),
         ),
         ChangeNotifierProvider(
