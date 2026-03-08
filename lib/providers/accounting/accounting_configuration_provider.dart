@@ -11,6 +11,7 @@ import 'package:nexora/utils/api_exception.dart';
 import 'package:nexora/widgets/general/show_toast_message.dart';
 
 import '../../models/accounting_config_fiscal_models.dart';
+import '../../models/audit_history_models.dart';
 
 enum AccountingConfigurationStatus { initial, loading, loaded, empty, error }
 
@@ -82,11 +83,11 @@ class AccountingConfigurationProvider extends ChangeNotifier {
   List<FiscalYearModel> _fiscalYears = const [];
   List<FiscalPeriodModel> _fiscalPeriods = const [];
 
-  AccountingConfigHistoryResponse? _configHistory;
-  AccountingConfigHistoryResponse? _currencyHistory;
-  AccountingConfigHistoryResponse? _fxRateHistory;
-  AccountingConfigHistoryResponse? _fiscalYearHistory;
-  AccountingConfigHistoryResponse? _fiscalPeriodHistory;
+  AuditHistoryResponse? _configHistory;
+  AuditHistoryResponse? _currencyHistory;
+  AuditHistoryResponse? _fxRateHistory;
+  AuditHistoryResponse? _fiscalYearHistory;
+  AuditHistoryResponse? _fiscalPeriodHistory;
 
   AccountingConfigHistoryByIdResponse<CurrencyHistoryByIdResponse>? _currencyHistoryById;
   AccountingConfigHistoryByIdResponse<FxRateHistoryByIdResponse>? _fxRateHistoryById;
@@ -395,11 +396,11 @@ class AccountingConfigurationProvider extends ChangeNotifier {
   List<FiscalYearModel> get fiscalYearsByCompany => _fiscalYears;
   List<FiscalPeriodModel> get fiscalPeriodsByCompany => _fiscalPeriods;
 
-  AccountingConfigHistoryResponse? get configHistory => _configHistory;
-  AccountingConfigHistoryResponse? get currencyHistory => _currencyHistory;
-  AccountingConfigHistoryResponse? get fxRateHistory => _fxRateHistory;
-  AccountingConfigHistoryResponse? get fiscalYearHistory => _fiscalYearHistory;
-  AccountingConfigHistoryResponse? get fiscalPeriodHistory => _fiscalPeriodHistory;
+  AuditHistoryResponse? get configHistory => _configHistory;
+  AuditHistoryResponse? get currencyHistory => _currencyHistory;
+  AuditHistoryResponse? get fxRateHistory => _fxRateHistory;
+  AuditHistoryResponse? get fiscalYearHistory => _fiscalYearHistory;
+  AuditHistoryResponse? get fiscalPeriodHistory => _fiscalPeriodHistory;
 
   AccountingConfigHistoryByIdResponse<CurrencyHistoryByIdResponse>? get currencyHistoryById => _currencyHistoryById;
   AccountingConfigHistoryByIdResponse<FxRateHistoryByIdResponse>? get fxRateHistoryById => _fxRateHistoryById;
@@ -638,7 +639,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  AccountingConfigHistoryResponse? historyByType(AccountingHistoryType type) {
+  AuditHistoryResponse? historyByType(AccountingHistoryType type) {
     return switch (type) {
       AccountingHistoryType.configuration => _configHistory,
       AccountingHistoryType.currency => _currencyHistory,
@@ -730,7 +731,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
     return m.dates.map((d) => d.date).toList();
   }
 
-  List<AccountingConfigHistoryEntry> historyEntriesByType(
+  List<AuditHistoryEntry> historyEntriesByType(
     AccountingHistoryType type, {
     required String year,
     required String month,
@@ -775,7 +776,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
     return historyDatesByType(AccountingHistoryType.configuration, year: year, month: month);
   }
 
-  List<AccountingConfigHistoryEntry> historyEntries({
+  List<AuditHistoryEntry> historyEntries({
     required String year,
     required String month,
     required String date,

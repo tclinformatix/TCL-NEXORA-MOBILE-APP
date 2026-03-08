@@ -6,7 +6,7 @@ import 'package:nexora/modals/accounting/accounting_config_history_by_id_modal.d
 import 'package:nexora/models/accounting_config_fxrate_model.dart';
 import 'package:nexora/widgets/cards/outlined_cards.dart';
 import 'package:nexora/widgets/general/chips.dart';
-import 'package:nexora/widgets/general/title_value_text.dart';
+import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
 
 import '../../../models/currency_model.dart';

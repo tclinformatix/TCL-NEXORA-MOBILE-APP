@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:nexora/providers/accounting/accounting_journal_type_provider.dart';
 import 'package:nexora/providers/permissions_provider.dart';
 import 'package:nexora/providers/attendanceProviders/attendance_record_provider.dart';
 import 'package:nexora/providers/employeeProviders/employee_bulk_operations_provider.dart';
 import 'package:nexora/providers/employeeProviders/employee_export_data_provider.dart';
 import 'package:nexora/providers/accounting/accounting_configuration_provider.dart';
+import 'package:nexora/repositories/accountingRepositories/accounting_journal_repository.dart';
 import 'package:nexora/repositories/attendanceRepositories/attendance_record_repository.dart';
 import 'package:nexora/repositories/permissions_repository.dart';
 import 'package:provider/provider.dart';
@@ -76,6 +78,11 @@ Future<void> main() async {
           ),
         ),
         Provider(
+          create: (context) => AccountingJournalRepository(
+            apiService: context.read<ApiService>(),
+          ),
+        ),
+        Provider(
           create: (context) => AttendanceRecordRepository(
               apiService: context.read<ApiService>(),
               downloadManager: context.read<DownloadManager>()
@@ -127,6 +134,11 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => AccountingConfigurationProvider(
             repository: context.read<AcountingConfigurationRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => AccountingJournalTypeProvider(
+            repository: context.read<AccountingJournalRepository>(),
           ),
         )
       ],

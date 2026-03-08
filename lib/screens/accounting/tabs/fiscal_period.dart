@@ -8,8 +8,9 @@ import 'package:nexora/providers/accounting/accounting_configuration_provider.da
 import 'package:nexora/theme/app_theme.dart';
 import 'package:nexora/widgets/filters/search_filter_dropdown.dart';
 import 'package:nexora/widgets/forms/text_form_field.dart';
+import 'package:nexora/widgets/general/chips.dart';
 import 'package:nexora/widgets/general/expandable_fab.dart';
-import 'package:nexora/widgets/general/title_value_text.dart';
+import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:nexora/widgets/loaders/skeleton/accounting_configuration_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
 
@@ -392,23 +393,21 @@ class FiscalPeriodListTile extends StatelessWidget {
                   fiscalPeriod.name,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
                 ),
-                _statusBadge(context, label: statusLabel, color: statusColor),
+                GenericChip(label: statusLabel, color: statusColor),
               ],
             ),
 
             if (_fiscalYearLabel(context).isNotEmpty) ...[
               const SizedBox(height: 4),
-              Row(
-                children: [
-                  const Icon(Icons.calendar_month_outlined, size: 16),
-                  const SizedBox(width: 4),
-                  TitleValueText(
-                    title: 'Fiscal Year:',
-                    value: _fiscalYearLabel(context),
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ],
-              ),
+
+              IconLeadingRow(
+                icon: Icons.calendar_month_outlined,
+                child: TitleValueText(
+                  title: 'Fiscal Year:',
+                  value: _fiscalYearLabel(context),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              )
             ],
           ],
         ),
@@ -427,47 +426,41 @@ class FiscalPeriodListTile extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        const Icon(Icons.calendar_today_rounded, size: 16),
-                        const SizedBox(width: 4),
-                        RichText(
-                          text: TextSpan(
-                            text: DateFormat('dd MMM yyyy').format(fiscalPeriod.startDate),
-                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                ),
-                            children: [
-                              const WidgetSpan(
-                                child: Padding(
-                                  padding: EdgeInsets.symmetric(horizontal: 4),
-                                  child: Icon(Icons.arrow_right_alt_rounded),
-                                ),
-                                alignment: PlaceholderAlignment.middle,
-                              ),
-                              TextSpan(
-                                text: DateFormat('dd MMM yyyy').format(fiscalPeriod.endDate),
-                                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                              ),
-                            ],
+                    IconLeadingRow(
+                      icon: Icons.calendar_today_rounded,
+                      child: RichText(
+                        text: TextSpan(
+                          text: DateFormat('dd MMM yyyy').format(fiscalPeriod.startDate),
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            fontWeight: FontWeight.bold,
                           ),
+                          children: [
+                            const WidgetSpan(
+                              child: Padding(
+                                padding: EdgeInsets.symmetric(horizontal: 4),
+                                child: Icon(Icons.arrow_right_alt_rounded),
+                              ),
+                              alignment: PlaceholderAlignment.middle,
+                            ),
+                            TextSpan(
+                              text: DateFormat('dd MMM yyyy').format(fiscalPeriod.endDate),
+                              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
                     const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        const Icon(Icons.timelapse_rounded, size: 16),
-                        const SizedBox(width: 4),
-                        TitleValueText(
-                          title: 'Duration:',
-                          value: '$durationDays days',
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ],
-                    ),
+                    IconLeadingRow(
+                      icon: Icons.timelapse_rounded,
+                      child: TitleValueText(
+                        title: 'Duration:',
+                        value: '$durationDays days',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    )
                   ],
                 ),
               ),
@@ -543,23 +536,6 @@ class FiscalPeriodListTile extends StatelessWidget {
             return items;
           },
         ),
-      ),
-    );
-  }
-
-  Widget _statusBadge(BuildContext context, {required String label, required Color color}) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: ShapeDecoration(
-        shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(8)),
-        color: color.withAlpha(40),
-      ),
-      child: Text(
-        label,
-        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-              color: color,
-              fontWeight: FontWeight.bold,
-            ),
       ),
     );
   }

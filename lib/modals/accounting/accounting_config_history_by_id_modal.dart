@@ -4,10 +4,11 @@ import 'package:nexora/models/accounting_config_history_models.dart';
 import 'package:nexora/providers/accounting/accounting_configuration_provider.dart';
 import 'package:nexora/theme/app_theme.dart';
 import 'package:nexora/widgets/general/action_log_widgets.dart';
-import 'package:nexora/widgets/general/title_value_text.dart';
+import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
 
+import '../../models/audit_history_models.dart';
 import '../../widgets/general/chips.dart';
 import '../../widgets/general/modal_header_sliver_app_bar.dart';
 import '../../widgets/general/timeline_entry.dart';
@@ -173,7 +174,7 @@ class _AccountingConfigHistoryByIdModalState extends State<AccountingConfigHisto
     );
   }
 
-  Widget _changeItem(BuildContext context, AccountingConfigHistoryChange c) {
+  Widget _changeItem(BuildContext context, AuditHistoryChange c) {
     final labelStyle = Theme.of(context).textTheme.labelLarge;
     final valueStyle = Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.bold);
     final fieldName = c.fieldName ?? c.field ?? 'N/A';
@@ -210,7 +211,7 @@ class _AccountingConfigHistoryByIdModalState extends State<AccountingConfigHisto
     );
   }
 
-  Widget _changesTable(BuildContext context, List<AccountingConfigHistoryChange> changes) {
+  Widget _changesTable(BuildContext context, List<AuditHistoryChange> changes) {
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.only(top: 8),
@@ -236,7 +237,7 @@ class _AccountingConfigHistoryByIdModalState extends State<AccountingConfigHisto
     );
   }
 
-  Widget _timeline(BuildContext context, List<AccountingConfigHistoryByIdEntry> entries) {
+  Widget _timeline(BuildContext context, List<AuditHistoryByIdEntry> entries) {
     if (entries.isEmpty) {
       return const Center(child: Text('No history found'));
     }

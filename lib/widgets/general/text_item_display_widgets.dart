@@ -35,3 +35,29 @@ class TitleValueText extends StatelessWidget {
     );
   }
 }
+
+class IconLeadingRow extends StatelessWidget {
+  final IconData icon;
+  final String? textChild;
+  final Widget? child;
+  final double? iconSize;
+  final TextStyle? textStyle;
+
+  const IconLeadingRow({super.key, required this.icon, this.textChild, this.iconSize, this.textStyle, this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Icon(icon, size: iconSize ?? 16),
+        const SizedBox(width: 4),
+        Expanded(
+          child: child ?? Text(
+            textChild ?? '',
+            style: textStyle ?? Theme.of(context).textTheme.bodySmall,
+          ),
+        )
+      ],
+    );
+  }
+}

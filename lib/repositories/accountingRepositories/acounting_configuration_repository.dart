@@ -8,6 +8,7 @@ import 'package:nexora/models/accounting_config_fiscal_models.dart';
 import 'package:nexora/models/currency_model.dart';
 import 'package:nexora/widgets/general/show_toast_message.dart';
 
+import '../../models/audit_history_models.dart';
 import '../../services/api_service.dart';
 import '../../utils/api_endpoints.dart';
 import '../../utils/api_exception.dart';
@@ -175,7 +176,7 @@ class AcountingConfigurationRepository {
     }
   }
 
-  Future<AccountingConfigHistoryResponse> fetchCurrencyModelHistory({
+  Future<AuditHistoryResponse> fetchCurrencyModelHistory({
     required String companyUuid,
   }) async {
     final response = await _apiService.get(
@@ -187,7 +188,7 @@ class AcountingConfigurationRepository {
     final decoded = _apiService.safeDecode(response.data);
 
     if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return AccountingConfigHistoryResponse.fromJson(decoded);
+      return AuditHistoryResponse.fromJson(decoded);
     } else {
       throw ApiException(
         statusCode: response.statusCode,
@@ -197,7 +198,7 @@ class AcountingConfigurationRepository {
     }
   }
 
-  Future<AccountingConfigHistoryResponse> fetchFxRateModelHistory({
+  Future<AuditHistoryResponse> fetchFxRateModelHistory({
     required String companyUuid,
   }) async {
     final response = await _apiService.get(
@@ -209,7 +210,7 @@ class AcountingConfigurationRepository {
     final decoded = _apiService.safeDecode(response.data);
 
     if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return AccountingConfigHistoryResponse.fromJson(decoded);
+      return AuditHistoryResponse.fromJson(decoded);
     } else {
       throw ApiException(
         statusCode: response.statusCode,
@@ -219,7 +220,7 @@ class AcountingConfigurationRepository {
     }
   }
 
-  Future<AccountingConfigHistoryResponse> fetchFiscalYearModelHistory({
+  Future<AuditHistoryResponse> fetchFiscalYearModelHistory({
     required String companyUuid,
   }) async {
     final response = await _apiService.get(
@@ -231,7 +232,7 @@ class AcountingConfigurationRepository {
     final decoded = _apiService.safeDecode(response.data);
 
     if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return AccountingConfigHistoryResponse.fromJson(decoded);
+      return AuditHistoryResponse.fromJson(decoded);
     } else {
       throw ApiException(
         statusCode: response.statusCode,
@@ -241,7 +242,7 @@ class AcountingConfigurationRepository {
     }
   }
 
-  Future<AccountingConfigHistoryResponse> fetchFiscalPeriodModelHistory({
+  Future<AuditHistoryResponse> fetchFiscalPeriodModelHistory({
     required String companyUuid,
   }) async {
     final response = await _apiService.get(
@@ -253,7 +254,7 @@ class AcountingConfigurationRepository {
     final decoded = _apiService.safeDecode(response.data);
 
     if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return AccountingConfigHistoryResponse.fromJson(decoded);
+      return AuditHistoryResponse.fromJson(decoded);
     } else {
       throw ApiException(
         statusCode: response.statusCode,
@@ -263,7 +264,7 @@ class AcountingConfigurationRepository {
     }
   }
 
-  Future<AccountingConfigHistoryResponse> fetchCompanyAccountingConfigModelHistory({
+  Future<AuditHistoryResponse> fetchCompanyAccountingConfigModelHistory({
     required String companyUuid,
   }) async {
     final response = await _apiService.get(
@@ -275,7 +276,7 @@ class AcountingConfigurationRepository {
     final decoded = _apiService.safeDecode(response.data);
 
     if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return AccountingConfigHistoryResponse.fromJson(decoded);
+      return AuditHistoryResponse.fromJson(decoded);
     } else {
       throw ApiException(
         statusCode: response.statusCode,

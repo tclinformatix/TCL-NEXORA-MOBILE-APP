@@ -26,3 +26,28 @@ class CurrencyCodeChip extends StatelessWidget {
     );
   }
 }
+
+class GenericChip extends StatelessWidget {
+  final String label;
+  final Color color;
+  const GenericChip({super.key, required this.label, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: ShapeDecoration(
+        shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(8)),
+        color: color.withAlpha(40),
+      ),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+          color: color,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+    );
+  }
+}
+

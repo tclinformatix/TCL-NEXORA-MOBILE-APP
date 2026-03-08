@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:nexora/models/accounting_config_history_models.dart';
 import 'package:nexora/providers/accounting/accounting_configuration_provider.dart';
 import 'package:nexora/theme/app_theme.dart';
 import 'package:nexora/widgets/general/action_log_widgets.dart';
-import 'package:nexora/widgets/general/title_value_text.dart';
+import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
 
+import '../../models/audit_history_models.dart';
 import '../../widgets/general/modal_header_sliver_app_bar.dart';
 import '../../widgets/general/timeline_entry.dart';
 
@@ -555,7 +555,7 @@ class _TimelinePage extends StatelessWidget {
   final String? year;
   final String? month;
   final String? date;
-  final List<AccountingConfigHistoryEntry> entries;
+  final List<AuditHistoryEntry> entries;
 
   const _TimelinePage({
     required this.year,
@@ -564,7 +564,7 @@ class _TimelinePage extends StatelessWidget {
     required this.entries,
   });
 
-  Widget _changeItem(BuildContext context, AccountingConfigHistoryChange c) {
+  Widget _changeItem(BuildContext context, AuditHistoryChange c) {
     final labelStyle = Theme.of(context).textTheme.labelLarge;
     final valueStyle = Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.bold);
     final fieldName = c.fieldName ?? c.field ?? 'N/A';
@@ -602,7 +602,7 @@ class _TimelinePage extends StatelessWidget {
     );
   }
 
-  Widget _changesTable(BuildContext context, List<AccountingConfigHistoryChange> changes) {
+  Widget _changesTable(BuildContext context, List<AuditHistoryChange> changes) {
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.only(top: 8),

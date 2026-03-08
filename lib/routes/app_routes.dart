@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:nexora/screens/accounting/accounting_configuration.dart';
 import 'package:nexora/screens/accounting/chart_of_accounts.dart';
-import 'package:nexora/screens/accounting/journal_list.dart';
+import 'package:nexora/screens/accounting/journal_entry.dart';
 import 'package:nexora/screens/accounting/journal_type.dart';
 import 'package:nexora/screens/auth/login_screen.dart';
 import 'package:nexora/screens/auth/reset_password_screen.dart';
@@ -153,7 +153,7 @@ class AppRoutes {
     accountingConfiguration: (context) => const AccountingConfiguration(),
     accountingChartOfAccounts: (context) => const ChartOfAccounts(),
     accountingJournalType: (context) => const JournalType(),
-    accountingJournalList: (context) => const JournalList(),
+    accountingJournalList: (context) => const JournalEntry(),
 
     settings: (context) => const SettingsScreen(),
   };

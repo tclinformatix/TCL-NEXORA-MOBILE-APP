@@ -170,4 +170,16 @@ class ApiEndpoints {
   static String accountingFiscalPeriodDelete(String pk) => '${accountingFiscalPeriodBaseUrl}delete-fiscal-period/$pk/';
   static const String accountingFiscalPeriodHistory = '$accountingFiscalPeriodBaseUrl/get-fiscal-period-model-history/';
   static String accountingFiscalPeriodHistoryById(String pk) => '$accountingFiscalPeriodBaseUrl/get-fiscal-period-history/$pk/';
+
+  // Accounting Journal
+  static const String accountingJournalBaseUrl = '$accountingBaseUrl/journal/';
+  static const String accountingJournalEntriesUtils = '$accountingUtilsBaseUrl/journal-entries/utils/';
+  // Accounting Journal Type
+  static const String accountingJournalFetch = '$accountingJournalBaseUrl/fetch-journals/';
+  static const String accountingJournalCreate = '$accountingJournalBaseUrl/create-journal/';
+  static String accountingJournalUpdate(String pk) => '$accountingJournalBaseUrl/$pk/update-journal/';
+  static String accountingJournalDelete(String pk) => '$accountingJournalBaseUrl/$pk/delete-journal/';
+  static const String accountingJournalHistory = '$accountingJournalBaseUrl/get-journal-model-history/';
+  static String accountingJournalHistoryById(String pk) => '$accountingJournalBaseUrl/get-journal-history/$pk/';
+
 }

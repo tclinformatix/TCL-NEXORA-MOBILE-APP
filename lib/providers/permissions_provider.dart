@@ -21,6 +21,8 @@ class PermissionsProvider extends ChangeNotifier {
   String? _permissionCacheUserId;
   String? _permissionCacheCompanyId;
 
+  bool _isSuperUser = false;
+
   int _featurePermissionsRetryCount = 0;
   DateTime? _featurePermissionsLastFailureAt;
 
@@ -125,6 +127,24 @@ class PermissionsProvider extends ChangeNotifier {
       _resetPermissionCache(userId: userId, companyId: companyId);
     }
 
+    if (_isSuperUser && _loadedUserId == userId) {
+      _cachePermissionResult(
+        PermissionResult(
+          feature: feature,
+          action: action,
+          allowed: true,
+          companyId: companyId,
+          details: PermissionResultDetails(
+            source: 'superuser',
+            roleName: null,
+            permissionName: null,
+            reason: null,
+          ),
+        ),
+      );
+      return true;
+    }
+
     if (!forceRefresh) {
       final cached = _getCachedPermission(feature: feature, action: action);
       if (cached != null) return cached;
@@ -147,6 +167,29 @@ class PermissionsProvider extends ChangeNotifier {
   }) async {
     if (!_isSamePermissionScope(userId: userId, companyId: companyId)) {
       _resetPermissionCache(userId: userId, companyId: companyId);
+    }
+
+    if (_isSuperUser && _loadedUserId == userId) {
+      final results = requests
+          .map(
+            (req) => PermissionResult(
+              feature: req.feature,
+              action: req.action,
+              allowed: true,
+              companyId: companyId,
+              details: PermissionResultDetails(
+                source: 'superuser',
+                roleName: null,
+                permissionName: null,
+                reason: null,
+              ),
+            ),
+          )
+          .toList(growable: false);
+      for (final r in results) {
+        _cachePermissionResult(r);
+      }
+      return results;
     }
 
     final results = List<PermissionResult?>.filled(requests.length, null, growable: false);
@@ -218,6 +261,7 @@ class PermissionsProvider extends ChangeNotifier {
   }
 
   Future<void> ensureLoaded({required bool isSuperUser, required String userId, bool force = false}) async {
+    _isSuperUser = isSuperUser;
     if (isSuperUser) {
       _featurePermissionsStatus = PermissionsStatus.loading;
       _featurePermissionsErrorMessage = null;
@@ -320,6 +364,7 @@ class PermissionsProvider extends ChangeNotifier {
     _features = const [];
     _featurePermissionsErrorMessage = null;
     _loadedUserId = null;
+    _isSuperUser = false;
     _featureViewCache.clear();
     _featureActionCache.clear();
     _permissionCacheUserId = null;
