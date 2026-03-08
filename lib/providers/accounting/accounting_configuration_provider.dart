@@ -98,6 +98,58 @@ class AccountingConfigurationProvider extends ChangeNotifier {
   String? _lastFiscalYearHistoryById;
   String? _lastFiscalPeriodHistoryById;
 
+  bool _hasViewPermission = false;
+  bool _hasCreatePermission = false;
+  bool _hasEditPermission = false;
+  bool _hasDeletePermission = false;
+  bool _hasAuditViewPermission = false;
+
+  bool get hasViewPermission => _hasViewPermission;
+  bool get hasCreatePermission => _hasCreatePermission;
+  bool get hasEditPermission => _hasEditPermission;
+  bool get hasDeletePermission => _hasDeletePermission;
+  bool get hasAuditViewPermission => _hasAuditViewPermission;
+
+  void setHasViewPermission(bool value) {
+    _hasViewPermission = value;
+    notifyListeners();
+  }
+
+  void setHasCreatePermission(bool value) {
+    _hasCreatePermission = value;
+    notifyListeners();
+  }
+
+  void setHasEditPermission(bool value) {
+    _hasEditPermission = value;
+    notifyListeners();
+  }
+
+  void setHasDeletePermission(bool value) {
+    _hasDeletePermission = value;
+    notifyListeners();
+  }
+
+  void setHasAuditViewPermission(bool value) {
+    _hasAuditViewPermission = value;
+    notifyListeners();
+  }
+
+  void setPermissions({
+    bool? viewPermission,
+    bool? createPermission,
+    bool? editPermission,
+    bool? deletePermission,
+    bool? auditViewPermission,
+  }) {
+    _hasViewPermission = viewPermission ?? _hasViewPermission;
+    _hasCreatePermission = createPermission ?? _hasCreatePermission;
+    _hasEditPermission = editPermission ?? _hasEditPermission;
+    _hasDeletePermission = deletePermission ?? _hasDeletePermission;
+    _hasAuditViewPermission = auditViewPermission ?? _hasAuditViewPermission;
+    notifyListeners();
+  }
+
   AccountingConfigurationStatus get utilsStatus => _utilsStatus;
   AccountingConfigurationStatus get configStatus => _configStatus;
   AccountingConfigurationStatus get currenciesStatus => _currenciesStatus;
@@ -769,13 +821,6 @@ class AccountingConfigurationProvider extends ChangeNotifier {
 
       _utilsStatus = AccountingConfigurationStatus.loaded;
       notifyListeners();
-
-      if (_selectedCompanyUuid != null) {
-        await fetchConfig(primaryKey: _selectedCompanyUuid!);
-        await fetchCurrencies();
-        await fetchFiscalYears();
-        await fetchConfigHistory();
-      }
     } on ApiException catch (e) {
       _utilsStatus = AccountingConfigurationStatus.error;
       _utilsError = e.message ?? 'Failed to load companies';

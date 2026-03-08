@@ -1,9 +1,12 @@
+import 'dart:developer';
+
 import 'package:flutter/material.dart';
 import 'package:nexora/modals/accounting/accounting_config_currency_form_modal.dart';
 import 'package:nexora/modals/accounting/accounting_config_history_modal.dart';
 import 'package:nexora/modals/accounting/accounting_config_history_by_id_modal.dart';
 import 'package:nexora/models/currency_model.dart';
 import 'package:nexora/widgets/forms/text_form_field.dart';
+import 'package:nexora/widgets/general/no_permission.dart';
 import 'package:nexora/widgets/loaders/skeleton/accounting_configuration_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
 
@@ -13,7 +16,8 @@ import '../../../widgets/general/chips.dart';
 import '../../../widgets/general/expandable_fab.dart';
 
 class Currency extends StatefulWidget {
-  const Currency({super.key});
+  final Function() refresh;
+  const Currency({super.key, required this.refresh});
 
   @override
   State<Currency> createState() => _CurrencyState();
@@ -27,7 +31,9 @@ class _CurrencyState extends State<Currency> {
   @override
   void initState() {
     super.initState();
-    _refresh();
+    // _refresh();
+    widget.refresh();
+
   }
 
   @override
@@ -36,15 +42,15 @@ class _CurrencyState extends State<Currency> {
     super.dispose();
   }
 
-  void _refresh() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final provider = context.read<AccountingConfigurationProvider>();
-      final uuid = provider.selectedCompanyUuid;
-      if (uuid != null) {
-        provider.fetchCurrencies();
-      }
-    });
-  }
+  // void _refresh() {
+  //   WidgetsBinding.instance.addPostFrameCallback((_) {
+  //     final provider = context.read<AccountingConfigurationProvider>();
+  //     final uuid = provider.selectedCompanyUuid;
+  //     if (uuid != null) {
+  //       provider.fetchCurrencies();
+  //     }
+  //   });
+  // }
 
   Future<void> _openCreateModal(BuildContext context) async {
     final CurrencyModel? result = await showModalBottomSheet<CurrencyModel>(
@@ -65,42 +71,50 @@ class _CurrencyState extends State<Currency> {
     return Consumer<AccountingConfigurationProvider>(
       builder: (context, provider, _) {
         return Scaffold(
-          floatingActionButton: provider.currencies.isNotEmpty ?
-          ExpandableFab(
+          floatingActionButton: provider.currencies.isNotEmpty && provider.currenciesStatus == AccountingConfigurationStatus.loaded
+              ? provider.hasCreatePermission || provider.hasAuditViewPermission
+              ? ExpandableFab(
             distance: 112,
             children: [
-              ActionButton(
-                onPressed: () {
-                  showModalBottomSheet(
-                    context: context,
-                    useSafeArea: true,
-                    isScrollControlled: true,
-                    builder: (context) => const AccountingConfigHistoryModal(
-                      historyType: AccountingHistoryType.currency,
-                    ),
-                  );
-                },
-                icon: Icons.history_rounded,
-                color: AppTheme.secondaryColor,
-                tooltip: 'View Currency History',
-              ),
-              ActionButton(
-                onPressed: () => _openCreateModal(
-                  context,
+              if (provider.hasAuditViewPermission)...[
+                ActionButton(
+                  onPressed: () {
+                    showModalBottomSheet(
+                      context: context,
+                      useSafeArea: true,
+                      isScrollControlled: true,
+                      builder: (context) => const AccountingConfigHistoryModal(
+                        historyType: AccountingHistoryType.currency,
+                      ),
+                    );
+                  },
+                  icon: Icons.history_rounded,
+                  color: AppTheme.secondaryColor,
+                  tooltip: 'View Currency History',
                 ),
-                icon: Icons.add_rounded,
-                color: AppTheme.primaryColor,
-                tooltip: 'Add New Currency',
-              ),
+              ],
+
+              if (provider.hasCreatePermission)...[
+                ActionButton(
+                  onPressed: () => _openCreateModal(
+                    context,
+                  ),
+                  icon: Icons.add_rounded,
+                  color: AppTheme.primaryColor,
+                  tooltip: 'Add New Currency',
+                ),
+              ],
             ],
-          ) :
+          ) : null
+          : provider.hasCreatePermission ?
           FloatingActionButton(
             shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
             onPressed: () => _openCreateModal(context),
             tooltip: 'Add New Currency',
             child: const Icon(Icons.add_rounded),
-          ),
-          body: provider.currenciesStatus == AccountingConfigurationStatus.loading ?
+          ) : null,
+          body: !provider.hasViewPermission ? const NoPermission() :
+            provider.currenciesStatus == AccountingConfigurationStatus.loading ?
             const AccountingConfigSkeletonLoader(itemCount: 7, itemHeight: 80) :
             provider.currenciesStatus == AccountingConfigurationStatus.error ?
             Center(child: Text(provider.currenciesError ?? 'Failed to load currencies')) :
@@ -149,7 +163,7 @@ class _CurrencyState extends State<Currency> {
             ),
           ),
 
-          if (filteredCurrencies.isEmpty && _searchController.text.isNotEmpty)
+          if (filteredCurrencies.isEmpty && _searchController.text.isNotEmpty)...[
             SliverFillRemaining(
               hasScrollBody: false,
               child: Center(
@@ -172,7 +186,8 @@ class _CurrencyState extends State<Currency> {
                 ),
               ),
             )
-          else
+          ]
+          else...[
             SliverList.separated(
               itemBuilder: (context, index) {
                 final currency = filteredCurrencies[index];
@@ -183,6 +198,7 @@ class _CurrencyState extends State<Currency> {
               },
               itemCount: filteredCurrencies.length,
             )
+          ]
         ],
       ),
     );
@@ -282,44 +298,56 @@ class CurrencyListTile extends StatelessWidget {
         trailing: PopupMenuButton(
           padding: EdgeInsets.zero,
           itemBuilder: (context) => [
-            PopupMenuItem(
-              onTap: () => _openViewModal(context, existing: currency),
-              child: const Text("View Details"),
-            ),
-            PopupMenuItem(
-              onTap: () {
-                showModalBottomSheet(
-                  context: context,
-                  useSafeArea: true,
-                  isScrollControlled: true,
-                  builder: (context) => AccountingConfigHistoryByIdModal(
-                    historyType: AccountingHistoryByIdType.currency,
-                    id: currency.id.toString(),
-                  ),
-                );
-              },
-              child: const Text("View Edit History"),
-            ),
-            PopupMenuItem(
-              onTap: () => _openEditModal(context, existing: currency),
-              child: const Text("Edit Currency"),
-            ),
-            PopupMenuItem(
-              onTap: () {
-                showDialog(
-                  context: context,
-                  builder: (context) => _DeleteCurrencyDialog(
-                    currency: currency,
-                    onDelete: () async {
-                      await context.read<AccountingConfigurationProvider>().deleteCurrency(currency.id);
-                      if (!context.mounted) return;
-                      Navigator.pop(context);
-                    },
-                  ),
-                );
-              },
-              child: const Text("Delete Currency"),
-            ),
+            if (context.read<AccountingConfigurationProvider>().hasViewPermission)...[
+              PopupMenuItem(
+                onTap: () => _openViewModal(context, existing: currency),
+                child: const Text("View Details"),
+              ),
+            ],
+
+            if (context.read<AccountingConfigurationProvider>().hasAuditViewPermission)...[
+              PopupMenuItem(
+                onTap: () {
+                  showModalBottomSheet(
+                    context: context,
+                    useSafeArea: true,
+                    isScrollControlled: true,
+                    builder: (context) => AccountingConfigHistoryByIdModal(
+                      historyType: AccountingHistoryByIdType.currency,
+                      id: currency.id.toString(),
+                    ),
+                  );
+                },
+                child: const Text("View Edit History"),
+              ),
+            ],
+
+            if (context.read<AccountingConfigurationProvider>().hasEditPermission)...[
+              PopupMenuItem(
+                onTap: () => _openEditModal(context, existing: currency),
+                child: const Text("Edit Currency"),
+              ),
+            ],
+
+            if (context.read<AccountingConfigurationProvider>().hasDeletePermission)...[
+              PopupMenuItem(
+                onTap: () {
+                  showDialog(
+                    context: context,
+                    builder: (context) => _DeleteCurrencyDialog(
+                      currency: currency,
+                      onDelete: () async {
+                        await context.read<AccountingConfigurationProvider>().deleteCurrency(currency.id);
+                        if (!context.mounted) return;
+                        Navigator.pop(context);
+                      },
+                    ),
+                  );
+                },
+                child: const Text("Delete Currency"),
+              ),
+            ],
+
           ]
         ),
       ),

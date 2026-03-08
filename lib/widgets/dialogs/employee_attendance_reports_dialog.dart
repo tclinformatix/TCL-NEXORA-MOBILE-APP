@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:nexora/models/employee_model.dart';
 import 'package:nexora/providers/attendanceProviders/attendance_record_provider.dart';
+import 'package:nexora/providers/employeeProviders/employee_provider.dart';
 import 'package:nexora/theme/app_theme.dart';
 import 'package:provider/provider.dart';
 
@@ -71,17 +72,19 @@ class EmployeeAttendanceReportsDialog extends StatelessWidget {
                         attendanceRecordProvider.downloadAttendanceReport(AttendanceRecordType.dailyPdf);
                       },
                     )),
-                    const SizedBox(width: 16,),
-                    Expanded(child: _SquareButton(
-                      icon: Icons.table_chart,
-                      label: "Monthly Excel",
-                      onPressed: () {
-                        attendanceRecordProvider.setAttendanceReportCompanyId(employee.company);
-                        attendanceRecordProvider.setAttendanceReportEmployeeId(employee.employeeId);
-                        attendanceRecordProvider.setAttendanceReportDate(DateTime.now());
-                        attendanceRecordProvider.downloadAttendanceReport(AttendanceRecordType.monthlyExcel);
-                      },
-                    )),
+                    if (context.select<EmployeeProvider, bool>((p) => p.hasExcelExportPermission))...[
+                      const SizedBox(width: 16,),
+                      Expanded(child: _SquareButton(
+                        icon: Icons.table_chart,
+                        label: "Monthly Excel",
+                        onPressed: () {
+                          attendanceRecordProvider.setAttendanceReportCompanyId(employee.company);
+                          attendanceRecordProvider.setAttendanceReportEmployeeId(employee.employeeId);
+                          attendanceRecordProvider.setAttendanceReportDate(DateTime.now());
+                          attendanceRecordProvider.downloadAttendanceReport(AttendanceRecordType.monthlyExcel);
+                        },
+                      )),
+                    ],
                   ],
                 )
               ],

@@ -13,8 +13,11 @@ import 'package:nexora/widgets/general/title_value_text.dart';
 import 'package:nexora/widgets/loaders/skeleton/accounting_configuration_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
 
+import '../../../widgets/general/no_permission.dart';
+
 class FiscalPeriod extends StatefulWidget {
-  const FiscalPeriod({super.key});
+  final Function() refresh;
+  const FiscalPeriod({super.key, required this.refresh});
 
   @override
   State<FiscalPeriod> createState() => _FiscalPeriodState();
@@ -29,7 +32,8 @@ class _FiscalPeriodState extends State<FiscalPeriod> {
   @override
   void initState() {
     super.initState();
-    _refresh();
+    // _refresh();
+    widget.refresh();
   }
 
   @override
@@ -39,15 +43,15 @@ class _FiscalPeriodState extends State<FiscalPeriod> {
     super.dispose();
   }
 
-  void _refresh() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final provider = context.read<AccountingConfigurationProvider>();
-      final uuid = provider.selectedCompanyUuid;
-      if (uuid != null) {
-        provider.fetchFiscalPeriods();
-      }
-    });
-  }
+  // void _refresh() {
+  //   WidgetsBinding.instance.addPostFrameCallback((_) {
+  //     final provider = context.read<AccountingConfigurationProvider>();
+  //     final uuid = provider.selectedCompanyUuid;
+  //     if (uuid != null) {
+  //       provider.fetchFiscalPeriods();
+  //     }
+  //   });
+  // }
 
   List<FiscalPeriodModel> get _filteredFiscalPeriods {
     final provider = context.read<AccountingConfigurationProvider>();
@@ -105,40 +109,47 @@ class _FiscalPeriodState extends State<FiscalPeriod> {
     return Consumer<AccountingConfigurationProvider>(
       builder: (context, provider, _) {
         return Scaffold(
-          floatingActionButton: provider.fiscalPeriodsByCompany.isNotEmpty
+          floatingActionButton: provider.fiscalPeriodsByCompany.isNotEmpty && provider.fiscalPeriodsStatus == AccountingConfigurationStatus.loaded
+              ? provider.hasCreatePermission || provider.hasAuditViewPermission
               ? ExpandableFab(
                   distance: 112,
                   children: [
-                    ActionButton(
-                      onPressed: () {
-                        showModalBottomSheet(
-                          context: context,
-                          useSafeArea: true,
-                          isScrollControlled: true,
-                          builder: (context) => const AccountingConfigHistoryModal(
-                            historyType: AccountingHistoryType.fiscalPeriod,
-                          ),
-                        );
-                      },
-                      icon: Icons.history_rounded,
-                      color: AppTheme.secondaryColor,
-                      tooltip: 'View Fiscal Period History',
-                    ),
-                    ActionButton(
-                      onPressed: () => _openCreateModal(context),
-                      icon: Icons.add_rounded,
-                      color: AppTheme.primaryColor,
-                      tooltip: 'Add New Fiscal Period',
-                    ),
+                    if (provider.hasAuditViewPermission)...[
+                      ActionButton(
+                        onPressed: () {
+                          showModalBottomSheet(
+                            context: context,
+                            useSafeArea: true,
+                            isScrollControlled: true,
+                            builder: (context) => const AccountingConfigHistoryModal(
+                              historyType: AccountingHistoryType.fiscalPeriod,
+                            ),
+                          );
+                        },
+                        icon: Icons.history_rounded,
+                        color: AppTheme.secondaryColor,
+                        tooltip: 'View Fiscal Period History',
+                      ),
+                    ],
+
+                    if (provider.hasCreatePermission)...[
+                      ActionButton(
+                        onPressed: () => _openCreateModal(context),
+                        icon: Icons.add_rounded,
+                        color: AppTheme.primaryColor,
+                        tooltip: 'Add New Fiscal Period',
+                      ),
+                    ],
+
                   ],
-                )
-              : FloatingActionButton(
+                ) : null
+              : provider.hasCreatePermission ? FloatingActionButton(
                   shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
                   onPressed: () => _openCreateModal(context),
                   tooltip: 'Add New Fiscal Period',
                   child: const Icon(Icons.add_rounded),
-                ),
-          body: provider.fiscalPeriodsStatus == AccountingConfigurationStatus.loading
+                ) : null,
+          body: !provider.hasViewPermission ? const NoPermission() : provider.fiscalPeriodsStatus == AccountingConfigurationStatus.loading
               ? const AccountingConfigSkeletonLoader(itemCount: 7, itemHeight: 130)
               : provider.fiscalPeriodsStatus == AccountingConfigurationStatus.error
                   ? Center(child: Text(provider.fiscalPeriodsError ?? 'Failed to load fiscal periods'))
@@ -467,58 +478,66 @@ class FiscalPeriodListTile extends StatelessWidget {
           padding: EdgeInsets.zero,
           itemBuilder: (context) {
             final items = <PopupMenuEntry<dynamic>>[];
-            items.add(
-              PopupMenuItem(
-                onTap: () => _openViewModal(context),
-                child: const Text('View Details'),
-              ),
-            );
-
-            items.add(
-              PopupMenuItem(
-                onTap: () {
-                  showModalBottomSheet(
-                    context: context,
-                    useSafeArea: true,
-                    isScrollControlled: true,
-                    builder: (context) => AccountingConfigHistoryByIdModal(
-                      historyType: AccountingHistoryByIdType.fiscalPeriod,
-                      id: fiscalPeriod.id,
-                    ),
-                  );
-                },
-                child: const Text('View Edit History'),
-              ),
-            );
-
-            if (fiscalPeriod.status != FiscalPeriodStatus.locked) {
+            if (context.read<AccountingConfigurationProvider>().hasViewPermission) {
               items.add(
                 PopupMenuItem(
-                  onTap: () => _openEditModal(context),
-                  child: const Text('Edit Fiscal Period'),
+                  onTap: () => _openViewModal(context),
+                  child: const Text('View Details'),
                 ),
               );
             }
 
-            if (fiscalPeriod.status != FiscalPeriodStatus.locked) {
+            if (context.read<AccountingConfigurationProvider>().hasAuditViewPermission) {
               items.add(
                 PopupMenuItem(
                   onTap: () {
-                    showDialog(
+                    showModalBottomSheet(
                       context: context,
-                      builder: (context) => _DeleteFiscalPeriodDialog(
-                        fiscalPeriod: fiscalPeriod,
-                        onDelete: () async {
-                          await context.read<AccountingConfigurationProvider>().deleteFiscalPeriod(fiscalPeriodUuid: fiscalPeriod.id);
-                          if (!context.mounted) return;
-                          Navigator.pop(context);
-                        },
+                      useSafeArea: true,
+                      isScrollControlled: true,
+                      builder: (context) => AccountingConfigHistoryByIdModal(
+                        historyType: AccountingHistoryByIdType.fiscalPeriod,
+                        id: fiscalPeriod.id,
                       ),
                     );
                   },
-                  child: const Text('Delete Fiscal Period'),
+                  child: const Text('View Edit History'),
                 ),
               );
+            }
+
+            if (context.read<AccountingConfigurationProvider>().hasEditPermission) {
+              if (fiscalPeriod.status != FiscalPeriodStatus.locked) {
+                items.add(
+                  PopupMenuItem(
+                    onTap: () => _openEditModal(context),
+                    child: const Text('Edit Fiscal Period'),
+                  ),
+                );
+              }
+            }
+
+            if (context.read<AccountingConfigurationProvider>().hasViewPermission) {
+              if (fiscalPeriod.status != FiscalPeriodStatus.locked) {
+                items.add(
+                  PopupMenuItem(
+                    onTap: () {
+                      showDialog(
+                        context: context,
+                        builder: (context) => _DeleteFiscalPeriodDialog(
+                          fiscalPeriod: fiscalPeriod,
+                          onDelete: () async {
+                            await context.read<AccountingConfigurationProvider>().deleteFiscalPeriod(fiscalPeriodUuid: fiscalPeriod.id);
+                            if (!context.mounted) return;
+                            Navigator.pop(context);
+                          },
+                        ),
+                      );
+                    },
+                    child: const Text('Delete Fiscal Period'),
+                  ),
+                );
+              }
             }
 
             return items;

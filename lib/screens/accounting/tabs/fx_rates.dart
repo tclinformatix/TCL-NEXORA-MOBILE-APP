@@ -15,11 +15,13 @@ import '../../../theme/app_theme.dart';
 import '../../../widgets/filters/search_filter_dropdown.dart';
 import '../../../widgets/forms/text_form_field.dart';
 import '../../../widgets/general/expandable_fab.dart';
+import '../../../widgets/general/no_permission.dart';
 import '../../../widgets/loaders/skeleton/accounting_configuration_skeleton_loaders.dart';
 import '../../../widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
 
 class FxRates extends StatefulWidget {
-  const FxRates({super.key});
+  final Function() refresh;
+  const FxRates({super.key, required this.refresh});
 
   @override
   State<FxRates> createState() => _FxRatesState();
@@ -59,7 +61,8 @@ class _FxRatesState extends State<FxRates> {
   @override
   void initState() {
     super.initState();
-    _refresh();
+    // _refresh();
+    widget.refresh();
   }
 
   @override
@@ -69,16 +72,16 @@ class _FxRatesState extends State<FxRates> {
     super.dispose();
   }
 
-  void _refresh() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final provider = context.read<AccountingConfigurationProvider>();
-      final selectedCompanyUuid = provider.selectedCompanyUuid;
-      if (selectedCompanyUuid != null) {
-        provider.fetchCurrencies();
-        provider.fetchFxRates();
-      }
-    });
-  }
+  // void _refresh() {
+  //   WidgetsBinding.instance.addPostFrameCallback((_) {
+  //     final provider = context.read<AccountingConfigurationProvider>();
+  //     final selectedCompanyUuid = provider.selectedCompanyUuid;
+  //     if (selectedCompanyUuid != null) {
+  //       provider.fetchCurrencies();
+  //       provider.fetchFxRates();
+  //     }
+  //   });
+  // }
 
   Future<void> _openCreateModal(BuildContext context) async {
     final FxRateModel? result = await showModalBottomSheet<FxRateModel>(
@@ -108,44 +111,54 @@ class _FxRatesState extends State<FxRates> {
     return Consumer<AccountingConfigurationProvider>(
       builder: (context, provider, _) {
         return Scaffold(
-          floatingActionButton: provider.fxRates.isNotEmpty
+          floatingActionButton: provider.fxRates.isNotEmpty && provider.fxRatesStatus == AccountingConfigurationStatus.loaded
+              ? provider.hasCreatePermission || provider.hasAuditViewPermission
               ? ExpandableFab(
                   distance: 112,
                   children: [
-                    ActionButton(
-                      onPressed: () {
-                        showModalBottomSheet(
-                          context: context,
-                          useSafeArea: true,
-                          isScrollControlled: true,
-                          builder: (context) => const AccountingConfigHistoryModal(
-                            historyType: AccountingHistoryType.fxRate,
-                          ),
-                        );
-                      },
-                      icon: Icons.history_rounded,
-                      color: AppTheme.secondaryColor,
-                      tooltip: 'View FX Rate History',
-                    ),
-                    ActionButton(
-                      onPressed: () => _openCreateModal(context),
-                      icon: Icons.add_rounded,
-                      color: AppTheme.primaryColor,
-                      tooltip: 'Add New FX Rate',
-                    ),
+                    if (provider.hasAuditViewPermission)...[
+                      ActionButton(
+                        onPressed: () {
+                          showModalBottomSheet(
+                            context: context,
+                            useSafeArea: true,
+                            isScrollControlled: true,
+                            builder: (context) => const AccountingConfigHistoryModal(
+                              historyType: AccountingHistoryType.fxRate,
+                            ),
+                          );
+                        },
+                        icon: Icons.history_rounded,
+                        color: AppTheme.secondaryColor,
+                        tooltip: 'View FX Rate History',
+                      ),
+                    ],
+
+                    if (provider.hasCreatePermission)...[
+                      ActionButton(
+                        onPressed: () => _openCreateModal(context),
+                        icon: Icons.add_rounded,
+                        color: AppTheme.primaryColor,
+                        tooltip: 'Add New FX Rate',
+                      ),
+                    ],
+
                   ],
-                )
+                ) : null
               : provider.currencies.length < 2
               ? null
-              : FloatingActionButton(
+              : provider.hasCreatePermission
+              ? FloatingActionButton(
                   shape: RoundedSuperellipseBorder(
                     borderRadius: BorderRadius.circular(16),
                   ),
                   onPressed: () => _openCreateModal(context),
                   tooltip: 'Add New FX Rate',
                   child: const Icon(Icons.add_rounded),
-                ),
-          body: provider.fxRatesStatus == AccountingConfigurationStatus.loading
+                ) : null,
+          body: !provider.hasViewPermission
+              ? const NoPermission()
+              : provider.fxRatesStatus == AccountingConfigurationStatus.loading
               ? const AccountingConfigSkeletonLoader(
                   itemCount: 7,
                   itemHeight: 110,
@@ -160,9 +173,7 @@ class _FxRatesState extends State<FxRates> {
               ? _noConfigView(provider.currencies.length)
               : provider.fxRatesStatus == AccountingConfigurationStatus.initial
               ? const SizedBox.shrink()
-              :
-                // _noConfigView(),
-                _buildFxRatesView(_filteredFxRates, provider.currencies),
+              : _buildFxRatesView(_filteredFxRates, provider.currencies),
         );
       },
     );
@@ -446,46 +457,58 @@ class FxRateListTile extends StatelessWidget {
         trailing: PopupMenuButton(
           padding: EdgeInsets.zero,
           itemBuilder: (context) => [
-            PopupMenuItem(
-              onTap: () => _openViewModal(context, existing: fxRate),
-              child: const Text("View Details"),
-            ),
-            PopupMenuItem(
-              onTap: () {
-                showModalBottomSheet(
-                  context: context,
-                  useSafeArea: true,
-                  isScrollControlled: true,
-                  builder: (context) => AccountingConfigHistoryByIdModal(
-                    historyType: AccountingHistoryByIdType.fxRate,
-                    id: fxRate.id,
-                  ),
-                );
-              },
-              child: const Text("View Edit History"),
-            ),
-            PopupMenuItem(
-              onTap: () => _openEditModal(context, existing: fxRate),
-              child: const Text("Edit FX Rate"),
-            ),
-            PopupMenuItem(
-              onTap: () {
-                showDialog(
-                  context: context,
-                  builder: (context) => _DeleteFxRateDialog(
-                    fxRate: fxRate,
-                    onDelete: () async {
-                      await context
-                          .read<AccountingConfigurationProvider>()
-                          .deleteFxRate(fxRate.id);
-                      if (!context.mounted) return;
-                      Navigator.pop(context);
-                    },
-                  ),
-                );
-              },
-              child: const Text("Delete FX Rate"),
-            ),
+            if (context.read<AccountingConfigurationProvider>().hasViewPermission)...[
+              PopupMenuItem(
+                onTap: () => _openViewModal(context, existing: fxRate),
+                child: const Text("View Details"),
+              ),
+            ],
+
+            if (context.read<AccountingConfigurationProvider>().hasAuditViewPermission)...[
+              PopupMenuItem(
+                onTap: () {
+                  showModalBottomSheet(
+                    context: context,
+                    useSafeArea: true,
+                    isScrollControlled: true,
+                    builder: (context) => AccountingConfigHistoryByIdModal(
+                      historyType: AccountingHistoryByIdType.fxRate,
+                      id: fxRate.id,
+                    ),
+                  );
+                },
+                child: const Text("View Edit History"),
+              ),
+            ],
+
+            if (context.read<AccountingConfigurationProvider>().hasEditPermission)...[
+              PopupMenuItem(
+                onTap: () => _openEditModal(context, existing: fxRate),
+                child: const Text("Edit FX Rate"),
+              ),
+            ],
+
+            if (context.read<AccountingConfigurationProvider>().hasDeletePermission)...[
+              PopupMenuItem(
+                onTap: () {
+                  showDialog(
+                    context: context,
+                    builder: (context) => _DeleteFxRateDialog(
+                      fxRate: fxRate,
+                      onDelete: () async {
+                        await context
+                            .read<AccountingConfigurationProvider>()
+                            .deleteFxRate(fxRate.id);
+                        if (!context.mounted) return;
+                        Navigator.pop(context);
+                      },
+                    ),
+                  );
+                },
+                child: const Text("Delete FX Rate"),
+              ),
+            ],
+
           ],
         ),
       ),

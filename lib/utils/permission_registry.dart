@@ -143,5 +143,7 @@ class PermissionAction {
   static const viewSalaryRequests = "view_salary_requests";
   static const lockUnlockAttendance = "lock_unlock_attendance";
   static const createHRMUser = "create_hrm_user";
-  static const locationPermission = "location_permission";
+  static const locationPermission = "location-permission";
+  static const auditView = "audit-view";
+  static const accountCodeEdit = "account_code_edit";
 }

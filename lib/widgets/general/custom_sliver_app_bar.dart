@@ -36,6 +36,7 @@ class CustomSliverAppBar extends StatelessWidget {
       actionsIconTheme: Theme.of(context).iconTheme.copyWith(size: 24),
       actions: actions,
       bottom: appBarBottomWidget,
+      automaticallyImplyActions: false,
     );
   }
 }

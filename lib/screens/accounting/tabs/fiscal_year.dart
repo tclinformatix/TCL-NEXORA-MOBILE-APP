@@ -9,12 +9,14 @@ import 'package:nexora/theme/app_theme.dart';
 import 'package:nexora/widgets/filters/search_filter_dropdown.dart';
 import 'package:nexora/widgets/forms/text_form_field.dart';
 import 'package:nexora/widgets/general/expandable_fab.dart';
+import 'package:nexora/widgets/general/no_permission.dart';
 import 'package:nexora/widgets/general/title_value_text.dart';
 import 'package:nexora/widgets/loaders/skeleton/accounting_configuration_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
 
 class FiscalYear extends StatefulWidget {
-  const FiscalYear({super.key});
+  final Function() refresh;
+  const FiscalYear({super.key, required this.refresh});
 
   @override
   State<FiscalYear> createState() => _FiscalYearState();
@@ -29,7 +31,8 @@ class _FiscalYearState extends State<FiscalYear> {
   @override
   void initState() {
     super.initState();
-    _refresh();
+    // _refresh();
+    widget.refresh();
   }
 
   @override
@@ -39,15 +42,15 @@ class _FiscalYearState extends State<FiscalYear> {
     super.dispose();
   }
 
-  void _refresh() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final provider = context.read<AccountingConfigurationProvider>();
-      final uuid = provider.selectedCompanyUuid;
-      if (uuid != null) {
-        provider.fetchFiscalYears();
-      }
-    });
-  }
+  // void _refresh() {
+  //   WidgetsBinding.instance.addPostFrameCallback((_) {
+  //     final provider = context.read<AccountingConfigurationProvider>();
+  //     final uuid = provider.selectedCompanyUuid;
+  //     if (uuid != null) {
+  //       provider.fetchFiscalYears();
+  //     }
+  //   });
+  // }
 
   List<FiscalYearModel> get _filteredFiscalYears {
     final provider = context.read<AccountingConfigurationProvider>();
@@ -92,40 +95,47 @@ class _FiscalYearState extends State<FiscalYear> {
     return Consumer<AccountingConfigurationProvider>(
       builder: (context, provider, _) {
         return Scaffold(
-          floatingActionButton: provider.fiscalYearsByCompany.isNotEmpty
+          floatingActionButton: provider.fiscalYearsByCompany.isNotEmpty && provider.fiscalYearsStatus == AccountingConfigurationStatus.loaded
+              ? provider.hasCreatePermission || provider.hasAuditViewPermission
               ? ExpandableFab(
                   distance: 112,
                   children: [
-                    ActionButton(
-                      onPressed: () {
-                        showModalBottomSheet(
-                          context: context,
-                          useSafeArea: true,
-                          isScrollControlled: true,
-                          builder: (context) => const AccountingConfigHistoryModal(
-                            historyType: AccountingHistoryType.fiscalYear,
-                          ),
-                        );
-                      },
-                      icon: Icons.history_rounded,
-                      color: AppTheme.secondaryColor,
-                      tooltip: 'View Fiscal Year History',
-                    ),
-                    ActionButton(
-                      onPressed: () => _openCreateModal(context),
-                      icon: Icons.add_rounded,
-                      color: AppTheme.primaryColor,
-                      tooltip: 'Add New Fiscal Year',
-                    ),
+                    if (provider.hasAuditViewPermission)...[
+                      ActionButton(
+                        onPressed: () {
+                          showModalBottomSheet(
+                            context: context,
+                            useSafeArea: true,
+                            isScrollControlled: true,
+                            builder: (context) => const AccountingConfigHistoryModal(
+                              historyType: AccountingHistoryType.fiscalYear,
+                            ),
+                          );
+                        },
+                        icon: Icons.history_rounded,
+                        color: AppTheme.secondaryColor,
+                        tooltip: 'View Fiscal Year History',
+                      ),
+                    ],
+
+                    if (provider.hasCreatePermission)...[
+                      ActionButton(
+                        onPressed: () => _openCreateModal(context),
+                        icon: Icons.add_rounded,
+                        color: AppTheme.primaryColor,
+                        tooltip: 'Add New Fiscal Year',
+                      ),
+                    ],
+
                   ],
-                )
-              : FloatingActionButton(
+                ) : null
+              : provider.hasCreatePermission ? FloatingActionButton(
                   shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
                   onPressed: () => _openCreateModal(context),
                   tooltip: 'Add New Fiscal Year',
                   child: const Icon(Icons.add_rounded),
-                ),
-          body: provider.fiscalYearsStatus == AccountingConfigurationStatus.loading
+                ) : null,
+          body: !provider.hasViewPermission ? const NoPermission() : provider.fiscalYearsStatus == AccountingConfigurationStatus.loading
               ? const AccountingConfigSkeletonLoader(itemCount: 7, itemHeight: 130)
               : provider.fiscalYearsStatus == AccountingConfigurationStatus.error
                   ? Center(child: Text(provider.fiscalYearsError ?? 'Failed to load fiscal years'))
@@ -422,59 +432,67 @@ class FiscalYearListTile extends StatelessWidget {
           padding: EdgeInsets.zero,
           itemBuilder: (context) {
             final items = <PopupMenuEntry<dynamic>>[];
-            items.add(
-              PopupMenuItem(
-                onTap: () => _openViewModal(context),
-                child: const Text('View Details'),
-              ),
-            );
-
-            items.add(
-              PopupMenuItem(
-                onTap: () {
-                  showModalBottomSheet(
-                    context: context,
-                    useSafeArea: true,
-                    isScrollControlled: true,
-                    builder: (context) => AccountingConfigHistoryByIdModal(
-                      historyType: AccountingHistoryByIdType.fiscalYear,
-                      id: fiscalYear.id,
-                    ),
-                  );
-                },
-                child: const Text('View Edit History'),
-              ),
-            );
-
-            if (!fiscalYear.isClosed) {
+            if (context.read<AccountingConfigurationProvider>().hasViewPermission) {
               items.add(
                 PopupMenuItem(
-                  onTap: () => _openEditModal(context),
-                  child: const Text('Edit Fiscal Year'),
+                  onTap: () => _openViewModal(context),
+                  child: const Text('View Details'),
                 ),
               );
             }
 
-            if (!fiscalYear.isClosed) {
+            if (context.read<AccountingConfigurationProvider>().hasAuditViewPermission) {
               items.add(
                 PopupMenuItem(
                   onTap: () {
-                    showDialog(
+                    showModalBottomSheet(
                       context: context,
-                      builder: (context) => _DeleteFiscalYearDialog(
-                        fiscalYear: fiscalYear,
-                        onDelete: () async {
-                          await context.read<AccountingConfigurationProvider>().deleteFiscalYear(fiscalYearId: fiscalYear.id);
-                          if (!context.mounted) return;
-                          Navigator.pop(context);
-                        },
+                      useSafeArea: true,
+                      isScrollControlled: true,
+                      builder: (context) => AccountingConfigHistoryByIdModal(
+                        historyType: AccountingHistoryByIdType.fiscalYear,
+                        id: fiscalYear.id,
                       ),
                     );
                   },
-                  enabled: !fiscalYear.isActive,
-                  child: const Text('Delete Fiscal Year'),
+                  child: const Text('View Edit History'),
                 ),
               );
+            }
+
+            if (context.read<AccountingConfigurationProvider>().hasEditPermission) {
+              if (!fiscalYear.isClosed) {
+                items.add(
+                  PopupMenuItem(
+                    onTap: () => _openEditModal(context),
+                    child: const Text('Edit Fiscal Year'),
+                  ),
+                );
+              }
+            }
+
+            if (context.read<AccountingConfigurationProvider>().hasDeletePermission) {
+              if (!fiscalYear.isClosed) {
+                items.add(
+                  PopupMenuItem(
+                    onTap: () {
+                      showDialog(
+                        context: context,
+                        builder: (context) => _DeleteFiscalYearDialog(
+                          fiscalYear: fiscalYear,
+                          onDelete: () async {
+                            await context.read<AccountingConfigurationProvider>().deleteFiscalYear(fiscalYearId: fiscalYear.id);
+                            if (!context.mounted) return;
+                            Navigator.pop(context);
+                          },
+                        ),
+                      );
+                    },
+                    enabled: !fiscalYear.isActive,
+                    child: const Text('Delete Fiscal Year'),
+                  ),
+                );
+              }
             }
 
             return items;

@@ -32,13 +32,6 @@ class AppShell extends StatelessWidget {
     final permissionsProvider = context.watch<PermissionsProvider>();
     final themeProvider = context.watch<ThemeProvider>();
 
-    final userId = authProvider.currentUser?.username;
-    final isSuperUser = authProvider.currentUser?.isSuperUser ?? false;
-
-    if (userId != null && userId.isNotEmpty) {
-      Future.microtask(() => permissionsProvider.ensureLoaded(userId: userId, isSuperUser: isSuperUser));
-    }
-
     final features = permissionsProvider.features;
 
     return Drawer(
@@ -168,9 +161,15 @@ class AppShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // final authProvider = context.read<AuthProvider>();
-    // final themeProvider = context.watch<ThemeProvider>();
+    final authProvider = context.read<AuthProvider>();
     final permissionsProvider = context.watch<PermissionsProvider>();
+
+    final userId = authProvider.currentUser?.username;
+    final isSuperUser = authProvider.currentUser?.isSuperUser ?? false;
+
+    if (userId != null && userId.isNotEmpty) {
+      Future.microtask(() => permissionsProvider.ensureLoaded(userId: userId, isSuperUser: isSuperUser));
+    }
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -183,7 +182,7 @@ class AppShell extends StatelessWidget {
             ),
           );
         }
-        if (permissionsProvider.featurePermissionsStatus == PermissionsStatus.initial || permissionsProvider.featurePermissionsStatus == PermissionsStatus.loading) {
+        else if (permissionsProvider.featurePermissionsStatus == PermissionsStatus.initial || permissionsProvider.featurePermissionsStatus == PermissionsStatus.loading) {
           return Scaffold(
             body: Center(
               child: CircularProgressIndicator(
@@ -192,35 +191,46 @@ class AppShell extends StatelessWidget {
             ),
           );
         }
-
-        return Scaffold(
-        // appBar: AppBar(
-        //   title: Text(
-        //     title,
-        //     style: title.length > 15
-        //         ? Theme.of(context).textTheme.titleSmall
-        //         : title.length > 10 && title.length <= 15
-        //         ? Theme.of(context).textTheme.titleMedium
-        //         : Theme.of(context).textTheme.titleLarge,
-        //   ),
-        //   titleSpacing: 0,
-        //   actionsIconTheme: Theme.of(context).iconTheme.copyWith(size: 24),
-        //   actions: actions,
-        // ),
-        drawer: _buildDrawer(context),
-        endDrawer: _buildEndDrawer(context),
-        floatingActionButton: floatingActionButton,
-        body: SafeArea(
-          child: Row(
-            children: [
-              // if (isWide) _buildRail(context),
-              Expanded(
-                child: child
+        else if (permissionsProvider.featurePermissionsStatus == PermissionsStatus.loaded) {
+          return Scaffold(
+            // appBar: AppBar(
+            //   title: Text(
+            //     title,
+            //     style: title.length > 15
+            //         ? Theme.of(context).textTheme.titleSmall
+            //         : title.length > 10 && title.length <= 15
+            //         ? Theme.of(context).textTheme.titleMedium
+            //         : Theme.of(context).textTheme.titleLarge,
+            //   ),
+            //   titleSpacing: 0,
+            //   actionsIconTheme: Theme.of(context).iconTheme.copyWith(size: 24),
+            //   actions: actions,
+            // ),
+            drawer: _buildDrawer(context),
+            endDrawer: _buildEndDrawer(context),
+            floatingActionButton: floatingActionButton,
+            body: SafeArea(
+              child: Row(
+                children: [
+                  // if (isWide) _buildRail(context),
+                  Expanded(
+                      child: child
+                  ),
+                ],
               ),
-            ],
-          ),
-        ),
-      );
+            ),
+          );
+        }
+        else {
+          return Scaffold(
+            body: Center(
+              child: Text(
+                permissionsProvider.featurePermissionsErrorMessage ?? 'Failed to load permissions',
+              ),
+            ),
+          );
+        }
+
       },
     );
   }

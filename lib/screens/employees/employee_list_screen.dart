@@ -1,8 +1,11 @@
+import 'dart:developer';
+
 import 'package:flutter/material.dart';
 import 'package:nexora/modals/employees/employeeList/bulk_add_bank_information_modal.dart';
 import 'package:nexora/modals/employees/employeeList/bulk_add_contact_information_modal.dart';
 import 'package:nexora/modals/employees/employeeList/bulk_add_employees_modal.dart';
 import 'package:nexora/modals/employees/employeeList/employee_list_analytics_modal.dart';
+import 'package:nexora/providers/permissions_provider.dart';
 import 'package:nexora/utils/filter_util_methods.dart';
 import 'package:nexora/widgets/general/custom_sliver_app_bar.dart';
 import 'package:nexora/widgets/loaders/skeleton/employee_list_skeleton_loader.dart';
@@ -10,9 +13,12 @@ import 'package:provider/provider.dart';
 import '../../modals/employees/employeeList/bulk_add_personal_information_modal.dart';
 import '../../modals/employees/employeeList/employee_export_data_modal.dart';
 import '../../models/employee_model.dart';
+import '../../models/permission_models.dart';
+import '../../providers/authProviders/auth_provider.dart';
 import '../../providers/businessCompanyProviders/business_company_provider.dart';
 import '../../providers/employeeProviders/employee_provider.dart';
 import '../../routes/app_routes.dart';
+import '../../utils/permission_registry.dart';
 import '../../widgets/cards/employee_card.dart';
 import '../../widgets/cards/outlined_cards.dart';
 import '../../widgets/filters/search_filter_dropdown.dart';
@@ -51,6 +57,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
       setState(() {});
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkActionPermissions();
       context.read<EmployeeProvider>().fetchAllEmployees();
       context.read<BusinessCompanyProvider>().fetchAllFilterData(force: true);
     });
@@ -60,6 +67,75 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
   void dispose() {
     _searchController.dispose();
     super.dispose();
+  }
+
+  Future<void> _checkActionPermissions({bool? forceRefresh}) async {
+    final permissionProvider = context.read<PermissionsProvider>();
+    final employeeProvider = context.read<EmployeeProvider>();
+
+    final permissionResult = await permissionProvider.bulkCheckPermissions(
+      requests: [
+        PermissionCheckRequest(PermissionFeature.employeeList, PermissionAction.view),
+        PermissionCheckRequest(PermissionFeature.employeeList, PermissionAction.create),
+        PermissionCheckRequest(PermissionFeature.employeeList, PermissionAction.update),
+        PermissionCheckRequest(PermissionFeature.employeeList, PermissionAction.delete),
+        PermissionCheckRequest(PermissionFeature.employeeList, PermissionAction.analysis),
+        PermissionCheckRequest(PermissionFeature.employeeList, PermissionAction.export),
+        PermissionCheckRequest(PermissionFeature.employeeList, PermissionAction.excelExport),
+        PermissionCheckRequest(PermissionFeature.employeeList, PermissionAction.createHRMUser),
+      ],
+      userId: permissionProvider.loadedUserId ?? context.select((AuthProvider auth) => auth.currentUser!.username),
+      forceRefresh: forceRefresh ?? false,
+    );
+
+    bool viewPermission = false;
+    bool editPermission = false;
+    bool deletePermission = false;
+    bool createPermission = false;
+    bool exportPermission = false;
+    bool excelExportPermission = false;
+    bool analysisPermission = false;
+    bool createHrmUsePermission = false;
+
+    for (var result in permissionResult) {
+      switch (result.action) {
+        case PermissionAction.view:
+          viewPermission = result.allowed;
+          break;
+        case PermissionAction.create:
+          createPermission = result.allowed;
+          break;
+        case PermissionAction.update:
+          editPermission = result.allowed;
+          break;
+        case PermissionAction.delete:
+          deletePermission = result.allowed;
+          break;
+        case PermissionAction.export:
+          exportPermission = result.allowed;
+          break;
+        case PermissionAction.excelExport:
+          excelExportPermission = result.allowed;
+          break;
+        case PermissionAction.analysis:
+          analysisPermission = result.allowed;
+          break;
+        case PermissionAction.createHRMUser:
+          createHrmUsePermission = result.allowed;
+          break;
+      }
+    }
+
+    employeeProvider.setPermissions(
+      viewPermission: viewPermission,
+      editPermission: editPermission,
+      deletePermission: deletePermission,
+      createPermission: createPermission,
+      exportPermission: exportPermission,
+      excelExportPermission: excelExportPermission,
+      analysisPermission: analysisPermission,
+      createHrmUsePermission: createHrmUsePermission,
+    );
   }
 
   List<EmployeeModel> _filtered(List<EmployeeModel> employees) {
@@ -84,168 +160,214 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
   Widget build(BuildContext context) {
     return AppShell(
       currentRoute: AppRoutes.employeesEmployeeList,
-      endDrawer: _buildFilters(),
-      child: Builder(
-        builder: (context) {
+      endDrawer: context.select<EmployeeProvider, bool>((p) => p.hasViewPermission) ? _buildFilters() : null,
+      child: Consumer<PermissionsProvider>(
+        builder: (context, permissionsProvider, _) {
           return RefreshIndicator(
-            onRefresh: () => context.read<EmployeeProvider>().fetchAllEmployees(force: true),
+            onRefresh: () async {
+              await _checkActionPermissions(forceRefresh: true);
+              if(!context.mounted) return;
+              return context.read<EmployeeProvider>().fetchAllEmployees(force: true);
+            },
             child: CustomScrollView(
               slivers: [
-                CustomSliverAppBar(
-                  title: 'Employee List',
-                  actions: [
-                    IconButton(
-                      onPressed: () {
-                        showModalBottomSheet(
-                          isScrollControlled: true,
-                          useSafeArea: true,
-                          context: context,
-                          builder: (context) {
-                            return const EmployeeListAnalyticsModal();
-                          },
-                        );
-                      },
-                      icon: const Icon(Icons.analytics_rounded),
-                      tooltip: 'Analytics',
-                    ),
-
-                    IconButton(
-                      onPressed: () {
-                        Navigator.pushNamed(context, AppRoutes.employeesAddEmployee);
-                      },
-                      icon: const Icon(Icons.person_add_alt_rounded),
-                      tooltip: 'Add Employee',
-                    ),
-
-                    PopupMenuButton(
-                      position: PopupMenuPosition.under,
-                      offset: const Offset(0, 6),
-                      tooltip: 'More',
-                      itemBuilder: (context) {
-                        return [
-                          PopupMenuItem(
-                            onTap: () {
+                Consumer<EmployeeProvider>(
+                  builder: (context, employeeProvider, _) {
+                    return CustomSliverAppBar(
+                      title: 'Employee List',
+                      actions: [
+                        if (employeeProvider.hasAnalysisPermission)...[
+                          IconButton(
+                            onPressed: () {
                               showModalBottomSheet(
                                 isScrollControlled: true,
                                 useSafeArea: true,
                                 context: context,
                                 builder: (context) {
-                                  return const EmployeeExportDataModal();
+                                  return const EmployeeListAnalyticsModal();
                                 },
                               );
                             },
-                            child: const ListTile(
-                              leading: Icon(Icons.file_upload_outlined),
-                              title: Text('Export'),
-                            ),
+                            icon: const Icon(Icons.analytics_rounded),
+                            tooltip: 'Analytics',
                           ),
-                          PopupMenuItem(
-                            onTap: () {},
-                            child: ExpansionTile(
-                              leading: const Icon(Icons.grid_view_rounded),
-                              title: const Text('Bulk Operations'),
-                              children: [
-                                ListTile(
-                                  onTap: () {
-                                    showModalBottomSheet(
-                                      isScrollControlled: true,
-                                      useSafeArea: true,
-                                      context: context,
-                                      builder: (context) {
-                                        return const BulkAddEmployeesModal();
-                                      },
-                                    );
-                                  },
-                                  contentPadding: const EdgeInsets.only(left: 12),
-                                  leading: const Icon(Icons.person_add_alt_rounded),
-                                  title: const Text("Bulk Add Employees"),
-                                ),
-                                ListTile(
-                                  onTap: () {
-                                    showModalBottomSheet(
-                                      isScrollControlled: true,
-                                      useSafeArea: true,
-                                      context: context,
-                                      builder: (context) {
-                                        return const BulkAddPersonalInformationModal();
-                                      },
-                                    );
-                                  },
-                                  contentPadding: const EdgeInsets.only(left: 12),
-                                  leading: const Icon(Icons.contact_emergency_rounded),
-                                  title: const Text("Bulk Add Personal Info"),
-                                ),
-                                ListTile(
-                                  onTap: () {
-                                    showModalBottomSheet(
-                                      isScrollControlled: true,
-                                      useSafeArea: true,
-                                      context: context,
-                                      builder: (context) {
-                                        return const BulkAddContactInformationModal();
-                                      },
-                                    );
-                                  },
-                                  contentPadding: const EdgeInsets.only(left: 12),
-                                  leading: const Icon(Icons.phone),
-                                  title: const Text("Bulk Add Contact Info"),
-                                ),
-                                ListTile(
-                                  onTap: () {
-                                    showModalBottomSheet(
-                                      isScrollControlled: true,
-                                      useSafeArea: true,
-                                      context: context,
-                                      builder: (context) {
-                                        return const BulkAddBankInformationModal();
-                                      },
-                                    );
-                                  },
-                                  contentPadding: const EdgeInsets.only(left: 12),
-                                  leading: const Icon(Icons.attach_money_rounded),
-                                  title: const Text("Bulk Add Bank Info"),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ];
-                      },
-                    ),
+                        ],
 
-                  ],
-                  appBarBottomWidget: PreferredSize(
-                    preferredSize: const Size.fromHeight(kToolbarHeight),
-                    child: Padding(
-                      padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8),
-                      child: textFormField(
-                        context: context,
-                        hint: "Search Employees...",
-                        prefixIcon: const Icon(Icons.search),
-                        controller: _searchController,
-                        suffix: _searchController.text.isNotEmpty ? IconButton(
-                          onPressed: _searchController.clear,
-                          icon: const Icon(Icons.clear),
-                          tooltip: 'Clear search',
-                        ) : null,
-                        suffixIcon: IconButton(
-                          onPressed: () {
-                            Scaffold.of(context).openEndDrawer();
-                          },
-                          color: _selectedCompanyId != null ||
-                              _selectedLocationId != null ||
-                              _selectedDepartmentId != null ||
-                              _selectedDesignationId != null ||
-                              _selectedStatus != null ? Colors.red : null,
-                          icon: const Icon(Icons.filter_alt_rounded),
-                          tooltip: 'Search Filters',
+
+                        if (employeeProvider.hasCreatePermission)...[
+                          IconButton(
+                            onPressed: () {
+                              Navigator.pushNamed(context, AppRoutes.employeesAddEmployee);
+                            },
+                            icon: const Icon(Icons.person_add_alt_rounded),
+                            tooltip: 'Add Employee',
+                          ),
+                        ],
+
+                        if (employeeProvider.hasCreatePermission || employeeProvider.hasExportPermission)...[
+                          PopupMenuButton(
+                            position: PopupMenuPosition.under,
+                            offset: const Offset(0, 6),
+                            tooltip: 'More',
+                            itemBuilder: (context) {
+                              return [
+                                if (employeeProvider.hasExportPermission)...[
+                                  PopupMenuItem(
+                                    onTap: () {
+                                      showModalBottomSheet(
+                                        isScrollControlled: true,
+                                        useSafeArea: true,
+                                        context: context,
+                                        builder: (context) {
+                                          return const EmployeeExportDataModal();
+                                        },
+                                      );
+                                    },
+                                    child: const ListTile(
+                                      leading: Icon(Icons.file_upload_outlined),
+                                      title: Text('Export'),
+                                    ),
+                                  ),
+                                ],
+
+                                if (employeeProvider.hasCreatePermission)...[
+                                  PopupMenuItem(
+                                    onTap: () {},
+                                    child: ExpansionTile(
+                                      leading: const Icon(Icons.grid_view_rounded),
+                                      title: const Text('Bulk Operations'),
+                                      children: [
+                                        ListTile(
+                                          onTap: () {
+                                            showModalBottomSheet(
+                                              isScrollControlled: true,
+                                              useSafeArea: true,
+                                              context: context,
+                                              builder: (context) {
+                                                return const BulkAddEmployeesModal();
+                                              },
+                                            );
+                                          },
+                                          contentPadding: const EdgeInsets.only(left: 12),
+                                          leading: const Icon(Icons.person_add_alt_rounded),
+                                          title: const Text("Bulk Add Employees"),
+                                        ),
+                                        ListTile(
+                                          onTap: () {
+                                            showModalBottomSheet(
+                                              isScrollControlled: true,
+                                              useSafeArea: true,
+                                              context: context,
+                                              builder: (context) {
+                                                return const BulkAddPersonalInformationModal();
+                                              },
+                                            );
+                                          },
+                                          contentPadding: const EdgeInsets.only(left: 12),
+                                          leading: const Icon(Icons.contact_emergency_rounded),
+                                          title: const Text("Bulk Add Personal Info"),
+                                        ),
+                                        ListTile(
+                                          onTap: () {
+                                            showModalBottomSheet(
+                                              isScrollControlled: true,
+                                              useSafeArea: true,
+                                              context: context,
+                                              builder: (context) {
+                                                return const BulkAddContactInformationModal();
+                                              },
+                                            );
+                                          },
+                                          contentPadding: const EdgeInsets.only(left: 12),
+                                          leading: const Icon(Icons.phone),
+                                          title: const Text("Bulk Add Contact Info"),
+                                        ),
+                                        ListTile(
+                                          onTap: () {
+                                            showModalBottomSheet(
+                                              isScrollControlled: true,
+                                              useSafeArea: true,
+                                              context: context,
+                                              builder: (context) {
+                                                return const BulkAddBankInformationModal();
+                                              },
+                                            );
+                                          },
+                                          contentPadding: const EdgeInsets.only(left: 12),
+                                          leading: const Icon(Icons.attach_money_rounded),
+                                          title: const Text("Bulk Add Bank Info"),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+
+                              ];
+                            },
+                          ),
+                        ],
+                      ],
+                      appBarBottomWidget: employeeProvider.hasViewPermission ?
+                      PreferredSize(
+                        preferredSize: const Size.fromHeight(kToolbarHeight),
+                        child: Padding(
+                          padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8),
+                          child: textFormField(
+                            context: context,
+                            hint: "Search Employees...",
+                            prefixIcon: const Icon(Icons.search),
+                            controller: _searchController,
+                            suffix: _searchController.text.isNotEmpty ? IconButton(
+                              onPressed: _searchController.clear,
+                              icon: const Icon(Icons.clear),
+                              tooltip: 'Clear search',
+                            ) : null,
+                            suffixIcon: IconButton(
+                              onPressed: () {
+                                Scaffold.of(context).openEndDrawer();
+                              },
+                              color: _selectedCompanyId != null ||
+                                  _selectedLocationId != null ||
+                                  _selectedDepartmentId != null ||
+                                  _selectedDesignationId != null ||
+                                  _selectedStatus != null ? Colors.red : null,
+                              icon: const Icon(Icons.filter_alt_rounded),
+                              tooltip: 'Search Filters',
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                  ),
+                      ) : null,
+                    );
+                  }
                 ),
 
                 Consumer<EmployeeProvider>(
                   builder: (context, provider, _) {
+                    if (!provider.hasViewPermission) {
+                      return SliverFillRemaining(
+                        hasScrollBody: false,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.lock_outline_rounded,
+                                  size: 100,
+                                  color: Colors.grey.withAlpha(120),
+                                ),
+                                const SizedBox(height: 12),
+
+                                const Text(
+                                  'You do not have permission to view this page',
+                                ),
+                              ],
+                          ),
+                        ),
+                      );
+                    }
                     if (provider.status == EmployeeListStatus.loading || provider.status == EmployeeListStatus.initial) {
                       return const SliverFillRemaining(
                           hasScrollBody: false,

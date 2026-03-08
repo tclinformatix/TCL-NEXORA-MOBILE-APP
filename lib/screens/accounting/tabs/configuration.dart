@@ -3,6 +3,7 @@ import 'package:nexora/models/accounting_config_model.dart';
 import 'package:nexora/providers/accounting/accounting_configuration_provider.dart';
 import 'package:nexora/theme/app_theme.dart';
 import 'package:nexora/widgets/general/expandable_fab.dart';
+import 'package:nexora/widgets/general/no_permission.dart';
 import 'package:nexora/widgets/loaders/skeleton/accounting_configuration_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
@@ -10,7 +11,9 @@ import '../../../modals/accounting/accounting_config_history_modal.dart';
 import '../../../modals/accounting/accounting_configuration_form_modal.dart';
 
 class Configuration extends StatefulWidget {
-  const Configuration({super.key});
+  final Future<dynamic> Function() refresh;
+
+  const Configuration({super.key, required this.refresh});
 
   @override
   State<Configuration> createState() => _ConfigurationState();
@@ -20,18 +23,20 @@ class _ConfigurationState extends State<Configuration> {
   @override
   void initState() {
     super.initState();
-    _refresh();
+    widget.refresh();
+    // _refresh();
   }
 
-  void _refresh() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final provider = context.read<AccountingConfigurationProvider>();
-      final uuid = provider.selectedCompanyUuid;
-      if (uuid != null) {
-        provider.fetchConfig(primaryKey: uuid);
-      }
-    });
-  }
+  // void _refresh() {
+  //   WidgetsBinding.instance.addPostFrameCallback((_) {
+  //     final provider = context.read<AccountingConfigurationProvider>();
+  //     widget.checkPermissions(forceRefresh: true);
+  //     final uuid = provider.selectedCompanyUuid;
+  //     if (uuid != null) {
+  //       provider.fetchConfig(primaryKey: uuid);
+  //     }
+  //   });
+  // }
 
   Future<void> _openCreateModal(BuildContext context) async {
     final AccountingConfig? result = await showModalBottomSheet<AccountingConfig>(
@@ -74,6 +79,7 @@ class _ConfigurationState extends State<Configuration> {
   Widget build(BuildContext context) {
     return Consumer<AccountingConfigurationProvider>(
       builder: (context, provider, _) {
+
         final selectedUuid = provider.selectedCompanyUuid;
         final hasCompanies = provider.companies.isNotEmpty;
 
@@ -83,57 +89,72 @@ class _ConfigurationState extends State<Configuration> {
         final floatingActionButton = (selectedUuid == null || showNoCompanies)
             ? null
             : provider.configStatus == AccountingConfigurationStatus.loaded && provider.config != null
+                ? provider.hasEditPermission || provider.hasAuditViewPermission || provider.hasDeletePermission
                 ? ExpandableFab(
                     distance: 140,
                     children: [
-                      ActionButton(
-                        onPressed: () => showDialog(
-                          context: context,
-                          builder: (context) => DeleteSettingsDialog(
-                            companyName: provider.selectedCompany?.name,
-                            onDelete: () async {
-                              await context.read<AccountingConfigurationProvider>().deleteConfig(primaryKey: selectedUuid);
-                              if (!context.mounted) return;
-                              Navigator.pop(context);
-                            },
-                          ),
-                        ),
-                        icon: Icons.delete_rounded,
-                        color: AppTheme.dangerColor,
-                        tooltip: 'Delete Configuration',
-                      ),
-                      ActionButton(
-                        onPressed: () {
-                          // Open history modal
-                          showModalBottomSheet(
+                      if (provider.hasDeletePermission)...[
+                        ActionButton(
+                          onPressed: () => showDialog(
                             context: context,
-                            useSafeArea: true,
-                            isScrollControlled: true,
-                            builder: (context) => const AccountingConfigHistoryModal(),
-                          );
-                        },
-                        icon: Icons.history_rounded,
-                        color: AppTheme.secondaryColor,
-                        tooltip: 'View Configuration History',
-                      ),
-                      ActionButton(
-                        onPressed: () => _openEditModal(
-                          context,
-                          companyUuid: selectedUuid,
-                          existing: provider.config!,
+                            builder: (context) => DeleteSettingsDialog(
+                              companyName: provider.selectedCompany?.name,
+                              onDelete: () async {
+                                await context.read<AccountingConfigurationProvider>().deleteConfig(primaryKey: selectedUuid);
+                                if (!context.mounted) return;
+                                Navigator.pop(context);
+                              },
+                            ),
+                          ),
+                          icon: Icons.delete_rounded,
+                          color: AppTheme.dangerColor,
+                          tooltip: 'Delete Configuration',
                         ),
-                        icon: Icons.edit,
-                        color: AppTheme.primaryColor,
-                        tooltip: 'Edit Configuration',
-                      ),
+                      ],
+
+                      if (provider.hasAuditViewPermission)...[
+                        ActionButton(
+                          onPressed: () {
+                            // Open history modal
+                            showModalBottomSheet(
+                              context: context,
+                              useSafeArea: true,
+                              isScrollControlled: true,
+                              builder: (context) => const AccountingConfigHistoryModal(),
+                            );
+                          },
+                          icon: Icons.history_rounded,
+                          color: AppTheme.secondaryColor,
+                          tooltip: 'View Configuration History',
+                        ),
+                      ],
+
+                      if (provider.hasEditPermission)...[
+                        ActionButton(
+                          onPressed: () => _openEditModal(
+                            context,
+                            companyUuid: selectedUuid,
+                            existing: provider.config!,
+                          ),
+                          icon: Icons.edit,
+                          color: AppTheme.primaryColor,
+                          tooltip: 'Edit Configuration',
+                        ),
+                      ],
+
                     ],
-                  )
-                : FloatingActionButton(
+                  ) : null
+                : provider.hasCreatePermission
+                ? FloatingActionButton(
                     shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
                     onPressed: () => _openCreateModal(context),
                     tooltip: 'Add New Configuration',
                     child: const Icon(Icons.add_rounded),
-                  );
+                  ) : null;
+
+        if (!provider.hasViewPermission) {
+          return const NoPermission();
+        }
 
         if (provider.utilsStatus == AccountingConfigurationStatus.loading) {
           return const AccountingConfigSkeletonLoader(itemCount: 5, itemHeight: 150);

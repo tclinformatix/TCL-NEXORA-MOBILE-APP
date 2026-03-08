@@ -1,5 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:nexora/providers/employeeProviders/employee_provider.dart';
+import 'package:provider/provider.dart';
 import '../../models/employee_model.dart';
 import '../../theme/app_theme.dart';
 import '../dialogs/employee_attendance_reports_dialog.dart';
@@ -12,47 +14,66 @@ class EmployeeCard extends StatelessWidget {
   const EmployeeCard({super.key, required this.context, required this.employee, this.actionButtonCount = 3});
 
   List<EmployeeCardAction> getActions(EmployeeModel employee) {
+
     return [
-      EmployeeCardAction(
-        icon: Icons.visibility_outlined,
-        color: Colors.white,
-        label: 'View Employee',
-        onPressed: (context) {},
-      ),
-      EmployeeCardAction(
-        icon: Icons.edit_document,
-        color: AppTheme.primaryColor,
-        label: 'Edit Employee',
-        onPressed: (context) {},
-      ),
-      EmployeeCardAction(
-        icon: Icons.analytics_outlined,
-        color: Colors.cyan,
-        label: 'Attendance Reports',
-        onPressed: (context) => showDialog(
-          useSafeArea: true,
-          context: context,
-          builder: (context) => EmployeeAttendanceReportsDialog(employee: employee,),
+      if (context!.select<EmployeeProvider, bool>((p) => p.hasExportPermission))...[
+        EmployeeCardAction(
+          icon: Icons.visibility_outlined,
+          color: Colors.white,
+          label: 'View Employee',
+          onPressed: (context) {},
         ),
-      ),
-      EmployeeCardAction(
-        icon: Icons.upload_file_outlined,
-        color: Colors.cyan,
-        label: 'Export Payroll Statement',
-        onPressed: (context) {},
-      ),
-      EmployeeCardAction(
-        icon: Icons.person_add,
-        color: Colors.orange,
-        label: 'Create User Account',
-        onPressed: (context) {},
-      ),
-      EmployeeCardAction(
-        icon: Icons.delete_rounded,
-        color: AppTheme.dangerColor,
-        label: 'Delete Employee',
-        onPressed: (context) {},
-      ),
+      ],
+
+      if (context!.select<EmployeeProvider, bool>((p) => p.hasEditPermission))...[
+        EmployeeCardAction(
+          icon: Icons.edit_document,
+          color: AppTheme.primaryColor,
+          label: 'Edit Employee',
+          onPressed: (context) {},
+        ),
+      ],
+
+      if (context!.select<EmployeeProvider, bool>((p) => p.hasViewPermission))...[
+        EmployeeCardAction(
+          icon: Icons.analytics_outlined,
+          color: Colors.cyan,
+          label: 'Attendance Reports',
+          onPressed: (context) => showDialog(
+            useSafeArea: true,
+            context: context,
+            builder: (context) => EmployeeAttendanceReportsDialog(employee: employee,),
+          ),
+        ),
+      ],
+
+      if (context!.select<EmployeeProvider, bool>((p) => p.hasExportPermission))...[
+        EmployeeCardAction(
+          icon: Icons.upload_file_outlined,
+          color: Colors.cyan,
+          label: 'Export Payroll Statement',
+          onPressed: (context) {},
+        ),
+      ],
+
+      if (context!.select<EmployeeProvider, bool>((p) => p.hasCreatePermission))...[
+        EmployeeCardAction(
+          icon: Icons.person_add,
+          color: Colors.orange,
+          label: 'Create User Account',
+          onPressed: (context) {},
+        ),
+      ],
+
+      if (context!.select<EmployeeProvider, bool>((p) => p.hasDeletePermission))...[
+        EmployeeCardAction(
+          icon: Icons.delete_rounded,
+          color: AppTheme.dangerColor,
+          label: 'Delete Employee',
+          onPressed: (context) {},
+        ),
+      ],
+
     ];
   }
 

@@ -1,5 +1,3 @@
-import 'package:nexora/utils/permission_registry.dart';
-
 class PermissionCheckRequest {
   final String feature;
   final String action;
@@ -36,6 +34,19 @@ class PermissionResult {
       details: PermissionResultDetails.fromJson(json['details']),
     );
   }
+
+  Map<String, dynamic> toJson() => {
+    "feature": feature,
+    "action": action,
+    "has_permission": allowed,
+    "company_id": companyId,
+    "details": details.toJson(),
+  };
+
+  @override
+  String toString() {
+    return toJson().toString();
+  }
 }
 
 class PermissionResultDetails {
@@ -59,4 +70,11 @@ class PermissionResultDetails {
       reason: json['reason'],
     );
   }
+
+  Map<String, dynamic> toJson() => {
+    "source": source,
+    "role_name": roleName,
+    "permission_name": permissionName,
+    "reason": reason,
+  };
 }
