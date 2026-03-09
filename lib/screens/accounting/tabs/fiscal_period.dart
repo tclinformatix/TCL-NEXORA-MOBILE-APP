@@ -1,3 +1,5 @@
+import 'dart:developer';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:nexora/modals/accounting/accounting_config_history_modal.dart';
@@ -33,7 +35,11 @@ class _FiscalPeriodState extends State<FiscalPeriod> {
   @override
   void initState() {
     super.initState();
-    // _refresh();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<AccountingConfigurationProvider>().updateTabIndex(
+          DefaultTabController.of(context).index
+      );
+    });
     widget.refresh();
   }
 
@@ -489,7 +495,7 @@ class FiscalPeriodListTile extends StatelessWidget {
                       useSafeArea: true,
                       isScrollControlled: true,
                       builder: (context) => AccountingConfigHistoryByIdModal(
-                        historyType: AccountingHistoryByIdType.fiscalPeriod,
+                        // historyType: AccountingHistoryByIdType.fiscalPeriod,
                         id: fiscalPeriod.id,
                       ),
                     );

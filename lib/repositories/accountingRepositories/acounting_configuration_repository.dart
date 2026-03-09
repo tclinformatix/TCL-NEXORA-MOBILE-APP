@@ -44,7 +44,7 @@ class AcountingConfigurationRepository {
     }
   }
 
-  Future<AccountingConfigHistoryByIdResponse<CurrencyHistoryByIdResponse>> fetchCurrencyModelHistoryById({
+  Future<AuditHistoryByIdResponse<CurrencyHistoryByIdResponse>> fetchCurrencyModelHistoryById({
     required String companyUuid,
     required String currencyId,
   }) async {
@@ -64,7 +64,11 @@ class AcountingConfigurationRepository {
           details: decoded is Map<String, dynamic> ? decoded : null,
         );
       }
-      return AccountingConfigHistoryByIdResponse.fromJson(
+      log(
+        decoded.toString(),
+        name: 'AccountingConfigurationRepository.fetchCurrencyModelHistoryById',
+      );
+      return AuditHistoryByIdResponse.fromJson(
         json: decoded,
         moduleDataParser: CurrencyHistoryByIdResponse.fromJson,
       );
@@ -77,7 +81,7 @@ class AcountingConfigurationRepository {
     }
   }
 
-  Future<AccountingConfigHistoryByIdResponse<FxRateHistoryByIdResponse>> fetchFxRateModelHistoryById({
+  Future<AuditHistoryByIdResponse<FxRateHistoryByIdResponse>> fetchFxRateModelHistoryById({
     required String companyUuid,
     required String fxRateId,
   }) async {
@@ -97,7 +101,11 @@ class AcountingConfigurationRepository {
           details: decoded is Map<String, dynamic> ? decoded : null,
         );
       }
-      return AccountingConfigHistoryByIdResponse.fromJson(
+      log(
+        decoded.toString(),
+        name: 'AccountingConfigurationRepository.fetchFxRateModelHistoryById',
+      );
+      return AuditHistoryByIdResponse.fromJson(
         json: decoded,
         moduleDataParser: FxRateHistoryByIdResponse.fromJson,
       );
@@ -110,7 +118,7 @@ class AcountingConfigurationRepository {
     }
   }
 
-  Future<AccountingConfigHistoryByIdResponse<FiscalYearHistoryByIdResponse>> fetchFiscalYearModelHistoryById({
+  Future<AuditHistoryByIdResponse<FiscalYearHistoryByIdResponse>> fetchFiscalYearModelHistoryById({
     required String companyUuid,
     required String fiscalYearId,
   }) async {
@@ -130,7 +138,11 @@ class AcountingConfigurationRepository {
           details: decoded is Map<String, dynamic> ? decoded : null,
         );
       }
-      return AccountingConfigHistoryByIdResponse.fromJson(
+      log(
+        decoded.toString(),
+        name: 'AccountingConfigurationRepository.fetchFiscalYearModelHistoryById',
+      );
+      return AuditHistoryByIdResponse.fromJson(
         json: decoded,
         moduleDataParser: FiscalYearHistoryByIdResponse.fromJson,
       );
@@ -143,7 +155,7 @@ class AcountingConfigurationRepository {
     }
   }
 
-  Future<AccountingConfigHistoryByIdResponse<FiscalPeriodHistoryByIdResponse>> fetchFiscalPeriodModelHistoryById({
+  Future<AuditHistoryByIdResponse<FiscalPeriodHistoryByIdResponse>> fetchFiscalPeriodModelHistoryById({
     required String companyUuid,
     required String fiscalPeriodId,
   }) async {
@@ -163,7 +175,11 @@ class AcountingConfigurationRepository {
           details: decoded is Map<String, dynamic> ? decoded : null,
         );
       }
-      return AccountingConfigHistoryByIdResponse.fromJson(
+      log(
+        decoded.toString(),
+        name: 'AccountingConfigurationRepository.fetchFiscalPeriodModelHistoryById',
+      );
+      return AuditHistoryByIdResponse.fromJson(
         json: decoded,
         moduleDataParser: FiscalPeriodHistoryByIdResponse.fromJson,
       );

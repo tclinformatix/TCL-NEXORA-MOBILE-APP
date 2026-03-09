@@ -23,12 +23,12 @@ enum AccountingHistoryType {
   fiscalPeriod,
 }
 
-enum AccountingHistoryByIdType {
-  currency,
-  fxRate,
-  fiscalYear,
-  fiscalPeriod,
-}
+// enum AccountingHistoryByIdType {
+//   currency,
+//   fxRate,
+//   fiscalYear,
+//   fiscalPeriod,
+// }
 
 class AccountingConfigurationProvider extends ChangeNotifier {
   final AcountingConfigurationRepository _repository;
@@ -89,10 +89,10 @@ class AccountingConfigurationProvider extends ChangeNotifier {
   AuditHistoryResponse? _fiscalYearHistory;
   AuditHistoryResponse? _fiscalPeriodHistory;
 
-  AccountingConfigHistoryByIdResponse<CurrencyHistoryByIdResponse>? _currencyHistoryById;
-  AccountingConfigHistoryByIdResponse<FxRateHistoryByIdResponse>? _fxRateHistoryById;
-  AccountingConfigHistoryByIdResponse<FiscalYearHistoryByIdResponse>? _fiscalYearHistoryById;
-  AccountingConfigHistoryByIdResponse<FiscalPeriodHistoryByIdResponse>? _fiscalPeriodHistoryById;
+  AuditHistoryByIdResponse<CurrencyHistoryByIdResponse>? _currencyHistoryById;
+  AuditHistoryByIdResponse<FxRateHistoryByIdResponse>? _fxRateHistoryById;
+  AuditHistoryByIdResponse<FiscalYearHistoryByIdResponse>? _fiscalYearHistoryById;
+  AuditHistoryByIdResponse<FiscalPeriodHistoryByIdResponse>? _fiscalPeriodHistoryById;
 
   String? _lastCurrencyHistoryById;
   String? _lastFxRateHistoryById;
@@ -105,11 +105,15 @@ class AccountingConfigurationProvider extends ChangeNotifier {
   bool _hasDeletePermission = false;
   bool _hasAuditViewPermission = false;
 
+  int _tabIndex = 0;
+
   bool get hasViewPermission => _hasViewPermission;
   bool get hasCreatePermission => _hasCreatePermission;
   bool get hasEditPermission => _hasEditPermission;
   bool get hasDeletePermission => _hasDeletePermission;
   bool get hasAuditViewPermission => _hasAuditViewPermission;
+
+  int get tabIndex => _tabIndex;
 
   void setHasViewPermission(bool value) {
     _hasViewPermission = value;
@@ -201,6 +205,11 @@ class AccountingConfigurationProvider extends ChangeNotifier {
     } catch (_) {
       return null;
     }
+  }
+
+  void updateTabIndex(int index) {
+    _tabIndex = index;
+    notifyListeners();
   }
 
   Future<void> fetchCurrencyHistory({bool force = false}) async {
@@ -402,44 +411,48 @@ class AccountingConfigurationProvider extends ChangeNotifier {
   AuditHistoryResponse? get fiscalYearHistory => _fiscalYearHistory;
   AuditHistoryResponse? get fiscalPeriodHistory => _fiscalPeriodHistory;
 
-  AccountingConfigHistoryByIdResponse<CurrencyHistoryByIdResponse>? get currencyHistoryById => _currencyHistoryById;
-  AccountingConfigHistoryByIdResponse<FxRateHistoryByIdResponse>? get fxRateHistoryById => _fxRateHistoryById;
-  AccountingConfigHistoryByIdResponse<FiscalYearHistoryByIdResponse>? get fiscalYearHistoryById => _fiscalYearHistoryById;
-  AccountingConfigHistoryByIdResponse<FiscalPeriodHistoryByIdResponse>? get fiscalPeriodHistoryById => _fiscalPeriodHistoryById;
+  AuditHistoryByIdResponse<CurrencyHistoryByIdResponse>? get currencyHistoryById => _currencyHistoryById;
+  AuditHistoryByIdResponse<FxRateHistoryByIdResponse>? get fxRateHistoryById => _fxRateHistoryById;
+  AuditHistoryByIdResponse<FiscalYearHistoryByIdResponse>? get fiscalYearHistoryById => _fiscalYearHistoryById;
+  AuditHistoryByIdResponse<FiscalPeriodHistoryByIdResponse>? get fiscalPeriodHistoryById => _fiscalPeriodHistoryById;
 
-  AccountingConfigurationStatus historyByIdStatus(AccountingHistoryByIdType type) {
-    return switch (type) {
-      AccountingHistoryByIdType.currency => _currencyHistoryByIdStatus,
-      AccountingHistoryByIdType.fxRate => _fxRateHistoryByIdStatus,
-      AccountingHistoryByIdType.fiscalYear => _fiscalYearHistoryByIdStatus,
-      AccountingHistoryByIdType.fiscalPeriod => _fiscalPeriodHistoryByIdStatus,
+  AccountingConfigurationStatus historyByIdStatus() {
+    return switch (_tabIndex) {
+      1 => _currencyHistoryByIdStatus,
+      2 => _fxRateHistoryByIdStatus,
+      3 => _fiscalYearHistoryByIdStatus,
+      4 => _fiscalPeriodHistoryByIdStatus,
+      _ => AccountingConfigurationStatus.initial,
     };
   }
 
-  String? historyByIdError(AccountingHistoryByIdType type) {
-    return switch (type) {
-      AccountingHistoryByIdType.currency => _currencyHistoryByIdError,
-      AccountingHistoryByIdType.fxRate => _fxRateHistoryByIdError,
-      AccountingHistoryByIdType.fiscalYear => _fiscalYearHistoryByIdError,
-      AccountingHistoryByIdType.fiscalPeriod => _fiscalPeriodHistoryByIdError,
+  String? historyByIdError() {
+    return switch (_tabIndex) {
+      1 => _currencyHistoryByIdError,
+      2 => _fxRateHistoryByIdError,
+      3 => _fiscalYearHistoryByIdError,
+      4 => _fiscalPeriodHistoryByIdError,
+      _ => null,
     };
   }
 
-  AccountingConfigHistoryByIdResponse<dynamic>? historyById(AccountingHistoryByIdType type) {
-    return switch (type) {
-      AccountingHistoryByIdType.currency => _currencyHistoryById,
-      AccountingHistoryByIdType.fxRate => _fxRateHistoryById,
-      AccountingHistoryByIdType.fiscalYear => _fiscalYearHistoryById,
-      AccountingHistoryByIdType.fiscalPeriod => _fiscalPeriodHistoryById,
+  AuditHistoryByIdResponse<dynamic>? historyById() {
+    return switch (_tabIndex) {
+      1 => _currencyHistoryById,
+      2 => _fxRateHistoryById,
+      3 => _fiscalYearHistoryById,
+      4 => _fiscalPeriodHistoryById,
+      _ => null,
     };
   }
 
-  Future<void> fetchHistoryById(AccountingHistoryByIdType type, {required String id, bool force = false}) async {
-    return switch (type) {
-      AccountingHistoryByIdType.currency => fetchCurrencyHistoryById(currencyId: id, force: force),
-      AccountingHistoryByIdType.fxRate => fetchFxRateHistoryById(fxRateId: id, force: force),
-      AccountingHistoryByIdType.fiscalYear => fetchFiscalYearHistoryById(fiscalYearId: id, force: force),
-      AccountingHistoryByIdType.fiscalPeriod => fetchFiscalPeriodHistoryById(fiscalPeriodId: id, force: force),
+  Future<void> fetchHistoryById({required String id, bool force = false}) async {
+    return switch (_tabIndex) {
+      1 => fetchCurrencyHistoryById(currencyId: id, force: force),
+      2 => fetchFxRateHistoryById(fxRateId: id, force: force),
+      3 => fetchFiscalYearHistoryById(fiscalYearId: id, force: force),
+      4 => fetchFiscalPeriodHistoryById(fiscalPeriodId: id, force: force),
+      _ => null,
     };
   }
 
@@ -595,14 +608,14 @@ class AccountingConfigurationProvider extends ChangeNotifier {
     }
   }
 
-  void clearHistoryById(AccountingHistoryByIdType type) {
-    if (type == AccountingHistoryByIdType.currency) {
+  void clearHistoryById() {
+    if (_tabIndex == 1) {
       _clearCurrencyHistoryById();
-    } else if (type == AccountingHistoryByIdType.fxRate) {
+    } else if (_tabIndex == 2) {
       _clearFxRateHistoryById();
-    } else if (type == AccountingHistoryByIdType.fiscalYear) {
+    } else if (_tabIndex == 3) {
       _clearFiscalYearHistoryById();
-    } else if (type == AccountingHistoryByIdType.fiscalPeriod) {
+    } else if (_tabIndex == 4) {
       _clearFiscalPeriodHistoryById();
     }
   }
@@ -1538,4 +1551,6 @@ class AccountingConfigurationProvider extends ChangeNotifier {
     if (!changed) return null;
     return diff;
   }
+
+
 }

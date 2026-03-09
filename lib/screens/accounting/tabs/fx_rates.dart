@@ -61,7 +61,11 @@ class _FxRatesState extends State<FxRates> {
   @override
   void initState() {
     super.initState();
-    // _refresh();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<AccountingConfigurationProvider>().updateTabIndex(
+          DefaultTabController.of(context).index
+      );
+    });
     widget.refresh();
   }
 
@@ -472,7 +476,7 @@ class FxRateListTile extends StatelessWidget {
                     useSafeArea: true,
                     isScrollControlled: true,
                     builder: (context) => AccountingConfigHistoryByIdModal(
-                      historyType: AccountingHistoryByIdType.fxRate,
+                      // historyType: AccountingHistoryByIdType.fxRate,
                       id: fxRate.id,
                     ),
                   );

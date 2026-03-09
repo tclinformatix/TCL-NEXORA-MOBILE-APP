@@ -61,25 +61,29 @@ Widget textFormField({
     children: [
 
       Row(
-        mainAxisAlignment: label != null && labelTrailing != null ?
-        MainAxisAlignment.spaceBetween : labelTrailing == null ?
-        MainAxisAlignment.start : MainAxisAlignment.end,
+        // mainAxisAlignment: label != null && labelTrailing != null ?
+        // MainAxisAlignment.spaceBetween : labelTrailing == null ?
+        // MainAxisAlignment.start : MainAxisAlignment.end,
         children: [
           if(label != null)...[
-            RichText(
-              text: TextSpan(
-                text: label,
-                style: Theme.of(context).textTheme.labelLarge,
-                children: [
-                  TextSpan(
-                    text: isRequired ? " *" : "",
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      color: AppTheme.dangerColor,
+            Expanded(
+              child: RichText(
+                text: TextSpan(
+                  text: label,
+                  style: Theme.of(context).textTheme.labelLarge,
+                  children: [
+                    TextSpan(
+                      text: isRequired ? " *" : "",
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        color: AppTheme.dangerColor,
+                      )
                     )
-                  )
-                ]
+                  ]
+                ),
               ),
-            )
+            ),
+
+            const SizedBox(width: 8,),
           ],
 
           if (labelTrailing != null) labelTrailing,

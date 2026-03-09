@@ -31,7 +31,11 @@ class _CurrencyState extends State<Currency> {
   @override
   void initState() {
     super.initState();
-    // _refresh();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<AccountingConfigurationProvider>().updateTabIndex(
+          DefaultTabController.of(context).index
+      );
+    });
     widget.refresh();
 
   }
@@ -313,7 +317,7 @@ class CurrencyListTile extends StatelessWidget {
                     useSafeArea: true,
                     isScrollControlled: true,
                     builder: (context) => AccountingConfigHistoryByIdModal(
-                      historyType: AccountingHistoryByIdType.currency,
+                      // historyType: AccountingHistoryByIdType.currency,
                       id: currency.id.toString(),
                     ),
                   );

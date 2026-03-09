@@ -23,6 +23,11 @@ class _ConfigurationState extends State<Configuration> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<AccountingConfigurationProvider>().updateTabIndex(
+        DefaultTabController.of(context).index
+      );
+    });
     widget.refresh();
     // _refresh();
   }

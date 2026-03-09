@@ -5,18 +5,18 @@ import 'package:nexora/models/accounting_config_fiscal_models.dart';
 import 'currency_model.dart';
 
 class JournalModel {
-  final String id;
+  final String? id;
   final String companyUuid;
-  final String companyName;
-  final String code;
+  final String? companyName;
+  final String? code;
   final String name;
   final String category;
-  final bool allowManual;
-  final String sequencePrefix;
+  final bool? allowManual;
+  final String? sequencePrefix;
   final int defaultCurrencyId;
-  final String defaultCurrencyName;
-  final Map<String, dynamic> requiredFields;
-  final Map<String, dynamic> requiredFieldsValues;
+  final String? defaultCurrencyName;
+  final Map<String, dynamic>? requiredFields;
+  final Map<String, dynamic>? requiredFieldsValues;
 
   JournalModel({
     required this.id,

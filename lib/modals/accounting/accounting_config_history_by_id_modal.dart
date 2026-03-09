@@ -2,25 +2,31 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:nexora/models/accounting_config_history_models.dart';
 import 'package:nexora/providers/accounting/accounting_configuration_provider.dart';
+import 'package:nexora/providers/accounting/accounting_journal_type_provider.dart';
 import 'package:nexora/theme/app_theme.dart';
 import 'package:nexora/widgets/general/action_log_widgets.dart';
+import 'package:nexora/widgets/general/show_toast_message.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
 
 import '../../models/audit_history_models.dart';
+import '../../models/journal_history_by_id_response.dart';
 import '../../widgets/general/chips.dart';
 import '../../widgets/general/modal_header_sliver_app_bar.dart';
 import '../../widgets/general/timeline_entry.dart';
+import 'accounting_config_history_modal.dart';
 
 class AccountingConfigHistoryByIdModal extends StatefulWidget {
-  final AccountingHistoryByIdType historyType;
+  // final AccountingHistoryByIdType? historyType;
   final String id;
+  final HistoryFeature feature;
 
   const AccountingConfigHistoryByIdModal({
     super.key,
-    required this.historyType,
+    // required this.historyType,
     required this.id,
+    this.feature = HistoryFeature.accountingConfig,
   });
 
   @override
@@ -33,19 +39,30 @@ class _AccountingConfigHistoryByIdModalState extends State<AccountingConfigHisto
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      context.read<AccountingConfigurationProvider>().fetchHistoryById(
-            widget.historyType,
-            id: widget.id,
-          );
+      if (widget.feature == HistoryFeature.accountingConfig) {
+
+        context.read<AccountingConfigurationProvider>().fetchHistoryById(
+              // widget.historyType!,
+              id: widget.id,
+            );
+      }
+      if (widget.feature == HistoryFeature.journalType) {
+        context.read<AccountingJournalTypeProvider>().fetchJournalHistoryById(journalUuid: widget.id);
+      }
     });
   }
 
   String _titleForType() {
-    return switch (widget.historyType) {
-      AccountingHistoryByIdType.currency => 'Currency History',
-      AccountingHistoryByIdType.fxRate => 'FX Rate History',
-      AccountingHistoryByIdType.fiscalYear => 'Fiscal Year History',
-      AccountingHistoryByIdType.fiscalPeriod => 'Fiscal Period History',
+    if (widget.feature == HistoryFeature.journalType) {
+      return 'Journal History';
+    }
+    final tabIndex = context.read<AccountingConfigurationProvider>().tabIndex;
+    return switch (tabIndex) {
+      1 => 'Currency History',
+      2 => 'FX Rate History',
+      3 => 'Fiscal Year History',
+      4 => 'Fiscal Period History',
+      _ => 'History',
     };
   }
 
@@ -53,12 +70,37 @@ class _AccountingConfigHistoryByIdModalState extends State<AccountingConfigHisto
     if(response == null) {
       return const SizedBox.shrink();
     }
-    return switch (widget.historyType) {
-      AccountingHistoryByIdType.currency => _currencyHeader(response as CurrencyHistoryByIdResponse),
-      AccountingHistoryByIdType.fxRate => _fxRateHeader(response as FxRateHistoryByIdResponse),
-      AccountingHistoryByIdType.fiscalYear => _fiscalYearHeader(response as FiscalYearHistoryByIdResponse),
-      AccountingHistoryByIdType.fiscalPeriod => _fiscalPeriodHeader(response as FiscalPeriodHistoryByIdResponse),
+
+    if (widget.feature == HistoryFeature.journalType) {
+      return _journalHeader(response as JournalHistoryByIdResponse);
+    }
+    final tabIndex = context.read<AccountingConfigurationProvider>().tabIndex;
+    return switch (tabIndex) {
+      1 => _currencyHeader(response as CurrencyHistoryByIdResponse),
+      2 => _fxRateHeader(response as FxRateHistoryByIdResponse),
+      3 => _fiscalYearHeader(response as FiscalYearHistoryByIdResponse),
+      4 => _fiscalPeriodHeader(response as FiscalPeriodHistoryByIdResponse),
+      _ => const SizedBox.shrink(),
     };
+  }
+
+  Widget _journalHeader(JournalHistoryByIdResponse response) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text(
+          response.name,
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+        ),
+        GenericChip(label: response.code, color: AppTheme.primaryColor),
+        Text(
+          response.companyName,
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ],
+    );
   }
 
   Widget _currencyHeader(CurrencyHistoryByIdResponse response) {
@@ -311,80 +353,125 @@ class _AccountingConfigHistoryByIdModalState extends State<AccountingConfigHisto
     return SafeArea(
       child: Padding(
         padding: const EdgeInsetsGeometry.symmetric(horizontal: 16, vertical: 8),
-        child: Consumer<AccountingConfigurationProvider>(
-          builder: (context, provider, _) {
-            final status = provider.historyByIdStatus(widget.historyType);
-            final error = provider.historyByIdError(widget.historyType);
-            final data = provider.historyById(widget.historyType);
+        child: widget.feature == HistoryFeature.accountingConfig
+            ? Consumer<AccountingConfigurationProvider>(
+                builder: (context, provider, _) {
 
-            final totalChanges = data?.totalChanges;
+                  final status = provider.historyByIdStatus();
+                  final error = provider.historyByIdError();
+                  final data = provider.historyById();
 
-            return CustomScrollView(
-              slivers: [
-                ModalHeaderSliverAppBar(
-                  icon: Icons.history_rounded,
-                  titleWidget: Wrap(
-                    spacing: 8,
-                    runSpacing: 4,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Text(_titleForType()),
-                      if (totalChanges != null)...[
-                        _pill(
-                          context,
-                          label: '$totalChanges Total Changes',
-                          color: AppTheme.secondaryColor,
-                        ),
-                      ],
-                    ],
-                  ),
-                  onClose: () {
-                    Navigator.pop(context);
-                  },
-                ),
-                SliverPadding(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  sliver: SliverToBoxAdapter(
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _resolveHeader(data?.moduleData),
-                            ],
-                          ),
-                        ),
-                        IconButton(
-                          onPressed: () {
-                            provider.fetchHistoryById(widget.historyType, id: widget.id, force: true);
-                          },
-                          tooltip: 'Refresh',
-                          icon: const Icon(Icons.refresh_rounded),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                SliverFillRemaining(
-                  child: status == AccountingConfigurationStatus.loading
-                      ? const Center(
-                          child: Padding(
-                            padding: EdgeInsets.symmetric(vertical: 24),
-                            child: CircularProgressIndicator(),
-                          ),
-                        )
-                      : status == AccountingConfigurationStatus.error
-                          ? Center(child: Text(error ?? 'Failed to load history'))
-                          : status == AccountingConfigurationStatus.empty
-                              ? const Center(child: Text('No history found'))
-                              : _timeline(context, data?.history ?? const []),
+                  return _buildBody(
+                    context,
+                    status: status,
+                    error: error,
+                    totalChanges: data?.totalChanges,
+                    moduleData: data?.moduleData,
+                    message: data?.message,
+                    history: data?.history ?? const [],
+                    onRefresh: () {
+                      provider.fetchHistoryById(id: widget.id, force: true);
+                    },
+                  );
+                },
+              )
+            : Consumer<AccountingJournalTypeProvider>(
+                builder: (context, provider, _) {
+                  final data = provider.journalHistoryById;
+                  final status = switch (provider.journalHistoryByIdStatus) {
+                    AccountingJournalTypeStatus.loading => AccountingConfigurationStatus.loading,
+                    AccountingJournalTypeStatus.error => AccountingConfigurationStatus.error,
+                    AccountingJournalTypeStatus.empty => AccountingConfigurationStatus.empty,
+                    _ => AccountingConfigurationStatus.loaded,
+                  };
+
+                  return _buildBody(
+                    context,
+                    status: status,
+                    error: provider.journalHistoryByIdError,
+                    totalChanges: data?.totalChanges,
+                    moduleData: data?.moduleData,
+                    history: data?.history ?? const [],
+                    onRefresh: () {
+                      provider.fetchJournalHistoryById(journalUuid: widget.id, force: true);
+                    },
+                  );
+                },
+              ),
+      ),
+    );
+  }
+
+  Widget _buildBody(
+    BuildContext context, {
+    required AccountingConfigurationStatus status,
+    required String? error,
+    required int? totalChanges,
+    required dynamic moduleData,
+    String? message,
+    required List<AuditHistoryByIdEntry> history,
+    required VoidCallback onRefresh,
+  }) {
+    return CustomScrollView(
+      slivers: [
+        ModalHeaderSliverAppBar(
+          icon: Icons.history_rounded,
+          titleWidget: Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(_titleForType()),
+              if (totalChanges != null) ...[
+                _pill(
+                  context,
+                  label: '$totalChanges Total Changes',
+                  color: AppTheme.secondaryColor,
                 ),
               ],
-            );
+            ],
+          ),
+          onClose: () {
+            Navigator.pop(context);
           },
         ),
-      ),
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          sliver: SliverToBoxAdapter(
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _resolveHeader(moduleData),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  onPressed: onRefresh,
+                  tooltip: 'Refresh',
+                  icon: const Icon(Icons.refresh_rounded),
+                ),
+              ],
+            ),
+          ),
+        ),
+        SliverFillRemaining(
+          child: status == AccountingConfigurationStatus.loading
+              ? const Center(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: 24),
+                    child: CircularProgressIndicator(),
+                  ),
+                )
+              : status == AccountingConfigurationStatus.error
+                  ? Center(child: Text(error ?? 'Failed to load history'))
+                  : status == AccountingConfigurationStatus.empty
+                      ? Center(child: Text(message ?? 'No history found'))
+                      : _timeline(context, history),
+        ),
+      ],
     );
   }
 }

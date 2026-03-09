@@ -1,48 +1,5 @@
 import 'audit_history_models.dart';
 
-class AccountingConfigHistoryByIdResponse<T> {
-  final T? moduleData;
-  final int? totalChanges;
-  final List<AuditHistoryByIdEntry> history;
-  final DateTime? createdAt;
-  final String? createdBy;
-  final String? createdByType;
-  final DateTime? lastModifiedAt;
-  final String? lastModifiedBy;
-  final String? lastModifiedByType;
-
-  const AccountingConfigHistoryByIdResponse({
-    required this.moduleData,
-    required this.totalChanges,
-    required this.history,
-    required this.createdAt,
-    required this.createdBy,
-    required this.createdByType,
-    this.lastModifiedAt,
-    this.lastModifiedBy,
-    this.lastModifiedByType,
-  });
-
-  factory AccountingConfigHistoryByIdResponse.fromJson({
-    required Map<String, dynamic> json,
-    required T Function(Map<String, dynamic>) moduleDataParser,
-  }) {
-    return AccountingConfigHistoryByIdResponse(
-      moduleData: moduleDataParser(json),
-      totalChanges: AuditHistoryResponse.asInt(json['total_changes']),
-      history: (json['history'] as List)
-          .map((e) => AuditHistoryByIdEntry.fromJson(e))
-          .toList(growable: false),
-      createdAt: DateTime.tryParse(json['created_at']?.toString() ?? ''),
-      createdBy: json['created_by']?.toString(),
-      createdByType: json['created_by_type']?.toString(),
-      lastModifiedAt: DateTime.tryParse(json['last_modified_at']?.toString() ?? ''),
-      lastModifiedBy: json['last_modified_by'],
-      lastModifiedByType: json['last_modified_by_type'],
-    );
-  }
-}
-
 class CurrencyHistoryByIdResponse {
   final String? id;
   final String? code;
@@ -60,9 +17,9 @@ class CurrencyHistoryByIdResponse {
 
   factory CurrencyHistoryByIdResponse.fromJson(Map<String, dynamic> json) {
     return CurrencyHistoryByIdResponse(
-      id: json['currency_id']?.toString(),
-      code: json['currency_code']?.toString(),
-      name: json['currency_name']?.toString(),
+      id: (json['currency_id'] ?? json['id'])?.toString(),
+      code: (json['currency_code'] ?? json['code'])?.toString(),
+      name: (json['currency_name'] ?? json['name'])?.toString(),
       symbol: json['currency_symbol']?.toString(),
       precision: AuditHistoryResponse.asInt(json['currency_precision']),
     );
@@ -111,9 +68,9 @@ class FiscalYearHistoryByIdResponse {
 
   factory FiscalYearHistoryByIdResponse.fromJson(Map<String, dynamic> json) {
     return FiscalYearHistoryByIdResponse(
-      id: json['fiscal_year_id']?.toString(),
-      startDate: DateTime.tryParse(json['fiscal_year_start_date']?.toString() ?? ''),
-      endDate: DateTime.tryParse(json['fiscal_year_end_date']?.toString() ?? ''),
+      id: (json['fiscal_year_id'] ?? json['id'])?.toString(),
+      startDate: DateTime.tryParse((json['fiscal_year_start_date'] ?? json['start_date'])?.toString() ?? ''),
+      endDate: DateTime.tryParse((json['fiscal_year_end_date'] ?? json['end_date'])?.toString() ?? ''),
     );
   }
 }
@@ -135,9 +92,9 @@ class FiscalPeriodHistoryByIdResponse {
 
   factory FiscalPeriodHistoryByIdResponse.fromJson(Map<String, dynamic> json) {
     return FiscalPeriodHistoryByIdResponse(
-      id: json['fiscal_period_id']?.toString(),
-      startDate: DateTime.tryParse(json['fiscal_period_start_date']?.toString() ?? ''),
-      endDate: DateTime.tryParse(json['fiscal_period_end_date']?.toString() ?? ''),
+      id: (json['fiscal_period_id'] ?? json['id'])?.toString(),
+      startDate: DateTime.tryParse((json['fiscal_period_start_date'] ?? json['start_date'])?.toString() ?? ''),
+      endDate: DateTime.tryParse((json['fiscal_period_end_date'] ?? json['end_date'])?.toString() ?? ''),
       fiscalYearStartDate: DateTime.tryParse(json['fiscal_year_start_date']?.toString() ?? ''),
       fiscalYearEndDate: DateTime.tryParse(json['fiscal_year_end_date']?.toString() ?? ''),
     );

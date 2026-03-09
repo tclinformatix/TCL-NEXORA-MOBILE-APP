@@ -11,6 +11,7 @@ class SearchFilterDropdown extends StatelessWidget{
   final String? selectedValue;
   final bool enabled;
   final bool isDense;
+  final bool? isRequired;
   final List<String>? values;
   final void Function(String?) onChanged;
   final String? Function(String?)? validator;
@@ -25,7 +26,8 @@ class SearchFilterDropdown extends StatelessWidget{
     required this.defaultValue,
     this.selectedValue,
     this.enabled = true,
-    this.isDense = true,
+    this.isDense = false,
+    this.isRequired = false,
     this.values,
     required this.onChanged,
     this.validator,
@@ -45,11 +47,25 @@ class SearchFilterDropdown extends StatelessWidget{
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(label, style: Theme.of(context).textTheme.labelLarge,),
+                  child: RichText(
+                    text: TextSpan(
+                      text: label,
+                      style: Theme.of(context).textTheme.labelLarge,
+                      children: [
+                        TextSpan(
+                          text: isRequired == true ? " *" : "",
+                          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                            color: AppTheme.dangerColor,
+                          )
+                        )
+                      ],
+                    ),
+                  ),
                 ),
               ),
 
               if(enabled && selectedValue != null && selectedValue != defaultValue)...[
+                const SizedBox(width: 8,),
                 TextButton(
                   onPressed: () {
                     onChanged(null);
@@ -63,7 +79,7 @@ class SearchFilterDropdown extends StatelessWidget{
             children: [
               Expanded(
                 child: DropdownButtonFormField2<String>(
-                  autovalidateMode: autoValidateMode,
+                  autovalidateMode: autoValidateMode ?? AutovalidateMode.disabled,
                   dropdownStyleData: const DropdownStyleData(maxHeight: 300),
                   isExpanded: true,
                   style: Theme.of(context).textTheme.bodySmall,
@@ -92,6 +108,15 @@ class SearchFilterDropdown extends StatelessWidget{
                     visualDensity: isDense ? VisualDensity.compact : null,
                     contentPadding: EdgeInsets.zero,
                     prefixIcon: icon != null ? Icon(icon) : null,
+                    // error: errorText != null ? Padding(
+                    //   padding: const EdgeInsets.only(left: 12),
+                    //   child: Text(
+                    //     errorText!,
+                    //     style: Theme.of(context).textTheme.labelLarge?.apply(
+                    //       color: AppTheme.dangerColor,
+                    //     ),
+                    //   ),
+                    // ) : null,
                     errorText: errorText,
                     errorMaxLines: 10,
                     errorStyle: Theme.of(context).textTheme.labelLarge?.apply(

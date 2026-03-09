@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:nexora/providers/accounting/accounting_configuration_provider.dart';
+import 'package:nexora/providers/accounting/accounting_journal_type_provider.dart';
 import 'package:nexora/theme/app_theme.dart';
 import 'package:nexora/widgets/general/action_log_widgets.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
@@ -11,12 +12,19 @@ import '../../models/audit_history_models.dart';
 import '../../widgets/general/modal_header_sliver_app_bar.dart';
 import '../../widgets/general/timeline_entry.dart';
 
+enum HistoryFeature {
+  accountingConfig,
+  journalType,
+}
+
 class AccountingConfigHistoryModal extends StatefulWidget {
   final AccountingHistoryType historyType;
+  final HistoryFeature feature;
 
   const AccountingConfigHistoryModal({
     super.key,
     this.historyType = AccountingHistoryType.configuration,
+    this.feature = HistoryFeature.accountingConfig,
   });
 
   @override
@@ -37,7 +45,12 @@ class _AccountingConfigHistoryModalState extends State<AccountingConfigHistoryMo
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      context.read<AccountingConfigurationProvider>().fetchHistoryByType(widget.historyType);
+      if (widget.feature == HistoryFeature.accountingConfig) {
+        context.read<AccountingConfigurationProvider>().fetchHistoryByType(widget.historyType);
+      }
+      if (widget.feature == HistoryFeature.journalType) {
+        context.read<AccountingJournalTypeProvider>().fetchJournalsModelHistory();
+      }
     });
   }
 
@@ -87,8 +100,8 @@ class _AccountingConfigHistoryModalState extends State<AccountingConfigHistoryMo
     }
   }
 
-  String _pageTitle(AccountingConfigurationProvider provider) {
-    final modelName = provider.historyByType(widget.historyType)?.modelName ?? 'Accounting Configuration';
+  String _pageTitle({AuditHistoryResponse? history, String? fallbackModelName}) {
+    final modelName = history?.modelName ?? fallbackModelName ?? 'Accounting Configuration';
     return switch (_pageIndex) {
       0 => 'History - $modelName',
       1 => 'Year: ${_selectedYear ?? ''}',
@@ -134,309 +147,238 @@ class _AccountingConfigHistoryModalState extends State<AccountingConfigHistoryMo
       child: SafeArea(
         child: Padding(
           padding: const EdgeInsetsGeometry.symmetric(horizontal: 16, vertical: 8),
-          child: Consumer<AccountingConfigurationProvider>(
-            builder: (context, provider, _) {
-              final status = provider.historyStatusByType(widget.historyType);
-              final history = provider.historyByType(widget.historyType);
+          child: widget.feature == HistoryFeature.accountingConfig
+              ? Consumer<AccountingConfigurationProvider>(
+                  builder: (context, provider, _) {
+                    final status = provider.historyStatusByType(widget.historyType);
+                    final history = provider.historyByType(widget.historyType);
 
-              final title = _pageTitle(provider);
-              final totalChanges = history?.totalChanges;
-              final totalInstancesAffected = history?.totalInstancesAffected;
+                    final title = _pageTitle(history: history, fallbackModelName: 'Accounting Configuration');
+                    final totalChanges = history?.totalChanges;
+                    final totalInstancesAffected = history?.totalInstancesAffected;
 
-              return CustomScrollView(
-                slivers: [
-                  ModalHeaderSliverAppBar(
-                    icon: Icons.history_rounded,
-                    title: title,
-                    onClose: () {
-                      Navigator.pop(context);
-                    },
-                  ),
+                    return _buildBody(
+                      context,
+                      title: title,
+                      modelName: history?.modelName ?? 'Accounting Configuration',
+                      totalChanges: totalChanges,
+                      totalInstancesAffected: totalInstancesAffected,
+                      status: status,
+                      error: provider.historyErrorByType(widget.historyType),
+                      onRefresh: () {
+                        provider.fetchHistoryByType(widget.historyType, force: true);
+                      },
+                      years: provider.historyYearsByType(widget.historyType),
+                      countForYear: (y) => provider.historyCountForYearByType(widget.historyType, y),
+                      months: (y) => provider.historyMonthsByType(widget.historyType, y),
+                      countForMonth: ({required String year, required String month}) =>
+                          provider.historyCountForMonthByType(widget.historyType, year: year, month: month),
+                      dates: ({required String year, required String month}) => provider.historyDatesByType(widget.historyType, year: year, month: month),
+                      countForDate: ({required String year, required String month, required String date}) =>
+                          provider.historyCountForDateByType(widget.historyType, year: year, month: month, date: date),
+                      entries: ({required String year, required String month, required String date}) =>
+                          provider.historyEntriesByType(widget.historyType, year: year, month: month, date: date),
+                    );
+                  },
+                )
+              : Consumer<AccountingJournalTypeProvider>(
+                  builder: (context, provider, _) {
+                    final status = provider.journalHistoryStatus;
+                    final history = provider.journalsModelHistory;
 
-                  SliverPadding(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    sliver: SliverToBoxAdapter(
-                      child: Row(
-                        children: [
-                          if(_pageIndex > 0)...[
-                            Tooltip(
-                              message: 'Go Back',
-                              child: InkWell(
-                                onTap: _goBack,
-                                customBorder: const CircleBorder(),
-                                child: Padding(
-                                  padding: const EdgeInsets.all(6),
-                                  child: Icon(
-                                    Icons.arrow_back_rounded,
-                                    color: Theme.of(context).textTheme.bodyMedium?.color,
-                                  ),
-                                ),
-                              ),
-                            ),
-                      
-                            const SizedBox(width: 6),
-                          ],
-                      
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Model: ${history?.modelName ?? 'Accounting Configuration'}',
-                                  style: Theme.of(context).textTheme.bodyMedium,
-                                ),
-                                const SizedBox(height: 4),
-                                Row(
-                                  children: [
-                                    if (totalChanges != null)
-                                      _pill(
-                                        context,
-                                        label: '$totalChanges Total Changes',
-                                        color: AppTheme.secondaryColor,
-                                      ),
-                                    if (totalInstancesAffected != null) ...[
-                                      const SizedBox(width: 6),
-                                      _pill(
-                                        context,
-                                        label: '$totalInstancesAffected Instances Affected',
-                                        color: AppTheme.primaryColor,
-                                      ),
-                                    ]
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                          IconButton(
-                            onPressed: () {
-                              provider.fetchHistoryByType(widget.historyType, force: true);
-                            },
-                            tooltip: 'Refresh',
-                            icon: const Icon(Icons.refresh_rounded),
-                          )
-                        ],
+                    final title = _pageTitle(history: history, fallbackModelName: 'Journal Type');
+                    final totalChanges = history?.totalChanges;
+                    final totalInstancesAffected = history?.totalInstancesAffected;
+
+                    return _buildBody(
+                      context,
+                      title: title,
+                      modelName: history?.modelName ?? 'Journal Type',
+                      totalChanges: totalChanges,
+                      totalInstancesAffected: totalInstancesAffected,
+                      status: switch (status) {
+                        AccountingJournalTypeStatus.loading => AccountingConfigurationStatus.loading,
+                        AccountingJournalTypeStatus.error => AccountingConfigurationStatus.error,
+                        AccountingJournalTypeStatus.empty => AccountingConfigurationStatus.empty,
+                        _ => AccountingConfigurationStatus.loaded,
+                      },
+                      error: provider.journalHistoryError,
+                      onRefresh: () {
+                        provider.fetchJournalsModelHistory(force: true);
+                      },
+                      years: provider.historyYears(),
+                      countForYear: provider.historyCountForYear,
+                      months: provider.historyMonths,
+                      countForMonth: ({required String year, required String month}) => provider.historyCountForMonth(year: year, month: month),
+                      dates: ({required String year, required String month}) => provider.historyDates(year: year, month: month),
+                      countForDate: ({required String year, required String month, required String date}) =>
+                          provider.historyCountForDate(year: year, month: month, date: date),
+                      entries: ({required String year, required String month, required String date}) =>
+                          provider.historyEntries(year: year, month: month, date: date),
+                    );
+                  },
+                ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBody(
+    BuildContext context, {
+    required String title,
+    required String modelName,
+    required int? totalChanges,
+    required int? totalInstancesAffected,
+    required AccountingConfigurationStatus status,
+    required String? error,
+    required VoidCallback onRefresh,
+    required List<String> years,
+    required int Function(String year) countForYear,
+    required List<String> Function(String year) months,
+    required int Function({required String year, required String month}) countForMonth,
+    required List<String> Function({required String year, required String month}) dates,
+    required int Function({required String year, required String month, required String date}) countForDate,
+    required List<AuditHistoryEntry> Function({required String year, required String month, required String date}) entries,
+  }) {
+    return CustomScrollView(
+      slivers: [
+        ModalHeaderSliverAppBar(
+          icon: Icons.history_rounded,
+          title: title,
+          onClose: () {
+            Navigator.pop(context);
+          },
+        ),
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          sliver: SliverToBoxAdapter(
+            child: Row(
+              children: [
+                if (_pageIndex > 0) ...[
+                  Tooltip(
+                    message: 'Go Back',
+                    child: InkWell(
+                      onTap: _goBack,
+                      customBorder: const CircleBorder(),
+                      child: Padding(
+                        padding: const EdgeInsets.all(6),
+                        child: Icon(
+                          Icons.arrow_back_rounded,
+                          color: Theme.of(context).textTheme.bodyMedium?.color,
+                        ),
                       ),
                     ),
                   ),
-
-                  SliverFillRemaining(
-                    child: status == AccountingConfigurationStatus.loading ?
-                    const Center(child: Padding(
-                      padding: EdgeInsets.symmetric(vertical: 24),
-                      child: CircularProgressIndicator(),
-                    )) :
-                    status == AccountingConfigurationStatus.error ?
-                    Center(
-                      child: Text(provider.historyErrorByType(widget.historyType) ?? 'Failed to load history'),
-                    ) :
-                    status == AccountingConfigurationStatus.empty ?
-                    const Center(
-                      child: Text('No history found'),
-                    ) :
-                    PageView(
-                      controller: _pageController,
-                      physics: const NeverScrollableScrollPhysics(),
-                      children: [
-                        _YearsPage(
-                          years: provider.historyYearsByType(widget.historyType),
-                          countForYear: (y) => provider.historyCountForYearByType(widget.historyType, y),
-                          onSelect: (y) async {
-                            setState(() {
-                              _selectedYear = y;
-                              _selectedMonth = null;
-                              _selectedDate = null;
-                            });
-                            await _goTo(1);
-                          },
-                        ),
-                        _MonthsPage(
-                          year: _selectedYear,
-                          months: _selectedYear == null ? const [] : provider.historyMonthsByType(widget.historyType, _selectedYear!),
-                          countForMonth: (m) => _selectedYear == null ? 0 : provider.historyCountForMonthByType(widget.historyType, year: _selectedYear!, month: m),
-                          onSelect: (m) async {
-                            setState(() {
-                              _selectedMonth = m;
-                              _selectedDate = null;
-                            });
-                            await _goTo(2);
-                          },
-                        ),
-                        _DatesPage(
-                          year: _selectedYear,
-                          month: _selectedMonth,
-                          dates: (_selectedYear == null || _selectedMonth == null)
-                              ? const []
-                              : provider.historyDatesByType(widget.historyType, year: _selectedYear!, month: _selectedMonth!),
-                          countForDate: (d) {
-                            if (_selectedYear == null || _selectedMonth == null) return 0;
-                            return provider.historyCountForDateByType(widget.historyType, year: _selectedYear!, month: _selectedMonth!, date: d);
-                          },
-                          onSelect: (d) async {
-                            setState(() {
-                              _selectedDate = d;
-                            });
-                            await _goTo(3);
-                          },
-                        ),
-                        _TimelinePage(
-                          year: _selectedYear,
-                          month: _selectedMonth,
-                          date: _selectedDate,
-                          entries: (_selectedYear == null || _selectedMonth == null || _selectedDate == null)
-                              ? const []
-                              : provider.historyEntriesByType(widget.historyType, year: _selectedYear!, month: _selectedMonth!, date: _selectedDate!),
-                        ),
-                      ],
-                    ),
-                  )
-
-                  // SliverPadding(
-                  //   padding: const EdgeInsets.symmetric(vertical: 16),
-                  //   sliver: SliverList.list(
-                  //     children: [
-                  //       Row(
-                  //         children: [
-                  //           if(_pageIndex > 0)...[
-                  //             InkWell(
-                  //               onTap: _goBack,
-                  //               customBorder: const CircleBorder(),
-                  //               child: Padding(
-                  //                 padding: const EdgeInsets.all(6),
-                  //                 child: Icon(
-                  //                   Icons.arrow_back_rounded,
-                  //                   color: Theme.of(context).textTheme.bodyMedium?.color,
-                  //                 ),
-                  //               ),
-                  //             ),
-                  //
-                  //             const SizedBox(width: 6),
-                  //           ],
-                  //
-                  //           Expanded(
-                  //             child: Column(
-                  //               crossAxisAlignment: CrossAxisAlignment.start,
-                  //               children: [
-                  //                 Text(
-                  //                   'Model: ${history?.modelName ?? 'Accounting Configuration'}',
-                  //                   style: Theme.of(context).textTheme.bodyMedium,
-                  //                 ),
-                  //                 const SizedBox(height: 4),
-                  //                 Row(
-                  //                   children: [
-                  //                     if (totalChanges != null)
-                  //                       _pill(
-                  //                         context,
-                  //                         label: '$totalChanges Total Changes',
-                  //                         color: AppTheme.secondaryColor,
-                  //                       ),
-                  //                     if (totalInstancesAffected != null) ...[
-                  //                       const SizedBox(width: 8),
-                  //                       _pill(
-                  //                         context,
-                  //                         label: '$totalInstancesAffected Instances Affected',
-                  //                         color: AppTheme.primaryColor,
-                  //                       ),
-                  //                     ]
-                  //                   ],
-                  //                 ),
-                  //               ],
-                  //             ),
-                  //           ),
-                  //           IconButton(
-                  //             onPressed: () {
-                  //               provider.fetchConfigHistory(force: true);
-                  //             },
-                  //             icon: const Icon(Icons.refresh_rounded),
-                  //           )
-                  //         ],
-                  //       ),
-                  //
-                  //       const SizedBox(height: 16),
-                  //
-                  //       if (status == AccountingConfigurationStatus.loading) ...[
-                  //         const Center(child: Padding(
-                  //           padding: EdgeInsets.symmetric(vertical: 24),
-                  //           child: CircularProgressIndicator(),
-                  //         )),
-                  //       ] else if (status == AccountingConfigurationStatus.error) ...[
-                  //         Center(
-                  //           child: Text(provider.configHistoryError ?? 'Failed to load history'),
-                  //         ),
-                  //       ] else if (status == AccountingConfigurationStatus.empty) ...[
-                  //         const Center(
-                  //           child: Text('No history found'),
-                  //         ),
-                  //       ] else ...[
-                  //         SizedBox(
-                  //           height: MediaQuery.of(context).size.height * 0.62,
-                  //           child: PageView(
-                  //             controller: _pageController,
-                  //             physics: const NeverScrollableScrollPhysics(),
-                  //             children: [
-                  //               _YearsPage(
-                  //                 years: provider.historyYears,
-                  //                 countForYear: provider.historyCountForYear,
-                  //                 onSelect: (y) async {
-                  //                   setState(() {
-                  //                     _selectedYear = y;
-                  //                     _selectedMonth = null;
-                  //                     _selectedDate = null;
-                  //                   });
-                  //                   await _goTo(1);
-                  //                 },
-                  //               ),
-                  //               _MonthsPage(
-                  //                 year: _selectedYear,
-                  //                 months: _selectedYear == null ? const [] : provider.historyMonths(_selectedYear!),
-                  //                 countForMonth: (m) => _selectedYear == null ? 0 : provider.historyCountForMonth(year: _selectedYear!, month: m),
-                  //                 onSelect: (m) async {
-                  //                   setState(() {
-                  //                     _selectedMonth = m;
-                  //                     _selectedDate = null;
-                  //                   });
-                  //                   await _goTo(2);
-                  //                 },
-                  //               ),
-                  //               _DatesPage(
-                  //                 year: _selectedYear,
-                  //                 month: _selectedMonth,
-                  //                 dates: (_selectedYear == null || _selectedMonth == null)
-                  //                     ? const []
-                  //                     : provider.historyDates(year: _selectedYear!, month: _selectedMonth!),
-                  //                 countForDate: (d) {
-                  //                   if (_selectedYear == null || _selectedMonth == null) return 0;
-                  //                   return provider.historyCountForDate(year: _selectedYear!, month: _selectedMonth!, date: d);
-                  //                 },
-                  //                 onSelect: (d) async {
-                  //                   setState(() {
-                  //                     _selectedDate = d;
-                  //                   });
-                  //                   await _goTo(3);
-                  //                 },
-                  //               ),
-                  //               _TimelinePage(
-                  //                 year: _selectedYear,
-                  //                 month: _selectedMonth,
-                  //                 date: _selectedDate,
-                  //                 entries: (_selectedYear == null || _selectedMonth == null || _selectedDate == null)
-                  //                     ? const []
-                  //                     : provider.historyEntries(year: _selectedYear!, month: _selectedMonth!, date: _selectedDate!),
-                  //                 actionColor: _actionColor,
-                  //                 actionIcon: _actionIcon,
-                  //               ),
-                  //             ],
-                  //           ),
-                  //         )
-                  //       ],
-                  //     ],
-                  //   ),
-                  // ),
+                  const SizedBox(width: 6),
                 ],
-              );
-            },
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Model: $modelName',
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          if (totalChanges != null)
+                            _pill(
+                              context,
+                              label: '$totalChanges Total Changes',
+                              color: AppTheme.secondaryColor,
+                            ),
+                          if (totalInstancesAffected != null) ...[
+                            const SizedBox(width: 6),
+                            _pill(
+                              context,
+                              label: '$totalInstancesAffected Instances Affected',
+                              color: AppTheme.primaryColor,
+                            ),
+                          ]
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  onPressed: onRefresh,
+                  tooltip: 'Refresh',
+                  icon: const Icon(Icons.refresh_rounded),
+                ),
+              ],
+            ),
           ),
         ),
-      ),
+        SliverFillRemaining(
+          child: status == AccountingConfigurationStatus.loading
+              ? const Center(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: 24),
+                    child: CircularProgressIndicator(),
+                  ),
+                )
+              : status == AccountingConfigurationStatus.error
+                  ? Center(child: Text(error ?? 'Failed to load history'))
+                  : status == AccountingConfigurationStatus.empty
+                      ? const Center(child: Text('No history found'))
+                      : PageView(
+                          controller: _pageController,
+                          physics: const NeverScrollableScrollPhysics(),
+                          children: [
+                            _YearsPage(
+                              years: years,
+                              countForYear: countForYear,
+                              onSelect: (y) async {
+                                setState(() {
+                                  _selectedYear = y;
+                                  _selectedMonth = null;
+                                  _selectedDate = null;
+                                });
+                                await _goTo(1);
+                              },
+                            ),
+                            _MonthsPage(
+                              year: _selectedYear,
+                              months: _selectedYear == null ? const [] : months(_selectedYear!),
+                              countForMonth: (m) => _selectedYear == null ? 0 : countForMonth(year: _selectedYear!, month: m),
+                              onSelect: (m) async {
+                                setState(() {
+                                  _selectedMonth = m;
+                                  _selectedDate = null;
+                                });
+                                await _goTo(2);
+                              },
+                            ),
+                            _DatesPage(
+                              year: _selectedYear,
+                              month: _selectedMonth,
+                              dates: (_selectedYear == null || _selectedMonth == null)
+                                  ? const []
+                                  : dates(year: _selectedYear!, month: _selectedMonth!),
+                              countForDate: (d) {
+                                if (_selectedYear == null || _selectedMonth == null) return 0;
+                                return countForDate(year: _selectedYear!, month: _selectedMonth!, date: d);
+                              },
+                              onSelect: (d) async {
+                                setState(() {
+                                  _selectedDate = d;
+                                });
+                                await _goTo(3);
+                              },
+                            ),
+                            _TimelinePage(
+                              year: _selectedYear,
+                              month: _selectedMonth,
+                              date: _selectedDate,
+                              entries: (_selectedYear == null || _selectedMonth == null || _selectedDate == null)
+                                  ? const []
+                                  : entries(year: _selectedYear!, month: _selectedMonth!, date: _selectedDate!),
+                            ),
+                          ],
+                        ),
+        ),
+      ],
     );
   }
 }

@@ -32,7 +32,11 @@ class _FiscalYearState extends State<FiscalYear> {
   @override
   void initState() {
     super.initState();
-    // _refresh();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<AccountingConfigurationProvider>().updateTabIndex(
+          DefaultTabController.of(context).index
+      );
+    });
     widget.refresh();
   }
 
@@ -438,7 +442,7 @@ class FiscalYearListTile extends StatelessWidget {
                       useSafeArea: true,
                       isScrollControlled: true,
                       builder: (context) => AccountingConfigHistoryByIdModal(
-                        historyType: AccountingHistoryByIdType.fiscalYear,
+                        // historyType: AccountingHistoryByIdType.fiscalYear,
                         id: fiscalYear.id,
                       ),
                     );

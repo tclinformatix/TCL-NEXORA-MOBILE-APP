@@ -1,6 +1,9 @@
 import 'dart:developer';
 
 import 'package:flutter/material.dart';
+import 'package:nexora/modals/accounting/accounting_config_history_by_id_modal.dart';
+import 'package:nexora/modals/accounting/accounting_config_history_modal.dart';
+import 'package:nexora/modals/accounting/journal_type_form_modal.dart';
 import 'package:nexora/providers/accounting/accounting_journal_type_provider.dart';
 import 'package:nexora/screens/app_shell.dart';
 import 'package:nexora/widgets/dialogs/delete_dialog.dart';
@@ -32,6 +35,63 @@ class JournalType extends StatefulWidget {
 }
 
 class _JournalTypeState extends State<JournalType> {
+
+  Future<void> _openCreateModal(BuildContext context) async {
+    final JournalModel? result = await showModalBottomSheet<JournalModel>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (context) => const JournalTypeFormModal(mode: JournalTypeFormMode.create),
+    );
+
+    if (result == null || !context.mounted) return;
+    await context.read<AccountingJournalTypeProvider>().createJournal(journal: result);
+  }
+
+  Future<void> _openEditModal(BuildContext context, {required JournalModel existing}) async {
+    final JournalModel? result = await showModalBottomSheet<JournalModel>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (context) => JournalTypeFormModal(mode: JournalTypeFormMode.edit, initialJournal: existing),
+    );
+
+    if (result == null || !context.mounted) return;
+    await context.read<AccountingJournalTypeProvider>().updateJournal(originalJournal: existing, updatedJournal: result);
+  }
+
+  Future<void> _openViewModal(BuildContext context, {required JournalModel existing}) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (context) => JournalTypeFormModal(mode: JournalTypeFormMode.view, initialJournal: existing),
+    );
+  }
+
+  void _openModelHistoryModal(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (context) => const AccountingConfigHistoryModal(
+        feature: HistoryFeature.journalType,
+      ),
+    );
+  }
+
+  void _openHistoryByIdModal(BuildContext context, {required String id}) {
+    showModalBottomSheet(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (context) => AccountingConfigHistoryByIdModal(
+        feature: HistoryFeature.journalType,
+        // historyType: null,
+        id: id,
+      ),
+    );
+  }
 
   Future<void> _checkActionPermissions({bool? forceRefresh}) async {
     final permissionProvider = context.read<PermissionsProvider>();
@@ -126,29 +186,22 @@ class _JournalTypeState extends State<JournalType> {
                 if (provider.hasAuditViewPermission)...[
                   ActionButton(
                     onPressed: () {
-                      // showModalBottomSheet(
-                      //   context: context,
-                      //   useSafeArea: true,
-                      //   isScrollControlled: true,
-                      //   builder: (context) => const AccountingConfigHistoryModal(
-                      //     historyType: AccountingHistoryType.currency,
-                      //   ),
-                      // );
+                      _openModelHistoryModal(context);
                     },
                     icon: Icons.history_rounded,
                     color: AppTheme.secondaryColor,
-                    tooltip: 'View Currency History',
+                    tooltip: 'View Journal History',
                   ),
                 ],
 
                 if (provider.hasCreatePermission)...[
                   ActionButton(
                     onPressed: () {
-                      // _openCreateModal(context);
+                      _openCreateModal(context);
                     },
                     icon: Icons.add_rounded,
                     color: AppTheme.primaryColor,
-                    tooltip: 'Add New Currency',
+                    tooltip: 'Create Journal',
                   ),
                 ],
               ],
@@ -157,9 +210,9 @@ class _JournalTypeState extends State<JournalType> {
           ? FloatingActionButton(
               shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
               onPressed: () {
-                // _openCreateModal(context);
+                _openCreateModal(context);
               },
-              tooltip: 'Add New Currency',
+              tooltip: 'Create Journal',
               child: const Icon(Icons.add_rounded),
             ) : null,
       child: Builder(
@@ -403,7 +456,7 @@ class JournalListTile extends StatelessWidget {
             ),
 
             Text(
-                journal.companyName,
+                journal.companyName ?? 'N/A',
                 style: Theme.of(context).textTheme.bodySmall
             ),
           ],
@@ -423,7 +476,7 @@ class JournalListTile extends StatelessWidget {
                 icon: Icons.code_rounded,
                 child: TitleValueText(
                   title: 'Code:',
-                  value: journal.code,
+                  value: journal.code ?? 'N/A',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ),
@@ -432,7 +485,7 @@ class JournalListTile extends StatelessWidget {
                 icon: Icons.apartment_rounded,
                 child: TitleValueText(
                   title: 'Company:',
-                  value: journal.companyName,
+                  value: journal.companyName ?? 'N/A',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ),
@@ -441,7 +494,7 @@ class JournalListTile extends StatelessWidget {
                 icon: Icons.attach_money_rounded,
                 child: TitleValueText(
                   title: 'Currency:',
-                  value: journal.defaultCurrencyName,
+                  value: journal.defaultCurrencyName ?? 'N/A',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ),
@@ -456,7 +509,11 @@ class JournalListTile extends StatelessWidget {
               items.add(
                 PopupMenuItem(
                   onTap: () {
-                  //
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (!context.mounted) return;
+                      final state = context.findAncestorStateOfType<_JournalTypeState>();
+                      state?._openViewModal(context, existing: journal);
+                    });
                   },
                   child: const Text('View Details'),
                 )
@@ -467,7 +524,13 @@ class JournalListTile extends StatelessWidget {
               items.add(
                 PopupMenuItem(
                   onTap: () {
-
+                    final id = journal.id;
+                    if (id == null) return;
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (!context.mounted) return;
+                      final state = context.findAncestorStateOfType<_JournalTypeState>();
+                      state?._openHistoryByIdModal(context, id: id);
+                    });
                   },
                   child: const Text('View Edit History'),
                 )
@@ -478,14 +541,18 @@ class JournalListTile extends StatelessWidget {
               items.add(
                 PopupMenuItem(
                   onTap: () {
-
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (!context.mounted) return;
+                      final state = context.findAncestorStateOfType<_JournalTypeState>();
+                      state?._openEditModal(context, existing: journal);
+                    });
                   },
                   child: const Text('Edit Journal'),
                 ),
               );
             }
 
-            if (context.read<AccountingJournalTypeProvider>().hasDeletePermission) {
+            if (context.read<AccountingJournalTypeProvider>().hasDeletePermission && journal.id != null) {
               items.add(
                 PopupMenuItem(
                   onTap: () {
@@ -504,7 +571,7 @@ class JournalListTile extends StatelessWidget {
                           isIrreversible: true,
                           onDelete: () {
                             context.read<AccountingJournalTypeProvider>().deleteJournal(
-                                journalUuid: journal.id
+                                journalUuid: journal.id!
                             );
                             if (!context.mounted) return;
                             Navigator.pop(context);

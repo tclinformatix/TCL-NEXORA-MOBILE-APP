@@ -16,7 +16,7 @@ class TitleValueText extends StatelessWidget {
               TextSpan(
                 text: title,
                 style: (style ?? Theme.of(context).textTheme.bodyMedium)?.copyWith(
-                    color: Theme.of(context).textTheme.bodyMedium?.color?.withAlpha(160)
+                    color: (style ?? Theme.of(context).textTheme.bodyMedium)?.color?.withAlpha(160)
                 ),
               ),
               TextSpan(

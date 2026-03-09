@@ -307,3 +307,49 @@ class AuditHistoryChange {
     );
   }
 }
+
+class AuditHistoryByIdResponse<T> {
+  final T? moduleData;
+  final int? totalChanges;
+  final List<AuditHistoryByIdEntry> history;
+  final DateTime? createdAt;
+  final String? createdBy;
+  final String? createdByType;
+  final DateTime? lastModifiedAt;
+  final String? lastModifiedBy;
+  final String? lastModifiedByType;
+  final String? message;
+
+  const AuditHistoryByIdResponse({
+    required this.moduleData,
+    required this.totalChanges,
+    required this.history,
+    required this.createdAt,
+    required this.createdBy,
+    required this.createdByType,
+    this.lastModifiedAt,
+    this.lastModifiedBy,
+    this.lastModifiedByType,
+    this.message,
+  });
+
+  factory AuditHistoryByIdResponse.fromJson({
+    required Map<String, dynamic> json,
+    required T Function(Map<String, dynamic>) moduleDataParser,
+  }) {
+    return AuditHistoryByIdResponse(
+      moduleData: moduleDataParser(json),
+      totalChanges: AuditHistoryResponse.asInt(json['total_changes']),
+      history: (json['history'] as List)
+          .map((e) => AuditHistoryByIdEntry.fromJson(e))
+          .toList(growable: false),
+      createdAt: DateTime.tryParse(json['created_at']?.toString() ?? ''),
+      createdBy: json['created_by']?.toString(),
+      createdByType: json['created_by_type']?.toString(),
+      lastModifiedAt: DateTime.tryParse(json['last_modified_at']?.toString() ?? ''),
+      lastModifiedBy: json['last_modified_by'],
+      lastModifiedByType: json['last_modified_by_type'],
+      message: json['message']
+    );
+  }
+}

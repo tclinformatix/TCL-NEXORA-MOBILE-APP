@@ -180,6 +180,6 @@ class ApiEndpoints {
   static String accountingJournalUpdate(String pk) => '$accountingJournalBaseUrl/$pk/update-journal/';
   static String accountingJournalDelete(String pk) => '$accountingJournalBaseUrl/$pk/delete-journal/';
   static const String accountingJournalHistory = '$accountingJournalBaseUrl/get-journal-model-history/';
-  static String accountingJournalHistoryById(String pk) => '$accountingJournalBaseUrl/get-journal-history/$pk/';
+  static String accountingJournalHistoryById(String pk) => '$accountingJournalBaseUrl/$pk/get-journal-history/';
 
 }
