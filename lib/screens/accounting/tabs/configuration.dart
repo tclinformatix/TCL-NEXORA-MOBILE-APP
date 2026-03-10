@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:nexora/models/accounting_config_model.dart';
+import 'package:nexora/models/permission_models.dart';
 import 'package:nexora/providers/accounting/accounting_configuration_provider.dart';
 import 'package:nexora/theme/app_theme.dart';
+import 'package:nexora/utils/permission_registry.dart';
 import 'package:nexora/widgets/general/expandable_fab.dart';
 import 'package:nexora/widgets/general/no_permission.dart';
 import 'package:nexora/widgets/loaders/skeleton/accounting_configuration_skeleton_loaders.dart';
@@ -158,7 +160,13 @@ class _ConfigurationState extends State<Configuration> {
                   ) : null;
 
         if (!provider.hasViewPermission) {
-          return const NoPermission();
+          // return const NoPermission();
+          return NoPermissionDialog(
+            requiredPermission: PermissionCheckRequest(
+              PermissionFeature.accountingConfiguration,
+              PermissionAction.view
+            )
+          );
         }
 
         if (provider.utilsStatus == AccountingConfigurationStatus.loading) {

@@ -10,8 +10,10 @@ import 'package:nexora/widgets/general/no_permission.dart';
 import 'package:nexora/widgets/loaders/skeleton/accounting_configuration_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
 
+import '../../../models/permission_models.dart';
 import '../../../providers/accounting/accounting_configuration_provider.dart';
 import '../../../theme/app_theme.dart';
+import '../../../utils/permission_registry.dart';
 import '../../../widgets/general/chips.dart';
 import '../../../widgets/general/expandable_fab.dart';
 
@@ -117,7 +119,13 @@ class _CurrencyState extends State<Currency> {
             tooltip: 'Add New Currency',
             child: const Icon(Icons.add_rounded),
           ) : null,
-          body: !provider.hasViewPermission ? const NoPermission() :
+          body: !provider.hasViewPermission
+            ? NoPermissionDialog(
+                requiredPermission: PermissionCheckRequest(
+                  PermissionFeature.accountingConfiguration,
+                  PermissionAction.view
+                )
+              ) :
             provider.currenciesStatus == AccountingConfigurationStatus.loading ?
             const AccountingConfigSkeletonLoader(itemCount: 7, itemHeight: 80) :
             provider.currenciesStatus == AccountingConfigurationStatus.error ?

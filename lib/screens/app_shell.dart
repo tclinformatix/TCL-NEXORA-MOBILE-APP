@@ -1,4 +1,6 @@
 
+import 'dart:developer';
+
 import 'package:flutter/material.dart';
 import 'package:nexora/providers/permissions_provider.dart';
 import 'package:nexora/widgets/loaders/skeleton/app_shell_drawer_skeleton_loader.dart';
@@ -8,7 +10,7 @@ import '../providers/authProviders/auth_provider.dart';
 import '../routes/app_routes.dart';
 import '../theme/theme_provider.dart';
 
-class AppShell extends StatelessWidget {
+class AppShell extends StatefulWidget {
   final String currentRoute;
   final Widget child;
   final Widget? endDrawer;
@@ -22,8 +24,13 @@ class AppShell extends StatelessWidget {
     this.floatingActionButton,
   });
 
+  @override
+  State<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends State<AppShell> {
   void _navigate(BuildContext context, String route) {
-    if (route == currentRoute) return;
+    if (route == widget.currentRoute) return;
     Navigator.pushReplacementNamed(context, route);
   }
 
@@ -98,7 +105,7 @@ class AppShell extends StatelessWidget {
                 return ExpansionTile(
                   dense: true,
                   visualDensity: VisualDensity.compact,
-                  initiallyExpanded: routes.contains(currentRoute),
+                  initiallyExpanded: routes.contains(widget.currentRoute),
                   title: Text(
                     primary.label ?? groupKey,
                     style: Theme.of(context).textTheme.bodyMedium,
@@ -123,7 +130,7 @@ class AppShell extends StatelessWidget {
                           }
                           _navigate(context, route);
                         },
-                        selected: currentRoute == route,
+                        selected: widget.currentRoute == route,
                       );
                     }
                     return const SizedBox.shrink();
@@ -147,37 +154,56 @@ class AppShell extends StatelessWidget {
       ),
     );
   }
-  
+
   Widget? _buildEndDrawer(BuildContext context) {
-    return endDrawer != null ? Drawer(
+    return widget.endDrawer != null ? Drawer(
       child: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(12),
-          child: endDrawer!,
+          child: widget.endDrawer!,
         ),
       ),
     ) : null;
   }
 
   @override
+  void initState() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final authProvider = context.read<AuthProvider>();
+      final permissionsProvider = context.read<PermissionsProvider>();
+
+      final userId = authProvider.currentUser?.username;
+      final isSuperUser = authProvider.currentUser?.isSuperUser ?? false;
+      if (userId != null && userId.isNotEmpty) {
+        Future.microtask(() => permissionsProvider.ensureLoaded(userId: userId, isSuperUser: isSuperUser, force: true));
+      }
+    });
+    super.initState();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final authProvider = context.read<AuthProvider>();
+    // final authProvider = context.read<AuthProvider>();
     final permissionsProvider = context.watch<PermissionsProvider>();
 
-    final userId = authProvider.currentUser?.username;
-    final isSuperUser = authProvider.currentUser?.isSuperUser ?? false;
+    // final userId = authProvider.currentUser?.username;
+    // final isSuperUser = authProvider.currentUser?.isSuperUser ?? false;
 
-    if (userId != null && userId.isNotEmpty) {
-      Future.microtask(() => permissionsProvider.ensureLoaded(userId: userId, isSuperUser: isSuperUser));
-    }
+    // if (userId != null && userId.isNotEmpty) {
+    //   Future.microtask(() => permissionsProvider.ensureLoaded(userId: userId, isSuperUser: isSuperUser));
+    // }
 
     return LayoutBuilder(
       builder: (context, constraints) {
         if (permissionsProvider.featurePermissionsStatus == PermissionsStatus.error) {
           return Scaffold(
             body: Center(
-              child: Text(
-                permissionsProvider.featurePermissionsErrorMessage ?? 'Failed to load permissions',
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(
+                  permissionsProvider.featurePermissionsErrorMessage ?? 'Failed to load permissions',
+                  textAlign: TextAlign.center,
+                ),
               ),
             ),
           );
@@ -185,8 +211,20 @@ class AppShell extends StatelessWidget {
         else if (permissionsProvider.featurePermissionsStatus == PermissionsStatus.initial || permissionsProvider.featurePermissionsStatus == PermissionsStatus.loading) {
           return Scaffold(
             body: Center(
-              child: CircularProgressIndicator(
-                color: Theme.of(context).colorScheme.primary,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    CircularProgressIndicator(
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                    const SizedBox(height: 16),
+                    const Text(
+                      'Loading permissions...',
+                    ),
+                  ],
+                ),
               ),
             ),
           );
@@ -208,13 +246,13 @@ class AppShell extends StatelessWidget {
             // ),
             drawer: _buildDrawer(context),
             endDrawer: _buildEndDrawer(context),
-            floatingActionButton: floatingActionButton,
+            floatingActionButton: widget.floatingActionButton,
             body: SafeArea(
               child: Row(
                 children: [
                   // if (isWide) _buildRail(context),
                   Expanded(
-                      child: child
+                      child: widget.child
                   ),
                 ],
               ),
@@ -235,3 +273,4 @@ class AppShell extends StatelessWidget {
     );
   }
 }
+

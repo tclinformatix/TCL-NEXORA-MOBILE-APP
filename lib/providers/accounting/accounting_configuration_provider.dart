@@ -1159,13 +1159,13 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       CustomToast.showToast('Configuration created successfully', type: ToastType.success);
       return true;
     } on ApiException catch (e) {
-      _configStatus = AccountingConfigurationStatus.error;
+      _configStatus = AccountingConfigurationStatus.loaded;
       _configError = e.message ?? 'Failed to create configuration';
       notifyListeners();
       CustomToast.showToast(_configError!, type: ToastType.error);
       return false;
     } catch (_) {
-      _configStatus = AccountingConfigurationStatus.error;
+      _configStatus = AccountingConfigurationStatus.loaded;
       _configError = 'Network error. Please check your connection and try again.';
       notifyListeners();
       CustomToast.showToast(_configError!, type: ToastType.error);
@@ -1203,13 +1203,13 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       notifyListeners();
       return true;
     } on ApiException catch (e) {
-      _configStatus = AccountingConfigurationStatus.error;
+      _configStatus = AccountingConfigurationStatus.loaded;
       _configError = e.message ?? 'Failed to update configuration';
       notifyListeners();
       CustomToast.showToast(_configError!, type: ToastType.error);
       return false;
     } catch (_) {
-      _configStatus = AccountingConfigurationStatus.error;
+      _configStatus = AccountingConfigurationStatus.loaded;
       _configError = 'Network error. Please check your connection and try again.';
       notifyListeners();
       CustomToast.showToast(_configError!, type: ToastType.error);
@@ -1230,7 +1230,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       notifyListeners();
       return true;
     } catch (_) {
-      _configStatus = AccountingConfigurationStatus.error;
+      _configStatus = AccountingConfigurationStatus.loaded;
       _configError = 'Network error. Please check your connection and try again.';
       notifyListeners();
       CustomToast.showToast(_configError!, type: ToastType.error);
@@ -1277,7 +1277,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       return createdFxRate;
     } on ApiException catch (e) {
       CustomToast.showToast(e.message ?? 'Failed to create fx rate', type: ToastType.error);
-      _fxRatesStatus = AccountingConfigurationStatus.error;
+      _fxRatesStatus = AccountingConfigurationStatus.loaded;
       _fxRatesError = e.message;
       notifyListeners();
     } catch (_) {
@@ -1285,7 +1285,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
         'Network error. Please check your connection and try again.',
         type: ToastType.error,
       );
-      _fxRatesStatus = AccountingConfigurationStatus.error;
+      _fxRatesStatus = AccountingConfigurationStatus.loaded;
       _fxRatesError = 'Network error. Please check your connection and try again.';
       notifyListeners();
     }
@@ -1309,7 +1309,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       fetchFxRates();
     } on ApiException catch (e) {
       CustomToast.showToast(e.message ?? 'Failed to update fx rate', type: ToastType.error);
-      _fxRatesStatus = AccountingConfigurationStatus.error;
+      _fxRatesStatus = AccountingConfigurationStatus.loaded;
       _fxRatesError = e.message;
       notifyListeners();
     } catch (_) {
@@ -1317,7 +1317,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
         'Network error. Please check your connection and try again.',
         type: ToastType.error
       );
-      _fxRatesStatus = AccountingConfigurationStatus.error;
+      _fxRatesStatus = AccountingConfigurationStatus.loaded;
       _fxRatesError = 'Network error. Please check your connection and try again.';
       notifyListeners();
     }
@@ -1338,7 +1338,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
     } on ApiException catch (e) {
       CustomToast.showToast(
         e.message ?? 'Failed to delete fx rate', type: ToastType.error);
-      _fxRatesStatus = AccountingConfigurationStatus.error;
+      _fxRatesStatus = AccountingConfigurationStatus.loaded;
       _fxRatesError = e.message;
       notifyListeners();
     } catch (_) {
@@ -1346,7 +1346,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
         'Network error. Please check your connection and try again.',
         type: ToastType.error
       );
-      _fxRatesStatus = AccountingConfigurationStatus.error;
+      _fxRatesStatus = AccountingConfigurationStatus.loaded;
       _fxRatesError = 'Network error. Please check your connection and try again.';
       notifyListeners();
     }

@@ -15,6 +15,9 @@ import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:nexora/widgets/loaders/skeleton/accounting_configuration_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
 
+import '../../../models/permission_models.dart';
+import '../../../utils/permission_registry.dart';
+
 class FiscalYear extends StatefulWidget {
   final Function() refresh;
   const FiscalYear({super.key, required this.refresh});
@@ -140,7 +143,14 @@ class _FiscalYearState extends State<FiscalYear> {
                   tooltip: 'Add New Fiscal Year',
                   child: const Icon(Icons.add_rounded),
                 ) : null,
-          body: !provider.hasViewPermission ? const NoPermission() : provider.fiscalYearsStatus == AccountingConfigurationStatus.loading
+          body: !provider.hasViewPermission
+              ? NoPermissionDialog(
+                  requiredPermission: PermissionCheckRequest(
+                    PermissionFeature.accountingConfiguration,
+                    PermissionAction.view
+                  )
+                )
+              : provider.fiscalYearsStatus == AccountingConfigurationStatus.loading
               ? const AccountingConfigSkeletonLoader(itemCount: 7, itemHeight: 130)
               : provider.fiscalYearsStatus == AccountingConfigurationStatus.error
                   ? Center(child: Text(provider.fiscalYearsError ?? 'Failed to load fiscal years'))

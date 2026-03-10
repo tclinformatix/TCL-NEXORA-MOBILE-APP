@@ -10,8 +10,10 @@ import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
 
 import '../../../models/currency_model.dart';
+import '../../../models/permission_models.dart';
 import '../../../providers/accounting/accounting_configuration_provider.dart';
 import '../../../theme/app_theme.dart';
+import '../../../utils/permission_registry.dart';
 import '../../../widgets/filters/search_filter_dropdown.dart';
 import '../../../widgets/forms/text_form_field.dart';
 import '../../../widgets/general/expandable_fab.dart';
@@ -161,7 +163,12 @@ class _FxRatesState extends State<FxRates> {
                   child: const Icon(Icons.add_rounded),
                 ) : null,
           body: !provider.hasViewPermission
-              ? const NoPermission()
+              ? NoPermissionDialog(
+                  requiredPermission: PermissionCheckRequest(
+                    PermissionFeature.accountingConfiguration,
+                    PermissionAction.view
+                  )
+                )
               : provider.fxRatesStatus == AccountingConfigurationStatus.loading
               ? const AccountingConfigSkeletonLoader(
                   itemCount: 7,

@@ -136,6 +136,7 @@ class PermissionsRepository {
     required String userId,
     String? companyId,
   }) async {
+    log(requests.map((e) => e.toJson()).toList(growable: false).toString(), name: 'PermissionsRepository.bulkCheckPermissions.requests');
     final response = await _apiService.post(
       ApiEndpoints.checkBulkPermissions,
       {
@@ -152,6 +153,9 @@ class PermissionsRepository {
       final decoded = _apiService.safeDecode(response.data);
 
       final results = decoded['results'];
+
+      log(decoded.toString(), name: 'PermissionsRepository.bulkCheckPermissions.decoded');
+
 
       return results.map<PermissionResult>((e) => PermissionResult.fromJson(e)).toList(growable: false);
     }

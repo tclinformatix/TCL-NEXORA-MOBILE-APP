@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:nexora/providers/employeeProviders/employee_provider.dart';
+import 'package:nexora/widgets/general/chips.dart';
 import 'package:provider/provider.dart';
 import '../../models/employee_model.dart';
 import '../../theme/app_theme.dart';
@@ -179,7 +180,11 @@ class EmployeeCard extends StatelessWidget {
                             ),
                           ],
                         ),
-                        _IdStatusChip(id: employee.employeeId, status: statusText),
+                        DualLabelChip(
+                          label1: employee.employeeId,
+                          label2: statusText,
+                          label2color: EmployeeModel.statusColors[statusText],
+                        ),
                       ],
                     ),
                   ),
@@ -324,67 +329,5 @@ class InfoRow extends StatelessWidget {
           const SizedBox(width: 6),
           Flexible(child: Text(value, style: Theme.of(context).textTheme.labelLarge,)),
         ]);
-  }
-}
-
-class _StatusChip extends StatelessWidget {
-  final String status;
-
-  const _StatusChip({required this.status});
-
-  @override
-  Widget build(BuildContext context) {
-    Color? bg = EmployeeModel.statusColors[status];
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: bg ?? Theme.of(context).colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(5),
-      ),
-      child: Text(
-        status,
-        style: Theme.of(context).textTheme.labelMedium?.copyWith(color: Colors.white),
-      ),
-    );
-  }
-}
-
-class _IdStatusChip extends StatelessWidget {
-  final String id;
-  final String status;
-
-  const _IdStatusChip({required this.id, required this.status});
-
-  @override
-  Widget build(BuildContext context) {
-    Color? bg = EmployeeModel.statusColors[status];
-
-    return Row(
-      children: [
-        Container(
-          decoration: BoxDecoration(
-            color: Colors.grey.withAlpha(127),
-            borderRadius: const BorderRadius.only(topLeft: Radius.circular(5), bottomLeft: Radius.circular(5)),
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-          child: Text(
-            id,
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(color: Colors.white),
-          ),
-        ),
-        Container(
-          decoration: BoxDecoration(
-            color: bg ?? Theme.of(context).colorScheme.surfaceContainerHighest.withAlpha(150),
-            borderRadius: const BorderRadius.only(topRight: Radius.circular(5), bottomRight: Radius.circular(5)),
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-          child: Text(
-            status,
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(color: Colors.white),
-          ),
-        ),
-      ],
-    );
   }
 }

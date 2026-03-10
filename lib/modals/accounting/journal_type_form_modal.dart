@@ -1,6 +1,7 @@
 import 'dart:developer';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:nexora/models/accounting_journal_type_models.dart';
 import 'package:nexora/models/currency_model.dart';
 import 'package:nexora/providers/accounting/accounting_journal_type_provider.dart';
@@ -72,12 +73,11 @@ class _JournalTypeFormModalState extends State<JournalTypeFormModal> {
         }
       }
 
-      _hydrateInitialSelections();
+      _hydrateInitialSelections(provider);
     });
   }
 
-  void _hydrateInitialSelections() {
-    final provider = context.read<AccountingJournalTypeProvider>();
+  void _hydrateInitialSelections(AccountingJournalTypeProvider provider) {
 
     if (widget.mode != JournalTypeFormMode.create) {
       final initial = widget.initialJournal;
@@ -242,7 +242,7 @@ class _JournalTypeFormModalState extends State<JournalTypeFormModal> {
       _additionalFields.add(
         _AdditionalFieldRow(
           fieldName: TextEditingController(),
-          fieldType: 'Text',
+          fieldType: 'string', // Default to backend type 'string'
           fieldValue: TextEditingController(),
         ),
       );
@@ -426,7 +426,7 @@ class _JournalTypeFormModalState extends State<JournalTypeFormModal> {
 
                     const SizedBox(height: 16),
 
-                    if (widget.mode == JournalTypeFormMode.view) ...[
+                    if (widget.mode != JournalTypeFormMode.create) ...[
                       Row(
                         children: [
                           Expanded(
@@ -447,13 +447,6 @@ class _JournalTypeFormModalState extends State<JournalTypeFormModal> {
                             ),
                           ),
                         ],
-                      ),
-                    ] else if (widget.mode == JournalTypeFormMode.edit) ...[
-                      textFormField(
-                        context: context,
-                        isReadOnly: true,
-                        label: 'Journal Code',
-                        controller: _journalCodeController,
                       ),
                       const SizedBox(height: 4),
                       Text(
@@ -507,6 +500,7 @@ class _JournalTypeFormModalState extends State<JournalTypeFormModal> {
                         children: [
                           for (int i = 0; i < _additionalFields.length; i++) ...[
                             _AdditionalFieldEditorRow(
+                              key: ValueKey(_additionalFields[i]),
                               readOnly: _isView,
                               row: _additionalFields[i],
                               onRemove: () => _removeAdditionalField(i),
@@ -617,14 +611,28 @@ class _AdditionalFieldEditorRowState extends State<_AdditionalFieldEditorRow> {
   _AdditionalFieldRow get row => widget.row;
   VoidCallback get onRemove => widget.onRemove;
 
-  final _fieldTypeValueHintMap = <String, String>{
-    'Text': 'e.g. Value',
-    'Integer Number': 'e.g. 100',
-    'Decimal Number': 'e.g. 10.5',
+  static const Map<String, String> _backendToUi = {
+    'string': 'Text',
+    'int': 'Integer Number',
+    'float': 'Decimal Number',
+  };
+
+  static const Map<String, String> _uiToBackend = {
+    'Text': 'string',
+    'Integer Number': 'int',
+    'Decimal Number': 'float',
+  };
+
+  static const Map<String, String> _hints = {
+    'string': 'e.g. Value',
+    'int': 'e.g. 100',
+    'float': 'e.g. 10.5',
   };
 
   @override
   Widget build(BuildContext context) {
+    final currentUiType = _backendToUi[row.fieldType] ?? 'Text';
+
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 6),
       decoration: ShapeDecoration(
@@ -657,15 +665,18 @@ class _AdditionalFieldEditorRowState extends State<_AdditionalFieldEditorRow> {
                 child: SearchFilterDropdown(
                   enabled: !readOnly,
                   label: 'Type',
-                  defaultValue: row.fieldType,
+                  defaultValue: currentUiType,
                   selectedValue: null,
-                  values: _fieldTypeValueHintMap.keys.toList(growable: false),
+                  values: _uiToBackend.keys.toList(growable: false),
                   onChanged: (value) {
                     if (readOnly) return;
                     if (value == null) return;
-                    setState(() {
-                      row.fieldType = value == 'Text' ? 'string' : value == 'Integer Number' ? 'int' : 'float';
-                    });
+                    
+                    if (_uiToBackend.containsKey(value)) {
+                      setState(() {
+                        row.fieldType = _uiToBackend[value]!;
+                      });
+                    }
                   },
                 ),
               ),
@@ -676,8 +687,16 @@ class _AdditionalFieldEditorRowState extends State<_AdditionalFieldEditorRow> {
                   context: context,
                   isReadOnly: readOnly,
                   label: 'Value',
-                  hint: _fieldTypeValueHintMap[row.fieldType] ?? '',
+                  hint: _hints[row.fieldType] ?? '',
                   controller: row.fieldValue,
+                  textInputType: row.fieldType == 'string' 
+                      ? TextInputType.text 
+                      : const TextInputType.numberWithOptions(decimal: true),
+                  inputFormatters: row.fieldType == 'string' 
+                      ? null 
+                      : row.fieldType == 'int' 
+                          ? [FilteringTextInputFormatter.digitsOnly] 
+                          : null,
                 ),
               ),
             ],

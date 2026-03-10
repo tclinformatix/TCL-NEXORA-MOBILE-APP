@@ -1,3 +1,5 @@
+import 'dart:developer';
+
 import 'package:flutter/material.dart';
 import 'package:nexora/repositories/permissions_repository.dart';
 import 'package:nexora/utils/permission_registry.dart';
@@ -293,8 +295,9 @@ class PermissionsProvider extends ChangeNotifier {
           _featurePermissionsRetryCount = 1;
         }
         notifyListeners();
-      } catch (_) {
+      } catch (e) {
         _featurePermissionsStatus = PermissionsStatus.error;
+        log(e.toString(), name: 'PermissionsProvider.ensureLoaded.superUser.error');
         _featurePermissionsErrorMessage = 'Network error. Please check your connection and try again.';
         _featurePermissionsLastFailureAt = DateTime.now();
         _featurePermissionsRetryCount = 1;
@@ -350,8 +353,10 @@ class PermissionsProvider extends ChangeNotifier {
         _featurePermissionsRetryCount = isSameUser ? (_featurePermissionsRetryCount + 1) : 1;
       }
       notifyListeners();
-    } catch (_) {
+    }
+    catch (e) {
       _featurePermissionsStatus = PermissionsStatus.error;
+      log(e.toString(), name: 'PermissionsProvider.ensureLoaded.error');
       _featurePermissionsErrorMessage = 'Network error. Please check your connection and try again.';
       _featurePermissionsLastFailureAt = DateTime.now();
       _featurePermissionsRetryCount = isSameUser ? (_featurePermissionsRetryCount + 1) : 1;

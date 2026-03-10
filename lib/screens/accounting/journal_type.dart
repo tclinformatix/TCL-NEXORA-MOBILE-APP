@@ -99,11 +99,11 @@ class _JournalTypeState extends State<JournalType> {
 
     final permissionResult = await permissionProvider.bulkCheckPermissions(
       requests: [
-        PermissionCheckRequest(PermissionFeature.accountingConfiguration, PermissionAction.view),
-        PermissionCheckRequest(PermissionFeature.accountingConfiguration, PermissionAction.create),
-        PermissionCheckRequest(PermissionFeature.accountingConfiguration, PermissionAction.update),
-        PermissionCheckRequest(PermissionFeature.accountingConfiguration, PermissionAction.delete),
-        PermissionCheckRequest(PermissionFeature.accountingConfiguration, PermissionAction.auditView),
+        PermissionCheckRequest(PermissionFeature.journalType, PermissionAction.view),
+        PermissionCheckRequest(PermissionFeature.journalType, PermissionAction.create),
+        PermissionCheckRequest(PermissionFeature.journalType, PermissionAction.update),
+        PermissionCheckRequest(PermissionFeature.journalType, PermissionAction.delete),
+        PermissionCheckRequest(PermissionFeature.journalType, PermissionAction.auditView),
       ],
       userId: permissionProvider.loadedUserId ?? context.read<AuthProvider>().currentUser!.username,
       forceRefresh: forceRefresh ?? false,
@@ -143,7 +143,15 @@ class _JournalTypeState extends State<JournalType> {
       auditViewPermission: auditViewPermission,
     );
 
-    log(auditViewPermission.toString(), name: "JournalType._checkActionPermissions.auditViewPermission");
+    log(
+      "viewPermission: $viewPermission, "
+        "createPermission: $createPermission, "
+        "editPermission: $editPermission, "
+        "deletePermission: $deletePermission, "
+        "auditViewPermission: $auditViewPermission",
+      name: "JournalType._checkActionPermissions"
+    );
+
   }
 
   @override
@@ -167,7 +175,6 @@ class _JournalTypeState extends State<JournalType> {
 
   @override
   void dispose() {
-    // TODO: implement dispose
     super.dispose();
   }
 
@@ -178,7 +185,9 @@ class _JournalTypeState extends State<JournalType> {
     return AppShell(
       currentRoute: AppRoutes.accountingJournalType,
       endDrawer: _buildFilters(),
-      floatingActionButton: provider.journals.isNotEmpty && provider.journalsStatus == AccountingJournalTypeStatus.loaded
+      floatingActionButton: provider.journalsStatus == AccountingJournalTypeStatus.loading
+      ? null
+      : provider.journals.isNotEmpty && provider.journalsStatus == AccountingJournalTypeStatus.loaded
           ? provider.hasCreatePermission || provider.hasAuditViewPermission
           ? ExpandableFab(
               distance: 112,
@@ -240,9 +249,14 @@ class _JournalTypeState extends State<JournalType> {
                 ),
 
                 !provider.hasViewPermission
-                ? const SliverFillRemaining(
+                ? SliverFillRemaining(
                   hasScrollBody: false,
-                  child: NoPermission()
+                  child: NoPermissionDialog(
+                    requiredPermission: PermissionCheckRequest(
+                      PermissionFeature.accountingConfiguration,
+                      PermissionAction.view
+                    )
+                  )
                 ) :
                 provider.journalsStatus == AccountingJournalTypeStatus.loading
                 ? const SliverFillRemaining(child: AccountingConfigSkeletonLoader(itemCount: 7, itemHeight: 80))
@@ -320,7 +334,7 @@ class _JournalTypeState extends State<JournalType> {
 
   Widget _buildJournalsView(List<JournalModel> journals) {
     return SliverPadding(
-      padding: const EdgeInsetsGeometry.symmetric(horizontal: 16),
+      padding: const EdgeInsetsGeometry.fromLTRB(16, 0, 16, 64),
       sliver: SliverList.separated(
         itemBuilder: (context, index) {
           final journal = journals[index];
@@ -446,6 +460,41 @@ class JournalListTile extends StatelessWidget {
               spacing: 12,
               runSpacing: 4,
               children: [
+
+                DualLabelChip(
+                  // label1Widget: Row(
+                  //   mainAxisSize: MainAxisSize.min,
+                  //   children: [
+                  //     Icon(
+                  //       Icons.code_rounded,
+                  //       size: 16,
+                  //       color: Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black54,
+                  //     ),
+                  //     // const SizedBox(width: 4),
+                  //     // Text(
+                  //     //   'Code',
+                  //     //   style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  //     //     color: Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black54,
+                  //     //   ),
+                  //     // ),
+                  //
+                  //     // TitleValueText(
+                  //     //   title: 'Code',
+                  //     //   value: journal.code ?? 'N/A',
+                  //     //   style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  //     //     color: Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black54,
+                  //     //   ),
+                  //     // ),
+                  //   ],
+                  // ),
+                  label2: journal.code ?? 'N/A',
+                  label2style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold
+                  ),
+                  label2color: Colors.teal.shade600,
+                ),
+
                 Text(
                   journal.name,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
@@ -472,15 +521,15 @@ class JournalListTile extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              IconLeadingRow(
-                icon: Icons.code_rounded,
-                child: TitleValueText(
-                  title: 'Code:',
-                  value: journal.code ?? 'N/A',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ),
-              const SizedBox(height: 8),
+              // IconLeadingRow(
+              //   icon: Icons.code_rounded,
+              //   child: TitleValueText(
+              //     title: 'Code:',
+              //     value: journal.code ?? 'N/A',
+              //     style: Theme.of(context).textTheme.bodySmall,
+              //   ),
+              // ),
+              // const SizedBox(height: 8),
               IconLeadingRow(
                 icon: Icons.apartment_rounded,
                 child: TitleValueText(

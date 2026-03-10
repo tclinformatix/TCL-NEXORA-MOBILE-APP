@@ -16,6 +16,8 @@ import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:nexora/widgets/loaders/skeleton/accounting_configuration_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
 
+import '../../../models/permission_models.dart';
+import '../../../utils/permission_registry.dart';
 import '../../../widgets/general/no_permission.dart';
 
 class FiscalPeriod extends StatefulWidget {
@@ -156,7 +158,14 @@ class _FiscalPeriodState extends State<FiscalPeriod> {
                   tooltip: 'Add New Fiscal Period',
                   child: const Icon(Icons.add_rounded),
                 ) : null,
-          body: !provider.hasViewPermission ? const NoPermission() : provider.fiscalPeriodsStatus == AccountingConfigurationStatus.loading
+          body: !provider.hasViewPermission
+              ? NoPermissionDialog(
+                  requiredPermission: PermissionCheckRequest(
+                    PermissionFeature.accountingConfiguration,
+                    PermissionAction.view
+                  )
+                )
+              : provider.fiscalPeriodsStatus == AccountingConfigurationStatus.loading
               ? const AccountingConfigSkeletonLoader(itemCount: 7, itemHeight: 130)
               : provider.fiscalPeriodsStatus == AccountingConfigurationStatus.error
                   ? Center(child: Text(provider.fiscalPeriodsError ?? 'Failed to load fiscal periods'))
