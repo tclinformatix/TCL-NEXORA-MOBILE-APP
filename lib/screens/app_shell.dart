@@ -29,131 +29,130 @@ class AppShell extends StatefulWidget {
 }
 
 class _AppShellState extends State<AppShell> {
-  void _navigate(BuildContext context, String route) {
-    if (route == widget.currentRoute) return;
-    Navigator.pushReplacementNamed(context, route);
-  }
+  
 
-  Widget _buildDrawer(BuildContext context) {
-    final authProvider = context.read<AuthProvider>();
-    final permissionsProvider = context.watch<PermissionsProvider>();
-    final themeProvider = context.watch<ThemeProvider>();
-
-    final features = permissionsProvider.features;
-
-    return Drawer(
-      child: SafeArea(
-        child: ListView(
-          padding: EdgeInsets.zero,
-          children: [
-            DrawerHeader(
-              margin: EdgeInsets.zero,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          'Nexora',
-                          style: Theme.of(context).textTheme.headlineSmall,
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          context.read<AuthProvider>().userName ?? 'User',
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  IconButton(
-                    icon: Icon(themeProvider.isDarkMode ? Icons.light_mode : Icons.dark_mode),
-                    onPressed: () => themeProvider.toggleTheme(!themeProvider.isDarkMode),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.logout),
-                    onPressed: () async {
-                      await authProvider.signOut();
-                    },
-                  ),
-                ],
-              ),
-            ),
-
-            if (permissionsProvider.featurePermissionsStatus == PermissionsStatus.loading)
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                child: AppShellDrawerSkeletonLoader(),
-              ),
-            if (permissionsProvider.featurePermissionsStatus == PermissionsStatus.error)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                child: Text(
-                  permissionsProvider.featurePermissionsErrorMessage ?? 'Failed to load permissions',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ),
-
-            ...features.map((primary) {
-              if(primary.hasPermission != null && primary.hasPermission!) {
-                final groupKey = primary.key ?? '';
-                final children = primary.children ?? const <SecondaryFeatureModel>[];
-                final routes = children.map((c) => AppRoutes.resolveRoute(groupKey, c.name ?? '')).toList();
-
-                return ExpansionTile(
-                  dense: true,
-                  visualDensity: VisualDensity.compact,
-                  initiallyExpanded: routes.contains(widget.currentRoute),
-                  title: Text(
-                    primary.label ?? groupKey,
-                    style: Theme.of(context).textTheme.bodyMedium,
-                  ),
-                  leading: Icon(primary.icon, size: 20,),
-                  children: children.map((childFeature) {
-                    if (childFeature.hasPermission != null && childFeature.hasPermission!) {
-                      final route = AppRoutes.resolveRoute(groupKey, childFeature.name ?? '');
-                      return ListTile(
-                        dense: true,
-                        visualDensity: VisualDensity.compact,
-                        titleTextStyle: Theme.of(context).textTheme.bodySmall,
-                        title: Text(childFeature.label ?? (childFeature.name ?? 'Feature')),
-                        leading: const SizedBox(width: 16),
-                        onTap: () {
-                          final args = {
-                            'title': childFeature.label,
-                          };
-                          if (AppRoutes.isUnknownRoute(route)) {
-                            Navigator.pushReplacementNamed(context, route, arguments: args);
-                            return;
-                          }
-                          _navigate(context, route);
-                        },
-                        selected: widget.currentRoute == route,
-                      );
-                    }
-                    return const SizedBox.shrink();
-                  }).toList(),
-                );
-              }
-              return const SizedBox.shrink();
-            }),
-            ListTile(
-              dense: true,
-              visualDensity: VisualDensity.compact,
-              // titleTextStyle: Theme.of(context).textTheme.bodyMedium,
-              title: Text('Settings', style: Theme.of(context).textTheme.bodyMedium,),
-              leading: const Icon(Icons.settings_rounded, size: 20,),
-              onTap: () {
-                _navigate(context, AppRoutes.settings);
-              },
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  // Widget _buildDrawer(BuildContext context) {
+  //   final authProvider = context.read<AuthProvider>();
+  //   final permissionsProvider = context.watch<PermissionsProvider>();
+  //   final themeProvider = context.watch<ThemeProvider>();
+  //
+  //   final features = permissionsProvider.features;
+  //
+  //   return Drawer(
+  //     child: SafeArea(
+  //       child: ListView(
+  //         padding: EdgeInsets.zero,
+  //         children: [
+  //           DrawerHeader(
+  //             margin: EdgeInsets.zero,
+  //             child: Row(
+  //               children: [
+  //                 Expanded(
+  //                   child: Column(
+  //                     crossAxisAlignment: CrossAxisAlignment.start,
+  //                     mainAxisAlignment: MainAxisAlignment.center,
+  //                     children: [
+  //                       Text(
+  //                         'Nexora',
+  //                         style: Theme.of(context).textTheme.headlineSmall,
+  //                       ),
+  //                       const SizedBox(height: 6),
+  //                       Text(
+  //                         context.read<AuthProvider>().userName ?? 'User',
+  //                         style: Theme.of(context).textTheme.bodySmall,
+  //                       ),
+  //                     ],
+  //                   ),
+  //                 ),
+  //
+  //                 IconButton(
+  //                   icon: Icon(themeProvider.isDarkMode ? Icons.light_mode : Icons.dark_mode),
+  //                   onPressed: () => themeProvider.toggleTheme(!themeProvider.isDarkMode),
+  //                 ),
+  //                 IconButton(
+  //                   icon: const Icon(Icons.logout),
+  //                   onPressed: () async {
+  //                     await authProvider.signOut();
+  //                   },
+  //                 ),
+  //               ],
+  //             ),
+  //           ),
+  //
+  //           if (permissionsProvider.featurePermissionsStatus == PermissionsStatus.loading)
+  //             const Padding(
+  //               padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+  //               child: AppShellDrawerSkeletonLoader(),
+  //             ),
+  //           if (permissionsProvider.featurePermissionsStatus == PermissionsStatus.error)
+  //             Padding(
+  //               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+  //               child: Text(
+  //                 permissionsProvider.featurePermissionsErrorMessage ?? 'Failed to load permissions',
+  //                 style: Theme.of(context).textTheme.bodySmall,
+  //               ),
+  //             ),
+  //
+  //           ...features.map((primary) {
+  //             if(primary.hasPermission != null && primary.hasPermission!) {
+  //               final groupKey = primary.key ?? '';
+  //               final children = primary.children ?? const <SecondaryFeatureModel>[];
+  //               final routes = children.map((c) => AppRoutes.resolveRoute(groupKey, c.name ?? '')).toList();
+  //
+  //               return ExpansionTile(
+  //                 dense: true,
+  //                 key: ValueKey('${primary.key}_${features.length}'),
+  //                 visualDensity: VisualDensity.compact,
+  //                 initiallyExpanded: routes.contains(widget.currentRoute),
+  //                 title: Text(
+  //                   primary.label ?? groupKey,
+  //                   style: Theme.of(context).textTheme.bodyMedium,
+  //                 ),
+  //                 leading: Icon(primary.icon, size: 20,),
+  //                 children: children.map((childFeature) {
+  //                   if (childFeature.hasPermission != null && childFeature.hasPermission!) {
+  //                     final route = AppRoutes.resolveRoute(groupKey, childFeature.name ?? '');
+  //                     return ListTile(
+  //                       dense: true,
+  //                       key: ValueKey(childFeature.id),
+  //                       visualDensity: VisualDensity.compact,
+  //                       titleTextStyle: Theme.of(context).textTheme.bodySmall,
+  //                       title: Text(childFeature.label ?? (childFeature.name ?? 'Feature')),
+  //                       leading: const SizedBox(width: 16),
+  //                       onTap: () {
+  //                         final args = {
+  //                           'title': childFeature.label,
+  //                         };
+  //                         if (AppRoutes.isUnknownRoute(route)) {
+  //                           Navigator.pushReplacementNamed(context, route, arguments: args);
+  //                           return;
+  //                         }
+  //                         _navigate(context, route);
+  //                       },
+  //                       selected: widget.currentRoute == route,
+  //                     );
+  //                   }
+  //                   return const SizedBox.shrink();
+  //                 }).toList(),
+  //               );
+  //             }
+  //             return const SizedBox.shrink();
+  //           }),
+  //           ListTile(
+  //             dense: true,
+  //             visualDensity: VisualDensity.compact,
+  //             // titleTextStyle: Theme.of(context).textTheme.bodyMedium,
+  //             title: Text('Settings', style: Theme.of(context).textTheme.bodyMedium,),
+  //             leading: const Icon(Icons.settings_rounded, size: 20,),
+  //             onTap: () {
+  //               _navigate(context, AppRoutes.settings);
+  //             },
+  //           ),
+  //         ],
+  //       ),
+  //     ),
+  //   );
+  // }
 
   Widget? _buildEndDrawer(BuildContext context) {
     return widget.endDrawer != null ? Drawer(
@@ -244,7 +243,7 @@ class _AppShellState extends State<AppShell> {
             //   actionsIconTheme: Theme.of(context).iconTheme.copyWith(size: 24),
             //   actions: actions,
             // ),
-            drawer: _buildDrawer(context),
+            drawer: AppDrawer(currentRoute: widget.currentRoute),
             endDrawer: _buildEndDrawer(context),
             floatingActionButton: widget.floatingActionButton,
             body: SafeArea(
@@ -273,4 +272,143 @@ class _AppShellState extends State<AppShell> {
     );
   }
 }
+
+class AppDrawer extends StatelessWidget {
+  final String currentRoute;
+  const AppDrawer({super.key, required this.currentRoute});
+
+  void _navigate(BuildContext context, String route) {
+    if (route == currentRoute) return;
+    Navigator.pushReplacementNamed(context, route);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final authProvider = context.watch<AuthProvider>();
+    final themeProvider = context.watch<ThemeProvider>();
+
+
+    
+    return Consumer<PermissionsProvider>(
+      builder: (context, permissionsProvider, _) {
+        final features = permissionsProvider.features;
+        return Drawer(
+          child: SafeArea(
+            child: ListView(
+              padding: EdgeInsets.zero,
+              children: [
+                DrawerHeader(
+                  margin: EdgeInsets.zero,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              'Nexora',
+                              style: Theme.of(context).textTheme.headlineSmall,
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              authProvider.userName ?? 'User',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      IconButton(
+                        icon: Icon(themeProvider.isDarkMode ? Icons.light_mode : Icons.dark_mode),
+                        onPressed: () => themeProvider.toggleTheme(!themeProvider.isDarkMode),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.logout),
+                        onPressed: () async {
+                          await authProvider.signOut();
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+
+                if (permissionsProvider.featurePermissionsStatus == PermissionsStatus.loading)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    child: AppShellDrawerSkeletonLoader(),
+                  ),
+                if (permissionsProvider.featurePermissionsStatus == PermissionsStatus.error)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    child: Text(
+                      permissionsProvider.featurePermissionsErrorMessage ?? 'Failed to load permissions',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
+
+                ...features.map((primary) {
+                  if(primary.hasPermission != null && primary.hasPermission!) {
+                    final groupKey = primary.key ?? '';
+                    final children = primary.children ?? const <SecondaryFeatureModel>[];
+                    final routes = children.map((c) => AppRoutes.resolveRoute(groupKey, c.name ?? '')).toList();
+
+                    return ExpansionTile(
+                      dense: true,
+                      key: ValueKey('${primary.key}_${features.length}'),
+                      visualDensity: VisualDensity.compact,
+                      initiallyExpanded: routes.contains(currentRoute),
+                      title: Text(
+                        primary.label ?? groupKey,
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
+                      leading: Icon(primary.icon, size: 20,),
+                      children: children.map((childFeature) {
+                        if (childFeature.hasPermission != null && childFeature.hasPermission!) {
+                          final route = AppRoutes.resolveRoute(groupKey, childFeature.name ?? '');
+                          return ListTile(
+                            dense: true,
+                            key: ValueKey(childFeature.id),
+                            visualDensity: VisualDensity.compact,
+                            titleTextStyle: Theme.of(context).textTheme.bodySmall,
+                            title: Text(childFeature.label ?? (childFeature.name ?? 'Feature')),
+                            leading: const SizedBox(width: 16),
+                            onTap: () {
+                              final args = {
+                                'title': childFeature.label,
+                              };
+                              if (AppRoutes.isUnknownRoute(route)) {
+                                Navigator.pushReplacementNamed(context, route, arguments: args);
+                                return;
+                              }
+                              _navigate(context, route);
+                            },
+                            selected: currentRoute == route,
+                          );
+                        }
+                        return const SizedBox.shrink();
+                      }).toList(),
+                    );
+                  }
+                  return const SizedBox.shrink();
+                }),
+                ListTile(
+                  dense: true,
+                  visualDensity: VisualDensity.compact,
+                  // titleTextStyle: Theme.of(context).textTheme.bodyMedium,
+                  title: Text('Settings', style: Theme.of(context).textTheme.bodyMedium,),
+                  leading: const Icon(Icons.settings_rounded, size: 20,),
+                  onTap: () {
+                    _navigate(context, AppRoutes.settings);
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      }
+    );
+  }
+}
+
 

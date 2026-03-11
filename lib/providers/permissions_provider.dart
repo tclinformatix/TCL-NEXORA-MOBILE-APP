@@ -332,6 +332,13 @@ class PermissionsProvider extends ChangeNotifier {
 
     try {
       final list = await _repository.fetchAllFeaturePermissions(userId: userId);
+      // log(
+      //   'Loaded permissions for $userId:'
+      //     '${list.map((e) {
+      //       return '\n${e.key}:${e.children?.map((e) => '\n\t${e.name}: ${e.hasPermission}').toList(growable: false)}';
+      //   }).toList(growable: false)}',
+      //   name: 'PermissionsProvider.ensureLoaded.success'
+      // );
       _features = list;
       _loadedUserId = userId;
       _resetPermissionCache(userId: userId, companyId: null);

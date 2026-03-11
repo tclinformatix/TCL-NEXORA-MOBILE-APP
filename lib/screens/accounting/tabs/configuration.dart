@@ -159,7 +159,7 @@ class _ConfigurationState extends State<Configuration> {
                     child: const Icon(Icons.add_rounded),
                   ) : null;
 
-        if (!provider.hasViewPermission) {
+        if (provider.permissionStatus == AccountingConfigurationStatus.loaded && !provider.hasViewPermission) {
           // return const NoPermission();
           return NoPermissionDialog(
             requiredPermission: PermissionCheckRequest(

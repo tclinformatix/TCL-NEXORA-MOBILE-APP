@@ -36,6 +36,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
   AccountingConfigurationProvider({required AcountingConfigurationRepository repository})
       : _repository = repository;
 
+  AccountingConfigurationStatus _permissionStatus = AccountingConfigurationStatus.initial;
   AccountingConfigurationStatus _utilsStatus = AccountingConfigurationStatus.initial;
   AccountingConfigurationStatus _configStatus = AccountingConfigurationStatus.initial;
   AccountingConfigurationStatus _currenciesStatus = AccountingConfigurationStatus.initial;
@@ -117,26 +118,31 @@ class AccountingConfigurationProvider extends ChangeNotifier {
 
   void setHasViewPermission(bool value) {
     _hasViewPermission = value;
+    _permissionStatus = AccountingConfigurationStatus.loaded;
     notifyListeners();
   }
 
   void setHasCreatePermission(bool value) {
     _hasCreatePermission = value;
+    _permissionStatus = AccountingConfigurationStatus.loaded;
     notifyListeners();
   }
 
   void setHasEditPermission(bool value) {
     _hasEditPermission = value;
+    _permissionStatus = AccountingConfigurationStatus.loaded;
     notifyListeners();
   }
 
   void setHasDeletePermission(bool value) {
     _hasDeletePermission = value;
+    _permissionStatus = AccountingConfigurationStatus.loaded;
     notifyListeners();
   }
 
   void setHasAuditViewPermission(bool value) {
     _hasAuditViewPermission = value;
+    _permissionStatus = AccountingConfigurationStatus.loaded;
     notifyListeners();
   }
 
@@ -152,8 +158,11 @@ class AccountingConfigurationProvider extends ChangeNotifier {
     _hasEditPermission = editPermission ?? _hasEditPermission;
     _hasDeletePermission = deletePermission ?? _hasDeletePermission;
     _hasAuditViewPermission = auditViewPermission ?? _hasAuditViewPermission;
+    _permissionStatus = AccountingConfigurationStatus.loaded;
     notifyListeners();
   }
+
+  AccountingConfigurationStatus get permissionStatus => _permissionStatus;
 
   AccountingConfigurationStatus get utilsStatus => _utilsStatus;
   AccountingConfigurationStatus get configStatus => _configStatus;

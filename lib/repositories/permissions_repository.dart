@@ -57,14 +57,16 @@ class PermissionsRepository {
   }
 
   Future<List<PrimaryFeatureModel>> fetchAllFeaturePermissions({String? userId}) async {
+    final cacheBusterTimestamp = DateTime.now().millisecondsSinceEpoch;
     final endpoint = userId == null
-        ? ApiEndpoints.fetchAllFeaturePermissions
-        : '${ApiEndpoints.fetchAllFeaturePermissions}?user_id=$userId';
+        ? "${ApiEndpoints.fetchAllFeaturePermissions}?cb=$cacheBusterTimestamp"
+        : '${ApiEndpoints.fetchAllFeaturePermissions}?user_id=$userId&cb=$cacheBusterTimestamp';
 
     final response = await _apiService.get(endpoint, requiresAuth: true, backend: backend);
 
     if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
       final decoded = _apiService.safeDecode(response.data);
+      log("$userId permissions:\n${response.data.toString()}", name: 'PermissionsRepository.fetchAllFeaturePermissions.success');
       final featurePermissions = _extractFeaturePermissions(decoded);
       List<PrimaryFeatureModel> primaryFeatures = featurePermissions.entries.map((e) {
         return PrimaryFeatureModel.fromJsonWithKey(e.key, e.value);
@@ -153,9 +155,6 @@ class PermissionsRepository {
       final decoded = _apiService.safeDecode(response.data);
 
       final results = decoded['results'];
-
-      log(decoded.toString(), name: 'PermissionsRepository.bulkCheckPermissions.decoded');
-
 
       return results.map<PermissionResult>((e) => PermissionResult.fromJson(e)).toList(growable: false);
     }
