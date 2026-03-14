@@ -1,20 +1,17 @@
-import 'dart:developer';
-
 import 'package:flutter/material.dart';
-import 'package:nexora/modals/accounting/accounting_config_history_by_id_modal.dart';
-import 'package:nexora/modals/accounting/accounting_config_history_modal.dart';
-import 'package:nexora/modals/accounting/journal_type_form_modal.dart';
-import 'package:nexora/providers/accounting/accounting_journal_type_provider.dart';
+import 'package:nexora/modals/accounting/audit_history_by_id_modal.dart';
+import 'package:nexora/modals/accounting/audit_history_modal.dart';
+import 'package:nexora/modals/accounting/voucher_type_form_modal.dart';
+import 'package:nexora/providers/accounting/accounting_voucher_type_provider.dart';
 import 'package:nexora/screens/app_shell.dart';
 import 'package:nexora/widgets/dialogs/delete_dialog.dart';
 import 'package:nexora/widgets/general/custom_sliver_app_bar.dart';
 import 'package:nexora/widgets/general/expandable_fab.dart';
 import 'package:provider/provider.dart';
 
-import '../../models/accounting_journal_type_models.dart';
+import '../../models/accounting_voucher_type_models.dart';
 import '../../models/permission_models.dart';
-import '../../providers/authProviders/auth_provider.dart';
-import '../../providers/permissions_provider.dart';
+import '../../repositories/accountingRepositories/accounting_voucher_repository.dart';
 import '../../routes/app_routes.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/permission_registry.dart';
@@ -27,45 +24,45 @@ import '../../widgets/general/no_permission.dart';
 import '../../widgets/general/text_item_display_widgets.dart';
 import '../../widgets/loaders/skeleton/accounting_configuration_skeleton_loaders.dart';
 
-class JournalType extends StatefulWidget {
-  const JournalType({super.key});
+class VoucherTypeManagement extends StatefulWidget {
+  const VoucherTypeManagement({super.key});
 
   @override
-  State<JournalType> createState() => _JournalTypeState();
+  State<VoucherTypeManagement> createState() => _VoucherTypeManagementState();
 }
 
-class _JournalTypeState extends State<JournalType> {
+class _VoucherTypeManagementState extends State<VoucherTypeManagement> {
 
   Future<void> _openCreateModal(BuildContext context) async {
-    final JournalModel? result = await showModalBottomSheet<JournalModel>(
+    final VoucherTypeModel? result = await showModalBottomSheet<VoucherTypeModel>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
-      builder: (context) => const JournalTypeFormModal(mode: JournalTypeFormMode.create),
+      builder: (context) => const VoucherTypeFormModal(mode: VoucherTypeFormMode.create),
     );
 
     if (result == null || !context.mounted) return;
-    await context.read<AccountingJournalTypeProvider>().createJournal(journal: result);
+    await context.read<AccountingVoucherTypeProvider>().createVoucherType(voucherType: result);
   }
 
-  Future<void> _openEditModal(BuildContext context, {required JournalModel existing}) async {
-    final JournalModel? result = await showModalBottomSheet<JournalModel>(
+  Future<void> _openEditModal(BuildContext context, {required VoucherTypeModel existing}) async {
+    final VoucherTypeModel? result = await showModalBottomSheet<VoucherTypeModel>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
-      builder: (context) => JournalTypeFormModal(mode: JournalTypeFormMode.edit, initialJournal: existing),
+      builder: (context) => VoucherTypeFormModal(mode: VoucherTypeFormMode.edit, initialVoucher: existing),
     );
 
     if (result == null || !context.mounted) return;
-    await context.read<AccountingJournalTypeProvider>().updateJournal(originalJournal: existing, updatedJournal: result);
+    await context.read<AccountingVoucherTypeProvider>().updateVoucherType(originalVoucherType: existing, updatedVoucherType: result);
   }
 
-  Future<void> _openViewModal(BuildContext context, {required JournalModel existing}) async {
+  Future<void> _openViewModal(BuildContext context, {required VoucherTypeModel existing}) async {
     await showModalBottomSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
-      builder: (context) => JournalTypeFormModal(mode: JournalTypeFormMode.view, initialJournal: existing),
+      builder: (context) => VoucherTypeFormModal(mode: VoucherTypeFormMode.view, initialVoucher: existing),
     );
   }
 
@@ -74,8 +71,8 @@ class _JournalTypeState extends State<JournalType> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
-      builder: (context) => const AccountingConfigHistoryModal(
-        feature: HistoryFeature.journalType,
+      builder: (context) => const AuditHistoryModal(
+        feature: HistoryFeature.voucherType,
       ),
     );
   }
@@ -85,73 +82,12 @@ class _JournalTypeState extends State<JournalType> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
-      builder: (context) => AccountingConfigHistoryByIdModal(
-        feature: HistoryFeature.journalType,
+      builder: (context) => AuditHistoryByIdModal(
+        feature: HistoryFeature.voucherType,
         // historyType: null,
         id: id,
       ),
     );
-  }
-
-  Future<void> _checkActionPermissions({bool? forceRefresh}) async {
-    final permissionProvider = context.read<PermissionsProvider>();
-    final accountingConfigurationProvider = context.read<AccountingJournalTypeProvider>();
-
-    final permissionResult = await permissionProvider.bulkCheckPermissions(
-      requests: [
-        PermissionCheckRequest(PermissionFeature.journalType, PermissionAction.view),
-        PermissionCheckRequest(PermissionFeature.journalType, PermissionAction.create),
-        PermissionCheckRequest(PermissionFeature.journalType, PermissionAction.update),
-        PermissionCheckRequest(PermissionFeature.journalType, PermissionAction.delete),
-        PermissionCheckRequest(PermissionFeature.journalType, PermissionAction.auditView),
-      ],
-      userId: permissionProvider.loadedUserId ?? context.read<AuthProvider>().currentUser!.username,
-      forceRefresh: forceRefresh ?? false,
-    );
-
-    bool viewPermission = false;
-    bool editPermission = false;
-    bool deletePermission = false;
-    bool createPermission = false;
-    bool auditViewPermission = false;
-
-    for (var result in permissionResult) {
-      switch (result.action) {
-        case PermissionAction.view:
-          viewPermission = result.allowed;
-          break;
-        case PermissionAction.create:
-          createPermission = result.allowed;
-          break;
-        case PermissionAction.update:
-          editPermission = result.allowed;
-          break;
-        case PermissionAction.delete:
-          deletePermission = result.allowed;
-          break;
-        case PermissionAction.auditView:
-          auditViewPermission = result.allowed;
-          break;
-      }
-    }
-
-    accountingConfigurationProvider.setPermissions(
-      viewPermission: viewPermission,
-      editPermission: editPermission,
-      deletePermission: deletePermission,
-      createPermission: createPermission,
-      auditViewPermission: auditViewPermission,
-    );
-
-    log(
-      "viewPermission: $viewPermission, "
-        "createPermission: $createPermission, "
-        "editPermission: $editPermission, "
-        "deletePermission: $deletePermission, "
-        "auditViewPermission: $auditViewPermission",
-      name: "JournalType._checkActionPermissions"
-    );
-
   }
 
   @override
@@ -163,14 +99,14 @@ class _JournalTypeState extends State<JournalType> {
   }
 
   _refresh() async {
-    final provider = context.read<AccountingJournalTypeProvider>();
-    await _checkActionPermissions(forceRefresh: true);
+    final provider = context.read<AccountingVoucherTypeProvider>();
+    await provider.checkActionPermissions(context: context,forceRefresh: true);
     if (!mounted) return;
     if (!provider.hasViewPermission) return;
-    await context.read<AccountingJournalTypeProvider>().fetchUtils(force: true);
+    await context.read<AccountingVoucherTypeProvider>().fetchUtils(force: true);
     if (!mounted) return;
     if (provider.selectedCompanyUuid == null) return;
-    await context.read<AccountingJournalTypeProvider>().fetchJournals(companyUuid: provider.selectedCompanyUuid!);
+    await context.read<AccountingVoucherTypeProvider>().fetchVoucherTypes(companyUuid: provider.selectedCompanyUuid!);
   }
 
   @override
@@ -180,26 +116,26 @@ class _JournalTypeState extends State<JournalType> {
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.watch<AccountingJournalTypeProvider>();
+    final provider = context.watch<AccountingVoucherTypeProvider>();
 
     return AppShell(
-      currentRoute: AppRoutes.accountingJournalType,
+      currentRoute: AppRoutes.accountingVoucherTypeManagement,
       endDrawer: _buildFilters(),
-      floatingActionButton: provider.journalsStatus == AccountingJournalTypeStatus.loading
+      floatingActionButton: provider.voucherTypesStatus == AccountingVoucherTypeStatus.loading
       ? null
-      : provider.journals.isNotEmpty && provider.journalsStatus == AccountingJournalTypeStatus.loaded
-          ? provider.hasCreatePermission || provider.hasAuditViewPermission
+      : provider.voucherTypes.isNotEmpty && provider.voucherTypesStatus == AccountingVoucherTypeStatus.loaded
+          ? provider.hasCreatePermission || provider.hasAuditViewModelPermission
           ? ExpandableFab(
               distance: 112,
               children: [
-                if (provider.hasAuditViewPermission)...[
+                if (provider.hasAuditViewModelPermission)...[
                   ActionButton(
                     onPressed: () {
                       _openModelHistoryModal(context);
                     },
                     icon: Icons.history_rounded,
                     color: AppTheme.secondaryColor,
-                    tooltip: 'View Journal History',
+                    tooltip: 'View Voucher Type History',
                   ),
                 ],
 
@@ -210,7 +146,7 @@ class _JournalTypeState extends State<JournalType> {
                     },
                     icon: Icons.add_rounded,
                     color: AppTheme.primaryColor,
-                    tooltip: 'Create Journal',
+                    tooltip: 'Create Voucher Type',
                   ),
                 ],
               ],
@@ -221,25 +157,24 @@ class _JournalTypeState extends State<JournalType> {
               onPressed: () {
                 _openCreateModal(context);
               },
-              tooltip: 'Create Journal',
+              tooltip: 'Create Voucher Type',
               child: const Icon(Icons.add_rounded),
             ) : null,
       child: Builder(
         builder: (context) {
           return RefreshIndicator(
             onRefresh: () {
-              _refresh();
-              return Future.delayed(const Duration(seconds: 1));
+              return _refresh();
             },
             child: CustomScrollView(
               slivers: [
                 CustomSliverAppBar(
                   floating: true,
                   pinned: true,
-                  title: 'Journal Type Management',
+                  title: 'Voucher Type Management',
                   actions: [
                     IconButton(
-                      tooltip: 'Journal Type Filters',
+                      tooltip: 'Voucher Type Filters',
                       onPressed: () {
                         Scaffold.of(context).openEndDrawer();
                       },
@@ -253,24 +188,24 @@ class _JournalTypeState extends State<JournalType> {
                   hasScrollBody: false,
                   child: NoPermissionDialog(
                     requiredPermission: PermissionCheckRequest(
-                      PermissionFeature.accountingConfiguration,
+                      PermissionFeature.voucherTypeManagement,
                       PermissionAction.view
                     )
                   )
                 ) :
-                provider.journalsStatus == AccountingJournalTypeStatus.loading
+                provider.voucherTypesStatus == AccountingVoucherTypeStatus.loading || provider.utilsStatus == AccountingVoucherTypeStatus.loading
                 ? const SliverFillRemaining(child: AccountingConfigSkeletonLoader(itemCount: 7, itemHeight: 80))
-                : provider.journalsStatus == AccountingJournalTypeStatus.error
+                : provider.voucherTypesStatus == AccountingVoucherTypeStatus.error
                 ? SliverFillRemaining(child: Center(child: Padding(
                   padding: const EdgeInsets.all(16),
-                  child: Text(provider.journalsError ?? 'Failed to load currencies'),
+                  child: Text(provider.voucherTypesError ?? 'Failed to load currencies'),
                 )))
                 : provider.selectedCompanyUuid == null
                 ? _noCompanySelectedView()
-                : provider.journalsStatus == AccountingJournalTypeStatus.empty || provider.journals.isEmpty
-                ? _noJournalsView()
-                : provider.journalsStatus == AccountingJournalTypeStatus.initial ? const SizedBox.shrink()
-                : _buildJournalsView(provider.journals),
+                : provider.voucherTypesStatus == AccountingVoucherTypeStatus.empty || provider.voucherTypes.isEmpty
+                ? _noVoucherTypesView()
+                : provider.voucherTypesStatus == AccountingVoucherTypeStatus.initial ? const SizedBox.shrink()
+                : _buildVoucherTypesView(provider.voucherTypes),
               ],
             ),
           );
@@ -295,7 +230,7 @@ class _JournalTypeState extends State<JournalType> {
     );
   }
 
-  Widget _noJournalsView() {
+  Widget _noVoucherTypesView() {
     return SliverFillRemaining(
       hasScrollBody: false,
       child: Center(
@@ -307,7 +242,7 @@ class _JournalTypeState extends State<JournalType> {
               const Icon(Icons.book_rounded, size: 60),
               const SizedBox(height: 12),
               Text(
-                'No Journals Found',
+                'No Voucher Types Found',
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
                 textAlign: TextAlign.center,
               ),
@@ -323,7 +258,7 @@ class _JournalTypeState extends State<JournalType> {
 
                 },
                 icon: const Icon(Icons.add),
-                label: const Text('Create Journal'),
+                label: const Text('Create Voucher Type'),
               ),
             ],
           ),
@@ -332,18 +267,18 @@ class _JournalTypeState extends State<JournalType> {
     );
   }
 
-  Widget _buildJournalsView(List<JournalModel> journals) {
+  Widget _buildVoucherTypesView(List<VoucherTypeModel> voucherTypes) {
     return SliverPadding(
       padding: const EdgeInsetsGeometry.fromLTRB(16, 0, 16, 64),
       sliver: SliverList.separated(
         itemBuilder: (context, index) {
-          final journal = journals[index];
-          return JournalListTile(journal: journal);
+          final voucherType = voucherTypes[index];
+          return VoucherListTile(voucher: voucherType);
         },
         separatorBuilder: (context, index) {
           return const SizedBox(height: 8);
         },
-        itemCount: journals.length,
+        itemCount: voucherTypes.length,
       ),
     );
   }
@@ -352,7 +287,7 @@ class _JournalTypeState extends State<JournalType> {
     return LayoutBuilder(
         builder: (context, constraints) {
           double filterWidth = constraints.maxWidth > 600 ? 300 : constraints.maxWidth;
-          return Consumer<AccountingJournalTypeProvider>(
+          return Consumer<AccountingVoucherTypeProvider>(
               builder: (context, provider, _) {
                 final companyValues = provider.companies
                     .map((e) => e.name)
@@ -375,7 +310,7 @@ class _JournalTypeState extends State<JournalType> {
                             Expanded(
                               child: Row(
                                 children: [
-                                  const Expanded(child: Text("Journal Types")),
+                                  const Expanded(child: Text("Voucher Types Filters")),
 
                                   IconButton(
                                     onPressed: () {
@@ -391,9 +326,9 @@ class _JournalTypeState extends State<JournalType> {
                         ),
                       ),
 
-                      provider.utilsStatus == AccountingJournalTypeStatus.loading ?
+                      provider.utilsStatus == AccountingVoucherTypeStatus.loading ?
                       const FiltersListSkeletonLoader(itemCount: 1) :
-                      provider.utilsStatus == AccountingJournalTypeStatus.error ?
+                      provider.utilsStatus == AccountingVoucherTypeStatus.error ?
                       OutlinedErrorCard(
                         title: 'Filter Data Error',
                         message: provider.utilsError ?? 'Failed to load company filter data',
@@ -441,9 +376,9 @@ class _JournalTypeState extends State<JournalType> {
   }
 }
 
-class JournalListTile extends StatelessWidget {
-  final JournalModel journal;
-  const JournalListTile({super.key, required this.journal});
+class VoucherListTile extends StatelessWidget {
+  final VoucherTypeModel voucher;
+  const VoucherListTile({super.key, required this.voucher});
 
   @override
   Widget build(BuildContext context) {
@@ -487,7 +422,7 @@ class JournalListTile extends StatelessWidget {
                   //     // ),
                   //   ],
                   // ),
-                  label2: journal.code ?? 'N/A',
+                  label2: voucher.code ?? 'N/A',
                   label2style: Theme.of(context).textTheme.labelLarge?.copyWith(
                     color: Colors.white,
                     fontWeight: FontWeight.bold
@@ -496,16 +431,16 @@ class JournalListTile extends StatelessWidget {
                 ),
 
                 Text(
-                  journal.name,
+                  voucher.name,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
                 ),
 
-                GenericChip(label: journal.category, color: AppTheme.primaryColor),
+                GenericChip(label: voucher.category, color: AppTheme.primaryColor),
               ],
             ),
 
             Text(
-                journal.companyName ?? 'N/A',
+                voucher.companyName ?? 'N/A',
                 style: Theme.of(context).textTheme.bodySmall
             ),
           ],
@@ -534,7 +469,7 @@ class JournalListTile extends StatelessWidget {
                 icon: Icons.apartment_rounded,
                 child: TitleValueText(
                   title: 'Company:',
-                  value: journal.companyName ?? 'N/A',
+                  value: voucher.companyName ?? 'N/A',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ),
@@ -543,7 +478,7 @@ class JournalListTile extends StatelessWidget {
                 icon: Icons.attach_money_rounded,
                 child: TitleValueText(
                   title: 'Currency:',
-                  value: journal.defaultCurrencyName ?? 'N/A',
+                  value: voucher.defaultCurrencyName ?? 'N/A',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ),
@@ -554,14 +489,14 @@ class JournalListTile extends StatelessWidget {
           padding: EdgeInsets.zero,
           itemBuilder: (context) {
             final items = <PopupMenuEntry<dynamic>>[];
-            if (context.read<AccountingJournalTypeProvider>().hasViewPermission) {
+            if (context.read<AccountingVoucherTypeProvider>().hasViewPermission) {
               items.add(
                 PopupMenuItem(
                   onTap: () {
                     WidgetsBinding.instance.addPostFrameCallback((_) {
                       if (!context.mounted) return;
-                      final state = context.findAncestorStateOfType<_JournalTypeState>();
-                      state?._openViewModal(context, existing: journal);
+                      final state = context.findAncestorStateOfType<_VoucherTypeManagementState>();
+                      state?._openViewModal(context, existing: voucher);
                     });
                   },
                   child: const Text('View Details'),
@@ -569,15 +504,15 @@ class JournalListTile extends StatelessWidget {
               );
             }
 
-            if (context.read<AccountingJournalTypeProvider>().hasAuditViewPermission) {
+            if (context.read<AccountingVoucherTypeProvider>().hasAuditViewPermission) {
               items.add(
                 PopupMenuItem(
                   onTap: () {
-                    final id = journal.id;
+                    final id = voucher.id;
                     if (id == null) return;
                     WidgetsBinding.instance.addPostFrameCallback((_) {
                       if (!context.mounted) return;
-                      final state = context.findAncestorStateOfType<_JournalTypeState>();
+                      final state = context.findAncestorStateOfType<_VoucherTypeManagementState>();
                       state?._openHistoryByIdModal(context, id: id);
                     });
                   },
@@ -586,22 +521,22 @@ class JournalListTile extends StatelessWidget {
               );
             }
 
-            if (context.read<AccountingJournalTypeProvider>().hasEditPermission) {
+            if (context.read<AccountingVoucherTypeProvider>().hasEditPermission) {
               items.add(
                 PopupMenuItem(
                   onTap: () {
                     WidgetsBinding.instance.addPostFrameCallback((_) {
                       if (!context.mounted) return;
-                      final state = context.findAncestorStateOfType<_JournalTypeState>();
-                      state?._openEditModal(context, existing: journal);
+                      final state = context.findAncestorStateOfType<_VoucherTypeManagementState>();
+                      state?._openEditModal(context, existing: voucher);
                     });
                   },
-                  child: const Text('Edit Journal'),
+                  child: const Text('Edit Voucher'),
                 ),
               );
             }
 
-            if (context.read<AccountingJournalTypeProvider>().hasDeletePermission && journal.id != null) {
+            if (context.read<AccountingVoucherTypeProvider>().hasDeletePermission && voucher.id != null) {
               items.add(
                 PopupMenuItem(
                   onTap: () {
@@ -609,18 +544,18 @@ class JournalListTile extends StatelessWidget {
                       context: context,
                       builder: (context) {
                         return DeleteDialog(
-                          title: 'Delete Journal',
-                          subtitle: 'Are you sure you want to delete this journal?',
+                          title: 'Delete Voucher',
+                          subtitle: 'Are you sure you want to delete this voucher?',
                           content: Text(
-                            journal.category,
+                            voucher.category,
                             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                               fontWeight: FontWeight.bold
                             ),
                           ),
                           isIrreversible: true,
                           onDelete: () {
-                            context.read<AccountingJournalTypeProvider>().deleteJournal(
-                                journalUuid: journal.id!
+                            context.read<AccountingVoucherTypeProvider>().deleteVoucherType(
+                                voucherTypeUuid: voucher.id!
                             );
                             if (!context.mounted) return;
                             Navigator.pop(context);
@@ -630,7 +565,7 @@ class JournalListTile extends StatelessWidget {
                     );
 
                   },
-                  child: const Text('Delete Journal'),
+                  child: const Text('Delete Voucher'),
                 )
               );
             }

@@ -1,11 +1,11 @@
-class JournalHistoryByIdResponse {
+class VoucherHistoryByIdResponse {
   final String id;
   final String code;
   final String name;
   final String sequencePrefix;
   final String companyName;
 
-  JournalHistoryByIdResponse({
+  VoucherHistoryByIdResponse({
     required this.id,
     required this.code,
     required this.name,
@@ -13,7 +13,7 @@ class JournalHistoryByIdResponse {
     required this.companyName
   });
 
-  factory JournalHistoryByIdResponse.fromJson(Map<String, dynamic> json) => JournalHistoryByIdResponse(
+  factory VoucherHistoryByIdResponse.fromJson(Map<String, dynamic> json) => VoucherHistoryByIdResponse(
     id: json['id'],
     code: json['journal_code'],
     name: json['journal_name'],

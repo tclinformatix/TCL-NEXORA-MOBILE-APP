@@ -9,7 +9,7 @@ import 'package:nexora/widgets/general/no_permission.dart';
 import 'package:nexora/widgets/loaders/skeleton/accounting_configuration_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
-import '../../../modals/accounting/accounting_config_history_modal.dart';
+import '../../../modals/accounting/audit_history_modal.dart';
 import '../../../modals/accounting/accounting_configuration_form_modal.dart';
 
 class Configuration extends StatefulWidget {
@@ -127,7 +127,7 @@ class _ConfigurationState extends State<Configuration> {
                               context: context,
                               useSafeArea: true,
                               isScrollControlled: true,
-                              builder: (context) => const AccountingConfigHistoryModal(),
+                              builder: (context) => const AuditHistoryModal(),
                             );
                           },
                           icon: Icons.history_rounded,

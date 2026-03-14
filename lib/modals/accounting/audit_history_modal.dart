@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:nexora/providers/accounting/accounting_configuration_provider.dart';
-import 'package:nexora/providers/accounting/accounting_journal_type_provider.dart';
+import 'package:nexora/providers/accounting/accounting_voucher_type_provider.dart';
 import 'package:nexora/theme/app_theme.dart';
 import 'package:nexora/widgets/general/action_log_widgets.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
@@ -9,29 +9,30 @@ import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
 
 import '../../models/audit_history_models.dart';
+import '../../repositories/accountingRepositories/accounting_voucher_repository.dart';
 import '../../widgets/general/modal_header_sliver_app_bar.dart';
 import '../../widgets/general/timeline_entry.dart';
 
 enum HistoryFeature {
   accountingConfig,
-  journalType,
+  voucherType,
 }
 
-class AccountingConfigHistoryModal extends StatefulWidget {
+class AuditHistoryModal extends StatefulWidget {
   final AccountingHistoryType historyType;
   final HistoryFeature feature;
 
-  const AccountingConfigHistoryModal({
+  const AuditHistoryModal({
     super.key,
     this.historyType = AccountingHistoryType.configuration,
     this.feature = HistoryFeature.accountingConfig,
   });
 
   @override
-  State<AccountingConfigHistoryModal> createState() => _AccountingConfigHistoryModalState();
+  State<AuditHistoryModal> createState() => _AuditHistoryModalState();
 }
 
-class _AccountingConfigHistoryModalState extends State<AccountingConfigHistoryModal> {
+class _AuditHistoryModalState extends State<AuditHistoryModal> {
   final PageController _pageController = PageController();
 
   String? _selectedYear;
@@ -48,8 +49,8 @@ class _AccountingConfigHistoryModalState extends State<AccountingConfigHistoryMo
       if (widget.feature == HistoryFeature.accountingConfig) {
         context.read<AccountingConfigurationProvider>().fetchHistoryByType(widget.historyType);
       }
-      if (widget.feature == HistoryFeature.journalType) {
-        context.read<AccountingJournalTypeProvider>().fetchJournalsModelHistory();
+      if (widget.feature == HistoryFeature.voucherType) {
+        context.read<AccountingVoucherTypeProvider>().fetchVoucherTypesModelHistory();
       }
     });
   }
@@ -181,30 +182,30 @@ class _AccountingConfigHistoryModalState extends State<AccountingConfigHistoryMo
                     );
                   },
                 )
-              : Consumer<AccountingJournalTypeProvider>(
+              : Consumer<AccountingVoucherTypeProvider>(
                   builder: (context, provider, _) {
-                    final status = provider.journalHistoryStatus;
-                    final history = provider.journalsModelHistory;
+                    final status = provider.voucherTypeHistoryStatus;
+                    final history = provider.voucherTypesModelHistory;
 
-                    final title = _pageTitle(history: history, fallbackModelName: 'Journal Type');
+                    final title = _pageTitle(history: history, fallbackModelName: 'Voucher Type');
                     final totalChanges = history?.totalChanges;
                     final totalInstancesAffected = history?.totalInstancesAffected;
 
                     return _buildBody(
                       context,
                       title: title,
-                      modelName: history?.modelName ?? 'Journal Type',
+                      modelName: history?.modelName ?? 'Voucher Type',
                       totalChanges: totalChanges,
                       totalInstancesAffected: totalInstancesAffected,
                       status: switch (status) {
-                        AccountingJournalTypeStatus.loading => AccountingConfigurationStatus.loading,
-                        AccountingJournalTypeStatus.error => AccountingConfigurationStatus.error,
-                        AccountingJournalTypeStatus.empty => AccountingConfigurationStatus.empty,
+                        AccountingVoucherTypeStatus.loading => AccountingConfigurationStatus.loading,
+                        AccountingVoucherTypeStatus.error => AccountingConfigurationStatus.error,
+                        AccountingVoucherTypeStatus.empty => AccountingConfigurationStatus.empty,
                         _ => AccountingConfigurationStatus.loaded,
                       },
-                      error: provider.journalHistoryError,
+                      error: provider.voucherTypeHistoryError,
                       onRefresh: () {
-                        provider.fetchJournalsModelHistory(force: true);
+                        provider.fetchVoucherTypesModelHistory(force: true);
                       },
                       years: provider.historyYears(),
                       countForYear: provider.historyCountForYear,

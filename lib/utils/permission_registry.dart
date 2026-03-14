@@ -98,8 +98,8 @@ class PermissionFeature {
   static const accounting = "accounting";
   static const accountingConfiguration = "accounting-configuration";
   static const chartOfAccounts = "chart-of-accounts";
-  static const journalType = "journal-type";
-  static const journalList = "journal-list";
+  static const voucherTypeManagement = "voucher-type-management";
+  static const voucherManagement = "voucher-management";
   static const employeeLoanRequest = "employee-loan-request";
   static const employeeSalaryAdvanceRequest = "employee-salary-advance-request";
   static const salaryAdvance = "salary-advance";
@@ -110,7 +110,6 @@ class PermissionFeature {
   static const loanSignatory = "loan-signatory";
   static const loanApproval = "loan-approval";
   static const loanManagement = "loan-management";
-  static const journalEntry = "journal-entry";
   static const erpSignatory = "erp-signatory";
   static const erpSignatoryEngine = "erp-signatory-engine";
   static const erpSignatoryLayers = "erp-signatory-layers";
@@ -145,5 +144,6 @@ class PermissionAction {
   static const createHRMUser = "create_hrm_user";
   static const locationPermission = "location-permission";
   static const auditView = "audit-view";
+  static const auditViewModel = "audit-view-model";
   static const accountCodeEdit = "account_code_edit";
 }

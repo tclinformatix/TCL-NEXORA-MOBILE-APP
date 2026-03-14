@@ -2,9 +2,9 @@ import 'dart:developer';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:nexora/models/accounting_journal_type_models.dart';
+import 'package:nexora/models/accounting_voucher_type_models.dart';
 import 'package:nexora/models/currency_model.dart';
-import 'package:nexora/providers/accounting/accounting_journal_type_provider.dart';
+import 'package:nexora/providers/accounting/accounting_voucher_type_provider.dart';
 import 'package:nexora/theme/app_theme.dart';
 import 'package:nexora/utils/string_transformations.dart';
 import 'package:nexora/widgets/filters/search_filter_dropdown.dart';
@@ -15,60 +15,60 @@ import '../../models/accounting_config_company_model.dart';
 import '../../widgets/forms/text_form_field.dart';
 import '../../widgets/general/modal_header_sliver_app_bar.dart';
 
-enum JournalTypeFormMode { create, edit, view }
+enum VoucherTypeFormMode { create, edit, view }
 
-class JournalTypeFormModal extends StatefulWidget {
-  final JournalTypeFormMode mode;
-  final JournalModel? initialJournal;
+class VoucherTypeFormModal extends StatefulWidget {
+  final VoucherTypeFormMode mode;
+  final VoucherTypeModel? initialVoucher;
 
-  const JournalTypeFormModal({
+  const VoucherTypeFormModal({
     super.key,
     required this.mode,
-    this.initialJournal,
+    this.initialVoucher,
   });
 
   @override
-  State<JournalTypeFormModal> createState() => _JournalTypeFormModalState();
+  State<VoucherTypeFormModal> createState() => _VoucherTypeFormModalState();
 }
 
-class _JournalTypeFormModalState extends State<JournalTypeFormModal> {
+class _VoucherTypeFormModalState extends State<VoucherTypeFormModal> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
-
-  final TextEditingController _journalNameController = TextEditingController();
-  final TextEditingController _journalCodeController = TextEditingController();
+  AccountingVoucherUtilsModel? _utils;
+  final TextEditingController _voucherNameController = TextEditingController();
+  final TextEditingController _voucherCodeController = TextEditingController();
   final TextEditingController _sequencePrefixController = TextEditingController();
 
   AccountingConfigCompanyModel? _selectedCompany;
-  String? _selectedJournalType = 'General';
+  String? _selectedVoucherType = 'General';
   CurrencyModel? _selectedCurrency;
 
   final List<_AdditionalFieldRow> _additionalFields = [];
 
-  bool get _isView => widget.mode == JournalTypeFormMode.view;
+  bool get _isView => widget.mode == VoucherTypeFormMode.view;
 
   @override
   void initState() {
     super.initState();
 
-    final initial = widget.initialJournal;
-    _journalNameController.text = initial?.name ?? '';
-    _journalCodeController.text = initial?.code ?? '';
+    final initial = widget.initialVoucher;
+    _voucherNameController.text = initial?.name ?? '';
+    _voucherCodeController.text = initial?.code ?? '';
     _sequencePrefixController.text = initial?.sequencePrefix ?? '';
 
-    if (widget.mode != JournalTypeFormMode.create) {
-      _selectedJournalType = (initial?.category ?? '').isNotEmpty ? initial?.category : null;
+    if (widget.mode != VoucherTypeFormMode.create) {
+      _selectedVoucherType = (initial?.category ?? '').isNotEmpty ? initial?.category : null;
     }
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
 
-      final provider = context.read<AccountingJournalTypeProvider>();
+      final provider = context.read<AccountingVoucherTypeProvider>();
 
-      if (widget.mode == JournalTypeFormMode.edit) {
-        final companyUuid = widget.initialJournal?.companyUuid;
+      if (widget.mode == VoucherTypeFormMode.edit) {
+        final companyUuid = widget.initialVoucher?.companyUuid;
         if (companyUuid != null && companyUuid.isNotEmpty) {
           try {
-            await provider.fetchUtilsForCompany(companyUuid: companyUuid);
+            _utils = await provider.fetchUtilsForActionModal(companyUuid: companyUuid);
           } catch (_) {}
         }
       }
@@ -77,19 +77,19 @@ class _JournalTypeFormModalState extends State<JournalTypeFormModal> {
     });
   }
 
-  void _hydrateInitialSelections(AccountingJournalTypeProvider provider) {
+  void _hydrateInitialSelections(AccountingVoucherTypeProvider provider) {
 
-    if (widget.mode != JournalTypeFormMode.create) {
-      final initial = widget.initialJournal;
+    if (widget.mode != VoucherTypeFormMode.create) {
+      final initial = widget.initialVoucher;
       if (initial != null) {
         try {
-          _selectedCompany = provider.companies.firstWhere((c) => c.id == initial.companyUuid);
+          _selectedCompany = _utils?.companies.firstWhere((c) => c.id == initial.companyUuid);
         } catch (_) {
           _selectedCompany = null;
         }
 
         try {
-          _selectedCurrency = provider.companyCurrenciesFromUtils.firstWhere((c) => c.id == initial.defaultCurrencyId);
+          _selectedCurrency = _utils?.companyCurrencies.firstWhere((c) => c.id == initial.defaultCurrencyId);
         } catch (_) {
           _selectedCurrency = null;
         }
@@ -119,8 +119,8 @@ class _JournalTypeFormModalState extends State<JournalTypeFormModal> {
 
   @override
   void dispose() {
-    _journalNameController.dispose();
-    _journalCodeController.dispose();
+    _voucherNameController.dispose();
+    _voucherCodeController.dispose();
     _sequencePrefixController.dispose();
     for (final row in _additionalFields) {
       row.dispose();
@@ -130,17 +130,17 @@ class _JournalTypeFormModalState extends State<JournalTypeFormModal> {
 
   String _title() {
     return switch (widget.mode) {
-      JournalTypeFormMode.create => 'Create Journal',
-      JournalTypeFormMode.edit => 'Edit Journal',
-      JournalTypeFormMode.view => 'View Journal Details',
+      VoucherTypeFormMode.create => 'Create Voucher Type',
+      VoucherTypeFormMode.edit => 'Edit Voucher Type',
+      VoucherTypeFormMode.view => 'View Voucher Type Details',
     };
   }
 
   String _submitLabel() {
-    return widget.mode == JournalTypeFormMode.create ? 'Save Journal' : 'Save Journal';
+    return widget.mode == VoucherTypeFormMode.create ? 'Save Voucher Type' : 'Save Voucher Type';
   }
 
-  List<String> _journalTypeLabels() {
+  List<String> _voucherTypeLabels() {
     return const [
       'General',
       'Sales',
@@ -170,9 +170,10 @@ class _JournalTypeFormModalState extends State<JournalTypeFormModal> {
       _selectedCurrency = null;
     });
 
-    if (widget.mode == JournalTypeFormMode.create && company?.id != null) {
+    if (widget.mode == VoucherTypeFormMode.create && company?.id != null) {
       try {
-        await context.read<AccountingJournalTypeProvider>().fetchUtilsForCompany(companyUuid: company!.id);
+        _utils = await context.read<AccountingVoucherTypeProvider>()
+            .fetchUtilsForActionModal(companyUuid: company!.id);
       } catch (_) {}
       if (!mounted) return;
       setState(() {});
@@ -186,8 +187,8 @@ class _JournalTypeFormModalState extends State<JournalTypeFormModal> {
     return true;
   }
 
-  bool _validateJournalType() {
-    if ((_selectedJournalType ?? '').isEmpty) {
+  bool _validateVoucherType() {
+    if ((_selectedVoucherType ?? '').isEmpty) {
       return false;
     }
     return true;
@@ -276,7 +277,7 @@ class _JournalTypeFormModalState extends State<JournalTypeFormModal> {
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.watch<AccountingJournalTypeProvider>();
+    final provider = context.watch<AccountingVoucherTypeProvider>();
 
     final companies = provider.companies;
     final companyLabels = companies.map((e) => e.name).where((e) => e.isNotEmpty).toList()..sort();
@@ -284,23 +285,23 @@ class _JournalTypeFormModalState extends State<JournalTypeFormModal> {
     final currencies = provider.companyCurrenciesFromUtils;
     final currencyLabels = _currencyLabels(currencies);
 
-    final initialCompanyLabel = widget.mode == JournalTypeFormMode.create
+    final initialCompanyLabel = widget.mode == VoucherTypeFormMode.create
         ? 'Select Company'
-        : (_selectedCompany?.name ?? widget.initialJournal?.companyName ?? '');
+        : (_selectedCompany?.name ?? widget.initialVoucher?.companyName ?? '');
 
-    final selectedCompanyLabel = widget.mode == JournalTypeFormMode.create ? _selectedCompany?.name : null;
+    final selectedCompanyLabel = widget.mode == VoucherTypeFormMode.create ? _selectedCompany?.name : null;
 
-    final initialTypeLabel = widget.mode == JournalTypeFormMode.create
+    final initialTypeLabel = widget.mode == VoucherTypeFormMode.create
         ? 'General'
-        : ((_selectedJournalType ?? '').isNotEmpty ? _selectedJournalType!.capitalize() : '');
+        : ((_selectedVoucherType ?? '').isNotEmpty ? _selectedVoucherType!.capitalize() : '');
 
-    final selectedTypeLabel = widget.mode == JournalTypeFormMode.create ? _selectedJournalType : null;
+    final selectedTypeLabel = widget.mode == VoucherTypeFormMode.create ? _selectedVoucherType : null;
 
     final currencyDefaultValue = _selectedCompany == null ? 'Select company first' : 'Select currency';
     final currencySelectedLabel = _selectedCurrency != null ? '${_selectedCurrency!.code} - ${_selectedCurrency!.name}' : null;
 
     final companyError = !_isView && !_validateCompany();
-    final typeError = !_isView && !_validateJournalType();
+    final typeError = !_isView && !_validateVoucherType();
     final currencyError = !_isView && !_validateCurrency();
 
     return SafeArea(
@@ -311,9 +312,9 @@ class _JournalTypeFormModalState extends State<JournalTypeFormModal> {
           child: CustomScrollView(
             slivers: [
               ModalHeaderSliverAppBar(
-                icon: widget.mode == JournalTypeFormMode.edit
+                icon: widget.mode == VoucherTypeFormMode.edit
                     ? Icons.edit_outlined
-                    : widget.mode == JournalTypeFormMode.view
+                    : widget.mode == VoucherTypeFormMode.view
                         ? Icons.remove_red_eye_outlined
                         : Icons.add_circle_outline,
                 title: _title(),
@@ -327,13 +328,13 @@ class _JournalTypeFormModalState extends State<JournalTypeFormModal> {
                   children: [
                     SearchFilterDropdown(
                       isDense: false,
-                      enabled: widget.mode == JournalTypeFormMode.create && !_isView,
+                      enabled: widget.mode == VoucherTypeFormMode.create && !_isView,
                       label: 'Company',
                       isRequired: true,
                       icon: Icons.apartment_rounded,
                       defaultValue: initialCompanyLabel,
                       selectedValue: selectedCompanyLabel,
-                      values: widget.mode == JournalTypeFormMode.create ? companyLabels : const [],
+                      values: widget.mode == VoucherTypeFormMode.create ? companyLabels : const [],
                       validator: (value) {
                         return companyError ? 'This field is required' : null;
                       },
@@ -359,9 +360,9 @@ class _JournalTypeFormModalState extends State<JournalTypeFormModal> {
                       context: context,
                       isRequired: true,
                       isReadOnly: _isView,
-                      label: 'Journal Name',
-                      hint: 'e.g., General Journal, Sales Journal',
-                      controller: _journalNameController,
+                      label: 'Voucher Type Name',
+                      hint: 'e.g., General Voucher, Sales Voucher',
+                      controller: _voucherNameController,
                       validator: (value) {
                         if (value == null || value.isEmpty) {
                           return 'This field is required';
@@ -375,17 +376,17 @@ class _JournalTypeFormModalState extends State<JournalTypeFormModal> {
                     SearchFilterDropdown(
                       isDense: false,
                       enabled: !_isView,
-                      label: 'Journal Type',
-                      defaultValue: widget.mode == JournalTypeFormMode.create ? 'General' : initialTypeLabel,
+                      label: 'Type',
+                      defaultValue: widget.mode == VoucherTypeFormMode.create ? 'General' : initialTypeLabel,
                       selectedValue: selectedTypeLabel,
-                      values: widget.mode == JournalTypeFormMode.view ? const [] : _journalTypeLabels(),
+                      values: widget.mode == VoucherTypeFormMode.view ? const [] : _voucherTypeLabels(),
                       validator: (value) {
                         return typeError ? 'This field is required' : null;
                       },
                       onChanged: (value) {
                         if (_isView) return;
                         setState(() {
-                          _selectedJournalType = value;
+                          _selectedVoucherType = value;
                         });
                       },
                     ),
@@ -416,7 +417,7 @@ class _JournalTypeFormModalState extends State<JournalTypeFormModal> {
                       },
                     ),
 
-                    if (widget.mode == JournalTypeFormMode.create) ...[
+                    if (widget.mode == VoucherTypeFormMode.create) ...[
                       const SizedBox(height: 4),
                       Text(
                         _selectedCompany == null ? 'Select a company to load currencies' : '',
@@ -426,15 +427,15 @@ class _JournalTypeFormModalState extends State<JournalTypeFormModal> {
 
                     const SizedBox(height: 16),
 
-                    if (widget.mode != JournalTypeFormMode.create) ...[
+                    if (widget.mode != VoucherTypeFormMode.create) ...[
                       Row(
                         children: [
                           Expanded(
                             child: textFormField(
                               context: context,
                               isReadOnly: true,
-                              label: 'Journal Code',
-                              controller: _journalCodeController,
+                              label: 'Voucher Code',
+                              controller: _voucherCodeController,
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -450,7 +451,7 @@ class _JournalTypeFormModalState extends State<JournalTypeFormModal> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Journal code and sequence prefix are auto-generated by the system.',
+                        'Voucher code and sequence prefix are auto-generated by the system.',
                         style: Theme.of(context).textTheme.labelLarge,
                       ),
                     ] else ...[
@@ -463,7 +464,7 @@ class _JournalTypeFormModalState extends State<JournalTypeFormModal> {
                         ),
                         child: TitleValueText(
                           title: 'Note: ',
-                          value: 'Journal code and sequence prefix are auto-generated by the system. Please select a company to enable currency selection.',
+                          value: 'Voucher code and sequence prefix are auto-generated by the system. Please select a company to enable currency selection.',
                           style: Theme.of(context).textTheme.bodySmall?.copyWith(
                             color: Theme.of(context).brightness == Brightness.dark ? Colors.teal.shade200 : Colors.teal.shade800,
                           ),
@@ -524,23 +525,23 @@ class _JournalTypeFormModalState extends State<JournalTypeFormModal> {
                           final ok = _formKey.currentState?.validate() ?? true;
                           if (!ok) return;
 
-                          final journal = JournalModel(
-                            id: widget.initialJournal?.id,
+                          final voucher = VoucherTypeModel(
+                            id: widget.initialVoucher?.id,
                             companyUuid: _selectedCompany!.id,
                             companyName: _selectedCompany!.name,
-                            code: widget.initialJournal?.code,
-                            name: _journalNameController.text.trim(),
-                            category: _selectedJournalType!.toUpperCase(),
-                            allowManual: widget.initialJournal?.allowManual,
-                            sequencePrefix: widget.initialJournal?.sequencePrefix,
+                            code: widget.initialVoucher?.code,
+                            name: _voucherNameController.text.trim(),
+                            category: _selectedVoucherType!.toUpperCase(),
+                            allowManual: widget.initialVoucher?.allowManual,
+                            sequencePrefix: widget.initialVoucher?.sequencePrefix,
                             defaultCurrencyId: _selectedCurrency!.id,
                             defaultCurrencyName: _selectedCurrency!.name,
                             requiredFields: _buildRequiredFields(),
                             requiredFieldsValues: _buildRequiredFieldValues(),
                           );
 
-                          log(journal.toJson().toString(), name: 'JournalTypeFormModal.submit');
-                          Navigator.pop(context, journal);
+                          log(voucher.toJson().toString(), name: 'VoucherTypeFormModal.submit');
+                          Navigator.pop(context, voucher);
                         },
                         icon: const Icon(Icons.save_outlined),
                         label: Text(_submitLabel()),

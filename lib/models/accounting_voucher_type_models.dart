@@ -4,7 +4,7 @@ import 'package:nexora/models/accounting_config_fiscal_models.dart';
 
 import 'currency_model.dart';
 
-class JournalModel {
+class VoucherTypeModel {
   final String? id;
   final String companyUuid;
   final String? companyName;
@@ -18,7 +18,7 @@ class JournalModel {
   final Map<String, dynamic>? requiredFields;
   final Map<String, dynamic>? requiredFieldsValues;
 
-  JournalModel({
+  VoucherTypeModel({
     required this.id,
     required this.companyUuid,
     required this.companyName,
@@ -33,8 +33,8 @@ class JournalModel {
     required this.requiredFieldsValues,
   });
 
-  factory JournalModel.fromJson(Map<String, dynamic> json) {
-    return JournalModel(
+  factory VoucherTypeModel.fromJson(Map<String, dynamic> json) {
+    return VoucherTypeModel(
       id: json['id'],
       companyUuid: json['company'],
       companyName: json['company_name'],
@@ -296,31 +296,31 @@ const sample = {
   }
 };
 
-class AccountingJournalUtilsModel {
-  final List<String> journalEntryStatuses;
+class AccountingVoucherUtilsModel {
+  final List<String> voucherStatuses;
   final List<AccountingConfigCompanyModel> companies;
-  final List<JournalModel> companyJournals;
+  final List<VoucherTypeModel> companyVoucherTypes;
   final List<UtilsCompanyFiscalPeriodModel> companyFiscalPeriods;
   final List<CurrencyModel> companyCurrencies;
   final UtilsAccountingConfigModel accountingConfig;
 
-  AccountingJournalUtilsModel({
-    required this.journalEntryStatuses,
+  AccountingVoucherUtilsModel({
+    required this.voucherStatuses,
     required this.companies,
-    required this.companyJournals,
+    required this.companyVoucherTypes,
     required this.companyFiscalPeriods,
     required this.companyCurrencies,
     required this.accountingConfig
   });
 
-  factory AccountingJournalUtilsModel.fromJson(Map<String, dynamic> json) {
-    return AccountingJournalUtilsModel(
-      journalEntryStatuses: List<String>.from(json['journal_entry_statuses']),
+  factory AccountingVoucherUtilsModel.fromJson(Map<String, dynamic> json) {
+    return AccountingVoucherUtilsModel(
+      voucherStatuses: List<String>.from(json['journal_entry_statuses']),
       companies: (json['companies'] as List)
           .map((company) => AccountingConfigCompanyModel.fromJson(company))
           .toList(growable: false),
-      companyJournals: json['company_journals'] is Map ? [] : (json['company_journals'] as List)
-          .map((journal) => JournalModel.fromJson(journal))
+      companyVoucherTypes: json['company_journals'] is Map ? [] : (json['company_journals'] as List)
+          .map((voucherType) => VoucherTypeModel.fromJson(voucherType))
           .toList(growable: false),
       companyFiscalPeriods: json['company_fiscal_period'] is Map ? [] : (json['company_fiscal_period'] as List)
           .map((period) => UtilsCompanyFiscalPeriodModel.fromJson(period))

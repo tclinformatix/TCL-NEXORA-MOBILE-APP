@@ -514,17 +514,13 @@ const Map<String, dynamic> featurePriorities = {
         'priority': 2,
         'label': 'Chart of Accounts'
       },
-      'journal-entry': {
+      'voucher-type-management': {
         'priority': 3,
-        'label': 'Journal Entry'
+        'label': 'Voucher Type Management'
       },
-      'journal-list': {
+      'voucher-management': {
         'priority': 4,
-        'label': 'Journal List'
-      },
-      'journal-type': {
-        'priority': 5,
-        'label': 'Journal Type'
+        'label': 'Voucher Management'
       },
     }
   },

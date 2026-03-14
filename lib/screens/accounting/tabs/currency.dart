@@ -2,8 +2,8 @@ import 'dart:developer';
 
 import 'package:flutter/material.dart';
 import 'package:nexora/modals/accounting/accounting_config_currency_form_modal.dart';
-import 'package:nexora/modals/accounting/accounting_config_history_modal.dart';
-import 'package:nexora/modals/accounting/accounting_config_history_by_id_modal.dart';
+import 'package:nexora/modals/accounting/audit_history_modal.dart';
+import 'package:nexora/modals/accounting/audit_history_by_id_modal.dart';
 import 'package:nexora/models/currency_model.dart';
 import 'package:nexora/widgets/forms/text_form_field.dart';
 import 'package:nexora/widgets/general/no_permission.dart';
@@ -89,7 +89,7 @@ class _CurrencyState extends State<Currency> {
                       context: context,
                       useSafeArea: true,
                       isScrollControlled: true,
-                      builder: (context) => const AccountingConfigHistoryModal(
+                      builder: (context) => const AuditHistoryModal(
                         historyType: AccountingHistoryType.currency,
                       ),
                     );
@@ -324,7 +324,7 @@ class CurrencyListTile extends StatelessWidget {
                     context: context,
                     useSafeArea: true,
                     isScrollControlled: true,
-                    builder: (context) => AccountingConfigHistoryByIdModal(
+                    builder: (context) => AuditHistoryByIdModal(
                       // historyType: AccountingHistoryByIdType.currency,
                       id: currency.id.toString(),
                     ),

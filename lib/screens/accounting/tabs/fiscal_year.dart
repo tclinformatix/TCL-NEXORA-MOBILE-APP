@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:nexora/modals/accounting/accounting_config_history_modal.dart';
-import 'package:nexora/modals/accounting/accounting_config_history_by_id_modal.dart';
+import 'package:nexora/modals/accounting/audit_history_modal.dart';
+import 'package:nexora/modals/accounting/audit_history_by_id_modal.dart';
 import 'package:nexora/modals/accounting/accounting_configuration_fiscal_year_form_modal.dart';
 import 'package:nexora/models/accounting_config_fiscal_models.dart';
 import 'package:nexora/providers/accounting/accounting_configuration_provider.dart';
@@ -115,7 +115,7 @@ class _FiscalYearState extends State<FiscalYear> {
                             context: context,
                             useSafeArea: true,
                             isScrollControlled: true,
-                            builder: (context) => const AccountingConfigHistoryModal(
+                            builder: (context) => const AuditHistoryModal(
                               historyType: AccountingHistoryType.fiscalYear,
                             ),
                           );
@@ -451,7 +451,7 @@ class FiscalYearListTile extends StatelessWidget {
                       context: context,
                       useSafeArea: true,
                       isScrollControlled: true,
-                      builder: (context) => AccountingConfigHistoryByIdModal(
+                      builder: (context) => AuditHistoryByIdModal(
                         // historyType: AccountingHistoryByIdType.fiscalYear,
                         id: fiscalYear.id,
                       ),

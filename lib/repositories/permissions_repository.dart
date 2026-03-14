@@ -66,7 +66,7 @@ class PermissionsRepository {
 
     if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
       final decoded = _apiService.safeDecode(response.data);
-      log("$userId permissions:\n${response.data.toString()}", name: 'PermissionsRepository.fetchAllFeaturePermissions.success');
+      // log("$userId permissions:\n${response.data.toString()}", name: 'PermissionsRepository.fetchAllFeaturePermissions.success');
       final featurePermissions = _extractFeaturePermissions(decoded);
       List<PrimaryFeatureModel> primaryFeatures = featurePermissions.entries.map((e) {
         return PrimaryFeatureModel.fromJsonWithKey(e.key, e.value);

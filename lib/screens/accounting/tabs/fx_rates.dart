@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:nexora/modals/accounting/accounting_configuration_fxrate_form_modal.dart';
-import 'package:nexora/modals/accounting/accounting_config_history_modal.dart';
-import 'package:nexora/modals/accounting/accounting_config_history_by_id_modal.dart';
+import 'package:nexora/modals/accounting/audit_history_modal.dart';
+import 'package:nexora/modals/accounting/audit_history_by_id_modal.dart';
 import 'package:nexora/models/accounting_config_fxrate_model.dart';
 import 'package:nexora/widgets/cards/outlined_cards.dart';
 import 'package:nexora/widgets/general/chips.dart';
@@ -129,7 +129,7 @@ class _FxRatesState extends State<FxRates> {
                             context: context,
                             useSafeArea: true,
                             isScrollControlled: true,
-                            builder: (context) => const AccountingConfigHistoryModal(
+                            builder: (context) => const AuditHistoryModal(
                               historyType: AccountingHistoryType.fxRate,
                             ),
                           );
@@ -482,7 +482,7 @@ class FxRateListTile extends StatelessWidget {
                     context: context,
                     useSafeArea: true,
                     isScrollControlled: true,
-                    builder: (context) => AccountingConfigHistoryByIdModal(
+                    builder: (context) => AuditHistoryByIdModal(
                       // historyType: AccountingHistoryByIdType.fxRate,
                       id: fxRate.id,
                     ),

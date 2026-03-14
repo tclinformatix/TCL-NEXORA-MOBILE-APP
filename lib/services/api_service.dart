@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:developer';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -95,6 +96,7 @@ class ApiService {
     BackendSource? backend,
   }) async {
     try {
+      log(endpoint, name: "ApiService.POST");
       return await _dio.post(
         endpoint,
         data: data,
@@ -119,6 +121,7 @@ class ApiService {
     BackendSource? backend,
   }) async {
     try {
+      log(endpoint, name: "ApiService.GET");
       return await _dio.get(
         endpoint,
         options: Options(
@@ -139,6 +142,7 @@ class ApiService {
     { bool requiresAuth = true, BackendSource? backend, }
   ) async {
     try {
+      log(endpoint, name: "ApiService.PUT");
       return await _dio.put(
         endpoint,
         data: data,
@@ -159,6 +163,7 @@ class ApiService {
     { bool requiresAuth = true, BackendSource? backend, }
   ) async {
     try {
+      log(endpoint, name: "ApiService.DELETE");
       return await _dio.delete(
         endpoint,
         options: Options(
