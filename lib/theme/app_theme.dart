@@ -145,6 +145,10 @@ class AppTheme {
     ),
   );
 
+  static IconThemeData defaultIconTheme = const IconThemeData(
+    color: primaryForegroundColor,
+  );
+
   // static final TextTheme defaultTextThemeDark = TextTheme(
   //   displayLarge: defaultTextStyle.copyWith(
   //     fontSize: 40,
@@ -455,6 +459,8 @@ class AppTheme {
     ),
   );
 
+
+
   /// The light theme properties for this app.
   static final ThemeData lightTheme = ThemeData(
     useMaterial3: true,
@@ -464,7 +470,7 @@ class AppTheme {
     appBarTheme: defaultAppBarTheme,
     textTheme: defaultTextTheme,
     primaryTextTheme: defaultTextTheme,
-
+    iconTheme: defaultIconTheme,
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: defaultPrimaryButtonStyle,
     ),
@@ -527,6 +533,9 @@ class AppTheme {
 
     textTheme: defaultTextThemeDark,
     primaryTextTheme: defaultTextThemeDark,
+    iconTheme: defaultIconTheme.copyWith(
+      color: primaryForegroundColorDark,
+    ),
 
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: defaultPrimaryButtonStyle,

@@ -1,6 +1,7 @@
 import 'dart:developer';
 
 import 'package:flutter/material.dart';
+import 'package:nexora/models/accounting_voucher_management_models.dart';
 import 'package:nexora/models/accounting_voucher_type_models.dart';
 import 'package:provider/provider.dart';
 
@@ -38,12 +39,19 @@ class AccountingVoucherManagementProvider extends ChangeNotifier {
   List<String> _companyVoucherStatuses = const [];
 
   String? _selectedCompanyUuid;
-  String? _selectedVoucherUuid;
+  String? _selectedVoucherTypeUuid;
   DateTime? _selectedDateFrom;
   DateTime? _selectedDateTo;
   String? _selectedVoucherEntryStatus;
 
   String? _utilsError;
+
+  int? _currentPage;
+  int? _totalPages;
+
+  List<VoucherModel> _vouchers = const [];
+
+  String? _vouchersError;
 
   bool get hasViewPermission => _hasViewPermission;
   bool get hasCreatePermission => _hasCreatePermission;
@@ -64,7 +72,7 @@ class AccountingVoucherManagementProvider extends ChangeNotifier {
   List<String> get companyVoucherStatuses => _companyVoucherStatuses;
 
   String? get selectedCompanyUuid => _selectedCompanyUuid;
-  String? get selectedVoucherUuid => _selectedVoucherUuid;
+  String? get selectedVoucherUuid => _selectedVoucherTypeUuid;
   DateTime? get selectedDateFrom => _selectedDateFrom;
   DateTime? get selectedDateTo => _selectedDateTo;
   String? get selectedVoucherStatus => _selectedVoucherEntryStatus;
@@ -79,8 +87,8 @@ class AccountingVoucherManagementProvider extends ChangeNotifier {
     }
   }
 
-  VoucherTypeModel? get selectedVoucher {
-    final uuid = _selectedVoucherUuid;
+  VoucherTypeModel? get selectedVoucherType {
+    final uuid = _selectedVoucherTypeUuid;
     if (uuid == null) return null;
     try {
       return _companyVouchersFromUtils.firstWhere((c) => c.id == uuid);
@@ -90,6 +98,16 @@ class AccountingVoucherManagementProvider extends ChangeNotifier {
   }
 
   String? get utilsError => _utilsError;
+
+  int? get currentPage => _currentPage;
+  int? get totalPages => _totalPages;
+
+  bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
+  bool get canGoNext => _currentPage != null && _currentPage! < _totalPages!;
+
+  List<VoucherModel> get vouchers => _vouchers;
+
+  String? get vouchersError => _vouchersError;
 
   Future<void> checkActionPermissions({bool? forceRefresh, required BuildContext context}) async {
     final permissionProvider = context.read<PermissionsProvider>();
@@ -317,10 +335,10 @@ class AccountingVoucherManagementProvider extends ChangeNotifier {
     notifyListeners();
 
     if (uuid == null) {
-      // _vouchers = const [];
+      _vouchers = const [];
       // _vouchersModelHistory = null;
       _vouchersStatus = AccountingVoucherTypeStatus.empty;
-      await fetchUtils(force: true);
+
       // _journals = const [];
       // _journalsModelHistory = null;
       // _journalHistoryStatus = AccountingJournalTypeStatus.empty;
@@ -328,36 +346,108 @@ class AccountingVoucherManagementProvider extends ChangeNotifier {
       return;
     }
 
+    await fetchUtils(force: true);
+    await fetchVouchers();
     // await fetchJournals(companyUuid: uuid);
   }
 
-  Future<void> selectVoucher(String? uuid) async {
-    _selectedVoucherUuid = uuid;
+  Future<void> selectVoucherType(String? uuid) async {
+    _selectedVoucherTypeUuid = uuid;
     notifyListeners();
+    await fetchVouchers();
   }
 
   Future<void> selectFilterDateFrom(DateTime? date) async {
     _selectedDateFrom = date;
     notifyListeners();
+    await fetchVouchers();
   }
 
   Future<void> selectFilterDateTo(DateTime? date) async {
     _selectedDateTo = date;
     notifyListeners();
+    await fetchVouchers();
   }
 
   Future<void> selectVoucherStatus(String? voucherEntryStatus) async {
     _selectedVoucherEntryStatus = voucherEntryStatus;
     notifyListeners();
+    await fetchVouchers();
   }
 
   Future<void> clearFilters() async {
     _selectedCompanyUuid = null;
-    _selectedVoucherUuid = null;
+    _selectedVoucherTypeUuid = null;
     _selectedDateFrom = null;
     _selectedDateTo = null;
     _selectedVoucherEntryStatus = null;
+    await fetchVouchers();
+  }
+
+  Future<void> fetchVouchers({String? searchText, int? page}) async {
+    if (_vouchersStatus == AccountingVoucherTypeStatus.loading) {
+      return;
+    }
+
+    _vouchersStatus = AccountingVoucherTypeStatus.loading;
+    _vouchersError = null;
     notifyListeners();
+
+    try {
+      final response = await _repository.fetchVoucherEntries(
+        companyUuid: _selectedCompanyUuid!,
+        voucherTypeUuid: _selectedVoucherTypeUuid,
+        dateFrom: _selectedDateFrom,
+        dateTo: _selectedDateTo,
+        voucherEntryStatus: _selectedVoucherEntryStatus,
+        search: searchText,
+        page: page,
+      );
+
+      _vouchers = response.results;
+      _currentPage = response.currentPage;
+      _totalPages = response.totalPages;
+
+      _vouchersStatus = AccountingVoucherTypeStatus.loaded;
+      notifyListeners();
+    }
+    on ApiException catch (e) {
+      log(e.message ?? 'Failed to load vouchers', name: "AccountingVoucherTypeProvider.fetchVouchers.ApiException");
+      _vouchersStatus = AccountingVoucherTypeStatus.error;
+      _vouchersError = e.message ?? 'Failed to load vouchers';
+      notifyListeners();
+    }
+    catch (e) {
+      log(e.toString(), name: "AccountingVoucherTypeProvider.fetchVouchers.Exception");
+      _vouchersStatus = AccountingVoucherTypeStatus.error;
+      _vouchersError = 'Network error. Please check your connection and try again.';
+      notifyListeners();
+    }
+  }
+
+  Future<void> goToFirstPage() async {
+    if (_currentPage == 1) return;
+    await fetchVouchers(page: 1);
+  }
+
+  Future<void> goToPreviousPage() async {
+    if (!canGoPrevious) return;
+    await fetchVouchers(page: _currentPage! - 1);
+  }
+
+  Future<void> goToNextPage() async {
+    if (!canGoNext) return;
+    await fetchVouchers(page: _currentPage! + 1);
+  }
+
+  Future<void> goToLastPage() async {
+    if (_currentPage == _totalPages) return;
+    await fetchVouchers(page: _totalPages);
+  }
+
+  Future<void> jumpToPage(int page) async {
+    if (page < 1 || page > _totalPages!) return;
+    await fetchVouchers(page: page);
   }
 
 }

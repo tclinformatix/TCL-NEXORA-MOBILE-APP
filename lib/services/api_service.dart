@@ -92,13 +92,15 @@ class ApiService {
   Future<Response<dynamic>> post(
     String endpoint,
     Map<String, dynamic> data, {
-    bool requiresAuth = false,
-    BackendSource? backend,
+      Map<String, dynamic>? queryParams,
+      bool requiresAuth = false,
+      BackendSource? backend,
   }) async {
     try {
       log(endpoint, name: "ApiService.POST");
       return await _dio.post(
         endpoint,
+        queryParameters: queryParams,
         data: data,
         options: Options(
           extra: {
@@ -117,13 +119,15 @@ class ApiService {
   /// If [requiresAuth] is true, it includes the access token in the headers.
   Future<Response<dynamic>> get(
     String endpoint, {
-    bool requiresAuth = true,
-    BackendSource? backend,
+      Map<String, dynamic>? queryParams,
+      bool requiresAuth = true,
+      BackendSource? backend,
   }) async {
     try {
-      log(endpoint, name: "ApiService.GET");
+      log("Endpoint: $endpoint\nQuery Parameters: $queryParams", name: "ApiService.GET");
       return await _dio.get(
         endpoint,
+        queryParameters: queryParams,
         options: Options(
           extra: {
             'requiresAuth': requiresAuth,
@@ -139,12 +143,17 @@ class ApiService {
   Future<Response<dynamic>> put(
     String endpoint,
     Map<String, dynamic> data,
-    { bool requiresAuth = true, BackendSource? backend, }
+    {
+      Map<String, dynamic>? queryParams,
+      bool requiresAuth = true,
+      BackendSource? backend,
+    }
   ) async {
     try {
       log(endpoint, name: "ApiService.PUT");
       return await _dio.put(
         endpoint,
+        queryParameters: queryParams,
         data: data,
         options: Options(
           extra: {
@@ -160,12 +169,17 @@ class ApiService {
 
   Future<Response<dynamic>> delete(
     String endpoint,
-    { bool requiresAuth = true, BackendSource? backend, }
+    {
+      Map<String, dynamic>? queryParams,
+      bool requiresAuth = true,
+      BackendSource? backend,
+    }
   ) async {
     try {
       log(endpoint, name: "ApiService.DELETE");
       return await _dio.delete(
         endpoint,
+        queryParameters: queryParams,
         options: Options(
           extra: {
             'requiresAuth': requiresAuth,

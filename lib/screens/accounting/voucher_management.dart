@@ -1,18 +1,26 @@
 import 'dart:developer';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:nexora/providers/accounting/accounting_voucher_management_provider.dart';
 import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/screens/app_shell.dart';
 import 'package:nexora/widgets/forms/text_form_field.dart';
+import 'package:nexora/widgets/general/chips.dart';
+import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
+import '../../models/accounting_voucher_management_models.dart';
+import '../../models/permission_models.dart';
 import '../../repositories/accountingRepositories/accounting_voucher_repository.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/permission_registry.dart';
 import '../../widgets/cards/outlined_cards.dart';
 import '../../widgets/filters/search_filter_dropdown.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
+import '../../widgets/general/no_permission.dart';
+import '../../widgets/loaders/skeleton/accounting_configuration_skeleton_loaders.dart';
 import '../../widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
 
 class VoucherManagement extends StatefulWidget {
@@ -35,9 +43,9 @@ class _VoucherManagementState extends State<VoucherManagement> {
     await provider.fetchUtils(force: true);
     if (!mounted) return;
     if (provider.selectedCompanyUuid == null) return;
-    // await context.read<AccountingJournalTypeProvider>().fetchJournals(
-    //   companyUuid: provider.selectedCompanyUuid!,
-    // );
+    await context.read<AccountingVoucherManagementProvider>().fetchVouchers(
+
+    );
   }
 
   Future<void> _pickStartDate() async {
@@ -68,6 +76,10 @@ class _VoucherManagementState extends State<VoucherManagement> {
     context.read<AccountingVoucherManagementProvider>().selectFilterDateTo(date);
   }
 
+  void _onSearch(String? value) {
+    context.read<AccountingVoucherManagementProvider>().fetchVouchers(searchText: value);
+  }
+
   @override
   void initState() {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -87,10 +99,10 @@ class _VoucherManagementState extends State<VoucherManagement> {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<AccountingVoucherManagementProvider>();
-    log("Create: ${provider.hasCreatePermission}, AuditModel: ${provider.hasAuditViewModelPermission}", name: "VoucherManagement.build");
     return AppShell(
       currentRoute: AppRoutes.accountingVoucherManagement,
       endDrawer: _buildFilters(),
+      bottomNavBar: provider.vouchers.isNotEmpty ? _PageDataNavigationWidget(jumpController: _searchController) : null,
       floatingActionButton: provider.vouchersStatus == AccountingVoucherTypeStatus.loaded
       ? provider.hasCreatePermission || provider.hasAuditViewModelPermission
       ? ExpandableFab(
@@ -139,6 +151,23 @@ class _VoucherManagementState extends State<VoucherManagement> {
                 floating: true,
                 pinned: true,
                 title: 'Voucher Management',
+                appBarBottomWidget: PreferredSize(
+                  preferredSize: const Size.fromHeight(kToolbarHeight),
+                  child: AnimatedSize(
+                    alignment: AlignmentGeometry.bottomCenter,
+                    duration: const Duration(milliseconds: 800),
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8),
+                      child: textFormField(
+                        context: context,
+                        controller: _searchController,
+                        hint: "Search Voucher No, Voucher type...",
+                        prefixIcon: const Icon(Icons.search_rounded),
+                        onFieldSubmitted: _onSearch
+                      ),
+                    ),
+                  ),
+                ),
                 actions: [
                   IconButton(
                     tooltip: 'Voucher Filters',
@@ -150,9 +179,92 @@ class _VoucherManagementState extends State<VoucherManagement> {
                 ],
               ),
 
+              !provider.hasViewPermission ?
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: NoPermissionDialog(
+                  requiredPermission: PermissionCheckRequest(
+                    PermissionFeature.voucherManagement,
+                    PermissionAction.view
+                  )
+                ),
+              ) :
+              provider.vouchersStatus == AccountingVoucherTypeStatus.loading || provider.utilsStatus == AccountingVoucherTypeStatus.loading
+              ? const SliverFillRemaining(child: AccountingConfigSkeletonLoader(itemCount: 7, itemHeight: 80))
+              : provider.vouchersStatus == AccountingVoucherTypeStatus.error
+              ? SliverFillRemaining(child: Center(child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(provider.vouchersError ?? 'Failed to load currencies'),
+              )))
+              : provider.selectedCompanyUuid == null
+              ? _noCompanySelectedView()
+              : provider.vouchersStatus == AccountingVoucherTypeStatus.empty || provider.vouchers.isEmpty
+              ? _noVouchersView()
+              : provider.vouchersStatus == AccountingVoucherTypeStatus.initial ? const SizedBox.shrink()
+              : _buildVouchersView(provider.vouchers),
             ]),
           );
         },
+      ),
+    );
+  }
+
+  Widget _noCompanySelectedView() {
+    return SliverFillRemaining(
+        hasScrollBody: false,
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(
+              'No Company Selected.\nSelect Company to load Entries.',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+              textAlign: TextAlign.center,
+            ),
+          ),
+        )
+    );
+  }
+
+  Widget _noVouchersView() {
+    return SliverFillRemaining(
+      hasScrollBody: false,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.book_rounded, size: 60),
+              const SizedBox(height: 12),
+              Text(
+                'No Entries Found for the selected filters',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 16),
+              ElevatedButton.icon(
+                onPressed: () {
+
+                },
+                icon: const Icon(Icons.add),
+                label: const Text('Create Voucher'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildVouchersView(List<VoucherModel> vouchers) {
+    return SliverPadding(
+      padding: const EdgeInsets.only(bottom: 64),
+      sliver: SliverList.builder(
+        itemBuilder: (context, index) {
+          final voucher = vouchers[index];
+          return _VoucherCard(voucher: voucher);
+        },
+        itemCount: vouchers.length,
       ),
     );
   }
@@ -233,7 +345,7 @@ class _VoucherManagementState extends State<VoucherManagement> {
                       values: companyValues,
                       onChanged: (value) {
                         if (value == null || value == 'All Companies') {
-                          provider.selectCompany(null);
+                          provider.clearFilters();
                           return;
                         }
 
@@ -255,11 +367,13 @@ class _VoucherManagementState extends State<VoucherManagement> {
                       width: filterWidth,
                       defaultValue: 'All Voucher Types',
                       enabled: provider.selectedCompanyUuid != null,
-                      selectedValue: provider.selectedVoucher?.name,
+                      selectedValue: provider.selectedVoucherType != null
+                      ? "${provider.selectedVoucherType?.name} (${provider.selectedVoucherType?.category})"
+                      : null,
                       values: voucherTypeValues,
                       onChanged: (value) {
                         if (value == null || value == 'All Companies') {
-                          provider.selectVoucher(null);
+                          provider.selectVoucherType(null);
                           return;
                         }
 
@@ -270,10 +384,10 @@ class _VoucherManagementState extends State<VoucherManagement> {
                             ?.replaceAll(')', '');
                         final matches = provider.companyVoucherTypes
                             .where((c) {
-                              return c.name == name && c.category == category;
+                              return c.name == name?.trim() && c.category == category?.trim();
                             })
                             .toList(growable: false);
-                        provider.selectVoucher(
+                        provider.selectVoucherType(
                           matches.isEmpty ? null : matches.first.id,
                         );
                       },
@@ -285,9 +399,16 @@ class _VoucherManagementState extends State<VoucherManagement> {
                       context: context,
                       controller: _filterDateFromController,
                       label: 'Date From',
+                      labelTrailing: provider.selectedDateFrom != null ? TextButton(
+                        onPressed: () {
+                          _filterDateFromController.clear();
+                          provider.selectFilterDateFrom(null);
+                        },
+                        child: const Text('Clear'),
+                      ) : null,
                       hint: 'dd-mm-yyyy',
                       isReadOnly: true,
-                      suffixIcon: const Icon(Icons.calendar_today_rounded),
+                      suffixIcon: const Icon(Icons.calendar_month_rounded, size: 20,),
                       onTap: () async {
                         _pickStartDate();
                       }
@@ -299,9 +420,16 @@ class _VoucherManagementState extends State<VoucherManagement> {
                       context: context,
                       controller: _filterDateToController,
                       label: 'Date To',
+                      labelTrailing: provider.selectedDateTo != null ? TextButton(
+                        onPressed: () {
+                          _filterDateToController.clear();
+                          provider.selectFilterDateTo(null);
+                        },
+                        child: const Text('Clear'),
+                      ) : null,
                       hint: 'dd-mm-yyyy',
                       isReadOnly: true,
-                      suffixIcon: const Icon(Icons.calendar_today_rounded),
+                      suffixIcon: const Icon(Icons.calendar_month_rounded, size: 20,),
                       onTap: () async {
                         _pickEndDate();
                       }
@@ -355,3 +483,334 @@ class _VoucherManagementState extends State<VoucherManagement> {
     );
   }
 }
+
+class _PageDataNavigationWidget extends StatelessWidget {
+  final TextEditingController jumpController;
+
+  const _PageDataNavigationWidget({super.key, required this.jumpController});
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<AccountingVoucherManagementProvider>();
+    final isLoading = provider.vouchersStatus == AccountingVoucherTypeStatus.loading;
+
+    return SafeArea(
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+        decoration: BoxDecoration(
+          color: Theme.of(context).scaffoldBackgroundColor,
+          border: Border(
+            top: BorderSide(
+              color: Theme.of(context).dividerColor.withAlpha(90),
+            ),
+          ),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+
+                IconButton(
+                  tooltip: 'Go to first page',
+                  onPressed: provider.currentPage == 1
+                      ? null
+                      : () {
+                    if (isLoading) return;
+                    provider.goToFirstPage();
+                  },
+                  icon: const Icon(Icons.keyboard_double_arrow_left_rounded),
+                ),
+
+                const SizedBox(width: 4),
+
+                IconButton.filled(
+                  tooltip: 'Go to previous page',
+                  onPressed: !provider.canGoPrevious
+                      ? null
+                      : () {
+                    if (isLoading) return;
+                    provider.goToPreviousPage();
+                  },
+                  icon: Icon(
+                    Icons.chevron_left_rounded,
+                    color: provider.canGoPrevious
+                        ? Theme.of(context).colorScheme.surfaceContainerHighest
+                        : Theme.of(context).colorScheme.onSurface.withAlpha(127),
+                  ),
+                ),
+
+                const SizedBox(width: 8),
+
+                Expanded(
+                  child: textFormField(
+                    onFieldSubmitted: isLoading
+                        ? null
+                        : (value) {
+                      if (value == null || value.isEmpty) return;
+                      final page = int.tryParse(value.trim());
+                      if (page == null) return;
+                      provider.jumpToPage(page);
+                    },
+                    context: context,
+                    controller: jumpController,
+                    textInputType: TextInputType.number,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    hint: 'Jump to',
+                    isDense: true,
+                  ),
+                ),
+
+                const SizedBox(width: 8),
+
+                IconButton.filled(
+                  tooltip: 'Go to next page',
+                  onPressed: !provider.canGoNext
+                      ? null
+                      : () {
+                    if (isLoading) return;
+                    provider.goToNextPage();
+                  },
+                  icon: Icon(
+                    Icons.chevron_right_rounded,
+                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  ),
+                ),
+
+                const SizedBox(width: 4),
+
+                IconButton(
+                  tooltip: 'Go to last page',
+                  onPressed: provider.currentPage == provider.totalPages
+                      ? null
+                      : () {
+                    if (isLoading) return;
+                    provider.goToLastPage();
+                  },
+                  icon: const Icon(
+                    Icons.keyboard_double_arrow_right_rounded,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _VoucherCard extends StatelessWidget {
+  final VoucherModel voucher;
+  _VoucherCard({super.key, required this.voucher});
+
+  final statusColors = <String, Color>{
+    'posted': Colors.green,
+    'submitted': Colors.cyan,
+    'reversed': AppTheme.dangerColor
+  };
+
+  _openEditModal() {
+
+  }
+
+  _openSubmitModal() {
+
+  }
+
+  _openDeleteModal() {
+
+  }
+
+  _exportVoucher() {
+
+  }
+
+  _openHistoryModal() {
+
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final actions = <PopupMenuEntry>[
+      if (context.select<AccountingVoucherManagementProvider, bool>(
+              (provider) => provider.hasEditPermission
+      ))...[
+        PopupMenuItem(
+          onTap: _openEditModal,
+          child: const Text("Edit Entry"),
+        ),
+
+        PopupMenuItem(
+          onTap: _openSubmitModal,
+          child: const Text("Submit Entry"),
+        ),
+      ],
+
+      if (context.select<AccountingVoucherManagementProvider, bool>(
+              (provider) => provider.hasDeletePermission
+      ))...[
+        PopupMenuItem(
+          onTap: _openDeleteModal,
+          child: const Text("Delete Entry"),
+        ),
+      ],
+
+      if (context.select<AccountingVoucherManagementProvider, bool>(
+              (provider) => provider.hasExportPermission
+      ))...[
+        PopupMenuItem(
+          onTap: _exportVoucher,
+          child: const Text("Export Voucher"),
+        ),
+      ],
+
+      if (context.select<AccountingVoucherManagementProvider, bool>(
+              (provider) => provider.hasAuditViewPermission
+      ))...[
+        PopupMenuItem(
+          onTap: _exportVoucher,
+          child: const Text("Audit History"),
+        ),
+      ],
+    ];
+    return InkWell(
+      onTap: () {
+
+      },
+      child: Card(
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: [
+                        GenericChip(
+                          label: "# ${voucher.voucherNumber}",
+                          labelStyle: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            fontWeight: FontWeight.bold
+                          ),
+                          color: Colors.blueGrey,
+                        ),
+                        SolidColorChip(
+                          label: voucher.status,
+                          labelStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold
+                          ),
+                          color: statusColors[voucher.status.toLowerCase()] ?? AppTheme.primaryColor
+                        ),
+                      ],
+                    ),
+                  ),
+                  PopupMenuButton(
+                    padding: EdgeInsets.zero,
+                    itemBuilder: (context) => actions
+                  ),
+                ],
+              ),
+
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: IconLeadingRow(
+                      icon: Icons.calendar_month_rounded,
+                      child: TitleValueText(
+                        title: 'Date',
+                        value: DateFormat('dd-MM-yyyy').format(voucher.date),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: IconLeadingRow(
+                      icon: Icons.access_time_rounded,
+                      child: TitleValueText(
+                        title: 'Period',
+                        value: voucher.periodName,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              IconLeadingRow(
+                icon: Icons.insert_drive_file_rounded,
+                child: TitleValueText(
+                  title: 'Type',
+                  value: voucher.voucherTypeName,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
+
+
+              const SizedBox(height: 8),
+
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: ShapeDecoration(
+                  shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(8)),
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest.withAlpha(127)
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Debit',
+                            style: Theme.of(context).textTheme.labelLarge,
+                          ),
+                          Text(
+                            voucher.totalDebit.toStringAsFixed(2),
+                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              fontWeight: FontWeight.bold
+                            ),
+                          )
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12,),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Credit',
+                            style: Theme.of(context).textTheme.labelLarge,
+                          ),
+                          Text(
+                            voucher.totalCredit.toStringAsFixed(2),
+                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                fontWeight: FontWeight.bold
+                            ),
+                          )
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            ],
+          ),
+        ),
+      )
+    );
+  }
+
+
+
+}
+

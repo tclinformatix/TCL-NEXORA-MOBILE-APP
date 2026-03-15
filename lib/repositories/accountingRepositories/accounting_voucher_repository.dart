@@ -1,3 +1,4 @@
+import 'package:nexora/models/accounting_voucher_management_models.dart';
 import 'package:nexora/models/audit_history_models.dart';
 
 import '../../models/accounting_voucher_type_models.dart';
@@ -40,7 +41,7 @@ class AccountingVoucherRepository {
 
   Future<List<VoucherTypeModel>> fetchVoucherTypes({String? companyUuid}) async {
     final response = await _apiService.get(
-      "${ApiEndpoints.accountingJournalFetch}${companyUuid != null ? '?company_id=$companyUuid': ''}",
+      "${ApiEndpoints.accountingJournalTypeFetch}${companyUuid != null ? '?company_id=$companyUuid': ''}",
       requiresAuth: true,
       backend: backend
     );
@@ -64,7 +65,7 @@ class AccountingVoucherRepository {
   }) async {
     data.removeWhere((key, value) => value == null);
     final response = await _apiService.post(
-      ApiEndpoints.accountingJournalCreate,
+      ApiEndpoints.accountingJournalTypeCreate,
       data,
       requiresAuth: true,
       backend: backend,
@@ -89,7 +90,7 @@ class AccountingVoucherRepository {
     required Map<String, dynamic> data
   }) async {
     final response = await _apiService.put(
-      ApiEndpoints.accountingJournalUpdate(voucherUuid),
+      ApiEndpoints.accountingJournalTypeUpdate(voucherUuid),
       data,
       requiresAuth: true,
       backend: backend,
@@ -111,7 +112,7 @@ class AccountingVoucherRepository {
 
   Future<String?> deleteVoucherType({required String voucherUuid}) async {
     final response = await _apiService.delete(
-      ApiEndpoints.accountingJournalDelete(voucherUuid),
+      ApiEndpoints.accountingJournalTypeDelete(voucherUuid),
       requiresAuth: true,
       backend: backend
     );
@@ -134,7 +135,7 @@ class AccountingVoucherRepository {
     required String companyUuid,
   }) async {
     final response = await _apiService.get(
-      ApiEndpoints.accountingJournalHistory,
+      ApiEndpoints.accountingJournalTypeHistory,
       requiresAuth: true,
       backend: backend,
     );
@@ -154,7 +155,7 @@ class AccountingVoucherRepository {
 
   Future<AuditHistoryByIdResponse<VoucherHistoryByIdResponse>> fetchVoucherTypeHistoryById({required String voucherUuid}) async {
     final response = await _apiService.get(
-      ApiEndpoints.accountingJournalHistoryById(voucherUuid),
+      ApiEndpoints.accountingJournalTypeHistoryById(voucherUuid),
       requiresAuth: true,
       backend: backend,
     );
@@ -174,4 +175,44 @@ class AccountingVoucherRepository {
       );
     }
   }
+
+  Future<VoucherEntriesResponse> fetchVoucherEntries({
+    required String companyUuid,
+    String? voucherTypeUuid,
+    DateTime? dateFrom,
+    DateTime? dateTo,
+    String? voucherEntryStatus,
+    String? search,
+    int? page,
+  }) async {
+    final queryParams = {
+      'company_id': companyUuid,
+      if (voucherTypeUuid != null) 'journal_id': voucherTypeUuid,
+      if (dateFrom != null) 'start_date': dateFrom.toIso8601String().split('T').first,
+      if (dateTo != null) 'end_date': dateTo.toIso8601String().split('T').first,
+      if (voucherEntryStatus != null) 'status': voucherEntryStatus.toUpperCase(),
+      if (search != null) 'search': search,
+      if (page != null) 'page': page,
+    };
+
+    final response = await _apiService.get(
+      ApiEndpoints.accountingJournalEntriesFetch,
+      requiresAuth: true,
+      backend: backend,
+      queryParams: queryParams,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return VoucherEntriesResponse.fromJson(decoded);
+    } else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: _apiService.extractMessage(decoded) ?? 'Failed to fetch voucher entries',
+        details: decoded is Map<String, dynamic> ? decoded : null,
+      );
+    }
+  }
+
 }

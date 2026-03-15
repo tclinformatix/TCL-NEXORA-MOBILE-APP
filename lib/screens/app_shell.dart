@@ -15,6 +15,7 @@ class AppShell extends StatefulWidget {
   final Widget child;
   final Widget? endDrawer;
   final Widget? floatingActionButton;
+  final Widget? bottomNavBar;
 
   const AppShell({
     super.key,
@@ -22,6 +23,7 @@ class AppShell extends StatefulWidget {
     required this.child,
     this.endDrawer,
     this.floatingActionButton,
+    this.bottomNavBar
   });
 
   @override
@@ -256,6 +258,7 @@ class _AppShellState extends State<AppShell> {
                 ],
               ),
             ),
+            bottomNavigationBar: widget.bottomNavBar,
           );
         }
         else {

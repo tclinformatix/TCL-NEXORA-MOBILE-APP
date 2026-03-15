@@ -48,6 +48,8 @@ class IconLeadingRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
       children: [
         Icon(icon, size: iconSize ?? 16),
         const SizedBox(width: 4),
