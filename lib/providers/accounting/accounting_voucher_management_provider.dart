@@ -1,10 +1,13 @@
 import 'dart:developer';
 
+import 'package:file_saver/file_saver.dart';
 import 'package:flutter/material.dart';
 import 'package:nexora/models/accounting_voucher_management_models.dart';
 import 'package:nexora/models/accounting_voucher_type_models.dart';
 import 'package:nexora/models/audit_history_models.dart';
+import 'package:nexora/models/currency_model.dart';
 import 'package:nexora/models/voucher_history_by_id_response.dart';
+import 'package:nexora/services/download_manager.dart';
 import 'package:nexora/widgets/general/show_toast_message.dart';
 import 'package:provider/provider.dart';
 
@@ -18,10 +21,13 @@ import '../permissions_provider.dart';
 
 class AccountingVoucherManagementProvider extends ChangeNotifier {
   final AccountingVoucherRepository _repository;
+  final DownloadManager _downloadManager;
 
   AccountingVoucherManagementProvider({
-    required AccountingVoucherRepository repository
-  }) : _repository = repository;
+    required AccountingVoucherRepository repository,
+    required DownloadManager downloadManager,
+  })  : _repository = repository,
+        _downloadManager = downloadManager;
 
   bool _hasViewPermission = false;
   bool _hasCreatePermission = false;
@@ -39,6 +45,8 @@ class AccountingVoucherManagementProvider extends ChangeNotifier {
 
   List<AccountingConfigCompanyModel> _companiesFromUtils = const [];
   List<VoucherTypeModel> _companyVouchersFromUtils = const [];
+  List<UtilsCompanyFiscalPeriodModel> _companyFiscalPeriodsFromUtils = const [];
+  List<CurrencyModel> _companyCurrenciesFromUtils = const [];
   List<String> _companyVoucherStatuses = const [];
 
   AccountingVoucherTypeStatus _vouchersHistoryStatus = AccountingVoucherTypeStatus.initial;
@@ -86,6 +94,8 @@ class AccountingVoucherManagementProvider extends ChangeNotifier {
 
   List<AccountingConfigCompanyModel> get companies => _companiesFromUtils;
   List<VoucherTypeModel> get companyVoucherTypes => _companyVouchersFromUtils;
+  List<UtilsCompanyFiscalPeriodModel> get companyFiscalPeriods => _companyFiscalPeriodsFromUtils;
+  List<CurrencyModel> get companyCurrencies => _companyCurrenciesFromUtils;
   List<String> get companyVoucherStatuses => _companyVoucherStatuses;
 
   String? get selectedCompanyUuid => _selectedCompanyUuid;
@@ -102,6 +112,11 @@ class AccountingVoucherManagementProvider extends ChangeNotifier {
     } catch (_) {
       return null;
     }
+  }
+
+  Future<AccountingVoucherUtilsModel?> fetchUtilsForActionModal({required String companyUuid}) async {
+    final utils = await _repository.fetchUtils(companyUuid: companyUuid);
+    return utils;
   }
 
   VoucherTypeModel? get selectedVoucherType {
@@ -331,6 +346,8 @@ class AccountingVoucherManagementProvider extends ChangeNotifier {
         utils = await _repository.fetchUtils(companyUuid: _selectedCompanyUuid);
       }
       _companyVouchersFromUtils = utils?.companyVoucherTypes ?? const [];
+      _companyFiscalPeriodsFromUtils = utils?.companyFiscalPeriods ?? const [];
+      _companyCurrenciesFromUtils = utils?.companyCurrencies ?? const [];
       _companyVoucherStatuses = utils?.voucherStatuses ?? const [];
 
       _utilsStatus = AccountingVoucherTypeStatus.loaded;
@@ -486,6 +503,102 @@ class AccountingVoucherManagementProvider extends ChangeNotifier {
     finally {
       _vouchersStatus = AccountingVoucherTypeStatus.loaded;
       notifyListeners();
+    }
+  }
+
+  Future<void> createVoucherEntry({required Map<String, dynamic> data}) async {
+    _vouchersStatus = AccountingVoucherTypeStatus.loading;
+    _vouchersError = null;
+    notifyListeners();
+
+    try {
+      await _repository.createVoucherEntry(data: data);
+      CustomToast.showToast('Voucher created successfully', type: ToastType.success);
+      _vouchersStatus = AccountingVoucherTypeStatus.loaded;
+      await fetchVouchers();
+    } on ApiException catch (e) {
+      log(
+        e.message ?? 'Failed to create voucher entry',
+        name: 'AccountingVoucherManagementProvider.createVoucherEntry.ApiException',
+      );
+      CustomToast.showToast(e.message ?? 'Failed to create voucher', type: ToastType.error);
+    } catch (e) {
+      log(
+        e.toString(),
+        name: 'AccountingVoucherManagementProvider.createVoucherEntry.Exception',
+      );
+      CustomToast.showToast(
+        'Network error. Please check your connection and try again.',
+        type: ToastType.error,
+      );
+    } finally {
+      _vouchersStatus = AccountingVoucherTypeStatus.loaded;
+      notifyListeners();
+    }
+  }
+
+  Future<void> updateVoucherEntry({required String voucherUuid, required Map<String, dynamic> data}) async {
+    _vouchersStatus = AccountingVoucherTypeStatus.loading;
+    _vouchersError = null;
+    notifyListeners();
+
+    try {
+      if (data.isEmpty) {
+        CustomToast.showToast('No changes to update', type: ToastType.warning);
+        _vouchersStatus = AccountingVoucherTypeStatus.loaded;
+        notifyListeners();
+        return;
+      }
+
+      await _repository.updateVoucherEntry(voucherUuid: voucherUuid, data: data);
+      CustomToast.showToast('Voucher updated successfully', type: ToastType.success);
+      _vouchersStatus = AccountingVoucherTypeStatus.loaded;
+      await fetchVouchers();
+    } on ApiException catch (e) {
+      log(
+        e.message ?? 'Failed to update voucher entry',
+        name: 'AccountingVoucherManagementProvider.updateVoucherEntry.ApiException',
+      );
+      CustomToast.showToast(e.message ?? 'Failed to update voucher', type: ToastType.error);
+    } catch (e) {
+      log(
+        e.toString(),
+        name: 'AccountingVoucherManagementProvider.updateVoucherEntry.Exception',
+      );
+      CustomToast.showToast(
+        'Network error. Please check your connection and try again.',
+        type: ToastType.error,
+      );
+    } finally {
+      _vouchersStatus = AccountingVoucherTypeStatus.loaded;
+      notifyListeners();
+    }
+  }
+
+  Future<DownloadResult?> exportVoucherPdf({
+    required String voucherUuid,
+    required String voucherNumber,
+  }) async {
+    try {
+      final url = _repository.buildVoucherExportPdfUrl(voucherUuid: voucherUuid);
+      final ts = DateTime.now().millisecondsSinceEpoch;
+      final filename = 'Voucher_${voucherNumber}_$ts.pdf';
+
+      final result = await _downloadManager.downloadToDownloads(
+        url: url,
+        fileName: filename,
+        mimeType: MimeType.pdf,
+      );
+      return result;
+    } on ApiException catch (e) {
+      CustomToast.showToast(e.message ?? 'Export failed', type: ToastType.error);
+      return null;
+    } catch (_) {
+      CustomToast.showToast(
+        'Network error. Please check your connection and try again.',
+        type: ToastType.error,
+      );
+      return null;
     }
   }
 

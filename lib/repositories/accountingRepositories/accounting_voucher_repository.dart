@@ -39,6 +39,62 @@ class AccountingVoucherRepository {
     }
   }
 
+  Future<VoucherModel> createVoucherEntry({
+    required Map<String, dynamic> data,
+  }) async {
+    data.removeWhere((key, value) => value == null);
+    final response = await _apiService.post(
+      ApiEndpoints.accountingJournalEntriesCreate,
+      data,
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return VoucherModel.fromJson(decoded);
+    } else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: _apiService.extractMessage(decoded) ?? 'Failed to create voucher entry',
+        details: decoded is Map<String, dynamic> ? decoded : null,
+      );
+    }
+  }
+
+  Future<VoucherModel> updateVoucherEntry({
+    required String voucherUuid,
+    required Map<String, dynamic> data,
+  }) async {
+    data.removeWhere((key, value) => value == null);
+    final response = await _apiService.put(
+      ApiEndpoints.accountingJournalEntriesUpdate(voucherUuid),
+      data,
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return VoucherModel.fromJson(decoded);
+    } else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: _apiService.extractMessage(decoded) ?? 'Failed to update voucher entry',
+        details: decoded is Map<String, dynamic> ? decoded : null,
+      );
+    }
+  }
+
+  String buildVoucherExportPdfUrl({required String voucherUuid}) {
+    return _apiService.absoluteUrl(
+      backend: backend,
+      endpoint: ApiEndpoints.accountingJournalEntriesExport(voucherUuid),
+    );
+  }
+
   Future<List<VoucherTypeModel>> fetchVoucherTypes({String? companyUuid}) async {
     final response = await _apiService.get(
       "${ApiEndpoints.accountingJournalTypeFetch}${companyUuid != null ? '?company_id=$companyUuid': ''}",

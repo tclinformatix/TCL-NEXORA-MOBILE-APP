@@ -14,6 +14,10 @@ import 'package:provider/provider.dart';
 import '../../modals/accounting/audit_history_by_id_modal.dart';
 import '../../modals/accounting/audit_history_modal.dart';
 import '../../models/accounting_voucher_management_models.dart';
+import '../../models/accounting_voucher_type_models.dart';
+import '../../models/accounting_config_company_model.dart';
+import '../../models/accounting_config_fiscal_models.dart';
+import '../../models/currency_model.dart';
 import '../../models/permission_models.dart';
 import '../../repositories/accountingRepositories/accounting_voucher_repository.dart';
 import '../../theme/app_theme.dart';
@@ -22,6 +26,7 @@ import '../../widgets/cards/outlined_cards.dart';
 import '../../widgets/filters/search_filter_dropdown.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
+import '../../widgets/general/modal_header_sliver_app_bar.dart';
 import '../../widgets/general/no_permission.dart';
 import '../../widgets/loaders/skeleton/accounting_configuration_skeleton_loaders.dart';
 import '../../widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
@@ -30,7 +35,7 @@ class VoucherManagement extends StatefulWidget {
   const VoucherManagement({super.key});
 
   static final statusColors = <String, Color>{
-    'posted': Colors.green,
+    'posted': Colors.green.shade400,
     'submitted': Colors.cyan,
     'reversed': AppTheme.dangerColor,
     'archived': Colors.grey
@@ -40,10 +45,493 @@ class VoucherManagement extends StatefulWidget {
   State<VoucherManagement> createState() => _VoucherManagementState();
 }
 
+enum VoucherEntryFormMode { create, edit }
+
+class VoucherEntryFormModal extends StatefulWidget {
+  final VoucherEntryFormMode mode;
+  final VoucherModel? initialVoucher;
+
+  const VoucherEntryFormModal({
+    super.key,
+    required this.mode,
+    this.initialVoucher,
+  });
+
+  @override
+  State<VoucherEntryFormModal> createState() => _VoucherEntryFormModalState();
+}
+
+class _VoucherEntryFormModalState extends State<VoucherEntryFormModal> {
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+
+  AccountingVoucherUtilsModel? _utils;
+
+  AccountingConfigCompanyModel? _selectedCompany;
+  VoucherTypeModel? _selectedVoucherType;
+  FiscalPeriodModel? _selectedPeriod;
+  CurrencyModel? _selectedCurrency;
+  DateTime? _selectedDate;
+
+  final TextEditingController _dateController = TextEditingController();
+  final TextEditingController _referenceController = TextEditingController();
+  final TextEditingController _narrationController = TextEditingController();
+
+  bool get _isEdit => widget.mode == VoucherEntryFormMode.edit;
+
+  @override
+  void initState() {
+    super.initState();
+
+    final initial = widget.initialVoucher;
+    _selectedDate = initial?.date ?? DateTime.now();
+    _dateController.text = DateFormat('dd/MM/yyyy').format(_selectedDate!);
+
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      final provider = context.read<AccountingVoucherManagementProvider>();
+
+      if (_isEdit) {
+        final companyUuid = widget.initialVoucher?.companyUuid;
+        if (companyUuid != null && companyUuid.isNotEmpty) {
+          try {
+            _utils = await provider.fetchUtilsForActionModal(companyUuid: companyUuid);
+          } catch (_) {}
+        }
+      } else {
+        final companies = provider.companies;
+        final firstCompany = companies.isNotEmpty ? companies.first : null;
+        if (firstCompany != null) {
+          _selectedCompany = firstCompany;
+          try {
+            _utils = await provider.fetchUtilsForActionModal(companyUuid: firstCompany.id);
+          } catch (_) {}
+        }
+      }
+
+      _hydrateInitialSelections(provider);
+      if (!mounted) return;
+      setState(() {});
+    });
+  }
+
+  void _hydrateInitialSelections(AccountingVoucherManagementProvider provider) {
+    final utils = _utils;
+    if (utils == null) return;
+
+    if (_isEdit) {
+      final initial = widget.initialVoucher;
+      if (initial == null) return;
+
+      try {
+        _selectedCompany = utils.companies.firstWhere((c) => c.id == initial.companyUuid);
+      } catch (_) {
+        _selectedCompany = null;
+      }
+
+      try {
+        _selectedVoucherType = utils.companyVoucherTypes.firstWhere((v) => v.id == initial.voucherTypeUuid);
+      } catch (_) {
+        _selectedVoucherType = null;
+      }
+    }
+
+    if (_selectedVoucherType != null) {
+      _autoSelectCurrency(utils: utils, voucherType: _selectedVoucherType!);
+    }
+
+    final initialPeriodUuid = widget.initialVoucher?.periodUuid;
+    if (_isEdit && (initialPeriodUuid ?? '').isNotEmpty) {
+      _selectedPeriod = _findPeriodByUuid(utils: utils, uuid: initialPeriodUuid!);
+    }
+
+    _selectedPeriod ??= _findPeriodForDate(utils: utils, date: _selectedDate);
+  }
+
+  FiscalPeriodModel? _findPeriodByUuid({required AccountingVoucherUtilsModel utils, required String uuid}) {
+    for (final group in utils.companyFiscalPeriods) {
+      final list = group.fiscalPeriods ?? const <FiscalPeriodModel>[];
+      for (final p in list) {
+        if (p.id == uuid) return p;
+      }
+    }
+    return null;
+  }
+
+  FiscalPeriodModel? _findPeriodForDate({required AccountingVoucherUtilsModel utils, required DateTime? date}) {
+    if (date == null) return null;
+    for (final group in utils.companyFiscalPeriods) {
+      final list = group.fiscalPeriods ?? const <FiscalPeriodModel>[];
+      for (final p in list) {
+        if (!date.isBefore(p.startDate) && !date.isAfter(p.endDate)) {
+          return p;
+        }
+      }
+    }
+    return null;
+  }
+
+  void _autoSelectCurrency({required AccountingVoucherUtilsModel utils, required VoucherTypeModel voucherType}) {
+    try {
+      _selectedCurrency = utils.companyCurrencies.firstWhere((c) => c.id == voucherType.defaultCurrencyId);
+    } catch (_) {
+      _selectedCurrency = null;
+    }
+  }
+
+  Future<void> _pickDate() async {
+    final current = _selectedDate ?? DateTime.now();
+    final date = await showDatePicker(
+      context: context,
+      initialDate: current,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(DateTime.now().year + 5),
+    );
+    if (date == null) return;
+
+    setState(() {
+      _selectedDate = date;
+      _dateController.text = DateFormat('dd/MM/yyyy').format(date);
+      final utils = _utils;
+      if (utils != null) {
+        _selectedPeriod = _findPeriodForDate(utils: utils, date: date) ?? _selectedPeriod;
+      }
+    });
+  }
+
+  List<String> _companyLabels(List<AccountingConfigCompanyModel> companies) {
+    return companies.map((e) => e.name).where((e) => e.isNotEmpty).toList()..sort();
+  }
+
+  List<String> _voucherTypeLabels(List<VoucherTypeModel> list) {
+    return list.where((e) => e.name.isNotEmpty).map((e) => '${e.name} (${e.category})').toList()..sort();
+  }
+
+  List<FiscalPeriodModel> _allPeriods(AccountingVoucherUtilsModel utils) {
+    final out = <FiscalPeriodModel>[];
+    for (final group in utils.companyFiscalPeriods) {
+      final list = group.fiscalPeriods;
+      if (list != null) out.addAll(list);
+    }
+    return out;
+  }
+
+  String _periodLabel(FiscalPeriodModel p) {
+    final f = DateFormat('dd/MM/yyyy');
+    return '${p.name} (${f.format(p.startDate)} - ${f.format(p.endDate)})';
+  }
+
+  List<String> _periodLabels(AccountingVoucherUtilsModel utils) {
+    return _allPeriods(utils).map(_periodLabel).toList();
+  }
+
+  FiscalPeriodModel? _periodFromLabel(AccountingVoucherUtilsModel utils, String label) {
+    for (final p in _allPeriods(utils)) {
+      if (_periodLabel(p) == label) return p;
+    }
+    return null;
+  }
+
+  String? _currencyLabel(CurrencyModel? c) {
+    if (c == null) return null;
+    return '${c.code} - ${c.name}';
+  }
+
+  bool _dateWithinPeriod() {
+    final date = _selectedDate;
+    final period = _selectedPeriod;
+    if (date == null || period == null) return true;
+    return !date.isBefore(period.startDate) && !date.isAfter(period.endDate);
+  }
+
+  @override
+  void dispose() {
+    _dateController.dispose();
+    _referenceController.dispose();
+    _narrationController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<AccountingVoucherManagementProvider>();
+    final utils = _utils;
+
+    final companies = utils?.companies ?? provider.companies;
+    final voucherTypes = utils?.companyVoucherTypes ?? const <VoucherTypeModel>[];
+    final periodList = utils != null ? _periodLabels(utils) : const <String>[];
+    final currencyValue = _currencyLabel(_selectedCurrency);
+
+    final companyDefault = _selectedCompany?.name ?? (_isEdit ? 'Select Company' : 'Select Company');
+    final companySelectedValue = _isEdit ? null : _selectedCompany?.name;
+
+    final voucherDefault = _selectedVoucherType != null
+        ? '${_selectedVoucherType!.name} (${_selectedVoucherType!.category})'
+        : 'Select Voucher Type';
+    final voucherSelectedValue = _isEdit
+        ? null
+        : (_selectedVoucherType != null ? '${_selectedVoucherType!.name} (${_selectedVoucherType!.category})' : null);
+
+    final periodDefault = _selectedPeriod != null ? _periodLabel(_selectedPeriod!) : 'Select Period';
+    final periodSelectedValue = _selectedPeriod != null ? _periodLabel(_selectedPeriod!) : null;
+
+    final canSubmit = (_selectedCompany != null) && (_selectedVoucherType != null) && (_selectedPeriod != null) && _dateWithinPeriod();
+
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsetsGeometry.symmetric(horizontal: 16, vertical: 8),
+        child: Form(
+          key: _formKey,
+          child: CustomScrollView(
+            slivers: [
+              ModalHeaderSliverAppBar(
+                icon: _isEdit ? Icons.edit_outlined : Icons.add_circle_outline,
+                title: _isEdit ? 'Edit Voucher' : 'Create Voucher',
+                onClose: () {
+                  Navigator.pop(context);
+                },
+              ),
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                sliver: SliverList.list(
+                  children: [
+                    SearchFilterDropdown(
+                      isDense: false,
+                      enabled: !_isEdit,
+                      label: 'Company',
+                      isRequired: true,
+                      icon: Icons.apartment_rounded,
+                      defaultValue: companyDefault,
+                      selectedValue: companySelectedValue,
+                      values: !_isEdit ? _companyLabels(companies) : const [],
+                      validator: (value) {
+                        return _selectedCompany == null ? 'This field is required' : null;
+                      },
+                      onChanged: (value) async {
+                        if (_isEdit) return;
+                        if (value == null || value.isEmpty) return;
+
+                        final matches = companies.where((c) => c.name == value).toList();
+                        final company = matches.isEmpty ? null : matches.first;
+                        if (company == null) return;
+
+                        setState(() {
+                          _selectedCompany = company;
+                          _selectedVoucherType = null;
+                          _selectedPeriod = null;
+                          _selectedCurrency = null;
+                          _utils = null;
+                        });
+
+                        try {
+                          final newUtils = await context.read<AccountingVoucherManagementProvider>()
+                              .fetchUtilsForActionModal(companyUuid: company.id);
+                          if (!mounted) return;
+                          setState(() {
+                            _utils = newUtils;
+                          });
+                        } catch (_) {}
+                      },
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Select a company to load journals, periods, and currencies',
+                      style: Theme.of(context).textTheme.labelLarge,
+                    ),
+                    const SizedBox(height: 16),
+                    SearchFilterDropdown(
+                      isDense: false,
+                      enabled: !_isEdit && utils != null,
+                      label: 'Voucher Type',
+                      isRequired: true,
+                      icon: Icons.insert_drive_file_rounded,
+                      defaultValue: voucherDefault,
+                      selectedValue: voucherSelectedValue,
+                      values: !_isEdit && utils != null ? _voucherTypeLabels(voucherTypes) : const [],
+                      validator: (value) {
+                        return _selectedVoucherType == null ? 'This field is required' : null;
+                      },
+                      onChanged: (value) {
+                        if (_isEdit) return;
+                        if (value == null || value.isEmpty) return;
+                        final parts = value.split('(');
+                        final name = parts.isNotEmpty ? parts.first : null;
+                        final category = parts.length > 1 ? parts.last.replaceAll(')', '') : null;
+                        final matches = voucherTypes.where((v) {
+                          return v.name == name?.trim() && v.category == category?.trim();
+                        }).toList();
+                        final selected = matches.isEmpty ? null : matches.first;
+                        if (selected == null) return;
+                        setState(() {
+                          _selectedVoucherType = selected;
+                          if (utils != null) {
+                            _autoSelectCurrency(utils: utils, voucherType: selected);
+                          }
+                        });
+                      },
+                    ),
+                    if (_isEdit) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        'Company and voucher type cannot be changed after creation',
+                        style: Theme.of(context).textTheme.labelLarge,
+                      ),
+                    ],
+                    const SizedBox(height: 16),
+                    textFormField(
+                      context: context,
+                      controller: _dateController,
+                      label: 'Date',
+                      isRequired: true,
+                      isReadOnly: true,
+                      suffixIcon: const Icon(Icons.calendar_month_rounded, size: 20),
+                      onTap: _pickDate,
+                      validator: (value) {
+                        if ((_selectedDate == null)) return 'This field is required';
+                        if (!_dateWithinPeriod()) return 'Date must be within the selected period';
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    SearchFilterDropdown(
+                      isDense: false,
+                      enabled: utils != null,
+                      label: 'Period',
+                      isRequired: true,
+                      icon: Icons.access_time_rounded,
+                      defaultValue: periodDefault,
+                      selectedValue: periodSelectedValue,
+                      values: utils != null ? periodList : const [],
+                      validator: (value) {
+                        if (_selectedPeriod == null) return 'This field is required';
+                        if (!_dateWithinPeriod()) return 'Date must be within the selected period';
+                        return null;
+                      },
+                      onChanged: (value) {
+                        if (utils == null) return;
+                        if (value == null || value.isEmpty) return;
+                        setState(() {
+                          _selectedPeriod = _periodFromLabel(utils, value);
+                        });
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    SearchFilterDropdown(
+                      isDense: false,
+                      enabled: false,
+                      label: 'Currency',
+                      isRequired: true,
+                      icon: Icons.attach_money_rounded,
+                      defaultValue: currencyValue ?? 'Select Voucher Type',
+                      selectedValue: null,
+                      values: const [],
+                      onChanged: (_) {},
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Auto-set from voucher type',
+                      style: Theme.of(context).textTheme.labelLarge,
+                    ),
+                    const SizedBox(height: 16),
+                    textFormField(
+                      context: context,
+                      controller: _referenceController,
+                      label: 'Reference',
+                      hint: 'e.g., INV-2024-001',
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Narration',
+                      style: Theme.of(context).textTheme.labelLarge,
+                    ),
+                    const SizedBox(height: 8),
+                    TextFormField(
+                      controller: _narrationController,
+                      maxLines: 4,
+                      style: Theme.of(context).textTheme.bodySmall,
+                      decoration: const InputDecoration(
+                        hintText: 'Enter description or notes for this entry...',
+                        contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ElevatedButton.icon(
+                      onPressed: !canSubmit
+                          ? null
+                          : () {
+                              final ok = _formKey.currentState?.validate() ?? true;
+                              if (!ok) return;
+                              final company = _selectedCompany;
+                              final voucherType = _selectedVoucherType;
+                              final period = _selectedPeriod;
+                              final date = _selectedDate;
+                              if (company == null || voucherType == null || period == null || date == null) return;
+
+                              final payload = <String, dynamic>{
+                                if (!_isEdit) 'company': company.id,
+                                if (!_isEdit) 'journal': voucherType.id,
+                                'date': DateFormat('yyyy-MM-dd').format(date),
+                                'period': period.id,
+                                if (_referenceController.text.trim().isNotEmpty) 'reference': _referenceController.text.trim(),
+                                if (_narrationController.text.trim().isNotEmpty) 'narration': _narrationController.text.trim(),
+                              };
+                              Navigator.pop(context, payload);
+                            },
+                      icon: const Icon(Icons.save_outlined),
+                      label: Text(_isEdit ? 'Save Voucher' : 'Save Voucher'),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _VoucherManagementState extends State<VoucherManagement> {
   final TextEditingController _searchController = TextEditingController();
   final TextEditingController _filterDateFromController = TextEditingController();
   final TextEditingController _filterDateToController = TextEditingController();
+
+  Future<void> _openCreateModal(BuildContext context) async {
+    final provider = context.read<AccountingVoucherManagementProvider>();
+    if (provider.utilsStatus != AccountingVoucherTypeStatus.loaded) {
+      await provider.fetchUtils(force: true);
+    }
+    if (!context.mounted) return;
+
+    final Map<String, dynamic>? result = await showModalBottomSheet<Map<String, dynamic>>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (context) => const VoucherEntryFormModal(mode: VoucherEntryFormMode.create),
+    );
+
+    if (result == null || !context.mounted) return;
+    await context.read<AccountingVoucherManagementProvider>().createVoucherEntry(data: result);
+  }
+
+  Future<void> _openEditModal(BuildContext context, {required VoucherModel existing}) async {
+    final Map<String, dynamic>? result = await showModalBottomSheet<Map<String, dynamic>>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (context) => VoucherEntryFormModal(mode: VoucherEntryFormMode.edit, initialVoucher: existing),
+    );
+
+    if (result == null || !context.mounted) return;
+    await context.read<AccountingVoucherManagementProvider>().updateVoucherEntry(voucherUuid: existing.uuid, data: result);
+  }
 
   _refresh() async {
     final provider = context.read<AccountingVoucherManagementProvider>();
@@ -139,7 +627,7 @@ class _VoucherManagementState extends State<VoucherManagement> {
           if (provider.hasCreatePermission)...[
             ActionButton(
               onPressed: () {
-
+                _openCreateModal(context);
               },
               icon: Icons.add_rounded,
               color: AppTheme.primaryColor,
@@ -152,7 +640,7 @@ class _VoucherManagementState extends State<VoucherManagement> {
       ? FloatingActionButton(
           shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
           onPressed: () {
-
+            _openCreateModal(context);
           },
           tooltip: 'Create Voucher',
           child: const Icon(Icons.add_rounded),
@@ -265,7 +753,7 @@ class _VoucherManagementState extends State<VoucherManagement> {
               const SizedBox(height: 16),
               ElevatedButton.icon(
                 onPressed: () {
-
+                  _openCreateModal(context);
                 },
                 icon: const Icon(Icons.add),
                 label: const Text('Create Voucher'),
@@ -398,11 +886,9 @@ class _VoucherManagementState extends State<VoucherManagement> {
                           return;
                         }
 
-                        final name = value.split('(').firstOrNull;
-                        final category = value
-                            .split('(')
-                            .lastOrNull
-                            ?.replaceAll(')', '');
+                        final parts = value.split('(');
+                        final name = parts.isNotEmpty ? parts.first : null;
+                        final category = parts.length > 1 ? parts.last.replaceAll(')', '') : null;
                         final matches = provider.companyVoucherTypes
                             .where((c) {
                               return c.name == name?.trim() && c.category == category?.trim();
@@ -625,16 +1111,20 @@ class VoucherCard extends StatelessWidget {
   final VoucherModel voucher;
   const VoucherCard({super.key, required this.voucher});
 
-  _openEditModal(BuildContext context) {
-
+  Future<void> _openEditModal(BuildContext context) async {
+    final state = context.findAncestorStateOfType<_VoucherManagementState>();
+    await state?._openEditModal(context, existing: voucher);
   }
 
   _openSubmitModal(BuildContext context) async {
 
   }
 
-  _exportVoucher() {
-
+  Future<void> _exportVoucher(BuildContext context) async {
+    await context.read<AccountingVoucherManagementProvider>().exportVoucherPdf(
+      voucherUuid: voucher.uuid,
+      voucherNumber: voucher.voucherNumber,
+    );
   }
 
   _openHistoryModal() {
@@ -649,7 +1139,12 @@ class VoucherCard extends StatelessWidget {
               (provider) => provider.hasEditPermission
       ) && voucher.status == 'DRAFT')...[
         PopupMenuItem(
-          onTap: _openEditModal(context),
+          onTap: () {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!context.mounted) return;
+              _openEditModal(context);
+            });
+          },
           child: const Text("Edit Entry"),
         ),
 
@@ -715,7 +1210,12 @@ class VoucherCard extends StatelessWidget {
               (provider) => provider.hasExportPermission
       ))...[
         PopupMenuItem(
-          onTap: _exportVoucher,
+          onTap: () {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!context.mounted) return;
+              _exportVoucher(context);
+            });
+          },
           child: const Text("Export Voucher"),
         ),
       ],
@@ -772,7 +1272,7 @@ class VoucherCard extends StatelessWidget {
                             color: Colors.white,
                             fontWeight: FontWeight.bold
                           ),
-                          color: VoucherManagement.statusColors[voucher.status.toLowerCase()] ?? AppTheme.primaryColor
+                          color: VoucherManagement.statusColors[voucher.status.toLowerCase()] ?? AppTheme.secondaryColor
                         ),
                       ],
                     ),

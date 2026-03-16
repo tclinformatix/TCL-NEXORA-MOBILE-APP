@@ -145,6 +145,7 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => AccountingVoucherManagementProvider(
             repository: context.read<AccountingVoucherRepository>(),
+            downloadManager: context.read<DownloadManager>(),
           ),
         ),
       ],

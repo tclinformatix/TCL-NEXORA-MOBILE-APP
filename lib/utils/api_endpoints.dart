@@ -123,7 +123,7 @@ class ApiEndpoints {
 
 
   // Accounting Endpoints
-  static const String accountingBaseUrl = '/accounting/';
+  static const String accountingBaseUrl = '/accounting';
   static const String accountingUtilsBaseUrl = '$accountingBaseUrl/accounting-utils/';
   // Accounting Configuration
   static const String accountingConfigurationBaseUrl = '$accountingBaseUrl/configuration/';
@@ -190,5 +190,5 @@ class ApiEndpoints {
   static String accountingJournalEntriesReverse(String pk) => '$accountingJournalEntriesBaseUrl/$pk/reverse-journal-entry/';
   static const String accountingJournalEntriesHistory = '$accountingJournalEntriesBaseUrl/fetch-journal-entry-model-history/';
   static String accountingJournalEntriesHistoryById(String pk) => '$accountingJournalEntriesBaseUrl/$pk/fetch-journal-entry-history/';
-  static String accountingJournalEntriesExport(String pk) => '$accountingJournalEntriesBaseUrl/$pk/export-journal-entry/';
+  static String accountingJournalEntriesExport(String pk) => '$accountingJournalEntriesBaseUrl$pk/export-journal-entry/';
 }
