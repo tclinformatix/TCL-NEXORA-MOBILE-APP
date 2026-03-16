@@ -153,7 +153,7 @@ class AccountingVoucherRepository {
     }
   }
 
-  Future<AuditHistoryByIdResponse<VoucherHistoryByIdResponse>> fetchVoucherTypeHistoryById({required String voucherUuid}) async {
+  Future<AuditHistoryByIdResponse<VoucherTypeHistoryByIdResponse>> fetchVoucherTypeHistoryById({required String voucherUuid}) async {
     final response = await _apiService.get(
       ApiEndpoints.accountingJournalTypeHistoryById(voucherUuid),
       requiresAuth: true,
@@ -165,7 +165,7 @@ class AccountingVoucherRepository {
     if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
       return AuditHistoryByIdResponse.fromJson(
         json: decoded,
-        moduleDataParser: VoucherHistoryByIdResponse.fromJson,
+        moduleDataParser: VoucherTypeHistoryByIdResponse.fromJson,
       );
     } else {
       throw ApiException(
@@ -210,6 +210,70 @@ class AccountingVoucherRepository {
       throw ApiException(
         statusCode: response.statusCode,
         message: _apiService.extractMessage(decoded) ?? 'Failed to fetch voucher entries',
+        details: decoded is Map<String, dynamic> ? decoded : null,
+      );
+    }
+  }
+
+  Future<String?> archiveVoucherEntry({required String voucherUuid}) async {
+    final response = await _apiService.patch(
+      ApiEndpoints.accountingJournalEntriesArchive(voucherUuid),
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return _apiService.extractMessage(decoded);
+    }
+    else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: _apiService.extractMessage(decoded) ?? 'Failed to archive voucher entry',
+        details: decoded is Map<String, dynamic> ? decoded : null,
+      );
+    }
+  }
+
+  Future<AuditHistoryResponse> fetchVouchersModelHistory() async {
+    final response = await _apiService.get(
+      ApiEndpoints.accountingJournalEntriesHistory,
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! <300) {
+      return AuditHistoryResponse.fromJson(decoded);
+    } else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: _apiService.extractMessage(decoded) ?? 'Failed to fetch voucher history',
+        details: decoded is Map<String, dynamic> ? decoded : null,
+      );
+    }
+  }
+
+  Future<AuditHistoryByIdResponse<VoucherHistoryByIdResponse>> fetchVoucherHistoryById({required String voucherUuid}) async {
+    final response = await _apiService.get(
+      ApiEndpoints.accountingJournalEntriesHistoryById(voucherUuid),
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return AuditHistoryByIdResponse.fromJson(
+        json: decoded,
+        moduleDataParser: VoucherHistoryByIdResponse.fromJson,
+      );
+    } else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: _apiService.extractMessage(decoded) ?? 'Failed to fetch voucher type history by id',
         details: decoded is Map<String, dynamic> ? decoded : null,
       );
     }

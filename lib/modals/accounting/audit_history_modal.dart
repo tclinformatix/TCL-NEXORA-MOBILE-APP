@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
 
 import '../../models/audit_history_models.dart';
+import '../../providers/accounting/accounting_voucher_management_provider.dart';
 import '../../repositories/accountingRepositories/accounting_voucher_repository.dart';
 import '../../widgets/general/modal_header_sliver_app_bar.dart';
 import '../../widgets/general/timeline_entry.dart';
@@ -16,6 +17,7 @@ import '../../widgets/general/timeline_entry.dart';
 enum HistoryFeature {
   accountingConfig,
   voucherType,
+  voucherManagement
 }
 
 class AuditHistoryModal extends StatefulWidget {
@@ -51,6 +53,9 @@ class _AuditHistoryModalState extends State<AuditHistoryModal> {
       }
       if (widget.feature == HistoryFeature.voucherType) {
         context.read<AccountingVoucherTypeProvider>().fetchVoucherTypesModelHistory();
+      }
+      if (widget.feature == HistoryFeature.voucherManagement) {
+        context.read<AccountingVoucherManagementProvider>().fetchVouchersModelHistory();
       }
     });
   }
@@ -182,7 +187,7 @@ class _AuditHistoryModalState extends State<AuditHistoryModal> {
                     );
                   },
                 )
-              : Consumer<AccountingVoucherTypeProvider>(
+              : widget.feature == HistoryFeature.voucherType ? Consumer<AccountingVoucherTypeProvider>(
                   builder: (context, provider, _) {
                     final status = provider.voucherTypeHistoryStatus;
                     final history = provider.voucherTypesModelHistory;
@@ -218,7 +223,44 @@ class _AuditHistoryModalState extends State<AuditHistoryModal> {
                           provider.historyEntries(year: year, month: month, date: date),
                     );
                   },
-                ),
+                )
+              : Consumer<AccountingVoucherManagementProvider>(
+            builder: (context, provider, _) {
+              final status = provider.vouchersHistoryStatus;
+              final history = provider.vouchersModelHistory;
+
+              final title = _pageTitle(history: history, fallbackModelName: 'Voucher Management');
+              final totalChanges = history?.totalChanges;
+              final totalInstancesAffected = history?.totalInstancesAffected;
+
+              return _buildBody(
+                context,
+                title: title,
+                modelName: history?.modelName ?? 'Voucher Management',
+                totalChanges: totalChanges,
+                totalInstancesAffected: totalInstancesAffected,
+                status: switch (status) {
+                  AccountingVoucherTypeStatus.loading => AccountingConfigurationStatus.loading,
+                  AccountingVoucherTypeStatus.error => AccountingConfigurationStatus.error,
+                  AccountingVoucherTypeStatus.empty => AccountingConfigurationStatus.empty,
+                  _ => AccountingConfigurationStatus.loaded,
+                },
+                error: provider.vouchersHistoryError,
+                onRefresh: () {
+                  provider.fetchVouchersModelHistory(force: true);
+                },
+                years: provider.historyYears(),
+                countForYear: provider.historyCountForYear,
+                months: provider.historyMonths,
+                countForMonth: ({required String year, required String month}) => provider.historyCountForMonth(year: year, month: month),
+                dates: ({required String year, required String month}) => provider.historyDates(year: year, month: month),
+                countForDate: ({required String year, required String month, required String date}) =>
+                    provider.historyCountForDate(year: year, month: month, date: date),
+                entries: ({required String year, required String month, required String date}) =>
+                    provider.historyEntries(year: year, month: month, date: date),
+              );
+            },
+          ),
         ),
       ),
     );

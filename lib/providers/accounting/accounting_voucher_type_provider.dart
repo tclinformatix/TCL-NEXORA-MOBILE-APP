@@ -48,7 +48,7 @@ class AccountingVoucherTypeProvider extends ChangeNotifier {
 
   AuditHistoryResponse? _voucherTypesModelHistory;
 
-  AuditHistoryByIdResponse<VoucherHistoryByIdResponse>? _voucherTypeHistoryById;
+  AuditHistoryByIdResponse<VoucherTypeHistoryByIdResponse>? _voucherTypeHistoryById;
 
   String? _lastVoucherTypeHistoryById;
 
@@ -90,7 +90,7 @@ class AccountingVoucherTypeProvider extends ChangeNotifier {
   AccountingVoucherTypeStatus get voucherTypeHistoryByIdStatus => _voucherTypeHistoryByIdStatus;
   String? get voucherTypeHistoryByIdError => _voucherTypeHistoryByIdError;
 
-  AuditHistoryByIdResponse<VoucherHistoryByIdResponse>? get voucherTypeHistoryById => _voucherTypeHistoryById;
+  AuditHistoryByIdResponse<VoucherTypeHistoryByIdResponse>? get voucherTypeHistoryById => _voucherTypeHistoryById;
 
   List<CurrencyModel> get companyCurrenciesFromUtils => _companyCurrenciesFromUtils;
 
@@ -400,11 +400,11 @@ class AccountingVoucherTypeProvider extends ChangeNotifier {
 
     try {
       final message = await _repository.deleteVoucherType(voucherUuid: voucherTypeUuid);
-      CustomToast.showToast(message ?? 'Voucher deleted successfully', type: ToastType.success);
+      CustomToast.showToast(message ?? 'Voucher type deleted successfully', type: ToastType.success);
       _voucherTypesStatus = AccountingVoucherTypeStatus.loaded;
       await fetchVoucherTypes(companyUuid: _selectedCompanyUuid!);
     } on ApiException catch (e) {
-      log(e.message ?? 'Failed to delete voucher',
+      log(e.message ?? 'Failed to delete voucher type',
           name: "AccountingVoucherTypeProvider.deleteVoucherType.ApiException");
       CustomToast.showToast(e.message ?? 'Failed to delete voucher type', type: ToastType.error);
     } catch (e) {

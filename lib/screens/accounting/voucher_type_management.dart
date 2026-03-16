@@ -4,7 +4,7 @@ import 'package:nexora/modals/accounting/audit_history_modal.dart';
 import 'package:nexora/modals/accounting/voucher_type_form_modal.dart';
 import 'package:nexora/providers/accounting/accounting_voucher_type_provider.dart';
 import 'package:nexora/screens/app_shell.dart';
-import 'package:nexora/widgets/dialogs/delete_dialog.dart';
+import 'package:nexora/widgets/dialogs/confirmation_dialogs.dart';
 import 'package:nexora/widgets/general/custom_sliver_app_bar.dart';
 import 'package:nexora/widgets/general/expandable_fab.dart';
 import 'package:provider/provider.dart';

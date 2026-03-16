@@ -11,7 +11,9 @@ import 'package:toastification/toastification.dart';
 
 import '../../models/audit_history_models.dart';
 import '../../models/voucher_history_by_id_response.dart';
+import '../../providers/accounting/accounting_voucher_management_provider.dart';
 import '../../repositories/accountingRepositories/accounting_voucher_repository.dart';
+import '../../screens/accounting/voucher_management.dart';
 import '../../widgets/general/chips.dart';
 import '../../widgets/general/modal_header_sliver_app_bar.dart';
 import '../../widgets/general/timeline_entry.dart';
@@ -49,12 +51,18 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
       if (widget.feature == HistoryFeature.voucherType) {
         context.read<AccountingVoucherTypeProvider>().fetchVoucherTypeHistoryById(voucherTypeUuid: widget.id);
       }
+      if (widget.feature == HistoryFeature.voucherManagement) {
+        context.read<AccountingVoucherManagementProvider>().fetchVoucherHistoryById(voucherUuid: widget.id);
+      }
     });
   }
 
   String _titleForType() {
     if (widget.feature == HistoryFeature.voucherType) {
       return 'Voucher Type History';
+    }
+    if (widget.feature == HistoryFeature.voucherManagement) {
+      return 'Voucher History';
     }
     final tabIndex = context.read<AccountingConfigurationProvider>().tabIndex;
     return switch (tabIndex) {
@@ -72,7 +80,10 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
     }
 
     if (widget.feature == HistoryFeature.voucherType) {
-      return _voucherTypeHeader(response as VoucherHistoryByIdResponse);
+      return _voucherTypeHeader(response as VoucherTypeHistoryByIdResponse);
+    }
+    if (widget.feature == HistoryFeature.voucherManagement) {
+      return _voucherHeader(response as VoucherHistoryByIdResponse);
     }
     final tabIndex = context.read<AccountingConfigurationProvider>().tabIndex;
     return switch (tabIndex) {
@@ -84,7 +95,7 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
     };
   }
 
-  Widget _voucherTypeHeader(VoucherHistoryByIdResponse response) {
+  Widget _voucherTypeHeader(VoucherTypeHistoryByIdResponse response) {
     return Wrap(
       spacing: 8,
       runSpacing: 4,
@@ -99,6 +110,37 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
           response.companyName,
           style: Theme.of(context).textTheme.bodySmall,
         ),
+      ],
+    );
+  }
+
+  Widget _voucherHeader(VoucherHistoryByIdResponse response) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            GenericChip(
+              label: "# ${response.voucherNumber}",
+              labelStyle: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  fontWeight: FontWeight.bold
+              ),
+              color: Colors.blueGrey,
+            ),
+            SolidColorChip(
+                label: response.status,
+                labelStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold
+                ),
+                color: VoucherManagement.statusColors[response.status.toLowerCase()] ?? AppTheme.primaryColor
+            ),
+          ],
+        ),
+        Text(response.voucherName)
       ],
     );
   }
@@ -375,7 +417,8 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
                   );
                 },
               )
-            : Consumer<AccountingVoucherTypeProvider>(
+            : widget.feature == HistoryFeature.voucherType
+            ? Consumer<AccountingVoucherTypeProvider>(
                 builder: (context, provider, _) {
                   final data = provider.voucherTypeHistoryById;
                   final status = switch (provider.voucherTypeHistoryByIdStatus) {
@@ -394,6 +437,29 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
                     history: data?.history ?? const [],
                     onRefresh: () {
                       provider.fetchVoucherTypeHistoryById(voucherTypeUuid: widget.id, force: true);
+                    },
+                  );
+                },
+              )
+            : Consumer<AccountingVoucherManagementProvider>(
+                builder: (context, provider, _) {
+                  final data = provider.voucherHistoryById;
+                  final status = switch (provider.voucherHistoryByIdStatus) {
+                    AccountingVoucherTypeStatus.loading => AccountingConfigurationStatus.loading,
+                    AccountingVoucherTypeStatus.error => AccountingConfigurationStatus.error,
+                    AccountingVoucherTypeStatus.empty => AccountingConfigurationStatus.empty,
+                    _ => AccountingConfigurationStatus.loaded,
+                  };
+
+                  return _buildBody(
+                    context,
+                    status: status,
+                    error: provider.voucherHistoryByIdError,
+                    totalChanges: data?.totalChanges,
+                    moduleData: data?.moduleData,
+                    history: data?.history ?? const [],
+                    onRefresh: () {
+                      provider.fetchVoucherHistoryById(voucherUuid: widget.id, force: true);
                     },
                   );
                 },

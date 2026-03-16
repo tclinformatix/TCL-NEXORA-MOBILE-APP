@@ -6,10 +6,13 @@ import 'package:intl/intl.dart';
 import 'package:nexora/providers/accounting/accounting_voucher_management_provider.dart';
 import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/screens/app_shell.dart';
+import 'package:nexora/widgets/dialogs/confirmation_dialogs.dart';
 import 'package:nexora/widgets/forms/text_form_field.dart';
 import 'package:nexora/widgets/general/chips.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
+import '../../modals/accounting/audit_history_by_id_modal.dart';
+import '../../modals/accounting/audit_history_modal.dart';
 import '../../models/accounting_voucher_management_models.dart';
 import '../../models/permission_models.dart';
 import '../../repositories/accountingRepositories/accounting_voucher_repository.dart';
@@ -25,6 +28,13 @@ import '../../widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
 
 class VoucherManagement extends StatefulWidget {
   const VoucherManagement({super.key});
+
+  static final statusColors = <String, Color>{
+    'posted': Colors.green,
+    'submitted': Colors.cyan,
+    'reversed': AppTheme.dangerColor,
+    'archived': Colors.grey
+  };
 
   @override
   State<VoucherManagement> createState() => _VoucherManagementState();
@@ -111,7 +121,14 @@ class _VoucherManagementState extends State<VoucherManagement> {
           if (provider.hasAuditViewModelPermission)...[
             ActionButton(
               onPressed: () {
-
+                showModalBottomSheet(
+                  context: context,
+                  useSafeArea: true,
+                  isScrollControlled: true,
+                  builder: (context) => const AuditHistoryModal(
+                    feature: HistoryFeature.voucherManagement,
+                  ),
+                );
               },
               icon: Icons.history_rounded,
               color: AppTheme.secondaryColor,
@@ -163,6 +180,10 @@ class _VoucherManagementState extends State<VoucherManagement> {
                         controller: _searchController,
                         hint: "Search Voucher No, Voucher type...",
                         prefixIcon: const Icon(Icons.search_rounded),
+                        suffix: _searchController.text.isNotEmpty ? IconButton(
+                          onPressed: _searchController.clear,
+                          icon: const Icon(Icons.close_rounded),
+                        ) : null,
                         onFieldSubmitted: _onSearch
                       ),
                     ),
@@ -262,7 +283,7 @@ class _VoucherManagementState extends State<VoucherManagement> {
       sliver: SliverList.builder(
         itemBuilder: (context, index) {
           final voucher = vouchers[index];
-          return _VoucherCard(voucher: voucher);
+          return VoucherCard(voucher: voucher);
         },
         itemCount: vouchers.length,
       ),
@@ -600,25 +621,15 @@ class _PageDataNavigationWidget extends StatelessWidget {
   }
 }
 
-class _VoucherCard extends StatelessWidget {
+class VoucherCard extends StatelessWidget {
   final VoucherModel voucher;
-  _VoucherCard({super.key, required this.voucher});
+  const VoucherCard({super.key, required this.voucher});
 
-  final statusColors = <String, Color>{
-    'posted': Colors.green,
-    'submitted': Colors.cyan,
-    'reversed': AppTheme.dangerColor
-  };
-
-  _openEditModal() {
+  _openEditModal(BuildContext context) {
 
   }
 
-  _openSubmitModal() {
-
-  }
-
-  _openDeleteModal() {
+  _openSubmitModal(BuildContext context) async {
 
   }
 
@@ -632,26 +643,70 @@ class _VoucherCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    log(voucher.status, name: 'Voucher Status');
     final actions = <PopupMenuEntry>[
       if (context.select<AccountingVoucherManagementProvider, bool>(
               (provider) => provider.hasEditPermission
-      ))...[
+      ) && voucher.status == 'DRAFT')...[
         PopupMenuItem(
-          onTap: _openEditModal,
+          onTap: _openEditModal(context),
           child: const Text("Edit Entry"),
         ),
 
         PopupMenuItem(
-          onTap: _openSubmitModal,
+          onTap: () async {
+            await showDialog(
+              context: context,
+              builder: (context) {
+                return ConfirmSubmitDialog(
+                  title: 'Confirm Submit',
+                  subtitle: "Post voucher \"${voucher.voucherNumber}\"?",
+                  content: Text(
+                      voucher.voucherNumber,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          fontWeight: FontWeight.bold
+                      )
+                  ),
+                  isIrreversible: true,
+                  onConfirm: () async {
+                    // await context.read<AccountingVoucherManagementProvider>().postVoucher(voucher.uuid);
+                  },
+                );
+              }
+            );
+          },
           child: const Text("Submit Entry"),
         ),
       ],
 
       if (context.select<AccountingVoucherManagementProvider, bool>(
               (provider) => provider.hasDeletePermission
-      ))...[
+      ) && (voucher.status == 'DRAFT' || voucher.status == 'SUBMITTED'
+          || voucher.status == 'RESUBMITTED'))...[
         PopupMenuItem(
-          onTap: _openDeleteModal,
+          onTap: () async {
+            await showDialog(
+              context: context,
+              builder: (context) {
+                return DeleteDialog(
+                  title: 'Delete Voucher Management',
+                  subtitle: "Are you sure you want to delete this voucher entry?",
+                  content: Text(
+                    voucher.voucherNumber,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      fontWeight: FontWeight.bold
+                    )
+                  ),
+                  isIrreversible: true,
+                  onDelete: () async {
+                    await context.read<AccountingVoucherManagementProvider>().archiveVoucherEntry(voucher.uuid);
+                    if (!context.mounted) return;
+                    Navigator.pop(context);
+                  },
+                );
+              }
+            );
+          },
           child: const Text("Delete Entry"),
         ),
       ],
@@ -669,7 +724,18 @@ class _VoucherCard extends StatelessWidget {
               (provider) => provider.hasAuditViewPermission
       ))...[
         PopupMenuItem(
-          onTap: _exportVoucher,
+          onTap: () {
+            showModalBottomSheet(
+              context: context,
+              useSafeArea: true,
+              isScrollControlled: true,
+              builder: (context) => AuditHistoryByIdModal(
+                feature: HistoryFeature.voucherManagement,
+                // historyType: null,
+                id: voucher.uuid,
+              ),
+            );
+          },
           child: const Text("Audit History"),
         ),
       ],
@@ -706,7 +772,7 @@ class _VoucherCard extends StatelessWidget {
                             color: Colors.white,
                             fontWeight: FontWeight.bold
                           ),
-                          color: statusColors[voucher.status.toLowerCase()] ?? AppTheme.primaryColor
+                          color: VoucherManagement.statusColors[voucher.status.toLowerCase()] ?? AppTheme.primaryColor
                         ),
                       ],
                     ),

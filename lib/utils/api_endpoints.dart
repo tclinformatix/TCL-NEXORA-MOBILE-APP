@@ -184,5 +184,11 @@ class ApiEndpoints {
   static String accountingJournalTypeHistoryById(String pk) => '$accountingJournalTypeBaseUrl/$pk/get-journal-history/';
   // Accounting Journal Entries
   static const String accountingJournalEntriesFetch = '$accountingJournalEntriesBaseUrl/fetch-journal-entries/';
-
+  static const String accountingJournalEntriesCreate = '$accountingJournalEntriesBaseUrl/create-journal-entry/';
+  static String accountingJournalEntriesUpdate(String pk) => '$accountingJournalEntriesBaseUrl/$pk/update-journal-entry/';
+  static String accountingJournalEntriesArchive(String pk) => '$accountingJournalEntriesBaseUrl/$pk/archive-journal-entry/';
+  static String accountingJournalEntriesReverse(String pk) => '$accountingJournalEntriesBaseUrl/$pk/reverse-journal-entry/';
+  static const String accountingJournalEntriesHistory = '$accountingJournalEntriesBaseUrl/fetch-journal-entry-model-history/';
+  static String accountingJournalEntriesHistoryById(String pk) => '$accountingJournalEntriesBaseUrl/$pk/fetch-journal-entry-history/';
+  static String accountingJournalEntriesExport(String pk) => '$accountingJournalEntriesBaseUrl/$pk/export-journal-entry/';
 }

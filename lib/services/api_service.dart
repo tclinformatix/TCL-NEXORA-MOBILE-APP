@@ -167,6 +167,34 @@ class ApiService {
     }
   }
 
+  Future<Response<dynamic>> patch (
+    String endpoint,
+    {
+      Map<String, dynamic>? data,
+      Map<String, dynamic>? queryParams,
+      bool requiresAuth = true,
+      BackendSource? backend,
+    }
+  ) async {
+    try {
+      log(endpoint, name: "ApiService.PATCH");
+      return await _dio.patch(
+        endpoint,
+        queryParameters: queryParams,
+        data: data,
+        options: Options(
+          extra: {
+            'requiresAuth': requiresAuth,
+            if (backend != null) 'backend': backend,
+          },
+        ),
+      );
+    }
+    catch (e) {
+      rethrow;
+    }
+  }
+
   Future<Response<dynamic>> delete(
     String endpoint,
     {

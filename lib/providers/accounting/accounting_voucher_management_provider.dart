@@ -3,6 +3,9 @@ import 'dart:developer';
 import 'package:flutter/material.dart';
 import 'package:nexora/models/accounting_voucher_management_models.dart';
 import 'package:nexora/models/accounting_voucher_type_models.dart';
+import 'package:nexora/models/audit_history_models.dart';
+import 'package:nexora/models/voucher_history_by_id_response.dart';
+import 'package:nexora/widgets/general/show_toast_message.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/accounting_config_company_model.dart';
@@ -38,6 +41,9 @@ class AccountingVoucherManagementProvider extends ChangeNotifier {
   List<VoucherTypeModel> _companyVouchersFromUtils = const [];
   List<String> _companyVoucherStatuses = const [];
 
+  AccountingVoucherTypeStatus _vouchersHistoryStatus = AccountingVoucherTypeStatus.initial;
+  AccountingVoucherTypeStatus _voucherTypeHistoryByIdStatus = AccountingVoucherTypeStatus.initial;
+
   String? _selectedCompanyUuid;
   String? _selectedVoucherTypeUuid;
   DateTime? _selectedDateFrom;
@@ -51,7 +57,13 @@ class AccountingVoucherManagementProvider extends ChangeNotifier {
 
   List<VoucherModel> _vouchers = const [];
 
+  AuditHistoryResponse? _vouchersModelHistory;
+  AuditHistoryByIdResponse<VoucherHistoryByIdResponse>? _voucherHistoryById;
+  String? _lastVoucherHistoryById;
+
   String? _vouchersError;
+  String? _vouchersHistoryError;
+  String? _voucherTypeHistoryByIdError;
 
   bool get hasViewPermission => _hasViewPermission;
   bool get hasCreatePermission => _hasCreatePermission;
@@ -66,6 +78,11 @@ class AccountingVoucherManagementProvider extends ChangeNotifier {
 
   AccountingVoucherTypeStatus get utilsStatus => _utilsStatus;
   AccountingVoucherTypeStatus get vouchersStatus => _vouchersStatus;
+  AccountingVoucherTypeStatus get vouchersHistoryStatus => _vouchersHistoryStatus;
+  AccountingVoucherTypeStatus get voucherHistoryByIdStatus => _voucherTypeHistoryByIdStatus;
+  String? get voucherHistoryByIdError => _voucherTypeHistoryByIdError;
+  String? get vouchersError => _vouchersError;
+  String? get vouchersHistoryError => _vouchersHistoryError;
 
   List<AccountingConfigCompanyModel> get companies => _companiesFromUtils;
   List<VoucherTypeModel> get companyVoucherTypes => _companyVouchersFromUtils;
@@ -107,7 +124,8 @@ class AccountingVoucherManagementProvider extends ChangeNotifier {
 
   List<VoucherModel> get vouchers => _vouchers;
 
-  String? get vouchersError => _vouchersError;
+  AuditHistoryResponse? get vouchersModelHistory => _vouchersModelHistory;
+  AuditHistoryByIdResponse<VoucherHistoryByIdResponse>? get voucherHistoryById => _voucherHistoryById;
 
   Future<void> checkActionPermissions({bool? forceRefresh, required BuildContext context}) async {
     final permissionProvider = context.read<PermissionsProvider>();
@@ -341,7 +359,7 @@ class AccountingVoucherManagementProvider extends ChangeNotifier {
 
       // _journals = const [];
       // _journalsModelHistory = null;
-      // _journalHistoryStatus = AccountingJournalTypeStatus.empty;
+      _vouchersHistoryStatus = AccountingVoucherTypeStatus.empty;
       notifyListeners();
       return;
     }
@@ -449,5 +467,165 @@ class AccountingVoucherManagementProvider extends ChangeNotifier {
     if (page < 1 || page > _totalPages!) return;
     await fetchVouchers(page: page);
   }
+
+  Future<void> archiveVoucherEntry(String voucherUuid) async {
+    _vouchersStatus = AccountingVoucherTypeStatus.loading;
+    _vouchersError = null;
+    notifyListeners();
+
+    try {
+      final message = await _repository.archiveVoucherEntry(voucherUuid: voucherUuid);
+      CustomToast.showToast(message ?? 'Voucher archived successfully');
+      _vouchersStatus = AccountingVoucherTypeStatus.loaded;
+      await fetchVouchers();
+    } on ApiException catch (e) {
+      CustomToast.showToast(e.message ?? 'Failed to archive voucher');
+    } catch (e) {
+      CustomToast.showToast('Network error. Please check your connection and try again.');
+    }
+    finally {
+      _vouchersStatus = AccountingVoucherTypeStatus.loaded;
+      notifyListeners();
+    }
+  }
+
+  Future<void> fetchVouchersModelHistory({bool force = false}) async {
+    if (!force && (_vouchersHistoryStatus == AccountingVoucherTypeStatus.loading || _vouchersHistoryStatus == AccountingVoucherTypeStatus.loaded)) {
+      return;
+    }
+
+    _vouchersHistoryStatus = AccountingVoucherTypeStatus.loading;
+    _vouchersHistoryError = null;
+    notifyListeners();
+
+    try {
+      final companyUuid = _selectedCompanyUuid;
+      if (companyUuid == null) {
+        _vouchersModelHistory = null;
+        _vouchersHistoryStatus = AccountingVoucherTypeStatus.error;
+        _vouchersHistoryError = 'No company selected';
+        notifyListeners();
+        return;
+      }
+
+      final history = await _repository.fetchVouchersModelHistory();
+      _vouchersModelHistory = history;
+      final hasAny = history.history.isNotEmpty;
+      _vouchersHistoryStatus = hasAny ? AccountingVoucherTypeStatus.loaded : AccountingVoucherTypeStatus.empty;
+      notifyListeners();
+    } on ApiException catch (e) {
+      _vouchersModelHistory = null;
+      _vouchersHistoryStatus = AccountingVoucherTypeStatus.error;
+      _vouchersHistoryError = e.message ?? 'Failed to load history';
+      notifyListeners();
+    } catch (_) {
+      _vouchersModelHistory = null;
+      _vouchersHistoryStatus = AccountingVoucherTypeStatus.error;
+      _vouchersHistoryError = 'Network error. Please check your connection and try again.';
+    }
+  }
+
+  List<String> historyYears() {
+    final h = _vouchersModelHistory;
+    if (h == null) return const [];
+    return h.history.map((y) => y.year).toList(growable: false);
+  }
+
+  int historyCountForYear(String year) {
+    final h = _vouchersModelHistory;
+    if (h == null) return 0;
+    try {
+      return h.history.firstWhere((y) => y.year == year).totalEntries;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  List<String> historyMonths(String year) {
+    final h = _vouchersModelHistory;
+    if (h == null) return const [];
+    try {
+      return h.history.firstWhere((y) => y.year == year).months.map((m) => m.month).toList(growable: false);
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  int historyCountForMonth({required String year, required String month}) {
+    final h = _vouchersModelHistory;
+    if (h == null) return 0;
+    try {
+      final y = h.history.firstWhere((yy) => yy.year == year);
+      return y.months.firstWhere((m) => m.month == month).totalEntries;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  List<String> historyDates({required String year, required String month}) {
+    final h = _vouchersModelHistory;
+    if (h == null) return const [];
+    try {
+      final y = h.history.firstWhere((yy) => yy.year == year);
+      final m = y.months.firstWhere((mm) => mm.month == month);
+      return m.dates.map((d) => d.date).toList(growable: false);
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  int historyCountForDate({required String year, required String month, required String date}) {
+    final h = _vouchersModelHistory;
+    if (h == null) return 0;
+    try {
+      final y = h.history.firstWhere((yy) => yy.year == year);
+      final m = y.months.firstWhere((mm) => mm.month == month);
+      return m.dates.firstWhere((dd) => dd.date == date).entries.length;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  List<AuditHistoryEntry> historyEntries({required String year, required String month, required String date}) {
+    final h = _vouchersModelHistory;
+    if (h == null) return const [];
+    try {
+      final y = h.history.firstWhere((yy) => yy.year == year);
+      final m = y.months.firstWhere((mm) => mm.month == month);
+      return m.dates.firstWhere((dd) => dd.date == date).entries;
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<void> fetchVoucherHistoryById({required String voucherUuid, bool force = false}) async {
+    if (!force && (_voucherTypeHistoryByIdStatus == AccountingVoucherTypeStatus.loading ||
+        (_voucherTypeHistoryByIdStatus == AccountingVoucherTypeStatus.loaded && _lastVoucherHistoryById == voucherUuid))) {
+      return;
+    }
+
+    _lastVoucherHistoryById = voucherUuid;
+    _voucherTypeHistoryByIdStatus = AccountingVoucherTypeStatus.loading;
+    _voucherTypeHistoryByIdError = null;
+    notifyListeners();
+
+    try {
+      final result = await _repository.fetchVoucherHistoryById(voucherUuid: voucherUuid);
+      _voucherHistoryById = result;
+      _voucherTypeHistoryByIdStatus = result.history.isEmpty ? AccountingVoucherTypeStatus.empty : AccountingVoucherTypeStatus.loaded;
+      notifyListeners();
+    } on ApiException catch (e) {
+      _voucherHistoryById = null;
+      _voucherTypeHistoryByIdStatus = AccountingVoucherTypeStatus.error;
+      _voucherTypeHistoryByIdError = e.message ?? 'Failed to load history';
+      notifyListeners();
+    } catch (_) {
+      _voucherHistoryById = null;
+      _voucherTypeHistoryByIdStatus = AccountingVoucherTypeStatus.error;
+      _voucherTypeHistoryByIdError = 'Network error. Please check your connection and try again.';
+      notifyListeners();
+    }
+  }
+
 
 }
