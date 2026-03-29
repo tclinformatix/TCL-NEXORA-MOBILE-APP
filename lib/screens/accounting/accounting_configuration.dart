@@ -19,6 +19,7 @@ import '../../providers/permissions_provider.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/filters/search_filter_dropdown.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
+import '../../widgets/general/text_item_display_widgets.dart';
 
 class AccountingConfiguration extends StatefulWidget {
   const AccountingConfiguration({super.key});
@@ -304,28 +305,6 @@ class _AccountingConfigurationState extends State<AccountingConfiguration> {
           }
         );
       }
-    );
-  }
-}
-
-class TabHeader extends StatelessWidget {
-  final String title;
-  final IconData icon;
-
-  const TabHeader({super.key, required this.title, required this.icon});
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 40,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 16),
-          const SizedBox(width: 6),
-          Text(title),
-        ],
-      ),
     );
   }
 }

@@ -44,7 +44,7 @@ class CustomSliverAppBar extends StatelessWidget {
           if (subtitle != null)...[
             Text(
               subtitle!,
-              style: Theme.of(context).textTheme.titleMedium,
+              style: Theme.of(context).textTheme.titleSmall,
             ),
           ],
         ],

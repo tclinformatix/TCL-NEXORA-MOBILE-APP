@@ -63,3 +63,25 @@ class IconLeadingRow extends StatelessWidget {
     );
   }
 }
+
+class TabHeader extends StatelessWidget {
+  final String title;
+  final IconData icon;
+
+  const TabHeader({super.key, required this.title, required this.icon});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 40,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16),
+          const SizedBox(width: 6),
+          Text(title),
+        ],
+      ),
+    );
+  }
+}

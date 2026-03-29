@@ -1,7 +1,10 @@
 import 'dart:developer';
 
 import 'package:flutter/material.dart';
+import 'package:file_saver/file_saver.dart';
 import 'package:nexora/models/accounting_voucher_management_models.dart';
+import 'package:nexora/services/download_manager.dart';
+import 'package:nexora/widgets/general/show_toast_message.dart';
 
 import '../../models/accounting_config_company_model.dart';
 import '../../models/accounting_voucher_type_models.dart';
@@ -11,14 +14,20 @@ import '../../utils/api_exception.dart';
 
 class AccountingVoucherDetailsProvider extends ChangeNotifier {
   final AccountingVoucherRepository _repository;
+  final DownloadManager _downloadManager;
 
   AccountingVoucherDetailsProvider({
-    required AccountingVoucherRepository repository
-  }) : _repository = repository;
+    required AccountingVoucherRepository repository,
+    required DownloadManager downloadManager,
+  }) : _repository = repository,
+        _downloadManager = downloadManager;
 
   bool _canResubmit = false;
 
   VoucherDetailModel? _voucherDetails;
+
+  AccountingVoucherTypeStatus _actionStatus = AccountingVoucherTypeStatus.initial;
+  String? _actionError;
 
   AccountingVoucherTypeStatus _utilsStatus = AccountingVoucherTypeStatus.initial;
   AccountingVoucherTypeStatus _voucherStatus = AccountingVoucherTypeStatus.initial;
@@ -36,9 +45,14 @@ class AccountingVoucherDetailsProvider extends ChangeNotifier {
   List<VoucherLinesUtilsAccountModel> _companyVoucherAccountsFromUtils = const [];
   List<VoucherLinesUtilsCostCenterModel> _companyVoucherCostCentersFromUtils = const [];
 
+  String _voucherLinesSearchText = '';
+
   bool get canResubmit => _canResubmit;
 
   VoucherDetailModel? get voucherDetails => _voucherDetails;
+
+  AccountingVoucherTypeStatus get actionStatus => _actionStatus;
+  String? get actionError => _actionError;
 
   AccountingVoucherTypeStatus get voucherStatus => _voucherStatus;
   String? get voucherError => _voucherError;
@@ -56,6 +70,21 @@ class AccountingVoucherDetailsProvider extends ChangeNotifier {
   List<VoucherLinesUtilsAccountModel> get companyVoucherAccountsFromUtils => _companyVoucherAccountsFromUtils;
   List<VoucherLinesUtilsCostCenterModel> get companyVoucherCostCentersFromUtils => _companyVoucherCostCentersFromUtils;
 
+  String get voucherLinesSearchText => _voucherLinesSearchText;
+
+  List<VoucherLineModel> get filteredVoucherLines {
+    final details = _voucherDetails;
+    if (details == null) return const [];
+    final q = _voucherLinesSearchText.trim().toLowerCase();
+    if (q.isEmpty) return details.lines;
+    return details.lines.where((l) {
+      final a = l.accountName.toLowerCase();
+      final cc = l.costCenterName.toLowerCase();
+      final d = l.description.toLowerCase();
+      return a.contains(q) || cc.contains(q) || d.contains(q);
+    }).toList(growable: false);
+  }
+
   AccountingConfigCompanyModel? get selectedCompany {
     final uuid = _selectedCompanyUuid;
     if (uuid == null) return null;
@@ -68,6 +97,11 @@ class AccountingVoucherDetailsProvider extends ChangeNotifier {
 
   void setCanResubmit(bool value) {
     _canResubmit = value;
+    notifyListeners();
+  }
+
+  void setVoucherLinesSearchText(String value) {
+    _voucherLinesSearchText = value;
     notifyListeners();
   }
 
@@ -114,7 +148,12 @@ class AccountingVoucherDetailsProvider extends ChangeNotifier {
       }
       final utilsFuturesResult = await Future.wait(utilsFutures);
       AccountingVoucherUtilsModel? utils = utilsFuturesResult[0] as AccountingVoucherUtilsModel?;
-      VoucherLinesUtilsModel? voucherLinesUtils = utilsFuturesResult[1] as VoucherLinesUtilsModel?;
+      VoucherLinesUtilsModel? voucherLinesUtils;
+
+      if (_selectedCompanyUuid != null) {
+        voucherLinesUtils = utilsFuturesResult[1] as VoucherLinesUtilsModel?;
+      }
+
       _companiesFromUtils = utils?.companies ?? const [];
       if (_selectedCompanyUuid == null && _companiesFromUtils.isNotEmpty) {
         _selectedCompanyUuid = _companiesFromUtils.first.id;
@@ -139,6 +178,224 @@ class AccountingVoucherDetailsProvider extends ChangeNotifier {
       log(e.toString(), name: "AccountingVoucherTypeProvider.fetchUtils.Exception");
       _utilsStatus = AccountingVoucherTypeStatus.error;
       _utilsError = 'Network error. Please check your connection and try again.';
+      notifyListeners();
+    }
+  }
+
+  Future<void> fetchCanResubmit({required String voucherUuid}) async {
+    try {
+      final can = await _repository.canResubmitVoucherEntry(voucherUuid: voucherUuid);
+      _canResubmit = can;
+      notifyListeners();
+    } on ApiException catch (e) {
+      log(e.message ?? 'Failed to check can resubmit', name: 'AccountingVoucherDetailsProvider.fetchCanResubmit.ApiException');
+      _canResubmit = false;
+      notifyListeners();
+    } catch (e) {
+      log(e.toString(), name: 'AccountingVoucherDetailsProvider.fetchCanResubmit.Exception');
+      _canResubmit = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> submitVoucher({required String voucherUuid}) async {
+    _actionStatus = AccountingVoucherTypeStatus.loading;
+    _actionError = null;
+    notifyListeners();
+    try {
+      final message = await _repository.submitVoucherEntry(voucherUuid: voucherUuid);
+      CustomToast.showToast(message ?? 'Voucher submitted', type: ToastType.success);
+      await fetchVoucherEntryById(voucherUuid: voucherUuid);
+      await fetchCanResubmit(voucherUuid: voucherUuid);
+      _actionStatus = AccountingVoucherTypeStatus.loaded;
+    } on ApiException catch (e) {
+      _actionStatus = AccountingVoucherTypeStatus.error;
+      _actionError = e.message ?? 'Failed to submit voucher';
+      CustomToast.showToast(_actionError!, type: ToastType.error);
+    } catch (_) {
+      _actionStatus = AccountingVoucherTypeStatus.error;
+      _actionError = 'Network error. Please check your connection and try again.';
+      CustomToast.showToast(_actionError!, type: ToastType.error);
+    } finally {
+      notifyListeners();
+    }
+  }
+
+  Future<void> resubmitVoucher({required String voucherUuid}) async {
+    _actionStatus = AccountingVoucherTypeStatus.loading;
+    _actionError = null;
+    notifyListeners();
+    try {
+      final message = await _repository.resubmitVoucherEntry(voucherUuid: voucherUuid);
+      CustomToast.showToast(message ?? 'Voucher resubmitted', type: ToastType.success);
+      await fetchVoucherEntryById(voucherUuid: voucherUuid);
+      await fetchCanResubmit(voucherUuid: voucherUuid);
+      _actionStatus = AccountingVoucherTypeStatus.loaded;
+    } on ApiException catch (e) {
+      _actionStatus = AccountingVoucherTypeStatus.error;
+      _actionError = e.message ?? 'Failed to resubmit voucher';
+      CustomToast.showToast(_actionError!, type: ToastType.error);
+    } catch (_) {
+      _actionStatus = AccountingVoucherTypeStatus.error;
+      _actionError = 'Network error. Please check your connection and try again.';
+      CustomToast.showToast(_actionError!, type: ToastType.error);
+    } finally {
+      notifyListeners();
+    }
+  }
+
+  Future<DownloadResult?> exportVoucherPdf({
+    required String voucherUuid,
+    required String voucherNumber,
+  }) async {
+    try {
+      final url = _repository.buildVoucherExportPdfUrl(voucherUuid: voucherUuid);
+      final ts = DateTime.now().millisecondsSinceEpoch;
+      final filename = 'Voucher_${voucherNumber}_$ts.pdf';
+
+      final result = await _downloadManager.downloadToDownloads(
+        url: url,
+        fileName: filename,
+        mimeType: MimeType.pdf,
+      );
+      return result;
+    } on ApiException catch (e) {
+      CustomToast.showToast(e.message ?? 'Export failed', type: ToastType.error);
+      return null;
+    } catch (_) {
+      CustomToast.showToast(
+        'Network error. Please check your connection and try again.',
+        type: ToastType.error,
+      );
+      return null;
+    }
+  }
+
+  Future<void> updateVoucherInformation({
+    required String voucherUuid,
+    required Map<String, dynamic> data,
+  }) async {
+    _actionStatus = AccountingVoucherTypeStatus.loading;
+    _actionError = null;
+    notifyListeners();
+    try {
+      if (data.isEmpty) {
+        CustomToast.showToast('No changes to update', type: ToastType.warning);
+        _actionStatus = AccountingVoucherTypeStatus.loaded;
+        notifyListeners();
+        return;
+      }
+      await _repository.updateVoucherEntry(voucherUuid: voucherUuid, data: data);
+      CustomToast.showToast('Voucher updated successfully', type: ToastType.success);
+      await fetchVoucherEntryById(voucherUuid: voucherUuid);
+      _actionStatus = AccountingVoucherTypeStatus.loaded;
+    } on ApiException catch (e) {
+      _actionStatus = AccountingVoucherTypeStatus.error;
+      _actionError = e.message ?? 'Failed to update voucher';
+      CustomToast.showToast(_actionError!, type: ToastType.error);
+    } catch (_) {
+      _actionStatus = AccountingVoucherTypeStatus.error;
+      _actionError = 'Network error. Please check your connection and try again.';
+      CustomToast.showToast(_actionError!, type: ToastType.error);
+    } finally {
+      notifyListeners();
+    }
+  }
+
+  Future<void> createVoucherLine({
+    required String voucherUuid,
+    required int accountId,
+    required String costCenterId,
+    required double debit,
+    required double credit,
+    String? description,
+  }) async {
+    _actionStatus = AccountingVoucherTypeStatus.loading;
+    _actionError = null;
+    notifyListeners();
+    try {
+      await _repository.createVoucherLine(
+        voucherUuid: voucherUuid,
+        accountId: accountId,
+        costCenterId: costCenterId,
+        debit: debit,
+        credit: credit,
+        description: description,
+      );
+      CustomToast.showToast('Voucher line added', type: ToastType.success);
+      await fetchVoucherEntryById(voucherUuid: voucherUuid);
+      _actionStatus = AccountingVoucherTypeStatus.loaded;
+    } on ApiException catch (e) {
+      _actionStatus = AccountingVoucherTypeStatus.error;
+      _actionError = e.message ?? 'Failed to add voucher line';
+      CustomToast.showToast(_actionError!, type: ToastType.error);
+    } catch (_) {
+      _actionStatus = AccountingVoucherTypeStatus.error;
+      _actionError = 'Network error. Please check your connection and try again.';
+      CustomToast.showToast(_actionError!, type: ToastType.error);
+    } finally {
+      notifyListeners();
+    }
+  }
+
+  Future<void> updateVoucherLine({
+    required String voucherUuid,
+    required String voucherLineUuid,
+    int? accountId,
+    String? costCenterId,
+    double? debit,
+    double? credit,
+    String? description,
+  }) async {
+    _actionStatus = AccountingVoucherTypeStatus.loading;
+    _actionError = null;
+    notifyListeners();
+    try {
+      await _repository.updateVoucherLine(
+        voucherLineUuid: voucherLineUuid,
+        accountId: accountId,
+        costCenterId: costCenterId,
+        debit: debit,
+        credit: credit,
+        description: description,
+      );
+      CustomToast.showToast('Voucher line updated', type: ToastType.success);
+      await fetchVoucherEntryById(voucherUuid: voucherUuid);
+      _actionStatus = AccountingVoucherTypeStatus.loaded;
+    } on ApiException catch (e) {
+      _actionStatus = AccountingVoucherTypeStatus.error;
+      _actionError = e.message ?? 'Failed to update voucher line';
+      CustomToast.showToast(_actionError!, type: ToastType.error);
+    } catch (_) {
+      _actionStatus = AccountingVoucherTypeStatus.error;
+      _actionError = 'Network error. Please check your connection and try again.';
+      CustomToast.showToast(_actionError!, type: ToastType.error);
+    } finally {
+      notifyListeners();
+    }
+  }
+
+  Future<void> deleteVoucherLine({
+    required String voucherUuid,
+    required String voucherLineUuid,
+  }) async {
+    _actionStatus = AccountingVoucherTypeStatus.loading;
+    _actionError = null;
+    notifyListeners();
+    try {
+      final message = await _repository.deleteVoucherLine(voucherLineUuid: voucherLineUuid);
+      CustomToast.showToast(message ?? 'Voucher line deleted', type: ToastType.success);
+      await fetchVoucherEntryById(voucherUuid: voucherUuid);
+      _actionStatus = AccountingVoucherTypeStatus.loaded;
+    } on ApiException catch (e) {
+      _actionStatus = AccountingVoucherTypeStatus.error;
+      _actionError = e.message ?? 'Failed to delete voucher line';
+      CustomToast.showToast(_actionError!, type: ToastType.error);
+    } catch (_) {
+      _actionStatus = AccountingVoucherTypeStatus.error;
+      _actionError = 'Network error. Please check your connection and try again.';
+      CustomToast.showToast(_actionError!, type: ToastType.error);
+    } finally {
       notifyListeners();
     }
   }

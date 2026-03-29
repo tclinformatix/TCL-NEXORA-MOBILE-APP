@@ -185,8 +185,8 @@ class VoucherLineModel {
   final String costCenter;
   final String costCenterName;
   final String description;
-  final double debit;
-  final double credit;
+  final double? debit;
+  final double? credit;
 
   VoucherLineModel({
     required this.uuid,
@@ -211,8 +211,8 @@ class VoucherLineModel {
       costCenter: json['cost_center'],
       costCenterName: json['cost_center_name'],
       description: json['description'],
-      debit: json['debit'],
-      credit: json['credit'],
+      debit: double.tryParse(json['debit']),
+      credit: double.tryParse(json['credit']),
     );
   }
 }
@@ -285,10 +285,10 @@ class SequenceApproverInformation {
 }
 
 class ActionByInformation {
-  final String fullName;
-  final String id;
-  final String departmentName;
-  final String designationTitle;
+  final String? fullName;
+  final String? id;
+  final String? departmentName;
+  final String? designationTitle;
 
   ActionByInformation({
     required this.fullName,

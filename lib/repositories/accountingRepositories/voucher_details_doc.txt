@@ -1,0 +1,399 @@
+Fetch voucher details by voucher uuid
+
+endpoint: $baseUrl/api/accounting/journal-entry/$voucherUuid/fetch-journal-entry/
+method: GET
+sample response:
+{
+    "id": "787b3a69-00cb-405d-a8d4-c8a4762d1a02",
+    "company": "9dbef4fc-f248-4a40-bfe6-a1454436b893",
+    "journal": "74a5b75b-252d-4373-a67f-0b35a16af0fc",
+    "journal_code": "LSCV",
+    "journal_name": "Lump-Sum Contract Voucher",
+    "date": "2026-03-15",
+    "period": "c3e41386-3ee8-46be-bc80-4ab88919ec1f",
+    "period_name": "March 3rd",
+    "doc_no": "LUM-2026-000014",
+    "status": "DRAFT",
+    "reference": "",
+    "narration": "",
+    "currency": 1,
+    "currency_code": "BDT",
+    "external_model_content_type": null,
+    "external_id": null,
+    "external_object_display": null,
+    "external_model_name": null,
+    "reversal_of": null,
+    "coa_entity_type": "",
+    "coa_entity_id": "",
+    "coa_entity_name": "",
+    "reference_id": "",
+    "lines": [
+        {
+            "id": "f231591e-23af-4764-8608-aacc80b7f774",
+            "line_no": 1,
+            "account": 63,
+            "account_code": "1000",
+            "account_name": "Asset",
+            "cost_center": "a983b50e-f5d4-4c9b-a914-2188416f06bd",
+            "cost_center_name": "Jashore Airport Store",
+            "description": "",
+            "debit": "10.00",
+            "credit": "0.00"
+        },
+        {
+            "id": "20225e82-3109-46de-ba28-d2cdaa62af14",
+            "line_no": 2,
+            "account": 64,
+            "account_code": "1100",
+            "account_name": "Cash In Hand",
+            "cost_center": "a983b50e-f5d4-4c9b-a914-2188416f06bd",
+            "cost_center_name": "Jashore Airport Store",
+            "description": "",
+            "debit": "0.00",
+            "credit": "10.00"
+        }
+    ],
+    "signatory_details": {
+        "1": [
+            {
+                "pk": 447,
+                "layer_final_status": "Approved",
+                "sequence_no": 1,
+                "status": "Approved",
+                "role": "signatory",
+                "sequence_approver_informtion": {
+                    "id": "TCL10119",
+                    "full_name": "Mahit Ankara Siuuuu Ankara",
+                    "department_name": null,
+                    "designation_title": null,
+                    "comments": "",
+                    "layer_status": "Approved"
+                },
+                "action_by_information": {
+                    "full_name": "Mahit Ankara Siuuuu Ankara",
+                    "id": "TCL10119",
+                    "department_name": null,
+                    "designation_title": null
+                },
+                "action_at": "15-03-2026 12-49-54 PM",
+                "extra_informations": {
+                    "original_approver_employee_id": "TCL10119",
+                    "original_approver_name": "Mahit Ankara Siuuuu Ankara",
+                    "original_approver_company": "Tanvir Constructions Limited",
+                    "original_action_by_employee_id": "TCL10119",
+                    "original_action_by_name": "Mahit Ankara Siuuuu Ankara"
+                }
+            },
+            {
+                "pk": 446,
+                "layer_final_status": "Approved",
+                "sequence_no": 1,
+                "status": "Approved",
+                "role": "signatory",
+                "sequence_approver_informtion": {
+                    "id": "TCL10123",
+                    "full_name": "Mahit Ankara Siuuuu Ankara",
+                    "department_name": null,
+                    "designation_title": null,
+                    "comments": "",
+                    "layer_status": "Approved"
+                },
+                "action_by_information": {
+                    "full_name": "Mahit Ankara Siuuuu Ankara",
+                    "id": "TCL10119",
+                    "department_name": null,
+                    "designation_title": null
+                },
+                "action_at": "15-03-2026 12-49-54 PM",
+                "extra_informations": {
+                    "original_approver_employee_id": "TCL10123",
+                    "original_approver_name": "Mahit Ankara Siuuuu Ankara",
+                    "original_approver_company": "Tanvir Constructions Limited",
+                    "original_action_by_employee_id": null,
+                    "original_action_by_name": null
+                }
+            },
+            {
+                "pk": 448,
+                "layer_final_status": "Approved",
+                "sequence_no": 1,
+                "status": "Approved",
+                "role": "signatory",
+                "sequence_approver_informtion": {
+                    "id": "TCL10105",
+                    "full_name": "Md. Sakib Sami",
+                    "department_name": null,
+                    "designation_title": null,
+                    "comments": "",
+                    "layer_status": "Approved"
+                },
+                "action_by_information": {
+                    "full_name": "Mahit Ankara Siuuuu Ankara",
+                    "id": "TCL10119",
+                    "department_name": null,
+                    "designation_title": null
+                },
+                "action_at": "15-03-2026 12-49-54 PM",
+                "extra_informations": {
+                    "original_approver_employee_id": "TCL10105",
+                    "original_approver_name": "Md. Sakib Sami",
+                    "original_approver_company": "Tanvir Constructions Limited",
+                    "original_action_by_employee_id": null,
+                    "original_action_by_name": null
+                }
+            }
+        ],
+        "2": [
+            {
+                "pk": 449,
+                "layer_final_status": "Approved",
+                "sequence_no": 2,
+                "status": "Approved",
+                "role": "signatory",
+                "sequence_approver_informtion": {
+                    "id": "TCL10120",
+                    "full_name": "Mahit Ankara Siuuuu Ankara",
+                    "department_name": null,
+                    "designation_title": null,
+                    "comments": "",
+                    "layer_status": "Approved"
+                },
+                "action_by_information": {
+                    "full_name": "Mahit Ankara Siuuuu Ankara",
+                    "id": "TCL10120",
+                    "department_name": null,
+                    "designation_title": null
+                },
+                "action_at": "15-03-2026 12-50-26 PM",
+                "extra_informations": {
+                    "original_approver_employee_id": "TCL10120",
+                    "original_approver_name": "Mahit Ankara Siuuuu Ankara",
+                    "original_approver_company": "Tanvir Constructions Limited",
+                    "original_action_by_employee_id": "TCL10120",
+                    "original_action_by_name": "Mahit Ankara Siuuuu Ankara"
+                }
+            }
+        ],
+        "3": [
+            {
+                "pk": 450,
+                "layer_final_status": "Rejected",
+                "sequence_no": 3,
+                "status": "Pending",
+                "role": "signatory",
+                "sequence_approver_informtion": {
+                    "id": "TCL10122",
+                    "full_name": "Mahit Ankara Siuuuu Ankara",
+                    "department_name": null,
+                    "designation_title": null,
+                    "comments": "",
+                    "layer_status": "Pending"
+                },
+                "action_by_information": {},
+                "action_at": "29-03-2026 03-14-28 PM",
+                "extra_informations": {
+                    "original_approver_employee_id": "TCL10122",
+                    "original_approver_name": "Mahit Ankara Siuuuu Ankara",
+                    "original_approver_company": "Tanvir Constructions Limited",
+                    "original_action_by_employee_id": null,
+                    "original_action_by_name": null
+                }
+            },
+            {
+                "pk": 451,
+                "layer_final_status": "Rejected",
+                "sequence_no": 3,
+                "status": "Rejected",
+                "role": "signatory",
+                "sequence_approver_informtion": {
+                    "id": "TCL10121",
+                    "full_name": "Mahit Ankara Siuuuu Ankara",
+                    "department_name": null,
+                    "designation_title": null,
+                    "comments": "dfs",
+                    "layer_status": "Rejected"
+                },
+                "action_by_information": {
+                    "full_name": "Mahit Ankara Siuuuu Ankara",
+                    "id": "TCL10121",
+                    "department_name": null,
+                    "designation_title": null
+                },
+                "action_at": "15-03-2026 12-51-02 PM",
+                "extra_informations": {
+                    "original_approver_employee_id": "TCL10121",
+                    "original_approver_name": "Mahit Ankara Siuuuu Ankara",
+                    "original_approver_company": "Tanvir Constructions Limited",
+                    "original_action_by_employee_id": "TCL10121",
+                    "original_action_by_name": "Mahit Ankara Siuuuu Ankara"
+                }
+            }
+        ],
+        "4": [
+            {
+                "pk": 453,
+                "layer_final_status": "Rejected",
+                "sequence_no": 4,
+                "status": "Rejected",
+                "role": "signatory",
+                "sequence_approver_informtion": {
+                    "id": "TCL10095",
+                    "full_name": "Farhan Ishrak Tahmid",
+                    "department_name": null,
+                    "designation_title": null,
+                    "comments": "jkl",
+                    "layer_status": "Rejected"
+                },
+                "action_by_information": {
+                    "full_name": "Mahit Ankara Siuuuu Ankara",
+                    "id": "TCL10126",
+                    "department_name": null,
+                    "designation_title": null
+                },
+                "action_at": "15-03-2026 12-57-33 PM",
+                "extra_informations": {
+                    "original_approver_employee_id": "TCL10095",
+                    "original_approver_name": "Farhan Ishrak Tahmid",
+                    "original_approver_company": "Tanvir Constructions Limited",
+                    "original_action_by_employee_id": "TCL10126",
+                    "original_action_by_name": "Mahit Ankara Siuuuu Ankara"
+                }
+            },
+            {
+                "pk": 452,
+                "layer_final_status": "Rejected",
+                "sequence_no": 4,
+                "status": "Rejected",
+                "role": "signatory",
+                "sequence_approver_informtion": {
+                    "id": "TCL10126",
+                    "full_name": "Mahit Ankara Siuuuu Ankara",
+                    "department_name": null,
+                    "designation_title": null,
+                    "comments": "jkl",
+                    "layer_status": "Rejected"
+                },
+                "action_by_information": {
+                    "full_name": "Mahit Ankara Siuuuu Ankara",
+                    "id": "TCL10126",
+                    "department_name": null,
+                    "designation_title": null
+                },
+                "action_at": "15-03-2026 12-57-33 PM",
+                "extra_informations": {
+                    "original_approver_employee_id": "TCL10126",
+                    "original_approver_name": "Mahit Ankara Siuuuu Ankara",
+                    "original_approver_company": "Tanvir Constructions Limited",
+                    "original_action_by_employee_id": "TCL10126",
+                    "original_action_by_name": "Mahit Ankara Siuuuu Ankara"
+                }
+            }
+        ]
+    }
+}
+
+
+Submit voucher
+
+endpoint: $baseUrl/api/accounting/journal-entry/$voucherUuid/submit-journal-entry/
+method: POST
+sample response:
+{
+    "messsage": "Journal Entry submitted for approval."
+}
+
+
+Resubmit voucher
+
+endpoint: $baseUrl/api/accounting/journal-entry/$voucherUuid/resubmit-journal-entry/
+method: POST
+sample response:
+{
+    "message": "Journal Entry resubmitted for approval."
+}
+
+
+Reverse voucher
+
+endpoint: $baseUrl/api/accounting/journal-entry/$voucherUuid/archive-journal-entry/
+method: POST
+sample request:
+{
+    "reversal_date":"2025-11-25"
+}
+sample response:
+{
+    "message": "Journal Entry archived."
+}
+
+
+Can resubmit voucher
+
+endpoint: $baseUrl/api/accounting/journal-entry/$voucherUuid/can-resubmit-journal-entry/
+method: GET
+sample response:
+{
+    "can_resubmit": false,
+    "message": "Not in Draft Status"
+}
+
+
+Create voucher line
+
+endpoint: $baseUrl/api/accounting/journal-entry/add-journal-line/
+method: POST
+sample request:
+{
+    "entry_id":"2d83db90-b2cd-442e-98fd-81f15a439eec",
+    "account_id":"57",
+    "cost_center_id":"a983b50e-f5d4-4c9b-a914-2188416f06bd",
+    "debit":400,
+    "credit":0
+}
+sample response:
+{
+    "id": "5e0090f5-0ccb-4cb4-b7f6-0181825e2e0a",
+    "line_no": 1,
+    "account": 57,
+    "account_code": "1110",
+    "account_name": "Cash In Hand",
+    "cost_center": "a983b50e-f5d4-4c9b-a914-2188416f06bd",
+    "cost_center_name": "Jashore Airport Store",
+    "description": null,
+    "debit": "400.00",
+    "credit": "0.00"
+}
+
+
+Update voucher line
+
+endpoint: $baseUrl/api/accounting/journal-entry/$voucherLineUuid/update-journal-line/
+method: POST
+sample request:
+{
+    "debit":1300,
+    "credit":20
+}
+sample response:
+{
+    "id": "5e0090f5-0ccb-4cb4-b7f6-0181825e2e0a",
+    "line_no": 1,
+    "account": 57,
+    "account_code": "1110",
+    "account_name": "Cash In Hand",
+    "cost_center": "a983b50e-f5d4-4c9b-a914-2188416f06bd",
+    "cost_center_name": "Jashore Airport Store",
+    "description": null,
+    "debit": "1300.00",
+    "credit": "20.00"
+}
+
+
+Delete voucher line
+
+endpoint: $baseUrl/api/accounting/journal-entry/26843f79-490a-40b1-aa3e-fbc53dd56612/delete-journal-line/
+method: DELETE
+sample response:
+{
+    "message": "Journal Line no 1 was deleted successfully."
+}

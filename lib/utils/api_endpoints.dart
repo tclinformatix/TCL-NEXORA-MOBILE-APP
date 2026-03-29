@@ -190,6 +190,13 @@ class ApiEndpoints {
   static String accountingJournalEntriesUpdate(String pk) => '$accountingJournalEntriesBaseUrl/$pk/update-journal-entry/';
   static String accountingJournalEntriesArchive(String pk) => '$accountingJournalEntriesBaseUrl/$pk/archive-journal-entry/';
   static String accountingJournalEntriesReverse(String pk) => '$accountingJournalEntriesBaseUrl/$pk/reverse-journal-entry/';
+  static String accountingJournalEntriesSubmit(String pk) => '$accountingJournalEntriesBaseUrl/$pk/submit-journal-entry/';
+  static String accountingJournalEntriesResubmit(String pk) => '$accountingJournalEntriesBaseUrl/$pk/resubmit-journal-entry/';
+  static String accountingJournalEntriesCanResubmit(String pk) => '$accountingJournalEntriesBaseUrl/$pk/can-resubmit-journal-entry/';
+
+  static const String accountingJournalEntryLinesCreate = '${accountingJournalEntriesBaseUrl}add-journal-line/';
+  static String accountingJournalEntryLinesUpdate(String pk) => '$accountingJournalEntriesBaseUrl/$pk/update-journal-line/';
+  static String accountingJournalEntryLinesDelete(String pk) => '$accountingJournalEntriesBaseUrl/$pk/delete-journal-line/';
   static const String accountingJournalEntriesHistory = '$accountingJournalEntriesBaseUrl/fetch-journal-entry-model-history/';
   static String accountingJournalEntriesHistoryById(String pk) => '$accountingJournalEntriesBaseUrl/$pk/fetch-journal-entry-history/';
   static String accountingJournalEntriesExport(String pk) => '$accountingJournalEntriesBaseUrl$pk/export-journal-entry/';

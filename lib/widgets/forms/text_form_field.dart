@@ -36,6 +36,8 @@ Widget textFormField({
   bool enabled = true,
   bool isReadOnly = false,
   bool isDense = false,
+  int? maxLines,
+  int? minLines,
   TextInputType? textInputType,
   List<TextInputFormatter>? inputFormatters,
   Widget? labelTrailing,
@@ -105,8 +107,12 @@ Widget textFormField({
         onTapOutside: (event) => FocusScope.of(context).unfocus(),
         obscureText: obscureText,
         enabled: enabled,
-        style: Theme.of(context).textTheme.bodySmall,
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+          height: 2,
+        ),
         validator: errorText != null ? null : validator,
+        maxLines: maxLines,
+        minLines: minLines,
         decoration: InputDecoration(
           isDense: isDense,
           visualDensity: isDense ? VisualDensity.compact : null,

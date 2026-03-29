@@ -32,10 +32,168 @@ class AccountingVoucherRepository {
     if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
       return AccountingVoucherUtilsModel.fromJson(decoded);
     }
+
     else {
       throw ApiException(
         statusCode: response.statusCode,
         message: _apiService.extractMessage(decoded) ?? 'Failed to fetch utils',
+        details: decoded is Map<String, dynamic> ? decoded : null,
+      );
+    }
+  }
+
+  Future<String?> submitVoucherEntry({required String voucherUuid}) async {
+    final response = await _apiService.post(
+      ApiEndpoints.accountingJournalEntriesSubmit(voucherUuid),
+      const <String, dynamic>{},
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return _apiService.extractMessage(decoded) ?? decoded['messsage']?.toString();
+    } else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: _apiService.extractMessage(decoded) ?? 'Failed to submit voucher entry',
+        details: decoded is Map<String, dynamic> ? decoded : null,
+      );
+    }
+  }
+
+  Future<String?> resubmitVoucherEntry({required String voucherUuid}) async {
+    final response = await _apiService.post(
+      ApiEndpoints.accountingJournalEntriesResubmit(voucherUuid),
+      const <String, dynamic>{},
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return _apiService.extractMessage(decoded) ?? decoded['message']?.toString();
+    } else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: _apiService.extractMessage(decoded) ?? 'Failed to resubmit voucher entry',
+        details: decoded is Map<String, dynamic> ? decoded : null,
+      );
+    }
+  }
+
+  Future<bool> canResubmitVoucherEntry({required String voucherUuid}) async {
+    final response = await _apiService.get(
+      ApiEndpoints.accountingJournalEntriesCanResubmit(voucherUuid),
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return decoded['can_resubmit'] == true;
+    } else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: _apiService.extractMessage(decoded) ?? 'Failed to check can resubmit',
+        details: decoded is Map<String, dynamic> ? decoded : null,
+      );
+    }
+  }
+
+  Future<VoucherLineModel> createVoucherLine({
+    required String voucherUuid,
+    required int accountId,
+    required String costCenterId,
+    required double debit,
+    required double credit,
+    String? description,
+  }) async {
+    final payload = <String, dynamic>{
+      'entry_id': voucherUuid,
+      'account_id': accountId.toString(),
+      'cost_center_id': costCenterId,
+      'debit': debit,
+      'credit': credit,
+      if (description != null) 'description': description,
+    };
+    payload.removeWhere((key, value) => value == null);
+
+    final response = await _apiService.post(
+      ApiEndpoints.accountingJournalEntryLinesCreate,
+      payload,
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return VoucherLineModel.fromJson(decoded);
+    } else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: _apiService.extractMessage(decoded) ?? 'Failed to create voucher line',
+        details: decoded is Map<String, dynamic> ? decoded : null,
+      );
+    }
+  }
+
+  Future<VoucherLineModel> updateVoucherLine({
+    required String voucherLineUuid,
+    int? accountId,
+    String? costCenterId,
+    double? debit,
+    double? credit,
+    String? description,
+  }) async {
+    final payload = <String, dynamic>{
+      if (accountId != null) 'account_id': accountId.toString(),
+      if (costCenterId != null) 'cost_center_id': costCenterId,
+      if (debit != null) 'debit': debit,
+      if (credit != null) 'credit': credit,
+      if (description != null) 'description': description,
+    };
+    payload.removeWhere((key, value) => value == null);
+
+    final response = await _apiService.post(
+      ApiEndpoints.accountingJournalEntryLinesUpdate(voucherLineUuid),
+      payload,
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return VoucherLineModel.fromJson(decoded);
+    } else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: _apiService.extractMessage(decoded) ?? 'Failed to update voucher line',
+        details: decoded is Map<String, dynamic> ? decoded : null,
+      );
+    }
+  }
+
+  Future<String?> deleteVoucherLine({required String voucherLineUuid}) async {
+    final response = await _apiService.delete(
+      ApiEndpoints.accountingJournalEntryLinesDelete(voucherLineUuid),
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return _apiService.extractMessage(decoded);
+    } else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: _apiService.extractMessage(decoded) ?? 'Failed to delete voucher line',
         details: decoded is Map<String, dynamic> ? decoded : null,
       );
     }
