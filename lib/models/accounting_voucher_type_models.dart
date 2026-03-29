@@ -333,6 +333,70 @@ class AccountingVoucherUtilsModel {
   }
 }
 
+class VoucherLinesUtilsModel {
+  final List<VoucherLinesUtilsAccountModel> accounts;
+  final List<VoucherLinesUtilsCostCenterModel> costCenters;
+
+  VoucherLinesUtilsModel({required this.accounts, required this.costCenters});
+
+  factory VoucherLinesUtilsModel.fromJson(Map<String, dynamic> json) {
+    return VoucherLinesUtilsModel(
+      accounts: (json['accounts'] as List).map((account) => VoucherLinesUtilsAccountModel.fromJson(account)).toList(),
+      costCenters: (json['cost_centers'] as List).map((costCenter) => VoucherLinesUtilsCostCenterModel.fromJson(costCenter)).toList(),
+    );
+  }
+}
+
+class VoucherLinesUtilsAccountModel {
+  final int id;
+  final String code;
+  final String name;
+  final String accountType;
+  final String coaEntityType;
+  final String coaEntityId;
+  final String coaEntityName;
+  final int? parent;
+  final String description;
+  final bool isActive;
+  final bool isHeader;
+  final int level;
+  final String normalBalance;
+
+  VoucherLinesUtilsAccountModel({required this.id, required this.code, required this.name, required this.accountType, required this.coaEntityType, required this.coaEntityId, required this.coaEntityName, required this.parent, required this.description, required this.isActive, required this.isHeader, required this.level, required this.normalBalance});
+
+  factory VoucherLinesUtilsAccountModel.fromJson(Map<String, dynamic> json) {
+    return VoucherLinesUtilsAccountModel(
+      id: json['id'],
+      code: json['code'],
+      name: json['name'],
+      accountType: json['account_type'],
+      coaEntityType: json['coa_entity_type'],
+      coaEntityId: json['coa_entity_id'],
+      coaEntityName: json['coa_entity_name'],
+      parent: json['parent'],
+      description: json['description'],
+      isActive: json['is_active'],
+      isHeader: json['is_header'],
+      level: json['level'],
+      normalBalance: json['normal_balance']
+    );
+  }
+}
+
+class VoucherLinesUtilsCostCenterModel {
+  final String id;
+  final String name;
+
+  VoucherLinesUtilsCostCenterModel({required this.id, required this.name});
+
+  factory VoucherLinesUtilsCostCenterModel.fromJson(Map<String, dynamic> json) {
+    return VoucherLinesUtilsCostCenterModel(
+      id: json['id'],
+      name: json['cost_center_name']
+    );
+  }
+}
+
 class UtilsCompanyFiscalPeriodModel {
   final DateTime? fiscalPeriodStartDate;
   final DateTime? fiscalPeriodEndDate;

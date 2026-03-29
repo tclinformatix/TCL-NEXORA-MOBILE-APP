@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:nexora/providers/accounting/accounting_voucher_details_provider.dart';
 import 'package:nexora/providers/accounting/accounting_voucher_management_provider.dart';
 import 'package:nexora/providers/accounting/accounting_voucher_type_provider.dart';
 import 'package:nexora/providers/permissions_provider.dart';
@@ -146,6 +147,11 @@ Future<void> main() async {
           create: (context) => AccountingVoucherManagementProvider(
             repository: context.read<AccountingVoucherRepository>(),
             downloadManager: context.read<DownloadManager>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => AccountingVoucherDetailsProvider(
+            repository: context.read<AccountingVoucherRepository>(),
           ),
         ),
       ],

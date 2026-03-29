@@ -386,63 +386,51 @@ class VoucherListTile extends StatelessWidget {
       margin: EdgeInsets.zero,
       child: ListTile(
         contentPadding: const EdgeInsets.fromLTRB(12, 8, 0, 8),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
+        title: Wrap(
+          alignment: WrapAlignment.start,
+          spacing: 12,
+          runSpacing: 4,
           children: [
-            Wrap(
-              alignment: WrapAlignment.start,
-              spacing: 12,
-              runSpacing: 4,
-              children: [
-
-                DualLabelChip(
-                  // label1Widget: Row(
-                  //   mainAxisSize: MainAxisSize.min,
-                  //   children: [
-                  //     Icon(
-                  //       Icons.code_rounded,
-                  //       size: 16,
-                  //       color: Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black54,
-                  //     ),
-                  //     // const SizedBox(width: 4),
-                  //     // Text(
-                  //     //   'Code',
-                  //     //   style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  //     //     color: Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black54,
-                  //     //   ),
-                  //     // ),
-                  //
-                  //     // TitleValueText(
-                  //     //   title: 'Code',
-                  //     //   value: journal.code ?? 'N/A',
-                  //     //   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  //     //     color: Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black54,
-                  //     //   ),
-                  //     // ),
-                  //   ],
-                  // ),
-                  label2: voucher.code ?? 'N/A',
-                  label2style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold
-                  ),
-                  label2color: Colors.teal.shade600,
-                ),
-
-                Text(
-                  voucher.name,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
-                ),
-
-                GenericChip(label: voucher.category, color: AppTheme.primaryColor),
-              ],
+            DualLabelChip(
+              // label1Widget: Row(
+              //   mainAxisSize: MainAxisSize.min,
+              //   children: [
+              //     Icon(
+              //       Icons.code_rounded,
+              //       size: 16,
+              //       color: Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black54,
+              //     ),
+              //     // const SizedBox(width: 4),
+              //     // Text(
+              //     //   'Code',
+              //     //   style: Theme.of(context).textTheme.labelLarge?.copyWith(
+              //     //     color: Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black54,
+              //     //   ),
+              //     // ),
+              //
+              //     // TitleValueText(
+              //     //   title: 'Code',
+              //     //   value: journal.code ?? 'N/A',
+              //     //   style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              //     //     color: Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black54,
+              //     //   ),
+              //     // ),
+              //   ],
+              // ),
+              label2: voucher.code ?? 'N/A',
+              label2style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                color: Colors.white,
+                fontWeight: FontWeight.bold
+              ),
+              label2color: Colors.teal.shade600,
             ),
 
             Text(
-                voucher.companyName ?? 'N/A',
-                style: Theme.of(context).textTheme.bodySmall
+              voucher.name,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
             ),
+
+            GenericChip(label: voucher.category, color: AppTheme.primaryColor),
           ],
         ),
         subtitle: Container(

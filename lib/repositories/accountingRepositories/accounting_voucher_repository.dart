@@ -20,7 +20,9 @@ class AccountingVoucherRepository {
 
   Future<AccountingVoucherUtilsModel?> fetchUtils({String? companyUuid}) async {
     final response = await _apiService.get(
-        "${ApiEndpoints.accountingJournalEntriesUtils}${companyUuid != null ? '?company_id=$companyUuid': ''}",
+        // "${ApiEndpoints.accountingJournalEntriesUtils}${companyUuid != null ? '?company_id=$companyUuid': ''}",
+        ApiEndpoints.accountingJournalEntriesUtils,
+        queryParams: {"company_id": companyUuid},
         requiresAuth: true,
         backend: backend
     );
@@ -39,7 +41,29 @@ class AccountingVoucherRepository {
     }
   }
 
-  Future<VoucherModel> createVoucherEntry({
+  Future<VoucherLinesUtilsModel> fetchVoucherLinesUtils({required String companyUuid}) async {
+    final response = await _apiService.get(
+      ApiEndpoints.accountingJournalEntriesVoucherLinesUtils,
+      queryParams: {"company_id": companyUuid},
+      requiresAuth: true,
+      backend: backend
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return VoucherLinesUtilsModel.fromJson(decoded);
+    }
+    else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: _apiService.extractMessage(decoded) ?? 'Failed to fetch utils',
+        details: decoded is Map<String, dynamic> ? decoded : null,
+      );
+    }
+  }
+
+  Future<VoucherModelBasic> createVoucherEntry({
     required Map<String, dynamic> data,
   }) async {
     data.removeWhere((key, value) => value == null);
@@ -53,7 +77,7 @@ class AccountingVoucherRepository {
     final decoded = _apiService.safeDecode(response.data);
 
     if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return VoucherModel.fromJson(decoded);
+      return VoucherModelBasic.fromJson(decoded);
     } else {
       throw ApiException(
         statusCode: response.statusCode,
@@ -63,7 +87,7 @@ class AccountingVoucherRepository {
     }
   }
 
-  Future<VoucherModel> updateVoucherEntry({
+  Future<VoucherModelBasic> updateVoucherEntry({
     required String voucherUuid,
     required Map<String, dynamic> data,
   }) async {
@@ -78,7 +102,7 @@ class AccountingVoucherRepository {
     final decoded = _apiService.safeDecode(response.data);
 
     if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return VoucherModel.fromJson(decoded);
+      return VoucherModelBasic.fromJson(decoded);
     } else {
       throw ApiException(
         statusCode: response.statusCode,
@@ -266,6 +290,26 @@ class AccountingVoucherRepository {
       throw ApiException(
         statusCode: response.statusCode,
         message: _apiService.extractMessage(decoded) ?? 'Failed to fetch voucher entries',
+        details: decoded is Map<String, dynamic> ? decoded : null,
+      );
+    }
+  }
+
+  Future<VoucherDetailModel> fetchVoucherEntryById({required String voucherUuid}) async {
+    final response = await _apiService.get(
+      ApiEndpoints.accountingJournalEntriesFetchById(voucherUuid),
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return VoucherDetailModel.fromJson(decoded);
+    } else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: _apiService.extractMessage(decoded) ?? 'Failed to fetch voucher entry by id',
         details: decoded is Map<String, dynamic> ? decoded : null,
       );
     }

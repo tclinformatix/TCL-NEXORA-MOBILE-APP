@@ -49,7 +49,7 @@ enum VoucherEntryFormMode { create, edit }
 
 class VoucherEntryFormModal extends StatefulWidget {
   final VoucherEntryFormMode mode;
-  final VoucherModel? initialVoucher;
+  final VoucherModelBasic? initialVoucher;
 
   const VoucherEntryFormModal({
     super.key,
@@ -521,7 +521,7 @@ class _VoucherManagementState extends State<VoucherManagement> {
     await context.read<AccountingVoucherManagementProvider>().createVoucherEntry(data: result);
   }
 
-  Future<void> _openEditModal(BuildContext context, {required VoucherModel existing}) async {
+  Future<void> _openEditModal(BuildContext context, {required VoucherModelBasic existing}) async {
     final Map<String, dynamic>? result = await showModalBottomSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
@@ -765,7 +765,7 @@ class _VoucherManagementState extends State<VoucherManagement> {
     );
   }
 
-  Widget _buildVouchersView(List<VoucherModel> vouchers) {
+  Widget _buildVouchersView(List<VoucherModelBasic> vouchers) {
     return SliverPadding(
       padding: const EdgeInsets.only(bottom: 64),
       sliver: SliverList.builder(
@@ -1108,7 +1108,7 @@ class _PageDataNavigationWidget extends StatelessWidget {
 }
 
 class VoucherCard extends StatelessWidget {
-  final VoucherModel voucher;
+  final VoucherModelBasic voucher;
   const VoucherCard({super.key, required this.voucher});
 
   Future<void> _openEditModal(BuildContext context) async {
@@ -1133,7 +1133,6 @@ class VoucherCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    log(voucher.status, name: 'Voucher Status');
     final actions = <PopupMenuEntry>[
       if (context.select<AccountingVoucherManagementProvider, bool>(
               (provider) => provider.hasEditPermission
@@ -1242,13 +1241,13 @@ class VoucherCard extends StatelessWidget {
     ];
     return InkWell(
       onTap: () {
-
+        Navigator.pushNamed(context, AppRoutes.accountingVoucherDetails, arguments: voucher.uuid);
       },
       child: Card(
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+          padding: const EdgeInsets.fromLTRB(12, 8, 0, 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1284,39 +1283,46 @@ class VoucherCard extends StatelessWidget {
                 ],
               ),
 
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: IconLeadingRow(
-                      icon: Icons.calendar_month_rounded,
+              Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: Column(
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: IconLeadingRow(
+                            icon: Icons.calendar_month_rounded,
+                            child: TitleValueText(
+                              title: 'Date',
+                              value: DateFormat('dd-MM-yyyy').format(voucher.date),
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: IconLeadingRow(
+                            icon: Icons.access_time_rounded,
+                            child: TitleValueText(
+                              title: 'Period',
+                              value: voucher.periodName,
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    IconLeadingRow(
+                      icon: Icons.insert_drive_file_rounded,
                       child: TitleValueText(
-                        title: 'Date',
-                        value: DateFormat('dd-MM-yyyy').format(voucher.date),
+                        title: 'Type',
+                        value: voucher.voucherTypeName,
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: IconLeadingRow(
-                      icon: Icons.access_time_rounded,
-                      child: TitleValueText(
-                        title: 'Period',
-                        value: voucher.periodName,
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              IconLeadingRow(
-                icon: Icons.insert_drive_file_rounded,
-                child: TitleValueText(
-                  title: 'Type',
-                  value: voucher.voucherTypeName,
-                  style: Theme.of(context).textTheme.bodySmall,
+                  ],
                 ),
               ),
 
@@ -1324,6 +1330,7 @@ class VoucherCard extends StatelessWidget {
               const SizedBox(height: 8),
 
               Container(
+                margin: const EdgeInsets.only(right: 12),
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: ShapeDecoration(
                   shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(8)),

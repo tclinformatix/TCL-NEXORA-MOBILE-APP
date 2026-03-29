@@ -63,7 +63,7 @@ class AccountingVoucherManagementProvider extends ChangeNotifier {
   int? _currentPage;
   int? _totalPages;
 
-  List<VoucherModel> _vouchers = const [];
+  List<VoucherModelBasic> _vouchers = const [];
 
   AuditHistoryResponse? _vouchersModelHistory;
   AuditHistoryByIdResponse<VoucherHistoryByIdResponse>? _voucherHistoryById;
@@ -137,7 +137,7 @@ class AccountingVoucherManagementProvider extends ChangeNotifier {
   bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
   bool get canGoNext => _currentPage != null && _currentPage! < _totalPages!;
 
-  List<VoucherModel> get vouchers => _vouchers;
+  List<VoucherModelBasic> get vouchers => _vouchers;
 
   AuditHistoryResponse? get vouchersModelHistory => _vouchersModelHistory;
   AuditHistoryByIdResponse<VoucherHistoryByIdResponse>? get voucherHistoryById => _voucherHistoryById;

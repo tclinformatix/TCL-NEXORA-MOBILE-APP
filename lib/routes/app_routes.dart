@@ -16,6 +16,7 @@ import 'package:nexora/screens/dashboards/dashboard_analytics_screen.dart';
 import 'package:nexora/screens/employees/employee_list_screen.dart';
 import 'package:nexora/screens/not_found_screen.dart';
 
+import '../screens/accounting/voucher_details.dart';
 import '../screens/salaryAdvance/salary_advance_approval.dart';
 import '../screens/salaryAdvance/salary_advance_management.dart';
 
@@ -51,6 +52,7 @@ class AppRoutes {
   static const String accountingChartOfAccounts = '/accounting/chart-of-accounts';
   static const String accountingVoucherTypeManagement = '/accounting/voucher-type-management';
   static const String accountingVoucherManagement = '/accounting/voucher-management';
+  static const String accountingVoucherDetails = '/accounting/voucher-details';
 
 
   // General
@@ -109,6 +111,7 @@ class AppRoutes {
       if (featureName == 'chart-of-accounts') return AppRoutes.accountingChartOfAccounts;
       if (featureName == 'voucher-type-management') return AppRoutes.accountingVoucherTypeManagement;
       if (featureName == 'voucher-management') return AppRoutes.accountingVoucherManagement;
+      if (featureName == 'voucher-details') return AppRoutes.accountingVoucherDetails;
     }
 
     return featureRoute(groupKey: groupKey, featureName: featureName);
@@ -154,6 +157,10 @@ class AppRoutes {
     accountingChartOfAccounts: (context) => const ChartOfAccounts(),
     accountingVoucherTypeManagement: (context) => const VoucherTypeManagement(),
     accountingVoucherManagement: (context) => const VoucherManagement(),
+    accountingVoucherDetails: (context) {
+      String args = ModalRoute.of(context)?.settings.arguments as String;
+      return VoucherDetails(voucherUuid: args,);
+    },
 
     settings: (context) => const SettingsScreen(),
   };

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 class CustomSliverAppBar extends StatelessWidget {
+  final Widget? leading;
   final String title;
+  final String? subtitle;
   final PreferredSize? appBarBottomWidget;
   final List<Widget>? actions;
   final bool? floating;
@@ -10,7 +12,9 @@ class CustomSliverAppBar extends StatelessWidget {
 
   const CustomSliverAppBar({
     super.key,
+    this.leading,
     required this.title,
+    this.subtitle,
     this.actions,
     this.appBarBottomWidget,
     this.floating = true,
@@ -24,13 +28,26 @@ class CustomSliverAppBar extends StatelessWidget {
       floating: floating ?? true,
       pinned: pinned ?? false,
       snap: snap ?? true,
-      title: Text(
-        title,
-        style: title.length > 15
-            ? Theme.of(context).textTheme.titleSmall
-            : title.length > 10 && title.length <= 15
-            ? Theme.of(context).textTheme.titleMedium
-            : Theme.of(context).textTheme.titleLarge,
+      leading: leading,
+      title: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            title,
+            style: title.length > 15
+                ? Theme.of(context).textTheme.titleSmall
+                : title.length > 10 && title.length <= 15
+                ? Theme.of(context).textTheme.titleMedium
+                : Theme.of(context).textTheme.titleLarge,
+          ),
+          if (subtitle != null)...[
+            Text(
+              subtitle!,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+          ],
+        ],
       ),
       titleSpacing: 0,
       actionsIconTheme: Theme.of(context).iconTheme.copyWith(size: 24),
