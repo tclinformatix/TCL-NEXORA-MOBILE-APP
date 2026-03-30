@@ -1134,6 +1134,7 @@ class VoucherCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final actions = <PopupMenuEntry>[
+
       if (context.select<AccountingVoucherManagementProvider, bool>(
               (provider) => provider.hasEditPermission
       ) && voucher.status == 'DRAFT')...[
@@ -1146,27 +1147,31 @@ class VoucherCard extends StatelessWidget {
           },
           child: const Text("Edit Entry"),
         ),
+      ],
 
+      if (context.select<AccountingVoucherManagementProvider, bool>(
+        (provider) => provider.hasSubmitPermission
+      ) && voucher.status == 'DRAFT')...[
         PopupMenuItem(
           onTap: () async {
             await showDialog(
-              context: context,
-              builder: (context) {
-                return ConfirmSubmitDialog(
-                  title: 'Confirm Submit',
-                  subtitle: "Post voucher \"${voucher.voucherNumber}\"?",
-                  content: Text(
-                      voucher.voucherNumber,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          fontWeight: FontWeight.bold
-                      )
-                  ),
-                  isIrreversible: true,
-                  onConfirm: () async {
-                    // await context.read<AccountingVoucherManagementProvider>().postVoucher(voucher.uuid);
-                  },
-                );
-              }
+                context: context,
+                builder: (context) {
+                  return ConfirmSubmitDialog(
+                    title: 'Confirm Submit',
+                    subtitle: "Post voucher \"${voucher.voucherNumber}\"?",
+                    content: Text(
+                        voucher.voucherNumber,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            fontWeight: FontWeight.bold
+                        )
+                    ),
+                    isIrreversible: true,
+                    onConfirm: () async {
+                      // await context.read<AccountingVoucherManagementProvider>().postVoucher(voucher.uuid);
+                    },
+                  );
+                }
             );
           },
           child: const Text("Submit Entry"),

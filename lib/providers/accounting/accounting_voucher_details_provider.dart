@@ -30,6 +30,8 @@ class AccountingVoucherDetailsProvider extends ChangeNotifier {
   bool _hasCreatePermission = false;
   bool _hasEditPermission = false;
   bool _hasExportPermission = false;
+  bool _hasSubmitPermission = false;
+  bool _hasResubmitPermission = false;
 
   bool _canResubmit = false;
 
@@ -61,6 +63,8 @@ class AccountingVoucherDetailsProvider extends ChangeNotifier {
   bool get hasCreatePermission => _hasCreatePermission;
   bool get hasEditPermission => _hasEditPermission;
   bool get hasExportPermission => _hasExportPermission;
+  bool get hasSubmitPermission => _hasSubmitPermission;
+  bool get hasResubmitPermission => _hasResubmitPermission;
 
   VoucherDetailModel? get voucherDetails => _voucherDetails;
 
@@ -140,10 +144,14 @@ class AccountingVoucherDetailsProvider extends ChangeNotifier {
     required bool createPermission,
     required bool editPermission,
     required bool exportPermission,
+    required bool submitPermission,
+    required bool resubmitPermission,
   }) {
     _hasCreatePermission = createPermission;
     _hasEditPermission = editPermission;
     _hasExportPermission = exportPermission;
+    _hasSubmitPermission = submitPermission;
+    _hasResubmitPermission = resubmitPermission;
     notifyListeners();
   }
 
@@ -164,6 +172,14 @@ class AccountingVoucherDetailsProvider extends ChangeNotifier {
           PermissionFeature.voucherManagement,
           PermissionAction.export,
         ),
+        PermissionCheckRequest(
+          PermissionFeature.voucherManagement,
+          PermissionAction.submit,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.voucherManagement,
+          PermissionAction.resubmit,
+        ),
       ],
       userId: permissionProvider.loadedUserId ?? context.read<AuthProvider>().currentUser!.username,
       forceRefresh: forceRefresh ?? false,
@@ -172,6 +188,8 @@ class AccountingVoucherDetailsProvider extends ChangeNotifier {
     bool createPermission = false;
     bool editPermission = false;
     bool exportPermission = false;
+    bool submitPermission = false;
+    bool resubmitPermission = false;
 
     for (final result in permissionResult) {
       switch (result.action) {
@@ -184,6 +202,12 @@ class AccountingVoucherDetailsProvider extends ChangeNotifier {
         case PermissionAction.export:
           exportPermission = result.allowed;
           break;
+        case PermissionAction.submit:
+          submitPermission = result.allowed;
+          break;
+        case PermissionAction.resubmit:
+          resubmitPermission = result.allowed;
+          break;
       }
     }
 
@@ -191,6 +215,8 @@ class AccountingVoucherDetailsProvider extends ChangeNotifier {
       createPermission: createPermission,
       editPermission: editPermission,
       exportPermission: exportPermission,
+      submitPermission: submitPermission,
+      resubmitPermission: resubmitPermission,
     );
   }
 

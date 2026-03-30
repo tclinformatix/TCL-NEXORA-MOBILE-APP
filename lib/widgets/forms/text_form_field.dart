@@ -111,8 +111,8 @@ Widget textFormField({
           height: 2,
         ),
         validator: errorText != null ? null : validator,
-        maxLines: maxLines,
-        minLines: minLines,
+        maxLines: obscureText ? 1 : maxLines,
+        minLines: obscureText ? 1 : minLines,
         decoration: InputDecoration(
           isDense: isDense,
           visualDensity: isDense ? VisualDensity.compact : null,

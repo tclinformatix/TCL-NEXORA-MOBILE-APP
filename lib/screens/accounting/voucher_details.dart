@@ -791,10 +791,13 @@ class _VoucherDetailsState extends State<VoucherDetails> {
                 },
               ),
               const SizedBox(height: 12),
-              TextFormField(
-                controller: _lineDescControllers[line.uuid],
-                maxLines: 2,
-                decoration: const InputDecoration(labelText: 'Description'),
+              textFormField(
+                context: context,
+                label: 'Description',
+                hint: 'Description',
+                controller: _lineDescControllers[line.uuid]!,
+                maxLines: 4,
+                minLines: 1,
               ),
               const SizedBox(height: 12),
               Row(
@@ -883,7 +886,6 @@ class _VoucherDetailsState extends State<VoucherDetails> {
               ),
             const SizedBox(height: 4),
             Container(
-              margin: const EdgeInsets.only(right: 12),
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: ShapeDecoration(
                   shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(8)),
@@ -1094,14 +1096,14 @@ class _VoucherDetailsState extends State<VoucherDetails> {
                             ),
                           ],
 
-                          if (voucherDetails?.status == 'DRAFT' && provider.hasEditPermission && !provider.canResubmit)...[
+                          if (voucherDetails?.status == 'DRAFT' && provider.hasSubmitPermission && !provider.canResubmit)...[
                             PopupMenuItem(
                               value: 'submit',
                               child: const Text('Submit')
                             ),
                           ],
 
-                          if (voucherDetails?.status == 'DRAFT' && provider.hasEditPermission && provider.canResubmit)...[
+                          if (voucherDetails?.status == 'DRAFT' && provider.hasResubmitPermission && provider.canResubmit)...[
                             PopupMenuItem(
                               value: 'resubmit',
                               child: const Text('Resubmit')

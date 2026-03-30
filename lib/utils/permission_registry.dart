@@ -146,4 +146,6 @@ class PermissionAction {
   static const auditView = "audit-view";
   static const auditViewModel = "audit-view-model";
   static const accountCodeEdit = "account_code_edit";
+  static const submit = "submit";
+  static const resubmit = "resubmit";
 }

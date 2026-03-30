@@ -39,6 +39,8 @@ class AccountingVoucherManagementProvider extends ChangeNotifier {
   bool _hasRejectPermission = false;
   bool _hasOverridePermission = false;
   bool _hasExportPermission = false;
+  bool _hasSubmitPermission = false;
+  bool _hasResubmitPermission = false;
 
   AccountingVoucherTypeStatus _utilsStatus = AccountingVoucherTypeStatus.initial;
   AccountingVoucherTypeStatus _vouchersStatus = AccountingVoucherTypeStatus.initial;
@@ -83,6 +85,8 @@ class AccountingVoucherManagementProvider extends ChangeNotifier {
   bool get hasRejectPermission => _hasRejectPermission;
   bool get hasOverridePermission => _hasOverridePermission;
   bool get hasExportPermission => _hasExportPermission;
+  bool get hasSubmitPermission => _hasSubmitPermission;
+  bool get hasResubmitPermission => _hasResubmitPermission;
 
   AccountingVoucherTypeStatus get utilsStatus => _utilsStatus;
   AccountingVoucherTypeStatus get vouchersStatus => _vouchersStatus;
@@ -204,6 +208,8 @@ class AccountingVoucherManagementProvider extends ChangeNotifier {
     bool rejectPermission = false;
     bool overridePermission = false;
     bool exportPermission = false;
+    bool submitPermission = false;
+    bool resubmitPermission = false;
 
     for (var result in permissionResult) {
       switch (result.action) {
@@ -237,6 +243,12 @@ class AccountingVoucherManagementProvider extends ChangeNotifier {
         case PermissionAction.export:
           exportPermission = result.allowed;
           break;
+        case PermissionAction.submit:
+          submitPermission = result.allowed;
+          break;
+        case PermissionAction.resubmit:
+          resubmitPermission = result.allowed;
+          break;
       }
     }
 
@@ -250,7 +262,9 @@ class AccountingVoucherManagementProvider extends ChangeNotifier {
       approvePermission: approvePermission,
       rejectPermission: rejectPermission,
       overridePermission: overridePermission,
-      exportPermission: exportPermission
+      exportPermission: exportPermission,
+      submitPermission: submitPermission,
+      resubmitPermission: resubmitPermission,
     );
   }
 
@@ -304,6 +318,16 @@ class AccountingVoucherManagementProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setSubmitPermission(bool value) {
+    _hasSubmitPermission = value;
+    notifyListeners();
+  }
+
+  void setResubmitPermission(bool value) {
+    _hasResubmitPermission = value;
+    notifyListeners();
+  }
+
   void setPermissions({
     bool? viewPermission,
     bool? createPermission,
@@ -315,6 +339,8 @@ class AccountingVoucherManagementProvider extends ChangeNotifier {
     bool? rejectPermission,
     bool? overridePermission,
     bool? exportPermission,
+    bool? submitPermission,
+    bool? resubmitPermission,
   }) {
     _hasViewPermission = viewPermission ?? _hasViewPermission;
     _hasCreatePermission = createPermission ?? _hasCreatePermission;
@@ -326,6 +352,8 @@ class AccountingVoucherManagementProvider extends ChangeNotifier {
     _hasRejectPermission = rejectPermission ?? _hasRejectPermission;
     _hasOverridePermission = overridePermission ?? _hasOverridePermission;
     _hasExportPermission = exportPermission ?? _hasExportPermission;
+    _hasSubmitPermission = submitPermission ?? _hasSubmitPermission;
+    _hasResubmitPermission = resubmitPermission ?? _hasResubmitPermission;
     notifyListeners();
   }
 
