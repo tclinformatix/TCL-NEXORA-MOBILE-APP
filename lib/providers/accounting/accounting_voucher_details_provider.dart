@@ -5,12 +5,17 @@ import 'package:file_saver/file_saver.dart';
 import 'package:nexora/models/accounting_voucher_management_models.dart';
 import 'package:nexora/services/download_manager.dart';
 import 'package:nexora/widgets/general/show_toast_message.dart';
+import 'package:provider/provider.dart';
 
 import '../../models/accounting_config_company_model.dart';
 import '../../models/accounting_voucher_type_models.dart';
 import '../../models/currency_model.dart';
+import '../../models/permission_models.dart';
 import '../../repositories/accountingRepositories/accounting_voucher_repository.dart';
 import '../../utils/api_exception.dart';
+import '../../utils/permission_registry.dart';
+import '../authProviders/auth_provider.dart';
+import '../permissions_provider.dart';
 
 class AccountingVoucherDetailsProvider extends ChangeNotifier {
   final AccountingVoucherRepository _repository;
@@ -21,6 +26,10 @@ class AccountingVoucherDetailsProvider extends ChangeNotifier {
     required DownloadManager downloadManager,
   }) : _repository = repository,
         _downloadManager = downloadManager;
+
+  bool _hasCreatePermission = false;
+  bool _hasEditPermission = false;
+  bool _hasExportPermission = false;
 
   bool _canResubmit = false;
 
@@ -48,6 +57,10 @@ class AccountingVoucherDetailsProvider extends ChangeNotifier {
   String _voucherLinesSearchText = '';
 
   bool get canResubmit => _canResubmit;
+
+  bool get hasCreatePermission => _hasCreatePermission;
+  bool get hasEditPermission => _hasEditPermission;
+  bool get hasExportPermission => _hasExportPermission;
 
   VoucherDetailModel? get voucherDetails => _voucherDetails;
 
@@ -80,9 +93,32 @@ class AccountingVoucherDetailsProvider extends ChangeNotifier {
     return details.lines.where((l) {
       final a = l.accountName.toLowerCase();
       final cc = l.costCenterName.toLowerCase();
-      final d = l.description.toLowerCase();
-      return a.contains(q) || cc.contains(q) || d.contains(q);
+      final d = l.description?.toLowerCase();
+      return a.contains(q) || cc.contains(q) || (d != null && d.contains(q));
     }).toList(growable: false);
+  }
+
+  Future<void> reverseVoucher({required String voucherUuid}) async {
+    _actionStatus = AccountingVoucherTypeStatus.loading;
+    _actionError = null;
+    notifyListeners();
+    try {
+      final message = await _repository.reverseVoucherEntry(voucherUuid: voucherUuid);
+      CustomToast.showToast(message ?? 'Voucher reversed', type: ToastType.success);
+      await fetchVoucherEntryById(voucherUuid: voucherUuid);
+      await fetchCanResubmit(voucherUuid: voucherUuid);
+      _actionStatus = AccountingVoucherTypeStatus.loaded;
+    } on ApiException catch (e) {
+      _actionStatus = AccountingVoucherTypeStatus.error;
+      _actionError = e.message ?? 'Failed to reverse voucher';
+      CustomToast.showToast(_actionError!, type: ToastType.error);
+    } catch (_) {
+      _actionStatus = AccountingVoucherTypeStatus.error;
+      _actionError = 'Network error. Please check your connection and try again.';
+      CustomToast.showToast(_actionError!, type: ToastType.error);
+    } finally {
+      notifyListeners();
+    }
   }
 
   AccountingConfigCompanyModel? get selectedCompany {
@@ -98,6 +134,64 @@ class AccountingVoucherDetailsProvider extends ChangeNotifier {
   void setCanResubmit(bool value) {
     _canResubmit = value;
     notifyListeners();
+  }
+
+  void setPermissions({
+    required bool createPermission,
+    required bool editPermission,
+    required bool exportPermission,
+  }) {
+    _hasCreatePermission = createPermission;
+    _hasEditPermission = editPermission;
+    _hasExportPermission = exportPermission;
+    notifyListeners();
+  }
+
+  Future<void> checkActionPermissions({bool? forceRefresh, required BuildContext context}) async {
+    final permissionProvider = context.read<PermissionsProvider>();
+
+    final permissionResult = await permissionProvider.bulkCheckPermissions(
+      requests: [
+        PermissionCheckRequest(
+          PermissionFeature.voucherManagement,
+          PermissionAction.create,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.voucherManagement,
+          PermissionAction.update,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.voucherManagement,
+          PermissionAction.export,
+        ),
+      ],
+      userId: permissionProvider.loadedUserId ?? context.read<AuthProvider>().currentUser!.username,
+      forceRefresh: forceRefresh ?? false,
+    );
+
+    bool createPermission = false;
+    bool editPermission = false;
+    bool exportPermission = false;
+
+    for (final result in permissionResult) {
+      switch (result.action) {
+        case PermissionAction.create:
+          createPermission = result.allowed;
+          break;
+        case PermissionAction.update:
+          editPermission = result.allowed;
+          break;
+        case PermissionAction.export:
+          exportPermission = result.allowed;
+          break;
+      }
+    }
+
+    setPermissions(
+      createPermission: createPermission,
+      editPermission: editPermission,
+      exportPermission: exportPermission,
+    );
   }
 
   void setVoucherLinesSearchText(String value) {
@@ -124,14 +218,15 @@ class AccountingVoucherDetailsProvider extends ChangeNotifier {
       _voucherError = e.message ?? 'Failed to load Voucher details.';
       notifyListeners();
     } catch (e) {
+      log(e.toString(), name: 'VoucherDetailsProvider.fetchVoucherEntryById.error');
       _voucherStatus = AccountingVoucherTypeStatus.error;
       _voucherError = 'Network error. Please check your connection and try again.';
       notifyListeners();
     }
   }
 
-  Future<void> fetchUtils({bool force = false}) async {
-    if (!force && (_utilsStatus == AccountingVoucherTypeStatus.loading || _utilsStatus == AccountingVoucherTypeStatus.loaded)) {
+  Future<void> fetchUtils() async {
+    if (_utilsStatus == AccountingVoucherTypeStatus.loading) {
       return;
     }
 

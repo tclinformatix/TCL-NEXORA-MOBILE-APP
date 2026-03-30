@@ -1,3 +1,5 @@
+import 'dart:developer';
+
 import 'package:nexora/models/accounting_voucher_management_models.dart';
 import 'package:nexora/models/audit_history_models.dart';
 
@@ -37,6 +39,27 @@ class AccountingVoucherRepository {
       throw ApiException(
         statusCode: response.statusCode,
         message: _apiService.extractMessage(decoded) ?? 'Failed to fetch utils',
+        details: decoded is Map<String, dynamic> ? decoded : null,
+      );
+    }
+  }
+
+  Future<String?> reverseVoucherEntry({required String voucherUuid}) async {
+    final response = await _apiService.post(
+      ApiEndpoints.accountingJournalEntriesReverse(voucherUuid),
+      const <String, dynamic>{},
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return _apiService.extractMessage(decoded) ?? decoded['message']?.toString();
+    } else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: _apiService.extractMessage(decoded) ?? 'Failed to reverse voucher entry',
         details: decoded is Map<String, dynamic> ? decoded : null,
       );
     }
@@ -250,9 +273,10 @@ class AccountingVoucherRepository {
     required Map<String, dynamic> data,
   }) async {
     data.removeWhere((key, value) => value == null);
-    final response = await _apiService.put(
+
+    final response = await _apiService.patch(
       ApiEndpoints.accountingJournalEntriesUpdate(voucherUuid),
-      data,
+      data: data,
       requiresAuth: true,
       backend: backend,
     );

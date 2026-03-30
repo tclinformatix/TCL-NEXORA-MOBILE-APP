@@ -1,19 +1,24 @@
 import 'dart:developer';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:nexora/repositories/accountingRepositories/accounting_voucher_repository.dart';
 import 'package:nexora/providers/accounting/accounting_voucher_details_provider.dart';
-import 'package:nexora/models/accounting_config_fiscal_models.dart';
+import 'package:nexora/models/accounting_voucher_type_models.dart';
+import 'package:nexora/models/accounting_voucher_management_models.dart';
 import 'package:nexora/widgets/dialogs/confirmation_dialogs.dart';
 import 'package:nexora/widgets/filters/search_filter_dropdown.dart';
 import 'package:nexora/widgets/forms/text_form_field.dart';
 import 'package:nexora/widgets/general/custom_sliver_app_bar.dart';
+import 'package:nexora/widgets/general/text_item_display_widgets.dart';
+import 'package:nexora/widgets/general/chips.dart';
+import 'package:nexora/theme/app_theme.dart';
+import 'package:nexora/routes/app_routes.dart';
 import 'package:provider/provider.dart';
 
-import '../../models/accounting_voucher_type_models.dart';
-import '../../routes/app_routes.dart';
-import '../../widgets/general/text_item_display_widgets.dart';
+import '../../models/accounting_config_fiscal_models.dart';
+import '../../models/accounting_voucher_management_models.dart';
 
 class VoucherDetails extends StatefulWidget {
   final String voucherUuid;
@@ -43,12 +48,18 @@ class _VoucherDetailsState extends State<VoucherDetails> {
 
   final TextEditingController _linesSearchController = TextEditingController();
 
+  final Map<String, bool> _editingLineUuids = {};
+  final Map<String, TextEditingController> _lineDescControllers = {};
+  final Map<String, TextEditingController> _lineDebitControllers = {};
+  final Map<String, TextEditingController> _lineCreditControllers = {};
+  final Map<String, int?> _lineEditingAccountIds = {};
+  final Map<String, String?> _lineEditingCostCenterIds = {};
+
   @override
   void initState() {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      await _refresh();
       if (!mounted) return;
-      await context.read<AccountingVoucherDetailsProvider>().fetchCanResubmit(voucherUuid: widget.voucherUuid);
+      await _refresh();
       if (!mounted) return;
       _hydrateVoucherInfoForm();
     });
@@ -64,13 +75,26 @@ class _VoucherDetailsState extends State<VoucherDetails> {
     _newLineDebitController.dispose();
     _newLineCreditController.dispose();
     _linesSearchController.dispose();
+    for (final c in _lineDescControllers.values) {
+      c.dispose();
+    }
+    for (final c in _lineDebitControllers.values) {
+      c.dispose();
+    }
+    for (final c in _lineCreditControllers.values) {
+      c.dispose();
+    }
     super.dispose();
   }
 
   _refresh() async {
+    await context.read<AccountingVoucherDetailsProvider>().checkActionPermissions(context: context);
+    if (!mounted) return;
     await context.read<AccountingVoucherDetailsProvider>().fetchVoucherEntryById(voucherUuid: widget.voucherUuid);
     if (!mounted) return;
     await context.read<AccountingVoucherDetailsProvider>().fetchUtils();
+    if (!mounted) return;
+    await context.read<AccountingVoucherDetailsProvider>().fetchCanResubmit(voucherUuid: widget.voucherUuid);
   }
 
   void _hydrateVoucherInfoForm() {
@@ -119,7 +143,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
       final list = g.fiscalPeriods;
       if (list == null) continue;
       for (final p in list) {
-        out.add(_periodLabel(p));
+        if (p.id != null) out.add(_periodLabel(p));
       }
     }
     return out;
@@ -146,9 +170,6 @@ class _VoucherDetailsState extends State<VoucherDetails> {
       'reference': _referenceController.text.trim(),
       'narration': _narrationController.text.trim(),
     };
-
-    // TODO: Getting 'This field is required' message from backend. Investigate
-    log(payload.toString(), name: 'VoucherDetails.saveVoucherInfo.payload');
 
     await provider.updateVoucherInformation(voucherUuid: details.uuid, data: payload);
     if (!mounted) return;
@@ -209,6 +230,44 @@ class _VoucherDetailsState extends State<VoucherDetails> {
       if (_costCenterLabel(c) == label) return c.id;
     }
     return null;
+  }
+
+  void _startInlineEdit({required VoucherLineModel line, required AccountingVoucherDetailsProvider provider}) {
+    _editingLineUuids[line.uuid] = true;
+    _lineEditingAccountIds[line.uuid] = line.accountNumber;
+    _lineEditingCostCenterIds[line.uuid] = line.costCenter;
+    _lineDescControllers[line.uuid] = TextEditingController(text: line.description);
+    _lineDebitControllers[line.uuid] = TextEditingController(text: line.debit?.toStringAsFixed(2) ?? '');
+    _lineCreditControllers[line.uuid] = TextEditingController(text: line.credit?.toStringAsFixed(2) ?? '');
+    setState(() {});
+  }
+
+  Future<void> _saveInlineEdit({required VoucherLineModel line, required AccountingVoucherDetailsProvider provider}) async {
+    final debit = double.tryParse(_lineDebitControllers[line.uuid]?.text.trim() ?? '');
+    final credit = double.tryParse(_lineCreditControllers[line.uuid]?.text.trim() ?? '');
+    await provider.updateVoucherLine(
+      voucherUuid: provider.voucherDetails!.uuid,
+      voucherLineUuid: line.uuid,
+      accountId: _lineEditingAccountIds[line.uuid],
+      costCenterId: _lineEditingCostCenterIds[line.uuid],
+      debit: debit,
+      credit: credit,
+      description: (_lineDescControllers[line.uuid]?.text.trim().isEmpty ?? true) ? null : _lineDescControllers[line.uuid]?.text.trim(),
+    );
+    _cancelInlineEdit(uuid: line.uuid);
+  }
+
+  void _cancelInlineEdit({required String uuid}) {
+    _editingLineUuids.remove(uuid);
+    _lineEditingAccountIds.remove(uuid);
+    _lineEditingCostCenterIds.remove(uuid);
+    _lineDescControllers[uuid]?.dispose();
+    _lineDescControllers.remove(uuid);
+    _lineDebitControllers[uuid]?.dispose();
+    _lineDebitControllers.remove(uuid);
+    _lineCreditControllers[uuid]?.dispose();
+    _lineCreditControllers.remove(uuid);
+    setState(() {});
   }
 
   Future<void> _showEditLineDialog({required dynamic line}) async {
@@ -380,9 +439,9 @@ class _VoucherDetailsState extends State<VoucherDetails> {
 
     final periods = provider.companyFiscalPeriods;
     final periodValues = _periodLabels(periods);
-    final selectedPeriodModel = _allPeriods(periods).where((p) => p.id == _selectedPeriodUuid).isEmpty
+    final selectedPeriodModel = _allPeriods(periods).where((p) => p.id != null && p.id == _selectedPeriodUuid).isEmpty
         ? null
-        : _allPeriods(periods).firstWhere((p) => p.id == _selectedPeriodUuid);
+        : _allPeriods(periods).firstWhere((p) => p.id != null && p.id == _selectedPeriodUuid);
     final selectedPeriodLabel = selectedPeriodModel != null ? _periodLabel(selectedPeriodModel) : null;
 
     return RefreshIndicator(
@@ -534,7 +593,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
             )
           ],
 
-          if (!_isEditingVoucherInfo)...[
+          if (!_isEditingVoucherInfo && provider.hasEditPermission && details.status == 'DRAFT')...[ 
             const SizedBox(height: 16),
             ElevatedButton.icon(
               onPressed: () {
@@ -585,133 +644,302 @@ class _VoucherDetailsState extends State<VoucherDetails> {
             },
           ),
           const SizedBox(height: 16),
-          if (lines.isEmpty)
-            const Padding(
-              padding: EdgeInsets.all(16),
-              child: Center(child: Text('No lines found')),
-            )
-          else
-            ...lines.map((l) {
-              return Card(
-                margin: const EdgeInsets.only(bottom: 8),
-                child: ListTile(
-                  title: Text('${l.accountName} (Code: ${l.accountCode})'),
-                  subtitle: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const SizedBox(height: 4),
-                      Text('Cost Center: ${l.costCenterName}'),
-                      if (l.description.isNotEmpty) Text('Description: ${l.description}'),
-                      const SizedBox(height: 4),
-                      Text('Debit: ${l.debit?.toStringAsFixed(2)}   Credit: ${l.credit?.toStringAsFixed(2)}'),
-                    ],
-                  ),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton(
-                        tooltip: 'Edit',
-                        onPressed: () => _showEditLineDialog(line: l),
-                        icon: const Icon(Icons.edit_outlined),
-                      ),
-                      IconButton(
-                        tooltip: 'Delete',
-                        onPressed: () => _confirmDeleteLine(lineUuid: l.uuid),
-                        icon: const Icon(Icons.delete_outline_rounded),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            }),
-          const SizedBox(height: 16),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Add New Line', style: Theme.of(context).textTheme.titleSmall),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: SearchFilterDropdown(
-                          isDense: false,
-                          label: 'Account',
-                          isRequired: true,
-                          icon: Icons.account_balance_wallet_outlined,
-                          defaultValue: 'Select Account',
-                          selectedValue: null,
-                          values: provider.companyVoucherAccountsFromUtils.map((a) => _accountLabel(a)).toList(),
-                          onChanged: (value) {
-                            if (value == null) return;
-                            setState(() {
-                              _newLineAccountId = _accountIdFromLabel(provider, value);
-                            });
-                          },
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: SearchFilterDropdown(
-                          isDense: false,
-                          label: 'Cost Center',
-                          isRequired: true,
-                          icon: Icons.apartment_rounded,
-                          defaultValue: 'Select Cost Center',
-                          selectedValue: null,
-                          values: provider.companyVoucherCostCentersFromUtils.map((c) => _costCenterLabel(c)).toList(),
-                          onChanged: (value) {
-                            if (value == null) return;
-                            setState(() {
-                              _newLineCostCenterId = _costCenterIdFromLabel(provider, value);
-                            });
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: _newLineDescriptionController,
-                    maxLines: 2,
-                    decoration: const InputDecoration(
-                      labelText: 'Description',
+          if (lines.isNotEmpty)...lines.map((l) => _buildLineCard(line: l, provider: provider)),
+
+          if (provider.hasCreatePermission && details.status == 'DRAFT')
+            Card(
+              margin: const EdgeInsets.only(bottom: 8),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Add New Line', style: Theme.of(context).textTheme.titleSmall),
+                    const SizedBox(height: 12),
+                    SearchFilterDropdown(
+                      isDense: false,
+                      label: 'Account',
+                      isRequired: true,
+                      icon: Icons.account_balance_wallet_outlined,
+                      defaultValue: 'Select Account',
+                      selectedValue: null,
+                      values: provider.companyVoucherAccountsFromUtils.map((a) => _accountLabel(a)).toList(),
+                      onChanged: (value) {
+                        if (value == null) return;
+                        setState(() {
+                          _newLineAccountId = _accountIdFromLabel(provider, value);
+                        });
+                      },
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: textFormField(
-                          context: context,
-                          controller: _newLineDebitController,
-                          label: 'Debit',
-                          textInputType: TextInputType.number,
+
+                    const SizedBox(height: 12),
+
+                    SearchFilterDropdown(
+                      isDense: false,
+                      label: 'Cost Center',
+                      isRequired: true,
+                      icon: Icons.apartment_rounded,
+                      defaultValue: 'Select Cost Center',
+                      selectedValue: null,
+                      values: provider.companyVoucherCostCentersFromUtils.map((c) => _costCenterLabel(c)).toList(),
+                      onChanged: (value) {
+                        if (value == null) return;
+                        setState(() {
+                          _newLineCostCenterId = _costCenterIdFromLabel(provider, value);
+                        });
+                      },
+                    ),
+
+                    const SizedBox(height: 12),
+                    textFormField(
+                      context: context,
+                      controller: _newLineDescriptionController,
+                      label: 'Description',
+                      hint: 'Description',
+                      maxLines: 4,
+                      minLines: 1
+                    ),
+
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: textFormField(
+                            context: context,
+                            controller: _newLineDebitController,
+                            label: 'Debit',
+                            textInputType: TextInputType.number,
+                            inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*'))],
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: textFormField(
-                          context: context,
-                          controller: _newLineCreditController,
-                          label: 'Credit',
-                          textInputType: TextInputType.number,
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: textFormField(
+                            context: context,
+                            controller: _newLineCreditController,
+                            label: 'Credit',
+                            textInputType: TextInputType.number,
+                            inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*'))],
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 12),
-                      ElevatedButton(
+                      ],
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
                         onPressed: _addNewLine,
                         child: const Text('Add'),
-                      )
-                    ],
+                      ),
+                    )
+                  ],
+                ),
+              ),
+            )
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLineCard({required VoucherLineModel line, required AccountingVoucherDetailsProvider provider}) {
+    final isEditing = _editingLineUuids[line.uuid] == true;
+
+    if (isEditing) {
+      return Card(
+        margin: const EdgeInsets.only(bottom: 8),
+        shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Edit Line', style: Theme.of(context).textTheme.titleSmall),
+              const SizedBox(height: 12),
+              SearchFilterDropdown(
+                isDense: false,
+                label: 'Account',
+                isRequired: true,
+                icon: Icons.account_balance_wallet_outlined,
+                defaultValue: provider.companyVoucherAccountsFromUtils.isEmpty
+                    ? 'No accounts'
+                    : (_accountLabel(provider.companyVoucherAccountsFromUtils.first)),
+                selectedValue: _accountLabelById(provider, _lineEditingAccountIds[line.uuid]),
+                values: provider.companyVoucherAccountsFromUtils.map((a) => _accountLabel(a)).toList(),
+                onChanged: (value) {
+                  if (value == null) return;
+                  _lineEditingAccountIds[line.uuid] = _accountIdFromLabel(provider, value);
+                  setState(() {});
+                },
+              ),
+              const SizedBox(height: 12),
+              SearchFilterDropdown(
+                isDense: false,
+                label: 'Cost Center',
+                isRequired: true,
+                icon: Icons.apartment_rounded,
+                defaultValue: provider.companyVoucherCostCentersFromUtils.isEmpty
+                    ? 'No cost centers'
+                    : (_costCenterLabel(provider.companyVoucherCostCentersFromUtils.first)),
+                selectedValue: _costCenterLabelById(provider, _lineEditingCostCenterIds[line.uuid]),
+                values: provider.companyVoucherCostCentersFromUtils.map((c) => _costCenterLabel(c)).toList(),
+                onChanged: (value) {
+                  if (value == null) return;
+                  _lineEditingCostCenterIds[line.uuid] = _costCenterIdFromLabel(provider, value);
+                  setState(() {});
+                },
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _lineDescControllers[line.uuid],
+                maxLines: 2,
+                decoration: const InputDecoration(labelText: 'Description'),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: textFormField(
+                      context: context,
+                      controller: _lineDebitControllers[line.uuid]!,
+                      label: 'Debit',
+                      textInputType: TextInputType.number,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: textFormField(
+                      context: context,
+                      controller: _lineCreditControllers[line.uuid]!,
+                      label: 'Credit',
+                      textInputType: TextInputType.number,
+                    ),
                   ),
                 ],
               ),
+              const SizedBox(height: 12),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  ElevatedButton(
+                    onPressed: () => _cancelInlineEdit(uuid: line.uuid),
+                    child: const Text('Cancel'),
+                  ),
+                  const SizedBox(width: 12),
+                  ElevatedButton.icon(
+                    onPressed: () => _saveInlineEdit(line: line, provider: provider),
+                    icon: const Icon(Icons.save_outlined),
+                    label: const Text('Save'),
+                  ),
+                ],
+              )
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
+      child: ListTile(
+        contentPadding: const EdgeInsets.fromLTRB(12, 8, 0, 8),
+        title: Row(
+          children: [
+            Expanded(
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  GenericChip(
+                    label: '${line.accountName} (${line.accountCode})',
+                    labelStyle: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      fontWeight: FontWeight.bold
+                    ),
+                    color: Colors.blueGrey,
+                  ),
+                  if (line.costCenterName.isNotEmpty)
+                    GenericChip(
+                      label: line.costCenterName,
+                      color: AppTheme.secondaryColor,
+                    ),
+                ],
+              ),
             ),
-          )
-        ],
+          ],
+        ),
+        subtitle: Column(
+          children: [
+            const SizedBox(height: 4),
+            if (line.description != null && line.description!.isNotEmpty)
+              IconLeadingRow(
+                icon: Icons.description_outlined,
+                child: TitleValueText(
+                  title: 'Description',
+                  value: line.description!,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
+            const SizedBox(height: 4),
+            Container(
+              margin: const EdgeInsets.only(right: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: ShapeDecoration(
+                  shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(8)),
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest.withAlpha(127)
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Debit', style: Theme.of(context).textTheme.labelLarge),
+                        Text(
+                          line.debit?.toStringAsFixed(2) ?? '0.00',
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              fontWeight: FontWeight.bold
+                          ),
+                        )
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Credit', style: Theme.of(context).textTheme.labelLarge),
+                        Text(
+                          line.credit?.toStringAsFixed(2) ?? '0.00',
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              fontWeight: FontWeight.bold
+                          ),
+                        )
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            )
+          ],
+        ),
+        trailing: (provider.voucherDetails?.status == 'DRAFT' && provider.hasEditPermission) ?
+          PopupMenuButton<String>(
+            padding: EdgeInsets.zero,
+            onSelected: (value) async {
+              if (value == 'edit') {
+                _startInlineEdit(line: line, provider: provider);
+              } else if (value == 'delete') {
+                await _confirmDeleteLine(lineUuid: line.uuid);
+              }
+            },
+            itemBuilder: (context) => [
+              const PopupMenuItem(value: 'edit', child: Text('Edit')),
+              const PopupMenuItem(value: 'delete', child: Text('Delete')),
+            ],
+          ) : null,
       ),
     );
   }
@@ -725,7 +953,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: bg.withOpacity(0.18),
+        color: bg.withValues(alpha: 0.18),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(status, style: TextStyle(color: bg)),
@@ -846,16 +1074,45 @@ class _VoucherDetailsState extends State<VoucherDetails> {
                       PopupMenuButton<String>(
                         tooltip: 'More',
                         onSelected: (value) async {
+                          final details = provider.voucherDetails;
+                          if (details == null) return;
                           if (value == 'export') {
-                            final details = provider.voucherDetails;
-                            if (details == null) return;
                             await provider.exportVoucherPdf(voucherUuid: details.uuid, voucherNumber: details.voucherNumber);
+                          } else if (value == 'submit') {
+                            await provider.submitVoucher(voucherUuid: details.uuid);
+                          } else if (value == 'resubmit') {
+                            await provider.resubmitVoucher(voucherUuid: details.uuid);
+                          } else if (value == 'reverse') {
+                            await provider.reverseVoucher(voucherUuid: details.uuid);
                           }
                         },
                         itemBuilder: (context) => [
-                          PopupMenuItem(value: 'export', child: Text('Export')),
-                          if (provider.canResubmit)...[
-                            PopupMenuItem(value: 'resubmit', child: Text('Resubmit')),
+                          if (provider.hasExportPermission)...[
+                            PopupMenuItem(
+                              value: 'export',
+                              child: const Text('Export')
+                            ),
+                          ],
+
+                          if (voucherDetails?.status == 'DRAFT' && provider.hasEditPermission && !provider.canResubmit)...[
+                            PopupMenuItem(
+                              value: 'submit',
+                              child: const Text('Submit')
+                            ),
+                          ],
+
+                          if (voucherDetails?.status == 'DRAFT' && provider.hasEditPermission && provider.canResubmit)...[
+                            PopupMenuItem(
+                              value: 'resubmit',
+                              child: const Text('Resubmit')
+                            ),
+                          ],
+
+                          if (voucherDetails?.status == 'POSTED')...[ 
+                            PopupMenuItem(
+                              value: 'reverse',
+                              child: const Text('Reverse')
+                            ),
                           ],
                         ],
                         child: const Padding(

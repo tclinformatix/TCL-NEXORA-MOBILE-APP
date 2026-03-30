@@ -244,7 +244,7 @@ class ApiService {
     if (decoded is Map<String, dynamic>) {
       final error = decoded['error'];
       if (error is String && error.isNotEmpty) return error;
-      final message = decoded['message'];
+      final message = decoded['message'] ?? decoded['messsage'];
       if (message is String && message.isNotEmpty) return message;
     }
     return null;

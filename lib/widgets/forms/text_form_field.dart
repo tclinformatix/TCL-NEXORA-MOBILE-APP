@@ -117,7 +117,7 @@ Widget textFormField({
           isDense: isDense,
           visualDensity: isDense ? VisualDensity.compact : null,
           hintText: hint,
-          hintStyle: hintTextStyle,
+          hintStyle: hintTextStyle.apply(color: hintTextStyle.color?.withAlpha(150)),
           errorText: errorText,
           errorStyle: Theme.of(context).textTheme.labelLarge?.apply(
             color: AppTheme.dangerColor,
