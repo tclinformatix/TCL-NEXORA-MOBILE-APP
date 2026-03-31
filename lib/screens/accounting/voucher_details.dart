@@ -1085,7 +1085,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
                           } else if (value == 'resubmit') {
                             await provider.resubmitVoucher(voucherUuid: details.uuid);
                           } else if (value == 'reverse') {
-                            await provider.reverseVoucher(voucherUuid: details.uuid);
+                            // await provider.reverseVoucher(voucherUuid: details.uuid);
                           }
                         },
                         itemBuilder: (context) => [

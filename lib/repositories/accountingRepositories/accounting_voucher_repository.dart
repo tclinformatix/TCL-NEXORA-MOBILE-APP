@@ -44,10 +44,13 @@ class AccountingVoucherRepository {
     }
   }
 
-  Future<String?> reverseVoucherEntry({required String voucherUuid}) async {
+  Future<String?> reverseVoucherEntry({required String voucherUuid, required String reason}) async {
     final response = await _apiService.post(
       ApiEndpoints.accountingJournalEntriesReverse(voucherUuid),
-      const <String, dynamic>{},
+      <String, dynamic>{
+        'reason': reason,
+        'reversal_date': DateTime.now().toIso8601String().split('T').first,
+      },
       requiresAuth: true,
       backend: backend,
     );

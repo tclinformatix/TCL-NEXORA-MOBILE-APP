@@ -191,6 +191,14 @@ class AccountingVoucherManagementProvider extends ChangeNotifier {
           PermissionFeature.voucherManagement,
           PermissionAction.export,
         ),
+        PermissionCheckRequest(
+          PermissionFeature.voucherManagement,
+          PermissionAction.submit,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.voucherManagement,
+          PermissionAction.resubmit,
+        ),
       ],
       userId:
       permissionProvider.loadedUserId ??

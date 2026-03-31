@@ -1136,7 +1136,7 @@ class VoucherCard extends StatelessWidget {
     final actions = <PopupMenuEntry>[
 
       if (context.select<AccountingVoucherManagementProvider, bool>(
-              (provider) => provider.hasEditPermission
+        (provider) => provider.hasEditPermission
       ) && voucher.status == 'DRAFT')...[
         PopupMenuItem(
           onTap: () {

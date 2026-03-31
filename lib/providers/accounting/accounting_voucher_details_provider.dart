@@ -102,12 +102,12 @@ class AccountingVoucherDetailsProvider extends ChangeNotifier {
     }).toList(growable: false);
   }
 
-  Future<void> reverseVoucher({required String voucherUuid}) async {
+  Future<void> reverseVoucher({required String voucherUuid, required String reason}) async {
     _actionStatus = AccountingVoucherTypeStatus.loading;
     _actionError = null;
     notifyListeners();
     try {
-      final message = await _repository.reverseVoucherEntry(voucherUuid: voucherUuid);
+      final message = await _repository.reverseVoucherEntry(voucherUuid: voucherUuid, reason: reason);
       CustomToast.showToast(message ?? 'Voucher reversed', type: ToastType.success);
       await fetchVoucherEntryById(voucherUuid: voucherUuid);
       await fetchCanResubmit(voucherUuid: voucherUuid);
