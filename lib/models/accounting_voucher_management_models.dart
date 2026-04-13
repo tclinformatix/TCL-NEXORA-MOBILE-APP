@@ -86,6 +86,7 @@ class VoucherEntriesResponse {
 class VoucherDetailModel {
   final String uuid;
   final String companyUuid;
+  final String? companyName;
   final String voucherTypeUuid;
   final String voucherTypeCode;
   final String voucherTypeName;
@@ -107,12 +108,15 @@ class VoucherDetailModel {
   final String coaEntityId;
   final String coaEntityName;
   final String referenceId;
+  final double? totalDebit;
+  final double? totalCredit;
   final List<VoucherLineModel> lines;
   final Map<int, List<SignatoryDetailModel>> signatoryDetails;
 
   VoucherDetailModel({
     required this.uuid,
     required this.companyUuid,
+    this.companyName,
     required this.voucherTypeUuid,
     required this.voucherTypeCode,
     required this.voucherTypeName,
@@ -134,6 +138,8 @@ class VoucherDetailModel {
     required this.coaEntityId,
     required this.coaEntityName,
     required this.referenceId,
+    this.totalDebit,
+    this.totalCredit,
     required this.lines,
     required this.signatoryDetails
   });
@@ -142,6 +148,7 @@ class VoucherDetailModel {
     return VoucherDetailModel(
       uuid: json['id'],
       companyUuid: json['company'],
+      companyName: json['company_name'],
       voucherTypeUuid: json['journal'],
       voucherTypeCode: json['journal_code'],
       voucherTypeName: json['journal_name'],
@@ -163,6 +170,8 @@ class VoucherDetailModel {
       coaEntityId: json['coa_entity_id'],
       coaEntityName: json['coa_entity_name'],
       referenceId: json['reference_id'],
+      totalDebit: json['total_debit'] as double?,
+      totalCredit: json['total_credit'] as double?,
       lines: (json['lines'] as List).map((x) => VoucherLineModel.fromJson(x)).toList(),
       signatoryDetails: (json['signatory_details'] as Map).map((key, value) {
         return MapEntry(
@@ -173,6 +182,37 @@ class VoucherDetailModel {
         );
       })
     );
+  }
+
+  @override
+  String toString() {
+    return '\n{'
+      '\n\tid: $uuid,'
+      '\n\tcompany: $companyUuid,'
+      '\n\tjournal: $voucherTypeUuid,'
+      '\n\tjournal_code: $voucherTypeCode,'
+      '\n\tjournal_name: $voucherTypeName,'
+      '\n\tdate: ${date.toLocal().toIso8601String()},'
+      '\n\tperiod: $periodUuid,'
+      '\n\tperiod_name: $periodName,'
+      '\n\tdoc_no: $voucherNumber,'
+      '\n\tstatus: $status,'
+      '\n\treference: $reference,'
+      '\n\tnarration: $narration,'
+      '\n\tcurrency: $currencyId,'
+      '\n\tcurrency_code: $currencyCode,'
+      '\n\texternal_model_content_type: $externalModelContentType,'
+      '\n\texternal_id: $externalId,'
+      '\n\texternal_object_display: $externalObjectDisplay,'
+      '\n\texternal_model_name: $externalModelName,'
+      '\n\treversal_of: $reversalOf,'
+      '\n\tcoa_entity_type: $coaEntityType,'
+      '\n\tcoa_entity_id: $coaEntityId,'
+      '\n\tcoa_entity_name: $coaEntityName,'
+      '\n\treference_id: $referenceId,'
+      '\n\tlines: $lines,'
+      '\n\tsignatoryDetails: $signatoryDetails'
+      '}\n';
   }
 }
 
@@ -223,6 +263,8 @@ class SignatoryDetailModel {
   final int sequenceNo;
   final String status;
   final String role;
+  final CanApprove canApprove;
+  final CanOverride canOverride;
   final SequenceApproverInformation sequenceApproverInformation;
   final ActionByInformation actionByInformation;
   final String actionAt;
@@ -234,6 +276,8 @@ class SignatoryDetailModel {
     required this.sequenceNo,
     required this.status,
     required this.role,
+    required this.canApprove,
+    required this.canOverride,
     required this.sequenceApproverInformation,
     required this.actionByInformation,
     required this.actionAt,
@@ -247,11 +291,56 @@ class SignatoryDetailModel {
       sequenceNo: json['sequence_no'],
       status: json['status'],
       role: json['role'],
+      canApprove: CanApprove.fromJson(json['can_approve']),
+      canOverride: CanOverride.fromJson(json['can_override']),
       sequenceApproverInformation: SequenceApproverInformation.fromJson(json['sequence_approver_informtion']),
       actionByInformation: ActionByInformation.fromJson(json['action_by_information']),
       actionAt: json['action_at'],
       extraInformation: ExtraInformation.fromJson(json['extra_informations'])
     );
+  }
+
+  @override
+  String toString() {
+    return '\n{\n\tpk: $pk,\n\tlayerFinalStatus: $layerFinalStatus,\n\tsequenceNo: $sequenceNo,\n\tstatus: $status,\n\trole: $role,\n\tsequenceApproverInformation: $sequenceApproverInformation,\n\tcanApprove: $canApprove,\n\tcanOverride: $canOverride,\n\tactionByInformation: $actionByInformation,\n\tactionAt: $actionAt,\n\textraInformation: $extraInformation\n}';
+  }
+}
+
+class CanApprove {
+  final bool canAction;
+  final String message;
+
+  CanApprove({required this.canAction, required this.message});
+
+  factory CanApprove.fromJson(Map<String, dynamic> json) {
+    return CanApprove(
+      canAction: json['can_action'],
+      message: json['message']
+    );
+  }
+
+  @override
+  String toString() {
+    return '{\n\tcanAction: $canAction,\n\tmessage: $message\n}';
+  }
+}
+
+class CanOverride {
+  final bool canOverride;
+  final String reason;
+
+  CanOverride({required this.canOverride, required this.reason});
+
+  factory CanOverride.fromJson(Map<String, dynamic> json) {
+    return CanOverride(
+      canOverride: json['can_override'],
+      reason: json['reason']
+    );
+  }
+
+  @override
+  String toString() {
+    return '{\n\tcanOverride: $canOverride,\n\treason: $reason\n}';
   }
 }
 
@@ -281,6 +370,11 @@ class SequenceApproverInformation {
       comments: json['comments'],
       layerStatus: json['layer_status'],
     );
+  }
+
+  @override
+  String toString() {
+    return '{\n\tid: $id,\n\tfullName: $fullName,\n\tdepartmentName: $departmentName,\n\tdesignationTitle: $designationTitle,\n\tcomments: $comments,\n\tlayerStatus: $layerStatus\n}';
   }
 }
 
@@ -317,6 +411,11 @@ class ActionByInformation {
       designationTitle: json['designation_title'],
     );
   }
+
+  @override
+  String toString() {
+    return '{\n\tfullName: $fullName,\n\tid: $id,\n\tdepartmentName: $departmentName,\n\tdesignationTitle: $designationTitle\n}';
+  }
 }
 
 class ExtraInformation {
@@ -342,5 +441,10 @@ class ExtraInformation {
       originalActionByEmployeeId: json['original_action_by_employee_id'],
       originalActionByName: json['original_action_by_name'],
     );
+  }
+
+  @override
+  String toString() {
+    return '{\n\toriginalApproverEmployeeId: $originalApproverEmployeeId,\n\toriginalApproverName: $originalApproverName,\n\toriginalApproverCompany: $originalApproverCompany,\n\toriginalActionByEmployeeId: $originalActionByEmployeeId,\n\toriginalActionByName: $originalActionByName\n}';
   }
 }

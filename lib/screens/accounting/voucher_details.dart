@@ -1,5 +1,6 @@
 import 'dart:developer';
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -143,7 +144,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
       final list = g.fiscalPeriods;
       if (list == null) continue;
       for (final p in list) {
-        if (p.id != null) out.add(_periodLabel(p));
+        out.add(_periodLabel(p));
       }
     }
     return out;
@@ -439,9 +440,9 @@ class _VoucherDetailsState extends State<VoucherDetails> {
 
     final periods = provider.companyFiscalPeriods;
     final periodValues = _periodLabels(periods);
-    final selectedPeriodModel = _allPeriods(periods).where((p) => p.id != null && p.id == _selectedPeriodUuid).isEmpty
+    final selectedPeriodModel = _allPeriods(periods).where((p) => p.id == _selectedPeriodUuid).isEmpty
         ? null
-        : _allPeriods(periods).firstWhere((p) => p.id != null && p.id == _selectedPeriodUuid);
+        : _allPeriods(periods).firstWhere((p) => p.id == _selectedPeriodUuid);
     final selectedPeriodLabel = selectedPeriodModel != null ? _periodLabel(selectedPeriodModel) : null;
 
     return RefreshIndicator(
@@ -464,21 +465,25 @@ class _VoucherDetailsState extends State<VoucherDetails> {
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(
+                  spacing: 12,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     TitleValueText(title: 'Voucher No: ', value: details.voucherNumber),
-                    const SizedBox(height: 8),
+
                     TitleValueText(title: 'Voucher Type: ', value: details.voucherTypeName),
-                    const SizedBox(height: 8),
+
                     TitleValueText(title: 'Period: ', value: details.periodName),
-                    const SizedBox(height: 8),
+
                     TitleValueText(title: 'Voucher Date: ', value: DateFormat('yyyy-MM-dd').format(details.date)),
-                    const SizedBox(height: 8),
+
                     TitleValueText(title: 'Reference: ', value: details.reference.isEmpty ? 'N/A' : details.reference),
-                    const SizedBox(height: 8),
+
                     TitleValueText(title: 'Narration: ', value: details.narration.isEmpty ? 'N/A' : details.narration),
-                    const SizedBox(height: 8),
-                    TitleValueText(title: 'Status: ', value: details.status),
+
+                    TitleValueText(
+                      title: 'Status: ',
+                      widgetValue: SolidColorChip(label: details.status, color: AppTheme.secondaryColor),
+                    ),
                   ],
                 ),
               ),
@@ -487,6 +492,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
             Form(
               key: _voucherInfoFormKey,
               child: Column(
+                spacing: 16,
                 children: [
                   SearchFilterDropdown(
                     isDense: false,
@@ -499,7 +505,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
                     values: const [],
                     onChanged: (_) {},
                   ),
-                  const SizedBox(height: 16),
+
                   textFormField(
                     context: context,
                     controller: _dateController,
@@ -513,7 +519,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
                       return null;
                     },
                   ),
-                  const SizedBox(height: 16),
+
                   SearchFilterDropdown(
                     isDense: false,
                     enabled: periodValues.isNotEmpty,
@@ -539,7 +545,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
                       }
                     },
                   ),
-                  const SizedBox(height: 16),
+
                   SearchFilterDropdown(
                     isDense: false,
                     enabled: false,
@@ -551,14 +557,14 @@ class _VoucherDetailsState extends State<VoucherDetails> {
                     values: const [],
                     onChanged: (_) {},
                   ),
-                  const SizedBox(height: 16),
+
                   textFormField(
                     context: context,
                     controller: _referenceController,
                     label: 'Reference',
                     hint: 'e.g., INV-2024-001',
                   ),
-                  const SizedBox(height: 16),
+
                   textFormField(
                     context: context,
                     controller: _narrationController,
@@ -567,7 +573,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
                     maxLines: 6,
                     minLines: 1,
                   ),
-                  const SizedBox(height: 16),
+
                   Row(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
@@ -646,7 +652,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
           const SizedBox(height: 16),
           if (lines.isNotEmpty)...lines.map((l) => _buildLineCard(line: l, provider: provider)),
 
-          if (provider.hasCreatePermission && details.status == 'DRAFT')
+          if (provider.hasCreatePermission && details.status == 'DRAFT')...[
             Card(
               margin: const EdgeInsets.only(bottom: 8),
               child: Padding(
@@ -692,12 +698,12 @@ class _VoucherDetailsState extends State<VoucherDetails> {
 
                     const SizedBox(height: 12),
                     textFormField(
-                      context: context,
-                      controller: _newLineDescriptionController,
-                      label: 'Description',
-                      hint: 'Description',
-                      maxLines: 4,
-                      minLines: 1
+                        context: context,
+                        controller: _newLineDescriptionController,
+                        label: 'Description',
+                        hint: 'Description',
+                        maxLines: 4,
+                        minLines: 1
                     ),
 
                     const SizedBox(height: 12),
@@ -738,6 +744,8 @@ class _VoucherDetailsState extends State<VoucherDetails> {
                 ),
               ),
             )
+          ],
+
         ],
       ),
     );
@@ -847,7 +855,12 @@ class _VoucherDetailsState extends State<VoucherDetails> {
       margin: const EdgeInsets.only(bottom: 8),
       shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
       child: ListTile(
-        contentPadding: const EdgeInsets.fromLTRB(12, 8, 0, 8),
+        contentPadding: EdgeInsets.only(
+          left:12,
+          top:8,
+          right: provider.voucherDetails?.status == 'DRAFT' && provider.hasEditPermission ? 0 : 12,
+          bottom: 8
+        ),
         title: Row(
           children: [
             Expanded(
@@ -952,13 +965,40 @@ class _VoucherDetailsState extends State<VoucherDetails> {
     if (s.contains('approved')) bg = Colors.green;
     if (s.contains('rejected')) bg = Colors.red;
     if (s.contains('pending')) bg = Colors.orange;
+    return GenericChip(
+      label: status,
+      color: bg,
+    );
+  }
+
+  Widget _statusAvatar(String status) {
+    final s = status.toLowerCase();
+    Color iconColor = Colors.grey;
+    IconData icon = Icons.hourglass_top_rounded;
+    if (s.contains('approved')) {
+      iconColor = Colors.green;
+      icon = Icons.check_rounded;
+    }
+    if (s.contains('rejected')) {
+      iconColor = Colors.red;
+      icon = Icons.close_rounded;
+    }
+    if (s.contains('pending')) {
+      iconColor = Colors.orange;
+      icon = Icons.hourglass_top_rounded;
+    }
+
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: bg.withValues(alpha: 0.18),
-        borderRadius: BorderRadius.circular(999),
+        shape: BoxShape.circle,
+        border: BoxBorder.all(color: iconColor, width: 2)
       ),
-      child: Text(status, style: TextStyle(color: bg)),
+      child: Icon(
+        icon,
+        color: iconColor,
+        size: 20,
+      ),
     );
   }
 
@@ -983,17 +1023,28 @@ class _VoucherDetailsState extends State<VoucherDetails> {
               Text('${layers.length}/${layers.length} layers', style: Theme.of(context).textTheme.labelLarge),
             ],
           ),
-          const SizedBox(height: 16),
+          
+          const SizedBox(height: 8),
+          
           ...layers.map((layerNo) {
             final entries = details.signatoryDetails[layerNo] ?? const [];
             final layerStatus = entries.isEmpty ? '' : entries.first.layerFinalStatus;
             return Card(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
+              margin: const EdgeInsets.only(bottom: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                    decoration: ShapeDecoration(
+                      shape: const RoundedSuperellipseBorder(
+                        borderRadius: BorderRadius.only(topLeft: Radius.circular(12), topRight: Radius.circular(12)),
+                      ),
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? Theme.of(context).colorScheme.surfaceContainerHighest.withAlpha(127)
+                          : AppTheme.primaryColor.withAlpha(30)
+                    ),
+                    child: Row(
                       children: [
                         Expanded(
                           child: Text('Layer $layerNo  ·  ${entries.length} approvers', style: Theme.of(context).textTheme.titleSmall),
@@ -1001,54 +1052,116 @@ class _VoucherDetailsState extends State<VoucherDetails> {
                         if (layerStatus.isNotEmpty) _statusChip(layerStatus),
                       ],
                     ),
-                    const SizedBox(height: 12),
-                    ...entries.map((e) {
-                      final approver = e.sequenceApproverInformation;
-                      final st = e.status;
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                  ),
+
+                  ...entries.map((signatoryDetailsEntry) {
+                    final approver = signatoryDetailsEntry.sequenceApproverInformation;
+                    final signatoryDetailsEntryStatus = signatoryDetailsEntry.status;
+                    return Column(
+                      children: [
+                        ListTile(
+                          contentPadding: const EdgeInsets.fromLTRB(12, 0, 0, 0),
+                          shape: Border(top: BorderSide(color: Theme.of(context).colorScheme.surfaceVariant.withAlpha(127))),
+                          leading: _statusAvatar(signatoryDetailsEntryStatus),
+                          title: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(approver.fullName, style: Theme.of(context).textTheme.bodyMedium),
+                              Text('ID: ${approver.id}', style: Theme.of(context).textTheme.labelLarge),
+
+                              Wrap(
                                 children: [
-                                  Text(approver.fullName, style: Theme.of(context).textTheme.bodyMedium),
-                                  Text('ID: ${approver.id}', style: Theme.of(context).textTheme.labelLarge),
-                                  if (approver.comments.isNotEmpty) Text('Comment: ${approver.comments}', style: Theme.of(context).textTheme.labelLarge),
+
                                 ],
                               ),
-                            ),
-                            _statusChip(st),
-                            const SizedBox(width: 8),
-                            PopupMenuButton<String>(
-                              tooltip: 'More',
-                              onSelected: (_) {},
-                              itemBuilder: (context) => const [
-                                PopupMenuItem(value: 'history', child: Text('View history')),
-                              ],
-                              child: const Padding(
-                                padding: EdgeInsets.all(8),
-                                child: Icon(Icons.more_vert_rounded),
+                            ],
+                          ),
+                          subtitle: approver.comments.isNotEmpty ? Text('Comment: ${approver.comments}', style: Theme.of(context).textTheme.labelLarge) : null,
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+
+                              PopupMenuButton<String>(
+                                tooltip: 'More',
+                                onSelected: (_) {},
+                                itemBuilder: (context) => [
+                                  if (signatoryDetailsEntry.canOverride.canOverride)...[
+                                    if (layerStatus.toLowerCase() == "rejected")...[
+                                      const PopupMenuItem(
+                                        value: 'override-approve',
+                                        child: const Text('Override Approve'),
+                                      ),
+                                    ]
+                                    else if (layerStatus.toLowerCase() == "approved")...[
+                                      const PopupMenuItem(
+                                        value: 'override-reject',
+                                        child: Text('Override Reject'),
+                                      ),
+                                    ]
+                                    else...[
+                                      const PopupMenuItem(
+                                        value: 'override-approve',
+                                        child: Text('Override Approve'),
+                                      ),
+                                      const PopupMenuItem(
+                                        value: 'override-reject',
+                                        child: Text('Override Reject'),
+                                      ),
+                                    ],
+                                  ]
+                                  else if (signatoryDetailsEntry.canApprove.canAction)...[
+                                    if (layerStatus.toLowerCase() == "rejected")...[
+                                      const PopupMenuItem(
+                                        value: 'approve',
+                                        child: Text('Approve'),
+                                      ),
+                                    ]
+                                    else if (layerStatus.toLowerCase() == "approved")...[
+                                      const PopupMenuItem(
+                                        value: 'reject',
+                                        child: Text('Reject'),
+                                      ),
+                                    ]
+                                    else...[
+                                      const PopupMenuItem(
+                                        value: 'approve',
+                                        child: Text('Approve'),
+                                      ),
+                                      const PopupMenuItem(
+                                        value: 'reject',
+                                        child: Text('Reject'),
+                                      ),
+                                    ],
+
+                                  ],
+                                  const PopupMenuItem(value: 'history', child: Text('View history')),
+                                ],
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      );
-                    }),
-                    if (entries.isNotEmpty) ...[
-                      const Divider(),
-                      Text(entries.first.actionAt, style: Theme.of(context).textTheme.labelLarge),
-                    ]
-                  ],
-                ),
+
+                      ],
+                    );
+                  }),
+                  if (entries.isNotEmpty) ...[
+                    const Divider(height: 1, thickness: 2,),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      child: Text(entries.first.actionAt, style: Theme.of(context).textTheme.labelLarge),
+                    ),
+                  ]
+                ],
               ),
             );
           }),
         ],
       ),
     );
+  }
+
+  Widget _SignatoryActionButton({required String label, required VoidCallback}) {
+
   }
 
   @override
@@ -1090,30 +1203,30 @@ class _VoucherDetailsState extends State<VoucherDetails> {
                         },
                         itemBuilder: (context) => [
                           if (provider.hasExportPermission)...[
-                            PopupMenuItem(
+                            const PopupMenuItem(
                               value: 'export',
-                              child: const Text('Export')
+                              child: Text('Export')
                             ),
                           ],
 
                           if (voucherDetails?.status == 'DRAFT' && provider.hasSubmitPermission && !provider.canResubmit)...[
-                            PopupMenuItem(
+                            const PopupMenuItem(
                               value: 'submit',
-                              child: const Text('Submit')
+                              child: Text('Submit')
                             ),
                           ],
 
                           if (voucherDetails?.status == 'DRAFT' && provider.hasResubmitPermission && provider.canResubmit)...[
-                            PopupMenuItem(
+                            const PopupMenuItem(
                               value: 'resubmit',
-                              child: const Text('Resubmit')
+                              child: Text('Resubmit')
                             ),
                           ],
 
                           if (voucherDetails?.status == 'POSTED')...[ 
-                            PopupMenuItem(
+                            const PopupMenuItem(
                               value: 'reverse',
-                              child: const Text('Reverse')
+                              child: Text('Reverse')
                             ),
                           ],
                         ],
@@ -1151,5 +1264,4 @@ class _VoucherDetailsState extends State<VoucherDetails> {
     );
   }
 }
-
 

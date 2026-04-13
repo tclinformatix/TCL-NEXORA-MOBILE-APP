@@ -243,7 +243,8 @@ class AccountingVoucherDetailsProvider extends ChangeNotifier {
       _voucherStatus = AccountingVoucherTypeStatus.error;
       _voucherError = e.message ?? 'Failed to load Voucher details.';
       notifyListeners();
-    } catch (e) {
+    }
+    catch (e) {
       log(e.toString(), name: 'VoucherDetailsProvider.fetchVoucherEntryById.error');
       _voucherStatus = AccountingVoucherTypeStatus.error;
       _voucherError = 'Network error. Please check your connection and try again.';

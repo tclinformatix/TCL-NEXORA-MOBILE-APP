@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 
 class TitleValueText extends StatelessWidget {
   final String title;
-  final String value;
+  final String? value;
+  final Widget? widgetValue;
   final TextStyle? style;
   final TextStyle? valueStyle;
 
-  const TitleValueText({super.key, required this.title, required this.value, this.style, this.valueStyle,});
+  const TitleValueText({super.key, required this.title, this.value, this.widgetValue, this.style, this.valueStyle,});
 
   @override
   Widget build(BuildContext context) {
@@ -19,17 +20,25 @@ class TitleValueText extends StatelessWidget {
                     color: (style ?? Theme.of(context).textTheme.bodyMedium)?.color?.withAlpha(160)
                 ),
               ),
-              TextSpan(
-                text: ' $value',
-                style: valueStyle ?? (
-                  style != null ? style?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ) :
-                  Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  )
-                ),
-              )
+              if (value != null)...[
+                TextSpan(
+                  text: ' $value',
+                  style: valueStyle ?? (
+                      style != null ? style?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ) :
+                      Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      )
+                  ),
+                )
+              ],
+              if (widgetValue != null)...[
+                WidgetSpan(
+                  alignment: PlaceholderAlignment.middle,
+                  child: widgetValue!,
+                )
+              ],
             ]
         )
     );

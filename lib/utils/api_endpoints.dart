@@ -200,4 +200,17 @@ class ApiEndpoints {
   static const String accountingJournalEntriesHistory = '$accountingJournalEntriesBaseUrl/fetch-journal-entry-model-history/';
   static String accountingJournalEntriesHistoryById(String pk) => '$accountingJournalEntriesBaseUrl/$pk/fetch-journal-entry-history/';
   static String accountingJournalEntriesExport(String pk) => '$accountingJournalEntriesBaseUrl$pk/export-journal-entry/';
+
+
+  // System Manager
+  static const String systemManagerBaseUrl = '/system_manager/';
+
+  // ERP Signatory Approval
+  static const String erpSignatoryApprovalBaseUrl = '$systemManagerBaseUrl/signatory-layer-approval/';
+  static String erpSignatoryApprove(String signatoryLayerId) => '$erpSignatoryApprovalBaseUrl/$signatoryLayerId/approve/';
+  static String erpSignatoryReject(String signatoryLayerId) => '$erpSignatoryApprovalBaseUrl/$signatoryLayerId/reject/';
+  static const String erpSignatoryOverrideApprove = '$erpSignatoryApprovalBaseUrl/override-approve/';
+  static const String erpSignatoryOverrideReject = '$erpSignatoryApprovalBaseUrl/override-reject/';
+
+
 }
