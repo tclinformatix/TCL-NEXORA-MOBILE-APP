@@ -9,6 +9,7 @@ import 'package:nexora/providers/employeeProviders/employee_export_data_provider
 import 'package:nexora/providers/accounting/accounting_configuration_provider.dart';
 import 'package:nexora/repositories/accountingRepositories/accounting_voucher_repository.dart';
 import 'package:nexora/repositories/attendanceRepositories/attendance_record_repository.dart';
+import 'package:nexora/repositories/erpSignatoryRepositories/erp_signatory_approvals_repository.dart';
 import 'package:nexora/repositories/permissions_repository.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/theme/app_theme.dart';
@@ -90,6 +91,11 @@ Future<void> main() async {
               downloadManager: context.read<DownloadManager>()
           ),
         ),
+        Provider(
+          create: (context) => ErpSignatoryApprovalsRepository(
+            apiService: context.read<ApiService>(),
+          ),
+        ),
         ChangeNotifierProvider(
           create: (context) => AuthProvider(
             authRepository: context.read<AuthRepository>(),
@@ -152,6 +158,7 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => AccountingVoucherDetailsProvider(
             repository: context.read<AccountingVoucherRepository>(),
+            signatoryRepository: context.read<ErpSignatoryApprovalsRepository>(),
             downloadManager: context.read<DownloadManager>(),
           ),
         ),

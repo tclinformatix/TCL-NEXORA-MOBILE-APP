@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:nexora/models/accounting_config_history_models.dart';
 import 'package:nexora/providers/accounting/accounting_configuration_provider.dart';
+import 'package:nexora/providers/accounting/accounting_voucher_details_provider.dart';
 import 'package:nexora/providers/accounting/accounting_voucher_type_provider.dart';
 import 'package:nexora/theme/app_theme.dart';
 import 'package:nexora/widgets/general/action_log_widgets.dart';
@@ -13,6 +14,7 @@ import '../../models/audit_history_models.dart';
 import '../../models/voucher_history_by_id_response.dart';
 import '../../providers/accounting/accounting_voucher_management_provider.dart';
 import '../../repositories/accountingRepositories/accounting_voucher_repository.dart';
+import '../../repositories/erpSignatoryRepositories/erp_signatory_approvals_repository.dart';
 import '../../screens/accounting/voucher_management.dart';
 import '../../widgets/general/chips.dart';
 import '../../widgets/general/modal_header_sliver_app_bar.dart';
@@ -54,6 +56,9 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
       if (widget.feature == HistoryFeature.voucherManagement) {
         context.read<AccountingVoucherManagementProvider>().fetchVoucherHistoryById(voucherUuid: widget.id);
       }
+      if (widget.feature == HistoryFeature.voucherDetailsSignatoryEntry) {
+        context.read<AccountingVoucherDetailsProvider>().fetchSignatoryEntryHistoryById(signatoryLayerEntryPk: widget.id);
+      }
     });
   }
 
@@ -85,6 +90,9 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
     if (widget.feature == HistoryFeature.voucherManagement) {
       return _voucherHeader(response as VoucherHistoryByIdResponse);
     }
+    if (widget.feature == HistoryFeature.voucherDetailsSignatoryEntry) {
+      return _signatoryApprovalHeader(response as SignatoryApprovalHistoryByIdResponse);
+    }
     final tabIndex = context.read<AccountingConfigurationProvider>().tabIndex;
     return switch (tabIndex) {
       1 => _currencyHeader(response as CurrencyHistoryByIdResponse),
@@ -93,6 +101,17 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
       4 => _fiscalPeriodHeader(response as FiscalPeriodHistoryByIdResponse),
       _ => const SizedBox.shrink(),
     };
+  }
+
+  Widget _signatoryApprovalHeader(SignatoryApprovalHistoryByIdResponse response) {
+    return SolidColorChip(
+      label: response.status!,
+      labelStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
+          color: Colors.white,
+          fontWeight: FontWeight.bold
+      ),
+      color: AppTheme.primaryColor
+    );
   }
 
   Widget _voucherTypeHeader(VoucherTypeHistoryByIdResponse response) {
@@ -441,7 +460,8 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
                   );
                 },
               )
-            : Consumer<AccountingVoucherManagementProvider>(
+            : widget.feature == HistoryFeature.voucherManagement
+            ? Consumer<AccountingVoucherManagementProvider>(
                 builder: (context, provider, _) {
                   final data = provider.voucherHistoryById;
                   final status = switch (provider.voucherHistoryByIdStatus) {
@@ -463,7 +483,32 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
                     },
                   );
                 },
-              ),
+              )
+            : widget.feature == HistoryFeature.voucherDetailsSignatoryEntry
+            ? Consumer<AccountingVoucherDetailsProvider>(
+                builder: (context, provider, _) {
+                  final data = provider.signatoryEntryAuditHistoryById;
+                  final status = switch (provider.signatoryEntryAuditHistoryStatus) {
+                    AccountingVoucherTypeStatus.loading => AccountingConfigurationStatus.loading,
+                    AccountingVoucherTypeStatus.error => AccountingConfigurationStatus.error,
+                    AccountingVoucherTypeStatus.empty => AccountingConfigurationStatus.empty,
+                    _ => AccountingConfigurationStatus.loaded,
+                  };
+
+                  return _buildBody(
+                    context,
+                    status: status,
+                    error: provider.signatoryEntryAuditHistoryError,
+                    totalChanges: data?.totalChanges,
+                    moduleData: data?.moduleData,
+                    history: data?.history ?? const [],
+                    onRefresh: () {
+                      provider.fetchSignatoryEntryHistoryById(signatoryLayerEntryPk: widget.id);
+                    },
+                  );
+                }
+              )
+            : const SizedBox.shrink(),
       ),
     );
   }

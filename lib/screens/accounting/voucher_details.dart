@@ -16,6 +16,7 @@ import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:nexora/widgets/general/chips.dart';
 import 'package:nexora/theme/app_theme.dart';
 import 'package:nexora/routes/app_routes.dart';
+import 'package:nexora/widgets/sections/signatory_details_section.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/accounting_config_fiscal_models.dart';
@@ -1006,162 +1007,191 @@ class _VoucherDetailsState extends State<VoucherDetails> {
     final details = provider.voucherDetails;
     if (details == null) return const SizedBox.shrink();
 
-    final layers = details.signatoryDetails.keys.toList()..sort();
+    final signatories = details.signatoryDetails;
+    final layers = signatories.keys.toList()..sort();
 
     return RefreshIndicator(
       onRefresh: () async {
         await _refresh();
       },
-      child: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text('Signatories', style: Theme.of(context).textTheme.titleMedium),
-              ),
-              Text('${layers.length}/${layers.length} layers', style: Theme.of(context).textTheme.labelLarge),
-            ],
-          ),
-          
-          const SizedBox(height: 8),
-          
-          ...layers.map((layerNo) {
-            final entries = details.signatoryDetails[layerNo] ?? const [];
-            final layerStatus = entries.isEmpty ? '' : entries.first.layerFinalStatus;
-            return Card(
-              margin: const EdgeInsets.only(bottom: 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                    decoration: ShapeDecoration(
-                      shape: const RoundedSuperellipseBorder(
-                        borderRadius: BorderRadius.only(topLeft: Radius.circular(12), topRight: Radius.circular(12)),
-                      ),
-                      color: Theme.of(context).brightness == Brightness.dark
-                          ? Theme.of(context).colorScheme.surfaceContainerHighest.withAlpha(127)
-                          : AppTheme.primaryColor.withAlpha(30)
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text('Layer $layerNo  ·  ${entries.length} approvers', style: Theme.of(context).textTheme.titleSmall),
-                        ),
-                        if (layerStatus.isNotEmpty) _statusChip(layerStatus),
-                      ],
-                    ),
-                  ),
-
-                  ...entries.map((signatoryDetailsEntry) {
-                    final approver = signatoryDetailsEntry.sequenceApproverInformation;
-                    final signatoryDetailsEntryStatus = signatoryDetailsEntry.status;
-                    return Column(
-                      children: [
-                        ListTile(
-                          contentPadding: const EdgeInsets.fromLTRB(12, 0, 0, 0),
-                          shape: Border(top: BorderSide(color: Theme.of(context).colorScheme.surfaceVariant.withAlpha(127))),
-                          leading: _statusAvatar(signatoryDetailsEntryStatus),
-                          title: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(approver.fullName, style: Theme.of(context).textTheme.bodyMedium),
-                              Text('ID: ${approver.id}', style: Theme.of(context).textTheme.labelLarge),
-
-                              Wrap(
-                                children: [
-
-                                ],
-                              ),
-                            ],
-                          ),
-                          subtitle: approver.comments.isNotEmpty ? Text('Comment: ${approver.comments}', style: Theme.of(context).textTheme.labelLarge) : null,
-                          trailing: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-
-                              PopupMenuButton<String>(
-                                tooltip: 'More',
-                                onSelected: (_) {},
-                                itemBuilder: (context) => [
-                                  if (signatoryDetailsEntry.canOverride.canOverride)...[
-                                    if (layerStatus.toLowerCase() == "rejected")...[
-                                      const PopupMenuItem(
-                                        value: 'override-approve',
-                                        child: const Text('Override Approve'),
-                                      ),
-                                    ]
-                                    else if (layerStatus.toLowerCase() == "approved")...[
-                                      const PopupMenuItem(
-                                        value: 'override-reject',
-                                        child: Text('Override Reject'),
-                                      ),
-                                    ]
-                                    else...[
-                                      const PopupMenuItem(
-                                        value: 'override-approve',
-                                        child: Text('Override Approve'),
-                                      ),
-                                      const PopupMenuItem(
-                                        value: 'override-reject',
-                                        child: Text('Override Reject'),
-                                      ),
-                                    ],
-                                  ]
-                                  else if (signatoryDetailsEntry.canApprove.canAction)...[
-                                    if (layerStatus.toLowerCase() == "rejected")...[
-                                      const PopupMenuItem(
-                                        value: 'approve',
-                                        child: Text('Approve'),
-                                      ),
-                                    ]
-                                    else if (layerStatus.toLowerCase() == "approved")...[
-                                      const PopupMenuItem(
-                                        value: 'reject',
-                                        child: Text('Reject'),
-                                      ),
-                                    ]
-                                    else...[
-                                      const PopupMenuItem(
-                                        value: 'approve',
-                                        child: Text('Approve'),
-                                      ),
-                                      const PopupMenuItem(
-                                        value: 'reject',
-                                        child: Text('Reject'),
-                                      ),
-                                    ],
-
-                                  ],
-                                  const PopupMenuItem(value: 'history', child: Text('View history')),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-
-                      ],
-                    );
-                  }),
-                  if (entries.isNotEmpty) ...[
-                    const Divider(height: 1, thickness: 2,),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      child: Text(entries.first.actionAt, style: Theme.of(context).textTheme.labelLarge),
-                    ),
-                  ]
-                ],
-              ),
-            );
-          }),
-        ],
+      child: SignatoryDetailsSection(
+        taskType: SignatoryTaskType.journalentry,
+        taskObjectId: details.uuid,
+        title: "Voucher Posting Signatory",
+        signatories: signatories
       ),
+      // child: ListView(
+      //   padding: const EdgeInsets.all(16),
+      //   children: [
+      //     Row(
+      //       children: [
+      //         Expanded(
+      //           child: Text('Signatories', style: Theme.of(context).textTheme.titleMedium),
+      //         ),
+      //         Text('${layers.length}/${layers.length} layers', style: Theme.of(context).textTheme.labelLarge),
+      //       ],
+      //     ),
+      //
+      //     const SizedBox(height: 8),
+      //
+      //     ...layers.map((layerNo) {
+      //       final entries = signatoryDetails[layerNo] ?? const [];
+      //       final layerStatus = entries.isEmpty ? '' : entries.first.status;
+      //       return Card(
+      //         margin: const EdgeInsets.only(bottom: 12),
+      //         child: Column(
+      //           crossAxisAlignment: CrossAxisAlignment.start,
+      //           children: [
+      //             Container(
+      //               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      //               decoration: ShapeDecoration(
+      //                 shape: const RoundedSuperellipseBorder(
+      //                   borderRadius: BorderRadius.only(topLeft: Radius.circular(12), topRight: Radius.circular(12)),
+      //                 ),
+      //                 color: Theme.of(context).brightness == Brightness.dark
+      //                     ? Theme.of(context).colorScheme.surfaceContainerHighest.withAlpha(127)
+      //                     : AppTheme.primaryColor.withAlpha(30)
+      //               ),
+      //               child: Row(
+      //                 children: [
+      //                   Expanded(
+      //                     child: Text('Layer $layerNo  ·  ${entries.length} approvers', style: Theme.of(context).textTheme.titleSmall),
+      //                   ),
+      //                   if (layerStatus.isNotEmpty) _statusChip(layerStatus),
+      //                 ],
+      //               ),
+      //             ),
+      //
+      //             ...entries.map((signatoryDetailsEntry) {
+      //               final approver = signatoryDetailsEntry.sequenceApproverInformation;
+      //               final signatoryDetailsEntryStatus = signatoryDetailsEntry.status;
+      //               return Column(
+      //                 children: [
+      //                   ListTile(
+      //                     contentPadding: const EdgeInsets.fromLTRB(12, 0, 0, 0),
+      //                     titleAlignment: ListTileTitleAlignment.titleHeight,
+      //                     shape: Border(top: BorderSide(color: Theme.of(context).colorScheme.surfaceVariant.withAlpha(127))),
+      //                     leading: _statusAvatar(signatoryDetailsEntryStatus),
+      //                     title: Column(
+      //                       crossAxisAlignment: CrossAxisAlignment.start,
+      //                       children: [
+      //                         Text(approver.fullName, style: Theme.of(context).textTheme.bodyMedium),
+      //                         Text('ID: ${approver.id}', style: Theme.of(context).textTheme.labelLarge),
+      //                       ],
+      //                     ),
+      //                     subtitle: Column(
+      //                       crossAxisAlignment: CrossAxisAlignment.start,
+      //                       children: [
+      //                         if (approver.comments.isNotEmpty)...[
+      //                           Text(
+      //                             'Comment: ${approver.comments}',
+      //                             style: Theme.of(context).textTheme.labelLarge
+      //                           ),
+      //                         ],
+      //
+      //                         Wrap(
+      //                           spacing: 8,
+      //                           children: [
+      //                             if (signatoryDetailsEntry.canOverride.canOverride)...[
+      //                               if (layerStatus.toLowerCase() == "rejected")...[
+      //                                 _signatoryActionButton(
+      //                                     label: "Override Approve",
+      //                                     onPressed: () {}
+      //                                 ),
+      //                               ]
+      //                               else if (layerStatus.toLowerCase() == "approved")...[
+      //                                 _signatoryActionButton(
+      //                                     label: "Override Reject",
+      //                                     onPressed: () {}
+      //                                 ),
+      //                               ]
+      //                               else...[
+      //                                   _signatoryActionButton(
+      //                                       label: "Override Approve",
+      //                                       onPressed: () {}
+      //                                   ),
+      //                                   _signatoryActionButton(
+      //                                       label: "Override Reject",
+      //                                       onPressed: () {}
+      //                                   ),
+      //                                 ],
+      //                             ]
+      //                             else if (signatoryDetailsEntry.canApprove.canAction)...[
+      //                               if (layerStatus.toLowerCase() == "rejected")...[
+      //                                 _signatoryActionButton(
+      //                                     label: "Approve",
+      //                                     onPressed: () {}
+      //                                 ),
+      //                               ]
+      //                               else if (layerStatus.toLowerCase() == "approved")...[
+      //                                 _signatoryActionButton(
+      //                                     label: "Reject",
+      //                                     onPressed: () {}
+      //                                 ),
+      //                               ]
+      //                               else...[
+      //                                   _signatoryActionButton(
+      //                                       label: "Approve",
+      //                                       onPressed: () {}
+      //                                   ),
+      //                                   _signatoryActionButton(
+      //                                       label: "Reject",
+      //                                       onPressed: () {}
+      //                                   ),
+      //                                 ],
+      //                             ],
+      //                           ],
+      //                         ),
+      //                       ],
+      //                     ),
+      //                     trailing: IconButton(
+      //                       tooltip: 'View history',
+      //                       onPressed: () {},
+      //                       icon: const Icon(Icons.history_rounded),
+      //                     ),
+      //                   ),
+      //
+      //                 ],
+      //               );
+      //             }),
+      //             if (entries.isNotEmpty) ...[
+      //               const Divider(height: 1, thickness: 2,),
+      //               Padding(
+      //                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      //                 child: Text(entries.first.actionAt, style: Theme.of(context).textTheme.labelLarge),
+      //               ),
+      //             ]
+      //           ],
+      //         ),
+      //       );
+      //     }),
+      //   ],
+      // ),
     );
   }
 
-  Widget _SignatoryActionButton({required String label, required VoidCallback}) {
-
+  Widget _signatoryActionButton({required String label, required VoidCallback onPressed}) {
+    Color bg = Colors.grey;
+    if (label.toLowerCase().contains('approve')) bg = Colors.green;
+    if (label.toLowerCase().contains('reject')) bg = AppTheme.dangerColor;
+    return Container(
+      height: 40,
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: ElevatedButton(
+        onPressed: onPressed,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: bg,
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+          shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(8)),
+        ),
+        child: Text(
+          label,
+          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+            color: Colors.white
+          ),
+        )
+      ),
+    );
   }
 
   @override

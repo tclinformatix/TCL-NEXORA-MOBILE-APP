@@ -81,21 +81,26 @@ class DeleteDialog extends StatelessWidget {
   }
 }
 
-class ConfirmSubmitDialog extends StatelessWidget {
+class ActionConfirmationDialog extends StatelessWidget {
+  final IconData icon;
+  final Color iconColor;
   final String title;
   final String? subtitle;
   final Widget? content;
+  final bool isContentBoxed;
   final bool isIrreversible;
   final Function()? onConfirm;
+  final Function()? onCancel;
 
-  const ConfirmSubmitDialog({super.key, required this.title, this.subtitle, this.content, required this.isIrreversible, this.onConfirm});
+  const ActionConfirmationDialog({super.key, required this.icon, this.iconColor = Colors.grey, required this.title, this.subtitle, this.content, this.isContentBoxed = false, required this.isIrreversible, this.onConfirm, this.onCancel});
 
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
       shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
-      icon: const Icon(Icons.check_circle_outline_rounded, size: 48),
-      iconColor: Colors.green,
+      // icon: const Icon(Icons.check_circle_outline_rounded, size: 48),
+      icon: Icon(icon, size: 48),
+      iconColor: iconColor,
       titlePadding: const EdgeInsets.all(16),
       contentPadding: const EdgeInsets.all(16),
       actionsPadding: const EdgeInsets.all(16),
@@ -112,22 +117,22 @@ class ConfirmSubmitDialog extends StatelessWidget {
               style: Theme.of(context).textTheme.bodySmall,
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
           ],
 
           if (content != null) ...[
-            Container(
-                width: double.infinity,
-                decoration: ShapeDecoration(
-                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                  shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(8)),
-                ),
-                padding: const EdgeInsets.all(16),
-                child: content!
-            ),
+            isContentBoxed ? Container(
+              width: double.infinity,
+              decoration: ShapeDecoration(
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(8)),
+              ),
+              padding: const EdgeInsets.all(16),
+              child: content!
+            ) : content!,
           ],
           if (isIrreversible)...[
-            const SizedBox(height: 16),
+            const SizedBox(height: 20),
             Text(
               'This action can not be undone.',
               style: Theme.of(context).textTheme.labelLarge,
@@ -138,6 +143,7 @@ class ConfirmSubmitDialog extends StatelessWidget {
       actions: [
         ElevatedButton(
           onPressed: () {
+            if (onCancel != null) onCancel!();
             Navigator.pop(context);
           },
           child: const Text('Cancel'),

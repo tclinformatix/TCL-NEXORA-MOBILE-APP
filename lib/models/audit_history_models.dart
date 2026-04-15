@@ -335,10 +335,10 @@ class AuditHistoryByIdResponse<T> {
 
   factory AuditHistoryByIdResponse.fromJson({
     required Map<String, dynamic> json,
-    required T Function(Map<String, dynamic>) moduleDataParser,
+    required T Function(Map<String, dynamic>)? moduleDataParser,
   }) {
     return AuditHistoryByIdResponse(
-      moduleData: moduleDataParser(json),
+      moduleData: moduleDataParser!(json),
       totalChanges: AuditHistoryResponse.asInt(json['total_changes']),
       history: (json['history'] as List)
           .map((e) => AuditHistoryByIdEntry.fromJson(e))

@@ -3,6 +3,8 @@ import 'dart:developer';
 import 'package:flutter/material.dart';
 import 'package:file_saver/file_saver.dart';
 import 'package:nexora/models/accounting_voucher_management_models.dart';
+import 'package:nexora/models/audit_history_models.dart';
+import 'package:nexora/repositories/erpSignatoryRepositories/erp_signatory_approvals_repository.dart';
 import 'package:nexora/services/download_manager.dart';
 import 'package:nexora/widgets/general/show_toast_message.dart';
 import 'package:provider/provider.dart';
@@ -19,13 +21,16 @@ import '../permissions_provider.dart';
 
 class AccountingVoucherDetailsProvider extends ChangeNotifier {
   final AccountingVoucherRepository _repository;
+  final ErpSignatoryApprovalsRepository _signatoryRepository;
   final DownloadManager _downloadManager;
 
   AccountingVoucherDetailsProvider({
     required AccountingVoucherRepository repository,
+    required ErpSignatoryApprovalsRepository signatoryRepository,
     required DownloadManager downloadManager,
   }) : _repository = repository,
-        _downloadManager = downloadManager;
+      _signatoryRepository = signatoryRepository,
+      _downloadManager = downloadManager;
 
   bool _hasCreatePermission = false;
   bool _hasEditPermission = false;
@@ -42,6 +47,15 @@ class AccountingVoucherDetailsProvider extends ChangeNotifier {
 
   AccountingVoucherTypeStatus _utilsStatus = AccountingVoucherTypeStatus.initial;
   AccountingVoucherTypeStatus _voucherStatus = AccountingVoucherTypeStatus.initial;
+
+  AccountingVoucherTypeStatus _signatoryEntryAuditHistoryStatus = AccountingVoucherTypeStatus.initial;
+  String? _signatoryEntryAuditHistoryError;
+
+  AuditHistoryByIdResponse? _signatoryEntryAuditHistoryById;
+  AuditHistoryByIdResponse? get signatoryEntryAuditHistoryById => _signatoryEntryAuditHistoryById;
+
+  AccountingVoucherTypeStatus get signatoryEntryAuditHistoryStatus => _signatoryEntryAuditHistoryStatus;
+  String? get signatoryEntryAuditHistoryError => _signatoryEntryAuditHistoryError;
 
   String? _utilsError;
   String? _voucherError;
@@ -423,6 +437,95 @@ class AccountingVoucherDetailsProvider extends ChangeNotifier {
       notifyListeners();
     }
   }
+  
+  AccountingVoucherTypeStatus _signatoryActionStatus = AccountingVoucherTypeStatus.initial;
+  String? _signatoryActionError;
+
+  AccountingVoucherTypeStatus get signatoryActionStatus => _signatoryActionStatus;
+  String? get signatoryActionError => _signatoryActionError;
+  
+  Future<void> signatoryApprove(String signatoryLayerId, String comments) async {
+    _signatoryActionStatus = AccountingVoucherTypeStatus.loading;
+    _signatoryActionError = null;
+    notifyListeners();
+    try {
+      await _signatoryRepository.approve(signatoryLayerId, comments);
+      CustomToast.showToast('Signatory approved', type: ToastType.success);
+    } on ApiException catch (e) {
+      _signatoryActionStatus = AccountingVoucherTypeStatus.error;
+      _signatoryActionError = e.message ?? 'Failed to update voucher';
+      CustomToast.showToast(_signatoryActionError!, type: ToastType.error);
+    } catch (_) {
+      _signatoryActionStatus = AccountingVoucherTypeStatus.error;
+      _signatoryActionError = 'Network error. Please check your connection and try again.';
+      CustomToast.showToast(_signatoryActionError!, type: ToastType.error);
+    } finally {
+      notifyListeners();
+    }
+  }
+
+  Future<void> signatoryReject(String signatoryLayerId, String comments) async {
+    _signatoryActionStatus = AccountingVoucherTypeStatus.loading;
+    _signatoryActionError = null;
+    notifyListeners();
+    try {
+      await _signatoryRepository.reject(signatoryLayerId, comments);
+      CustomToast.showToast('Signatory rejected', type: ToastType.success);
+    } on ApiException catch (e) {
+      _signatoryActionStatus = AccountingVoucherTypeStatus.error;
+      _signatoryActionError = e.message ?? 'Failed to update voucher';
+      CustomToast.showToast(_signatoryActionError!, type: ToastType.error);
+    } catch (_) {
+      _signatoryActionStatus = AccountingVoucherTypeStatus.error;
+      _signatoryActionError =
+      'Network error. Please check your connection and try again.';
+      CustomToast.showToast(_signatoryActionError!, type: ToastType.error);
+    } finally {
+      notifyListeners();
+    }
+  }
+
+  Future<void> signatoryOverrideApprove(String voucherEntryUuid, String comments) async {
+    _signatoryActionStatus = AccountingVoucherTypeStatus.loading;
+    _signatoryActionError = null;
+    notifyListeners();
+    try {
+      await _signatoryRepository.overrideApprove("journalentry", voucherEntryUuid, comments);
+      CustomToast.showToast('Signatory approved', type: ToastType.success);
+    } on ApiException catch (e) {
+      _signatoryActionStatus = AccountingVoucherTypeStatus.error;
+      _signatoryActionError = e.message ?? 'Failed to update voucher';
+      CustomToast.showToast(_signatoryActionError!, type: ToastType.error);
+    } catch (_) {
+      _signatoryActionStatus = AccountingVoucherTypeStatus.error;
+      _signatoryActionError = 'Network error. Please check your connection and try again.';
+      CustomToast.showToast(_signatoryActionError!, type: ToastType.error);
+    } finally {
+      notifyListeners();
+    }
+  }
+
+  Future<void> signatoryOverrideReject(String voucherEntryUuid, String comments) async {
+    _signatoryActionStatus = AccountingVoucherTypeStatus.loading;
+    _signatoryActionError = null;
+    notifyListeners();
+    try {
+      await _signatoryRepository.overrideReject("journalentry", voucherEntryUuid, comments);
+      CustomToast.showToast('Signatory rejected', type: ToastType.success);
+    } on ApiException catch (e) {
+      _signatoryActionStatus = AccountingVoucherTypeStatus.error;
+      _signatoryActionError = e.message ?? 'Failed to update voucher';
+      CustomToast.showToast(_signatoryActionError!, type: ToastType.error);
+    } catch (_) {
+      _signatoryActionStatus = AccountingVoucherTypeStatus.error;
+      _signatoryActionError = 'Network error. Please check your connection and try again.';
+      CustomToast.showToast(_signatoryActionError!, type: ToastType.error);
+    } finally {
+      notifyListeners();
+    }
+  }
+
+
 
   Future<void> createVoucherLine({
     required String voucherUuid,
@@ -519,6 +622,27 @@ class AccountingVoucherDetailsProvider extends ChangeNotifier {
       CustomToast.showToast(_actionError!, type: ToastType.error);
     } finally {
       notifyListeners();
+    }
+  }
+
+  Future<void> fetchSignatoryEntryHistoryById({required String signatoryLayerEntryPk}) async {
+    _signatoryEntryAuditHistoryStatus = AccountingVoucherTypeStatus.loading;
+    _signatoryEntryAuditHistoryError = null;
+
+    notifyListeners();
+
+    try {
+      _signatoryEntryAuditHistoryById = await _signatoryRepository.getApprovalHistoryById(signatoryLayerEntryPk);
+      _signatoryEntryAuditHistoryStatus = AccountingVoucherTypeStatus.loaded;
+    } on ApiException catch (e) {
+      _signatoryEntryAuditHistoryStatus = AccountingVoucherTypeStatus.error;
+      _signatoryEntryAuditHistoryError = e.message ?? 'Failed to fetch signatory entry history';
+      CustomToast.showToast(_signatoryEntryAuditHistoryError!, type: ToastType.error);
+      notifyListeners();
+    } catch (e) {
+      _signatoryEntryAuditHistoryStatus = AccountingVoucherTypeStatus.error;
+      _signatoryEntryAuditHistoryError = 'Network error. Please check your connection and try again.';
+      CustomToast.showToast(_signatoryEntryAuditHistoryError!, type: ToastType.error);
     }
   }
 }

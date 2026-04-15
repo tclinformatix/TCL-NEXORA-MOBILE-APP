@@ -1157,7 +1157,9 @@ class VoucherCard extends StatelessWidget {
             await showDialog(
                 context: context,
                 builder: (context) {
-                  return ConfirmSubmitDialog(
+                  return ActionConfirmationDialog(
+                    icon: Icons.check_circle_outline_rounded,
+                    iconColor: Colors.green,
                     title: 'Confirm Submit',
                     subtitle: "Post voucher \"${voucher.voucherNumber}\"?",
                     content: Text(
@@ -1166,6 +1168,7 @@ class VoucherCard extends StatelessWidget {
                             fontWeight: FontWeight.bold
                         )
                     ),
+                    isContentBoxed: true,
                     isIrreversible: true,
                     onConfirm: () async {
                       // await context.read<AccountingVoucherManagementProvider>().postVoucher(voucher.uuid);

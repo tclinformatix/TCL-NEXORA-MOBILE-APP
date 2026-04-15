@@ -17,7 +17,8 @@ import '../../widgets/general/timeline_entry.dart';
 enum HistoryFeature {
   accountingConfig,
   voucherType,
-  voucherManagement
+  voucherManagement,
+  voucherDetailsSignatoryEntry
 }
 
 class AuditHistoryModal extends StatefulWidget {
