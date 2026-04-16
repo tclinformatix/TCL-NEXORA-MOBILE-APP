@@ -127,7 +127,7 @@ Widget textFormField({
           errorMaxLines: 10,
           prefix: prefix,
           prefixIcon: prefixIcon,
-          contentPadding: EdgeInsets.symmetric(horizontal: isDense ? 8 : 12, vertical: 4),
+          contentPadding: EdgeInsets.symmetric(horizontal: isDense ? 8 : 12, vertical: 10),
           suffixIcon: isPassword
               ? IconButton(
             icon: Icon(

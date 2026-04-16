@@ -1074,14 +1074,14 @@ class _PageDataNavigationWidget extends StatelessWidget {
                     textInputType: TextInputType.number,
                     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                     hint: 'Jump',
-                    // isDense: true,
+                    isDense: true,
                     maxLines: 1,
                   ),
                 ),
 
                 const SizedBox(width: 8),
 
-                Text("/ ${provider.totalPages}"),
+                Text("of ${provider.totalPages}"),
 
                 const SizedBox(width: 12),
 
@@ -1131,19 +1131,11 @@ class VoucherCard extends StatelessWidget {
     await state?._openEditModal(context, existing: voucher);
   }
 
-  _openSubmitModal(BuildContext context) async {
-
-  }
-
   Future<void> _exportVoucher(BuildContext context) async {
     await context.read<AccountingVoucherManagementProvider>().exportVoucherPdf(
       voucherUuid: voucher.uuid,
       voucherNumber: voucher.voucherNumber,
     );
-  }
-
-  _openHistoryModal() {
-
   }
 
   @override
@@ -1309,41 +1301,30 @@ class VoucherCard extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(right: 12),
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.start,
+                      alignment: WrapAlignment.start,
+                      spacing: 50,
+                      runSpacing: 4,
                       children: [
-                        Expanded(
-                          child: IconLeadingRow(
-                            icon: Icons.calendar_month_rounded,
-                            child: TitleValueText(
-                              title: 'Date',
-                              value: DateFormat('dd-MM-yyyy').format(voucher.date),
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                          ),
+                        TitleValueText(
+                          title: 'Date',
+                          value: DateFormat('dd-MM-yyyy').format(voucher.date),
+                          style: Theme.of(context).textTheme.bodySmall,
                         ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: IconLeadingRow(
-                            icon: Icons.access_time_rounded,
-                            child: TitleValueText(
-                              title: 'Period',
-                              value: voucher.periodName,
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                          ),
+                        TitleValueText(
+                          title: 'Period',
+                          value: voucher.periodName,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                        TitleValueText(
+                          title: 'Type',
+                          value: voucher.voucherTypeName,
+                          style: Theme.of(context).textTheme.bodySmall,
                         ),
                       ],
-                    ),
-                    const SizedBox(height: 4),
-                    IconLeadingRow(
-                      icon: Icons.insert_drive_file_rounded,
-                      child: TitleValueText(
-                        title: 'Type',
-                        value: voucher.voucherTypeName,
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
                     ),
                   ],
                 ),
