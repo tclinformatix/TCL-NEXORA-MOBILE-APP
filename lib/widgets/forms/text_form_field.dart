@@ -29,6 +29,8 @@ Widget textFormField({
   String? label,
   String? hint,
   required TextEditingController controller,
+  TextStyle? textStyle,
+  TextStyle? hintStyle,
   bool isRequired = false,
   bool autoFocus = false,
   bool isPassword = false,
@@ -53,11 +55,13 @@ Widget textFormField({
   String? errorText,
   AutovalidateMode autoValidateMode = AutovalidateMode.disabled,
 }) {
-  TextStyle? hintTextStyle = hint == null || hint.length > 60
-      ? Theme.of(context).textTheme.labelMedium!
-      : hint.length > 40 && hint.length <= 60
-      ? Theme.of(context).textTheme.labelLarge!
-      : Theme.of(context).textTheme.bodySmall!;
+  TextStyle? hintTextStyle = hintStyle ?? (
+    hint == null || hint.length > 60
+    ? Theme.of(context).textTheme.labelMedium!
+    : hint.length > 40 && hint.length <= 60
+    ? Theme.of(context).textTheme.labelLarge!
+    : Theme.of(context).textTheme.bodySmall!
+  );
   return Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
@@ -107,9 +111,7 @@ Widget textFormField({
         onTapOutside: (event) => FocusScope.of(context).unfocus(),
         obscureText: obscureText,
         enabled: enabled,
-        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-          height: 2,
-        ),
+        style: textStyle ?? Theme.of(context).textTheme.bodySmall,
         validator: errorText != null ? null : validator,
         maxLines: obscureText ? 1 : maxLines,
         minLines: obscureText ? 1 : minLines,
@@ -135,21 +137,32 @@ Widget textFormField({
             tooltip: obscureText ? 'Show password' : 'Hide password',
             onPressed: onToggleVisibility,
           )
-              : Row(
+          : suffixIcon != null && suffix == null ?
+              Padding(
+                padding: EdgeInsetsDirectional.only(end: suffixIcon is IconButton ? 0 : 8),
+                child: suffixIcon,
+              )
+              : suffix != null && suffixIcon == null ?
+              Padding(
+                padding: EdgeInsetsDirectional.only(end: suffix is IconButton ? 0 : 8),
+                child: suffix,
+              )
+              : suffix != null && suffixIcon != null ?
+              Row(
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  if (suffix != null) Padding(
-                    padding: EdgeInsetsDirectional.only(end: suffix is IconButton || suffixIcon != null ? 0 : 8),
+                  Padding(
+                    padding: EdgeInsetsDirectional.only(end: suffix is IconButton ? 0 : 8),
                     child: suffix,
                   ),
                   // if (suffix != null && suffixIcon != null) const SizedBox(width: 2),
-                  if (suffixIcon != null) Padding(
+                  Padding(
                     padding: EdgeInsetsDirectional.only(end: suffixIcon is IconButton ? 0 : 8),
                     child: suffixIcon,
                   ),
                 ],
-              ),
+              ) : null,
         ),
       ),
     ],

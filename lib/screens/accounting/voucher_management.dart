@@ -503,6 +503,8 @@ class _VoucherManagementState extends State<VoucherManagement> {
   final TextEditingController _filterDateFromController = TextEditingController();
   final TextEditingController _filterDateToController = TextEditingController();
 
+  final TextEditingController _jumpController = TextEditingController();
+
   Future<void> _openCreateModal(BuildContext context) async {
     final provider = context.read<AccountingVoucherManagementProvider>();
     if (provider.utilsStatus != AccountingVoucherTypeStatus.loaded) {
@@ -591,6 +593,7 @@ class _VoucherManagementState extends State<VoucherManagement> {
     _searchController.dispose();
     _filterDateFromController.dispose();
     _filterDateToController.dispose();
+    _jumpController.dispose();
     super.dispose();
   }
 
@@ -600,7 +603,7 @@ class _VoucherManagementState extends State<VoucherManagement> {
     return AppShell(
       currentRoute: AppRoutes.accountingVoucherManagement,
       endDrawer: _buildFilters(),
-      bottomNavBar: provider.vouchers.isNotEmpty ? _PageDataNavigationWidget(jumpController: _searchController) : null,
+      bottomNavBar: provider.vouchers.isNotEmpty ? _PageDataNavigationWidget(jumpController: _jumpController) : null,
       floatingActionButton: provider.vouchersStatus == AccountingVoucherTypeStatus.loaded
       ? provider.hasCreatePermission || provider.hasAuditViewModelPermission
       ? ExpandableFab(
@@ -1001,6 +1004,8 @@ class _PageDataNavigationWidget extends StatelessWidget {
     final provider = context.watch<AccountingVoucherManagementProvider>();
     final isLoading = provider.vouchersStatus == AccountingVoucherTypeStatus.loading;
 
+    jumpController.text = provider.currentPage.toString();
+
     return SafeArea(
       child: Container(
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
@@ -1047,6 +1052,10 @@ class _PageDataNavigationWidget extends StatelessWidget {
                   ),
                 ),
 
+                const SizedBox(width: 12),
+
+                const Text("Page"),
+
                 const SizedBox(width: 8),
 
                 Expanded(
@@ -1061,14 +1070,20 @@ class _PageDataNavigationWidget extends StatelessWidget {
                     },
                     context: context,
                     controller: jumpController,
+                    textStyle: Theme.of(context).textTheme.bodyMedium,
                     textInputType: TextInputType.number,
                     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    hint: 'Jump to',
-                    isDense: true,
+                    hint: 'Jump',
+                    // isDense: true,
+                    maxLines: 1,
                   ),
                 ),
 
                 const SizedBox(width: 8),
+
+                Text("/ ${provider.totalPages}"),
+
+                const SizedBox(width: 12),
 
                 IconButton.filled(
                   tooltip: 'Go to next page',
