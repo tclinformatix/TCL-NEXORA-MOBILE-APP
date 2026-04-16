@@ -297,7 +297,7 @@ class AppTheme {
       ) {
         return Colors.white;
       }
-      return primaryColor;
+      return secondaryColor;
     }),
     backgroundColor: WidgetStateColor.resolveWith((states) {
       if (
@@ -305,7 +305,7 @@ class AppTheme {
           states.contains(WidgetState.pressed) ||
           states.contains(WidgetState.focused)
       ) {
-        return primaryColor;
+        return secondaryColor;
       }
       return Colors.transparent;
     }),
@@ -313,7 +313,7 @@ class AppTheme {
       return BorderSide(
         color: states.contains(WidgetState.disabled) ?
         Colors.blueGrey.withAlpha(120) :
-        primaryColor,
+        secondaryColor,
       );
     }),
   );

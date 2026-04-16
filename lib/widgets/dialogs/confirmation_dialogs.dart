@@ -82,8 +82,8 @@ class DeleteDialog extends StatelessWidget {
 }
 
 class ActionConfirmationDialog extends StatelessWidget {
-  final IconData icon;
-  final Color iconColor;
+  final IconData? icon;
+  final Color primaryColor;
   final String title;
   final String? subtitle;
   final Widget? content;
@@ -92,21 +92,21 @@ class ActionConfirmationDialog extends StatelessWidget {
   final Function()? onConfirm;
   final Function()? onCancel;
 
-  const ActionConfirmationDialog({super.key, required this.icon, this.iconColor = Colors.grey, required this.title, this.subtitle, this.content, this.isContentBoxed = false, required this.isIrreversible, this.onConfirm, this.onCancel});
+  const ActionConfirmationDialog({super.key, this.icon, this.primaryColor = Colors.grey, required this.title, this.subtitle, this.content, this.isContentBoxed = false, required this.isIrreversible, this.onConfirm, this.onCancel});
 
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
       shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
       // icon: const Icon(Icons.check_circle_outline_rounded, size: 48),
-      icon: Icon(icon, size: 48),
-      iconColor: iconColor,
+      icon: icon != null ? Icon(icon, size: 48) : null,
+      iconColor: primaryColor,
       titlePadding: const EdgeInsets.all(16),
       contentPadding: const EdgeInsets.all(16),
       actionsPadding: const EdgeInsets.all(16),
       title: Text(
         title,
-        style: Theme.of(context).textTheme.titleMedium?.copyWith(color: Colors.green),
+        style: Theme.of(context).textTheme.titleMedium?.copyWith(color: primaryColor),
       ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -117,10 +117,10 @@ class ActionConfirmationDialog extends StatelessWidget {
               style: Theme.of(context).textTheme.bodySmall,
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 16),
           ],
 
           if (content != null) ...[
+            const SizedBox(height: 16),
             isContentBoxed ? Container(
               width: double.infinity,
               decoration: ShapeDecoration(
@@ -141,16 +141,17 @@ class ActionConfirmationDialog extends StatelessWidget {
         ],
       ),
       actions: [
-        ElevatedButton(
+        OutlinedButton(
           onPressed: () {
             if (onCancel != null) onCancel!();
             Navigator.pop(context);
           },
+          style: OutlinedButton.styleFrom(shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(12))),
           child: const Text('Cancel'),
         ),
         ElevatedButton.icon(
           onPressed: onConfirm,
-          style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white),
+          style: ElevatedButton.styleFrom(backgroundColor: primaryColor, foregroundColor: Colors.white),
           icon: const Icon(Icons.delete_rounded),
           label: const Text('Submit'),
         ),

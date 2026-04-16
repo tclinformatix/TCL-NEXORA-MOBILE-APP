@@ -628,12 +628,14 @@ class AccountingVoucherDetailsProvider extends ChangeNotifier {
   Future<void> fetchSignatoryEntryHistoryById({required String signatoryLayerEntryPk}) async {
     _signatoryEntryAuditHistoryStatus = AccountingVoucherTypeStatus.loading;
     _signatoryEntryAuditHistoryError = null;
+    _signatoryEntryAuditHistoryById = null;
 
     notifyListeners();
 
     try {
       _signatoryEntryAuditHistoryById = await _signatoryRepository.getApprovalHistoryById(signatoryLayerEntryPk);
       _signatoryEntryAuditHistoryStatus = AccountingVoucherTypeStatus.loaded;
+      notifyListeners();
     } on ApiException catch (e) {
       _signatoryEntryAuditHistoryStatus = AccountingVoucherTypeStatus.error;
       _signatoryEntryAuditHistoryError = e.message ?? 'Failed to fetch signatory entry history';
@@ -643,6 +645,7 @@ class AccountingVoucherDetailsProvider extends ChangeNotifier {
       _signatoryEntryAuditHistoryStatus = AccountingVoucherTypeStatus.error;
       _signatoryEntryAuditHistoryError = 'Network error. Please check your connection and try again.';
       CustomToast.showToast(_signatoryEntryAuditHistoryError!, type: ToastType.error);
+      notifyListeners();
     }
   }
 }

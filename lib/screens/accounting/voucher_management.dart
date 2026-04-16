@@ -1151,7 +1151,7 @@ class VoucherCard extends StatelessWidget {
 
       if (context.select<AccountingVoucherManagementProvider, bool>(
         (provider) => provider.hasSubmitPermission
-      ) && voucher.status == 'DRAFT')...[
+      ) && voucher.status == 'DRAFT' && !voucher.canBeResubmitted)...[
         PopupMenuItem(
           onTap: () async {
             await showDialog(
@@ -1159,7 +1159,7 @@ class VoucherCard extends StatelessWidget {
                 builder: (context) {
                   return ActionConfirmationDialog(
                     icon: Icons.check_circle_outline_rounded,
-                    iconColor: Colors.green,
+                    primaryColor: Colors.green,
                     title: 'Confirm Submit',
                     subtitle: "Post voucher \"${voucher.voucherNumber}\"?",
                     content: Text(
@@ -1171,7 +1171,7 @@ class VoucherCard extends StatelessWidget {
                     isContentBoxed: true,
                     isIrreversible: true,
                     onConfirm: () async {
-                      // await context.read<AccountingVoucherManagementProvider>().postVoucher(voucher.uuid);
+                      await context.read<AccountingVoucherManagementProvider>().submitVoucher(voucherUuid: voucher.uuid);
                     },
                   );
                 }

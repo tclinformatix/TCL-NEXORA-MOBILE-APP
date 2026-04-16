@@ -153,7 +153,7 @@ class _SignatoryDetailsSectionState extends State<SignatoryDetailsSection> {
       context: context,
       builder: (context) => ActionConfirmationDialog(
         icon: actionType == ActionType.approve ? Icons.check_circle_outline_rounded : Icons.close_rounded,
-        iconColor: actionType == ActionType.approve ? Colors.green : AppTheme.dangerColor,
+        primaryColor: actionType == ActionType.approve ? Colors.green : AppTheme.dangerColor,
         title: actionType == ActionType.approve ? 'Approve' : 'Reject',
         subtitle: 'Are you sure you want to ${actionType == ActionType.approve ? "approve" : "reject"} this signatory entry?',
         content: textFormField(context: context, controller: _commentsController, hint: "Write comment (optional)"),
@@ -176,7 +176,7 @@ class _SignatoryDetailsSectionState extends State<SignatoryDetailsSection> {
       context: context,
       builder: (context) => ActionConfirmationDialog(
         icon: overrideType == OverrideType.overrideApprove ? Icons.check_circle_outline_rounded : Icons.close_rounded,
-        iconColor: overrideType == OverrideType.overrideApprove ? Colors.green : AppTheme.dangerColor,
+        primaryColor: overrideType == OverrideType.overrideApprove ? Colors.green : AppTheme.dangerColor,
         title: overrideType == OverrideType.overrideApprove ? 'Approve' : 'Reject',
         subtitle: 'Are you sure you want to override ${overrideType == OverrideType.overrideApprove ? "approve" : "reject"} this voucher entry?',
         content: textFormField(context: context, controller: _commentsController, hint: "Write comment (optional)"),
@@ -192,10 +192,6 @@ class _SignatoryDetailsSectionState extends State<SignatoryDetailsSection> {
         onCancel: () => _commentsController.clear(),
       ),
     );
-  }
-
-  openHistoryModal() {
-
   }
 
   @override

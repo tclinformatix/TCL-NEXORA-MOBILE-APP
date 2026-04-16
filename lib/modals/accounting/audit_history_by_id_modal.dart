@@ -104,13 +104,14 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
   }
 
   Widget _signatoryApprovalHeader(SignatoryApprovalHistoryByIdResponse response) {
-    return SolidColorChip(
+    final s = response.status?.toLowerCase();
+    Color bg = Colors.grey;
+    if (s!.contains('approved')) bg = Colors.green;
+    if (s.contains('rejected')) bg = Colors.red;
+    if (s.contains('pending')) bg = Colors.orange;
+    return GenericChip(
       label: response.status!,
-      labelStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
-          color: Colors.white,
-          fontWeight: FontWeight.bold
-      ),
-      color: AppTheme.primaryColor
+      color: bg
     );
   }
 

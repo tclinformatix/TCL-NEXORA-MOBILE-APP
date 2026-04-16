@@ -50,6 +50,8 @@ class _VoucherDetailsState extends State<VoucherDetails> {
 
   final TextEditingController _linesSearchController = TextEditingController();
 
+  final TextEditingController _reverseReasonController = TextEditingController();
+
   final Map<String, bool> _editingLineUuids = {};
   final Map<String, TextEditingController> _lineDescControllers = {};
   final Map<String, TextEditingController> _lineDebitControllers = {};
@@ -180,7 +182,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
     });
   }
 
-  Future<void> _confirmDeleteLine({required String lineUuid}) async {
+  Future<void> _openConfirmDeleteLineDialog({required String lineUuid}) async {
     final provider = context.read<AccountingVoucherDetailsProvider>();
     final details = provider.voucherDetails;
     if (details == null) return;
@@ -196,6 +198,102 @@ class _VoucherDetailsState extends State<VoucherDetails> {
         onDelete: () async {
           Navigator.pop(context);
           await provider.deleteVoucherLine(voucherUuid: details.uuid, voucherLineUuid: lineUuid);
+        },
+      ),
+    );
+  }
+
+  Future<void> _openConfirmSubmitVoucherDialog() async {
+    final voucher = context.read<AccountingVoucherDetailsProvider>().voucherDetails;
+
+    if (voucher == null) return;
+
+    await showDialog(
+      context: context,
+      builder: (context) => ActionConfirmationDialog(
+        icon: Icons.check_circle_outline_rounded,
+        primaryColor: Colors.green,
+        title: 'Confirm Submit',
+        subtitle: 'Submit Voucher "${voucher.voucherNumber}" for approval?',
+        isIrreversible: true,
+        onConfirm: () async {
+          await context.read<AccountingVoucherDetailsProvider>().submitVoucher(
+            voucherUuid: voucher.uuid
+          );
+          if (context.mounted) {
+            Navigator.pop(context);
+          }
+        }
+      ),
+    );
+  }
+
+  Future<void> _openConfirmResubmitVoucherDialog() async {
+    final voucher = context.read<AccountingVoucherDetailsProvider>().voucherDetails;
+
+    if (voucher == null) return;
+
+    await showDialog(
+      context: context,
+      builder: (context) => ActionConfirmationDialog(
+          icon: Icons.check_circle_outline_rounded,
+          primaryColor: Colors.green,
+          title: 'Confirm Resubmit',
+          subtitle: 'Resubmit Voucher "${voucher.voucherNumber}" for re-approval?',
+          isIrreversible: true,
+          onConfirm: () async {
+            await context.read<AccountingVoucherDetailsProvider>().submitVoucher(
+                voucherUuid: voucher.uuid
+            );
+            if (context.mounted) {
+              Navigator.pop(context);
+            }
+          }
+      ),
+    );
+  }
+
+  Future<void> _openConfirmReverseVoucherDialog() async {
+    final voucher = context.read<AccountingVoucherDetailsProvider>().voucherDetails;
+
+    if (voucher == null) return;
+
+    final GlobalKey<FormState> reasonKey = GlobalKey<FormState>();
+
+    await showDialog(
+      context: context,
+      builder: (context) => ActionConfirmationDialog(
+        icon: Icons.warning_amber_rounded,
+        primaryColor: Colors.cyan,
+        title: 'Confirm Reverse Voucher',
+        subtitle: 'Reverse Voucher "${voucher.voucherNumber}"? This will create a counter entry.',
+        content: Form(
+          key: reasonKey,
+          child: textFormField(
+            context: context,
+            controller: _reverseReasonController,
+            hint: 'Reason for Reversal',
+            maxLines: 4,
+            minLines: 1,
+            validator: (value) {
+              if (value == null || value.isEmpty) {
+                return 'Reversal reason is required';
+              }
+              return null;
+            },
+          ),
+        ),
+        isIrreversible: true,
+        onConfirm: () async {
+          if (!reasonKey.currentState!.validate()) return;
+
+          await context.read<AccountingVoucherDetailsProvider>().reverseVoucher(
+            voucherUuid: voucher.uuid,
+            reason: _reverseReasonController.text.trim()
+          );
+          if (context.mounted) {
+            Navigator.pop(context);
+          }
         },
       ),
     );
@@ -394,7 +492,9 @@ class _VoucherDetailsState extends State<VoucherDetails> {
     credit.dispose();
   }
 
-  Future<void> _addNewLine() async {
+  Future<void> _addNewLine(GlobalKey<FormState> formKey) async {
+    if (!formKey.currentState!.validate()) return;
+
     final provider = context.read<AccountingVoucherDetailsProvider>();
     final details = provider.voucherDetails;
     if (details == null) return;
@@ -620,134 +720,63 @@ class _VoucherDetailsState extends State<VoucherDetails> {
 
   Widget _buildVoucherLinesTab(AccountingVoucherDetailsProvider provider) {
     final details = provider.voucherDetails;
-    if (details == null) return const SizedBox.shrink();
+    if (provider.voucherStatus == AccountingVoucherTypeStatus.loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (details == null) {
+      return const Center(
+        child: Text('Error loading Voucher Details'),
+      );
+    }
     final lines = provider.filteredVoucherLines;
+
+    if (lines.isEmpty) {
+      return const Center(
+        child: Text('No Voucher Lines found'),
+      );
+    }
 
     return RefreshIndicator(
       onRefresh: () async {
         await _refresh();
       },
-      child: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          textFormField(
-            context: context,
-            controller: _linesSearchController,
-            hint: 'Account, cost centre, description',
-            prefixIcon: const Icon(Icons.search_rounded),
-            suffix: _linesSearchController.text.isNotEmpty
-                ? IconButton(
-              onPressed: () {
-                _linesSearchController.clear();
-                provider.setVoucherLinesSearchText('');
+      child: Scaffold(
+        floatingActionButton: provider.hasCreatePermission && details.status == 'DRAFT' ?
+          FloatingActionButton(
+            tooltip: "Add New Voucher Line",
+            onPressed: () => _openAddNewLineDialog(),
+            child: const Icon(Icons.add_rounded),
+          ) : null,
+        body: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            textFormField(
+              context: context,
+              controller: _linesSearchController,
+              hint: 'Account, cost centre, description',
+              prefixIcon: const Icon(Icons.search_rounded),
+              suffix: _linesSearchController.text.isNotEmpty
+                  ? IconButton(
+                onPressed: () {
+                  _linesSearchController.clear();
+                  provider.setVoucherLinesSearchText('');
+                  setState(() {});
+                },
+                icon: const Icon(Icons.close_rounded),
+              )
+                  : null,
+              onChanged: (value) {
+                provider.setVoucherLinesSearchText(value!);
                 setState(() {});
               },
-              icon: const Icon(Icons.close_rounded),
-            )
-                : null,
-            onChanged: (value) {
-              provider.setVoucherLinesSearchText(value!);
-              setState(() {});
-            },
-          ),
-          const SizedBox(height: 16),
-          if (lines.isNotEmpty)...lines.map((l) => _buildLineCard(line: l, provider: provider)),
+            ),
+            const SizedBox(height: 16),
+            if (lines.isNotEmpty)...lines.map((l) => _buildLineCard(line: l, provider: provider)),
 
-          if (provider.hasCreatePermission && details.status == 'DRAFT')...[
-            Card(
-              margin: const EdgeInsets.only(bottom: 8),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Add New Line', style: Theme.of(context).textTheme.titleSmall),
-                    const SizedBox(height: 12),
-                    SearchFilterDropdown(
-                      isDense: false,
-                      label: 'Account',
-                      isRequired: true,
-                      icon: Icons.account_balance_wallet_outlined,
-                      defaultValue: 'Select Account',
-                      selectedValue: null,
-                      values: provider.companyVoucherAccountsFromUtils.map((a) => _accountLabel(a)).toList(),
-                      onChanged: (value) {
-                        if (value == null) return;
-                        setState(() {
-                          _newLineAccountId = _accountIdFromLabel(provider, value);
-                        });
-                      },
-                    ),
+            const SizedBox(height: 48),
 
-                    const SizedBox(height: 12),
-
-                    SearchFilterDropdown(
-                      isDense: false,
-                      label: 'Cost Center',
-                      isRequired: true,
-                      icon: Icons.apartment_rounded,
-                      defaultValue: 'Select Cost Center',
-                      selectedValue: null,
-                      values: provider.companyVoucherCostCentersFromUtils.map((c) => _costCenterLabel(c)).toList(),
-                      onChanged: (value) {
-                        if (value == null) return;
-                        setState(() {
-                          _newLineCostCenterId = _costCenterIdFromLabel(provider, value);
-                        });
-                      },
-                    ),
-
-                    const SizedBox(height: 12),
-                    textFormField(
-                        context: context,
-                        controller: _newLineDescriptionController,
-                        label: 'Description',
-                        hint: 'Description',
-                        maxLines: 4,
-                        minLines: 1
-                    ),
-
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: textFormField(
-                            context: context,
-                            controller: _newLineDebitController,
-                            label: 'Debit',
-                            textInputType: TextInputType.number,
-                            inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*'))],
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: textFormField(
-                            context: context,
-                            controller: _newLineCreditController,
-                            label: 'Credit',
-                            textInputType: TextInputType.number,
-                            inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*'))],
-                          ),
-                        ),
-                      ],
-                    ),
-
-                    const SizedBox(height: 12),
-
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: _addNewLine,
-                        child: const Text('Add'),
-                      ),
-                    )
-                  ],
-                ),
-              ),
-            )
           ],
-
-        ],
+        ),
       ),
     );
   }
@@ -755,11 +784,14 @@ class _VoucherDetailsState extends State<VoucherDetails> {
   Widget _buildLineCard({required VoucherLineModel line, required AccountingVoucherDetailsProvider provider}) {
     final isEditing = _editingLineUuids[line.uuid] == true;
 
-    if (isEditing) {
-      return Card(
+    return AnimatedSize(
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeInOut,
+      child: Card(
         margin: const EdgeInsets.only(bottom: 8),
         shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
-        child: Padding(
+        child: isEditing ?
+        Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -834,8 +866,11 @@ class _VoucherDetailsState extends State<VoucherDetails> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  ElevatedButton(
+                  OutlinedButton(
                     onPressed: () => _cancelInlineEdit(uuid: line.uuid),
+                    style: OutlinedButton.styleFrom(
+                      shape: Theme.of(context).elevatedButtonTheme.style?.shape?.resolve(WidgetState.values.toSet())
+                    ),
                     child: const Text('Cancel'),
                   ),
                   const SizedBox(width: 12),
@@ -848,107 +883,101 @@ class _VoucherDetailsState extends State<VoucherDetails> {
               )
             ],
           ),
-        ),
-      );
-    }
-
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
-      child: ListTile(
-        contentPadding: EdgeInsets.only(
-          left:12,
-          top:8,
-          right: provider.voucherDetails?.status == 'DRAFT' && provider.hasEditPermission ? 0 : 12,
-          bottom: 8
-        ),
-        title: Row(
-          children: [
-            Expanded(
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                children: [
-                  GenericChip(
-                    label: '${line.accountName} (${line.accountCode})',
-                    labelStyle: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      fontWeight: FontWeight.bold
-                    ),
-                    color: Colors.blueGrey,
-                  ),
-                  if (line.costCenterName.isNotEmpty)
+        ) :
+        ListTile(
+          contentPadding: EdgeInsets.only(
+              left:12,
+              top:8,
+              right: provider.voucherDetails?.status == 'DRAFT' && provider.hasEditPermission ? 0 : 12,
+              bottom: 8
+          ),
+          title: Row(
+            children: [
+              Expanded(
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
                     GenericChip(
-                      label: line.costCenterName,
-                      color: AppTheme.secondaryColor,
+                      label: '${line.accountName} (${line.accountCode})',
+                      labelStyle: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          fontWeight: FontWeight.bold
+                      ),
+                      color: Colors.blueGrey,
                     ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        subtitle: Column(
-          children: [
-            const SizedBox(height: 4),
-            if (line.description != null && line.description!.isNotEmpty)
-              IconLeadingRow(
-                icon: Icons.description_outlined,
-                child: TitleValueText(
-                  title: 'Description',
-                  value: line.description!,
-                  style: Theme.of(context).textTheme.bodySmall,
+                    if (line.costCenterName.isNotEmpty)
+                      GenericChip(
+                        label: line.costCenterName,
+                        color: AppTheme.secondaryColor,
+                      ),
+                  ],
                 ),
               ),
-            const SizedBox(height: 4),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: ShapeDecoration(
-                  shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(8)),
-                  color: Theme.of(context).colorScheme.surfaceContainerHighest.withAlpha(127)
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Debit', style: Theme.of(context).textTheme.labelLarge),
-                        Text(
-                          line.debit?.toStringAsFixed(2) ?? '0.00',
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              fontWeight: FontWeight.bold
-                          ),
-                        )
-                      ],
-                    ),
+            ],
+          ),
+          subtitle: Column(
+            children: [
+              const SizedBox(height: 4),
+              if (line.description != null && line.description!.isNotEmpty)
+                IconLeadingRow(
+                  icon: Icons.description_outlined,
+                  child: TitleValueText(
+                    title: 'Description',
+                    value: line.description!,
+                    style: Theme.of(context).textTheme.bodySmall,
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Credit', style: Theme.of(context).textTheme.labelLarge),
-                        Text(
-                          line.credit?.toStringAsFixed(2) ?? '0.00',
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              fontWeight: FontWeight.bold
-                          ),
-                        )
-                      ],
+                ),
+              const SizedBox(height: 4),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: ShapeDecoration(
+                    shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(8)),
+                    color: Theme.of(context).colorScheme.surfaceContainerHighest.withAlpha(127)
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Debit', style: Theme.of(context).textTheme.labelLarge),
+                          Text(
+                            line.debit?.toStringAsFixed(2) ?? '0.00',
+                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                fontWeight: FontWeight.bold
+                            ),
+                          )
+                        ],
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            )
-          ],
-        ),
-        trailing: (provider.voucherDetails?.status == 'DRAFT' && provider.hasEditPermission) ?
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Credit', style: Theme.of(context).textTheme.labelLarge),
+                          Text(
+                            line.credit?.toStringAsFixed(2) ?? '0.00',
+                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                fontWeight: FontWeight.bold
+                            ),
+                          )
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            ],
+          ),
+          trailing: (provider.voucherDetails?.status == 'DRAFT' && provider.hasEditPermission) ?
           PopupMenuButton<String>(
             padding: EdgeInsets.zero,
             onSelected: (value) async {
               if (value == 'edit') {
                 _startInlineEdit(line: line, provider: provider);
               } else if (value == 'delete') {
-                await _confirmDeleteLine(lineUuid: line.uuid);
+                await _openConfirmDeleteLineDialog(lineUuid: line.uuid);
               }
             },
             itemBuilder: (context) => [
@@ -956,59 +985,141 @@ class _VoucherDetailsState extends State<VoucherDetails> {
               const PopupMenuItem(value: 'delete', child: Text('Delete')),
             ],
           ) : null,
+        ),
       ),
     );
   }
 
-  Widget _statusChip(String status) {
-    final s = status.toLowerCase();
-    Color bg = Colors.grey;
-    if (s.contains('approved')) bg = Colors.green;
-    if (s.contains('rejected')) bg = Colors.red;
-    if (s.contains('pending')) bg = Colors.orange;
-    return GenericChip(
-      label: status,
-      color: bg,
-    );
-  }
+  _openAddNewLineDialog() async {
+    final provider = context.read<AccountingVoucherDetailsProvider>();
 
-  Widget _statusAvatar(String status) {
-    final s = status.toLowerCase();
-    Color iconColor = Colors.grey;
-    IconData icon = Icons.hourglass_top_rounded;
-    if (s.contains('approved')) {
-      iconColor = Colors.green;
-      icon = Icons.check_rounded;
-    }
-    if (s.contains('rejected')) {
-      iconColor = Colors.red;
-      icon = Icons.close_rounded;
-    }
-    if (s.contains('pending')) {
-      iconColor = Colors.orange;
-      icon = Icons.hourglass_top_rounded;
-    }
+    final GlobalKey<FormState> newLineFormKey = GlobalKey<FormState>();
 
-    return Container(
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: BoxBorder.all(color: iconColor, width: 2)
-      ),
-      child: Icon(
-        icon,
-        color: iconColor,
-        size: 20,
+    await showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
+        contentPadding: const EdgeInsets.all(16),
+        actionsPadding: const EdgeInsets.all(16),
+        title: const Text('Add New Line'),
+        content: Form(
+          key: newLineFormKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SearchFilterDropdown(
+                isDense: false,
+                label: 'Account',
+                isRequired: true,
+                icon: Icons.account_balance_wallet_outlined,
+                defaultValue: 'Select Account',
+                selectedValue: null,
+                values: provider.companyVoucherAccountsFromUtils.map((a) => _accountLabel(a)).toList(),
+                onChanged: (value) {
+                  if (value == null) return;
+                  setState(() {
+                    _newLineAccountId = _accountIdFromLabel(provider, value);
+                  });
+                },
+                validator: (value) {
+                  if (_newLineAccountId == null) return 'This field is required';
+                  return null;
+                },
+              ),
+
+              const SizedBox(height: 12),
+
+              SearchFilterDropdown(
+                isDense: false,
+                label: 'Cost Center',
+                isRequired: true,
+                icon: Icons.apartment_rounded,
+                defaultValue: 'Select Cost Center',
+                selectedValue: null,
+                values: provider.companyVoucherCostCentersFromUtils.map((c) => _costCenterLabel(c)).toList(),
+                onChanged: (value) {
+                  if (value == null) return;
+                  setState(() {
+                    _newLineCostCenterId = _costCenterIdFromLabel(provider, value);
+                  });
+                },
+                validator: (value) {
+                  if (_newLineCostCenterId == null) return 'This field is required';
+                  return null;
+                },
+              ),
+
+              const SizedBox(height: 12),
+              textFormField(
+                  context: context,
+                  controller: _newLineDescriptionController,
+                  label: 'Description',
+                  hint: 'Description',
+                  maxLines: 4,
+                  minLines: 1
+              ),
+
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: textFormField(
+                      context: context,
+                      controller: _newLineDebitController,
+                      label: 'Debit',
+                      textInputType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*'))],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: textFormField(
+                      context: context,
+                      controller: _newLineCreditController,
+                      label: 'Credit',
+                      textInputType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*'))],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          OutlinedButton(
+            onPressed: () => Navigator.pop(context),
+            style: OutlinedButton.styleFrom(
+              shape: Theme.of(context).elevatedButtonTheme.style?.shape?.resolve(WidgetState.values.toSet())
+            ),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton.icon(
+            onPressed: () => _addNewLine(newLineFormKey),
+            icon: const Icon(Icons.add_rounded),
+            label: const Text('Add'),
+          ),
+        ],
       ),
     );
   }
 
   Widget _buildSignatoriesTab(AccountingVoucherDetailsProvider provider) {
     final details = provider.voucherDetails;
-    if (details == null) return const SizedBox.shrink();
+    if (details == null) {
+      return const Center(
+        child: Text('Error loading Voucher Details'),
+      );
+    }
 
     final signatories = details.signatoryDetails;
-    final layers = signatories.keys.toList()..sort();
+
+    if (signatories.isEmpty) {
+      return const Center(
+        child: Text('This voucher has no signatories yet'),
+      );
+    }
 
     return RefreshIndicator(
       onRefresh: () async {
@@ -1020,276 +1131,108 @@ class _VoucherDetailsState extends State<VoucherDetails> {
         title: "Voucher Posting Signatory",
         signatories: signatories
       ),
-      // child: ListView(
-      //   padding: const EdgeInsets.all(16),
-      //   children: [
-      //     Row(
-      //       children: [
-      //         Expanded(
-      //           child: Text('Signatories', style: Theme.of(context).textTheme.titleMedium),
-      //         ),
-      //         Text('${layers.length}/${layers.length} layers', style: Theme.of(context).textTheme.labelLarge),
-      //       ],
-      //     ),
-      //
-      //     const SizedBox(height: 8),
-      //
-      //     ...layers.map((layerNo) {
-      //       final entries = signatoryDetails[layerNo] ?? const [];
-      //       final layerStatus = entries.isEmpty ? '' : entries.first.status;
-      //       return Card(
-      //         margin: const EdgeInsets.only(bottom: 12),
-      //         child: Column(
-      //           crossAxisAlignment: CrossAxisAlignment.start,
-      //           children: [
-      //             Container(
-      //               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-      //               decoration: ShapeDecoration(
-      //                 shape: const RoundedSuperellipseBorder(
-      //                   borderRadius: BorderRadius.only(topLeft: Radius.circular(12), topRight: Radius.circular(12)),
-      //                 ),
-      //                 color: Theme.of(context).brightness == Brightness.dark
-      //                     ? Theme.of(context).colorScheme.surfaceContainerHighest.withAlpha(127)
-      //                     : AppTheme.primaryColor.withAlpha(30)
-      //               ),
-      //               child: Row(
-      //                 children: [
-      //                   Expanded(
-      //                     child: Text('Layer $layerNo  ·  ${entries.length} approvers', style: Theme.of(context).textTheme.titleSmall),
-      //                   ),
-      //                   if (layerStatus.isNotEmpty) _statusChip(layerStatus),
-      //                 ],
-      //               ),
-      //             ),
-      //
-      //             ...entries.map((signatoryDetailsEntry) {
-      //               final approver = signatoryDetailsEntry.sequenceApproverInformation;
-      //               final signatoryDetailsEntryStatus = signatoryDetailsEntry.status;
-      //               return Column(
-      //                 children: [
-      //                   ListTile(
-      //                     contentPadding: const EdgeInsets.fromLTRB(12, 0, 0, 0),
-      //                     titleAlignment: ListTileTitleAlignment.titleHeight,
-      //                     shape: Border(top: BorderSide(color: Theme.of(context).colorScheme.surfaceVariant.withAlpha(127))),
-      //                     leading: _statusAvatar(signatoryDetailsEntryStatus),
-      //                     title: Column(
-      //                       crossAxisAlignment: CrossAxisAlignment.start,
-      //                       children: [
-      //                         Text(approver.fullName, style: Theme.of(context).textTheme.bodyMedium),
-      //                         Text('ID: ${approver.id}', style: Theme.of(context).textTheme.labelLarge),
-      //                       ],
-      //                     ),
-      //                     subtitle: Column(
-      //                       crossAxisAlignment: CrossAxisAlignment.start,
-      //                       children: [
-      //                         if (approver.comments.isNotEmpty)...[
-      //                           Text(
-      //                             'Comment: ${approver.comments}',
-      //                             style: Theme.of(context).textTheme.labelLarge
-      //                           ),
-      //                         ],
-      //
-      //                         Wrap(
-      //                           spacing: 8,
-      //                           children: [
-      //                             if (signatoryDetailsEntry.canOverride.canOverride)...[
-      //                               if (layerStatus.toLowerCase() == "rejected")...[
-      //                                 _signatoryActionButton(
-      //                                     label: "Override Approve",
-      //                                     onPressed: () {}
-      //                                 ),
-      //                               ]
-      //                               else if (layerStatus.toLowerCase() == "approved")...[
-      //                                 _signatoryActionButton(
-      //                                     label: "Override Reject",
-      //                                     onPressed: () {}
-      //                                 ),
-      //                               ]
-      //                               else...[
-      //                                   _signatoryActionButton(
-      //                                       label: "Override Approve",
-      //                                       onPressed: () {}
-      //                                   ),
-      //                                   _signatoryActionButton(
-      //                                       label: "Override Reject",
-      //                                       onPressed: () {}
-      //                                   ),
-      //                                 ],
-      //                             ]
-      //                             else if (signatoryDetailsEntry.canApprove.canAction)...[
-      //                               if (layerStatus.toLowerCase() == "rejected")...[
-      //                                 _signatoryActionButton(
-      //                                     label: "Approve",
-      //                                     onPressed: () {}
-      //                                 ),
-      //                               ]
-      //                               else if (layerStatus.toLowerCase() == "approved")...[
-      //                                 _signatoryActionButton(
-      //                                     label: "Reject",
-      //                                     onPressed: () {}
-      //                                 ),
-      //                               ]
-      //                               else...[
-      //                                   _signatoryActionButton(
-      //                                       label: "Approve",
-      //                                       onPressed: () {}
-      //                                   ),
-      //                                   _signatoryActionButton(
-      //                                       label: "Reject",
-      //                                       onPressed: () {}
-      //                                   ),
-      //                                 ],
-      //                             ],
-      //                           ],
-      //                         ),
-      //                       ],
-      //                     ),
-      //                     trailing: IconButton(
-      //                       tooltip: 'View history',
-      //                       onPressed: () {},
-      //                       icon: const Icon(Icons.history_rounded),
-      //                     ),
-      //                   ),
-      //
-      //                 ],
-      //               );
-      //             }),
-      //             if (entries.isNotEmpty) ...[
-      //               const Divider(height: 1, thickness: 2,),
-      //               Padding(
-      //                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      //                 child: Text(entries.first.actionAt, style: Theme.of(context).textTheme.labelLarge),
-      //               ),
-      //             ]
-      //           ],
-      //         ),
-      //       );
-      //     }),
-      //   ],
-      // ),
-    );
-  }
-
-  Widget _signatoryActionButton({required String label, required VoidCallback onPressed}) {
-    Color bg = Colors.grey;
-    if (label.toLowerCase().contains('approve')) bg = Colors.green;
-    if (label.toLowerCase().contains('reject')) bg = AppTheme.dangerColor;
-    return Container(
-      height: 40,
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: ElevatedButton(
-        onPressed: onPressed,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: bg,
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-          shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(8)),
-        ),
-        child: Text(
-          label,
-          style: Theme.of(context).textTheme.labelLarge?.copyWith(
-            color: Colors.white
-          ),
-        )
-      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final provider = context.watch<AccountingVoucherDetailsProvider>();
+    final voucherDetails = provider.voucherDetails;
+
     return Scaffold(
       body: DefaultTabController(
-          length: 3,
-          child: Consumer<AccountingVoucherDetailsProvider>(
-            builder: (context, provider, _) {
-              final voucherDetails = provider.voucherDetails;
-              return NestedScrollView(
-                headerSliverBuilder: (context, innerBoxIsScrolled) => [
-                  CustomSliverAppBar(
-                    floating: true,
-                    pinned: true,
-                    leading: IconButton(
-                      icon: const Icon(Icons.arrow_back_ios_new_rounded),
-                      onPressed: () {
-                        AppRoutes.navigatorKey.currentState?.pop();
-                      },
-                    ),
-                    title: 'Voucher Details',
-                    subtitle: voucherDetails?.voucherNumber,
-                    actions: [
-                      PopupMenuButton<String>(
-                        tooltip: 'More',
-                        onSelected: (value) async {
-                          final details = provider.voucherDetails;
-                          if (details == null) return;
-                          if (value == 'export') {
-                            await provider.exportVoucherPdf(voucherUuid: details.uuid, voucherNumber: details.voucherNumber);
-                          } else if (value == 'submit') {
-                            await provider.submitVoucher(voucherUuid: details.uuid);
-                          } else if (value == 'resubmit') {
-                            await provider.resubmitVoucher(voucherUuid: details.uuid);
-                          } else if (value == 'reverse') {
-                            // await provider.reverseVoucher(voucherUuid: details.uuid);
-                          }
-                        },
-                        itemBuilder: (context) => [
-                          if (provider.hasExportPermission)...[
-                            const PopupMenuItem(
-                              value: 'export',
-                              child: Text('Export')
-                            ),
-                          ],
-
-                          if (voucherDetails?.status == 'DRAFT' && provider.hasSubmitPermission && !provider.canResubmit)...[
-                            const PopupMenuItem(
-                              value: 'submit',
-                              child: Text('Submit')
-                            ),
-                          ],
-
-                          if (voucherDetails?.status == 'DRAFT' && provider.hasResubmitPermission && provider.canResubmit)...[
-                            const PopupMenuItem(
-                              value: 'resubmit',
-                              child: Text('Resubmit')
-                            ),
-                          ],
-
-                          if (voucherDetails?.status == 'POSTED')...[ 
-                            const PopupMenuItem(
-                              value: 'reverse',
-                              child: Text('Reverse')
-                            ),
-                          ],
-                        ],
-                        child: const Padding(
-                          padding: EdgeInsets.all(8),
-                          child: Icon(Icons.more_vert_rounded),
-                        ),
+        length: voucherDetails != null && voucherDetails.signatoryDetails.isNotEmpty ? 3 : 2,
+        child: NestedScrollView(
+          headerSliverBuilder: (context, innerBoxIsScrolled) => [
+            CustomSliverAppBar(
+              floating: true,
+              pinned: true,
+              leading: IconButton(
+                icon: const Icon(Icons.arrow_back_ios_new_rounded),
+                onPressed: () {
+                  AppRoutes.navigatorKey.currentState?.pop();
+                },
+              ),
+              title: 'Voucher Details',
+              subtitle: voucherDetails?.voucherNumber,
+              actions: [
+                PopupMenuButton<String>(
+                  tooltip: 'More',
+                  onSelected: (value) async {
+                    final details = voucherDetails;
+                    if (details == null) return;
+                    if (value == 'export') {
+                      await provider.exportVoucherPdf(voucherUuid: details.uuid, voucherNumber: details.voucherNumber);
+                    } else if (value == 'submit') {
+                      await _openConfirmSubmitVoucherDialog();
+                    } else if (value == 'resubmit') {
+                      await _openConfirmResubmitVoucherDialog();
+                    } else if (value == 'reverse') {
+                      await _openConfirmReverseVoucherDialog();
+                    }
+                  },
+                  itemBuilder: (context) => [
+                    if (provider.hasExportPermission)...[
+                      const PopupMenuItem(
+                          value: 'export',
+                          child: Text('Export')
                       ),
                     ],
-                    appBarBottomWidget: const PreferredSize(
-                      preferredSize: Size.fromHeight(kToolbarHeight - 14),
-                      child: TabBar(
-                        isScrollable: true,
-                        tabAlignment: TabAlignment.start,
-                        tabs: [
-                          TabHeader(title: "Voucher Information", icon: Icons.info_outline_rounded),
-                          TabHeader(title: "Voucher Lines", icon: Icons.list_rounded),
-                          TabHeader(title: "Signatories", icon: Icons.groups_rounded),
-                        ],
+
+                    if (voucherDetails?.status == 'DRAFT' && provider.hasSubmitPermission && !provider.canResubmit)...[
+                      const PopupMenuItem(
+                          value: 'submit',
+                          child: Text('Submit')
                       ),
-                    ),
+                    ],
+
+                    if (voucherDetails?.status == 'DRAFT' && provider.hasResubmitPermission && provider.canResubmit)...[
+                      const PopupMenuItem(
+                          value: 'resubmit',
+                          child: Text('Resubmit')
+                      ),
+                    ],
+
+                    if (voucherDetails?.status == 'POSTED')...[
+                      const PopupMenuItem(
+                          value: 'reverse',
+                          child: Text('Reverse')
+                      ),
+                    ],
+                  ],
+                  child: const Padding(
+                    padding: EdgeInsets.all(8),
+                    child: Icon(Icons.more_vert_rounded),
                   ),
-                ],
-                body: TabBarView(
-                  children: [
-                    _buildVoucherInformationTab(provider),
-                    _buildVoucherLinesTab(provider),
-                    _buildSignatoriesTab(provider),
+                ),
+              ],
+              appBarBottomWidget: PreferredSize(
+                preferredSize: const Size.fromHeight(kToolbarHeight - 14),
+                child: TabBar(
+                  isScrollable: true,
+                  tabAlignment: TabAlignment.start,
+                  tabs: [
+                    const TabHeader(title: "Voucher Information", icon: Icons.info_outline_rounded),
+                    const TabHeader(title: "Voucher Lines", icon: Icons.list_rounded),
+                    if (voucherDetails != null && voucherDetails!.signatoryDetails.isNotEmpty)...[
+                      const TabHeader(title: "Signatories", icon: Icons.groups_rounded),
+                    ],
                   ],
                 ),
-              );
-            }
-          )
+              ),
+            ),
+          ],
+          body: TabBarView(
+            children: [
+              _buildVoucherInformationTab(provider),
+              _buildVoucherLinesTab(provider),
+              if (voucherDetails != null && voucherDetails.signatoryDetails.isNotEmpty)...[
+                _buildSignatoriesTab(provider),
+              ],
+
+            ],
+          ),
+        ),
       ),
     );
   }

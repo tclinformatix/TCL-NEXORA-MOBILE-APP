@@ -575,7 +575,6 @@ class AccountingVoucherManagementProvider extends ChangeNotifier {
 
   Future<void> updateVoucherEntry({required String voucherUuid, required Map<String, dynamic> data}) async {
     _vouchersStatus = AccountingVoucherTypeStatus.loading;
-    _vouchersError = null;
     notifyListeners();
 
     try {
@@ -635,6 +634,20 @@ class AccountingVoucherManagementProvider extends ChangeNotifier {
         type: ToastType.error,
       );
       return null;
+    }
+  }
+
+  Future<void> submitVoucher({required String voucherUuid}) async {
+    try {
+      final message = await _repository.submitVoucherEntry(voucherUuid: voucherUuid);
+      CustomToast.showToast(message ?? 'Voucher submitted', type: ToastType.success);
+      await fetchVouchers();
+    } on ApiException catch (e) {
+      CustomToast.showToast(e.message ?? 'Failed to submit voucher', type: ToastType.error);
+    } catch (_) {
+      CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
+    } finally {
+      notifyListeners();
     }
   }
 
@@ -775,6 +788,4 @@ class AccountingVoucherManagementProvider extends ChangeNotifier {
       notifyListeners();
     }
   }
-
-
 }
