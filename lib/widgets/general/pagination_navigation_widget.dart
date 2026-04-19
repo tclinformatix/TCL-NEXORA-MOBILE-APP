@@ -98,7 +98,7 @@ class PaginationNavigationWidget extends StatelessWidget {
 
                 const SizedBox(width: 8),
 
-                Text("of ${totalPages}"),
+                Text("of $totalPages"),
 
                 const SizedBox(width: 12),
 

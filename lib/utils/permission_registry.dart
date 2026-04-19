@@ -102,7 +102,7 @@ class PermissionFeature {
   static const voucherManagement = "voucher-management";
   static const projectManagement = "project-management";
   static const projectTypes = "project-types";
-  static const projects = "projects";
+  static const project = "project";
   static const projectWorks = "project-works";
   static const boqManagement = "boq-management";
   static const boqItems = "boq-items";

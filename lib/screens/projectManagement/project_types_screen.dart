@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:nexora/providers/projectManagementProviders/project_types_provider.dart';
 import 'package:nexora/repositories/projectManagementRepositories/project_types_and_works_repository.dart';
 import 'package:nexora/routes/app_routes.dart';
@@ -21,6 +20,7 @@ import '../../modals/accounting/audit_history_modal.dart';
 import '../../models/permission_models.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/permission_registry.dart';
+import '../../widgets/cards/info_cards.dart';
 import '../../widgets/cards/outlined_cards.dart';
 import '../../widgets/forms/text_form_field.dart';
 import '../../widgets/loaders/skeleton/accounting_configuration_skeleton_loaders.dart';
@@ -196,7 +196,7 @@ class _ProjectTypesScreenState extends State<ProjectTypesScreen> {
                       child: textFormField(
                         context: context,
                         controller: _searchController,
-                        hint: "Search project type name...",
+                        hint: "Search by name or company...",
                         prefixIcon: const Icon(Icons.search_rounded),
                         suffix: _searchController.text.isNotEmpty ? IconButton(
                           onPressed: () {
@@ -750,6 +750,14 @@ class _ProjectTypeFormModalState extends State<ProjectTypeFormModal> {
                         return null;
                       },
                     ),
+
+                    if (!_isView) ...[
+                      const SizedBox(height: 36),
+
+                      const InfoCard(
+                        info: "Note: The company assignment cannot be changed.",
+                      ),
+                    ],
 
                     // View mode: Assigned Projects
                     if (_isView) ...[

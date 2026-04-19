@@ -28,6 +28,7 @@ import 'services/download_manager.dart';
 import 'services/api_service.dart';
 import 'services/auth_storage.dart';
 import 'providers/projectManagementProviders/project_types_provider.dart';
+import 'providers/projectManagementProviders/projects_provider.dart';
 import 'repositories/projectManagementRepositories/project_types_and_works_repository.dart';
 import 'services/notification_service.dart';
 
@@ -171,6 +172,11 @@ Future<void> main() async {
         ),
         ChangeNotifierProvider(
           create: (context) => ProjectTypesProvider(
+            repository: context.read<ProjectTypesAndWorksRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => ProjectsProvider(
             repository: context.read<ProjectTypesAndWorksRepository>(),
           ),
         ),

@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../models/company_model.dart';
 import '../../providers/businessCompanyProviders/business_company_provider.dart';
 import '../../utils/filter_util_methods.dart';
+import '../../widgets/cards/info_cards.dart';
 import '../../widgets/filters/search_filter_dropdown.dart';
 import '../../widgets/forms/text_form_field.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
@@ -86,7 +87,9 @@ class _SalaryAdvanceSettingsState extends State<SalaryAdvanceSettings> {
                     padding: EdgeInsets.symmetric(horizontal: 16),
                     child: Column(
                       children: [
-                        InfoCard(),
+                        InfoCard(
+                          info: "Configure salary advance policies and approval workflow settings for each company.",
+                        ),
                         SizedBox(height: 16),
                       ],
                     ),
@@ -205,39 +208,6 @@ class _SalaryAdvanceSettingsState extends State<SalaryAdvanceSettings> {
               }
           );
         }
-    );
-  }
-}
-
-class InfoCard extends StatelessWidget {
-  const InfoCard({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: ShapeDecoration(
-        color: Colors.teal.withAlpha(50),
-        shape: RoundedSuperellipseBorder(
-          borderRadius: BorderRadius.circular(8),
-        ),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(Icons.info_outline_rounded, size: 20, color: Colors.teal.shade200),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Text(
-              "Configure salary advance policies and approval workflow settings for each company.",
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).brightness == Brightness.dark ? Colors.teal.shade200 : Colors.teal.shade800,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          )
-        ],
-      ),
     );
   }
 }

@@ -15,6 +15,7 @@ import '../../models/voucher_history_by_id_response.dart';
 import '../../providers/accounting/accounting_voucher_management_provider.dart';
 import '../../repositories/accountingRepositories/accounting_voucher_repository.dart';
 import '../../providers/projectManagementProviders/project_types_provider.dart';
+import '../../providers/projectManagementProviders/projects_provider.dart';
 import '../../repositories/erpSignatoryRepositories/erp_signatory_approvals_repository.dart';
 import '../../repositories/projectManagementRepositories/project_types_and_works_repository.dart';
 import '../../screens/accounting/voucher_management.dart';
@@ -64,12 +65,18 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
       if (widget.feature == HistoryFeature.projectType) {
         context.read<ProjectTypesProvider>().fetchHistoryById(id: widget.id);
       }
+      if (widget.feature == HistoryFeature.project) {
+        context.read<ProjectsProvider>().fetchHistoryById(id: widget.id);
+      }
     });
   }
 
   String _titleForType() {
     if (widget.feature == HistoryFeature.projectType) {
       return 'Project Type History';
+    }
+    if (widget.feature == HistoryFeature.project) {
+      return 'Project History';
     }
     if (widget.feature == HistoryFeature.voucherType) {
       return 'Voucher Type History';
@@ -94,6 +101,9 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
 
     if (widget.feature == HistoryFeature.projectType) {
       return _projectTypeHeader(response as ProjectTypeHistoryByIdData);
+    }
+    if (widget.feature == HistoryFeature.project) {
+      return _projectHeader(response as ProjectHistoryByIdData);
     }
     if (widget.feature == HistoryFeature.voucherType) {
       return _voucherTypeHeader(response as VoucherTypeHistoryByIdResponse);
@@ -139,6 +149,33 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
           response.companyName,
           style: Theme.of(context).textTheme.bodySmall,
         ),
+      ],
+    );
+  }
+
+  Widget _projectHeader(ProjectHistoryByIdData response) {
+    return Column(
+      spacing: 4,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              response.projectName,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            if (response.projectCode.isNotEmpty)
+              GenericChip(label: response.projectCode, color: AppTheme.primaryColor),
+          ],
+        ),
+        if (response.companyName.isNotEmpty)
+          Text(
+            response.companyName,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
       ],
     );
   }
@@ -521,6 +558,30 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
                     ProjectTypesStatus.loading => AccountingConfigurationStatus.loading,
                     ProjectTypesStatus.error => AccountingConfigurationStatus.error,
                     ProjectTypesStatus.empty => AccountingConfigurationStatus.empty,
+                    _ => AccountingConfigurationStatus.loaded,
+                  };
+
+                  return _buildBody(
+                    context,
+                    status: status,
+                    error: provider.historyByIdError,
+                    totalChanges: data?.totalChanges,
+                    moduleData: data?.moduleData,
+                    history: data?.history ?? const [],
+                    onRefresh: () {
+                      provider.fetchHistoryById(id: widget.id, force: true);
+                    },
+                  );
+                },
+              )
+            : widget.feature == HistoryFeature.project
+            ? Consumer<ProjectsProvider>(
+                builder: (context, provider, _) {
+                  final data = provider.historyById;
+                  final status = switch (provider.historyByIdStatus) {
+                    ProjectsStatus.loading => AccountingConfigurationStatus.loading,
+                    ProjectsStatus.error => AccountingConfigurationStatus.error,
+                    ProjectsStatus.empty => AccountingConfigurationStatus.empty,
                     _ => AccountingConfigurationStatus.loaded,
                   };
 

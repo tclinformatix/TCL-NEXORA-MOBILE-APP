@@ -1,6 +1,4 @@
-import 'dart:developer';
 
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -20,7 +18,6 @@ import 'package:nexora/widgets/sections/signatory_details_section.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/accounting_config_fiscal_models.dart';
-import '../../models/accounting_voucher_management_models.dart';
 
 class VoucherDetails extends StatefulWidget {
   final String voucherUuid;
@@ -1214,7 +1211,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
                   tabs: [
                     const TabHeader(title: "Voucher Information", icon: Icons.info_outline_rounded),
                     const TabHeader(title: "Voucher Lines", icon: Icons.list_rounded),
-                    if (voucherDetails != null && voucherDetails!.signatoryDetails.isNotEmpty)...[
+                    if (voucherDetails != null && voucherDetails.signatoryDetails.isNotEmpty)...[
                       const TabHeader(title: "Signatories", icon: Icons.groups_rounded),
                     ],
                   ],

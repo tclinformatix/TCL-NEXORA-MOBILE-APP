@@ -9,6 +9,7 @@ import 'package:nexora/screens/auth/signup_screen.dart';
 import 'package:nexora/screens/auth/verify_email_screen.dart';
 import 'package:nexora/screens/employees/add_employee_screen.dart';
 import 'package:nexora/screens/projectManagement/project_types_screen.dart';
+import 'package:nexora/screens/projectManagement/projects_screen.dart';
 import 'package:nexora/screens/salaryAdvance/salary_advance_settings.dart';
 import 'package:nexora/screens/salaryAdvance/salary_advance_signatory_layers.dart';
 import 'package:nexora/screens/settings_screen.dart';
@@ -194,6 +195,7 @@ class AppRoutes {
     },
 
     projectTypes: (context) => const ProjectTypesScreen(),
+    project: (context) => const ProjectsScreen(),
 
     settings: (context) => const SettingsScreen(),
   };

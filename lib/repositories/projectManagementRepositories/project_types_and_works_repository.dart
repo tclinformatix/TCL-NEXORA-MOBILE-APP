@@ -190,6 +190,311 @@ class ProjectTypeHistoryByIdData {
   }
 }
 
+// ─── Projects models ───────────────────────────────────────────────────────
+
+class ProjectUtilsProjectType {
+  final String id;
+  final String typeName;
+  final String companyName;
+  final String companyReferenceId;
+  final int projectCount;
+
+  ProjectUtilsProjectType({
+    required this.id,
+    required this.typeName,
+    required this.companyName,
+    required this.companyReferenceId,
+    required this.projectCount,
+  });
+
+  factory ProjectUtilsProjectType.fromJson(Map<String, dynamic> json) {
+    return ProjectUtilsProjectType(
+      id: json['id'] ?? '',
+      typeName: json['type_name'] ?? '',
+      companyName: json['company_name'] ?? '',
+      companyReferenceId: (json['company_reference_id'] ?? '').toString(),
+      projectCount: json['project_count'] ?? 0,
+    );
+  }
+}
+
+class ProjectUtilsLocation {
+  final String id;
+  final String referenceId;
+  final String locationName;
+
+  ProjectUtilsLocation({
+    required this.id,
+    required this.referenceId,
+    required this.locationName,
+  });
+
+  factory ProjectUtilsLocation.fromJson(Map<String, dynamic> json) {
+    return ProjectUtilsLocation(
+      id: json['id'] ?? '',
+      referenceId: (json['reference_id'] ?? '').toString(),
+      locationName: json['location_name'] ?? '',
+    );
+  }
+}
+
+class ProjectUtilsEmployee {
+  final String employeeId;
+  final String employeeFullName;
+  final String? companyName;
+  final String? departmentName;
+  final String? designationTitle;
+
+  ProjectUtilsEmployee({
+    required this.employeeId,
+    required this.employeeFullName,
+    this.companyName,
+    this.departmentName,
+    this.designationTitle,
+  });
+
+  factory ProjectUtilsEmployee.fromJson(Map<String, dynamic> json) {
+    return ProjectUtilsEmployee(
+      employeeId: json['employee_id'] ?? '',
+      employeeFullName: json['employee_full_name'] ?? '',
+      companyName: json['company_name']?.toString(),
+      departmentName: json['employee_department_name']?.toString(),
+      designationTitle: json['employee_designation_title']?.toString(),
+    );
+  }
+}
+
+class ProjectsUtilsModel {
+  final List<ProjectTypeCompanyModel> companies;
+  final List<ProjectUtilsProjectType> projectTypes;
+  final List<ProjectUtilsLocation> locations;
+  final List<ProjectUtilsEmployee> employees;
+
+  ProjectsUtilsModel({
+    required this.companies,
+    required this.projectTypes,
+    required this.locations,
+    required this.employees,
+  });
+
+  factory ProjectsUtilsModel.fromJson(Map<String, dynamic> json) {
+    return ProjectsUtilsModel(
+      companies: (json['companies'] as List? ?? [])
+          .map((e) => ProjectTypeCompanyModel.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      projectTypes: (json['project_types'] as List? ?? [])
+          .map((e) => ProjectUtilsProjectType.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      locations: (json['location'] as List? ?? [])
+          .map((e) => ProjectUtilsLocation.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      employees: (json['employees'] as List? ?? [])
+          .map((e) => ProjectUtilsEmployee.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+}
+
+class ProjectListItem {
+  final String projectCode;
+  final String projectName;
+  final String? shortName;
+  final String projectTypeName;
+  final String companyName;
+  final String? locationName;
+  final String? managerName;
+  final String? projectValue;
+  final int worksCount;
+  final String createdAt;
+
+  ProjectListItem({
+    required this.projectCode,
+    required this.projectName,
+    this.shortName,
+    required this.projectTypeName,
+    required this.companyName,
+    this.locationName,
+    this.managerName,
+    this.projectValue,
+    required this.worksCount,
+    required this.createdAt,
+  });
+
+  factory ProjectListItem.fromJson(Map<String, dynamic> json) {
+    return ProjectListItem(
+      projectCode: json['project_code'] ?? '',
+      projectName: json['project_name'] ?? '',
+      shortName: json['short_name']?.toString(),
+      projectTypeName: json['project_type_name'] ?? '',
+      companyName: json['company_name'] ?? '',
+      locationName: json['location_name']?.toString(),
+      managerName: json['manager_name']?.toString(),
+      projectValue: json['project_value']?.toString(),
+      worksCount: json['works_count'] ?? 0,
+      createdAt: json['created_at'] ?? '',
+    );
+  }
+}
+
+class FetchProjectsResponse {
+  final int count;
+  final int totalPages;
+  final int currentPage;
+  final String? next;
+  final String? previous;
+  final List<ProjectListItem> results;
+
+  FetchProjectsResponse({
+    required this.count,
+    required this.totalPages,
+    required this.currentPage,
+    required this.next,
+    required this.previous,
+    required this.results,
+  });
+
+  factory FetchProjectsResponse.fromJson(Map<String, dynamic> json) {
+    return FetchProjectsResponse(
+      count: json['count'] ?? 0,
+      totalPages: json['total_pages'] ?? 0,
+      currentPage: json['current_page'] ?? 0,
+      next: json['next'],
+      previous: json['previous'],
+      results: (json['results'] as List? ?? [])
+          .map((e) => ProjectListItem.fromJson(e as Map<String, dynamic>))
+          .toList(growable: false),
+    );
+  }
+}
+
+class ProjectDetailWork {
+  final String projectWorkId;
+  final String projectWorkName;
+  final String projectWorkStatus;
+  final String? expectedDeliveryDate;
+  final String createdAt;
+
+  ProjectDetailWork({
+    required this.projectWorkId,
+    required this.projectWorkName,
+    required this.projectWorkStatus,
+    this.expectedDeliveryDate,
+    required this.createdAt,
+  });
+
+  factory ProjectDetailWork.fromJson(Map<String, dynamic> json) {
+    return ProjectDetailWork(
+      projectWorkId: json['project_work_id'] ?? '',
+      projectWorkName: json['project_work_name'] ?? '',
+      projectWorkStatus: json['project_work_status'] ?? '',
+      expectedDeliveryDate: json['expected_delivery_date']?.toString(),
+      createdAt: json['created_at'] ?? '',
+    );
+  }
+}
+
+class ProjectStatistics {
+  final int totalWorks;
+  final Map<String, int> statusBreakdown;
+
+  ProjectStatistics({required this.totalWorks, required this.statusBreakdown});
+
+  factory ProjectStatistics.fromJson(Map<String, dynamic> json) {
+    final breakdown = <String, int>{};
+    final raw = json['status_breakdown'] as Map<String, dynamic>? ?? {};
+    for (final entry in raw.entries) {
+      breakdown[entry.key] = entry.value is int ? entry.value as int : int.tryParse(entry.value.toString()) ?? 0;
+    }
+    return ProjectStatistics(
+      totalWorks: json['total_works'] ?? 0,
+      statusBreakdown: breakdown,
+    );
+  }
+}
+
+class ProjectDetail {
+  final String projectCode;
+  final String projectName;
+  final String? shortName;
+  final String? projectTypeId;
+  final String? projectTypeName;
+  final String? projectTypeCompanyName;
+  final String? projectLocationName;
+  final String? managerEmployeeId;
+  final String? managerName;
+  final String? projectValue;
+  final List<ProjectDetailWork> works;
+  final ProjectStatistics? statistics;
+  final String? createdAt;
+  final String? updatedAt;
+
+  ProjectDetail({
+    required this.projectCode,
+    required this.projectName,
+    this.shortName,
+    this.projectTypeId,
+    this.projectTypeName,
+    this.projectTypeCompanyName,
+    this.projectLocationName,
+    this.managerEmployeeId,
+    this.managerName,
+    this.projectValue,
+    required this.works,
+    this.statistics,
+    this.createdAt,
+    this.updatedAt,
+  });
+
+  factory ProjectDetail.fromJson(Map<String, dynamic> json) {
+    final projectType = json['project_type'] as Map<String, dynamic>?;
+    final company = projectType?['company'] as Map<String, dynamic>?;
+    final location = json['project_location'] as Map<String, dynamic>?;
+    final manager = json['manager'] as Map<String, dynamic>?;
+    return ProjectDetail(
+      projectCode: json['project_code'] ?? '',
+      projectName: json['project_name'] ?? '',
+      shortName: json['short_name']?.toString(),
+      projectTypeId: projectType?['id']?.toString(),
+      projectTypeName: projectType?['type_name']?.toString(),
+      projectTypeCompanyName: company?['company_name']?.toString(),
+      projectLocationName: location?['location_name']?.toString(),
+      managerEmployeeId: manager?['employee_id']?.toString(),
+      managerName: manager?['employee_full_name']?.toString(),
+      projectValue: json['project_value']?.toString(),
+      works: (json['works'] as List? ?? [])
+          .map((e) => ProjectDetailWork.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      statistics: json['statistics'] != null
+          ? ProjectStatistics.fromJson(json['statistics'] as Map<String, dynamic>)
+          : null,
+      createdAt: json['created_at']?.toString(),
+      updatedAt: json['updated_at']?.toString(),
+    );
+  }
+}
+
+class ProjectHistoryByIdData {
+  final String projectCode;
+  final String projectName;
+  final String companyName;
+
+  ProjectHistoryByIdData({
+    required this.projectCode,
+    required this.projectName,
+    required this.companyName,
+  });
+
+  factory ProjectHistoryByIdData.fromJson(Map<String, dynamic> json) {
+    return ProjectHistoryByIdData(
+      projectCode: json['project_code'] ?? '',
+      projectName: json['project_name'] ?? '',
+      companyName: json['company_name'] ?? '',
+    );
+  }
+}
+
+// ───────────────────────────────────────────────────────────────────────────
+
 class ProjectTypesAndWorksRepository {
   final ApiService _apiService;
   final BackendSource backend;
@@ -366,6 +671,200 @@ class ProjectTypesAndWorksRepository {
     throw ApiException(
       statusCode: response.statusCode,
       message: _apiService.extractMessage(decoded) ?? 'Failed to fetch history',
+      details: decoded is Map<String, dynamic> ? decoded : null,
+    );
+  }
+
+  // ─── Projects ─────────────────────────────────────────────────────────────
+
+  Future<ProjectsUtilsModel> fetchProjectsUtils({String? companyId, String? locationId}) async {
+    final params = <String, dynamic>{};
+    if (companyId != null) params['company_id'] = companyId;
+    if (locationId != null) params['location_id'] = locationId;
+
+    final response = await _apiService.get(
+      ApiEndpoints.projectsUtils,
+      queryParams: params.isEmpty ? null : params,
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return ProjectsUtilsModel.fromJson(decoded);
+    }
+
+    throw ApiException(
+      statusCode: response.statusCode,
+      message: _apiService.extractMessage(decoded) ?? 'Failed to fetch utils',
+      details: decoded is Map<String, dynamic> ? decoded : null,
+    );
+  }
+
+  Future<FetchProjectsResponse> fetchProjects({
+    required String companyId,
+    String? projectTypeId,
+    String? locationId,
+    String? managerId,
+    String? search,
+    int? page,
+  }) async {
+    final params = <String, dynamic>{
+      'company_id': companyId,
+      'page': page ?? 1,
+    };
+    if (projectTypeId != null) params['project_type'] = projectTypeId;
+    if (locationId != null) params['location'] = locationId;
+    if (managerId != null) params['manager'] = managerId;
+    if (search != null && search.isNotEmpty) params['search'] = search;
+
+    final response = await _apiService.get(
+      ApiEndpoints.projectsFetch,
+      queryParams: params,
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return FetchProjectsResponse.fromJson(decoded);
+    }
+
+    throw ApiException(
+      statusCode: response.statusCode,
+      message: _apiService.extractMessage(decoded) ?? 'Failed to fetch projects',
+      details: decoded is Map<String, dynamic> ? decoded : null,
+    );
+  }
+
+  Future<ProjectDetail> fetchProjectById({required String projectCode}) async {
+    final response = await _apiService.get(
+      ApiEndpoints.projectsFetchById(projectCode),
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return ProjectDetail.fromJson(decoded);
+    }
+
+    throw ApiException(
+      statusCode: response.statusCode,
+      message: _apiService.extractMessage(decoded) ?? 'Failed to fetch project',
+      details: decoded is Map<String, dynamic> ? decoded : null,
+    );
+  }
+
+  Future<ProjectDetail> createProject({required Map<String, dynamic> data}) async {
+    final response = await _apiService.post(
+      ApiEndpoints.projectsCreate,
+      data,
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return ProjectDetail.fromJson(decoded);
+    }
+
+    throw ApiException(
+      statusCode: response.statusCode,
+      message: _apiService.extractMessage(decoded) ?? 'Failed to create project',
+      details: decoded is Map<String, dynamic> ? decoded : null,
+    );
+  }
+
+  Future<ProjectDetail> updateProject({
+    required String projectCode,
+    required Map<String, dynamic> data,
+  }) async {
+    final response = await _apiService.put(
+      ApiEndpoints.projectsUpdate(projectCode),
+      data,
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return ProjectDetail.fromJson(decoded);
+    }
+
+    throw ApiException(
+      statusCode: response.statusCode,
+      message: _apiService.extractMessage(decoded) ?? 'Failed to update project',
+      details: decoded is Map<String, dynamic> ? decoded : null,
+    );
+  }
+
+  Future<String?> deleteProject({required String projectCode}) async {
+    final response = await _apiService.delete(
+      ApiEndpoints.projectsDelete(projectCode),
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return decoded['message']?.toString();
+    }
+
+    throw ApiException(
+      statusCode: response.statusCode,
+      message: _apiService.extractMessage(decoded) ?? 'Failed to delete project',
+      details: decoded is Map<String, dynamic> ? decoded : null,
+    );
+  }
+
+  Future<AuditHistoryResponse> fetchProjectModelHistory() async {
+    final response = await _apiService.get(
+      ApiEndpoints.projectsModelHistory,
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return AuditHistoryResponse.fromJson(decoded);
+    }
+
+    throw ApiException(
+      statusCode: response.statusCode,
+      message: _apiService.extractMessage(decoded) ?? 'Failed to fetch model history',
+      details: decoded is Map<String, dynamic> ? decoded : null,
+    );
+  }
+
+  Future<AuditHistoryByIdResponse<ProjectHistoryByIdData>> fetchProjectHistoryById({
+    required String projectCode,
+  }) async {
+    final response = await _apiService.get(
+      ApiEndpoints.projectsHistoryById(projectCode),
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return AuditHistoryByIdResponse.fromJson(
+        json: decoded,
+        moduleDataParser: (json) => ProjectHistoryByIdData.fromJson(json),
+      );
+    }
+
+    throw ApiException(
+      statusCode: response.statusCode,
+      message: _apiService.extractMessage(decoded) ?? 'Failed to fetch project history',
       details: decoded is Map<String, dynamic> ? decoded : null,
     );
   }
