@@ -68,7 +68,9 @@ class PermissionsRepository {
       final decoded = _apiService.safeDecode(response.data);
       // log("$userId permissions:\n${response.data.toString()}", name: 'PermissionsRepository.fetchAllFeaturePermissions.success');
       final featurePermissions = _extractFeaturePermissions(decoded);
-      List<PrimaryFeatureModel> primaryFeatures = featurePermissions.entries.map((e) {
+      List<PrimaryFeatureModel> primaryFeatures = featurePermissions.entries
+        .where((e) => featurePriorities.containsKey(e.key))
+        .map((e) {
         return PrimaryFeatureModel.fromJsonWithKey(e.key, e.value);
       }).toList();
       primaryFeatures.sort((a, b) => a.priority.compareTo(b.priority));
@@ -138,7 +140,7 @@ class PermissionsRepository {
     required String userId,
     String? companyId,
   }) async {
-    log(requests.map((e) => e.toJson()).toList(growable: false).toString(), name: 'PermissionsRepository.bulkCheckPermissions.requests');
+    // log(requests.map((e) => e.toJson()).toList(growable: false).toString(), name: 'PermissionsRepository.bulkCheckPermissions.requests');
     final response = await _apiService.post(
       ApiEndpoints.checkBulkPermissions,
       {

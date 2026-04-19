@@ -100,6 +100,14 @@ class PermissionFeature {
   static const chartOfAccounts = "chart-of-accounts";
   static const voucherTypeManagement = "voucher-type-management";
   static const voucherManagement = "voucher-management";
+  static const projectManagement = "project-management";
+  static const projectTypes = "project-types";
+  static const projects = "projects";
+  static const projectWorks = "project-works";
+  static const boqManagement = "boq-management";
+  static const boqItems = "boq-items";
+  static const budgetManagement = "budget-management";
+  static const budgetItems = "budget-items";
   static const employeeLoanRequest = "employee-loan-request";
   static const employeeSalaryAdvanceRequest = "employee-salary-advance-request";
   static const salaryAdvance = "salary-advance";

@@ -181,6 +181,7 @@ class _VoucherTypeManagementState extends State<VoucherTypeManagement> {
                       icon: const Icon(Icons.filter_alt_rounded,)
                     ),
                   ],
+                  // appBarBottomWidget: ,
                 ),
 
                 !provider.hasViewPermission

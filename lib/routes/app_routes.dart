@@ -8,6 +8,7 @@ import 'package:nexora/screens/auth/reset_password_screen.dart';
 import 'package:nexora/screens/auth/signup_screen.dart';
 import 'package:nexora/screens/auth/verify_email_screen.dart';
 import 'package:nexora/screens/employees/add_employee_screen.dart';
+import 'package:nexora/screens/projectManagement/project_types_screen.dart';
 import 'package:nexora/screens/salaryAdvance/salary_advance_settings.dart';
 import 'package:nexora/screens/salaryAdvance/salary_advance_signatory_layers.dart';
 import 'package:nexora/screens/settings_screen.dart';
@@ -54,6 +55,13 @@ class AppRoutes {
   static const String accountingVoucherManagement = '/accounting/voucher-management';
   static const String accountingVoucherDetails = '/accounting/voucher-details';
 
+  // Project Management Routes
+  static const String projectTypes = 'project-management/project-types';
+  static const String project = 'project-management/project';
+  static const String boqManagement = 'project-management/boq-management';
+  static const String boqItems = 'project-management/boq-items';
+  static const String budgetManagement = 'project-management/budget-management';
+  static const String budgetItems = 'project-management/budget-items';
 
   // General
   static const String settings = '/settings';
@@ -94,24 +102,47 @@ class AppRoutes {
   static String resolveRoute(String groupKey, String featureName) {
 
     if (groupKey == 'dashboards') {
-      if (featureName == 'analytics') return AppRoutes.dashboardsAnalytics;
+      return switch (featureName) {
+        'analytics' => AppRoutes.dashboardsAnalytics,
+        _ => featureRoute(groupKey: groupKey, featureName: featureName),
+      };
     }
     if (groupKey == 'employees') {
-      if (featureName == 'employee-list') return AppRoutes.employeesEmployeeList;
-      if (featureName == 'add-employee') return AppRoutes.employeesAddEmployee;
+      return switch (featureName) {
+        'employee-list' => AppRoutes.employeesEmployeeList,
+        'add-employee' => AppRoutes.employeesAddEmployee,
+        _ => featureRoute(groupKey: groupKey, featureName: featureName),
+      };
     }
     if (groupKey == 'salary-advance') {
-      if (featureName == 'salary-advance-settings') return AppRoutes.salaryAdvanceSettings;
-      if (featureName == 'salary-advance-signatory-layer') return AppRoutes.salaryAdvanceSignatoryLayer;
-      if (featureName == 'salary-advance-approval') return AppRoutes.salaryAdvanceApproval;
-      if (featureName == 'salary-advance-management') return AppRoutes.salaryAdvanceManagement;
+      return switch (featureName) {
+        'salary-advance-settings' => AppRoutes.salaryAdvanceSettings,
+        'salary-advance-signatory-layer' => AppRoutes.salaryAdvanceSignatoryLayer,
+        'salary-advance-approval' => AppRoutes.salaryAdvanceApproval,
+        'salary-advance-management' => AppRoutes.salaryAdvanceManagement,
+        _ => featureRoute(groupKey: groupKey, featureName: featureName),
+      };
     }
     if (groupKey == 'accounting') {
-      if (featureName == 'accounting-configuration') return AppRoutes.accountingConfiguration;
-      if (featureName == 'chart-of-accounts') return AppRoutes.accountingChartOfAccounts;
-      if (featureName == 'voucher-type-management') return AppRoutes.accountingVoucherTypeManagement;
-      if (featureName == 'voucher-management') return AppRoutes.accountingVoucherManagement;
-      if (featureName == 'voucher-details') return AppRoutes.accountingVoucherDetails;
+      return switch (featureName) {
+        'accounting-configuration' => AppRoutes.accountingConfiguration,
+        'chart-of-accounts' => AppRoutes.accountingChartOfAccounts,
+        'voucher-type-management' => AppRoutes.accountingVoucherTypeManagement,
+        'voucher-management' => AppRoutes.accountingVoucherManagement,
+        'voucher-details' => AppRoutes.accountingVoucherDetails,
+        _ => featureRoute(groupKey: groupKey, featureName: featureName),
+      };
+    }
+    if (groupKey == 'project-management') {
+      return switch (featureName) {
+        'project-types' => AppRoutes.projectTypes,
+        'project' => AppRoutes.project,
+        'boq-management' => AppRoutes.boqManagement,
+        'boq-items' => AppRoutes.boqItems,
+        'budget-management' => AppRoutes.budgetManagement,
+        'budget-items' => AppRoutes.budgetItems,
+        _ => featureRoute(groupKey: groupKey, featureName: featureName),
+      };
     }
 
     return featureRoute(groupKey: groupKey, featureName: featureName);
@@ -161,6 +192,8 @@ class AppRoutes {
       String args = ModalRoute.of(context)?.settings.arguments as String;
       return VoucherDetails(voucherUuid: args,);
     },
+
+    projectTypes: (context) => const ProjectTypesScreen(),
 
     settings: (context) => const SettingsScreen(),
   };

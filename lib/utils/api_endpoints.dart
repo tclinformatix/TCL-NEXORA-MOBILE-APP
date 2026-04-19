@@ -202,6 +202,21 @@ class ApiEndpoints {
   static String accountingJournalEntriesExport(String pk) => '$accountingJournalEntriesBaseUrl$pk/export-journal-entry/';
 
 
+  // Project Management Endpoints
+  static const String projectManagementBaseUrl = '/project-management';
+  static const String projectManagementUtilsBaseUrl = '$projectManagementBaseUrl/project-management-utils';
+  // Project Types
+  static const String projectTypesBaseUrl = '$projectManagementBaseUrl/project-types';
+  static const String projectTypesFetch = '$projectTypesBaseUrl/fetch-project-types/';
+  static String projectTypesFetchById(String pk) => '$projectTypesBaseUrl/$pk/get-project-type/';
+  static const String projectTypesCreate = '$projectTypesBaseUrl/create-project-type/';
+  static String projectTypesUpdate(String pk) => '$projectTypesBaseUrl/$pk/update-project-type/';
+  static String projectTypesDelete(String pk) => '$projectTypesBaseUrl/$pk/delete-project-type/';
+  static const String projectTypesHistory = '$projectTypesBaseUrl/get-project-type-model-history/';
+  static String projectTypesHistoryById(String pk) => '$projectTypesBaseUrl/$pk/get-project-type-history/';
+  static const String projectTypesUtils = '$projectManagementUtilsBaseUrl/project-type/utils/';
+
+
   // System Manager
   static const String systemManagerBaseUrl = '/system-manager';
 

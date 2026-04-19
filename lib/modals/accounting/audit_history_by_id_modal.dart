@@ -14,7 +14,9 @@ import '../../models/audit_history_models.dart';
 import '../../models/voucher_history_by_id_response.dart';
 import '../../providers/accounting/accounting_voucher_management_provider.dart';
 import '../../repositories/accountingRepositories/accounting_voucher_repository.dart';
+import '../../providers/projectManagementProviders/project_types_provider.dart';
 import '../../repositories/erpSignatoryRepositories/erp_signatory_approvals_repository.dart';
+import '../../repositories/projectManagementRepositories/project_types_and_works_repository.dart';
 import '../../screens/accounting/voucher_management.dart';
 import '../../widgets/general/chips.dart';
 import '../../widgets/general/modal_header_sliver_app_bar.dart';
@@ -59,10 +61,16 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
       if (widget.feature == HistoryFeature.voucherDetailsSignatoryEntry) {
         context.read<AccountingVoucherDetailsProvider>().fetchSignatoryEntryHistoryById(signatoryLayerEntryPk: widget.id);
       }
+      if (widget.feature == HistoryFeature.projectType) {
+        context.read<ProjectTypesProvider>().fetchHistoryById(id: widget.id);
+      }
     });
   }
 
   String _titleForType() {
+    if (widget.feature == HistoryFeature.projectType) {
+      return 'Project Type History';
+    }
     if (widget.feature == HistoryFeature.voucherType) {
       return 'Voucher Type History';
     }
@@ -84,6 +92,9 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
       return const SizedBox.shrink();
     }
 
+    if (widget.feature == HistoryFeature.projectType) {
+      return _projectTypeHeader(response as ProjectTypeHistoryByIdData);
+    }
     if (widget.feature == HistoryFeature.voucherType) {
       return _voucherTypeHeader(response as VoucherTypeHistoryByIdResponse);
     }
@@ -112,6 +123,23 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
     return GenericChip(
       label: response.status!,
       color: bg
+    );
+  }
+
+  Widget _projectTypeHeader(ProjectTypeHistoryByIdData response) {
+    return Column(
+      spacing: 4,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          response.typeName,
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+        ),
+        Text(
+          response.companyName,
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ],
     );
   }
 
@@ -481,6 +509,30 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
                     history: data?.history ?? const [],
                     onRefresh: () {
                       provider.fetchVoucherHistoryById(voucherUuid: widget.id, force: true);
+                    },
+                  );
+                },
+              )
+            : widget.feature == HistoryFeature.projectType
+            ? Consumer<ProjectTypesProvider>(
+                builder: (context, provider, _) {
+                  final data = provider.historyById;
+                  final status = switch (provider.historyByIdStatus) {
+                    ProjectTypesStatus.loading => AccountingConfigurationStatus.loading,
+                    ProjectTypesStatus.error => AccountingConfigurationStatus.error,
+                    ProjectTypesStatus.empty => AccountingConfigurationStatus.empty,
+                    _ => AccountingConfigurationStatus.loaded,
+                  };
+
+                  return _buildBody(
+                    context,
+                    status: status,
+                    error: provider.historyByIdError,
+                    totalChanges: data?.totalChanges,
+                    moduleData: data?.moduleData,
+                    history: data?.history ?? const [],
+                    onRefresh: () {
+                      provider.fetchHistoryById(id: widget.id, force: true);
                     },
                   );
                 },

@@ -27,6 +27,8 @@ import 'providers/businessCompanyProviders/business_company_provider.dart';
 import 'services/download_manager.dart';
 import 'services/api_service.dart';
 import 'services/auth_storage.dart';
+import 'providers/projectManagementProviders/project_types_provider.dart';
+import 'repositories/projectManagementRepositories/project_types_and_works_repository.dart';
 import 'services/notification_service.dart';
 
 Future<void> main() async {
@@ -96,6 +98,11 @@ Future<void> main() async {
             apiService: context.read<ApiService>(),
           ),
         ),
+        Provider(
+          create: (context) => ProjectTypesAndWorksRepository(
+            apiService: context.read<ApiService>(),
+          ),
+        ),
         ChangeNotifierProvider(
           create: (context) => AuthProvider(
             authRepository: context.read<AuthRepository>(),
@@ -160,6 +167,11 @@ Future<void> main() async {
             repository: context.read<AccountingVoucherRepository>(),
             signatoryRepository: context.read<ErpSignatoryApprovalsRepository>(),
             downloadManager: context.read<DownloadManager>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => ProjectTypesProvider(
+            repository: context.read<ProjectTypesAndWorksRepository>(),
           ),
         ),
       ],

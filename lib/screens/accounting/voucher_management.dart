@@ -9,6 +9,7 @@ import 'package:nexora/screens/app_shell.dart';
 import 'package:nexora/widgets/dialogs/confirmation_dialogs.dart';
 import 'package:nexora/widgets/forms/text_form_field.dart';
 import 'package:nexora/widgets/general/chips.dart';
+import 'package:nexora/widgets/general/pagination_navigation_widget.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
 import '../../modals/accounting/audit_history_by_id_modal.dart';
@@ -603,7 +604,20 @@ class _VoucherManagementState extends State<VoucherManagement> {
     return AppShell(
       currentRoute: AppRoutes.accountingVoucherManagement,
       endDrawer: _buildFilters(),
-      bottomNavBar: provider.vouchers.isNotEmpty ? _PageDataNavigationWidget(jumpController: _jumpController) : null,
+      bottomNavBar: provider.vouchers.isNotEmpty
+      ? PaginationNavigationWidget(
+        currentPage: provider.currentPage ?? 1,
+        totalPages: provider.totalPages ?? 1,
+        canGoPrevious: provider.canGoPrevious,
+        canGoNext: provider.canGoNext,
+        onPrevious: provider.goToPreviousPage,
+        onNext: provider.goToNextPage,
+        onFirst: provider.goToFirstPage,
+        onLast: provider.goToLastPage,
+        jumpToPage: provider.jumpToPage,
+        isLoading: provider.vouchersStatus == AccountingVoucherTypeStatus.loading,
+        jumpController: _jumpController
+      ) : null,
       floatingActionButton: provider.vouchersStatus == AccountingVoucherTypeStatus.loaded
       ? provider.hasCreatePermission || provider.hasAuditViewModelPermission
       ? ExpandableFab(
@@ -661,22 +675,22 @@ class _VoucherManagementState extends State<VoucherManagement> {
                 title: 'Voucher Management',
                 appBarBottomWidget: PreferredSize(
                   preferredSize: const Size.fromHeight(kToolbarHeight),
-                  child: AnimatedSize(
-                    alignment: AlignmentGeometry.bottomCenter,
-                    duration: const Duration(milliseconds: 800),
-                    child: Padding(
-                      padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8),
-                      child: textFormField(
-                        context: context,
-                        controller: _searchController,
-                        hint: "Search Voucher No, Voucher type...",
-                        prefixIcon: const Icon(Icons.search_rounded),
-                        suffix: _searchController.text.isNotEmpty ? IconButton(
-                          onPressed: _searchController.clear,
-                          icon: const Icon(Icons.close_rounded),
-                        ) : null,
-                        onFieldSubmitted: _onSearch
-                      ),
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8),
+                    child: textFormField(
+                      context: context,
+                      controller: _searchController,
+                      hint: "Search Voucher No, Voucher type...",
+                      prefixIcon: const Icon(Icons.search_rounded),
+                      suffix: _searchController.text.isNotEmpty ? IconButton(
+                        onPressed: () {
+                          _searchController.clear();
+                          _onSearch(null);
+                        },
+                        icon: const Icon(Icons.close_rounded),
+                      ) : null,
+                      onFieldSubmitted: _onSearch,
+                      maxLines: 1
                     ),
                   ),
                 ),
@@ -990,134 +1004,6 @@ class _VoucherManagementState extends State<VoucherManagement> {
           },
         );
       },
-    );
-  }
-}
-
-class _PageDataNavigationWidget extends StatelessWidget {
-  final TextEditingController jumpController;
-
-  const _PageDataNavigationWidget({super.key, required this.jumpController});
-
-  @override
-  Widget build(BuildContext context) {
-    final provider = context.watch<AccountingVoucherManagementProvider>();
-    final isLoading = provider.vouchersStatus == AccountingVoucherTypeStatus.loading;
-
-    jumpController.text = provider.currentPage.toString();
-
-    return SafeArea(
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-        decoration: BoxDecoration(
-          color: Theme.of(context).scaffoldBackgroundColor,
-          border: Border(
-            top: BorderSide(
-              color: Theme.of(context).dividerColor.withAlpha(90),
-            ),
-          ),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              children: [
-
-                IconButton(
-                  tooltip: 'Go to first page',
-                  onPressed: provider.currentPage == 1
-                      ? null
-                      : () {
-                    if (isLoading) return;
-                    provider.goToFirstPage();
-                  },
-                  icon: const Icon(Icons.keyboard_double_arrow_left_rounded),
-                ),
-
-                const SizedBox(width: 4),
-
-                IconButton.filled(
-                  tooltip: 'Go to previous page',
-                  onPressed: !provider.canGoPrevious
-                      ? null
-                      : () {
-                    if (isLoading) return;
-                    provider.goToPreviousPage();
-                  },
-                  icon: Icon(
-                    Icons.chevron_left_rounded,
-                    color: provider.canGoPrevious
-                        ? Theme.of(context).colorScheme.surfaceContainerHighest
-                        : Theme.of(context).colorScheme.onSurface.withAlpha(127),
-                  ),
-                ),
-
-                const SizedBox(width: 12),
-
-                const Text("Page"),
-
-                const SizedBox(width: 8),
-
-                Expanded(
-                  child: textFormField(
-                    onFieldSubmitted: isLoading
-                        ? null
-                        : (value) {
-                      if (value == null || value.isEmpty) return;
-                      final page = int.tryParse(value.trim());
-                      if (page == null) return;
-                      provider.jumpToPage(page);
-                    },
-                    context: context,
-                    controller: jumpController,
-                    textStyle: Theme.of(context).textTheme.bodyMedium,
-                    textInputType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    hint: 'Jump',
-                    isDense: true,
-                    maxLines: 1,
-                  ),
-                ),
-
-                const SizedBox(width: 8),
-
-                Text("of ${provider.totalPages}"),
-
-                const SizedBox(width: 12),
-
-                IconButton.filled(
-                  tooltip: 'Go to next page',
-                  onPressed: !provider.canGoNext
-                      ? null
-                      : () {
-                    if (isLoading) return;
-                    provider.goToNextPage();
-                  },
-                  icon: Icon(
-                    Icons.chevron_right_rounded,
-                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                  ),
-                ),
-
-                const SizedBox(width: 4),
-
-                IconButton(
-                  tooltip: 'Go to last page',
-                  onPressed: provider.currentPage == provider.totalPages
-                      ? null
-                      : () {
-                    if (isLoading) return;
-                    provider.goToLastPage();
-                  },
-                  icon: const Icon(
-                    Icons.keyboard_double_arrow_right_rounded,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

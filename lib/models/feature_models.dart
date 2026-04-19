@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 class PrimaryFeatureModel {
@@ -24,7 +25,11 @@ class PrimaryFeatureModel {
   factory PrimaryFeatureModel.fromJsonWithKey(String key, Map<String, dynamic> json) {
     List<SecondaryFeatureModel> children = [];
     if (json['children'] != null && json['children'] is List) {
-      children = (json['children'] as List<dynamic>).map((e) {
+      children = (json['children'] as List<dynamic>).where((e) {
+        return featurePriorities.containsKey(key) &&
+            featurePriorities[key]['children'] != null &&
+            (featurePriorities[key]['children'] as Map<String, dynamic>).containsKey(e['name']);
+      }).map((e) {
         return SecondaryFeatureModel.fromJson(e as Map<String, dynamic>, key);
       }).toList();
       children.sort((a, b) => a.priority.compareTo(b.priority));
@@ -524,9 +529,66 @@ const Map<String, dynamic> featurePriorities = {
       },
     }
   },
-  'permissions': {
+  'project-management': {
     'priority': 14,
+    'icon': Icons.maps_home_work_outlined,
+    'label': 'Project Management',
+    'children': {
+      'project-types': {
+        'priority': 1,
+        'label': 'Project Types',
+      },
+      'project': {
+        'priority': 2,
+        'label': 'Project',
+      },
+      'boq-management': {
+        'priority': 3,
+        'label': 'BOQ Management',
+      },
+      'boq-items': {
+        'priority': 4,
+        'label': 'BOQ Items',
+      },
+      'budget-management': {
+        'priority': 3,
+        'label': 'Budget Management',
+      },
+      'budget-items': {
+        'priority': 4,
+        'label': 'Budget Items',
+      },
+    },
+  },
+  'asset-management': {
+    'priority': 15,
+    'icon': Icons.inventory_2_outlined,
+    'label': 'Asset Management',
+    'children': {
+      'asset-category': {
+        'priority': 1,
+        'label': 'Asset Category',
+      },
+    },
+  },
+  'erp-signatory': {
+    'priority': 16,
     'icon': Icons.admin_panel_settings_outlined,
+    'label': 'ERP Signatory',
+    'children': {
+      'erp-signatory-engine': {
+        'priority': 1,
+        'label': 'Engine',
+      },
+      'erp-signatory-layers': {
+        'priority': 2,
+        'label': 'Layers',
+      },
+    },
+  },
+  'permissions': {
+    'priority': 17,
+    'icon': Icons.lock_outline_rounded,
     'label': 'Permissions',
     'children': {
       'employee-permissions': {
