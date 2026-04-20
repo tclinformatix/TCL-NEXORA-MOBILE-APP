@@ -189,10 +189,11 @@ class _ProjectTypesScreenState extends State<ProjectTypesScreen> {
                   floating: true,
                   pinned: true,
                   title: 'Project Types',
+                  subtitle: provider.selectedCompany?.name,
                   appBarBottomWidget: PreferredSize(
-                    preferredSize: const Size.fromHeight(kToolbarHeight),
+                    preferredSize: const Size.fromHeight(kToolbarHeight + 4),
                     child: Padding(
-                      padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8),
+                      padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8, top: 4),
                       child: textFormField(
                         context: context,
                         controller: _searchController,
@@ -518,13 +519,13 @@ class _ProjectTypeListTile extends StatelessWidget {
               )
             ],
           ),
-          subtitle: Container(
-            margin: const EdgeInsets.only(top: 2),
-            child: IconLeadingRow(
-              icon: Icons.apartment_rounded,
-              textChild: item.companyName,
-            ),
-          ),
+          // subtitle: Container(
+          //   margin: const EdgeInsets.only(top: 2),
+          //   child: IconLeadingRow(
+          //     icon: Icons.apartment_rounded,
+          //     textChild: item.companyName,
+          //   ),
+          // ),
           trailing: PopupMenuButton(
             padding: EdgeInsets.zero,
             itemBuilder: (context) {

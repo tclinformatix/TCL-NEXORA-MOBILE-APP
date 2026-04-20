@@ -504,14 +504,16 @@ class ProjectsProvider extends ChangeNotifier {
     try {
       final message = await _repository.deleteProject(projectCode: projectCode);
       CustomToast.showToast(message ?? 'Project deleted successfully', type: ToastType.success);
+      _projectsStatus = ProjectsStatus.loaded;
       await fetchProjects();
     } on ApiException catch (e) {
       log(e.message ?? 'Failed to delete project', name: 'ProjectsProvider.deleteProject.ApiException');
       CustomToast.showToast(e.message ?? 'Failed to delete project', type: ToastType.error);
+      _projectsStatus = ProjectsStatus.loaded;
+      notifyListeners();
     } catch (e) {
       log(e.toString(), name: 'ProjectsProvider.deleteProject.Exception');
       CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
-    } finally {
       _projectsStatus = ProjectsStatus.loaded;
       notifyListeners();
     }
@@ -524,7 +526,6 @@ class ProjectsProvider extends ChangeNotifier {
     _selectedManagerId = null;
     _filterEmployees = const [];
     _clearSearch();
-    notifyListeners();
     await fetchProjects();
   }
 

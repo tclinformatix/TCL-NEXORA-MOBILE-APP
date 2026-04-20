@@ -50,23 +50,23 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
 
         context.read<AccountingConfigurationProvider>().fetchHistoryById(
               // widget.historyType!,
-              id: widget.id,
+              id: widget.id, force: true
             );
       }
       if (widget.feature == HistoryFeature.voucherType) {
-        context.read<AccountingVoucherTypeProvider>().fetchVoucherTypeHistoryById(voucherTypeUuid: widget.id);
+        context.read<AccountingVoucherTypeProvider>().fetchVoucherTypeHistoryById(voucherTypeUuid: widget.id, force: true);
       }
       if (widget.feature == HistoryFeature.voucherManagement) {
-        context.read<AccountingVoucherManagementProvider>().fetchVoucherHistoryById(voucherUuid: widget.id);
+        context.read<AccountingVoucherManagementProvider>().fetchVoucherHistoryById(voucherUuid: widget.id, force: true);
       }
       if (widget.feature == HistoryFeature.voucherDetailsSignatoryEntry) {
         context.read<AccountingVoucherDetailsProvider>().fetchSignatoryEntryHistoryById(signatoryLayerEntryPk: widget.id);
       }
       if (widget.feature == HistoryFeature.projectType) {
-        context.read<ProjectTypesProvider>().fetchHistoryById(id: widget.id);
+        context.read<ProjectTypesProvider>().fetchHistoryById(id: widget.id, force: true);
       }
       if (widget.feature == HistoryFeature.project) {
-        context.read<ProjectsProvider>().fetchHistoryById(id: widget.id);
+        context.read<ProjectsProvider>().fetchHistoryById(id: widget.id, force: true);
       }
     });
   }

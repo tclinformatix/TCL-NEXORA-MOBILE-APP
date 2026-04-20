@@ -1,3 +1,5 @@
+import 'dart:developer';
+
 import 'package:dropdown_button2/dropdown_button2.dart';
 import 'package:flutter/material.dart';
 
@@ -10,6 +12,7 @@ class SearchFilterDropdown extends StatelessWidget{
   final String defaultValue;
   final String? selectedValue;
   final bool enabled;
+  final String? disabledHint;
   final bool isDense;
   final bool? isRequired;
   final List<String>? values;
@@ -26,6 +29,7 @@ class SearchFilterDropdown extends StatelessWidget{
     required this.defaultValue,
     this.selectedValue,
     this.enabled = true,
+    this.disabledHint,
     this.isDense = false,
     this.isRequired = false,
     this.values,
@@ -137,6 +141,19 @@ class SearchFilterDropdown extends StatelessWidget{
               // ]
             ],
           ),
+
+          if (!enabled && disabledHint != null)...[
+            Align(
+              alignment: AlignmentGeometry.centerRight,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  disabledHint!,
+                  style: Theme.of(context).textTheme.bodySmall
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );

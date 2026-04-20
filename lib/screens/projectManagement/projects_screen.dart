@@ -211,10 +211,11 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                   floating: true,
                   pinned: true,
                   title: 'Projects',
+                  subtitle: provider.selectedCompany?.name,
                   appBarBottomWidget: PreferredSize(
-                    preferredSize: const Size.fromHeight(kToolbarHeight),
+                    preferredSize: const Size.fromHeight(kToolbarHeight + 6),
                     child: Padding(
-                      padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8),
+                      padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8, top: 6),
                       child: textFormField(
                         context: context,
                         controller: _searchController,
@@ -456,6 +457,8 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                       },
                     ),
                     if (provider.selectedCompanyId != null) ...[
+                      const SizedBox(height: 12),
+
                       SearchFilterDropdown(
                         isDense: false,
                         label: 'Project Type',
@@ -473,6 +476,9 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                           provider.selectProjectType(matches.isEmpty ? null : matches.first.id);
                         },
                       ),
+
+                      const SizedBox(height: 12),
+
                       SearchFilterDropdown(
                         isDense: false,
                         label: 'Location',
@@ -490,13 +496,17 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                           provider.selectLocation(matches.isEmpty ? null : matches.first.id);
                         },
                       ),
-                      if (provider.selectedLocationId != null)
-                        SearchFilterDropdown(
+                      // if (provider.selectedLocationId != null)
+                      const SizedBox(height: 12),
+
+                      SearchFilterDropdown(
                           isDense: false,
                           label: 'Manager',
                           icon: Icons.person_rounded,
                           width: filterWidth,
                           defaultValue: 'All Managers',
+                          enabled: provider.selectedLocationId != null,
+                          disabledHint: "Select a location first",
                           selectedValue: provider.selectedManager?.employeeFullName,
                           values: managerValues,
                           onChanged: (value) {
@@ -518,7 +528,6 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                       alignment: AlignmentDirectional.centerEnd,
                       child: ElevatedButton(
                         onPressed: () {
-                          _clearSearch();
                           provider.resetFilters();
                         },
                         child: const Text('Reset Filters'),
@@ -559,55 +568,60 @@ class _ProjectListTile extends StatelessWidget {
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         child: ListTile(
           contentPadding: const EdgeInsets.fromLTRB(12, 8, 0, 8),
-          title: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          title: Wrap(
+            crossAxisAlignment: WrapCrossAlignment.start,
+            spacing: 12,
             children: [
-              Expanded(
-                child: Text(
-                  item.projectName,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
-                ),
-              ),
-              const SizedBox(width: 8),
               GenericChip(
-                label: '${item.worksCount} Works',
-                color: AppTheme.primaryColor.toMaterialColor.shade700,
+                label: item.projectCode,
+                color: AppTheme.secondaryColor.toMaterialColor.shade700,
+              ),
+
+              Text(
+                item.projectName,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
               ),
             ],
           ),
           subtitle: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(height: 2),
-              Wrap(
-                spacing: 8,
-                runSpacing: 2,
-                children: [
-                  GenericChip(
-                    label: item.projectCode,
-                    color: Colors.blueGrey,
-                  ),
-                  GenericChip(
-                    label: item.projectTypeName,
-                    color: AppTheme.secondaryColor.toMaterialColor.shade700,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              IconLeadingRow(
-                icon: Icons.apartment_rounded,
-                textChild: item.companyName,
-              ),
-              if (item.locationName != null)
-                IconLeadingRow(
-                  icon: Icons.location_on_rounded,
-                  textChild: item.locationName!,
+              const SizedBox(height: 8),
+
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: ShapeDecoration(
+                    shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(8)),
+                    color: Theme.of(context).colorScheme.surfaceContainerHighest.withAlpha(127)
                 ),
-              if (item.managerName != null)
-                IconLeadingRow(
-                  icon: Icons.person_rounded,
-                  textChild: item.managerName!,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    TitleValueText(
+                      title: 'Type:',
+                      value: item.projectTypeName,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+
+                    if (item.locationName != null)...[
+                      TitleValueText(
+                        title: 'Location:',
+                        value: item.locationName,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                    if (item.managerName != null)...[
+                      TitleValueText(
+                        title: 'Manager:',
+                        value: item.managerName,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ],
                 ),
+              ),
+
             ],
           ),
           trailing: PopupMenuButton(
@@ -826,7 +840,7 @@ class _ProjectFormModalState extends State<ProjectFormModal> {
                       defaultValue: _selectedCompany?.name ?? (widget.existingItem?.companyName ?? 'Select Company'),
                       selectedValue: _isCreate ? _selectedCompany?.name : null,
                       values: _isCreate ? companyLabels : const [],
-                      validator: _isView ? null : (value) => _selectedCompany == null ? 'This field is required' : null,
+                      validator: !_isCreate ? null : (value) => _selectedCompany == null ? 'This field is required' : null,
                       onChanged: (value) {
                         if (!_isCreate || value == null || value.isEmpty) return;
                         final matches = widget.companies.where((c) => c.name == value).toList();
@@ -1032,6 +1046,16 @@ class _ProjectFormModalState extends State<ProjectFormModal> {
                                         style: Theme.of(context).textTheme.bodySmall,
                                       ),
                                     ],
+
+                                    const SizedBox(height: 2),
+                                    Align(
+                                      alignment: AlignmentGeometry.centerRight,
+                                      child: TitleValueText(
+                                        title: 'Created:',
+                                        value: work.createdAt,
+                                        style: Theme.of(context).textTheme.bodySmall,
+                                      ),
+                                    ),
                                   ],
                                 ),
                               ),
@@ -1095,12 +1119,12 @@ class _ProjectFormModalState extends State<ProjectFormModal> {
   Color _workStatusColor(String status) {
     return switch (status.toLowerCase()) {
       'completed' || 'closed' => Colors.green,
-      'in_progress' => Colors.blue,
-      'delayed' => Colors.orange,
-      'cancelled' => Colors.red,
+      'in_progress' => AppTheme.primaryColor.toMaterialColor.shade700,
+      'delayed' => AppTheme.secondaryColor.toMaterialColor.shade700,
+      'cancelled' => AppTheme.dangerColor,
       'paused' => Colors.purple,
       'planned' => Colors.teal,
-      _ => Colors.grey,
+      _ => Colors.orange,
     };
   }
 }
