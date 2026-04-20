@@ -322,6 +322,8 @@ class ProjectsProvider extends ChangeNotifier {
     _currentSearchQuery = null;
   }
 
+  //
+
   // Search: match locally first, fallback to API
   Future<void> handleSearch(String query) async {
     if (query.isEmpty) {

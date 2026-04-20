@@ -11,6 +11,7 @@ import 'package:toastification/toastification.dart';
 import '../../models/audit_history_models.dart';
 import '../../providers/accounting/accounting_voucher_management_provider.dart';
 import '../../providers/projectManagementProviders/project_types_provider.dart';
+import '../../providers/projectManagementProviders/project_works_provider.dart';
 import '../../providers/projectManagementProviders/projects_provider.dart';
 import '../../repositories/accountingRepositories/accounting_voucher_repository.dart';
 import '../../repositories/projectManagementRepositories/project_types_and_works_repository.dart';
@@ -24,6 +25,7 @@ enum HistoryFeature {
   voucherDetailsSignatoryEntry,
   projectType,
   project,
+  projectWork,
 }
 
 class AuditHistoryModal extends StatefulWidget {
@@ -68,6 +70,9 @@ class _AuditHistoryModalState extends State<AuditHistoryModal> {
       }
       if (widget.feature == HistoryFeature.project) {
         context.read<ProjectsProvider>().fetchModelHistory();
+      }
+      if (widget.feature == HistoryFeature.projectWork) {
+        context.read<ProjectWorksProvider>().fetchModelHistory();
       }
     });
   }
@@ -292,6 +297,43 @@ class _AuditHistoryModalState extends State<AuditHistoryModal> {
                         ProjectsStatus.loading => AccountingConfigurationStatus.loading,
                         ProjectsStatus.error => AccountingConfigurationStatus.error,
                         ProjectsStatus.empty => AccountingConfigurationStatus.empty,
+                        _ => AccountingConfigurationStatus.loaded,
+                      },
+                      error: provider.modelHistoryError,
+                      onRefresh: () {
+                        provider.fetchModelHistory(force: true);
+                      },
+                      years: provider.historyYears(),
+                      countForYear: provider.historyCountForYear,
+                      months: provider.historyMonths,
+                      countForMonth: ({required String year, required String month}) => provider.historyCountForMonth(year: year, month: month),
+                      dates: ({required String year, required String month}) => provider.historyDates(year: year, month: month),
+                      countForDate: ({required String year, required String month, required String date}) =>
+                          provider.historyCountForDate(year: year, month: month, date: date),
+                      entries: ({required String year, required String month, required String date}) =>
+                          provider.historyEntries(year: year, month: month, date: date),
+                    );
+                  },
+                )
+              : widget.feature == HistoryFeature.projectWork ? Consumer<ProjectWorksProvider>(
+                  builder: (context, provider, _) {
+                    final status = provider.modelHistoryStatus;
+                    final history = provider.modelHistory;
+
+                    final title = _pageTitle(history: history, fallbackModelName: 'Project Work');
+                    final totalChanges = history?.totalChanges;
+                    final totalInstancesAffected = history?.totalInstancesAffected;
+
+                    return _buildBody(
+                      context,
+                      title: title,
+                      modelName: history?.modelName ?? 'Project Work',
+                      totalChanges: totalChanges,
+                      totalInstancesAffected: totalInstancesAffected,
+                      status: switch (status) {
+                        ProjectWorksStatus.loading => AccountingConfigurationStatus.loading,
+                        ProjectWorksStatus.error => AccountingConfigurationStatus.error,
+                        ProjectWorksStatus.empty => AccountingConfigurationStatus.empty,
                         _ => AccountingConfigurationStatus.loaded,
                       },
                       error: provider.modelHistoryError,

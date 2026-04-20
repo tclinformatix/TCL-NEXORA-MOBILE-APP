@@ -15,6 +15,7 @@ import '../../models/voucher_history_by_id_response.dart';
 import '../../providers/accounting/accounting_voucher_management_provider.dart';
 import '../../repositories/accountingRepositories/accounting_voucher_repository.dart';
 import '../../providers/projectManagementProviders/project_types_provider.dart';
+import '../../providers/projectManagementProviders/project_works_provider.dart';
 import '../../providers/projectManagementProviders/projects_provider.dart';
 import '../../repositories/erpSignatoryRepositories/erp_signatory_approvals_repository.dart';
 import '../../repositories/projectManagementRepositories/project_types_and_works_repository.dart';
@@ -68,6 +69,9 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
       if (widget.feature == HistoryFeature.project) {
         context.read<ProjectsProvider>().fetchHistoryById(id: widget.id, force: true);
       }
+      if (widget.feature == HistoryFeature.projectWork) {
+        context.read<ProjectWorksProvider>().fetchHistoryById(id: widget.id, force: true);
+      }
     });
   }
 
@@ -77,6 +81,9 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
     }
     if (widget.feature == HistoryFeature.project) {
       return 'Project History';
+    }
+    if (widget.feature == HistoryFeature.projectWork) {
+      return 'Project Work History';
     }
     if (widget.feature == HistoryFeature.voucherType) {
       return 'Voucher Type History';
@@ -104,6 +111,9 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
     }
     if (widget.feature == HistoryFeature.project) {
       return _projectHeader(response as ProjectHistoryByIdData);
+    }
+    if (widget.feature == HistoryFeature.projectWork) {
+      return _projectWorkHeader(response as ProjectWorkHistoryByIdData);
     }
     if (widget.feature == HistoryFeature.voucherType) {
       return _voucherTypeHeader(response as VoucherTypeHistoryByIdResponse);
@@ -149,6 +159,33 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
           response.companyName,
           style: Theme.of(context).textTheme.bodySmall,
         ),
+      ],
+    );
+  }
+
+  Widget _projectWorkHeader(ProjectWorkHistoryByIdData response) {
+    return Column(
+      spacing: 4,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              response.projectWorkName,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            if (response.projectWorkId.isNotEmpty)
+              GenericChip(label: response.projectWorkId, color: AppTheme.primaryColor),
+          ],
+        ),
+        if (response.projectName.isNotEmpty)
+          Text(
+            '${response.projectName} (${response.projectCode})',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
       ],
     );
   }
@@ -582,6 +619,30 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
                     ProjectsStatus.loading => AccountingConfigurationStatus.loading,
                     ProjectsStatus.error => AccountingConfigurationStatus.error,
                     ProjectsStatus.empty => AccountingConfigurationStatus.empty,
+                    _ => AccountingConfigurationStatus.loaded,
+                  };
+
+                  return _buildBody(
+                    context,
+                    status: status,
+                    error: provider.historyByIdError,
+                    totalChanges: data?.totalChanges,
+                    moduleData: data?.moduleData,
+                    history: data?.history ?? const [],
+                    onRefresh: () {
+                      provider.fetchHistoryById(id: widget.id, force: true);
+                    },
+                  );
+                },
+              )
+            : widget.feature == HistoryFeature.projectWork
+            ? Consumer<ProjectWorksProvider>(
+                builder: (context, provider, _) {
+                  final data = provider.historyById;
+                  final status = switch (provider.historyByIdStatus) {
+                    ProjectWorksStatus.loading => AccountingConfigurationStatus.loading,
+                    ProjectWorksStatus.error => AccountingConfigurationStatus.error,
+                    ProjectWorksStatus.empty => AccountingConfigurationStatus.empty,
                     _ => AccountingConfigurationStatus.loaded,
                   };
 

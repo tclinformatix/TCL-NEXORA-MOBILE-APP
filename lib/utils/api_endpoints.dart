@@ -228,6 +228,17 @@ class ApiEndpoints {
   static const String projectsUtils = '$projectManagementUtilsBaseUrl/project/utils/';
 
 
+  // Project Works
+  static const String projectWorksBaseUrl = '$projectManagementBaseUrl/project-works';
+  static const String projectWorksFetch = '$projectWorksBaseUrl/fetch-project-works/';
+  static String projectWorksFetchById(String pk) => '$projectWorksBaseUrl/$pk/get-project-work/';
+  static const String projectWorksCreate = '$projectWorksBaseUrl/create-project-work/';
+  static String projectWorksUpdate(String pk) => '$projectWorksBaseUrl/$pk/update-project-work/';
+  static String projectWorksDelete(String pk) => '$projectWorksBaseUrl/$pk/delete-project-work/';
+  static const String projectWorksModelHistory = '$projectWorksBaseUrl/get-project-works-model-history/';
+  static String projectWorksHistoryById(String pk) => '$projectWorksBaseUrl/$pk/get-project-works-history/';
+
+
   // System Manager
   static const String systemManagerBaseUrl = '/system-manager';
 

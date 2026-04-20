@@ -19,6 +19,7 @@ import 'package:nexora/screens/employees/employee_list_screen.dart';
 import 'package:nexora/screens/not_found_screen.dart';
 
 import '../screens/accounting/voucher_details.dart';
+import '../screens/projectManagement/project_works_screen.dart';
 import '../screens/salaryAdvance/salary_advance_approval.dart';
 import '../screens/salaryAdvance/salary_advance_management.dart';
 
@@ -59,6 +60,7 @@ class AppRoutes {
   // Project Management Routes
   static const String projectTypes = 'project-management/project-types';
   static const String project = 'project-management/project';
+  static const String projectWorks = 'project-management/project-works';
   static const String boqManagement = 'project-management/boq-management';
   static const String boqItems = 'project-management/boq-items';
   static const String budgetManagement = 'project-management/budget-management';
@@ -196,6 +198,13 @@ class AppRoutes {
 
     projectTypes: (context) => const ProjectTypesScreen(),
     project: (context) => const ProjectsScreen(),
+    projectWorks: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>;
+      return ProjectWorksScreen(
+        projectCode: args['projectCode'] as String,
+        companyId: args['companyId'] as String,
+      );
+    },
 
     settings: (context) => const SettingsScreen(),
   };

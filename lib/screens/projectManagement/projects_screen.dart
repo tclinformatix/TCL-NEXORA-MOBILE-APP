@@ -349,6 +349,13 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
           final item = items[index];
           return _ProjectListTile(
             item: item,
+            onProjectWorks: () => AppRoutes.navigatorKey.currentState?.pushNamed(
+              AppRoutes.projectWorks,
+              arguments: {
+                'projectCode': item.projectCode,
+                'companyId': context.read<ProjectsProvider>().selectedCompanyId ?? '',
+              },
+            ),
             onView: () => _openFormModal(context, mode: ProjectFormMode.view, existing: item),
             onEdit: () => _openFormModal(context, mode: ProjectFormMode.edit, existing: item),
             onDelete: () {
@@ -532,6 +539,7 @@ class _ProjectListTile extends StatelessWidget {
   final VoidCallback onEdit;
   final VoidCallback onDelete;
   final VoidCallback onAuditHistory;
+  final VoidCallback onProjectWorks;
 
   const _ProjectListTile({
     required this.item,
@@ -539,6 +547,7 @@ class _ProjectListTile extends StatelessWidget {
     required this.onEdit,
     required this.onDelete,
     required this.onAuditHistory,
+    required this.onProjectWorks,
   });
 
   @override
@@ -611,6 +620,14 @@ class _ProjectListTile extends StatelessWidget {
             padding: EdgeInsets.zero,
             itemBuilder: (context) {
               final items = <PopupMenuEntry<dynamic>>[];
+
+              items.add(PopupMenuItem(
+                onTap: () => WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (!context.mounted) return;
+                  onProjectWorks();
+                }),
+                child: const Text('Project Works'),
+              ));
 
               if (provider.hasViewPermission) {
                 items.add(PopupMenuItem(
