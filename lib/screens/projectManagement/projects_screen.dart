@@ -116,7 +116,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
 
   void _onSearchChanged(String value) {
     _searchDebounce?.cancel();
-    _searchDebounce = Timer(const Duration(milliseconds: 400), () {
+    _searchDebounce = Timer(const Duration(milliseconds: 800), () {
       if (!mounted) return;
       context.read<ProjectsProvider>().handleSearch(value);
     });
@@ -240,23 +240,6 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                     ),
                   ],
                 ),
-
-                if (provider.isApiSearch && _searchController.text.isNotEmpty)
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.cloud_outlined, size: 14),
-                          const SizedBox(width: 4),
-                          Text(
-                            'Showing server results for "${_searchController.text}"',
-                            style: Theme.of(context).textTheme.labelSmall,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
 
                 if (!provider.hasViewPermission) ...[
                   SliverFillRemaining(

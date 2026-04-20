@@ -327,6 +327,7 @@ class ProjectsProvider extends ChangeNotifier {
     if (query.isEmpty) {
       _clearSearch();
       notifyListeners();
+      await fetchProjects();
       return;
     }
 
