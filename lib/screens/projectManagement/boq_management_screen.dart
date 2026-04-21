@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:nexora/providers/projectManagementProviders/boq_management_provider.dart';
 import 'package:nexora/repositories/projectManagementRepositories/boq_management_and_items_repository.dart';
 import 'package:nexora/routes/app_routes.dart';
@@ -562,6 +563,7 @@ class _BoqListTile extends StatelessWidget {
       'approved' => Colors.green,
       'pending' => Colors.orange,
       'rejected' => AppTheme.dangerColor,
+      'draft' => AppTheme.primaryColor,
       _ => Colors.blueGrey,
     };
   }
@@ -576,112 +578,134 @@ class _BoqListTile extends StatelessWidget {
       child: Card(
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         child: ListTile(
-          contentPadding: const EdgeInsets.fromLTRB(12, 8, 0, 8),
-          title: Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 8,
-            runSpacing: 4,
-            children: [
-              GenericChip(
-                label: item.code,
-                color: AppTheme.secondaryColor.toMaterialColor.shade700,
-              ),
-              SolidColorChip(
-                label: item.statusDisplay,
-                color: statusColor,
-                labelStyle: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
-          subtitle: Column(
+          contentPadding: const EdgeInsets.fromLTRB(12, 0, 0, 8),
+          title: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(height: 6),
-              Text(
-                item.title,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                'Version ${item.version}',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-              const SizedBox(height: 6),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: ShapeDecoration(
-                  shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(8)),
-                  color: Colors.blueGrey.withAlpha(40),
-                ),
+              Expanded(
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    TitleValueText(
-                      title: 'Project:',
-                      value: '${item.projectName} (${item.projectCode})',
-                      style: Theme.of(context).textTheme.bodySmall,
+                    const SizedBox(height: 6),
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      // alignment: WrapAlignment.spaceBetween,
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: [
+                        GenericChip(
+                          label: item.code,
+                          color: AppTheme.secondaryColor.toMaterialColor.shade700,
+                        ),
+                        SolidColorChip(
+                          label: item.statusDisplay,
+                          color: statusColor,
+                          labelStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
                     ),
-                    TitleValueText(
-                      title: 'Work:',
-                      value: '${item.projectWorkName} (${item.projectWorkId})',
+
+                    const SizedBox(height: 2),
+
+                    Text(
+                      item.title,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+                    ),
+                    Text(
+                      'Version ${item.version}',
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ],
                 ),
               ),
+
+              PopupMenuButton(
+                padding: EdgeInsets.zero,
+                itemBuilder: (context) {
+                  final menuItems = <PopupMenuEntry<dynamic>>[];
+
+                  if (provider.hasViewPermission) {
+                    menuItems.add(PopupMenuItem(
+                      onTap: () => WidgetsBinding.instance.addPostFrameCallback((_) {
+                        if (!context.mounted) return;
+                        onView();
+                      }),
+                      child: const Text('View Details'),
+                    ));
+                  }
+
+                  if (provider.hasEditPermission) {
+                    menuItems.add(PopupMenuItem(
+                      onTap: () => WidgetsBinding.instance.addPostFrameCallback((_) {
+                        if (!context.mounted) return;
+                        onEdit();
+                      }),
+                      child: const Text('Edit'),
+                    ));
+                  }
+
+                  if (provider.hasAuditViewPermission) {
+                    menuItems.add(PopupMenuItem(
+                      onTap: () => WidgetsBinding.instance.addPostFrameCallback((_) {
+                        if (!context.mounted) return;
+                        onAuditHistory();
+                      }),
+                      child: const Text('Audit History'),
+                    ));
+                  }
+
+                  if (provider.hasDeletePermission) {
+                    menuItems.add(PopupMenuItem(
+                      onTap: () => WidgetsBinding.instance.addPostFrameCallback((_) {
+                        if (!context.mounted) return;
+                        onDelete();
+                      }),
+                      child: const Text('Delete'),
+                    ));
+                  }
+
+                  return menuItems;
+                },
+              ),
             ],
           ),
-          trailing: PopupMenuButton(
-            padding: EdgeInsets.zero,
-            itemBuilder: (context) {
-              final menuItems = <PopupMenuEntry<dynamic>>[];
-
-              if (provider.hasViewPermission) {
-                menuItems.add(PopupMenuItem(
-                  onTap: () => WidgetsBinding.instance.addPostFrameCallback((_) {
-                    if (!context.mounted) return;
-                    onView();
-                  }),
-                  child: const Text('View Details'),
-                ));
-              }
-
-              if (provider.hasEditPermission) {
-                menuItems.add(PopupMenuItem(
-                  onTap: () => WidgetsBinding.instance.addPostFrameCallback((_) {
-                    if (!context.mounted) return;
-                    onEdit();
-                  }),
-                  child: const Text('Edit'),
-                ));
-              }
-
-              if (provider.hasAuditViewPermission) {
-                menuItems.add(PopupMenuItem(
-                  onTap: () => WidgetsBinding.instance.addPostFrameCallback((_) {
-                    if (!context.mounted) return;
-                    onAuditHistory();
-                  }),
-                  child: const Text('Audit History'),
-                ));
-              }
-
-              if (provider.hasDeletePermission) {
-                menuItems.add(PopupMenuItem(
-                  onTap: () => WidgetsBinding.instance.addPostFrameCallback((_) {
-                    if (!context.mounted) return;
-                    onDelete();
-                  }),
-                  child: const Text('Delete'),
-                ));
-              }
-
-              return menuItems;
-            },
+          subtitle: Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 6),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: ShapeDecoration(
+                    shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(8)),
+                    color: Colors.blueGrey.withAlpha(40),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 4,
+                    children: [
+                      TitleValueText(
+                        title: 'Project:',
+                        value: item.projectName,
+                        // value: '${item.projectName} (${item.projectCode})',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      TitleValueText(
+                        title: 'Work:',
+                        value: item.projectWorkName,
+                        // value: '${item.projectWorkName} (${item.projectWorkId})',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -878,6 +902,7 @@ class _BoqFormModalState extends State<BoqFormModal> {
       'approved' => Colors.green,
       'pending' => Colors.orange,
       'rejected' => AppTheme.dangerColor,
+      'draft' => AppTheme.primaryColor,
       _ => Colors.blueGrey,
     };
   }
@@ -988,20 +1013,7 @@ class _BoqFormModalState extends State<BoqFormModal> {
                     const SizedBox(height: 16),
 
                     // Project Work
-                    if (_isView) ...[
-                      SearchFilterDropdown(
-                        isDense: false,
-                        enabled: false,
-                        label: 'Project Work',
-                        icon: Icons.work_outline_rounded,
-                        defaultValue: widget.existingItem != null
-                            ? '${widget.existingItem!.projectWorkName} (${widget.existingItem!.projectWorkId})'
-                            : 'N/A',
-                        selectedValue: null,
-                        values: const [],
-                        onChanged: (_) {},
-                      ),
-                    ] else if (_isEdit) ...[
+                    if (_isView || _isEdit) ...[
                       SearchFilterDropdown(
                         isDense: false,
                         enabled: false,
@@ -1015,12 +1027,13 @@ class _BoqFormModalState extends State<BoqFormModal> {
                         onChanged: (_) {},
                       ),
                     ] else ...[
-                      if (_loadingProjectWorks)
+                      if (_loadingProjectWorks)...[
                         const Padding(
                           padding: EdgeInsets.symmetric(vertical: 12),
                           child: Center(child: CircularProgressIndicator()),
                         )
-                      else
+                      ]
+                      else...[
                         SearchFilterDropdown(
                           isDense: false,
                           enabled: _selectedProject != null,
@@ -1046,6 +1059,7 @@ class _BoqFormModalState extends State<BoqFormModal> {
                             _fetchPreviewCode();
                           },
                         ),
+                      ],
                     ],
 
                     const SizedBox(height: 16),
@@ -1107,73 +1121,81 @@ class _BoqFormModalState extends State<BoqFormModal> {
                       ),
                     ],
 
-                    // View: show status chip
-                    if (_isView && widget.existingItem != null) ...[
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Text('Status: ', style: Theme.of(context).textTheme.bodySmall),
-                          const SizedBox(width: 4),
-                          SolidColorChip(
+                    // View: detail info
+                    if (_isView) ...[
+                      if (widget.existingItem != null)...[
+                        const SizedBox(height: 30),
+                        TitleValueText(
+                          title: 'Status: ',
+                          widgetValue: SolidColorChip(
                             label: widget.existingItem!.statusDisplay,
                             color: _statusColor(widget.existingItem!.status),
-                            labelStyle: Theme.of(context).textTheme.labelMedium?.copyWith(
+                            labelStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
                               color: Colors.white,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-                        ],
-                      ),
-                    ],
-
-                    // View: detail info
-                    if (_isView) ...[
-                      const SizedBox(height: 12),
-                      if (_loadingDetail)
-                        const Center(child: CircularProgressIndicator())
-                      else if (_detail != null) ...[
-                        if (_detail!.project != null) ...[
-                          TitleValueText(
-                            title: 'Project Type:',
-                            value: _detail!.project!.projectType,
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                          if (_detail!.project!.projectValue != null && _detail!.project!.projectValue != 'None') ...[
-                            const SizedBox(height: 4),
-                            TitleValueText(
-                              title: 'Project Value:',
-                              value: _detail!.project!.projectValue!,
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                          ],
-                        ],
-                        if (_detail!.projectWork != null) ...[
-                          const SizedBox(height: 4),
-                          TitleValueText(
-                            title: 'Work Status:',
-                            value: _detail!.projectWork!.statusDisplay,
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                          if (_detail!.projectWork!.expectedDeliveryDate != null) ...[
-                            const SizedBox(height: 4),
-                            TitleValueText(
-                              title: 'Delivery Date:',
-                              value: _detail!.projectWork!.expectedDeliveryDate!,
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                          ],
-                        ],
-                        const SizedBox(height: 4),
-                        TitleValueText(
-                          title: 'Created:',
-                          value: _detail!.createdAt,
-                          style: Theme.of(context).textTheme.bodySmall,
                         ),
-                        const SizedBox(height: 4),
-                        TitleValueText(
-                          title: 'Updated:',
-                          value: _detail!.updatedAt,
-                          style: Theme.of(context).textTheme.bodySmall,
+                      ],
+                      const SizedBox(height: 12),
+                      if (_loadingDetail)...[
+                        const Center(child: CircularProgressIndicator())
+                      ]
+                      else if (_detail != null) ...[
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(8),
+                          decoration: ShapeDecoration(
+                            shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(8)),
+                            color: Colors.blueGrey.withAlpha(40),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            spacing: 8,
+                            children: [
+                              if (_detail!.project != null) ...[
+                                TitleValueText(
+                                  title: 'Project Type:',
+                                  value: _detail!.project!.projectType,
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                                if (_detail!.project!.projectValue != null && _detail!.project!.projectValue != 'None') ...[
+
+                                  TitleValueText(
+                                    title: 'Project Value:',
+                                    value: _detail!.project!.projectValue!,
+                                    style: Theme.of(context).textTheme.bodySmall,
+                                  ),
+                                ],
+                              ],
+                              if (_detail!.projectWork != null) ...[
+                                TitleValueText(
+                                  title: 'Work Status:',
+                                  value: _detail!.projectWork!.statusDisplay,
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                                if (_detail!.projectWork!.expectedDeliveryDate != null) ...[
+                                  TitleValueText(
+                                    title: 'Delivery Date:',
+                                    value: DateFormat('dd MMM yy, HH:mm a').format(DateTime.parse(_detail!.projectWork!.expectedDeliveryDate!)),
+                                    style: Theme.of(context).textTheme.bodySmall,
+                                  ),
+                                ],
+                              ],
+
+                              TitleValueText(
+                                title: 'Created:',
+                                value: DateFormat('dd MMM yy, HH:mm a').format(DateTime.parse(_detail!.createdAt)),
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+
+                              TitleValueText(
+                                title: 'Updated:',
+                                value: DateFormat('dd MMM yy, HH:mm a').format(DateTime.parse(_detail!.updatedAt)),
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ],

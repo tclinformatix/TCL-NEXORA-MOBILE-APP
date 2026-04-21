@@ -121,9 +121,11 @@ class BoqManagementProvider extends ChangeNotifier {
 
   // List data
   List<BoqHeaderListItem> _items = const [];
+  List<BoqHeaderListItem>? _localSearchResults;
+  bool _isApiSearch = false;
   String? _currentSearchQuery;
 
-  List<BoqHeaderListItem> get items => _items;
+  List<BoqHeaderListItem> get items => _localSearchResults ?? _items;
   String? get currentSearchQuery => _currentSearchQuery;
 
   // History
@@ -262,6 +264,8 @@ class BoqManagementProvider extends ChangeNotifier {
     _selectedProjectWorkId = null;
     _filterProjects = const [];
     _filterProjectWorks = const [];
+    _localSearchResults = null;
+    _isApiSearch = false;
     _currentSearchQuery = null;
     notifyListeners();
 
@@ -282,6 +286,8 @@ class BoqManagementProvider extends ChangeNotifier {
     _selectedProjectCode = code;
     _selectedProjectWorkId = null;
     _filterProjectWorks = const [];
+    _localSearchResults = null;
+    _isApiSearch = false;
     _currentSearchQuery = null;
     notifyListeners();
 
@@ -293,6 +299,8 @@ class BoqManagementProvider extends ChangeNotifier {
 
   Future<void> selectProjectWork(String? id) async {
     _selectedProjectWorkId = id;
+    _localSearchResults = null;
+    _isApiSearch = false;
     _currentSearchQuery = null;
     notifyListeners();
     await fetchBoqHeaders();
@@ -300,6 +308,8 @@ class BoqManagementProvider extends ChangeNotifier {
 
   Future<void> selectStatus(String? status) async {
     _selectedStatus = status;
+    _localSearchResults = null;
+    _isApiSearch = false;
     _currentSearchQuery = null;
     notifyListeners();
     await fetchBoqHeaders();
@@ -310,6 +320,8 @@ class BoqManagementProvider extends ChangeNotifier {
     _selectedProjectWorkId = null;
     _selectedStatus = null;
     _filterProjectWorks = const [];
+    _localSearchResults = null;
+    _isApiSearch = false;
     _currentSearchQuery = null;
     await fetchBoqHeaders();
   }
@@ -317,12 +329,43 @@ class BoqManagementProvider extends ChangeNotifier {
   // ─── Search ────────────────────────────────────────────────────────────────
 
   Future<void> handleSearch(String query) async {
-    _currentSearchQuery = query.isEmpty ? null : query;
+    if (query.isEmpty) {
+      _localSearchResults = null;
+      _isApiSearch = false;
+      _currentSearchQuery = null;
+      notifyListeners();
+      await fetchBoqHeaders();
+      return;
+    }
+
+    final lower = query.toLowerCase();
+    final local = _items.where((item) =>
+      item.code.toLowerCase().contains(lower) ||
+      item.title.toLowerCase().contains(lower) ||
+      item.projectName.toLowerCase().contains(lower) ||
+      item.projectCode.toLowerCase().contains(lower) ||
+      item.projectWorkName.toLowerCase().contains(lower) ||
+      item.statusDisplay.toLowerCase().contains(lower),
+    ).toList();
+
+    if (local.isNotEmpty) {
+      _localSearchResults = local;
+      _isApiSearch = false;
+      _currentSearchQuery = query;
+      notifyListeners();
+      return;
+    }
+
+    _localSearchResults = null;
+    _isApiSearch = true;
+    _currentSearchQuery = query;
     notifyListeners();
-    await fetchBoqHeaders(searchQuery: query.isEmpty ? null : query);
+    await fetchBoqHeaders(searchQuery: query);
   }
 
   void clearSearch() {
+    _localSearchResults = null;
+    _isApiSearch = false;
     _currentSearchQuery = null;
     notifyListeners();
     fetchBoqHeaders();
