@@ -1000,7 +1000,7 @@ class _ProjectFormModalState extends State<ProjectFormModal> {
                               },
                               style: TextButton.styleFrom(
                                 visualDensity: VisualDensity.standard,
-                                padding: EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                               ),
                               child: const Text('View Works'),
                             ),

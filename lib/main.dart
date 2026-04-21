@@ -27,9 +27,11 @@ import 'providers/businessCompanyProviders/business_company_provider.dart';
 import 'services/download_manager.dart';
 import 'services/api_service.dart';
 import 'services/auth_storage.dart';
+import 'providers/projectManagementProviders/boq_management_provider.dart';
 import 'providers/projectManagementProviders/project_types_provider.dart';
 import 'providers/projectManagementProviders/project_works_provider.dart';
 import 'providers/projectManagementProviders/projects_provider.dart';
+import 'repositories/projectManagementRepositories/boq_management_and_items_repository.dart';
 import 'repositories/projectManagementRepositories/project_types_and_works_repository.dart';
 import 'services/notification_service.dart';
 
@@ -102,6 +104,11 @@ Future<void> main() async {
         ),
         Provider(
           create: (context) => ProjectTypesAndWorksRepository(
+            apiService: context.read<ApiService>(),
+          ),
+        ),
+        Provider(
+          create: (context) => BoqManagementRepository(
             apiService: context.read<ApiService>(),
           ),
         ),
@@ -184,6 +191,11 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => ProjectWorksProvider(
             repository: context.read<ProjectTypesAndWorksRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => BoqManagementProvider(
+            repository: context.read<BoqManagementRepository>(),
           ),
         ),
       ],

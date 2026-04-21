@@ -10,6 +10,7 @@ import 'package:toastification/toastification.dart';
 
 import '../../models/audit_history_models.dart';
 import '../../providers/accounting/accounting_voucher_management_provider.dart';
+import '../../providers/projectManagementProviders/boq_management_provider.dart';
 import '../../providers/projectManagementProviders/project_types_provider.dart';
 import '../../providers/projectManagementProviders/project_works_provider.dart';
 import '../../providers/projectManagementProviders/projects_provider.dart';
@@ -26,6 +27,7 @@ enum HistoryFeature {
   projectType,
   project,
   projectWork,
+  boqManagement,
 }
 
 class AuditHistoryModal extends StatefulWidget {
@@ -73,6 +75,9 @@ class _AuditHistoryModalState extends State<AuditHistoryModal> {
       }
       if (widget.feature == HistoryFeature.projectWork) {
         context.read<ProjectWorksProvider>().fetchModelHistory();
+      }
+      if (widget.feature == HistoryFeature.boqManagement) {
+        context.read<BoqManagementProvider>().fetchModelHistory();
       }
     });
   }
@@ -334,6 +339,43 @@ class _AuditHistoryModalState extends State<AuditHistoryModal> {
                         ProjectWorksStatus.loading => AccountingConfigurationStatus.loading,
                         ProjectWorksStatus.error => AccountingConfigurationStatus.error,
                         ProjectWorksStatus.empty => AccountingConfigurationStatus.empty,
+                        _ => AccountingConfigurationStatus.loaded,
+                      },
+                      error: provider.modelHistoryError,
+                      onRefresh: () {
+                        provider.fetchModelHistory(force: true);
+                      },
+                      years: provider.historyYears(),
+                      countForYear: provider.historyCountForYear,
+                      months: provider.historyMonths,
+                      countForMonth: ({required String year, required String month}) => provider.historyCountForMonth(year: year, month: month),
+                      dates: ({required String year, required String month}) => provider.historyDates(year: year, month: month),
+                      countForDate: ({required String year, required String month, required String date}) =>
+                          provider.historyCountForDate(year: year, month: month, date: date),
+                      entries: ({required String year, required String month, required String date}) =>
+                          provider.historyEntries(year: year, month: month, date: date),
+                    );
+                  },
+                )
+              : widget.feature == HistoryFeature.boqManagement ? Consumer<BoqManagementProvider>(
+                  builder: (context, provider, _) {
+                    final status = provider.modelHistoryStatus;
+                    final history = provider.modelHistory;
+
+                    final title = _pageTitle(history: history, fallbackModelName: 'BOQ Header');
+                    final totalChanges = history?.totalChanges;
+                    final totalInstancesAffected = history?.totalInstancesAffected;
+
+                    return _buildBody(
+                      context,
+                      title: title,
+                      modelName: history?.modelName ?? 'BOQ Header',
+                      totalChanges: totalChanges,
+                      totalInstancesAffected: totalInstancesAffected,
+                      status: switch (status) {
+                        BoqManagementStatus.loading => AccountingConfigurationStatus.loading,
+                        BoqManagementStatus.error => AccountingConfigurationStatus.error,
+                        BoqManagementStatus.empty => AccountingConfigurationStatus.empty,
                         _ => AccountingConfigurationStatus.loaded,
                       },
                       error: provider.modelHistoryError,

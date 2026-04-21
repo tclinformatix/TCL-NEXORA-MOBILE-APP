@@ -258,6 +258,9 @@ class ApiEndpoints {
   static const String boqLineModelHistory = '$boqLineBaseUrl/get-boq-header-line-item-model-history/';
   static String boqLineHistoryById(String pk) => '$boqLineBaseUrl/$pk/get-boq-header-line-item-history/';
 
+  static const String boqHeaderUtils = '$projectManagementUtilsBaseUrl/boq-header/utils/';
+  static const String boqLineUtils = '$projectManagementUtilsBaseUrl/boq-header-line-items/utils';
+
 
 
 

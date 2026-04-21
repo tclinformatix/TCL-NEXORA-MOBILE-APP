@@ -24,7 +24,6 @@ import 'package:toastification/toastification.dart';
 import '../../models/permission_models.dart';
 import '../../routes/app_routes.dart';
 import '../../utils/permission_registry.dart';
-import '../../widgets/cards/outlined_cards.dart';
 
 class ProjectWorksScreen extends StatefulWidget {
   final String projectCode;

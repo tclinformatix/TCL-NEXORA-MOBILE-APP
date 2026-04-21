@@ -17,7 +17,9 @@ import '../../repositories/accountingRepositories/accounting_voucher_repository.
 import '../../providers/projectManagementProviders/project_types_provider.dart';
 import '../../providers/projectManagementProviders/project_works_provider.dart';
 import '../../providers/projectManagementProviders/projects_provider.dart';
+import '../../providers/projectManagementProviders/boq_management_provider.dart';
 import '../../repositories/erpSignatoryRepositories/erp_signatory_approvals_repository.dart';
+import '../../repositories/projectManagementRepositories/boq_management_and_items_repository.dart';
 import '../../repositories/projectManagementRepositories/project_types_and_works_repository.dart';
 import '../../screens/accounting/voucher_management.dart';
 import '../../widgets/general/chips.dart';
@@ -72,6 +74,9 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
       if (widget.feature == HistoryFeature.projectWork) {
         context.read<ProjectWorksProvider>().fetchHistoryById(id: widget.id, force: true);
       }
+      if (widget.feature == HistoryFeature.boqManagement) {
+        context.read<BoqManagementProvider>().fetchHistoryById(id: widget.id, force: true);
+      }
     });
   }
 
@@ -84,6 +89,9 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
     }
     if (widget.feature == HistoryFeature.projectWork) {
       return 'Project Work History';
+    }
+    if (widget.feature == HistoryFeature.boqManagement) {
+      return 'BOQ Header History';
     }
     if (widget.feature == HistoryFeature.voucherType) {
       return 'Voucher Type History';
@@ -114,6 +122,9 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
     }
     if (widget.feature == HistoryFeature.projectWork) {
       return _projectWorkHeader(response as ProjectWorkHistoryByIdData);
+    }
+    if (widget.feature == HistoryFeature.boqManagement) {
+      return _boqHeaderHistoryHeader(response as BoqHeaderHistoryByIdData);
     }
     if (widget.feature == HistoryFeature.voucherType) {
       return _voucherTypeHeader(response as VoucherTypeHistoryByIdResponse);
@@ -186,6 +197,32 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
             '${response.projectName} (${response.projectCode})',
             style: Theme.of(context).textTheme.bodySmall,
           ),
+      ],
+    );
+  }
+
+  Widget _boqHeaderHistoryHeader(BoqHeaderHistoryByIdData response) {
+    return Column(
+      spacing: 4,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              response.title,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            if (response.code.isNotEmpty)
+              GenericChip(label: response.code, color: AppTheme.primaryColor),
+          ],
+        ),
+        Text(
+          '${response.projectName} (${response.projectCode}) · ${response.projectWorkName}',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
       ],
     );
   }
@@ -682,6 +719,30 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
                     },
                   );
                 }
+              )
+            : widget.feature == HistoryFeature.boqManagement
+            ? Consumer<BoqManagementProvider>(
+                builder: (context, provider, _) {
+                  final data = provider.historyById;
+                  final status = switch (provider.historyByIdStatus) {
+                    BoqManagementStatus.loading => AccountingConfigurationStatus.loading,
+                    BoqManagementStatus.error => AccountingConfigurationStatus.error,
+                    BoqManagementStatus.empty => AccountingConfigurationStatus.empty,
+                    _ => AccountingConfigurationStatus.loaded,
+                  };
+
+                  return _buildBody(
+                    context,
+                    status: status,
+                    error: provider.historyByIdError,
+                    totalChanges: data?.totalChanges,
+                    moduleData: data?.moduleData,
+                    history: data?.history ?? const [],
+                    onRefresh: () {
+                      provider.fetchHistoryById(id: widget.id, force: true);
+                    },
+                  );
+                },
               )
             : const SizedBox.shrink(),
       ),
