@@ -3,7 +3,7 @@
 /// It contains the all the API endpoints needed for the app.
 class ApiEndpoints {
   // Auth endpoints
-  static const String authBaseUrl = '/auth/';
+  static const String authBaseUrl = '/auth';
 
   static const String login = '$authBaseUrl/login/';
   static const String signup = '$authBaseUrl/signup/';
@@ -23,9 +23,9 @@ class ApiEndpoints {
   static const String validateToken = '$authBaseUrl/service/service-validate-token/';
 
   // Permission endpoints
-  static const String permissionBaseUrl = '/service_permission/';
+  static const String permissionBaseUrl = '/service_permission';
 
-  static const String permissionCheckBaseUrl = '$permissionBaseUrl/permission-check/';
+  static const String permissionCheckBaseUrl = '$permissionBaseUrl/permission-check';
 
   static const String fetchAllFeaturePermissions = '$permissionCheckBaseUrl/feature-permissions/';
   static const String checkSpecificPermission = '$permissionCheckBaseUrl/check-permission/';
@@ -33,15 +33,15 @@ class ApiEndpoints {
 
 
   // Employee endpoints
-  static const String employeeBaseUrl = '/employee/';
+  static const String employeeBaseUrl = '/employee';
 
   static const String fetchAllEmployees = '$employeeBaseUrl/employees/fetch-all/';
 
-  static const String employeeNewcomerBaseUrl = '$employeeBaseUrl/employee-newcomer/';
+  static const String employeeNewcomerBaseUrl = '$employeeBaseUrl/employee-newcomer';
 
   static const String employeeNewcomerTerminationCount = '$employeeNewcomerBaseUrl/count/';
 
-  static const String employeeExportDataBaseUrl = '$employeeBaseUrl/employee-export-data/';
+  static const String employeeExportDataBaseUrl = '$employeeBaseUrl/employee-export-data';
 
   static const String employeeExportCsv = '$employeeExportDataBaseUrl/export-csv/';
   static const String employeeExportExcel = '$employeeExportDataBaseUrl/export-excel/';
@@ -49,24 +49,24 @@ class ApiEndpoints {
   static const String employeeExportFormats = '$employeeExportDataBaseUrl/export-formats/';
   static const String employeeExportPreview = '$employeeExportDataBaseUrl/export-preview/';
 
-  static const String employeeBulkOperationsBaseUrl = '$employeeBaseUrl/employee-bulk-operations/';
+  static const String employeeBulkOperationsBaseUrl = '$employeeBaseUrl/employee-bulk-operations';
   static const String employeeBulkAddEmployeesTemplateDownload = '$employeeBulkOperationsBaseUrl/download-bulk-employee-add-template/';
   static const String employeeBulkAddEmployeesUpload = '$employeeBulkOperationsBaseUrl/bulk-add-employee/';
 
-  static const String employeePersonalInfoBaseUrl = '$employeeBaseUrl/employee-personal-info/';
+  static const String employeePersonalInfoBaseUrl = '$employeeBaseUrl/employee-personal-info';
   static const String employeePersonalInfoBulkTemplateDownload = '$employeePersonalInfoBaseUrl/personal-information-bulk-template-download/';
   static const String employeePersonalInfoBulkUpload = '$employeePersonalInfoBaseUrl/personal-information-bulk-upload/';
 
-  static const String employeeContactInfoBaseUrl = '$employeeBaseUrl/employee-contact-info/';
+  static const String employeeContactInfoBaseUrl = '$employeeBaseUrl/employee-contact-info';
   static const String employeeContactInfoBulkTemplateDownload = '$employeeContactInfoBaseUrl/contact-information-bulk-template-download/';
   static const String employeeContactInfoBulkUpload = '$employeeContactInfoBaseUrl/contact-information-bulk-upload/';
 
-  static const String employeeBankInfoBaseUrl = '$employeeBaseUrl/employee-bank-info/';
+  static const String employeeBankInfoBaseUrl = '$employeeBaseUrl/employee-bank-info';
   static const String employeeBankInfoBulkTemplateDownload = '$employeeBankInfoBaseUrl/bank-bulk-template-download/';
   static const String employeeBankInfoBulkUpload = '$employeeBankInfoBaseUrl/bank-bulk-upload/';
 
   // Business & Company endpoints
-  static const String businessCompanyBaseUrl = '/business_company/';
+  static const String businessCompanyBaseUrl = '/business_company';
 
   static const String fetchAllCompanies = '$businessCompanyBaseUrl/company/fetch-all/';
   static const String fetchAllLocations = '$businessCompanyBaseUrl/company-location/fetch-all/';
@@ -74,13 +74,13 @@ class ApiEndpoints {
   static const String fetchAllDesignations = '$businessCompanyBaseUrl/company-designation/fetch-all/';
 
   // Attendance endpoints
-  static const String attendanceBaseUrl = '/service_attendance/';
+  static const String attendanceBaseUrl = '/service_attendance';
 
-  static const String attendanceSettingsBaseUrl = '$attendanceBaseUrl/attendance-settings/';
+  static const String attendanceSettingsBaseUrl = '$attendanceBaseUrl/attendance-settings';
 
-  static const String attendanceWorkshiftsBaseUrl = '$attendanceBaseUrl/workshifts/';
+  static const String attendanceWorkshiftsBaseUrl = '$attendanceBaseUrl/workshifts';
 
-  static const String attendanceRecordsBaseUrl = '$attendanceBaseUrl/attendance-records/';
+  static const String attendanceRecordsBaseUrl = '$attendanceBaseUrl/attendance-records';
   static const String attendanceEmployeeDailyReport = '$attendanceRecordsBaseUrl/employee-daily-report/';
   static const String attendanceEmployeeWeeklyReport = '$attendanceRecordsBaseUrl/employee-weekly-report/';
   static const String attendanceEmployeeMonthlyReport = '$attendanceRecordsBaseUrl/employee-monthly-report/';
@@ -94,14 +94,14 @@ class ApiEndpoints {
   static const String attendanceEmployeeCustomRangePdf = '$attendanceRecordsBaseUrl/employee-custom-range-pdf/';
   static const String attendanceEmployeeCustomRangeExcel = '$attendanceRecordsBaseUrl/employee-custom-range-excel/';
 
-  static const String attendanceRegularizationRequestsBaseUrl = '$attendanceBaseUrl/attendance-regularization-requests/';
+  static const String attendanceRegularizationRequestsBaseUrl = '$attendanceBaseUrl/attendance-regularization-requests';
 
 
   // Salary Advance Endpoints
-  static const String salaryAdvanceBaseUrl = '/salary_advances/';
-  static const String salaryAdvanceEmployeeBaseUrl = '$salaryAdvanceBaseUrl/employee/';
-  static const String salaryAdvanceSettingsBaseUrl = '$salaryAdvanceBaseUrl/settings/';
-  static const String salaryAdvanceSignatoryBaseUrl = '$salaryAdvanceBaseUrl/signatory/';
+  static const String salaryAdvanceBaseUrl = '/salary_advances';
+  static const String salaryAdvanceEmployeeBaseUrl = '$salaryAdvanceBaseUrl/employee';
+  static const String salaryAdvanceSettingsBaseUrl = '$salaryAdvanceBaseUrl/settings';
+  static const String salaryAdvanceSignatoryBaseUrl = '$salaryAdvanceBaseUrl/signatory';
 
   static const String salaryAdvanceFetchAll = '$salaryAdvanceBaseUrl/fetch-all/';
   static const String salaryAdvanceCreate = '$salaryAdvanceBaseUrl/create/';
@@ -126,7 +126,7 @@ class ApiEndpoints {
   static const String accountingBaseUrl = '/accounting';
   static const String accountingUtilsBaseUrl = '$accountingBaseUrl/accounting-utils/';
   // Accounting Configuration
-  static const String accountingConfigurationBaseUrl = '$accountingBaseUrl/configuration/';
+  static const String accountingConfigurationBaseUrl = '$accountingBaseUrl/configuration';
   static const String accountingConfigurationUtils = '$accountingUtilsBaseUrl/accounting-configuration/utils/';
   static const String accountingConfigurationGetConfigs = '$accountingConfigurationBaseUrl/get-configs/';
   static String accountingConfigurationGetConfig(String pk) => '$accountingConfigurationBaseUrl/$pk/get-config/';
@@ -136,7 +136,7 @@ class ApiEndpoints {
   static const String accountingConfigurationHistory = '$accountingConfigurationBaseUrl/get-company-accounting-configuration-model-history/';
 
   // Accounting Currencies
-  static const String accountingCurrenciesBaseUrl = '$accountingBaseUrl/currencies/';
+  static const String accountingCurrenciesBaseUrl = '$accountingBaseUrl/currencies';
   static const String accountingCurrenciesCreate = '$accountingCurrenciesBaseUrl/create-currency/';
   static String accountingCurrenciesUpdate(String pk) => '$accountingCurrenciesBaseUrl/update-currency/$pk/';
   static String accountingCurrenciesDelete(String pk) => '$accountingCurrenciesBaseUrl/delete-currency/$pk/';
@@ -144,7 +144,7 @@ class ApiEndpoints {
   static String accountingCurrenciesHistoryById(String pk) => '$accountingCurrenciesBaseUrl/get-currency-history/$pk/';
 
   // Accounting FxRates
-  static const String accountingFxRatesBaseUrl = '$accountingBaseUrl/fx-rate/';
+  static const String accountingFxRatesBaseUrl = '$accountingBaseUrl/fx-rate';
   static const String accountingFxRatesFetchAll = '$accountingFxRatesBaseUrl/get-fxrates/';
   static String accountingFxRatesFetch(String pk) => '$accountingFxRatesBaseUrl/$pk/get-fxrate/';
   static const String accountingFxRatesCreate = '$accountingFxRatesBaseUrl/create-fxrate/';
@@ -154,7 +154,7 @@ class ApiEndpoints {
   static String accountingFxRatesHistoryById(String pk) => '$accountingFxRatesBaseUrl/$pk/get-fxrate-history/';
 
   // Accounting Fiscal Year
-  static const String accountingFiscalYearBaseUrl = '$accountingBaseUrl/fiscal-year/';
+  static const String accountingFiscalYearBaseUrl = '$accountingBaseUrl/fiscal-year';
   static const String accountingFiscalYearFetchAll = accountingFiscalYearBaseUrl;
   static const String accountingFiscalYearCreate = '${accountingFiscalYearBaseUrl}create-fiscal-year/';
   static String accountingFiscalYearUpdate(String pk) => '${accountingFiscalYearBaseUrl}update-fiscal-year/$pk/';
@@ -163,7 +163,7 @@ class ApiEndpoints {
   static String accountingFiscalYearHistoryById(String pk) => '$accountingFiscalYearBaseUrl/get-fiscal-year-history/$pk/';
 
   // Accounting Fiscal Period
-  static const String accountingFiscalPeriodBaseUrl = '$accountingBaseUrl/fiscal-period/';
+  static const String accountingFiscalPeriodBaseUrl = '$accountingBaseUrl/fiscal-period';
   static const String accountingFiscalPeriodFetchAll = accountingFiscalPeriodBaseUrl;
   static const String accountingFiscalPeriodCreate = '${accountingFiscalPeriodBaseUrl}create-fiscal-period/';
   static String accountingFiscalPeriodUpdate(String pk) => '${accountingFiscalPeriodBaseUrl}update-fiscal-period/$pk/';
@@ -172,8 +172,8 @@ class ApiEndpoints {
   static String accountingFiscalPeriodHistoryById(String pk) => '$accountingFiscalPeriodBaseUrl/get-fiscal-period-history/$pk/';
 
   // Accounting Journal
-  static const String accountingJournalTypeBaseUrl = '$accountingBaseUrl/journal/';
-  static const String accountingJournalEntriesBaseUrl = '$accountingBaseUrl/journal-entry/';
+  static const String accountingJournalTypeBaseUrl = '$accountingBaseUrl/journal';
+  static const String accountingJournalEntriesBaseUrl = '$accountingBaseUrl/journal-entry';
   static const String accountingJournalEntriesUtils = '$accountingUtilsBaseUrl/journal-entries/utils/';
   static const String accountingJournalEntriesVoucherLinesUtils = '$accountingUtilsBaseUrl/journal-lines/utils/';
   // Accounting Journal Type
@@ -205,6 +205,7 @@ class ApiEndpoints {
   // Project Management Endpoints
   static const String projectManagementBaseUrl = '/project-management';
   static const String projectManagementUtilsBaseUrl = '$projectManagementBaseUrl/project-management-utils';
+
   // Project Types
   static const String projectTypesBaseUrl = '$projectManagementBaseUrl/project-types';
   static const String projectTypesFetch = '$projectTypesBaseUrl/fetch-project-types/';
@@ -227,7 +228,6 @@ class ApiEndpoints {
   static String projectsHistoryById(String pk) => '$projectsBaseUrl/$pk/get-project-history/';
   static const String projectsUtils = '$projectManagementUtilsBaseUrl/project/utils/';
 
-
   // Project Works
   static const String projectWorksBaseUrl = '$projectManagementBaseUrl/project-works';
   static const String projectWorksFetch = '$projectWorksBaseUrl/fetch-project-works/';
@@ -238,12 +238,36 @@ class ApiEndpoints {
   static const String projectWorksModelHistory = '$projectWorksBaseUrl/get-project-works-model-history/';
   static String projectWorksHistoryById(String pk) => '$projectWorksBaseUrl/$pk/get-project-works-history/';
 
+  // BOQ Management
+  static const String boqHeaderBaseUrl = '$projectManagementBaseUrl/boq-management/boq-header';
+  static const String boqHeaderFetch = '$boqHeaderBaseUrl/fetch-boq-header/';
+  static String boqHeaderFetchById(String pk) => '$boqHeaderBaseUrl/$pk/get-boq-header/';
+  static const String boqHeaderPreviewCode = '$boqHeaderBaseUrl/preview-boq-header-code/';
+  static const String boqHeaderCreate = '$boqHeaderBaseUrl/create-boq-header/';
+  static String boqHeaderUpdate(String pk) => '$boqHeaderBaseUrl/$pk/update-boq-header/';
+  static String boqHeaderDelete(String pk) => '$boqHeaderBaseUrl/$pk/delete-boq-header/';
+  static const String boqHeaderModelHistory = '$boqHeaderBaseUrl/get-boq-header-model-history/';
+  static String boqHeaderHistoryById(String pk) => '$boqHeaderBaseUrl/$pk/get-boq-header-history/';
+
+  static const String boqLineBaseUrl = '$projectManagementBaseUrl/boq-management/boq-header-line-items';
+  static const String boqLineFetch = '$boqLineBaseUrl/fetch-boq-header-line-items/';
+  static String boqLineFetchById(String pk) => '$boqLineBaseUrl/$pk/get-boq-header-line-item/';
+  static const String boqLineCreate = '$boqLineBaseUrl/create-boq-header-line-item/';
+  static String boqLineUpdate(String pk) => '$boqLineBaseUrl/$pk/update-boq-header-line-item/';
+  static String boqLineDelete(String pk) => '$boqLineBaseUrl/$pk/delete-boq-header-line-item/';
+  static const String boqLineModelHistory = '$boqLineBaseUrl/get-boq-header-line-item-model-history/';
+  static String boqLineHistoryById(String pk) => '$boqLineBaseUrl/$pk/get-boq-header-line-item-history/';
+
+
+
+
+
 
   // System Manager
   static const String systemManagerBaseUrl = '/system-manager';
 
   // ERP Signatory Approval
-  static const String erpSignatoryApprovalBaseUrl = '$systemManagerBaseUrl/signatory-layer-approval/';
+  static const String erpSignatoryApprovalBaseUrl = '$systemManagerBaseUrl/signatory-layer-approval';
   static String erpSignatoryApprove(String signatoryLayerId) => '$erpSignatoryApprovalBaseUrl/$signatoryLayerId/approve/';
   static String erpSignatoryReject(String signatoryLayerId) => '$erpSignatoryApprovalBaseUrl/$signatoryLayerId/reject/';
   static const String erpSignatoryOverrideApprove = '$erpSignatoryApprovalBaseUrl/override-approve/';

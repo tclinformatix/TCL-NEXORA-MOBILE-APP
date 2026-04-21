@@ -889,45 +889,45 @@ class _WorkListTile extends StatelessWidget {
           ],
         ),
         trailing: (onEdit != null || onDelete != null || onAuditHistory != null)
-            ? PopupMenuButton(
-                padding: EdgeInsets.zero,
-                itemBuilder: (context) {
-                  final menuItems = <PopupMenuEntry<dynamic>>[];
+          ? PopupMenuButton(
+              padding: EdgeInsets.zero,
+              itemBuilder: (context) {
+                final menuItems = <PopupMenuEntry<dynamic>>[];
 
-                  if (onAuditHistory != null) {
-                    menuItems.add(PopupMenuItem(
-                      onTap: () => WidgetsBinding.instance.addPostFrameCallback((_) {
-                        if (!context.mounted) return;
-                        onAuditHistory!();
-                      }),
-                      child: const Text('View Audit History'),
-                    ));
-                  }
+                if (onAuditHistory != null) {
+                  menuItems.add(PopupMenuItem(
+                    onTap: () => WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (!context.mounted) return;
+                      onAuditHistory!();
+                    }),
+                    child: const Text('View Audit History'),
+                  ));
+                }
 
-                  if (onEdit != null) {
-                    menuItems.add(PopupMenuItem(
-                      onTap: () => WidgetsBinding.instance.addPostFrameCallback((_) {
-                        if (!context.mounted) return;
-                        onEdit!();
-                      }),
-                      child: const Text('Edit'),
-                    ));
-                  }
+                if (onEdit != null) {
+                  menuItems.add(PopupMenuItem(
+                    onTap: () => WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (!context.mounted) return;
+                      onEdit!();
+                    }),
+                    child: const Text('Edit'),
+                  ));
+                }
 
-                  if (onDelete != null) {
-                    menuItems.add(PopupMenuItem(
-                      onTap: () => WidgetsBinding.instance.addPostFrameCallback((_) {
-                        if (!context.mounted) return;
-                        onDelete!();
-                      }),
-                      child: const Text('Delete'),
-                    ));
-                  }
+                if (onDelete != null) {
+                  menuItems.add(PopupMenuItem(
+                    onTap: () => WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (!context.mounted) return;
+                      onDelete!();
+                    }),
+                    child: const Text('Delete'),
+                  ));
+                }
 
-                  return menuItems;
-                },
-              )
-            : null,
+                return menuItems;
+              },
+            )
+          : null,
       ),
     );
   }
