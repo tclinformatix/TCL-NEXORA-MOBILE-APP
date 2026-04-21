@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:nexora/modals/accounting/audit_history_by_id_modal.dart';
 import 'package:nexora/modals/accounting/audit_history_modal.dart';
 import 'package:nexora/providers/projectManagementProviders/project_works_provider.dart';
@@ -213,7 +214,7 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
               onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
             ),
             title: 'Project Works',
-            subtitle: widget.projectCode,
+            subtitle: "Project: ${widget.projectCode}",
             appBarBottomWidget: PreferredSize(
               preferredSize: const Size.fromHeight(kToolbarHeight - 14),
               child: TabBar(
@@ -273,68 +274,77 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
 
     return RefreshIndicator(
       onRefresh: _refresh,
-      child: ListView(
+      child: Padding(
         padding: const EdgeInsets.all(16),
-        children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 4,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      GenericChip(
-                        label: detail.projectCode,
-                        color: AppTheme.secondaryColor.toMaterialColor.shade700,
-                      ),
-                      Text(
-                        detail.projectName,
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  _detailRow(Icons.category_rounded, 'Type', detail.projectTypeName),
-                  _detailRow(Icons.apartment_rounded, 'Company', detail.projectTypeCompanyName),
-                  if (detail.projectLocationName != null)
-                    _detailRow(Icons.location_on_rounded, 'Location', detail.projectLocationName),
-                  if (detail.managerName != null)
-                    _detailRow(Icons.person_rounded, 'Manager', detail.managerName),
-                  if (detail.projectValue != null && detail.projectValue!.isNotEmpty)
-                    _detailRow(Icons.attach_money_rounded, 'Value', detail.projectValue),
-                  if (detail.createdAt != null)
-                    _detailRow(Icons.calendar_today_rounded, 'Created', detail.createdAt),
-                ],
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Project Details',
+              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                fontWeight: FontWeight.bold
               ),
             ),
-          ),
-          if (provider.hasProjectUpdatePermission) ...[
-            const SizedBox(height: 16),
-            ElevatedButton.icon(
-              onPressed: () => _openEditProjectModal(context),
-              icon: const Icon(Icons.edit_outlined),
-              label: const Text('Edit Project'),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
 
-  Widget _detailRow(IconData icon, String title, String? value) {
-    if (value == null || value.isEmpty || value == 'None') return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: IconLeadingRow(
-        icon: icon,
-        child: TitleValueText(
-          title: '$title: ',
-          value: value,
-          style: Theme.of(context).textTheme.bodySmall,
+            const SizedBox(height: 16),
+
+            Card(
+              margin: EdgeInsets.zero,
+              child: Container(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 6,
+                  children: [
+                    GenericChip(
+                      label: detail.projectCode,
+                      color: AppTheme.secondaryColor.toMaterialColor.shade700,
+                    ),
+                    Text(
+                      detail.projectName,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+                    ),
+
+                    const SizedBox(height: 6),
+
+                    TitleValueText(title: 'Short Name:', value: detail.shortName ?? 'N/A',),
+
+                    TitleValueText(title: 'Type:', value: detail.projectTypeName,),
+
+                    TitleValueText(title: 'Company:', value: detail.projectTypeCompanyName,),
+
+                    TitleValueText(title: 'Location:', value: detail.projectLocationName ?? 'N/A',),
+
+                    TitleValueText(title: 'Manager:', value: detail.managerName ?? 'N/A',),
+
+                    TitleValueText(title: 'Value:', value: detail.projectValue ?? 'N/A',),
+
+                    TitleValueText(
+                      title: 'Created:',
+                      value: detail.createdAt != null ? DateFormat('dd MMM yyyy, hh:mm a').format(
+                        DateTime.parse(detail.createdAt!).toLocal()
+                      ) : 'N/A',
+                    ),
+
+                    TitleValueText(
+                      title: 'Updated:',
+                      value: detail.updatedAt != null ? DateFormat('dd MMM yyyy, hh:mm a').format(
+                        DateTime.parse(detail.updatedAt!).toLocal()
+                      ) : 'N/A',
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            if (provider.hasProjectUpdatePermission) ...[
+              const SizedBox(height: 16),
+              ElevatedButton.icon(
+                onPressed: () => _openEditProjectModal(context),
+                icon: const Icon(Icons.edit_outlined),
+                label: const Text('Edit Project'),
+              ),
+            ],
+          ],
         ),
       ),
     );
@@ -612,8 +622,8 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
     final total = stats.totalWorks;
     final breakdown = stats.statusBreakdown;
 
-    final completed = (breakdown['completed'] ?? 0) + (breakdown['closed'] ?? 0);
-    final overallRatio = total > 0 ? completed / total : 0.0;
+    final totalCompleted = breakdown['completed'] ?? 0;
+    final overallRatio = total > 0 ? totalCompleted / total : 0.0;
 
     return RefreshIndicator(
       onRefresh: _refresh,
@@ -621,19 +631,44 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
         padding: const EdgeInsets.all(16),
         children: [
           Text(
-            'Work Status Breakdown',
-            style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+            'Statistics',
+            style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.bold),
           ),
-          const SizedBox(height: 8),
-          Text(
-            'Total Works: $total',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
+
           const SizedBox(height: 16),
+
+          Builder(
+            builder: (context) {
+              final currentScale = MediaQuery.of(context).textScaler.scale(1.0);
+              final count = currentScale > 1.4 ? 2 : 3;
+              final double aspectRatio = currentScale > 1.4 ? 2 : 1.2;
+              return GridView.count(
+                padding: EdgeInsets.zero,
+                crossAxisCount: count,
+                shrinkWrap: true,
+                crossAxisSpacing: 8,
+                mainAxisSpacing: 8,
+                physics: const NeverScrollableScrollPhysics(),
+                childAspectRatio: aspectRatio,
+                children: [
+                  _statsKpiTile('Total', total),
+                  _statsKpiTile('Planned', breakdown['planned'] ?? 0),
+                  _statsKpiTile('In Progress', breakdown['in_progress'] ?? 0),
+                  _statsKpiTile('Delayed', breakdown['delayed'] ?? 0),
+                  _statsKpiTile('Cancelled', breakdown['cancelled'] ?? 0),
+                  _statsKpiTile('Completed', breakdown['completed'] ?? 0),
+                ],
+              );
+            }
+          ),
+
+          const SizedBox(height: 24),
+
           ...breakdown.entries.map((entry) {
             final count = entry.value;
             final ratio = total > 0 ? count / total : 0.0;
             final color = _workStatusColor(entry.key);
+            final percentage = (ratio * 100).toStringAsFixed(1);
             return Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: Column(
@@ -648,7 +683,7 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
                         ),
                       ),
                       Text(
-                        '$count / $total',
+                        '$count / $total ($percentage%)',
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ],
@@ -660,7 +695,7 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
                       value: ratio,
                       minHeight: 8,
                       backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-                      valueColor: AlwaysStoppedAnimation<Color>(color),
+                      color: color,
                     ),
                   ),
                 ],
@@ -670,37 +705,83 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
 
           const Divider(height: 32),
 
-          Text(
-            'Overall Completion',
-            style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 8),
           Row(
             children: [
               Expanded(
                 child: Text(
-                  '${(overallRatio * 100).toStringAsFixed(1)}% (Completed + Closed)',
-                  style: Theme.of(context).textTheme.bodySmall,
+                  'Overall Completion',
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
                 ),
               ),
+              const SizedBox(width: 8),
               Text(
-                '$completed / $total',
+                '${(overallRatio * 100).toStringAsFixed(1)}%',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ],
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 8),
           ClipRRect(
             borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(
               value: overallRatio,
               minHeight: 12,
               backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-              valueColor: AlwaysStoppedAnimation<Color>(Colors.green),
+              color: Colors.green,
             ),
           ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${(breakdown['completed'] ?? 0) + (breakdown['closed'] ?? 0)} works completed or closed',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                '${total - totalCompleted} Remaining',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ),
+
         ],
       ),
+    );
+  }
+
+  Widget _statsKpiTile(String title, int value) {
+    return Container(
+      constraints: const BoxConstraints(minHeight: 90),
+      padding: const EdgeInsets.all(12),
+      decoration: ShapeDecoration(
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(8),
+        ),
+        color: Colors.blueGrey.withAlpha(40),
+      ),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              title,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              value.toString(),
+              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                color: _workStatusColor(title.toLowerCase()),
+                fontWeight: FontWeight.bold
+              ),
+            ),
+          ],
+        ),
+      )
     );
   }
 
@@ -746,6 +827,7 @@ class _WorkListTile extends StatelessWidget {
           children: [
             Wrap(
               spacing: 8,
+              runSpacing: 4,
               crossAxisAlignment: WrapCrossAlignment.center,
               alignment: WrapAlignment.spaceBetween,
               children: [
@@ -757,6 +839,8 @@ class _WorkListTile extends StatelessWidget {
                 GenericChip(label: item.statusDisplay, color: statusColor),
               ],
             ),
+
+            const SizedBox(height: 4),
 
             Text(
               item.projectWorkName,
@@ -776,7 +860,7 @@ class _WorkListTile extends StatelessWidget {
                 shape: RoundedSuperellipseBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
-                color: Theme.of(context).colorScheme.surfaceDim
+                color: Colors.blueGrey.withAlpha(40)
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -948,6 +1032,31 @@ class _ProjectWorkFormModalState extends State<_ProjectWorkFormModal> {
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 sliver: SliverList.list(
                   children: [
+                    Text(
+                      'Project',
+                      style: Theme.of(context).textTheme.labelLarge,
+                    ),
+                    const SizedBox(height: 8),
+                    InputDecorator(
+                      decoration: const InputDecoration(
+                        isDense: true,
+                        enabled: false,
+                      ),
+                      child: Text(
+                        widget.projectCode,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
+
+                    const SizedBox(height: 2),
+
+                    Text(
+                      'Work will be added under this project.',
+                      style: Theme.of(context).textTheme.labelLarge,
+                    ),
+
+                    const SizedBox(height: 16),
+
                     textFormField(
                       context: context,
                       controller: _nameController,

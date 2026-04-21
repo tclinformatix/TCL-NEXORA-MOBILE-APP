@@ -929,7 +929,7 @@ class _ProjectFormModalState extends State<ProjectFormModal> {
                     // View mode — project details
                     if (_isView) ...[
                       const SizedBox(height: 16),
-                      if (widget.existingItem?.projectValue != null && widget.existingItem!.projectValue!.isNotEmpty)
+                      if (widget.existingItem?.projectValue != null && widget.existingItem!.projectValue!.isNotEmpty)...[
                         Padding(
                           padding: const EdgeInsets.only(bottom: 8),
                           child: TitleValueText(
@@ -938,7 +938,8 @@ class _ProjectFormModalState extends State<ProjectFormModal> {
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
                         ),
-                      if (widget.existingItem?.locationName != null)
+                      ],
+                      if (widget.existingItem?.locationName != null)...[
                         Padding(
                           padding: const EdgeInsets.only(bottom: 8),
                           child: IconLeadingRow(
@@ -946,7 +947,8 @@ class _ProjectFormModalState extends State<ProjectFormModal> {
                             textChild: widget.existingItem!.locationName!,
                           ),
                         ),
-                      if (widget.existingItem?.managerName != null)
+                      ],
+                      if (widget.existingItem?.managerName != null)...[
                         Padding(
                           padding: const EdgeInsets.only(bottom: 8),
                           child: IconLeadingRow(
@@ -954,30 +956,56 @@ class _ProjectFormModalState extends State<ProjectFormModal> {
                             textChild: widget.existingItem!.managerName!,
                           ),
                         ),
+                      ],
 
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 12),
 
                       // Works section
-                      RichText(
-                        text: TextSpan(
-                          children: [
-                            TextSpan(
-                              text: 'Works',
-                              style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
-                            ),
-                            if (_detail != null && _detail!.works.isNotEmpty)
-                              WidgetSpan(
-                                alignment: PlaceholderAlignment.middle,
-                                child: Padding(
-                                  padding: const EdgeInsets.only(left: 8),
-                                  child: GenericChip(
-                                    label: _detail!.works.length.toString(),
-                                    color: AppTheme.primaryColor.toMaterialColor.shade700,
+                      Row(
+                        children: [
+                          Expanded(
+                            child: RichText(
+                              text: TextSpan(
+                                children: [
+                                  TextSpan(
+                                    text: 'Works',
+                                    style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
                                   ),
-                                ),
+                                  if (_detail != null && _detail!.works.isNotEmpty)
+                                    WidgetSpan(
+                                      alignment: PlaceholderAlignment.middle,
+                                      child: Padding(
+                                        padding: const EdgeInsets.only(left: 8),
+                                        child: GenericChip(
+                                          label: _detail!.works.length.toString(),
+                                          color: AppTheme.primaryColor.toMaterialColor.shade700,
+                                        ),
+                                      ),
+                                    ),
+                                ],
                               ),
+                            ),
+                          ),
+
+                          if (_detail != null && _detail!.works.isNotEmpty)...[
+                            TextButton(
+                              onPressed: () {
+                                AppRoutes.navigatorKey.currentState?.pushNamed(
+                                  AppRoutes.projectWorks,
+                                  arguments: {
+                                    'projectCode': _detail?.projectCode,
+                                    'companyId': context.read<ProjectsProvider>().selectedCompanyId ?? '',
+                                  },
+                                );
+                              },
+                              style: TextButton.styleFrom(
+                                visualDensity: VisualDensity.standard,
+                                padding: EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                              ),
+                              child: const Text('View Works'),
+                            ),
                           ],
-                        ),
+                        ],
                       ),
                       const SizedBox(height: 8),
 

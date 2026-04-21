@@ -24,6 +24,17 @@ class CustomSliverAppBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    TextStyle? titleStyle = title.length > 15
+        ? Theme.of(context).textTheme.titleSmall
+        : title.length > 10 && title.length <= 15
+        ? Theme.of(context).textTheme.titleMedium
+        : Theme.of(context).textTheme.titleLarge;
+
+    if (subtitle != null) {
+      titleStyle = titleStyle?.copyWith(
+        fontSize: titleStyle.fontSize?.clamp(14, 22),
+      );
+    }
     return SliverAppBar(
       floating: floating ?? true,
       pinned: pinned ?? false,
@@ -35,11 +46,7 @@ class CustomSliverAppBar extends StatelessWidget {
         children: [
           Text(
             title,
-            style: title.length > 15
-                ? Theme.of(context).textTheme.titleSmall
-                : title.length > 10 && title.length <= 15
-                ? Theme.of(context).textTheme.titleMedium
-                : Theme.of(context).textTheme.titleLarge,
+            style: titleStyle,
           ),
           if (subtitle != null)...[
             Text(
