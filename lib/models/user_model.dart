@@ -39,8 +39,8 @@ class User {
       isActive: json['is_active'],
       isVerified: json['is_verified'],
       isSuperUser: json['super_user'],
-      dateJoined: DateTime.parse(json['date_joined']),
-      lastLogin: DateTime.parse(json['last_login']),
+      dateJoined: DateTime.parse(json['date_joined']).toLocal(),
+      lastLogin: DateTime.parse(json['last_login']).toLocal(),
     );
   }
 

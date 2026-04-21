@@ -57,10 +57,10 @@ class CompanyLocationModel {
       country: (json['country'] ?? '').toString().trim(),
       phone: (json['phone'] ?? '').toString().trim(),
       email: (json['email'] ?? '').toString().trim(),
-      openingDate: json['opening_date'] == null ? null : DateTime.parse(json['opening_date']),
+      openingDate: json['opening_date'] == null ? null : DateTime.parse(json['opening_date']).toLocal(),
       isActive: json['is_active'] ?? false,
-      createdAt: DateTime.parse(json['created_at']),
-      updatedAt: DateTime.parse(json['updated_at']),
+      createdAt: DateTime.parse(json['created_at']).toLocal(),
+      updatedAt: DateTime.parse(json['updated_at']).toLocal(),
       locationCode: (json['location_code'] ?? '').toString().trim(),
       companyId: (json['company'] is int)
           ? json['company'] as int

@@ -68,7 +68,7 @@ class EmployeeAttendanceReportsDialog extends StatelessWidget {
                       onPressed: () {
                         attendanceRecordProvider.setAttendanceReportCompanyId(employee.company);
                         attendanceRecordProvider.setAttendanceReportEmployeeId(employee.employeeId);
-                        attendanceRecordProvider.setAttendanceReportDate(DateTime.now());
+                        attendanceRecordProvider.setAttendanceReportDate(DateTime.now().toLocal());
                         attendanceRecordProvider.downloadAttendanceReport(AttendanceRecordType.dailyPdf);
                       },
                     )),
@@ -80,7 +80,7 @@ class EmployeeAttendanceReportsDialog extends StatelessWidget {
                         onPressed: () {
                           attendanceRecordProvider.setAttendanceReportCompanyId(employee.company);
                           attendanceRecordProvider.setAttendanceReportEmployeeId(employee.employeeId);
-                          attendanceRecordProvider.setAttendanceReportDate(DateTime.now());
+                          attendanceRecordProvider.setAttendanceReportDate(DateTime.now().toLocal());
                           attendanceRecordProvider.downloadAttendanceReport(AttendanceRecordType.monthlyExcel);
                         },
                       )),

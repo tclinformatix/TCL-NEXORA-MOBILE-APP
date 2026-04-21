@@ -285,7 +285,7 @@ class PermissionsProvider extends ChangeNotifier {
       } on ApiException catch (e) {
         _featurePermissionsStatus = PermissionsStatus.error;
         _featurePermissionsErrorMessage = e.message ?? 'Failed to load permissions';
-        _featurePermissionsLastFailureAt = DateTime.now();
+        _featurePermissionsLastFailureAt = DateTime.now().toLocal();
 
         final message = (e.message ?? '').toLowerCase();
         final nonRetryable = (e.statusCode == 404) || message.contains('user not found');

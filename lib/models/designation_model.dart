@@ -42,8 +42,8 @@ class DesignationModel {
           : int.tryParse('${json['designation_weight']}') ?? 0,
       isManagement: json['is_management'] ?? false,
       isExecutive: json['is_executive'] ?? false,
-      createdAt: DateTime.parse(json['created_at']),
-      updatedAt: DateTime.parse(json['updated_at']),
+      createdAt: DateTime.parse(json['created_at']).toLocal(),
+      updatedAt: DateTime.parse(json['updated_at']).toLocal(),
       designationCode: (json['designation_code'] ?? '').toString().trim(),
       companyId: (json['company'] is int)
           ? json['company'] as int

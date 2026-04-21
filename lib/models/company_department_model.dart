@@ -47,8 +47,8 @@ class CompanyDepartmentModel {
       name: (json['name'] ?? json['department_name'] ?? '').toString().trim(),
       description: (json['description'] ?? '').toString().trim(),
       departmentIdPrefix: (json['department_id_prefix'] ?? '').toString().trim(),
-      createdAt: DateTime.parse(json['created_at']),
-      updatedAt: DateTime.parse(json['updated_at']),
+      createdAt: DateTime.parse(json['created_at']).toLocal(),
+      updatedAt: DateTime.parse(json['updated_at']).toLocal(),
       departmentCode: (json['department_code'] ?? '').toString().trim(),
       companyId: json['company'] != null ? (json['company'] is int)
           ? json['company'] as int

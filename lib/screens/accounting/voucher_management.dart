@@ -82,7 +82,7 @@ class _VoucherEntryFormModalState extends State<VoucherEntryFormModal> {
     super.initState();
 
     final initial = widget.initialVoucher;
-    _selectedDate = initial?.date ?? DateTime.now();
+    _selectedDate = initial?.date ?? DateTime.now().toLocal();
     _dateController.text = DateFormat('dd/MM/yyyy').format(_selectedDate!);
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {

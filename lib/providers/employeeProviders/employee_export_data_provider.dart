@@ -86,7 +86,7 @@ class EmployeeExportDataProvider extends ChangeNotifier {
   DownloadResult? get lastDownloadedFile => _lastDownloadedFile;
 
   String _defaultExportFilename(String extension) {
-    final ts = DateFormat('yyyyMMdd_HHmmss').format(DateTime.now());
+    final ts = DateFormat('yyyyMMdd_HHmmss').format(DateTime.now().toLocal());
     return 'Employees_$ts.$extension';
   }
 
@@ -173,13 +173,13 @@ class EmployeeExportDataProvider extends ChangeNotifier {
   }
 
   void setExportDataHireDateFrom(DateTime? date) {
-    _hireDateFrom = date;
+    _hireDateFrom = date?.toLocal();
     _resetExportDataState();
     notifyListeners();
   }
 
   void setExportDataHireDateTo(DateTime? date) {
-    _hireDateTo = date;
+    _hireDateTo = date?.toLocal();
     _exportPreview = null;
     _exportDataPreviewRequested = false;
     _exportDataErrorMessage = null;

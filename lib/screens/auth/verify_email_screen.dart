@@ -28,7 +28,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
   final _formKey = GlobalKey<FormState>();
   final _codeController = TextEditingController();
 
-  final DateTime _lastResend = DateTime.now();
+  final DateTime _lastResend = DateTime.now().toLocal();
 
   String? _resolvedUserId;
 

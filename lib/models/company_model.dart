@@ -128,15 +128,15 @@ class CompanyModel {
       missionStatement: (json['mission_statement'] ?? '').toString().trim(),
       visionStatement: (json['vision_statement'] ?? '').toString().trim(),
       tagLine: (json['tag_line'] ?? '').toString().trim(),
-      foundedDate: json['founded_date'] == null ? null : DateTime.parse(json['founded_date']),
+      foundedDate: json['founded_date'] == null ? null : DateTime.parse(json['founded_date']).toLocal(),
       logo: (json['logo'] ?? '').toString().trim(),
       bigLogo: (json['big_logo'] ?? '').toString().trim(),
       smallLogo: (json['small_logo'] ?? '').toString().trim(),
       monochromeLogo: (json['monochrome_logo'] ?? '').toString().trim(),
       favicon: (json['favicon'] ?? '').toString().trim(),
       status: (json['status'] ?? '').toString().trim(),
-      createdAt: DateTime.parse(json['created_at']),
-      updatedAt: DateTime.parse(json['updated_at']),
+      createdAt: DateTime.parse(json['created_at']).toLocal(),
+      updatedAt: DateTime.parse(json['updated_at']).toLocal(),
       companyGroupId: json['company_group'] != null ? (json['company_group'] is int)
           ? json['company_group'] as int
           : int.tryParse('${json['company_group']}') ?? 0 : 0,

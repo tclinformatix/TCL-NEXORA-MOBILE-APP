@@ -1177,7 +1177,7 @@ class _BoqFormModalState extends State<BoqFormModal> {
                                 if (_detail!.projectWork!.expectedDeliveryDate != null) ...[
                                   TitleValueText(
                                     title: 'Delivery Date:',
-                                    value: DateFormat('dd MMM yy, HH:mm a').format(DateTime.parse(_detail!.projectWork!.expectedDeliveryDate!)),
+                                    value: DateFormat('dd MMM yy, hh:mm a').format(DateTime.parse(_detail!.projectWork!.expectedDeliveryDate!)),
                                     style: Theme.of(context).textTheme.bodySmall,
                                   ),
                                 ],
@@ -1185,13 +1185,13 @@ class _BoqFormModalState extends State<BoqFormModal> {
 
                               TitleValueText(
                                 title: 'Created:',
-                                value: DateFormat('dd MMM yy, HH:mm a').format(DateTime.parse(_detail!.createdAt)),
+                                value: DateFormat('dd MMM yy, hh:mm a').format(DateTime.parse(_detail!.createdAt).toLocal()),
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
 
                               TitleValueText(
                                 title: 'Updated:',
-                                value: DateFormat('dd MMM yy, HH:mm a').format(DateTime.parse(_detail!.updatedAt)),
+                                value: DateFormat('dd MMM yy, hh:mm a').format(DateTime.parse(_detail!.updatedAt).toLocal()),
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
                             ],

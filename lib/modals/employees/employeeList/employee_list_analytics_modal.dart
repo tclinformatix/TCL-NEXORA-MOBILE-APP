@@ -125,9 +125,9 @@ class _EmployeeListAnalyticsModalState extends State<EmployeeListAnalyticsModal>
                   final provider = context.read<EmployeeNewcomerTerminationAnalyticsProvider>();
                   final picked = await showDatePicker(
                     context: context,
-                    firstDate: DateTime(2022),
-                    lastDate: DateTime(2030),
-                    initialDate: DateTime.now(),
+                    firstDate: DateTime(2022).toLocal(),
+                    lastDate: DateTime(2030).toLocal(),
+                    initialDate: DateTime.now().toLocal(),
                     helpText: 'Start Date',
                   );
                   if (picked == null) return;
@@ -139,9 +139,9 @@ class _EmployeeListAnalyticsModalState extends State<EmployeeListAnalyticsModal>
                   final provider = context.read<EmployeeNewcomerTerminationAnalyticsProvider>();
                   final picked = await showDatePicker(
                     context: context,
-                    firstDate: DateTime(2022),
-                    lastDate: DateTime(2030),
-                    initialDate: DateTime.now(),
+                    firstDate: DateTime(2022).toLocal(),
+                    lastDate: DateTime(2030).toLocal(),
+                    initialDate: DateTime.now().toLocal(),
                     helpText: 'End Date',
                   );
                   if (picked == null) return;

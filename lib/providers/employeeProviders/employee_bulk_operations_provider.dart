@@ -115,7 +115,7 @@ class EmployeeBulkOperationsProvider extends ChangeNotifier {
   }
 
   String _templateFilename(EmployeeBulkOperationType type) {
-    final ts = DateTime.now().millisecondsSinceEpoch;
+    final ts = DateTime.now().toLocal().millisecondsSinceEpoch;
     switch (type) {
       case EmployeeBulkOperationType.addEmployees:
         return 'bulk_add_employees_template_$ts.xlsx';

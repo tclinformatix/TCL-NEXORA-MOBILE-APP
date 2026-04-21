@@ -10,8 +10,8 @@ class EmployeeNewcomerTerminationAnalyticsProvider extends ChangeNotifier {
   final EmployeeListRepository _employeeRepository;
 
   EmployeeAnalyticsStatus _analyticsStatus = EmployeeAnalyticsStatus.initial;
-  DateTime? _analyticsStartDate = DateTime.now();
-  DateTime? _analyticsEndDate = DateTime.now();
+  DateTime? _analyticsStartDate = DateTime.now().toLocal();
+  DateTime? _analyticsEndDate = DateTime.now().toLocal();
 
   int? _analyticsCompanyId;
   int? _analyticsLocationId;
@@ -94,17 +94,17 @@ class EmployeeNewcomerTerminationAnalyticsProvider extends ChangeNotifier {
   }
 
   void initAnalyticsIfNeeded() {
-    _analyticsStartDate ??= DateTime.now();
-    _analyticsEndDate ??= DateTime.now();
+    _analyticsStartDate ??= DateTime.now().toLocal();
+    _analyticsEndDate ??= DateTime.now().toLocal();
   }
 
   void setAnalyticsStartDate(DateTime? date) {
-    _analyticsStartDate = date;
+    _analyticsStartDate = date?.toLocal();
     notifyListeners();
   }
 
   void setAnalyticsEndDate(DateTime? date) {
-    _analyticsEndDate = date;
+    _analyticsEndDate = date?.toLocal();
     notifyListeners();
   }
 

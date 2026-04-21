@@ -180,8 +180,8 @@ class _EmployeeExportDataModalState extends State<EmployeeExportDataModal> {
                   final provider = context.read<EmployeeExportDataProvider>();
                   final picked = await showDatePicker(
                     context: context,
-                    firstDate: DateTime(2022),
-                    lastDate: DateTime.now(),
+                    firstDate: DateTime(2022).toLocal(),
+                    lastDate: DateTime.now().toLocal(),
                     // initialDate: DateTime.now(),
                     helpText: 'Hire Date From',
                   );
@@ -194,8 +194,8 @@ class _EmployeeExportDataModalState extends State<EmployeeExportDataModal> {
                   final provider = context.read<EmployeeExportDataProvider>();
                   final picked = await showDatePicker(
                     context: context,
-                    firstDate: DateTime(2022),
-                    lastDate: DateTime.now(),
+                    firstDate: DateTime(2022).toLocal(),
+                    lastDate: DateTime.now().toLocal(),
                     // initialDate: DateTime.now(),
                     helpText: 'Hire Date To',
                   );
