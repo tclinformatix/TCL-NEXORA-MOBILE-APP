@@ -39,9 +39,9 @@ class AppTheme {
   static const Color formFieldColor = Color(0x4DA3B6CC);
   static const Color formFieldColorDark = Color(0xFF262F39);
   static const Color formFieldBorderColor = Color(0xCCA3B6CC);
-  static const Color formFieldBorderColorDark = Color(0xFF2F3943);
+  static const Color formFieldBorderColorDark = Color(0xFF475766);
   static const Color formFieldBorderColorActive = Color(0xFF2E8DE6);
-  static const Color formFieldBorderColorActiveDark = Color(0xFF596D80);
+  static const Color formFieldBorderColorActiveDark = Color(0xFF2E8DE6);
   static const Color formFieldBorderColorDisabled = Color(0xFFCFDAE6);
   static const Color formFieldBorderColorDisabledDark = Color(0x335C6166);
   static final Color formFieldBorderColorError = const Color(

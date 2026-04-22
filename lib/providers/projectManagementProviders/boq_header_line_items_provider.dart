@@ -22,7 +22,6 @@ class BoqHeaderLineItemsProvider extends ChangeNotifier {
 
   // BOQ header context
   int? _boqHeaderId;
-  String? _boqHeaderCode;
   String? _companyId;
 
   // Permissions (boq-items)
@@ -112,12 +111,11 @@ class BoqHeaderLineItemsProvider extends ChangeNotifier {
 
   Future<void> initialize({
     required int boqHeaderId,
-    required String boqHeaderCode,
     required String companyId,
     required BuildContext context,
   }) async {
     _boqHeaderId = boqHeaderId;
-    _boqHeaderCode = boqHeaderCode;
+
     _companyId = companyId;
     _items = const [];
     _localSearchResults = null;
@@ -272,8 +270,8 @@ class BoqHeaderLineItemsProvider extends ChangeNotifier {
   // ─── Line Items CRUD ───────────────────────────────────────────────────────
 
   Future<void> fetchLineItems({int? page}) async {
-    final code = _boqHeaderCode;
-    if (code == null) return;
+    final id = _boqHeaderId;
+    if (id == null) return;
     if (_listStatus == BoqLineItemsStatus.loading) return;
 
     _listStatus = BoqLineItemsStatus.loading;
@@ -281,7 +279,7 @@ class BoqHeaderLineItemsProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final response = await _repository.fetchBoqLineItems(boqHeaderCode: code);
+      final response = await _repository.fetchBoqLineItems(boqHeaderPk: id, searchText: _currentSearchQuery);
       _items = response.results;
       _currentPage = response.currentPage;
       _totalPages = response.totalPages;
@@ -431,16 +429,17 @@ class BoqHeaderLineItemsProvider extends ChangeNotifier {
       return;
     }
 
-    _localSearchResults = [];
+    _localSearchResults = null;
     _currentSearchQuery = query;
     notifyListeners();
+    await fetchLineItems();
   }
 
-  void clearSearch() {
+  void clearSearch() async {
     _localSearchResults = null;
     _currentSearchQuery = null;
     notifyListeners();
-    fetchLineItems();
+    await fetchLineItems();
   }
 
   // ─── Model History ─────────────────────────────────────────────────────────

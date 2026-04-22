@@ -212,7 +212,6 @@ class AppRoutes {
       final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>;
       return BoqHeaderLineItemsScreen(
         boqHeaderId: args['boqHeaderId'] as int,
-        boqHeaderCode: args['boqHeaderCode'] as String,
         companyId: args['companyId'] as String,
       );
     },

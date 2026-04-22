@@ -306,7 +306,7 @@ class BoqHeaderHistoryByIdData {
 // ─── BOQ Line Item models ──────────────────────────────────────────────────────
 
 class BoqWorkBreakdown {
-  final String pk;
+  final int pk;
   final String workType;
   final String name;
   final String code;
@@ -314,7 +314,7 @@ class BoqWorkBreakdown {
   BoqWorkBreakdown({required this.pk, required this.workType, required this.name, required this.code});
 
   factory BoqWorkBreakdown.fromJson(Map<String, dynamic> json) => BoqWorkBreakdown(
-    pk: json['pk'] ?? '',
+    pk: json['pk'] ?? 0,
     workType: json['work_type'] ?? '',
     name: json['name'] ?? '',
     code: json['code'] ?? '',
@@ -785,10 +785,10 @@ class BoqManagementRepository {
 
   // ─── BOQ Line Items ────────────────────────────────────────────────────────
 
-  Future<FetchBoqLineItemsResponse> fetchBoqLineItems({required String boqHeaderCode}) async {
+  Future<FetchBoqLineItemsResponse> fetchBoqLineItems({required int boqHeaderPk, String? searchText}) async {
     final response = await _apiService.get(
       ApiEndpoints.boqLineFetch,
-      queryParams: {'boq_header_code': boqHeaderCode},
+      queryParams: {'boq_header_pk': boqHeaderPk, if (searchText != null && searchText.isNotEmpty) 'search': searchText},
       requiresAuth: true,
       backend: backend,
     );

@@ -1,11 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:nexora/modals/accounting/audit_history_by_id_modal.dart';
 import 'package:nexora/modals/accounting/audit_history_modal.dart';
 import 'package:nexora/providers/projectManagementProviders/boq_header_line_items_provider.dart';
 import 'package:nexora/repositories/projectManagementRepositories/boq_management_and_items_repository.dart';
+import 'package:nexora/screens/app_shell.dart';
 import 'package:nexora/screens/projectManagement/boq_management_screen.dart';
 import 'package:nexora/theme/app_theme.dart';
 import 'package:nexora/widgets/dialogs/confirmation_dialogs.dart';
@@ -29,13 +31,11 @@ import '../../widgets/cards/info_cards.dart';
 
 class BoqHeaderLineItemsScreen extends StatefulWidget {
   final int boqHeaderId;
-  final String boqHeaderCode;
   final String companyId;
 
   const BoqHeaderLineItemsScreen({
     super.key,
     required this.boqHeaderId,
-    required this.boqHeaderCode,
     required this.companyId,
   });
 
@@ -58,7 +58,6 @@ class _BoqHeaderLineItemsScreenState extends State<BoqHeaderLineItemsScreen>
       if (!mounted) return;
       context.read<BoqHeaderLineItemsProvider>().initialize(
             boqHeaderId: widget.boqHeaderId,
-            boqHeaderCode: widget.boqHeaderCode,
             companyId: widget.companyId,
             context: context,
           );
@@ -78,7 +77,6 @@ class _BoqHeaderLineItemsScreenState extends State<BoqHeaderLineItemsScreen>
     final provider = context.read<BoqHeaderLineItemsProvider>();
     await provider.initialize(
       boqHeaderId: widget.boqHeaderId,
-      boqHeaderCode: widget.boqHeaderCode,
       companyId: widget.companyId,
       context: context,
     );
@@ -201,6 +199,11 @@ class _BoqHeaderLineItemsScreenState extends State<BoqHeaderLineItemsScreen>
   Widget build(BuildContext context) {
     final provider = context.watch<BoqHeaderLineItemsProvider>();
 
+    // return AppShell(
+    //   currentRoute: currentRoute,
+    //   child: child
+    // );
+
     return Scaffold(
       body: NestedScrollView(
         headerSliverBuilder: (context, innerBoxIsScrolled) => [
@@ -212,7 +215,7 @@ class _BoqHeaderLineItemsScreenState extends State<BoqHeaderLineItemsScreen>
               onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
             ),
             title: 'BOQ Items',
-            subtitle: "Header: ${widget.boqHeaderCode}",
+            subtitle: provider.headerDetail?.code != null ? "Header: ${provider.headerDetail?.code}" : null,
             appBarBottomWidget: PreferredSize(
               preferredSize: const Size.fromHeight(kToolbarHeight + 6),
               child: Padding(
@@ -234,17 +237,20 @@ class _BoqHeaderLineItemsScreenState extends State<BoqHeaderLineItemsScreen>
               ),
             ),
             actions: [
-              IconButton(
-                onPressed: () {
-                  showDialog(
-                    context: context,
-                    builder: (context) {
-                      return _buildHeaderDetailsDialog(provider);
-                    }
-                  );
-                },
-                icon: const Icon(Icons.info_outline_rounded),
-              ),
+              if (provider.headerStatus == BoqLineItemsStatus.loaded) ...[
+                IconButton(
+                  onPressed: () {
+                    showDialog(
+                        context: context,
+                        builder: (context) {
+                          return _buildHeaderDetailsDialog(provider);
+                        }
+                    );
+                  },
+                  icon: const Icon(Icons.info_outline_rounded),
+                ),
+              ],
+
             ],
           ),
         ],
@@ -612,197 +618,195 @@ class _BoqLineItemTileState extends State<BoqLineItemTile> {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(12, 0, 0, 0),
-        child: Expansible(
-          headerBuilder: (context, animation) {
-            return Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 4,
-                    children: [
-                      GenericChip(
-                        label: widget.item.code,
-                        color: AppTheme.secondaryColor.toMaterialColor.shade700,
-                      ),
-
-                      Text(
-                        widget.item.description,
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 4),
-                Row(
-                  children: [
-                    IconButton(
-                      tooltip: _tileExpansibleController.isExpanded ? 'Collapse' : 'See details',
-                      onPressed: () {
-                       if ( _tileExpansibleController.isExpanded ) {
-                         _tileExpansibleController.collapse();
-                       } else {
-                         _tileExpansibleController.expand();
-                       }
-                      },
-                      icon: AnimatedRotation(
+    return GestureDetector(
+      onTap: () {
+        if ( _tileExpansibleController.isExpanded ) {
+          _tileExpansibleController.collapse();
+        } else {
+          _tileExpansibleController.expand();
+        }
+      },
+      child: Card(
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Expansible(
+            headerBuilder: (context, animation) {
+              return Row(
+                children: [
+                  Tooltip(
+                    message: _tileExpansibleController.isExpanded ? 'Collapse' : 'See details',
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+                      child: AnimatedRotation(
                         duration: const Duration(milliseconds: 200),
-                        turns: _tileExpansibleController.isExpanded ? 0.5 : 0,
+                        turns: _tileExpansibleController.isExpanded ? 0.25 : 0,
                         child: Icon(
-                          Icons.expand_more_rounded,
+                          Icons.chevron_right_rounded,
                           color: _tileExpansibleController.isExpanded ? Colors.blue : null,
                         ),
-                      )
+                      ),
+                    ),
+                  ),
+
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: 4,
+                        children: [
+                          GenericChip(
+                            label: widget.item.code,
+                            color: AppTheme.secondaryColor.toMaterialColor.shade700,
+                          ),
+
+                          Text(
+                            widget.item.description,
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+
+                  if (widget.onView != null || widget.onEdit != null || widget.onDelete != null || widget.onAuditHistory != null)...[
+                    PopupMenuButton(
+                      padding: EdgeInsets.zero,
+                      itemBuilder: (context) {
+                        final menuItems = <PopupMenuEntry<dynamic>>[];
+
+                        if (widget.onView != null) {
+                          menuItems.add(PopupMenuItem(
+                            onTap: () => WidgetsBinding.instance.addPostFrameCallback((_) {
+                              if (!context.mounted) return;
+                              widget.onView!();
+                            }),
+                            child: const Text('View Details'),
+                          ));
+                        }
+
+                        if (widget.onAuditHistory != null) {
+                          menuItems.add(PopupMenuItem(
+                            onTap: () => WidgetsBinding.instance.addPostFrameCallback((_) {
+                              if (!context.mounted) return;
+                              widget.onAuditHistory!();
+                            }),
+                            child: const Text('View Audit History'),
+                          ));
+                        }
+
+                        if (widget.onEdit != null) {
+                          menuItems.add(PopupMenuItem(
+                            onTap: () => WidgetsBinding.instance.addPostFrameCallback((_) {
+                              if (!context.mounted) return;
+                              widget.onEdit!();
+                            }),
+                            child: const Text('Edit'),
+                          ));
+                        }
+
+                        if (widget.onDelete != null) {
+                          menuItems.add(PopupMenuItem(
+                            onTap: () => WidgetsBinding.instance.addPostFrameCallback((_) {
+                              if (!context.mounted) return;
+                              widget.onDelete!();
+                            }),
+                            child: const Text('Delete'),
+                          ));
+                        }
+
+                        return menuItems;
+                      },
+                    )
+                  ],
+
+                ],
+              );
+            },
+            bodyBuilder: (context, animation) {
+              return Container(
+                width: double.infinity,
+                margin: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                decoration: ShapeDecoration(
+                  shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(8)),
+                  color: Colors.blueGrey.withAlpha(40),
+                ),
+                child: Column(
+                  spacing: 2,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    TitleValueText(
+                      title: 'Work Type: ',
+                      value: widget.item.workType.isNotEmpty ? widget.item.workType : 'N/A',
+                      style: Theme.of(context).textTheme.bodySmall,
                     ),
 
-                    if (widget.onView != null || widget.onEdit != null || widget.onDelete != null || widget.onAuditHistory != null)...[
-                      PopupMenuButton(
-                        padding: EdgeInsets.zero,
-                        itemBuilder: (context) {
-                          final menuItems = <PopupMenuEntry<dynamic>>[];
+                    TitleValueText(
+                      title: 'Work Breakdown: ',
+                      value: "${widget.item.workBreakdownName} (${widget.item.workBreakdownCode})",
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
 
-                          if (widget.onView != null) {
-                            menuItems.add(PopupMenuItem(
-                              onTap: () => WidgetsBinding.instance.addPostFrameCallback((_) {
-                                if (!context.mounted) return;
-                                widget.onView!();
-                              }),
-                              child: const Text('View Details'),
-                            ));
-                          }
+                    Wrap(
+                      spacing: 20,
+                      runSpacing: 2,
+                      children: [
 
-                          if (widget.onAuditHistory != null) {
-                            menuItems.add(PopupMenuItem(
-                              onTap: () => WidgetsBinding.instance.addPostFrameCallback((_) {
-                                if (!context.mounted) return;
-                                widget.onAuditHistory!();
-                              }),
-                              child: const Text('View Audit History'),
-                            ));
-                          }
+                        TitleValueText(
+                          title: 'Unit: ',
+                          value: widget.item.unit.isNotEmpty ? widget.item.unit : 'N/A',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
 
-                          if (widget.onEdit != null) {
-                            menuItems.add(PopupMenuItem(
-                              onTap: () => WidgetsBinding.instance.addPostFrameCallback((_) {
-                                if (!context.mounted) return;
-                                widget.onEdit!();
-                              }),
-                              child: const Text('Edit'),
-                            ));
-                          }
+                        Text('|', style: Theme.of(context).textTheme.bodySmall,),
 
-                          if (widget.onDelete != null) {
-                            menuItems.add(PopupMenuItem(
-                              onTap: () => WidgetsBinding.instance.addPostFrameCallback((_) {
-                                if (!context.mounted) return;
-                                widget.onDelete!();
-                              }),
-                              child: const Text('Delete'),
-                            ));
-                          }
+                        TitleValueText(
+                          title: 'Quantity: ',
+                          value: widget.item.quantity != null ? widget.item.quantity?.toStringAsFixed(2) : 'N/A',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
 
-                          return menuItems;
-                        },
-                      )
-                    ],
+                      ],
+                    ),
+
+                    Wrap(
+                      spacing: 20,
+                      runSpacing: 2,
+                      children: [
+                        TitleValueText(
+                          title: 'Rate: ',
+                          value: widget.item.rate != null ? widget.item.rate?.toStringAsFixed(2) : 'N/A',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+
+                        Text('|', style: Theme.of(context).textTheme.bodySmall,),
+
+                        TitleValueText(
+                          title: 'Estimated Cost: ',
+                          value: widget.item.estimatedCost != null ? widget.item.estimatedCost?.toStringAsFixed(2) : 'N/A',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
                   ],
                 ),
+              );
+            },
+            expansibleBuilder: (context, header, body, animation) {
+              return Column(
+                children: [
+                  header,
+                  body,
+                ],
+              );
+            },
+            controller: _tileExpansibleController,
+          ),
 
-              ],
-            );
-          },
-          bodyBuilder: (context, animation) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: double.infinity,
-                  margin: const EdgeInsets.only(right: 12, bottom: 12),
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                  decoration: ShapeDecoration(
-                    shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(8)),
-                    color: Colors.blueGrey.withAlpha(40),
-                  ),
-                  child: Column(
-                    spacing: 2,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      TitleValueText(
-                        title: 'Work Type: ',
-                        value: widget.item.workType.isNotEmpty ? widget.item.workType : 'N/A',
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-
-                      TitleValueText(
-                        title: 'Work Breakdown: ',
-                        value: "${widget.item.workBreakdownName} (${widget.item.workBreakdownCode})",
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-
-                      Wrap(
-                        spacing: 20,
-                        runSpacing: 2,
-                        children: [
-
-                          TitleValueText(
-                            title: 'Unit: ',
-                            value: widget.item.unit.isNotEmpty ? widget.item.unit : 'N/A',
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-
-                          Text('|', style: Theme.of(context).textTheme.bodySmall,),
-
-                          TitleValueText(
-                            title: 'Quantity: ',
-                            value: widget.item.quantity != null ? widget.item.quantity?.toStringAsFixed(2) : 'N/A',
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-
-                        ],
-                      ),
-
-                      Wrap(
-                        spacing: 20,
-                        runSpacing: 2,
-                        children: [
-                          TitleValueText(
-                            title: 'Rate: ',
-                            value: widget.item.rate != null ? widget.item.rate?.toStringAsFixed(2) : 'N/A',
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-
-                          Text('|', style: Theme.of(context).textTheme.bodySmall,),
-
-                          TitleValueText(
-                            title: 'Estimated Cost: ',
-                            value: widget.item.estimatedCost != null ? widget.item.estimatedCost?.toStringAsFixed(2) : 'N/A',
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            );
-          },
-          expansibleBuilder: (context, header, body, animation) {
-            return Column(
-              children: [
-                header,
-                body,
-              ],
-            );
-          },
-          controller: _tileExpansibleController,
         ),
-
       ),
     );
   }
@@ -883,7 +887,7 @@ class _BoqLineItemFormModalState extends State<_BoqLineItemFormModal> {
 
             try {
               _selectedUnit = widget.units.firstWhere(
-                    (u) => u.pk == detail.unit,
+                (u) => u.pk == detail.unit,
               );
             } catch (_) {}
           }
@@ -909,19 +913,12 @@ class _BoqLineItemFormModalState extends State<_BoqLineItemFormModal> {
   }
 
   bool get _canSubmit {
-    if (_isCreate) {
-      return _selectedWorkBreakdown != null &&
-          _selectedUnit != null &&
-          _descriptionController.text.trim().isNotEmpty &&
-          _quantityController.text.trim().isNotEmpty &&
-          _rateController.text.trim().isNotEmpty;
-    }
-    if (_isEdit) {
-      return _descriptionController.text.trim().isNotEmpty &&
-          _quantityController.text.trim().isNotEmpty &&
-          _rateController.text.trim().isNotEmpty;
-    }
-    return false;
+    return _selectedWorkBreakdown != null &&
+        _selectedUnit != null &&
+        _descriptionController.text.trim().isNotEmpty &&
+        _quantityController.text.trim().isNotEmpty &&
+        _rateController.text.trim().isNotEmpty;
+
   }
 
   String _modalTitle() => switch (widget.mode) {
@@ -968,20 +965,8 @@ class _BoqLineItemFormModalState extends State<_BoqLineItemFormModal> {
                               ? '${_detail!.workBreakdown!.name} (${_detail!.workBreakdown!.code})'
                               : 'N/A',
                         ),
-                      ] else if (_isEdit) ...[
-                        SearchFilterDropdown(
-                          isDense: false,
-                          enabled: false,
-                          label: 'Work Breakdown',
-                          icon: Icons.category_outlined,
-                          defaultValue: _selectedWorkBreakdown != null
-                              ? '${_selectedWorkBreakdown!.name} (${_selectedWorkBreakdown!.code})'
-                              : (widget.existingItem?.workBreakdownName ?? 'N/A'),
-                          selectedValue: null,
-                          values: const [],
-                          onChanged: (_) {},
-                        ),
-                      ] else ...[
+                      ]
+                      else ...[
                         SearchFilterDropdown(
                           isDense: false,
                           label: 'Work Breakdown',
@@ -992,6 +977,8 @@ class _BoqLineItemFormModalState extends State<_BoqLineItemFormModal> {
                               : 'Select Work Breakdown',
                           selectedValue: _selectedWorkBreakdown != null
                               ? '${_selectedWorkBreakdown!.name} (${_selectedWorkBreakdown!.code})'
+                              : widget.existingItem != null
+                              ? '${widget.existingItem!.workBreakdownName} (${widget.existingItem!.workBreakdownCode})'
                               : null,
                           values: widget.workBreakdowns
                               .map((wb) => '${wb.name} (${wb.code})')
@@ -1017,19 +1004,6 @@ class _BoqLineItemFormModalState extends State<_BoqLineItemFormModal> {
                           value: _selectedUnit != null
                               ? '${_selectedUnit!.name} (${_selectedUnit!.symbol})'
                               : 'N/A',
-                        ),
-                      ] else if (_isEdit) ...[
-                        SearchFilterDropdown(
-                          isDense: false,
-                          enabled: false,
-                          label: 'Unit',
-                          icon: Icons.straighten_outlined,
-                          defaultValue: _selectedUnit != null
-                              ? '${_selectedUnit!.name} (${_selectedUnit!.symbol})'
-                              : 'N/A',
-                          selectedValue: null,
-                          values: const [],
-                          onChanged: (_) {},
                         ),
                       ] else ...[
                         SearchFilterDropdown(
@@ -1088,6 +1062,7 @@ class _BoqLineItemFormModalState extends State<_BoqLineItemFormModal> {
                         isRequired: !_isView,
                         hint: 'Enter quantity',
                         textInputType: const TextInputType.numberWithOptions(decimal: true),
+                        inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*'))],
                         onChanged: (_) {
                           setState(() {});
                           _updateEstimatedCost();
@@ -1114,6 +1089,7 @@ class _BoqLineItemFormModalState extends State<_BoqLineItemFormModal> {
                         isRequired: !_isView,
                         hint: 'Enter rate',
                         textInputType: const TextInputType.numberWithOptions(decimal: true),
+                        inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*'))],
                         onChanged: (_) {
                           setState(() {});
                           _updateEstimatedCost();
@@ -1148,7 +1124,7 @@ class _BoqLineItemFormModalState extends State<_BoqLineItemFormModal> {
                         controller: _referenceController,
                         label: 'Reference to Client BOQ',
                         enabled: !_isView,
-                        hint: 'Optional reference',
+                        hint: 'e.g. Client BOQ ref...',
                         onChanged: (_) => setState(() {}),
                       ),
 
