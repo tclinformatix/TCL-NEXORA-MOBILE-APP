@@ -17,6 +17,7 @@ import '../../repositories/accountingRepositories/accounting_voucher_repository.
 import '../../providers/projectManagementProviders/project_types_provider.dart';
 import '../../providers/projectManagementProviders/project_works_provider.dart';
 import '../../providers/projectManagementProviders/projects_provider.dart';
+import '../../providers/projectManagementProviders/boq_header_line_items_provider.dart';
 import '../../providers/projectManagementProviders/boq_management_provider.dart';
 import '../../repositories/erpSignatoryRepositories/erp_signatory_approvals_repository.dart';
 import '../../repositories/projectManagementRepositories/boq_management_and_items_repository.dart';
@@ -77,6 +78,9 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
       if (widget.feature == HistoryFeature.boqManagement) {
         context.read<BoqManagementProvider>().fetchHistoryById(id: widget.id, force: true);
       }
+      if (widget.feature == HistoryFeature.boqItems) {
+        context.read<BoqHeaderLineItemsProvider>().fetchHistoryById(id: widget.id, force: true);
+      }
     });
   }
 
@@ -92,6 +96,9 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
     }
     if (widget.feature == HistoryFeature.boqManagement) {
       return 'BOQ Header History';
+    }
+    if (widget.feature == HistoryFeature.boqItems) {
+      return 'BOQ Item History';
     }
     if (widget.feature == HistoryFeature.voucherType) {
       return 'Voucher Type History';
@@ -125,6 +132,9 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
     }
     if (widget.feature == HistoryFeature.boqManagement) {
       return _boqHeaderHistoryHeader(response as BoqHeaderHistoryByIdData);
+    }
+    if (widget.feature == HistoryFeature.boqItems) {
+      return _boqLineItemHistoryHeader(response as BoqLineItemHistoryByIdData);
     }
     if (widget.feature == HistoryFeature.voucherType) {
       return _voucherTypeHeader(response as VoucherTypeHistoryByIdResponse);
@@ -223,6 +233,36 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
           '${response.projectName} (${response.projectCode}) · ${response.projectWorkName}',
           style: Theme.of(context).textTheme.bodySmall,
         ),
+      ],
+    );
+  }
+
+  Widget _boqLineItemHistoryHeader(BoqLineItemHistoryByIdData response) {
+    return Column(
+      spacing: 2,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 16,
+          runSpacing: 4,
+          children: [
+            TitleValueText(
+              title: 'Header:',
+              value: response.boqHeaderTitle,
+            ),
+
+            GenericChip(
+              label: 'Version ${response.boqHeaderVersion}',
+              color: Colors.blue
+            ),
+          ],
+        ),
+
+        if (response.description != null)
+          Text(
+            response.description!,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
       ],
     );
   }
@@ -728,6 +768,30 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
                     BoqManagementStatus.loading => AccountingConfigurationStatus.loading,
                     BoqManagementStatus.error => AccountingConfigurationStatus.error,
                     BoqManagementStatus.empty => AccountingConfigurationStatus.empty,
+                    _ => AccountingConfigurationStatus.loaded,
+                  };
+
+                  return _buildBody(
+                    context,
+                    status: status,
+                    error: provider.historyByIdError,
+                    totalChanges: data?.totalChanges,
+                    moduleData: data?.moduleData,
+                    history: data?.history ?? const [],
+                    onRefresh: () {
+                      provider.fetchHistoryById(id: widget.id, force: true);
+                    },
+                  );
+                },
+              )
+            : widget.feature == HistoryFeature.boqItems
+            ? Consumer<BoqHeaderLineItemsProvider>(
+                builder: (context, provider, _) {
+                  final data = provider.historyById;
+                  final status = switch (provider.historyByIdStatus) {
+                    BoqLineItemsStatus.loading => AccountingConfigurationStatus.loading,
+                    BoqLineItemsStatus.error => AccountingConfigurationStatus.error,
+                    BoqLineItemsStatus.empty => AccountingConfigurationStatus.empty,
                     _ => AccountingConfigurationStatus.loaded,
                   };
 

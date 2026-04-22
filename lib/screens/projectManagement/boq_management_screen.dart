@@ -349,6 +349,14 @@ class _BoqManagementScreenState extends State<BoqManagementScreen> {
           final item = items[index];
           return _BoqListTile(
             item: item,
+            onNavigate: () => AppRoutes.navigatorKey.currentState?.pushNamed(
+              AppRoutes.boqItems,
+              arguments: {
+                'boqHeaderId': item.id,
+                'boqHeaderCode': item.code,
+                'companyId': context.read<BoqManagementProvider>().selectedCompanyId ?? '',
+              },
+            ),
             onView: () => _openFormModal(context, mode: BoqFormMode.view, existing: item),
             onEdit: () => _openFormModal(context, mode: BoqFormMode.edit, existing: item),
             onDelete: () {
@@ -545,6 +553,7 @@ class _BoqManagementScreenState extends State<BoqManagementScreen> {
 
 class _BoqListTile extends StatelessWidget {
   final BoqHeaderListItem item;
+  final VoidCallback? onNavigate;
   final VoidCallback onView;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
@@ -552,6 +561,7 @@ class _BoqListTile extends StatelessWidget {
 
   const _BoqListTile({
     required this.item,
+    this.onNavigate,
     required this.onView,
     required this.onEdit,
     required this.onDelete,
@@ -574,7 +584,7 @@ class _BoqListTile extends StatelessWidget {
     final statusColor = _statusColor(item.status);
 
     return InkWell(
-      onTap: onView,
+      onTap: onNavigate ?? onView,
       child: Card(
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         child: ListTile(

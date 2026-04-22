@@ -19,6 +19,7 @@ import 'package:nexora/screens/employees/employee_list_screen.dart';
 import 'package:nexora/screens/not_found_screen.dart';
 
 import '../screens/accounting/voucher_details.dart';
+import '../screens/projectManagement/boq_header_line_items_screen.dart';
 import '../screens/projectManagement/boq_management_screen.dart';
 import '../screens/projectManagement/project_works_screen.dart';
 import '../screens/salaryAdvance/salary_advance_approval.dart';
@@ -207,6 +208,14 @@ class AppRoutes {
       );
     },
     boqManagement: (context) => const BoqManagementScreen(),
+    boqItems: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>;
+      return BoqHeaderLineItemsScreen(
+        boqHeaderId: args['boqHeaderId'] as int,
+        boqHeaderCode: args['boqHeaderCode'] as String,
+        companyId: args['companyId'] as String,
+      );
+    },
 
     settings: (context) => const SettingsScreen(),
   };

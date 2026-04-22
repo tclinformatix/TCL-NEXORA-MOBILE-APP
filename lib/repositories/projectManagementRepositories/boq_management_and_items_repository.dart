@@ -306,13 +306,15 @@ class BoqHeaderHistoryByIdData {
 // ─── BOQ Line Item models ──────────────────────────────────────────────────────
 
 class BoqWorkBreakdown {
+  final String pk;
   final String workType;
   final String name;
   final String code;
 
-  BoqWorkBreakdown({required this.workType, required this.name, required this.code});
+  BoqWorkBreakdown({required this.pk, required this.workType, required this.name, required this.code});
 
   factory BoqWorkBreakdown.fromJson(Map<String, dynamic> json) => BoqWorkBreakdown(
+    pk: json['pk'] ?? '',
     workType: json['work_type'] ?? '',
     name: json['name'] ?? '',
     code: json['code'] ?? '',
@@ -325,6 +327,15 @@ class BoqLineItemListItem {
   final String workType;
   final String workBreakdownName;
   final String workBreakdownCode;
+  final String code;
+  final String description;
+  final String unit;
+  final double? quantity;
+  final double? rate;
+  final double? estimatedCost;
+  final String? itemName;
+  final String boqBudgetingHeaderPk;
+  final String? referenceToClientBoq;
   final String createdAt;
   final String updatedAt;
 
@@ -334,6 +345,15 @@ class BoqLineItemListItem {
     required this.workType,
     required this.workBreakdownName,
     required this.workBreakdownCode,
+    required this.code,
+    required this.description,
+    required this.unit,
+    required this.quantity,
+    required this.rate,
+    required this.estimatedCost,
+    this.itemName,
+    required this.boqBudgetingHeaderPk,
+    this.referenceToClientBoq,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -344,6 +364,15 @@ class BoqLineItemListItem {
     workType: json['work_type'] ?? '',
     workBreakdownName: json['work_breakdown_name'] ?? '',
     workBreakdownCode: json['work_breakdown_code'] ?? '',
+    code: json['code'] ?? '',
+    description: json['description'] ?? '',
+    unit: json['unit'] ?? '',
+    quantity: double.tryParse(json['quantity']),
+    rate: double.tryParse(json['rate']),
+    estimatedCost: double.tryParse(json['estimated_cost']),
+    itemName: json['item_name']?.toString(),
+    referenceToClientBoq: json['reference_to_client_BOQ']?.toString(),
+    boqBudgetingHeaderPk: json['boq_budgeting_header_pk'] ?? '',
     createdAt: json['created_at'] ?? '',
     updatedAt: json['updated_at'] ?? '',
   );
@@ -351,28 +380,36 @@ class BoqLineItemListItem {
 
 class BoqLineItemDetail {
   final int id;
+  final String boqHeaderPk;
+  final String projectCode;
   final String boqHeaderTitle;
   final String boqHeaderVersion;
   final BoqWorkBreakdown? workBreakdown;
+  final String code;
   final String? description;
-  final String? unit;
-  final String? quantity;
-  final String? rate;
-  final String? estimatedCost;
+  final String unit;
+  final double? quantity;
+  final double? rate;
+  final double? estimatedCost;
+  final String? itemName;
   final String? referenceToClientBoq;
   final String createdAt;
   final String updatedAt;
 
   BoqLineItemDetail({
     required this.id,
+    required this.boqHeaderPk,
+    required this.projectCode,
     required this.boqHeaderTitle,
     required this.boqHeaderVersion,
     this.workBreakdown,
+    required this.code,
     this.description,
-    this.unit,
-    this.quantity,
-    this.rate,
-    this.estimatedCost,
+    required this.unit,
+    required this.quantity,
+    required this.rate,
+    required this.estimatedCost,
+    this.itemName,
     this.referenceToClientBoq,
     required this.createdAt,
     required this.updatedAt,
@@ -380,16 +417,20 @@ class BoqLineItemDetail {
 
   factory BoqLineItemDetail.fromJson(Map<String, dynamic> json) => BoqLineItemDetail(
     id: json['id'] ?? 0,
+    boqHeaderPk: json['boq_header_pk'] ?? '',
+    projectCode: json['project_code'] ?? '',
     boqHeaderTitle: json['boq_header_title'] ?? '',
     boqHeaderVersion: (json['boq_header_version'] ?? '').toString(),
     workBreakdown: json['work_breakdown'] != null
         ? BoqWorkBreakdown.fromJson(json['work_breakdown'] as Map<String, dynamic>)
         : null,
+    code: json['code'] ?? '',
     description: json['description']?.toString(),
-    unit: json['unit']?.toString(),
-    quantity: json['quantity']?.toString(),
-    rate: json['rate']?.toString(),
-    estimatedCost: json['estimated_cost']?.toString(),
+    unit: json['unit'] ?? '',
+    quantity: double.tryParse(json['quantity']),
+    rate: double.tryParse(json['rate']),
+    estimatedCost: double.tryParse(json['estimated_cost']),
+    itemName: json['item_name']?.toString(),
     referenceToClientBoq: json['reference_to_client_BOQ']?.toString(),
     createdAt: json['created_at'] ?? '',
     updatedAt: json['updated_at'] ?? '',

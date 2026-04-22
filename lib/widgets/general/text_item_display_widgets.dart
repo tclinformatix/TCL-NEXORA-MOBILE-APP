@@ -1,5 +1,41 @@
 import 'package:flutter/material.dart';
 
+class LabelValueText extends StatelessWidget {
+  final String label;
+  final String? value;
+  final Widget? widgetValue;
+  final TextStyle? textStyle;
+  final TextStyle? valueStyle;
+
+  const LabelValueText({super.key, required this.label, this.value, this.widgetValue, this.textStyle, this.valueStyle});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      // spacing: 2,
+      children: [
+        Text(
+          label,
+          style: textStyle ?? Theme.of(context).textTheme.labelLarge,
+        ),
+        if (value != null)...[
+          Text(
+            value!,
+            style: valueStyle ?? textStyle ?? Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
+          ),
+        ],
+        if (widgetValue != null)...[
+          const SizedBox(height: 4),
+          widgetValue!,
+        ],
+      ],
+    );
+  }
+}
+
+
 class TitleValueText extends StatelessWidget {
   final String title;
   final String? value;
