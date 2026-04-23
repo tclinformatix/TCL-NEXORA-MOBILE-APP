@@ -209,10 +209,7 @@ class AppRoutes {
     },
     boqManagement: (context) => const BoqManagementScreen(),
     boqItems: (context) {
-      final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>;
-      return BoqHeaderLineItemsScreen(
-        boqHeaderId: args['boqHeaderId'] as int,
-        companyId: args['companyId'] as String,
+      return const BoqHeaderLineItemsScreen(
       );
     },
 

@@ -93,16 +93,16 @@ class BoqHeaderUtils {
   factory BoqHeaderUtils.fromJson(Map<String, dynamic> json) => BoqHeaderUtils(
     companies: (json['companies'] as List? ?? [])
         .map((e) => BoqCompany.fromJson(e as Map<String, dynamic>))
-        .toList(),
+        .toList(growable: false),
     statuses: (json['boq_header_statuses'] as List? ?? [])
         .map((e) => e.toString())
-        .toList(),
+        .toList(growable: false),
     projects: (json['projects'] as List? ?? [])
         .map((e) => BoqProject.fromJson(e as Map<String, dynamic>))
-        .toList(),
+        .toList(growable: false),
     projectWorks: (json['project_works'] as List? ?? [])
         .map((e) => BoqProjectWork.fromJson(e as Map<String, dynamic>))
-        .toList(),
+        .toList(growable: false),
   );
 }
 
@@ -492,23 +492,59 @@ class BoqLineItemUnit {
   );
 }
 
+class BoqLineItemProject {
+  final String pk;
+  final String name;
+  final String code;
+
+  BoqLineItemProject({required this.pk, required this.name, required this.code});
+
+  factory BoqLineItemProject.fromJson(Map<String, dynamic> json) => BoqLineItemProject(
+    pk: json['pk']?.toString() ?? '',
+    name: json['name'] ?? '',
+    code: json['code'] ?? '',
+  );
+}
+
+class BoqLineItemBoqHeader {
+  final int pk;
+  final String title;
+  final String code;
+
+  BoqLineItemBoqHeader({required this.pk, required this.title, required this.code});
+
+  factory BoqLineItemBoqHeader.fromJson(Map<String, dynamic> json) => BoqLineItemBoqHeader(
+    pk: json['pk'],
+    title: json['name'] ?? '',
+    code: json['code'] ?? '',
+  );
+}
+
 class BoqLineItemUtils {
   final List<BoqCompany> companies;
   final List<BoqWorkBreakdownUtils> workBreakdown;
   final List<BoqLineItemUnit> units;
+  final List<BoqLineItemProject>? projects;
+  final List<BoqLineItemBoqHeader>? boqHeaders;
 
-  BoqLineItemUtils({required this.companies, required this.workBreakdown, required this.units});
+  BoqLineItemUtils({required this.companies, required this.workBreakdown, required this.units, this.projects, this.boqHeaders});
 
   factory BoqLineItemUtils.fromJson(Map<String, dynamic> json) => BoqLineItemUtils(
     companies: (json['companies'] as List? ?? [])
         .map((e) => BoqCompany.fromJson(e as Map<String, dynamic>))
-        .toList(),
+        .toList(growable: false),
     workBreakdown: (json['work_breakdown'] as List? ?? [])
         .map((e) => BoqWorkBreakdownUtils.fromJson(e as Map<String, dynamic>))
-        .toList(),
+        .toList(growable: false),
     units: (json['units'] as List? ?? [])
         .map((e) => BoqLineItemUnit.fromJson(e as Map<String, dynamic>))
-        .toList(),
+        .toList(growable: false),
+    projects: (json['projects'] as List? ?? [])
+        .map((e) => BoqLineItemProject.fromJson(e as Map<String, dynamic>))
+        .toList(growable: false),
+    boqHeaders: (json['boq_headers'] as List? ?? [])
+        .map((e) => BoqLineItemBoqHeader.fromJson(e as Map<String, dynamic>))
+        .toList(growable: false),
   );
 }
 
@@ -579,10 +615,10 @@ class BoqManagementRepository {
     );
   }
 
-  Future<BoqLineItemUtils> fetchBoqLineItemUtils({required String companyId}) async {
+  Future<BoqLineItemUtils> fetchBoqLineItemUtils({required String? companyId, String? projectCode}) async {
     final response = await _apiService.get(
       ApiEndpoints.boqLineUtils,
-      queryParams: {'company_id': companyId},
+      queryParams: {'company_id': companyId, if (projectCode != null) 'project_code': projectCode},
       requiresAuth: true,
       backend: backend,
     );
@@ -785,10 +821,42 @@ class BoqManagementRepository {
 
   // ─── BOQ Line Items ────────────────────────────────────────────────────────
 
-  Future<FetchBoqLineItemsResponse> fetchBoqLineItems({required int boqHeaderPk, String? searchText}) async {
+  Future<FetchBoqLineItemsResponse> fetchBoqLineItems({required int boqHeaderPk, String? searchText, int? page}) async {
     final response = await _apiService.get(
       ApiEndpoints.boqLineFetch,
-      queryParams: {'boq_header_pk': boqHeaderPk, if (searchText != null && searchText.isNotEmpty) 'search': searchText},
+      queryParams: {
+        'boq_header_pk': boqHeaderPk,
+        if (searchText != null && searchText.isNotEmpty) 'search': searchText,
+        if (page != null) 'page': page
+      },
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return FetchBoqLineItemsResponse.fromJson(decoded);
+    }
+
+    throw ApiException(
+      statusCode: response.statusCode,
+      message: _apiService.extractMessage(decoded) ?? 'Failed to fetch BOQ line items',
+      details: decoded is Map<String, dynamic> ? decoded : null,
+    );
+  }
+
+  Future<FetchBoqLineItemsResponse> fetchBoqCompanyLineItems({required String companyId, String? projectCode, int? boqHeaderPk, int? workBreakdownId, String? searchText, int? page}) async {
+    final response = await _apiService.get(
+      ApiEndpoints.boqCompanyLineFetch,
+      queryParams: {
+        'company_id': companyId,
+        if (boqHeaderPk != null) 'boq_header_pk': boqHeaderPk,
+        if (projectCode != null) 'project_code': projectCode,
+        if (workBreakdownId != null) 'work_breakdown_id': workBreakdownId,
+        if (searchText != null && searchText.isNotEmpty) 'search': searchText,
+        if (page != null) 'page': page
+      },
       requiresAuth: true,
       backend: backend,
     );

@@ -43,6 +43,8 @@ class _BoqManagementScreenState extends State<BoqManagementScreen> {
 
   Future<void> _refresh() async {
     final provider = context.read<BoqManagementProvider>();
+    await provider.resetFilters();
+    if (!mounted) return;
     await provider.checkActionPermissions(context: context, forceRefresh: true);
     if (!mounted) return;
     if (!provider.hasViewPermission) return;
@@ -143,6 +145,7 @@ class _BoqManagementScreenState extends State<BoqManagementScreen> {
     _jumpController.dispose();
     _searchController.dispose();
     _searchDebounce?.cancel();
+
     super.dispose();
   }
 

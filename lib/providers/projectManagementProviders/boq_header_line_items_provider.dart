@@ -21,8 +21,42 @@ class BoqHeaderLineItemsProvider extends ChangeNotifier {
       : _repository = repository;
 
   // BOQ header context
-  int? _boqHeaderId;
-  String? _companyId;
+  int? _selectedBoqHeaderId;
+  int? _selectedBoqHeaderIdForModal;
+  String? _selectedCompanyId;
+
+  List<BoqCompany> _companies = const [];
+  List<BoqCompany> get companies => _companies;
+
+  int? get selectedBoqHeaderId => _selectedBoqHeaderId;
+  int? get selectedBoqHeaderIdForModal => _selectedBoqHeaderIdForModal;
+
+  BoqLineItemBoqHeader? get selectedBoqHeader {
+    if (_selectedBoqHeaderId == null) {
+      return null;
+    }
+    return _boqHeaders.where((h) => h.pk == _selectedBoqHeaderId).firstOrNull;
+  }
+  BoqLineItemBoqHeader? get selectedBoqHeaderForModal {
+    if (_selectedBoqHeaderIdForModal == null) {
+      return null;
+    }
+    return _boqHeadersForModal.where((h) => h.pk == _selectedBoqHeaderIdForModal).firstOrNull;
+  }
+
+  String? get selectedCompanyId => _selectedCompanyId;
+  BoqCompany? get selectedCompany {
+    final id = _selectedCompanyId;
+    if (id == null) return null;
+    try {
+      return _companies.firstWhere((c) => c.id == id);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  bool _isCompanyItemsPage = false;
+  bool get isCompanyItemsPage => _isCompanyItemsPage;
 
   // Permissions (boq-items)
   bool _hasViewPermission = false;
@@ -46,22 +80,26 @@ class BoqHeaderLineItemsProvider extends ChangeNotifier {
   bool get hasHeaderEditPermission => _hasHeaderEditPermission;
 
   // Status
+  BoqLineItemsStatus _utilsStatus = BoqLineItemsStatus.initial;
   BoqLineItemsStatus _headerStatus = BoqLineItemsStatus.initial;
   BoqLineItemsStatus _listStatus = BoqLineItemsStatus.initial;
   BoqLineItemsStatus _modelHistoryStatus = BoqLineItemsStatus.initial;
   BoqLineItemsStatus _historyByIdStatus = BoqLineItemsStatus.initial;
 
+  BoqLineItemsStatus get utilsStatus => _utilsStatus;
   BoqLineItemsStatus get headerStatus => _headerStatus;
   BoqLineItemsStatus get listStatus => _listStatus;
   BoqLineItemsStatus get modelHistoryStatus => _modelHistoryStatus;
   BoqLineItemsStatus get historyByIdStatus => _historyByIdStatus;
 
   // Errors
+  String? _utilsError;
   String? _headerError;
   String? _listError;
   String? _modelHistoryError;
   String? _historyByIdError;
 
+  String? get utilsError => _utilsError;
   String? get headerError => _headerError;
   String? get listError => _listError;
   String? get modelHistoryError => _modelHistoryError;
@@ -74,11 +112,70 @@ class BoqHeaderLineItemsProvider extends ChangeNotifier {
   // Utils
   List<String> _headerStatuses = const [];
   List<BoqWorkBreakdownUtils> _workBreakdowns = const [];
+  List<BoqWorkBreakdownUtils> _workBreakdownsForModal = const [];
   List<BoqLineItemUnit> _units = const [];
+  List<BoqLineItemUnit> _unitsForModal = const [];
+  List<BoqLineItemProject> _projects = const [];
+  List<BoqLineItemProject> _projectsForModal = const [];
+  List<BoqLineItemBoqHeader> _boqHeaders = const [];
+  List<BoqLineItemBoqHeader> _boqHeadersForModal = const [];
+
+  String? _selectedProjectCode;
+  String? _selectedProjectCodeForModal;
+  int? _selectedWorkBreakdownId;
+  int? _selectedWorkBreakdownIdForModal;
+  String? _selectedUnitId;
+  String? _selectedUnitIdForModal;
+
+  String? get selectedProjectCode => _selectedProjectCode;
+  String? get selectedProjectCodeForModal => _selectedProjectCodeForModal;
+
+  BoqLineItemProject? get selectedProject {
+    final code = _selectedProjectCode;
+    if (code == null) return null;
+    return _projects.where((p) => p.code == code).firstOrNull;
+  }
+  BoqLineItemProject? get selectedProjectForModal {
+    final code = _selectedProjectCodeForModal;
+    if (code == null) return null;
+    return _projectsForModal.where((p) => p.code == code).firstOrNull;
+  }
+
+  int? get selectedWorkBreakdownId => _selectedWorkBreakdownId;
+  int? get selectedWorkBreakdownIdForModal => _selectedWorkBreakdownIdForModal;
+
+  BoqWorkBreakdownUtils? get selectedWorkBreakdown {
+    if (_selectedWorkBreakdownId == null) return null;
+    return _workBreakdowns.where((e) => e.pk == _selectedWorkBreakdownId).firstOrNull;
+  }
+  BoqWorkBreakdownUtils? get selectedWorkBreakdownForModal {
+    if (_selectedWorkBreakdownIdForModal == null) return null;
+    return _workBreakdownsForModal.where((e) => e.pk == _selectedWorkBreakdownIdForModal).firstOrNull;
+  }
+
+  String? get selectedUnitId => _selectedUnitId;
+  String? get selectedUnitIdForModal => _selectedUnitIdForModal;
+
+  BoqLineItemUnit? get selectedUnit {
+    if (_selectedUnitId == null) return null;
+    return _units.where((e) => e.pk == _selectedUnitId).firstOrNull;
+  }
+  BoqLineItemUnit? get selectedUnitForModal {
+    if (_selectedUnitIdForModal == null) return null;
+    return _unitsForModal
+        .where((e) => e.pk == _selectedUnitIdForModal)
+        .firstOrNull;
+  }
 
   List<String> get headerStatuses => _headerStatuses;
   List<BoqWorkBreakdownUtils> get workBreakdowns => _workBreakdowns;
   List<BoqLineItemUnit> get units => _units;
+  List<BoqLineItemProject> get projects => _projects;
+  List<BoqLineItemBoqHeader> get boqHeaders => _boqHeaders;
+  List<BoqWorkBreakdownUtils> get workBreakdownsForModal => _workBreakdownsForModal;
+  List<BoqLineItemUnit> get unitsForModal => _unitsForModal;
+  List<BoqLineItemProject> get projectsForModal => _projectsForModal;
+  List<BoqLineItemBoqHeader> get boqHeadersForModal => _boqHeadersForModal;
 
   // Pagination
   int? _currentPage;
@@ -110,26 +207,33 @@ class BoqHeaderLineItemsProvider extends ChangeNotifier {
   // ─── Initialize ────────────────────────────────────────────────────────────
 
   Future<void> initialize({
-    required int boqHeaderId,
-    required String companyId,
+    required bool isCompanyItemsPage,
+    required int? boqHeaderId,
+    required String? companyId,
     required BuildContext context,
   }) async {
-    _boqHeaderId = boqHeaderId;
+    _isCompanyItemsPage = isCompanyItemsPage;
 
-    _companyId = companyId;
+    _selectedCompanyId = companyId;
+    _selectedBoqHeaderId = boqHeaderId;
+
     _items = const [];
     _localSearchResults = null;
     _currentSearchQuery = null;
     _headerDetail = null;
+    _utilsStatus = BoqLineItemsStatus.initial;
     _headerStatus = BoqLineItemsStatus.initial;
     _listStatus = BoqLineItemsStatus.initial;
 
     await checkActionPermissions(context: context);
-    await Future.wait([
-      fetchHeaderDetail(),
-      fetchLineItems(),
-      fetchUtils(),
-    ]);
+
+    if (hasViewPermission) {
+      await fetchUtils();
+      await Future.wait([
+        fetchHeaderDetail(),
+        fetchLineItems(),
+      ]);
+    }
   }
 
   // ─── Permissions ───────────────────────────────────────────────────────────
@@ -150,8 +254,10 @@ class BoqHeaderLineItemsProvider extends ChangeNotifier {
         PermissionCheckRequest(PermissionFeature.boqItems, PermissionAction.delete),
         PermissionCheckRequest(PermissionFeature.boqItems, PermissionAction.auditView),
         PermissionCheckRequest(PermissionFeature.boqItems, PermissionAction.auditViewModel),
-        PermissionCheckRequest(PermissionFeature.boqManagement, PermissionAction.view),
-        PermissionCheckRequest(PermissionFeature.boqManagement, PermissionAction.update),
+        if (!_isCompanyItemsPage)...[
+          PermissionCheckRequest(PermissionFeature.boqManagement, PermissionAction.view),
+          PermissionCheckRequest(PermissionFeature.boqManagement, PermissionAction.update),
+        ],
       ],
       userId: userId,
       forceRefresh: forceRefresh,
@@ -188,7 +294,7 @@ class BoqHeaderLineItemsProvider extends ChangeNotifier {
   // ─── Header ────────────────────────────────────────────────────────────────
 
   Future<void> fetchHeaderDetail() async {
-    final id = _boqHeaderId;
+    final id = _selectedBoqHeaderId;
     if (id == null) return;
 
     _headerStatus = BoqLineItemsStatus.loading;
@@ -214,7 +320,7 @@ class BoqHeaderLineItemsProvider extends ChangeNotifier {
   }
 
   Future<void> updateBoqHeader({required Map<String, dynamic> data}) async {
-    final id = _boqHeaderId;
+    final id = _selectedBoqHeaderId;
     if (id == null) return;
 
     _headerStatus = BoqLineItemsStatus.loading;
@@ -242,36 +348,211 @@ class BoqHeaderLineItemsProvider extends ChangeNotifier {
   // ─── Utils ─────────────────────────────────────────────────────────────────
 
   Future<void> fetchUtils() async {
-    final companyId = _companyId;
-    if (companyId == null) return;
+    if (!_isCompanyItemsPage && _selectedCompanyId == null) return;
+    if (_utilsStatus == BoqLineItemsStatus.loading) return;
 
-    try {
-      final headerUtils = await _repository.fetchBoqHeaderUtils(companyId: companyId);
-      _headerStatuses = headerUtils.statuses;
-      notifyListeners();
-    } on ApiException catch (e) {
-      log(e.message ?? 'Failed to fetch header utils', name: 'BoqHeaderLineItemsProvider.fetchUtils.header');
-    } catch (e) {
-      log(e.toString(), name: 'BoqHeaderLineItemsProvider.fetchUtils.header.Exception');
+    _utilsStatus = BoqLineItemsStatus.loading;
+    _utilsError = null;
+    notifyListeners();
+
+    if (!_isCompanyItemsPage) {
+      try {
+        final headerUtils = await _repository.fetchBoqHeaderUtils(
+            companyId: _selectedCompanyId);
+        _headerStatuses = headerUtils.statuses;
+
+      } on ApiException catch (e) {
+        log(e.message ?? 'Failed to fetch header utils',
+            name: 'BoqHeaderLineItemsProvider.fetchUtils.header');
+        _utilsStatus = BoqLineItemsStatus.error;
+        notifyListeners();
+      } catch (e) {
+        log(e.toString(),
+            name: 'BoqHeaderLineItemsProvider.fetchUtils.header.Exception');
+        _utilsStatus = BoqLineItemsStatus.error;
+        notifyListeners();
+      }
     }
 
     try {
-      final lineUtils = await _repository.fetchBoqLineItemUtils(companyId: companyId);
+      BoqLineItemUtils lineUtils = await _repository.fetchBoqLineItemUtils(companyId: _selectedCompanyId, projectCode: _selectedProjectCode);
+      _companies = lineUtils.companies;
+      if (_selectedCompanyId == null && _companies.isNotEmpty) {
+        _selectedCompanyId = _companies.firstOrNull?.id;
+        lineUtils = await _repository.fetchBoqLineItemUtils(companyId: _selectedCompanyId, projectCode: _selectedProjectCode);
+      }
+      _projects = lineUtils.projects ?? const [];
+      _boqHeaders = lineUtils.boqHeaders ?? const [];
+      log(_boqHeaders.length.toString(), name: 'BoqHeaderLineItemsProvider.fetchUtils.boqHeadersLength');
       _workBreakdowns = lineUtils.workBreakdown;
       _units = lineUtils.units;
+      _utilsStatus = BoqLineItemsStatus.loaded;
       notifyListeners();
     } on ApiException catch (e) {
       log(e.message ?? 'Failed to fetch line item utils', name: 'BoqHeaderLineItemsProvider.fetchUtils.lineItem');
+      _utilsStatus = BoqLineItemsStatus.error;
+      _utilsError = e.message ?? 'Failed to fetch filter data';
+      notifyListeners();
     } catch (e) {
       log(e.toString(), name: 'BoqHeaderLineItemsProvider.fetchUtils.lineItem.Exception');
     }
   }
 
+  Future<void> fetchUtilsForModal() async {
+    if (!_isCompanyItemsPage && _selectedCompanyId == null) return;
+    if (_utilsStatus == BoqLineItemsStatus.loading) return;
+
+    _utilsStatus = BoqLineItemsStatus.loading;
+    _utilsError = null;
+    notifyListeners();
+
+    try {
+      BoqLineItemUtils lineUtils = await _repository.fetchBoqLineItemUtils(companyId: _selectedCompanyId, projectCode: _selectedProjectCodeForModal);
+      _companies = lineUtils.companies;
+      if (_selectedCompanyId == null && _companies.isNotEmpty) {
+        _selectedCompanyId = _companies.firstOrNull?.id;
+        lineUtils = await _repository.fetchBoqLineItemUtils(companyId: _selectedCompanyId, projectCode: _selectedProjectCodeForModal);
+      }
+      _projectsForModal = lineUtils.projects ?? const [];
+      _boqHeadersForModal = lineUtils.boqHeaders ?? const [];
+      log(_boqHeadersForModal.length.toString(), name: 'BoqHeaderLineItemsProvider.fetchUtils.boqHeadersLength');
+      _workBreakdownsForModal = lineUtils.workBreakdown;
+      _unitsForModal = lineUtils.units;
+      _utilsStatus = BoqLineItemsStatus.loaded;
+      notifyListeners();
+    } on ApiException catch (e) {
+      log(e.message ?? 'Failed to fetch line item utils', name: 'BoqHeaderLineItemsProvider.fetchUtils.lineItem');
+      _utilsStatus = BoqLineItemsStatus.error;
+      _utilsError = e.message ?? 'Failed to fetch filter data';
+      notifyListeners();
+    } catch (e) {
+      log(e.toString(), name: 'BoqHeaderLineItemsProvider.fetchUtils.lineItem.Exception');
+    }
+  }
+
+  // Filters selection
+  Future<void> selectCompany(String? id) async {
+    _selectedCompanyId = id;
+    _selectedBoqHeaderId = null;
+    _selectedProjectCode = null;
+    _selectedWorkBreakdownId = null;
+
+    _localSearchResults = null;
+    _currentSearchQuery = null;
+    _headerDetail = null;
+    _items = const [];
+    _currentPage = null;
+    _totalPages = null;
+
+    if (id == null) {
+      _items = const [];
+      _listStatus = BoqLineItemsStatus.empty;
+      notifyListeners();
+      return;
+    }
+
+    await Future.wait([
+      fetchUtils(),
+      fetchLineItems(),
+    ]);
+  }
+
+  Future<void> selectProject(String? code) async {
+    _selectedProjectCode = code;
+    _selectedBoqHeaderId = null;
+
+    _localSearchResults = null;
+    _currentSearchQuery = null;
+    _headerDetail = null;
+    _items = const [];
+    _currentPage = null;
+    _totalPages = null;
+
+    await Future.wait([
+      fetchUtils(),
+      fetchLineItems(),
+    ]);
+  }
+
+  Future<void> selectBoqHeader(int? id) async {
+    _selectedBoqHeaderId = id;
+
+    _localSearchResults = null;
+    _currentSearchQuery = null;
+    _headerDetail = null;
+    _items = const [];
+    _currentPage = null;
+    _totalPages = null;
+
+    await Future.wait([
+      fetchLineItems(),
+    ]);
+  }
+
+  Future<void> selectWorkBreakdown(int? id) async {
+    _selectedWorkBreakdownId = id;
+
+    _localSearchResults = null;
+    _currentSearchQuery = null;
+    _headerDetail = null;
+    _items = const [];
+    _currentPage = null;
+    _totalPages = null;
+
+    await Future.wait([
+      fetchLineItems(),
+    ]);
+  }
+
+  Future<void> clearFilters() async {
+    _selectedBoqHeaderId = null;
+    _selectedProjectCode = null;
+    _selectedWorkBreakdownId = null;
+
+    _localSearchResults = null;
+    _currentSearchQuery = null;
+    _headerDetail = null;
+    _items = const [];
+    _currentPage = null;
+    _totalPages = null;
+
+    await Future.wait([
+      fetchUtils(),
+      fetchLineItems(),
+    ]);
+  }
+
+  Future<void> selectProjectForModal(String? code) async {
+    _selectedProjectCodeForModal = code;
+    _selectedBoqHeaderIdForModal = null;
+
+    await fetchUtilsForModal();
+    notifyListeners();
+  }
+
+  Future<void> selectBoqHeaderForModal(int? id) async {
+    _selectedBoqHeaderIdForModal = id;
+
+    await fetchUtilsForModal();
+    notifyListeners();
+  }
+
+  selectWorkBreakdownForModal(int? id) {
+    _selectedWorkBreakdownIdForModal = id;
+    notifyListeners();
+  }
+
+  selectUnitForModal(String? id) {
+    _selectedUnitIdForModal = id;
+    notifyListeners();
+  }
+
   // ─── Line Items CRUD ───────────────────────────────────────────────────────
 
   Future<void> fetchLineItems({int? page}) async {
-    final id = _boqHeaderId;
-    if (id == null) return;
+    final id = _selectedBoqHeaderId;
+    if (!_isCompanyItemsPage && id == null) return;
+
     if (_listStatus == BoqLineItemsStatus.loading) return;
 
     _listStatus = BoqLineItemsStatus.loading;
@@ -279,7 +560,20 @@ class BoqHeaderLineItemsProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final response = await _repository.fetchBoqLineItems(boqHeaderPk: id, searchText: _currentSearchQuery);
+      final response = !_isCompanyItemsPage
+          ? await _repository.fetchBoqLineItems(
+              boqHeaderPk: id!,
+              searchText: _currentSearchQuery,
+              page: page
+          )
+          : await _repository.fetchBoqCompanyLineItems(
+              companyId: _selectedCompanyId!,
+              projectCode: _selectedProjectCode,
+              boqHeaderPk: id,
+              workBreakdownId: _selectedWorkBreakdownId,
+              searchText: _currentSearchQuery,
+              page: page
+          );
       _items = response.results;
       _currentPage = response.currentPage;
       _totalPages = response.totalPages;

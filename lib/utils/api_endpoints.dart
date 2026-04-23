@@ -251,6 +251,7 @@ class ApiEndpoints {
 
   static const String boqLineBaseUrl = '$projectManagementBaseUrl/boq-management/boq-header-line-items';
   static const String boqLineFetch = '$boqLineBaseUrl/fetch-boq-header-line-items/';
+  static const String boqCompanyLineFetch = '$boqLineBaseUrl/fetch-company-boq-header-line-items/';
   static String boqLineFetchById(String pk) => '$boqLineBaseUrl/$pk/get-boq-header-line-item/';
   static const String boqLineCreate = '$boqLineBaseUrl/create-boq-header-line-item/';
   static String boqLineUpdate(String pk) => '$boqLineBaseUrl/$pk/update-boq-header-line-item/';
