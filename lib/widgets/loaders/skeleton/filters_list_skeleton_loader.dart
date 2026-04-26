@@ -11,7 +11,7 @@ class FiltersListSkeletonLoader extends StatelessWidget {
     return Column(
       children: List.generate(itemCount, (index) {
         return const Padding(
-          padding: EdgeInsets.symmetric(vertical: 6),
+          padding: EdgeInsets.symmetric(vertical: 12),
           child: FilterSkeletonContainer(),
         );
       }),

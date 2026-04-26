@@ -398,12 +398,17 @@ class BoqHeaderLineItemsProvider extends ChangeNotifier {
     }
   }
 
+  String? _modalUtilsError;
+  String? get modalError => _modalUtilsError;
+
+  bool _isModalBoqHeadersLoading = false;
+  bool get isModalBoqHeadersLoading => _isModalBoqHeadersLoading;
+
   Future<void> fetchUtilsForModal() async {
     if (!_isCompanyItemsPage && _selectedCompanyId == null) return;
-    if (_utilsStatus == BoqLineItemsStatus.loading) return;
 
-    _utilsStatus = BoqLineItemsStatus.loading;
-    _utilsError = null;
+    _isModalBoqHeadersLoading = true;
+    _modalUtilsError = null;
     notifyListeners();
 
     try {
@@ -415,18 +420,20 @@ class BoqHeaderLineItemsProvider extends ChangeNotifier {
       }
       _projectsForModal = lineUtils.projects ?? const [];
       _boqHeadersForModal = lineUtils.boqHeaders ?? const [];
-      log(_boqHeadersForModal.length.toString(), name: 'BoqHeaderLineItemsProvider.fetchUtils.boqHeadersLength');
       _workBreakdownsForModal = lineUtils.workBreakdown;
       _unitsForModal = lineUtils.units;
-      _utilsStatus = BoqLineItemsStatus.loaded;
+      _isModalBoqHeadersLoading = false;
       notifyListeners();
     } on ApiException catch (e) {
       log(e.message ?? 'Failed to fetch line item utils', name: 'BoqHeaderLineItemsProvider.fetchUtils.lineItem');
-      _utilsStatus = BoqLineItemsStatus.error;
-      _utilsError = e.message ?? 'Failed to fetch filter data';
+      _isModalBoqHeadersLoading = false;
+      _modalUtilsError = e.message ?? 'Failed to fetch filter data';
       notifyListeners();
     } catch (e) {
       log(e.toString(), name: 'BoqHeaderLineItemsProvider.fetchUtils.lineItem.Exception');
+      _isModalBoqHeadersLoading = false;
+      _modalUtilsError = 'Network error. Please check your connection and try again.';
+      notifyListeners();
     }
   }
 
@@ -525,6 +532,7 @@ class BoqHeaderLineItemsProvider extends ChangeNotifier {
   Future<void> selectProjectForModal(String? code) async {
     _selectedProjectCodeForModal = code;
     _selectedBoqHeaderIdForModal = null;
+    _boqHeadersForModal = const [];
 
     await fetchUtilsForModal();
     notifyListeners();
@@ -533,7 +541,6 @@ class BoqHeaderLineItemsProvider extends ChangeNotifier {
   Future<void> selectBoqHeaderForModal(int? id) async {
     _selectedBoqHeaderIdForModal = id;
 
-    await fetchUtilsForModal();
     notifyListeners();
   }
 
@@ -544,6 +551,20 @@ class BoqHeaderLineItemsProvider extends ChangeNotifier {
 
   selectUnitForModal(String? id) {
     _selectedUnitIdForModal = id;
+    notifyListeners();
+  }
+
+  resetModalSelections() {
+    _selectedProjectCodeForModal = null;
+    _selectedBoqHeaderIdForModal = null;
+    _selectedWorkBreakdownIdForModal = null;
+    _selectedUnitIdForModal = null;
+    _boqHeadersForModal = const [];
+    _workBreakdownsForModal = const [];
+    _unitsForModal = const [];
+    _projectsForModal = const [];
+    _isModalBoqHeadersLoading = false;
+    _modalUtilsError = null;
     notifyListeners();
   }
 

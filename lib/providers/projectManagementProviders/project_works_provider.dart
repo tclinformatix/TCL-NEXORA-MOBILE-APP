@@ -37,6 +37,9 @@ class ProjectWorksProvider extends ChangeNotifier {
   // project feature
   bool _hasProjectViewPermission = false;
   bool _hasProjectUpdatePermission = false;
+  // boq header create and boq items view permissions
+  bool _hasBoqHeaderCreatePermission = false;
+  bool _hasBoqItemsViewPermission = false;
 
   bool get hasViewPermission => _hasViewPermission;
   bool get hasCreatePermission => _hasCreatePermission;
@@ -46,6 +49,9 @@ class ProjectWorksProvider extends ChangeNotifier {
   bool get hasAuditViewModelPermission => _hasAuditViewModelPermission;
   bool get hasProjectViewPermission => _hasProjectViewPermission;
   bool get hasProjectUpdatePermission => _hasProjectUpdatePermission;
+  bool get hasBoqHeaderCreatePermission => _hasBoqHeaderCreatePermission;
+  bool get hasBoqItemsViewPermission => _hasBoqItemsViewPermission;
+
 
   // Project detail
   ProjectDetail? _projectDetail;
@@ -137,6 +143,8 @@ class ProjectWorksProvider extends ChangeNotifier {
         PermissionCheckRequest(PermissionFeature.projectWorks, PermissionAction.auditViewModel),
         PermissionCheckRequest(PermissionFeature.project, PermissionAction.view),
         PermissionCheckRequest(PermissionFeature.project, PermissionAction.update),
+        PermissionCheckRequest(PermissionFeature.boqManagement, PermissionAction.create),
+        PermissionCheckRequest(PermissionFeature.boqItems, PermissionAction.view),
       ],
       userId: permissionProvider.loadedUserId ?? context.read<AuthProvider>().currentUser!.username,
       forceRefresh: forceRefresh,
@@ -171,6 +179,18 @@ class ProjectWorksProvider extends ChangeNotifier {
             break;
           case PermissionAction.update:
             _hasProjectUpdatePermission = result.allowed;
+            break;
+        }
+      } else if (result.feature == PermissionFeature.boqManagement) {
+        switch (result.action) {
+          case PermissionAction.create:
+            _hasBoqHeaderCreatePermission = result.allowed;
+            break;
+        }
+      } else if (result.feature == PermissionFeature.boqItems) {
+        switch (result.action) {
+          case PermissionAction.view:
+            _hasBoqItemsViewPermission = result.allowed;
             break;
         }
       }
@@ -545,4 +565,19 @@ class ProjectWorksProvider extends ChangeNotifier {
       notifyListeners();
     }
   }
+
+  Future<void> createBoqHeader({required Map<String, dynamic> data}) async {
+
+    try {
+      await _repository.createBoqHeader(data: data);
+      CustomToast.showToast('BOQ header created successfully', type: ToastType.success);
+    } on ApiException catch (e) {
+      log(e.message ?? 'Failed to create BOQ header', name: 'BoqManagementProvider.createBoqHeader');
+      CustomToast.showToast(e.message ?? 'Failed to create BOQ header', type: ToastType.error);
+    } catch (e) {
+      log(e.toString(), name: 'BoqManagementProvider.createBoqHeader.Exception');
+      CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
+    }
+  }
+
 }

@@ -3,6 +3,7 @@ import 'package:nexora/utils/api_endpoints.dart';
 import '../../models/audit_history_models.dart';
 import '../../services/api_service.dart';
 import '../../utils/api_exception.dart';
+import 'boq_management_and_items_repository.dart';
 
 enum ProjectTypesStatus { initial, loading, loaded, empty, error }
 
@@ -506,6 +507,7 @@ class ProjectWorkListItem {
   final String createdAt;
   final String? expectedDeliveryDate;
   final bool isOverdue;
+  final int? boqHeaderPk;
 
   ProjectWorkListItem({
     required this.projectWorkId,
@@ -518,6 +520,7 @@ class ProjectWorkListItem {
     required this.createdAt,
     this.expectedDeliveryDate,
     required this.isOverdue,
+    this.boqHeaderPk,
   });
 
   factory ProjectWorkListItem.fromJson(Map<String, dynamic> json) {
@@ -532,6 +535,7 @@ class ProjectWorkListItem {
       createdAt: json['created_at'] ?? '',
       expectedDeliveryDate: json['expected_delivery_date']?.toString(),
       isOverdue: json['is_overdue'] == true,
+      boqHeaderPk: json['boq_header_pk'] is int? ? json['boq_header_pk'] as int? : null,
     );
   }
 }
@@ -1198,4 +1202,26 @@ class ProjectTypesAndWorksRepository {
       details: decoded is Map<String, dynamic> ? decoded : null,
     );
   }
+
+  Future<BoqHeaderDetail> createBoqHeader({required Map<String, dynamic> data}) async {
+    final response = await _apiService.post(
+      ApiEndpoints.boqHeaderCreate,
+      data,
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return BoqHeaderDetail.fromJson(decoded);
+    }
+
+    throw ApiException(
+      statusCode: response.statusCode,
+      message: _apiService.extractMessage(decoded) ?? 'Failed to create BOQ header',
+      details: decoded is Map<String, dynamic> ? decoded : null,
+    );
+  }
+
 }

@@ -384,7 +384,7 @@ class BoqLineItemDetail {
   final String projectCode;
   final String boqHeaderTitle;
   final String boqHeaderVersion;
-  final BoqWorkBreakdown? workBreakdown;
+  final BoqWorkBreakdown workBreakdown;
   final String code;
   final String? description;
   final String unit;
@@ -402,7 +402,7 @@ class BoqLineItemDetail {
     required this.projectCode,
     required this.boqHeaderTitle,
     required this.boqHeaderVersion,
-    this.workBreakdown,
+    required this.workBreakdown,
     required this.code,
     this.description,
     required this.unit,
@@ -421,9 +421,7 @@ class BoqLineItemDetail {
     projectCode: json['project_code'] ?? '',
     boqHeaderTitle: json['boq_header_title'] ?? '',
     boqHeaderVersion: (json['boq_header_version'] ?? '').toString(),
-    workBreakdown: json['work_breakdown'] != null
-        ? BoqWorkBreakdown.fromJson(json['work_breakdown'] as Map<String, dynamic>)
-        : null,
+    workBreakdown: BoqWorkBreakdown.fromJson(json['work_breakdown'] as Map<String, dynamic>),
     code: json['code'] ?? '',
     description: json['description']?.toString(),
     unit: json['unit'] ?? '',

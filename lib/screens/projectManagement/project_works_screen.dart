@@ -5,7 +5,9 @@ import 'package:intl/intl.dart';
 import 'package:nexora/modals/accounting/audit_history_by_id_modal.dart';
 import 'package:nexora/modals/accounting/audit_history_modal.dart';
 import 'package:nexora/providers/projectManagementProviders/project_works_provider.dart';
+import 'package:nexora/repositories/projectManagementRepositories/boq_management_and_items_repository.dart';
 import 'package:nexora/repositories/projectManagementRepositories/project_types_and_works_repository.dart' show ProjectWorkListItem, ProjectListItem;
+import 'package:nexora/screens/projectManagement/boq_management_screen.dart';
 import 'package:nexora/screens/projectManagement/projects_screen.dart';
 import 'package:nexora/theme/app_theme.dart';
 import 'package:nexora/widgets/dialogs/confirmation_dialogs.dart';
@@ -196,6 +198,29 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
       projectName: result['project_name'] as String,
       originalProjectName: detail.projectName,
     );
+  }
+
+  Future<void> _openCreateBoqHeaderModal(BuildContext context, String projectName, String projectCode, String projectWorkName, String projectWorkId) async {
+    final provider = context.read<ProjectWorksProvider>();
+
+
+    final result = await showModalBottomSheet(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (context) => BoqFormModal(
+        mode: BoqFormMode.createFromWorkItem,
+        selectedCompanyId: provider.companyId!,
+        projectFromWorkItem: "$projectName ($projectCode)",
+        projectWorkFromWorkItem: "$projectWorkName ($projectWorkId)",
+        fetchProjectsForCompany: (_) async => const [],
+        fetchProjectWorksForProject: (_, __) async => const [],
+        previewCode: ({required Map<String, dynamic> data}) async => null,
+      )
+    );
+
+    if (result == null || !context.mounted) return;
+    await provider.createBoqHeader(data: result);
   }
 
   @override
@@ -564,6 +589,16 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
           final item = items[index];
           return _WorkListTile(
             item: item,
+            onViewBoqItems: provider.hasBoqItemsViewPermission && item.boqHeaderPk != null
+                ? () => AppRoutes.navigatorKey.currentState?.pushNamed(
+                  AppRoutes.boqItems,
+                  arguments: {
+                    'boqHeaderId': item.boqHeaderPk,
+                    'companyId': provider.companyId,
+                  },
+                ) : null,
+            onCreateBoq: provider.hasBoqHeaderCreatePermission
+                ? () => _openCreateBoqHeaderModal(context, item.projectName, item.projectCode, item.projectWorkName, item.projectWorkId) : null,
             onEdit: provider.hasEditPermission
                 ? () => _openWorkFormModal(context, existing: item)
                 : null,
@@ -801,12 +836,16 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
 
 class _WorkListTile extends StatelessWidget {
   final ProjectWorkListItem item;
+  final VoidCallback? onViewBoqItems;
+  final VoidCallback? onCreateBoq;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
   final VoidCallback? onAuditHistory;
 
   const _WorkListTile({
     required this.item,
+    this.onViewBoqItems,
+    this.onCreateBoq,
     this.onEdit,
     this.onDelete,
     this.onAuditHistory,
@@ -893,14 +932,25 @@ class _WorkListTile extends StatelessWidget {
               itemBuilder: (context) {
                 final menuItems = <PopupMenuEntry<dynamic>>[];
 
-                if (onAuditHistory != null) {
-                  menuItems.add(PopupMenuItem(
-                    onTap: () => WidgetsBinding.instance.addPostFrameCallback((_) {
-                      if (!context.mounted) return;
-                      onAuditHistory!();
-                    }),
-                    child: const Text('View Audit History'),
-                  ));
+                if (onViewBoqItems != null) {
+                  menuItems.add(
+                    PopupMenuItem(
+                      onTap: () => WidgetsBinding.instance.addPostFrameCallback((_) {
+                        if (!context.mounted) return;
+                        onViewBoqItems!();
+                      }),
+                      child: const Text('BOQ Items'),
+                    ));
+                }
+                else {
+                  menuItems.add(
+                    PopupMenuItem(
+                      onTap: () => WidgetsBinding.instance.addPostFrameCallback((_) {
+                        if (!context.mounted) return;
+                        onCreateBoq!();
+                      }),
+                      child: const Text('Create BOQ'),
+                    ));
                 }
 
                 if (onEdit != null) {
@@ -920,6 +970,16 @@ class _WorkListTile extends StatelessWidget {
                       onDelete!();
                     }),
                     child: const Text('Delete'),
+                  ));
+                }
+
+                if (onAuditHistory != null) {
+                  menuItems.add(PopupMenuItem(
+                    onTap: () => WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (!context.mounted) return;
+                      onAuditHistory!();
+                    }),
+                    child: const Text('View Audit History'),
                   ));
                 }
 

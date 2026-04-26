@@ -1,5 +1,6 @@
 import 'package:dropdown_button2/dropdown_button2.dart';
 import 'package:flutter/material.dart';
+import 'package:nexora/widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
 
 import '../../theme/app_theme.dart';
 
@@ -11,6 +12,7 @@ class SearchFilterDropdown extends StatelessWidget{
   final String? selectedValue;
   final bool enabled;
   final String? disabledHint;
+  final bool isLoading;
   final bool isDense;
   final bool? isRequired;
   final List<String>? values;
@@ -28,6 +30,7 @@ class SearchFilterDropdown extends StatelessWidget{
     this.selectedValue,
     this.enabled = true,
     this.disabledHint,
+    this.isLoading = false,
     this.isDense = false,
     this.isRequired = false,
     this.values,
@@ -66,7 +69,7 @@ class SearchFilterDropdown extends StatelessWidget{
                 ),
               ),
 
-              if(enabled && selectedValue != null && selectedValue != defaultValue)...[
+              if(!isLoading && enabled && selectedValue != null && selectedValue != defaultValue)...[
                 const SizedBox(width: 8,),
                 TextButton(
                   onPressed: () {
@@ -77,68 +80,74 @@ class SearchFilterDropdown extends StatelessWidget{
               ]
             ],
           ),
-          Row(
-            children: [
-              Expanded(
-                child: DropdownButtonFormField2<String>(
-                  autovalidateMode: autoValidateMode ?? AutovalidateMode.disabled,
-                  dropdownStyleData: const DropdownStyleData(maxHeight: 300),
-                  isExpanded: true,
-                  style: Theme.of(context).textTheme.bodySmall,
-                  value: selectedValue ?? defaultValue,
-                  selectedItemBuilder: ((context) {
-                    return [
-                      if(values == null || !values!.contains(defaultValue)) defaultValue,
-                      ...(values ?? []),
-                    ].map<Widget>((item) {
-                      return Text(item, style: Theme.of(context).textTheme.bodySmall?.copyWith(overflow: TextOverflow.ellipsis),);
-                    }).toList();
-                  }),
-                  items: [
-                    if(values == null || !values!.contains(defaultValue)) DropdownMenuItem(value: defaultValue, child: Text(defaultValue)),
-                    if(values != null && values!.isNotEmpty)...[
-                      for(String value in values!)...[
-                        DropdownMenuItem(value: value, child: Text(value)),
+          if (isLoading)...[
+            const FilterSkeletonContainer(),
+          ]
+          else...[
+            Row(
+              children: [
+                Expanded(
+                  child: DropdownButtonFormField2<String>(
+                    autovalidateMode: autoValidateMode ?? AutovalidateMode.disabled,
+                    dropdownStyleData: const DropdownStyleData(maxHeight: 300),
+                    isExpanded: true,
+                    style: Theme.of(context).textTheme.bodySmall,
+                    value: selectedValue ?? defaultValue,
+                    selectedItemBuilder: ((context) {
+                      return [
+                        if(values == null || !values!.contains(defaultValue)) defaultValue,
+                        ...(values ?? []),
+                      ].map<Widget>((item) {
+                        return Text(item, style: Theme.of(context).textTheme.bodySmall?.copyWith(overflow: TextOverflow.ellipsis),);
+                      }).toList();
+                    }),
+                    items: [
+                      if(values == null || !values!.contains(defaultValue)) DropdownMenuItem(value: defaultValue, child: Text(defaultValue)),
+                      if(values != null && values!.isNotEmpty)...[
+                        for(String value in values!)...[
+                          DropdownMenuItem(value: value, child: Text(value)),
+                        ]
                       ]
-                    ]
-                  ],
-                  onChanged: enabled ? onChanged : null,
-                  validator: errorText != null ? null : validator,
-                  decoration: InputDecoration(
-                    enabled: enabled,
-                    isDense: isDense,
-                    visualDensity: isDense ? VisualDensity.compact : null,
-                    contentPadding: EdgeInsets.zero,
-                    prefixIcon: icon != null ? Icon(icon) : null,
-                    // error: errorText != null ? Padding(
-                    //   padding: const EdgeInsets.only(left: 12),
-                    //   child: Text(
-                    //     errorText!,
-                    //     style: Theme.of(context).textTheme.labelLarge?.apply(
-                    //       color: AppTheme.dangerColor,
-                    //     ),
-                    //   ),
-                    // ) : null,
-                    errorText: errorText,
-                    errorMaxLines: 10,
-                    errorStyle: Theme.of(context).textTheme.labelLarge?.apply(
-                      color: AppTheme.dangerColor,
+                    ],
+                    onChanged: enabled ? onChanged : null,
+                    validator: errorText != null ? null : validator,
+                    decoration: InputDecoration(
+                      enabled: enabled,
+                      isDense: isDense,
+                      visualDensity: isDense ? VisualDensity.compact : null,
+                      contentPadding: EdgeInsets.zero,
+                      prefixIcon: icon != null ? Icon(icon) : null,
+                      // error: errorText != null ? Padding(
+                      //   padding: const EdgeInsets.only(left: 12),
+                      //   child: Text(
+                      //     errorText!,
+                      //     style: Theme.of(context).textTheme.labelLarge?.apply(
+                      //       color: AppTheme.dangerColor,
+                      //     ),
+                      //   ),
+                      // ) : null,
+                      errorText: errorText,
+                      errorMaxLines: 10,
+                      errorStyle: Theme.of(context).textTheme.labelLarge?.apply(
+                        color: AppTheme.dangerColor,
+                      ),
                     ),
                   ),
                 ),
-              ),
 
-              // if(enabled && selectedValue != null)...[
-              //   IconButton(
-              //     onPressed: () {
-              //       onChanged(null);
-              //     },
-              //     icon: const Icon(Icons.clear),
-              //     tooltip: 'Clear Filter',
-              //   )
-              // ]
-            ],
-          ),
+                // if(enabled && selectedValue != null)...[
+                //   IconButton(
+                //     onPressed: () {
+                //       onChanged(null);
+                //     },
+                //     icon: const Icon(Icons.clear),
+                //     tooltip: 'Clear Filter',
+                //   )
+                // ]
+              ],
+            ),
+          ],
+
 
           if (!enabled && disabledHint != null)...[
             Align(

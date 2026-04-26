@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:developer';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -164,11 +165,11 @@ class _BoqHeaderLineItemsScreenState extends State<BoqHeaderLineItemsScreen>
       isScrollControlled: true,
       builder: (context) => BoqFormModal(
         mode: BoqFormMode.edit,
-        companies: const [],
+        // companies: const [],
         existingItem: existingItem,
-        selectedCompanyId: _companyId,
+        selectedCompanyId: _companyId ?? provider.selectedCompanyId!,
         statuses: provider.headerStatuses,
-        initialProjects: const [],
+        // initialProjects: const [],
         fetchProjectsForCompany: (_) async => const [],
         fetchProjectWorksForProject: (_, __) async => const [],
         previewCode: ({required Map<String, dynamic> data}) async => null,
@@ -192,9 +193,7 @@ class _BoqHeaderLineItemsScreenState extends State<BoqHeaderLineItemsScreen>
       isScrollControlled: true,
       builder: (context) => _BoqLineItemFormModal(
         mode: mode,
-        boqHeaderId: provider.selectedBoqHeaderId!,
-        workBreakdowns: provider.workBreakdowns,
-        units: provider.units,
+        boqHeaderId: provider.selectedBoqHeaderId,
         existingItem: existing,
         fetchDetail: (mode == _LineItemFormMode.view || mode == _LineItemFormMode.edit) &&
                 existing != null
@@ -662,7 +661,7 @@ class _BoqHeaderLineItemsScreenState extends State<BoqHeaderLineItemsScreen>
   // ── Tab 1: BOQ Items ────────────────────────────────────────────────────────
 
   Widget _buildItemsList(BoqHeaderLineItemsProvider provider, List<BoqLineItemListItem> items,) {
-    if (!provider.hasViewPermission && provider.listStatus != BoqLineItemsStatus.loading) {
+    if (!provider.hasViewPermission && provider.listStatus != BoqLineItemsStatus.loading && provider.listStatus != BoqLineItemsStatus.initial) {
       return NoPermissionDialog(
         requiredPermission: PermissionCheckRequest(
           PermissionFeature.boqItems,
@@ -1023,20 +1022,12 @@ enum _LineItemFormMode { create, edit, view }
 class _BoqLineItemFormModal extends StatefulWidget {
   final _LineItemFormMode mode;
   final int? boqHeaderId;
-  final List<BoqLineItemProject>? boqProjects;
-  final List<BoqLineItemBoqHeader>? boqHeaders;
-  final List<BoqWorkBreakdownUtils> workBreakdowns;
-  final List<BoqLineItemUnit> units;
   final BoqLineItemListItem? existingItem;
   final Future<BoqLineItemDetail?> Function()? fetchDetail;
 
   const _BoqLineItemFormModal({
     required this.mode,
     this.boqHeaderId,
-    this.boqProjects,
-    this.boqHeaders,
-    required this.workBreakdowns,
-    required this.units,
     this.existingItem,
     this.fetchDetail,
   });
@@ -1059,7 +1050,7 @@ class _BoqLineItemFormModalState extends State<_BoqLineItemFormModal> {
   // BoqLineItemUnit? _selectedUnit;
 
   BoqLineItemDetail? _detail;
-  bool _loadingDetail = false;
+  bool _loadingDetail = true;
 
   bool get _isCreate => widget.mode == _LineItemFormMode.create;
   bool get _isEdit => widget.mode == _LineItemFormMode.edit;
@@ -1068,16 +1059,18 @@ class _BoqLineItemFormModalState extends State<_BoqLineItemFormModal> {
   @override
   void initState() {
     super.initState();
-    if (_isEdit || _isView) {
-      _loadingDetail = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) async {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      BoqHeaderLineItemsProvider provider = context.read<BoqHeaderLineItemsProvider>();
+      provider.resetModalSelections();
+      if (_isEdit || _isView) {
+        await provider.fetchUtilsForModal();
         if (widget.fetchDetail == null) {
           if (mounted) setState(() => _loadingDetail = false);
           return;
         }
         final detail = await widget.fetchDetail!();
         if (!mounted) return;
-        BoqHeaderLineItemsProvider provider = context.read<BoqHeaderLineItemsProvider>();
+
         setState(() {
           _detail = detail;
           _loadingDetail = false;
@@ -1092,31 +1085,35 @@ class _BoqLineItemFormModalState extends State<_BoqLineItemFormModal> {
             }
 
             provider.selectBoqHeaderForModal(widget.boqHeaderId ?? int.tryParse(detail.boqHeaderPk));
-            provider.selectWorkBreakdownForModal(int.tryParse(detail.workBreakdown!.code));
+            provider.selectWorkBreakdownForModal(detail.workBreakdown.pk);
             provider.selectUnitForModal(detail.unit);
 
             // _selectedBoqProject = widget.boqProjects?.where((bp) => bp.pk == detail.projectCode).firstOrNull;
             // _selectedBoqHeader = widget.boqHeaders?.where((bh) => bh.pk == int.tryParse(detail.boqHeaderPk)).firstOrNull;
 
-            if (detail.workBreakdown != null) {
-              try {
-                provider.selectWorkBreakdownForModal(int.tryParse(detail.workBreakdown!.code));
-                // _selectedWorkBreakdown = widget.workBreakdowns.firstWhere(
-                //   (wb) => wb.code == detail.workBreakdown!.code,
-                // );
-              } catch (_) {}
-            }
-
-            try {
-              provider.selectUnitForModal(detail.unit);
-              // _selectedUnit = widget.units.firstWhere(
-              //   (u) => u.pk == detail.unit,
-              // );
-            } catch (_) {}
+            // if (detail.workBreakdown != null) {
+            //   try {
+            //     // _selectedWorkBreakdown = widget.workBreakdowns.firstWhere(
+            //     //   (wb) => wb.code == detail.workBreakdown!.code,
+            //     // );
+            //   } catch (_) {}
+            // }
+            //
+            // try {
+            //   // _selectedUnit = widget.units.firstWhere(
+            //   //   (u) => u.pk == detail.unit,
+            //   // );
+            // } catch (_) {}
           }
         });
-      });
-    }
+      }
+      else {
+        await provider.fetchUtilsForModal();
+        setState(() {
+          _loadingDetail = false;
+        });
+      }
+    });
   }
 
   @override
@@ -1143,8 +1140,8 @@ class _BoqLineItemFormModalState extends State<_BoqLineItemFormModal> {
     //     _quantityController.text.trim().isNotEmpty &&
     //     _rateController.text.trim().isNotEmpty;
 
-    // TODO: Submit button not enabling
-    return !(widget.boqHeaderId == null && provider.selectedProjectCodeForModal == null) &&
+
+    return !(widget.boqHeaderId == null && provider.selectedProjectCodeForModal == null && provider.selectedBoqHeaderIdForModal == null) &&
         provider.selectedWorkBreakdownForModal != null &&
         provider.selectedUnitForModal != null &&
         _descriptionController.text.trim().isNotEmpty &&
@@ -1221,12 +1218,12 @@ class _BoqLineItemFormModalState extends State<_BoqLineItemFormModal> {
                             selectedValue: provider.selectedProjectForModal != null
                                 ? '${provider.selectedProjectForModal!.name} (${provider.selectedProjectForModal!.code})'
                                 : null,
-                            values: widget.boqProjects?.map((bp) => '${bp.name} (${bp.code})')
+                            values: provider.projectsForModal.map((bp) => '${bp.name} (${bp.code})')
                                 .toList(),
                             onChanged: (value) {
                               if (value == null) return;
                               try {
-                                final match = widget.boqProjects?.where(
+                                final match = provider.projectsForModal.where(
                                   (bp) => '${bp.name} (${bp.code})' == value,
                                 ).firstOrNull;
                                 setState(() => provider.selectProjectForModal(match?.code));
@@ -1244,22 +1241,24 @@ class _BoqLineItemFormModalState extends State<_BoqLineItemFormModal> {
 
                           SearchFilterDropdown(
                             isDense: false,
+                            isLoading: provider.isModalBoqHeadersLoading,
                             label: 'BOQ Header',
                             isRequired: true,
                             icon: Icons.flag_outlined,
-                            defaultValue: provider.selectedBoqHeaderForModal != null
-                                ? '${provider.selectedBoqHeaderForModal!.title} (${provider.selectedBoqHeaderForModal!.code})'
-                                : 'Select BOQ Header',
+                            // defaultValue: provider.selectedBoqHeaderForModal != null
+                            //     ? '${provider.selectedBoqHeaderForModal!.title} (${provider.selectedBoqHeaderForModal!.code})'
+                            //     : 'Select BOQ Header',
+                            defaultValue: 'Select BOQ Header',
                             selectedValue: provider.selectedBoqHeaderForModal != null
                                 ? '${provider.selectedBoqHeaderForModal!.title} (${provider.selectedBoqHeaderForModal!.code})'
                                 : null,
-                            values: widget.boqHeaders?.map((bh) => '${bh.title} (${bh.code})')
+                            values: provider.boqHeadersForModal.map((bh) => '${bh.title} (${bh.code})')
                                 .toList(),
                             onChanged: (value) {
                               if (value == null) return;
                               try {
-                                final match = widget.boqHeaders?.where(
-                                  (bh) => '${bh.title} (${bh.code})' == value,
+                                final match = provider.boqHeadersForModal.where(
+                                      (bh) => '${bh.title} (${bh.code})' == value,
                                 ).firstOrNull;
                                 // setState(() => _selectedBoqHeader = match);
                                 setState(() => provider.selectBoqHeaderForModal(match?.pk));
@@ -1272,6 +1271,7 @@ class _BoqLineItemFormModalState extends State<_BoqLineItemFormModal> {
                               return null;
                             }
                           ),
+
                         ],
                       ],
 
@@ -1280,9 +1280,7 @@ class _BoqLineItemFormModalState extends State<_BoqLineItemFormModal> {
                       if (_isView && _detail != null) ...[
                         _readOnlyField(
                           label: 'Work Breakdown',
-                          value: _detail!.workBreakdown != null
-                              ? '${_detail!.workBreakdown!.name} (${_detail!.workBreakdown!.code})'
-                              : 'N/A',
+                          value: '${_detail!.workBreakdown.name} (${_detail!.workBreakdown.code})',
                         ),
                       ]
                       else ...[
@@ -1291,21 +1289,22 @@ class _BoqLineItemFormModalState extends State<_BoqLineItemFormModal> {
                           label: 'Work Breakdown',
                           isRequired: true,
                           icon: Icons.category_outlined,
-                          defaultValue: provider.selectedWorkBreakdownForModal != null
-                              ? '${provider.selectedWorkBreakdownForModal!.name} (${provider.selectedWorkBreakdownForModal!.code})'
-                              : 'Select Work Breakdown',
+                          defaultValue: 'Select Work Breakdown',
+                          // defaultValue: provider.selectedWorkBreakdownForModal != null
+                          //     ? '${provider.selectedWorkBreakdownForModal!.name} (${provider.selectedWorkBreakdownForModal!.code})'
+                          //     : 'Select Work Breakdown',
                           selectedValue: provider.selectedWorkBreakdownForModal != null
                               ? '${provider.selectedWorkBreakdownForModal!.name} (${provider.selectedWorkBreakdownForModal!.code})'
                               : widget.existingItem != null
                               ? '${widget.existingItem!.workBreakdownName} (${widget.existingItem!.workBreakdownCode})'
                               : null,
-                          values: widget.workBreakdowns
+                          values: provider.workBreakdownsForModal
                               .map((wb) => '${wb.name} (${wb.code})')
                               .toList(),
                           onChanged: (value) {
                             if (value == null) return;
                             try {
-                              final match = widget.workBreakdowns.firstWhere(
+                              final match = provider.workBreakdownsForModal.firstWhere(
                                 (wb) => '${wb.name} (${wb.code})' == value,
                               );
                               // setState(() => _selectedWorkBreakdown = match);
@@ -1337,19 +1336,20 @@ class _BoqLineItemFormModalState extends State<_BoqLineItemFormModal> {
                           label: 'Unit',
                           isRequired: true,
                           icon: Icons.straighten_outlined,
-                          defaultValue: provider.selectedUnitForModal != null
-                              ? '${provider.selectedUnitForModal!.name} (${provider.selectedUnitForModal!.symbol})'
-                              : 'Select Unit',
+                          // defaultValue: provider.selectedUnitForModal != null
+                          //     ? '${provider.selectedUnitForModal!.name} (${provider.selectedUnitForModal!.symbol})'
+                          //     : 'Select Unit',
+                          defaultValue: 'Select Unit',
                           selectedValue: provider.selectedUnitForModal != null
                               ? '${provider.selectedUnitForModal!.name} (${provider.selectedUnitForModal!.symbol})'
                               : null,
-                          values: widget.units
+                          values: provider.unitsForModal
                               .map((u) => '${u.name} (${u.symbol})')
                               .toList(),
                           onChanged: (value) {
                             if (value == null) return;
                             try {
-                              final match = widget.units.firstWhere(
+                              final match = provider.unitsForModal.firstWhere(
                                 (u) => '${u.name} (${u.symbol})' == value,
                               );
                               // setState(() => _selectedUnit = match);

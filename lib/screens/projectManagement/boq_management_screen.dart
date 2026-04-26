@@ -6,6 +6,7 @@ import 'package:nexora/providers/projectManagementProviders/boq_management_provi
 import 'package:nexora/repositories/projectManagementRepositories/boq_management_and_items_repository.dart';
 import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/screens/app_shell.dart';
+import 'package:nexora/utils/string_transformations.dart';
 import 'package:nexora/widgets/dialogs/confirmation_dialogs.dart';
 import 'package:nexora/widgets/filters/search_filter_dropdown.dart';
 import 'package:nexora/widgets/general/chips.dart';
@@ -70,11 +71,12 @@ class _BoqManagementScreenState extends State<BoqManagementScreen> {
       isScrollControlled: true,
       builder: (context) => BoqFormModal(
         mode: mode,
-        companies: provider.companies,
+        // companies: provider.companies,
         existingItem: existing,
-        selectedCompanyId: provider.selectedCompanyId,
+        selectedCompanyId: provider.selectedCompanyId!,
+        // selectedCompanyId: provider.selectedCompanyId,
         statuses: provider.statuses,
-        initialProjects: provider.filterProjects,
+        // initialProjects: provider.filterProjects,
         fetchDetail: mode == BoqFormMode.view && existing != null
             ? () => provider.fetchBoqHeaderById(existing.id)
             : null,
@@ -196,7 +198,7 @@ class _BoqManagementScreenState extends State<BoqManagementScreen> {
                       ],
                     )
                   : null
-              : provider.hasCreatePermission
+              : provider.hasCreatePermission && provider.selectedCompanyId != null
                   ? FloatingActionButton(
                       shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
                       onPressed: () => _openFormModal(context, mode: BoqFormMode.create),
@@ -728,15 +730,17 @@ class _BoqListTile extends StatelessWidget {
 
 // ─── Form Modal ───────────────────────────────────────────────────────────────
 
-enum BoqFormMode { create, edit, view }
+enum BoqFormMode { create, edit, view, createFromWorkItem }
 
 class BoqFormModal extends StatefulWidget {
   final BoqFormMode mode;
-  final List<BoqCompany> companies;
+  // final List<BoqCompany> companies;
   final BoqHeaderListItem? existingItem;
-  final String? selectedCompanyId;
-  final List<String> statuses;
-  final List<BoqProject> initialProjects;
+  final String selectedCompanyId;
+  final List<String>? statuses;
+  // final List<BoqProject> initialProjects;
+  final String? projectFromWorkItem;
+  final String? projectWorkFromWorkItem;
   final Future<BoqHeaderDetail?> Function()? fetchDetail;
   final Future<List<BoqProject>> Function(String companyId) fetchProjectsForCompany;
   final Future<List<BoqProjectWork>> Function(String companyId, String projectCode) fetchProjectWorksForProject;
@@ -745,11 +749,13 @@ class BoqFormModal extends StatefulWidget {
   const BoqFormModal({
     super.key,
     required this.mode,
-    required this.companies,
+    // required this.companies,
     this.existingItem,
-    this.selectedCompanyId,
-    required this.statuses,
-    required this.initialProjects,
+    required this.selectedCompanyId,
+    this.statuses,
+    // required this.initialProjects,
+    this.projectFromWorkItem,
+    this.projectWorkFromWorkItem,
     this.fetchDetail,
     required this.fetchProjectsForCompany,
     required this.fetchProjectWorksForProject,
@@ -765,7 +771,7 @@ class _BoqFormModalState extends State<BoqFormModal> {
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _versionController = TextEditingController();
 
-  BoqCompany? _selectedCompany;
+  // BoqCompany? _selectedCompany;
   BoqProject? _selectedProject;
   BoqProjectWork? _selectedProjectWork;
   String? _selectedStatus;
@@ -777,7 +783,7 @@ class _BoqFormModalState extends State<BoqFormModal> {
   bool _loadingProjectWorks = false;
 
   BoqHeaderDetail? _detail;
-  bool _loadingDetail = false;
+  bool _loadingDetail = true;
 
   String? _previewedCode;
   bool _loadingPreview = false;
@@ -798,31 +804,65 @@ class _BoqFormModalState extends State<BoqFormModal> {
       _selectedStatus = widget.existingItem!.status;
     }
 
-    if (_isCreate) {
-      _availableProjects = widget.initialProjects;
-
-      if (widget.selectedCompanyId != null) {
-        try {
-          _selectedCompany = widget.companies.firstWhere((c) => c.id == widget.selectedCompanyId);
-        } catch (_) {
-          if (widget.companies.isNotEmpty) _selectedCompany = widget.companies.first;
-        }
-      } else if (widget.companies.isNotEmpty) {
-        _selectedCompany = widget.companies.first;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final provider = context.read<BoqManagementProvider>();
+      // if (_isCreate) {
+      if (widget.mode == BoqFormMode.create) {
+        _availableProjects = await provider.fetchProjectsForCompany(provider.selectedCompanyId!);
+        setState(() {
+          _loadingProjects = false;
+        });
       }
-    }
 
-    if (_isView && widget.fetchDetail != null) {
-      _loadingDetail = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (_isView && widget.fetchDetail != null) {
+        setState(() {
+          _loadingDetail = true;
+        });
         final detail = await widget.fetchDetail!();
         if (!mounted) return;
+
         setState(() {
           _detail = detail;
           _loadingDetail = false;
         });
-      });
-    }
+      }
+
+
+    });
+
+    // if (_isCreate) {
+    //   _loadingDetail = true;
+    //   final provider = context.read<BoqManagementProvider>();
+    //   WidgetsBinding.instance.addPostFrameCallback((_) async {
+    //     _availableProjects = await provider.fetchProjectsForCompany(provider.selectedCompanyId!);
+    //     setState(() {
+    //       _loadingDetail = false;
+    //     });
+    //   });
+    //   // _availableProjects = widget.initialProjects;
+    //
+    //   // if (widget.selectedCompanyId != null) {
+    //   //   try {
+    //   //     _selectedCompany = widget.companies.firstWhere((c) => c.id == widget.selectedCompanyId);
+    //   //   } catch (_) {
+    //   //     if (widget.companies.isNotEmpty) _selectedCompany = widget.companies.first;
+    //   //   }
+    //   // } else if (widget.companies.isNotEmpty) {
+    //   //   _selectedCompany = widget.companies.first;
+    //   // }
+    // }
+    //
+    // if (_isView && widget.fetchDetail != null) {
+    //   _loadingDetail = true;
+    //   WidgetsBinding.instance.addPostFrameCallback((_) async {
+    //     final detail = await widget.fetchDetail!();
+    //     if (!mounted) return;
+    //     setState(() {
+    //       _detail = detail;
+    //       _loadingDetail = false;
+    //     });
+    //   });
+    // }
   }
 
   @override
@@ -832,26 +872,26 @@ class _BoqFormModalState extends State<BoqFormModal> {
     super.dispose();
   }
 
-  Future<void> _onCompanyChanged(BoqCompany? company) async {
-    if (company == null) return;
-    setState(() {
-      _selectedCompany = company;
-      _selectedProject = null;
-      _selectedProjectWork = null;
-      _availableProjects = const [];
-      _availableProjectWorks = const [];
-      _loadingProjects = true;
-    });
+  // Future<void> _onCompanyChanged(BoqCompany? company) async {
+  //   if (company == null) return;
+  //   setState(() {
+  //     _selectedCompany = company;
+  //     _selectedProject = null;
+  //     _selectedProjectWork = null;
+  //     _availableProjects = const [];
+  //     _availableProjectWorks = const [];
+  //     _loadingProjects = true;
+  //   });
+  //
+  //   final projects = await widget.fetchProjectsForCompany(company.id);
+  //   if (!mounted) return;
+  //   setState(() {
+  //     _availableProjects = projects;
+  //     _loadingProjects = false;
+  //   });
+  // }
 
-    final projects = await widget.fetchProjectsForCompany(company.id);
-    if (!mounted) return;
-    setState(() {
-      _availableProjects = projects;
-      _loadingProjects = false;
-    });
-  }
-
-  Future<void> _onProjectChanged(BoqProject? project) async {
+  Future<void> _onProjectChanged(BoqProject? project, String companyId) async {
     if (project == null) return;
     setState(() {
       _selectedProject = project;
@@ -859,15 +899,15 @@ class _BoqFormModalState extends State<BoqFormModal> {
       _availableProjectWorks = const [];
       _loadingProjectWorks = true;
     });
-
-    if (_selectedCompany != null) {
-      final works = await widget.fetchProjectWorksForProject(_selectedCompany!.id, project.projectCode);
+    //
+    // if (_selectedCompany != null) {
+      final works = await widget.fetchProjectWorksForProject(companyId, project.projectCode);
       if (!mounted) return;
       setState(() {
         _availableProjectWorks = works;
         _loadingProjectWorks = false;
       });
-    }
+    // }
   }
 
   Future<void> _fetchPreviewCode() async {
@@ -889,19 +929,22 @@ class _BoqFormModalState extends State<BoqFormModal> {
 
   String _modalTitle() => switch (widget.mode) {
     BoqFormMode.create => 'Create BOQ Header',
+    BoqFormMode.createFromWorkItem => 'Create BOQ Header',
     BoqFormMode.edit => 'Edit BOQ Header',
     BoqFormMode.view => 'BOQ Header Details',
   };
 
   IconData _modalIcon() => switch (widget.mode) {
     BoqFormMode.create => Icons.add_circle_outline,
+    BoqFormMode.createFromWorkItem => Icons.add_circle_outline,
     BoqFormMode.edit => Icons.edit_outlined,
     BoqFormMode.view => Icons.visibility_outlined,
   };
 
   bool get _canSubmit {
-    if (_isCreate) {
-      return _selectedCompany != null &&
+    if (_isCreate || widget.mode == BoqFormMode.createFromWorkItem) {
+      return
+          // _selectedCompany != null &&
           _selectedProject != null &&
           _selectedProjectWork != null &&
           _titleController.text.trim().isNotEmpty;
@@ -922,10 +965,10 @@ class _BoqFormModalState extends State<BoqFormModal> {
 
   @override
   Widget build(BuildContext context) {
-    final companyLabels = widget.companies.map((e) => e.companyName).where((e) => e.isNotEmpty).toList()..sort();
-    final projectLabels = _availableProjects.map((e) => '${e.projectName} (${e.projectCode})').toList();
-    final projectWorkLabels = _availableProjectWorks.map((e) => '${e.projectWorkName} (${e.projectWorkId})').toList();
-    final statusLabels = widget.statuses.map((s) => _capitalise(s)).toList();
+    // final companyLabels = widget.companies.map((e) => e.companyName).where((e) => e.isNotEmpty).toList()..sort();
+    // final projectLabels = _availableProjects.map((e) => '${e.projectName} (${e.projectCode})').toList();
+    // final projectWorkLabels = _availableProjectWorks.map((e) => '${e.projectWorkName} (${e.projectWorkId})').toList();
+    // final statusLabels = widget.statuses.map((s) => _capitalise(s)).toList();
 
     return SafeArea(
       child: Padding(
@@ -944,25 +987,25 @@ class _BoqFormModalState extends State<BoqFormModal> {
                 sliver: SliverList.list(
                   children: [
                     // Company
-                    SearchFilterDropdown(
-                      isDense: false,
-                      enabled: _isCreate,
-                      label: 'Company',
-                      isRequired: _isCreate,
-                      icon: Icons.apartment_rounded,
-                      defaultValue: _selectedCompany?.companyName ??
-                          (widget.existingItem != null ? 'N/A' : 'Select Company'),
-                      selectedValue: _isCreate ? _selectedCompany?.companyName : null,
-                      values: _isCreate ? companyLabels : const [],
-                      onChanged: (value) {
-                        if (!_isCreate || value == null) return;
-                        final matches = widget.companies.where((c) => c.companyName == value).toList();
-                        if (matches.isEmpty) return;
-                        _onCompanyChanged(matches.first);
-                      },
-                    ),
-
-                    const SizedBox(height: 16),
+                    // SearchFilterDropdown(
+                    //   isDense: false,
+                    //   enabled: _isCreate,
+                    //   label: 'Company',
+                    //   isRequired: _isCreate,
+                    //   icon: Icons.apartment_rounded,
+                    //   defaultValue: _selectedCompany?.companyName ??
+                    //       (widget.existingItem != null ? 'N/A' : 'Select Company'),
+                    //   selectedValue: _isCreate ? _selectedCompany?.companyName : null,
+                    //   values: _isCreate ? companyLabels : const [],
+                    //   onChanged: (value) {
+                    //     if (!_isCreate || value == null) return;
+                    //     final matches = widget.companies.where((c) => c.companyName == value).toList();
+                    //     if (matches.isEmpty) return;
+                    //     _onCompanyChanged(matches.first);
+                    //   },
+                    // ),
+                    //
+                    // const SizedBox(height: 16),
 
                     // Project
                     if (_isView) ...[
@@ -991,36 +1034,50 @@ class _BoqFormModalState extends State<BoqFormModal> {
                         values: const [],
                         onChanged: (_) {},
                       ),
-                    ] else ...[
-                      if (_loadingProjects)
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 12),
-                          child: Center(child: CircularProgressIndicator()),
-                        )
-                      else
-                        SearchFilterDropdown(
-                          isDense: false,
-                          enabled: _selectedCompany != null,
-                          label: 'Project',
-                          isRequired: true,
-                          icon: Icons.folder_outlined,
-                          defaultValue: _selectedProject != null
-                              ? '${_selectedProject!.projectName} (${_selectedProject!.projectCode})'
-                              : 'Select Project',
-                          selectedValue: _selectedProject != null
-                              ? '${_selectedProject!.projectName} (${_selectedProject!.projectCode})'
-                              : null,
-                          values: projectLabels,
-                          validator: (value) => _selectedProject == null ? 'This field is required' : null,
-                          onChanged: (value) {
-                            if (value == null) return;
-                            final matches = _availableProjects.where(
-                              (p) => '${p.projectName} (${p.projectCode})' == value,
-                            ).toList();
-                            if (matches.isEmpty) return;
-                            _onProjectChanged(matches.first);
-                          },
-                        ),
+                    ]
+                    else if (widget.mode == BoqFormMode.createFromWorkItem)...[
+                      SearchFilterDropdown(
+                        isDense: false,
+                        enabled: false,
+                        label: 'Project',
+                        icon: Icons.folder_outlined,
+                        defaultValue: widget.projectFromWorkItem != null
+                            ? '${widget.projectFromWorkItem}'
+                            : 'N/A',
+                        selectedValue: null,
+                        values: const [],
+                        onChanged: (_) {},
+                      ),
+                    ]
+                    else ...[
+                      SearchFilterDropdown(
+                        isDense: false,
+                        // enabled: _selectedCompany != null,
+                        isLoading: _loadingProjects,
+                        label: 'Project',
+                        isRequired: true,
+                        icon: Icons.folder_outlined,
+                        defaultValue: 'Select Project',
+                        selectedValue: _selectedProject != null
+                            ? '${_selectedProject!.projectName} (${_selectedProject!.projectCode})'
+                            : null,
+                        values: _availableProjects.map((e) => '${e.projectName} (${e.projectCode})').toList(),
+                        validator: (value) => _selectedProject == null ? 'This field is required' : null,
+                        onChanged: (value) {
+                          if (value == null) {
+                            setState(() {
+                              _selectedProject = null;
+                              _selectedProjectWork = null;
+                            });
+                            return;
+                          }
+                          final matches = _availableProjects.where(
+                            (p) => '${p.projectName} (${p.projectCode})' == value,
+                          ).toList();
+                          if (matches.isEmpty) return;
+                          _onProjectChanged(matches.first, widget.selectedCompanyId);
+                        },
+                      ),
                     ],
 
                     const SizedBox(height: 16),
@@ -1039,40 +1096,49 @@ class _BoqFormModalState extends State<BoqFormModal> {
                         values: const [],
                         onChanged: (_) {},
                       ),
-                    ] else ...[
-                      if (_loadingProjectWorks)...[
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 12),
-                          child: Center(child: CircularProgressIndicator()),
-                        )
-                      ]
-                      else...[
-                        SearchFilterDropdown(
-                          isDense: false,
-                          enabled: _selectedProject != null,
-                          disabledHint: 'Select a project first',
-                          label: 'Project Work',
-                          isRequired: true,
-                          icon: Icons.work_outline_rounded,
-                          defaultValue: _selectedProjectWork != null
-                              ? '${_selectedProjectWork!.projectWorkName} (${_selectedProjectWork!.projectWorkId})'
-                              : 'Select Project Work',
-                          selectedValue: _selectedProjectWork != null
-                              ? '${_selectedProjectWork!.projectWorkName} (${_selectedProjectWork!.projectWorkId})'
-                              : null,
-                          values: projectWorkLabels,
-                          validator: (value) => _selectedProjectWork == null ? 'This field is required' : null,
-                          onChanged: (value) {
-                            if (value == null) return;
-                            final matches = _availableProjectWorks.where(
-                              (w) => '${w.projectWorkName} (${w.projectWorkId})' == value,
-                            ).toList();
-                            if (matches.isEmpty) return;
-                            setState(() => _selectedProjectWork = matches.first);
-                            _fetchPreviewCode();
-                          },
-                        ),
-                      ],
+                    ]
+                    else if (widget.mode == BoqFormMode.createFromWorkItem)...[
+                      SearchFilterDropdown(
+                        isDense: false,
+                        enabled: false,
+                        label: 'Project Work',
+                        icon: Icons.work_outline_rounded,
+                        defaultValue: widget.projectWorkFromWorkItem != null
+                            ? '${widget.projectWorkFromWorkItem}'
+                            : 'N/A',
+                        selectedValue: null,
+                        values: const [],
+                        onChanged: (_) {},
+                      ),
+                    ]
+                    else ...[
+                      SearchFilterDropdown(
+                        isDense: false,
+                        isLoading: _loadingProjectWorks,
+                        enabled: _selectedProject != null,
+                        disabledHint: 'Select a project first',
+                        label: 'Project Work',
+                        isRequired: true,
+                        icon: Icons.work_outline_rounded,
+                        defaultValue: 'Select Project Work',
+                        selectedValue: _selectedProjectWork != null
+                            ? '${_selectedProjectWork!.projectWorkName} (${_selectedProjectWork!.projectWorkId})'
+                            : null,
+                        values: _availableProjectWorks.map((e) => '${e.projectWorkName} (${e.projectWorkId})').toList(),
+                        validator: (value) => _selectedProjectWork == null ? 'This field is required' : null,
+                        onChanged: (value) {
+                          if (value == null) {
+                            setState(() => _selectedProjectWork = null);
+                            return;
+                          }
+                          final matches = _availableProjectWorks.where(
+                            (w) => '${w.projectWorkName} (${w.projectWorkId})' == value,
+                          ).toList();
+                          if (matches.isEmpty) return;
+                          setState(() => _selectedProjectWork = matches.first);
+                          _fetchPreviewCode();
+                        },
+                      ),
                     ],
 
                     const SizedBox(height: 16),
@@ -1112,24 +1178,24 @@ class _BoqFormModalState extends State<BoqFormModal> {
                     ),
 
                     // Status (edit only)
-                    if (_isEdit) ...[
+                    if (_isEdit && widget.statuses != null) ...[
                       const SizedBox(height: 16),
                       SearchFilterDropdown(
                         isDense: false,
                         label: 'Status',
                         icon: Icons.flag_outlined,
                         isRequired: true,
-                        defaultValue: _selectedStatus != null ? _capitalise(_selectedStatus!) : 'Select Status',
-                        selectedValue: _selectedStatus != null ? _capitalise(_selectedStatus!) : null,
-                        values: statusLabels,
+                        defaultValue: _selectedStatus != null ? (_selectedStatus!).capitalize() : 'Select Status',
+                        selectedValue: _selectedStatus != null ? (_selectedStatus!).capitalize() : null,
+                        values: widget.statuses?.map((s) => (s).capitalize()).toList(),
                         validator: (value) => _selectedStatus == null ? 'This field is required' : null,
                         onChanged: (value) {
                           if (value == null) return;
-                          final raw = widget.statuses.firstWhere(
-                            (s) => _capitalise(s) == value,
+                          final raw = widget.statuses?.firstWhere(
+                            (s) => (s).capitalize() == value,
                             orElse: () => '',
                           );
-                          setState(() => _selectedStatus = raw.isEmpty ? null : raw);
+                          setState(() => _selectedStatus = raw!.isEmpty ? null : raw);
                         },
                       ),
                     ],
@@ -1284,10 +1350,5 @@ class _BoqFormModalState extends State<BoqFormModal> {
         ),
       ),
     );
-  }
-
-  String _capitalise(String s) {
-    if (s.isEmpty) return s;
-    return s[0].toUpperCase() + s.substring(1);
   }
 }
