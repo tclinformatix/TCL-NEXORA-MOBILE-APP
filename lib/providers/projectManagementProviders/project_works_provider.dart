@@ -198,7 +198,7 @@ class ProjectWorksProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> fetchProjectDetail({bool force = false}) async {
+  Future<void> fetchProjectDetail() async {
     final code = _projectCode;
     if (code == null) return;
 
@@ -240,7 +240,7 @@ class ProjectWorksProvider extends ChangeNotifier {
         data: {'project_name': projectName},
       );
       CustomToast.showToast('Project updated successfully', type: ToastType.success);
-      await fetchProjectDetail(force: true);
+      await fetchProjectDetail();
     } on ApiException catch (e) {
       log(e.message ?? 'Failed to update project', name: 'ProjectWorksProvider.updateProject.ApiException');
       CustomToast.showToast(e.message ?? 'Failed to update project', type: ToastType.error);
@@ -370,7 +370,7 @@ class ProjectWorksProvider extends ChangeNotifier {
       await _repository.createProjectWork(data: data);
       CustomToast.showToast('Project work created successfully', type: ToastType.success);
       _worksStatus = ProjectWorksStatus.loaded;
-      await Future.wait([fetchWorks(), fetchProjectDetail(force: true)]);
+      await Future.wait([fetchWorks(), fetchProjectDetail()]);
     } on ApiException catch (e) {
       log(e.message ?? 'Failed to create work', name: 'ProjectWorksProvider.createWork.ApiException');
       CustomToast.showToast(e.message ?? 'Failed to create project work', type: ToastType.error);
@@ -409,7 +409,7 @@ class ProjectWorksProvider extends ChangeNotifier {
       await _repository.updateProjectWork(projectWorkId: projectWorkId, data: data);
       CustomToast.showToast('Project work updated successfully', type: ToastType.success);
       _worksStatus = ProjectWorksStatus.loaded;
-      await Future.wait([fetchWorks(), fetchProjectDetail(force: true)]);
+      await Future.wait([fetchWorks(), fetchProjectDetail()]);
     } on ApiException catch (e) {
       log(e.message ?? 'Failed to update work', name: 'ProjectWorksProvider.updateWork.ApiException');
       CustomToast.showToast(e.message ?? 'Failed to update project work', type: ToastType.error);
@@ -431,7 +431,7 @@ class ProjectWorksProvider extends ChangeNotifier {
       final message = await _repository.deleteProjectWork(projectWorkId: projectWorkId);
       CustomToast.showToast(message ?? 'Project work deleted successfully', type: ToastType.success);
       _worksStatus = ProjectWorksStatus.loaded;
-      await Future.wait([fetchWorks(), fetchProjectDetail(force: true)]);
+      await Future.wait([fetchWorks(), fetchProjectDetail()]);
     } on ApiException catch (e) {
       log(e.message ?? 'Failed to delete work', name: 'ProjectWorksProvider.deleteWork.ApiException');
       CustomToast.showToast(e.message ?? 'Failed to delete project work', type: ToastType.error);
@@ -577,6 +577,19 @@ class ProjectWorksProvider extends ChangeNotifier {
     } catch (e) {
       log(e.toString(), name: 'BoqManagementProvider.createBoqHeader.Exception');
       CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
+    }
+  }
+
+  Future<String?> previewBoqHeaderCode({required Map<String, dynamic> data}) async {
+    try {
+      return await _repository.previewBoqHeaderCode(data: data);
+    } on ApiException catch (e) {
+      log(e.message ?? 'Failed to preview BOQ code', name: 'BoqManagementProvider.previewBoqHeaderCode');
+      CustomToast.showToast(e.message ?? 'Failed to preview BOQ code', type: ToastType.error);
+      return null;
+    } catch (_) {
+      CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
+      return null;
     }
   }
 

@@ -451,8 +451,10 @@ class BoqManagementProvider extends ChangeNotifier {
       return await _repository.previewBoqHeaderCode(data: data);
     } on ApiException catch (e) {
       log(e.message ?? 'Failed to preview BOQ code', name: 'BoqManagementProvider.previewBoqHeaderCode');
+      CustomToast.showToast(e.message ?? 'Failed to preview BOQ code', type: ToastType.error);
       return null;
     } catch (_) {
+      CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
       return null;
     }
   }

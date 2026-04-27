@@ -52,7 +52,7 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
+    _tabController = TabController(length: 2, vsync: this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       context.read<ProjectWorksProvider>().initialize(
@@ -203,7 +203,6 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
   Future<void> _openCreateBoqHeaderModal(BuildContext context, String projectName, String projectCode, String projectWorkName, String projectWorkId) async {
     final provider = context.read<ProjectWorksProvider>();
 
-
     final result = await showModalBottomSheet(
       context: context,
       useSafeArea: true,
@@ -215,7 +214,7 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
         projectWorkFromWorkItem: "$projectWorkName ($projectWorkId)",
         fetchProjectsForCompany: (_) async => const [],
         fetchProjectWorksForProject: (_, __) async => const [],
-        previewCode: ({required Map<String, dynamic> data}) async => null,
+        previewCode: provider.previewBoqHeaderCode,
       )
     );
 
@@ -246,128 +245,34 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
                 isScrollable: true,
                 tabAlignment: TabAlignment.start,
                 tabs: const [
-                  TabHeader(title: 'Project Details', icon: Icons.info_outline_rounded),
                   TabHeader(title: 'Project Works', icon: Icons.work_outline_rounded),
                   TabHeader(title: 'Statistics', icon: Icons.bar_chart_rounded),
                 ],
               ),
             ),
+            actions: [
+              IconButton(
+                tooltip: 'Project Details',
+                onPressed: () {
+                  showDialog(
+                    context: context,
+                    builder: (context) {
+                      return ProjectDetailsDialog(
+                        onOpenEditModal: () => _openEditProjectModal(context),
+                      );
+                    }
+                  );
+                },
+                icon: const Icon(Icons.info_outline_rounded),
+              ),
+            ],
           ),
         ],
         body: TabBarView(
           controller: _tabController,
           children: [
-            _buildProjectDetailsTab(provider),
             _buildProjectWorksTab(provider),
             _buildStatisticsTab(provider),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // ── Tab 0: Project Details ─────────────────────────────────────────────────
-
-  Widget _buildProjectDetailsTab(ProjectWorksProvider provider) {
-    if (!provider.hasProjectViewPermission &&
-        provider.projectDetailStatus != ProjectWorksStatus.loading) {
-      return NoPermissionDialog(
-        requiredPermission: PermissionCheckRequest(
-          PermissionFeature.project,
-          PermissionAction.view,
-        ),
-      );
-    }
-
-    if (provider.projectDetailStatus == ProjectWorksStatus.loading ||
-        provider.projectDetailStatus == ProjectWorksStatus.initial) {
-      return const Center(child: CircularProgressIndicator());
-    }
-
-    if (provider.projectDetailStatus == ProjectWorksStatus.error) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Text(provider.projectDetailError ?? 'Failed to load project details'),
-        ),
-      );
-    }
-
-    final detail = provider.projectDetail;
-    if (detail == null) return const SizedBox.shrink();
-
-    return RefreshIndicator(
-      onRefresh: _refresh,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Project Details',
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                fontWeight: FontWeight.bold
-              ),
-            ),
-
-            const SizedBox(height: 16),
-
-            Card(
-              margin: EdgeInsets.zero,
-              child: Container(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 6,
-                  children: [
-                    GenericChip(
-                      label: detail.projectCode,
-                      color: AppTheme.secondaryColor.toMaterialColor.shade700,
-                    ),
-                    Text(
-                      detail.projectName,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
-                    ),
-
-                    const SizedBox(height: 6),
-
-                    TitleValueText(title: 'Short Name:', value: detail.shortName ?? 'N/A',),
-
-                    TitleValueText(title: 'Type:', value: detail.projectTypeName,),
-
-                    TitleValueText(title: 'Company:', value: detail.projectTypeCompanyName,),
-
-                    TitleValueText(title: 'Location:', value: detail.projectLocationName ?? 'N/A',),
-
-                    TitleValueText(title: 'Manager:', value: detail.managerName ?? 'N/A',),
-
-                    TitleValueText(title: 'Value:', value: detail.projectValue ?? 'N/A',),
-
-                    TitleValueText(
-                      title: 'Created:',
-                      value: detail.createdAt != null ? DateFormat('dd MMM yyyy, hh:mm a').format(
-                        DateTime.parse(detail.createdAt!).toLocal()
-                      ) : 'N/A',
-                    ),
-
-                    TitleValueText(
-                      title: 'Updated:',
-                      value: detail.updatedAt != null ? DateFormat('dd MMM yyyy, hh:mm a').format(
-                        DateTime.parse(detail.updatedAt!).toLocal()
-                      ) : 'N/A',
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            if (provider.hasProjectUpdatePermission) ...[
-              const SizedBox(height: 16),
-              ElevatedButton.icon(
-                onPressed: () => _openEditProjectModal(context),
-                icon: const Icon(Icons.edit_outlined),
-                label: const Text('Edit Project'),
-              ),
-            ],
           ],
         ),
       ),
@@ -831,6 +736,145 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
     };
   }
 }
+
+// ── Tab 0: Project Details ─────────────────────────────────────────────────
+
+class ProjectDetailsDialog extends StatelessWidget {
+  final VoidCallback onOpenEditModal;
+
+  const ProjectDetailsDialog({super.key, required this.onOpenEditModal, });
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<ProjectWorksProvider>();
+
+    if (!provider.hasProjectViewPermission &&
+        provider.projectDetailStatus != ProjectWorksStatus.loading && provider.projectDetailStatus != ProjectWorksStatus.initial) {
+      return NoPermissionDialog(
+        requiredPermission: PermissionCheckRequest(
+          PermissionFeature.project,
+          PermissionAction.view,
+        ),
+      );
+    }
+
+    final detail = provider.projectDetail;
+
+    return Dialog(
+      constraints: const BoxConstraints(minHeight: 300),
+      child: AnimatedSize(
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeIn,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            spacing: 6,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Project Details',
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          fontWeight: FontWeight.bold
+                      ),
+                    ),
+                  ),
+
+                  IconButton(
+                    tooltip: 'Refresh',
+                    onPressed: provider.fetchProjectDetail,
+                    icon: const Icon(Icons.refresh_rounded),
+                  ),
+
+                  IconButton(
+                      tooltip: 'Close',
+                      onPressed: () => Navigator.pop(context),
+                      icon: const Icon(Icons.close_rounded)
+                  )
+                ],
+              ),
+
+              const SizedBox(height: 8),
+
+              if (provider.projectDetailStatus == ProjectWorksStatus.loading ||
+                  provider.projectDetailStatus == ProjectWorksStatus.initial)...[
+                    const SizedBox(
+                      height: 200,
+                      child: Center(child: CircularProgressIndicator())
+                    ),
+              ]
+              else if (provider.projectDetailStatus == ProjectWorksStatus.error)...[
+                SizedBox(
+                  height: 200,
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(provider.projectDetailError ?? 'Failed to load project details'),
+                    ),
+                  ),
+                )
+              ]
+              else if (detail != null)...[
+                GenericChip(
+                  label: detail.projectCode,
+                  color: AppTheme.secondaryColor.toMaterialColor.shade700,
+                ),
+                Text(
+                  detail.projectName,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+                ),
+
+                const SizedBox(height: 6),
+
+                TitleValueText(title: 'Short Name:', value: detail.shortName ?? 'N/A',),
+
+                TitleValueText(title: 'Type:', value: detail.projectTypeName,),
+
+                TitleValueText(title: 'Company:', value: detail.projectTypeCompanyName,),
+
+                TitleValueText(title: 'Location:', value: detail.projectLocationName ?? 'N/A',),
+
+                TitleValueText(title: 'Manager:', value: detail.managerName ?? 'N/A',),
+
+                TitleValueText(title: 'Value:', value: detail.projectValue ?? 'N/A',),
+
+                TitleValueText(
+                  title: 'Created:',
+                  value: detail.createdAt != null ? DateFormat('dd MMM yyyy, hh:mm a').format(
+                      DateTime.parse(detail.createdAt!).toLocal()
+                  ) : 'N/A',
+                ),
+
+                TitleValueText(
+                  title: 'Updated:',
+                  value: detail.updatedAt != null ? DateFormat('dd MMM yyyy, hh:mm a').format(
+                      DateTime.parse(detail.updatedAt!).toLocal()
+                  ) : 'N/A',
+                ),
+
+                if (provider.hasProjectUpdatePermission) ...[
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.only(top: 16),
+                    child: ElevatedButton.icon(
+                      onPressed: () => onOpenEditModal,
+                      icon: const Icon(Icons.edit_outlined),
+                      label: const Text('Edit Project'),
+                    ),
+                  ),
+                ],
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 
 // ─── Work List Tile ────────────────────────────────────────────────────────
 

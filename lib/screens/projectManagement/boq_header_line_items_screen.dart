@@ -260,13 +260,17 @@ class _BoqHeaderLineItemsScreenState extends State<BoqHeaderLineItemsScreen>
             ),
           ),
           actions: [
-            if (!_isCompanyItemsPage && provider.headerStatus == BoqLineItemsStatus.loaded) ...[
+            if (!_isCompanyItemsPage) ...[
               IconButton(
+                tooltip: 'View Header Details',
                 onPressed: () {
                   showDialog(
                       context: context,
                       builder: (context) {
-                        return _buildHeaderDetailsDialog(provider);
+                        return HeaderDetailsDialog(
+                          onOpenEditModal: () => _openHeaderEditModal(context),
+                        );
+                        // return _buildHeaderDetailsDialog(provider);
                       }
                   );
                 },
@@ -503,160 +507,163 @@ class _BoqHeaderLineItemsScreenState extends State<BoqHeaderLineItemsScreen>
     );
   }
 
-  Widget _buildHeaderDetailsDialog(BoqHeaderLineItemsProvider provider) {
-    if (!provider.hasHeaderViewPermission &&
-        provider.headerStatus != BoqLineItemsStatus.loading) {
-      return NoPermissionDialog(
-        requiredPermission: PermissionCheckRequest(
-          PermissionFeature.boqManagement,
-          PermissionAction.view,
-        ),
-      );
-    }
-
-    if (provider.headerStatus == BoqLineItemsStatus.loading ||
-        provider.headerStatus == BoqLineItemsStatus.initial) {
-      return const Dialog(child: Center(child: CircularProgressIndicator()));
-    }
-
-    if (provider.headerStatus == BoqLineItemsStatus.error) {
-      return Dialog(
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(provider.headerError ?? 'Failed to load BOQ header'),
-          ),
-        ),
-      );
-    }
-
-    final detail = provider.headerDetail;
-    if (detail == null) return const SizedBox.shrink();
-
-    final statusColor = _boqStatusColor(detail.status);
-
-    return Dialog(
-      child: RefreshIndicator(
-        onRefresh: _refresh,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            spacing: 4,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'BOQ Header Details',
-                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.bold),
-                    ),
-                  ),
-
-                  IconButton(
-                    tooltip: 'Close',
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.close_rounded),
-                  ),
-                ],
-              ),
-              
-              const SizedBox(height: 12),
-              
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                children: [
-                  GenericChip(
-                    label: detail.code,
-                    color: AppTheme.secondaryColor.toMaterialColor.shade700,
-                  ),
-                  SolidColorChip(
-                    label: detail.statusDisplay,
-                    color: statusColor,
-                    labelStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
-              ),
-              
-              TitleValueText(title: 'Title:', value: detail.title),
-              
-              TitleValueText(title: 'Version:', value: detail.version.toString()),
-              
-              const Divider(height: 16),
-              
-              if (detail.project != null) ...[
-                TitleValueText(
-                  title: 'Project:',
-                  value: detail.project!.projectName,
-                ),
-                
-                TitleValueText(title: 'Project Code:', value: detail.project!.projectCode),
-                
-                TitleValueText(title: 'Project Type:', value: detail.project!.projectType),
-                
-                if (detail.project!.projectValue != null && detail.project!.projectValue != 'None')...[
-                  TitleValueText(title: 'Project Value:', value: detail.project!.projectValue!),
-                ],
-              ],
-              
-              if (detail.projectWork != null) ...[
-                const SizedBox(height: 4),
-                
-                TitleValueText(
-                  title: 'Project Work:',
-                  value: detail.projectWork!.projectWorkName,
-                ),
-                
-                TitleValueText(title: 'Work Code:', value: detail.projectWork!.projectWorkId),
-                
-                TitleValueText(title: 'Work Status:', value: detail.projectWork!.statusDisplay),
-                
-                if (detail.projectWork!.expectedDeliveryDate != null)...[
-                  TitleValueText(
-                    title: 'Due Date:',
-                    value: DateFormat('dd MMM yyyy').format(
-                      DateTime.parse(detail.projectWork!.expectedDeliveryDate!).toLocal(),
-                    ),
-                  ),
-                ],
-              ],
-              
-              const Divider(height: 16),
-              
-              TitleValueText(
-                title: 'Created:',
-                value: DateFormat('dd MMM yyyy, hh:mm a').format(
-                  DateTime.parse(detail.createdAt).toLocal(),
-                ),
-              ),
-              
-              TitleValueText(
-                title: 'Updated:',
-                value: DateFormat('dd MMM yyyy, hh:mm a').format(
-                  DateTime.parse(detail.updatedAt).toLocal(),
-                ),
-              ),
-              
-              if (provider.hasHeaderEditPermission) ...[
-                const SizedBox(height: 16),
-                
-                ElevatedButton.icon(
-                  onPressed: () => _openHeaderEditModal(context),
-                  icon: const Icon(Icons.edit_outlined),
-                  label: const Text('Edit BOQ Header'),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  // Widget _buildHeaderDetailsDialog(BoqHeaderLineItemsProvider provider) {
+  //   if (!provider.hasHeaderViewPermission &&
+  //       provider.headerStatus != BoqLineItemsStatus.loading) {
+  //     return NoPermissionDialog(
+  //       requiredPermission: PermissionCheckRequest(
+  //         PermissionFeature.boqManagement,
+  //         PermissionAction.view,
+  //       ),
+  //     );
+  //   }
+  //
+  //   if (provider.headerStatus == BoqLineItemsStatus.loading ||
+  //       provider.headerStatus == BoqLineItemsStatus.initial) {
+  //     return const Dialog(child: Center(child: CircularProgressIndicator()));
+  //   }
+  //
+  //   if (provider.headerStatus == BoqLineItemsStatus.error) {
+  //     return Dialog(
+  //       child: Center(
+  //         child: Padding(
+  //           padding: const EdgeInsets.all(16),
+  //           child: Text(provider.headerError ?? 'Failed to load BOQ header'),
+  //         ),
+  //       ),
+  //     );
+  //   }
+  //
+  //   final detail = provider.headerDetail;
+  //   if (detail == null) return const SizedBox.shrink();
+  //
+  //   final statusColor = _boqStatusColor(detail.status);
+  //
+  //   return Dialog(
+  //     child: Padding(
+  //       padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+  //       child: Column(
+  //         crossAxisAlignment: CrossAxisAlignment.stretch,
+  //         mainAxisSize: MainAxisSize.min,
+  //         spacing: 4,
+  //         children: [
+  //           Row(
+  //             children: [
+  //               Expanded(
+  //                 child: Text(
+  //                   'BOQ Header Details',
+  //                   style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.bold),
+  //                 ),
+  //               ),
+  //
+  //               IconButton(
+  //                 tooltip: 'Refresh',
+  //                 onPressed: _refresh,
+  //                 icon: const Icon(Icons.refresh_rounded),
+  //               ),
+  //
+  //               IconButton(
+  //                 tooltip: 'Close',
+  //                 onPressed: () => Navigator.pop(context),
+  //                 icon: const Icon(Icons.close_rounded),
+  //               ),
+  //             ],
+  //           ),
+  //
+  //           const SizedBox(height: 12),
+  //
+  //           Wrap(
+  //             spacing: 8,
+  //             runSpacing: 4,
+  //             children: [
+  //               GenericChip(
+  //                 label: detail.code,
+  //                 color: AppTheme.secondaryColor.toMaterialColor.shade700,
+  //               ),
+  //               SolidColorChip(
+  //                 label: detail.statusDisplay,
+  //                 color: statusColor,
+  //                 labelStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
+  //                   color: Colors.white,
+  //                   fontWeight: FontWeight.bold,
+  //                 ),
+  //               ),
+  //             ],
+  //           ),
+  //
+  //           TitleValueText(title: 'Title:', value: detail.title),
+  //
+  //           TitleValueText(title: 'Version:', value: detail.version.toString()),
+  //
+  //           const Divider(height: 16),
+  //
+  //           if (detail.project != null) ...[
+  //             TitleValueText(
+  //               title: 'Project:',
+  //               value: detail.project!.projectName,
+  //             ),
+  //
+  //             TitleValueText(title: 'Project Code:', value: detail.project!.projectCode),
+  //
+  //             TitleValueText(title: 'Project Type:', value: detail.project!.projectType),
+  //
+  //             if (detail.project!.projectValue != null && detail.project!.projectValue != 'None')...[
+  //               TitleValueText(title: 'Project Value:', value: detail.project!.projectValue!),
+  //             ],
+  //           ],
+  //
+  //           if (detail.projectWork != null) ...[
+  //             const SizedBox(height: 4),
+  //
+  //             TitleValueText(
+  //               title: 'Project Work:',
+  //               value: detail.projectWork!.projectWorkName,
+  //             ),
+  //
+  //             TitleValueText(title: 'Work Code:', value: detail.projectWork!.projectWorkId),
+  //
+  //             TitleValueText(title: 'Work Status:', value: detail.projectWork!.statusDisplay),
+  //
+  //             if (detail.projectWork!.expectedDeliveryDate != null)...[
+  //               TitleValueText(
+  //                 title: 'Due Date:',
+  //                 value: DateFormat('dd MMM yyyy').format(
+  //                   DateTime.parse(detail.projectWork!.expectedDeliveryDate!).toLocal(),
+  //                 ),
+  //               ),
+  //             ],
+  //           ],
+  //
+  //           const Divider(height: 16),
+  //
+  //           TitleValueText(
+  //             title: 'Created:',
+  //             value: DateFormat('dd MMM yyyy, hh:mm a').format(
+  //               DateTime.parse(detail.createdAt).toLocal(),
+  //             ),
+  //           ),
+  //
+  //           TitleValueText(
+  //             title: 'Updated:',
+  //             value: DateFormat('dd MMM yyyy, hh:mm a').format(
+  //               DateTime.parse(detail.updatedAt).toLocal(),
+  //             ),
+  //           ),
+  //
+  //           if (provider.hasHeaderEditPermission) ...[
+  //             const SizedBox(height: 16),
+  //
+  //             ElevatedButton.icon(
+  //               onPressed: () => _openHeaderEditModal(context),
+  //               icon: const Icon(Icons.edit_outlined),
+  //               label: const Text('Edit BOQ Header'),
+  //             ),
+  //           ],
+  //         ],
+  //       ),
+  //     ),
+  //   );
+  // }
 
   // ── Tab 1: BOQ Items ────────────────────────────────────────────────────────
 
@@ -783,6 +790,13 @@ class _BoqHeaderLineItemsScreenState extends State<BoqHeaderLineItemsScreen>
     );
   }
 
+
+}
+
+class HeaderDetailsDialog extends StatelessWidget {
+  final VoidCallback onOpenEditModal;
+  const HeaderDetailsDialog({super.key, required this.onOpenEditModal});
+
   Color _boqStatusColor(String status) {
     return switch (status.toLowerCase()) {
       'approved' => Colors.green,
@@ -792,7 +806,177 @@ class _BoqHeaderLineItemsScreenState extends State<BoqHeaderLineItemsScreen>
       _ => Colors.blueGrey,
     };
   }
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<BoqHeaderLineItemsProvider>();
+
+    if (!provider.hasHeaderViewPermission &&
+        provider.headerStatus != BoqLineItemsStatus.loading) {
+      return NoPermissionDialog(
+        requiredPermission: PermissionCheckRequest(
+          PermissionFeature.boqManagement,
+          PermissionAction.view,
+        ),
+      );
+    }
+
+    final detail = provider.headerDetail;
+
+    return Dialog(
+      constraints: const BoxConstraints(minHeight: 300),
+      child: AnimatedSize(
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeIn,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            spacing: 6,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'BOQ Header Details',
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.bold),
+                    ),
+                  ),
+
+                  IconButton(
+                    tooltip: 'Refresh',
+                    onPressed: provider.fetchHeaderDetail,
+                    icon: const Icon(Icons.refresh_rounded),
+                  ),
+
+                  IconButton(
+                    tooltip: 'Close',
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.close_rounded),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 4),
+
+              if (provider.headerStatus == BoqLineItemsStatus.loading ||
+                  provider.headerStatus == BoqLineItemsStatus.initial)...[
+                const SizedBox(
+                    height: 200,
+                    child: Center(child: CircularProgressIndicator())
+                ),
+              ]
+              else if (provider.headerStatus == BoqLineItemsStatus.error)...[
+                SizedBox(
+                  height: 200,
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(provider.headerError ?? 'Failed to load BOQ header'),
+                    ),
+                  ),
+                )
+              ]
+              else if (detail != null)...[
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    GenericChip(
+                      label: detail.code,
+                      color: AppTheme.secondaryColor.toMaterialColor.shade700,
+                    ),
+                    SolidColorChip(
+                      label: detail.statusDisplay,
+                      color: _boqStatusColor(detail.status),
+                      labelStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+
+                TitleValueText(title: 'Title:', value: detail.title),
+
+                TitleValueText(title: 'Version:', value: detail.version.toString()),
+
+                const Divider(height: 16),
+
+                if (detail.project != null) ...[
+                  TitleValueText(
+                    title: 'Project:',
+                    value: detail.project!.projectName,
+                  ),
+
+                  TitleValueText(title: 'Project Code:', value: detail.project!.projectCode),
+
+                  TitleValueText(title: 'Project Type:', value: detail.project!.projectType),
+
+                  if (detail.project!.projectValue != null && detail.project!.projectValue != 'None')...[
+                    TitleValueText(title: 'Project Value:', value: detail.project!.projectValue!),
+                  ],
+                ],
+
+                if (detail.projectWork != null) ...[
+                  const SizedBox(height: 4),
+
+                  TitleValueText(
+                    title: 'Project Work:',
+                    value: detail.projectWork!.projectWorkName,
+                  ),
+
+                  TitleValueText(title: 'Work Code:', value: detail.projectWork!.projectWorkId),
+
+                  TitleValueText(title: 'Work Status:', value: detail.projectWork!.statusDisplay),
+
+                  if (detail.projectWork!.expectedDeliveryDate != null)...[
+                    TitleValueText(
+                      title: 'Due Date:',
+                      value: DateFormat('dd MMM yyyy').format(
+                        DateTime.parse(detail.projectWork!.expectedDeliveryDate!).toLocal(),
+                      ),
+                    ),
+                  ],
+                ],
+
+                const Divider(height: 16),
+
+                TitleValueText(
+                  title: 'Created:',
+                  value: DateFormat('dd MMM yyyy, hh:mm a').format(
+                    DateTime.parse(detail.createdAt).toLocal(),
+                  ),
+                ),
+
+                TitleValueText(
+                  title: 'Updated:',
+                  value: DateFormat('dd MMM yyyy, hh:mm a').format(
+                    DateTime.parse(detail.updatedAt).toLocal(),
+                  ),
+                ),
+
+                if (provider.hasHeaderEditPermission) ...[
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.only(top: 16),
+                    child: ElevatedButton.icon(
+                      onPressed: () => onOpenEditModal,
+                      icon: const Icon(Icons.edit_outlined),
+                      label: const Text('Edit BOQ Header'),
+                    ),
+                  ),
+                ],
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
+
 
 // ─── Line Item List Tile ───────────────────────────────────────────────────────
 
@@ -1212,16 +1396,17 @@ class _BoqLineItemFormModalState extends State<_BoqLineItemFormModal> {
                             label: 'Project',
                             isRequired: true,
                             icon: Icons.work_outline_rounded,
-                            defaultValue: provider.selectedProjectForModal != null
-                                ? '${provider.selectedProjectForModal!.name} (${provider.selectedProjectForModal!.code})'
-                                : 'Select Project',
+                            defaultValue: 'Select Project',
                             selectedValue: provider.selectedProjectForModal != null
                                 ? '${provider.selectedProjectForModal!.name} (${provider.selectedProjectForModal!.code})'
                                 : null,
                             values: provider.projectsForModal.map((bp) => '${bp.name} (${bp.code})')
                                 .toList(),
                             onChanged: (value) {
-                              if (value == null) return;
+                              if (value == null) {
+                                context.read<BoqHeaderLineItemsProvider>().selectProjectForModal(null);
+                                return;
+                              }
                               try {
                                 final match = provider.projectsForModal.where(
                                   (bp) => '${bp.name} (${bp.code})' == value,
@@ -1242,6 +1427,8 @@ class _BoqLineItemFormModalState extends State<_BoqLineItemFormModal> {
                           SearchFilterDropdown(
                             isDense: false,
                             isLoading: provider.isModalBoqHeadersLoading,
+                            enabled: provider.selectedProjectForModal != null,
+                            disabledHint: 'Select a project first',
                             label: 'BOQ Header',
                             isRequired: true,
                             icon: Icons.flag_outlined,
@@ -1255,7 +1442,10 @@ class _BoqLineItemFormModalState extends State<_BoqLineItemFormModal> {
                             values: provider.boqHeadersForModal.map((bh) => '${bh.title} (${bh.code})')
                                 .toList(),
                             onChanged: (value) {
-                              if (value == null) return;
+                              if (value == null) {
+                                context.read<BoqHeaderLineItemsProvider>().selectBoqHeaderForModal(null);
+                                return;
+                              }
                               try {
                                 final match = provider.boqHeadersForModal.where(
                                       (bh) => '${bh.title} (${bh.code})' == value,
