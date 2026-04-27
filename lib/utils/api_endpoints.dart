@@ -262,7 +262,23 @@ class ApiEndpoints {
   static const String boqHeaderUtils = '$projectManagementUtilsBaseUrl/boq-header/utils/';
   static const String boqLineUtils = '$projectManagementUtilsBaseUrl/boq-header-line-items/utils';
 
+  // Budget Management
+  static const String budgetEstimationBaseUrl = '$projectManagementBaseUrl/budgeting-and-estimation';
+  static const String budgetHeaderBaseUrl = '$budgetEstimationBaseUrl/boq-budgeting-header';
 
+  static const String budgetHeaderFetch = '$budgetHeaderBaseUrl/fetch-boq-budgeting-header/';
+  static String budgetHeaderFetchById(String pk) => '$budgetHeaderBaseUrl/$pk/get-boq-budgeting-header/';
+  static const String budgetHeaderCreate = '$budgetHeaderBaseUrl/create-boq-budgeting-header/';
+  static String budgetHeaderUpdate(String pk) => '$budgetHeaderBaseUrl/$pk/update-boq-budgeting-header/';
+  static String budgetHeaderDelete(String pk) => '$budgetHeaderBaseUrl/$pk/delete-boq-budgeting-header/';
+  static const String budgetHeaderModelHistory = '$budgetHeaderBaseUrl/get-boq-budgeting-header-model-history/';
+  static String budgetHeaderHistoryById(String pk) => '$budgetHeaderBaseUrl/$pk/get-boq-budgeting-header-history/';
+  static String budgetHeaderSubmit(String pk) => '$budgetHeaderBaseUrl/$pk/submit-for-approval/';
+  static String budgetHeaderUnsubmit(String pk) => '$budgetHeaderBaseUrl/$pk/unsubmit-for-approval/';
+  static String budgetHeaderCanResubmit(String pk) => '$budgetHeaderBaseUrl/$pk/can-resubmit-for-approval/';
+  static String budgetHeaderResubmit(String pk) => '$budgetHeaderBaseUrl/$pk/resubmit-approval/';
+
+  static const String budgetHeaderUtils = '$projectManagementUtilsBaseUrl/boq-header/utils/';
 
 
 

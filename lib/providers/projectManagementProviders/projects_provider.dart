@@ -132,12 +132,10 @@ class ProjectsProvider extends ChangeNotifier {
   // Projects data
   List<ProjectListItem> _projects = const [];
   List<ProjectListItem>? _localSearchResults;
-  bool _isApiSearch = false;
   String? _currentSearchQuery;
 
   List<ProjectListItem> get projects => _localSearchResults ?? _projects;
   bool get isLocalSearch => _localSearchResults != null;
-  bool get isApiSearch => _isApiSearch;
   String? get currentSearchQuery => _currentSearchQuery;
 
   // History
@@ -318,7 +316,6 @@ class ProjectsProvider extends ChangeNotifier {
 
   void _clearSearch() {
     _localSearchResults = null;
-    _isApiSearch = false;
     _currentSearchQuery = null;
   }
 
@@ -346,7 +343,6 @@ class ProjectsProvider extends ChangeNotifier {
 
     if (local.isNotEmpty) {
       _localSearchResults = local;
-      _isApiSearch = false;
       _currentSearchQuery = query;
       notifyListeners();
       return;
@@ -354,7 +350,6 @@ class ProjectsProvider extends ChangeNotifier {
 
     // No local match — fetch from API with search param
     _localSearchResults = null;
-    _isApiSearch = true;
     _currentSearchQuery = query;
     notifyListeners();
     await fetchProjects(searchQuery: query);
