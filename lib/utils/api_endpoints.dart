@@ -278,8 +278,7 @@ class ApiEndpoints {
   static String budgetHeaderCanResubmit(String pk) => '$budgetHeaderBaseUrl/$pk/can-resubmit-for-approval/';
   static String budgetHeaderResubmit(String pk) => '$budgetHeaderBaseUrl/$pk/resubmit-approval/';
 
-  static const String budgetHeaderUtils = '$projectManagementUtilsBaseUrl/boq-header/utils/';
-
+  static const String budgetHeaderUtils = '$projectManagementUtilsBaseUrl/boq-budgeting-header/utils/';
 
 
 

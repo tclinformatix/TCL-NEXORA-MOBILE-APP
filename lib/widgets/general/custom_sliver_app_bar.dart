@@ -24,9 +24,9 @@ class CustomSliverAppBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    TextStyle? titleStyle = title.length > 15
+    TextStyle? titleStyle = title.length > 18
         ? Theme.of(context).textTheme.titleSmall
-        : title.length > 10 && title.length <= 15
+        : title.length > 12 && title.length <= 18
         ? Theme.of(context).textTheme.titleMedium
         : Theme.of(context).textTheme.titleLarge;
 
@@ -55,7 +55,7 @@ class CustomSliverAppBar extends StatelessWidget {
             opacity: subtitle != null ? 1 : 0,
             child: subtitle != null ? Text(
               subtitle!,
-              style: Theme.of(context).textTheme.titleSmall,
+              style: Theme.of(context).textTheme.bodySmall,
             ) : null,
           ),
         ],

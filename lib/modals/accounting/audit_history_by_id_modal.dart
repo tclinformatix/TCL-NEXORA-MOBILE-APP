@@ -4,6 +4,7 @@ import 'package:nexora/models/accounting_config_history_models.dart';
 import 'package:nexora/providers/accounting/accounting_configuration_provider.dart';
 import 'package:nexora/providers/accounting/accounting_voucher_details_provider.dart';
 import 'package:nexora/providers/accounting/accounting_voucher_type_provider.dart';
+import 'package:nexora/providers/projectManagementProviders/budget_management_provider.dart';
 import 'package:nexora/theme/app_theme.dart';
 import 'package:nexora/widgets/general/action_log_widgets.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
@@ -21,6 +22,7 @@ import '../../providers/projectManagementProviders/boq_header_line_items_provide
 import '../../providers/projectManagementProviders/boq_management_provider.dart';
 import '../../repositories/erpSignatoryRepositories/erp_signatory_approvals_repository.dart';
 import '../../repositories/projectManagementRepositories/boq_management_and_items_repository.dart';
+import '../../repositories/projectManagementRepositories/budget_repository.dart';
 import '../../repositories/projectManagementRepositories/project_types_and_works_repository.dart';
 import '../../screens/accounting/voucher_management.dart';
 import '../../widgets/general/chips.dart';
@@ -81,6 +83,9 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
       if (widget.feature == HistoryFeature.boqItems) {
         context.read<BoqHeaderLineItemsProvider>().fetchHistoryById(id: widget.id, force: true);
       }
+      if (widget.feature == HistoryFeature.budgetManagement) {
+        context.read<BudgetManagementProvider>().fetchHistoryById(id: widget.id, force: true);
+      }
     });
   }
 
@@ -99,6 +104,9 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
     }
     if (widget.feature == HistoryFeature.boqItems) {
       return 'BOQ Item History';
+    }
+    if (widget.feature == HistoryFeature.budgetManagement) {
+      return 'Budget Header History';
     }
     if (widget.feature == HistoryFeature.voucherType) {
       return 'Voucher Type History';
@@ -135,6 +143,9 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
     }
     if (widget.feature == HistoryFeature.boqItems) {
       return _boqLineItemHistoryHeader(response as BoqLineItemHistoryByIdData);
+    }
+    if (widget.feature == HistoryFeature.budgetManagement) {
+      return _budgetHeaderHistoryHeader(response as BudgetHeaderHistoryByIdData);
     }
     if (widget.feature == HistoryFeature.voucherType) {
       return _voucherTypeHeader(response as VoucherTypeHistoryByIdResponse);
@@ -263,6 +274,48 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
             response.description!,
             style: Theme.of(context).textTheme.bodySmall,
           ),
+      ],
+    );
+  }
+
+  Widget _budgetHeaderHistoryHeader(BudgetHeaderHistoryByIdData response) {
+    Color _statusColor(String status) {
+      return switch (status.toLowerCase()) {
+        'approved' => Colors.green,
+        'submitted' => Colors.orange,
+        'rejected' => AppTheme.dangerColor,
+        'draft' => AppTheme.primaryColor,
+        'deleted' => Colors.grey,
+        _ => Colors.blueGrey,
+      };
+    }
+
+    return Column(
+      spacing: 4,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        RichText(
+          text: TextSpan(
+            text: response.title,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+            children: [
+              WidgetSpan(
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 8),
+                  child: GenericChip(
+                      label: response.status,
+                      color: _statusColor(response.status)
+                  ),
+                ),
+              )
+            ]
+          ),
+        ),
+        TitleValueText(
+          title: 'BOQ header: ',
+          value: response.boqHeaderCode,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
+        )
       ],
     );
   }
@@ -795,6 +848,32 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
                     _ => AccountingConfigurationStatus.loaded,
                   };
 
+                  return _buildBody(
+                    context,
+                    status: status,
+                    error: provider.historyByIdError,
+                    totalChanges: data?.totalChanges,
+                    moduleData: data?.moduleData,
+                    history: data?.history ?? const [],
+                    onRefresh: () {
+                      provider.fetchHistoryById(id: widget.id, force: true);
+                    },
+                  );
+                },
+              )
+            : widget.feature == HistoryFeature.budgetManagement
+            ? Consumer<BudgetManagementProvider>(
+                builder: (context, provider, _) {
+                  final data = provider.historyById;
+                  final status = switch (provider.historyByIdStatus) {
+                    BudgetManagementStatus
+                        .loading => AccountingConfigurationStatus.loading,
+                    BudgetManagementStatus
+                        .error => AccountingConfigurationStatus.error,
+                    BudgetManagementStatus
+                        .empty => AccountingConfigurationStatus.empty,
+                    _ => AccountingConfigurationStatus.loaded,
+                  };
                   return _buildBody(
                     context,
                     status: status,

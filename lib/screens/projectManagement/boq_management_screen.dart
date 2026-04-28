@@ -399,7 +399,7 @@ class _BoqManagementScreenState extends State<BoqManagementScreen> {
             final companyValues = provider.companies.map((e) => e.companyName).where((e) => e.isNotEmpty).toList()..sort();
             final projectValues = provider.filterProjects.map((e) => '${e.projectName} (${e.projectCode})').toList();
             final projectWorkValues = provider.filterProjectWorks.map((e) => '${e.projectWorkName} (${e.projectWorkId})').toList();
-            final statusValues = provider.statuses.map((s) => _capitalise(s)).toList();
+            final statusValues = provider.statuses.map((s) => s.capitalize()).toList();
 
             final hasActiveFilters = provider.selectedProjectCode != null ||
                 provider.selectedProjectWorkId != null ||
@@ -512,7 +512,7 @@ class _BoqManagementScreenState extends State<BoqManagementScreen> {
                         icon: Icons.flag_outlined,
                         width: filterWidth,
                         defaultValue: 'All Statuses',
-                        selectedValue: provider.selectedStatus != null ? _capitalise(provider.selectedStatus!) : null,
+                        selectedValue: provider.selectedStatus != null ? provider.selectedStatus!.capitalize() : null,
                         values: statusValues,
                         onChanged: (value) {
                           if (value == null) {
@@ -520,7 +520,7 @@ class _BoqManagementScreenState extends State<BoqManagementScreen> {
                             return;
                           }
                           final raw = provider.statuses.firstWhere(
-                            (s) => _capitalise(s) == value,
+                            (s) => s.capitalize() == value,
                             orElse: () => '',
                           );
                           provider.selectStatus(raw.isEmpty ? null : raw);
@@ -546,11 +546,6 @@ class _BoqManagementScreenState extends State<BoqManagementScreen> {
         );
       },
     );
-  }
-
-  String _capitalise(String s) {
-    if (s.isEmpty) return s;
-    return s[0].toUpperCase() + s.substring(1);
   }
 }
 
@@ -1016,20 +1011,7 @@ class _BoqFormModalState extends State<BoqFormModal> {
                     // const SizedBox(height: 16),
 
                     // Project
-                    if (_isView) ...[
-                      SearchFilterDropdown(
-                        isDense: false,
-                        enabled: false,
-                        label: 'Project',
-                        icon: Icons.folder_outlined,
-                        defaultValue: widget.existingItem != null
-                            ? '${widget.existingItem!.projectName} (${widget.existingItem!.projectCode})'
-                            : 'N/A',
-                        selectedValue: null,
-                        values: const [],
-                        onChanged: (_) {},
-                      ),
-                    ] else if (_isEdit) ...[
+                    if (_isView || _isEdit) ...[
                       SearchFilterDropdown(
                         isDense: false,
                         enabled: false,

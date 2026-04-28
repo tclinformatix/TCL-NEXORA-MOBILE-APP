@@ -1,5 +1,8 @@
+import 'dart:developer';
+
 import 'package:nexora/models/audit_history_models.dart';
 import 'package:nexora/models/signatory_details_model.dart';
+import 'package:nexora/repositories/projectManagementRepositories/boq_management_and_items_repository.dart';
 import 'package:nexora/repositories/projectManagementRepositories/project_types_and_works_repository.dart';
 
 import '../../services/api_service.dart';
@@ -172,11 +175,11 @@ class FetchBudgetHeadersResponse {
 
 class BudgetHeaderUtilsResponse {
   final List<BudgetCompany> companies;
-  final List<String>? headerStatuses;
   final List<ProjectListItem>? projects;
-  final List<ProjectWorkListItem>? projectWorks;
+  final List<BoqHeaderListItem>? boqHeaders;
+  final List<BoqLineItemListItem>? boqItems;
 
-  BudgetHeaderUtilsResponse({required this.companies, required this.projects, required this.headerStatuses, required this.projectWorks});
+  BudgetHeaderUtilsResponse({required this.companies, required this.projects, required this.boqHeaders, required this.boqItems});
 
   factory BudgetHeaderUtilsResponse.fromJson(Map<String, dynamic> json) => BudgetHeaderUtilsResponse(
     companies: (json['companies'] as List? ?? [])
@@ -185,11 +188,11 @@ class BudgetHeaderUtilsResponse {
     projects: (json['projects'] as List? ?? [])
       .map((e) => ProjectListItem.fromJson(e as Map<String, dynamic>))
       .toList(growable: false),
-    headerStatuses: (json['header_statuses'] as List? ?? [])
-      .map((e) => e.toString())
+    boqHeaders: (json['boq_headers'] as List? ?? [])
+      .map((e) => BoqHeaderListItem.fromJson(e as Map<String, dynamic>))
       .toList(growable: false),
-    projectWorks: (json['project_works'] as List? ?? [])
-      .map((e) => ProjectWorkListItem.fromJson(e as Map<String, dynamic>))
+    boqItems: (json['boq_header_items'] as List? ?? [])
+      .map((e) => BoqLineItemListItem.fromJson(e as Map<String, dynamic>))
       .toList(growable: false),
   );
 }
@@ -214,15 +217,16 @@ class BudgetRepository {
 
   BudgetRepository({
     required ApiService apiService,
-    required this.backend
+    this.backend = BackendSource.erp,
   }) : _apiService = apiService;
 
-  Future<FetchBudgetHeadersResponse> fetchBudgetHeaders({required String companyId, String? projectCode, String? status, String? searchText, int? page}) async {
+  Future<FetchBudgetHeadersResponse> fetchBudgetHeaders({required String companyId, String? projectCode, String? boqHeaderCode, String? status, String? searchText, int? page}) async {
     final params = <String, dynamic>{'company_id': companyId};
     if (projectCode != null) params['project_code'] = projectCode;
+    if (boqHeaderCode != null) params['boq_budgeting_header_code'] = boqHeaderCode;
     if (status != null) params['status'] = status;
     if (searchText != null && searchText.isNotEmpty) params['search'] = searchText;
-    if (page != null) params['page'] = page;
+    params['page'] = page ?? 1;
 
     final response = await _apiService.get(
       ApiEndpoints.budgetHeaderFetch,
@@ -346,7 +350,7 @@ class BudgetRepository {
     );
   }
 
-  Future<BudgetHeaderHistoryByIdData> fetchBudgetHeaderModelHistoryById(String id) async {
+  Future<AuditHistoryByIdResponse<BudgetHeaderHistoryByIdData>> fetchBudgetHeaderHistoryById(String id) async {
     final response = await _apiService.get(
       ApiEndpoints.budgetHeaderHistoryById(id),
       requiresAuth: true,
@@ -356,7 +360,10 @@ class BudgetRepository {
     final decoded = _apiService.safeDecode(response.data);
 
     if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return BudgetHeaderHistoryByIdData.fromJson(decoded);
+      return AuditHistoryByIdResponse.fromJson(
+        json: decoded,
+        moduleDataParser: (json) => BudgetHeaderHistoryByIdData.fromJson(json)
+      );
     }
 
     throw ApiException(
@@ -450,11 +457,12 @@ class BudgetRepository {
     }
   }
 
-  Future<BudgetHeaderUtilsResponse> fetchBudgetHeaderUtils(String? companyId, String? projectCode) async {
+  Future<BudgetHeaderUtilsResponse> fetchBudgetHeaderUtils(String? companyId, String? projectCode, int? boqHeaderId) async {
     final params = <String, dynamic>{};
 
     if (companyId != null) params['company_id'] = companyId;
     if (projectCode != null) params['project_code'] = projectCode;
+    if (boqHeaderId != null) params['boq_header_pk'] = boqHeaderId.toString();
 
     final response = await _apiService.get(
       ApiEndpoints.budgetHeaderUtils,

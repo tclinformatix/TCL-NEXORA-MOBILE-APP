@@ -323,7 +323,7 @@ class ProjectTypesProvider extends ChangeNotifier {
 
   // Model history
   Future<void> fetchModelHistory({bool force = false}) async {
-    if (!force && (_modelHistoryStatus == ProjectTypesStatus.loading || _modelHistoryStatus == ProjectTypesStatus.loaded)) {
+    if (!force && (_modelHistoryStatus == ProjectTypesStatus.loading)) {
       return;
     }
 

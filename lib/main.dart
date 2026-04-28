@@ -7,10 +7,12 @@ import 'package:nexora/providers/attendanceProviders/attendance_record_provider.
 import 'package:nexora/providers/employeeProviders/employee_bulk_operations_provider.dart';
 import 'package:nexora/providers/employeeProviders/employee_export_data_provider.dart';
 import 'package:nexora/providers/accounting/accounting_configuration_provider.dart';
+import 'package:nexora/providers/projectManagementProviders/budget_management_provider.dart';
 import 'package:nexora/repositories/accountingRepositories/accounting_voucher_repository.dart';
 import 'package:nexora/repositories/attendanceRepositories/attendance_record_repository.dart';
 import 'package:nexora/repositories/erpSignatoryRepositories/erp_signatory_approvals_repository.dart';
 import 'package:nexora/repositories/permissions_repository.dart';
+import 'package:nexora/repositories/projectManagementRepositories/budget_repository.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/theme/app_theme.dart';
 import 'package:nexora/theme/theme_provider.dart';
@@ -113,6 +115,11 @@ Future<void> main() async {
             apiService: context.read<ApiService>(),
           ),
         ),
+        Provider(
+          create: (context) => BudgetRepository(
+            apiService: context.read<ApiService>(),
+          ),
+        ),
         ChangeNotifierProvider(
           create: (context) => AuthProvider(
             authRepository: context.read<AuthRepository>(),
@@ -204,6 +211,11 @@ Future<void> main() async {
             repository: context.read<BoqManagementRepository>(),
           ),
         ),
+        ChangeNotifierProvider(
+          create: (context) => BudgetManagementProvider(
+            repository: context.read<BudgetRepository>(),
+          )
+        )
       ],
       child: const MyApp(),
     ),

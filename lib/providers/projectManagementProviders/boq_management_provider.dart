@@ -122,7 +122,6 @@ class BoqManagementProvider extends ChangeNotifier {
   // List data
   List<BoqHeaderListItem> _items = const [];
   List<BoqHeaderListItem>? _localSearchResults;
-  bool _isApiSearch = false;
   String? _currentSearchQuery;
 
   List<BoqHeaderListItem> get items => _localSearchResults ?? _items;
@@ -265,7 +264,6 @@ class BoqManagementProvider extends ChangeNotifier {
     _filterProjects = const [];
     _filterProjectWorks = const [];
     _localSearchResults = null;
-    _isApiSearch = false;
     _currentSearchQuery = null;
     notifyListeners();
 
@@ -287,7 +285,6 @@ class BoqManagementProvider extends ChangeNotifier {
     _selectedProjectWorkId = null;
     _filterProjectWorks = const [];
     _localSearchResults = null;
-    _isApiSearch = false;
     _currentSearchQuery = null;
     notifyListeners();
 
@@ -300,7 +297,6 @@ class BoqManagementProvider extends ChangeNotifier {
   Future<void> selectProjectWork(String? id) async {
     _selectedProjectWorkId = id;
     _localSearchResults = null;
-    _isApiSearch = false;
     _currentSearchQuery = null;
     notifyListeners();
     await fetchBoqHeaders();
@@ -309,7 +305,6 @@ class BoqManagementProvider extends ChangeNotifier {
   Future<void> selectStatus(String? status) async {
     _selectedStatus = status;
     _localSearchResults = null;
-    _isApiSearch = false;
     _currentSearchQuery = null;
     notifyListeners();
     await fetchBoqHeaders();
@@ -321,7 +316,6 @@ class BoqManagementProvider extends ChangeNotifier {
     _selectedStatus = null;
     _filterProjectWorks = const [];
     _localSearchResults = null;
-    _isApiSearch = false;
     _currentSearchQuery = null;
     await fetchBoqHeaders();
   }
@@ -331,7 +325,6 @@ class BoqManagementProvider extends ChangeNotifier {
   Future<void> handleSearch(String query) async {
     if (query.isEmpty) {
       _localSearchResults = null;
-      _isApiSearch = false;
       _currentSearchQuery = null;
       notifyListeners();
       await fetchBoqHeaders();
@@ -350,14 +343,12 @@ class BoqManagementProvider extends ChangeNotifier {
 
     if (local.isNotEmpty) {
       _localSearchResults = local;
-      _isApiSearch = false;
       _currentSearchQuery = query;
       notifyListeners();
       return;
     }
 
     _localSearchResults = null;
-    _isApiSearch = true;
     _currentSearchQuery = query;
     notifyListeners();
     await fetchBoqHeaders(searchQuery: query);
@@ -365,7 +356,6 @@ class BoqManagementProvider extends ChangeNotifier {
 
   void clearSearch() {
     _localSearchResults = null;
-    _isApiSearch = false;
     _currentSearchQuery = null;
     notifyListeners();
     fetchBoqHeaders();
@@ -528,7 +518,7 @@ class BoqManagementProvider extends ChangeNotifier {
   // ─── Model History ─────────────────────────────────────────────────────────
 
   Future<void> fetchModelHistory({bool force = false}) async {
-    if (!force && (_modelHistoryStatus == BoqManagementStatus.loading || _modelHistoryStatus == BoqManagementStatus.loaded)) {
+    if (!force && (_modelHistoryStatus == BoqManagementStatus.loading)) {
       return;
     }
 

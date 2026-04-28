@@ -112,11 +112,11 @@ class AppTheme {
       color: primaryForegroundColor,
     ),
     titleMedium: defaultTextStyle.copyWith(
-      fontSize: 20,
+      fontSize: 22,
       color: primaryForegroundColor,
     ),
     titleSmall: defaultTextStyle.copyWith(
-      fontSize: 15,
+      fontSize: 18,
       color: secondaryForegroundColor,
     ),
     bodyLarge: defaultTextStyle.copyWith(

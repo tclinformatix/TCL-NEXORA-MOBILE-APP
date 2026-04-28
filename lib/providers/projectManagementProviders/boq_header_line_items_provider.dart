@@ -761,8 +761,7 @@ class BoqHeaderLineItemsProvider extends ChangeNotifier {
 
   Future<void> fetchModelHistory({bool force = false}) async {
     if (!force &&
-        (_modelHistoryStatus == BoqLineItemsStatus.loading ||
-            _modelHistoryStatus == BoqLineItemsStatus.loaded)) {
+        (_modelHistoryStatus == BoqLineItemsStatus.loading)) {
       return;
     }
 

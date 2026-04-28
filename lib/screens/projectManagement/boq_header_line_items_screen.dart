@@ -30,6 +30,7 @@ import '../../routes/app_routes.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/cards/info_cards.dart';
 import '../../widgets/cards/outlined_cards.dart';
+import '../../widgets/forms/read_only_field.dart';
 import '../../widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
 
 
@@ -1374,7 +1375,7 @@ class _BoqLineItemFormModalState extends State<_BoqLineItemFormModal> {
                       // Work Breakdown
                       if (widget.boqHeaderId == null)...[
                         if (!_isCreate && _detail != null)...[
-                          _readOnlyField(
+                          ReadOnlyField(
                             label: 'Project',
                             value: provider.selectedProjectForModal != null
                                 ? '${provider.selectedProjectForModal!.name} (${provider.selectedProjectForModal!.code})'
@@ -1383,7 +1384,7 @@ class _BoqLineItemFormModalState extends State<_BoqLineItemFormModal> {
 
                           const SizedBox(height: 16),
 
-                          _readOnlyField(
+                          ReadOnlyField(
                             label: 'BOQ Header',
                             value: provider.selectedBoqHeaderForModal != null
                                 ? '${provider.selectedBoqHeaderForModal!.title} (${provider.selectedBoqHeaderForModal!.code})'
@@ -1468,7 +1469,7 @@ class _BoqLineItemFormModalState extends State<_BoqLineItemFormModal> {
                       const SizedBox(height: 16),
 
                       if (_isView && _detail != null) ...[
-                        _readOnlyField(
+                        ReadOnlyField(
                           label: 'Work Breakdown',
                           value: '${_detail!.workBreakdown.name} (${_detail!.workBreakdown.code})',
                         ),
@@ -1514,7 +1515,7 @@ class _BoqLineItemFormModalState extends State<_BoqLineItemFormModal> {
 
                       // Unit
                       if (_isView && _detail != null) ...[
-                        _readOnlyField(
+                        ReadOnlyField(
                           label: 'Unit',
                           value: provider.selectedUnitForModal != null
                               ? '${provider.selectedUnitForModal!.name} (${provider.selectedUnitForModal!.symbol})'
@@ -1705,20 +1706,6 @@ class _BoqLineItemFormModalState extends State<_BoqLineItemFormModal> {
           ),
         ),
       ),
-    );
-  }
-
-  Widget _readOnlyField({required String label, required String value}) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: Theme.of(context).textTheme.labelLarge),
-        const SizedBox(height: 8),
-        InputDecorator(
-          decoration: const InputDecoration(isDense: true, enabled: false),
-          child: Text(value, style: Theme.of(context).textTheme.bodySmall),
-        ),
-      ],
     );
   }
 }

@@ -1,4 +1,7 @@
+import 'dart:developer';
+
 import 'package:flutter/cupertino.dart';
+import 'package:nexora/repositories/projectManagementRepositories/boq_management_and_items_repository.dart';
 import 'package:nexora/repositories/projectManagementRepositories/budget_repository.dart';
 import 'package:nexora/repositories/projectManagementRepositories/project_types_and_works_repository.dart';
 import 'package:provider/provider.dart';
@@ -37,11 +40,22 @@ class BudgetManagementProvider extends ChangeNotifier {
   // Filters
   List<BudgetCompany> _filterCompanies = const [];
   List<ProjectListItem>? _filterProjects = const [];
-  List<String>? _filterStatuses = const [];
+  List<BoqHeaderListItem>? _filterBoqHeaders = const [];
+
+  List<ProjectListItem>? _filterProjectsForModal = const [];
+  List<BoqHeaderListItem>? _filterBoqHeadersForModal = const [];
+  List<BoqLineItemListItem>? _filterBoqItemsForModal = const [];
+  List<String>? _filterStatuses = const ['Draft', 'Submitted', 'Approved', 'Rejected', 'Deleted'];
 
   List<BudgetCompany> get filterCompanies => _filterCompanies;
   List<ProjectListItem>? get filterProjects => _filterProjects;
+  List<BoqHeaderListItem>? get filterBoqHeaders => _filterBoqHeaders;
+
   List<String>? get filterStatuses => _filterStatuses;
+
+  List<ProjectListItem>? get filterProjectsForModal => _filterProjectsForModal;
+  List<BoqHeaderListItem>? get filterBoqHeadersForModal => _filterBoqHeadersForModal;
+  List<BoqLineItemListItem>? get filterBoqItemsForModal => _filterBoqItemsForModal;
 
   String? _selectedCompanyId;
   String? get selectedCompanyId => _selectedCompanyId;
@@ -52,6 +66,24 @@ class BudgetManagementProvider extends ChangeNotifier {
       return _filterCompanies.firstWhere((c) => c.id == id);
     } catch (_) {
       return null;
+    }
+  }
+  selectCompany(String? id) async {
+    if (id != _selectedCompanyId) {
+      _selectedCompanyId = id;
+      _selectedProjectId = null;
+      _selectedBoqHeaderId = null;
+
+      notifyListeners();
+
+      if (id == null) {
+        _items = const [];
+        _headerListStatus = BudgetManagementStatus.empty;
+        notifyListeners();
+        return;
+      }
+
+      await fetchBudgetHeaders();
     }
   }
 
@@ -67,14 +99,155 @@ class BudgetManagementProvider extends ChangeNotifier {
       return null;
     }
   }
+  selectProject(String? id) async {
+    if (id != _selectedProjectId) {
+      _selectedProjectId = id;
+      _selectedBoqHeaderId = null;
+
+      notifyListeners();
+
+      await fetchBudgetHeaders();
+    }
+  }
+
+  int? _selectedBoqHeaderId;
+  int? get selectedBoqHeaderId => _selectedBoqHeaderId;
+  BoqHeaderListItem? get selectedBoqHeader {
+    final id = _selectedBoqHeaderId;
+    if (id == null) return null;
+    try {
+      return _filterBoqHeaders?.where((h) => h.id == id).firstOrNull;
+    }
+    catch (_) {
+      return null;
+    }
+  }
+  selectBoqHeader(int? id) async {
+    if (id != _selectedBoqHeaderId) {
+      _selectedBoqHeaderId = id;
+
+      notifyListeners();
+
+      await fetchBudgetHeaders();
+    }
+  }
+
+  _clearFilters() {
+    _selectedProjectId = null;
+    _selectedBoqHeaderId = null;
+    _selectedStatus = null;
+
+    notifyListeners();
+  }
+  clearFilters() {
+    _clearFilters();
+    fetchBudgetHeaders();
+  }
+
+  String? _selectedProjectIdForModal;
+  String? get selectedProjectIdForModal => _selectedProjectIdForModal;
+  ProjectListItem? get selectedProjectForModal {
+    final id = _selectedProjectIdForModal;
+    if (id == null) return null;
+    try {
+      return _filterProjectsForModal?.where((p) => p.projectCode == id).firstOrNull;
+    }
+    catch (_) {
+      return null;
+    }
+  }
+  selectProjectForModal(String? id) async {
+    if (id != _selectedProjectIdForModal) {
+      _selectedProjectIdForModal = id;
+      _filterBoqHeadersForModal = null;
+      _filterBoqItemsForModal = null;
+      _selectedBoqHeaderIdForModal = null;
+      _selectedBoqItemForModalId = null;
+
+      notifyListeners();
+
+      await fetchUtilsForModal();
+    }
+  }
+
+  int? _selectedBoqHeaderIdForModal;
+  int? get selectedBoqHeaderIdForModal => _selectedBoqHeaderIdForModal;
+  BoqHeaderListItem? get selectedBoqHeaderForModal {
+    final id = _selectedBoqHeaderIdForModal;
+    if (id == null) return null;
+    try {
+      return _filterBoqHeadersForModal?.where((h) => h.id == id).firstOrNull;
+    }
+    catch (_) {
+      return null;
+    }
+  }
+  selectBoqHeaderForModal(int? id) async {
+    if (id != _selectedBoqHeaderIdForModal) {
+      _selectedBoqHeaderIdForModal = id;
+      _selectedBoqItemForModalId = null;
+      _filterBoqItemsForModal = null;
+
+      notifyListeners();
+
+      await fetchUtilsForModal();
+    }
+  }
+
+  int? _selectedBoqItemForModalId;
+  int? get selectedBoqItemIdForModal => _selectedBoqItemForModalId;
+  BoqLineItemListItem? get selectedBoqItemForModal {
+    final id = _selectedBoqItemForModalId;
+    if (id == null) return null;
+    try {
+      return _filterBoqItemsForModal?.where((i) => i.id == id).firstOrNull;
+    }
+    catch (e) {
+      log(e.toString());
+      return null;
+    }
+  }
+  selectBoqItemForModal(int? id) async {
+    if (id != _selectedBoqItemForModalId) {
+      _selectedBoqItemForModalId = id;
+
+      notifyListeners();
+    }
+  }
+
+  setModalValues(String? projectId, int? boqHeaderId) {
+    _selectedProjectIdForModal = projectId;
+    _selectedBoqHeaderIdForModal = boqHeaderId;
+
+    notifyListeners();
+    fetchUtilsForModal();
+  }
+
+  clearFiltersForModal() {
+    _selectedProjectIdForModal = null;
+    _selectedBoqHeaderIdForModal = null;
+    _selectedBoqItemForModalId = null;
+
+    notifyListeners();
+    fetchUtilsForModal();
+  }
 
   String? _selectedStatus;
   String? get selectedStatus => _selectedStatus;
+  selectStatus(String? id) async {
+    if (id != _selectedStatus) {
+      _selectedStatus = id;
+
+      notifyListeners();
+
+      await fetchBudgetHeaders();
+    }
+  }
 
   String? _currentSearchQuery;
   String? get currentSearchQuery => _currentSearchQuery;
 
-  List<BudgetHeaderListItem>? _localSearchResults = const [];
+  List<BudgetHeaderListItem>? _localSearchResults;
 
   // Data
   List<BudgetHeaderListItem> _items = const [];
@@ -82,22 +255,26 @@ class BudgetManagementProvider extends ChangeNotifier {
 
   // Status
   BudgetManagementStatus _utilsStatus = BudgetManagementStatus.initial;
+  BudgetManagementStatus _utilsStatusForModal = BudgetManagementStatus.initial;
   BudgetManagementStatus _headerListStatus = BudgetManagementStatus.initial;
   BudgetManagementStatus _modelHistoryStatus = BudgetManagementStatus.initial;
   BudgetManagementStatus _historyByIdStatus = BudgetManagementStatus.initial;
 
   BudgetManagementStatus get utilsStatus => _utilsStatus;
+  BudgetManagementStatus get utilsStatusForModal => _utilsStatusForModal;
   BudgetManagementStatus get headerListStatus => _headerListStatus;
   BudgetManagementStatus get modelHistoryStatus => _modelHistoryStatus;
   BudgetManagementStatus get historyByIdStatus => _historyByIdStatus;
 
   // Errors
   String? _utilsError;
+  String? _utilsErrorForModal;
   String? _headerListError;
   String? _modelHistoryError;
   String? _historyByIdError;
 
   String? get utilsError => _utilsError;
+  String? get utilsErrorForModal => _utilsErrorForModal;
   String? get headerListError => _headerListError;
   String? get modelHistoryError => _modelHistoryError;
   String? get historyByIdError => _historyByIdError;
@@ -127,12 +304,12 @@ class BudgetManagementProvider extends ChangeNotifier {
 
     final results = await permissionProvider.bulkCheckPermissions(
       requests: [
-        PermissionCheckRequest(PermissionFeature.project, PermissionAction.view),
-        PermissionCheckRequest(PermissionFeature.project, PermissionAction.create),
-        PermissionCheckRequest(PermissionFeature.project, PermissionAction.update),
-        PermissionCheckRequest(PermissionFeature.project, PermissionAction.delete),
-        PermissionCheckRequest(PermissionFeature.project, PermissionAction.auditView),
-        PermissionCheckRequest(PermissionFeature.project, PermissionAction.auditViewModel),
+        PermissionCheckRequest(PermissionFeature.budgetManagement, PermissionAction.view),
+        PermissionCheckRequest(PermissionFeature.budgetManagement, PermissionAction.create),
+        PermissionCheckRequest(PermissionFeature.budgetManagement, PermissionAction.update),
+        PermissionCheckRequest(PermissionFeature.budgetManagement, PermissionAction.delete),
+        PermissionCheckRequest(PermissionFeature.budgetManagement, PermissionAction.auditView),
+        PermissionCheckRequest(PermissionFeature.budgetManagement, PermissionAction.auditViewModel),
       ],
       userId: permissionProvider.loadedUserId ?? context.read<AuthProvider>().currentUser!.username,
       forceRefresh: forceRefresh ?? false,
@@ -215,20 +392,26 @@ class BudgetManagementProvider extends ChangeNotifier {
       final response = await _repository.fetchBudgetHeaders(
         companyId: _selectedCompanyId ?? '',
         projectCode: _selectedProjectId,
+        boqHeaderCode: _selectedBoqHeaderId?.toString(),
         status: _selectedStatus,
         searchText: searchQuery,
         page: page,
       );
+
       _items = response.results;
+      log(_items.toString(), name: 'BudgetManagementProvider.fetchBudgetHeaders');
+
       _currentPage = response.currentPage;
       _totalPages = response.totalPages;
       _headerListStatus = response.results.isEmpty ? BudgetManagementStatus.empty : BudgetManagementStatus.loaded;
       notifyListeners();
     } on ApiException catch (e) {
+      log(e.message ?? 'Failed to load headers', name: 'BudgetManagementProvider.fetchBudgetHeaders');
       _headerListStatus = BudgetManagementStatus.error;
       _headerListError = e.message ?? 'Failed to load headers';
       notifyListeners();
     } catch (e) {
+      log(e.toString(), name: 'BudgetManagementProvider.fetchBudgetHeaders');
       _headerListStatus = BudgetManagementStatus.error;
       _headerListError = 'Network error. Please check your connection and try again.';
       notifyListeners();
@@ -283,6 +466,55 @@ class BudgetManagementProvider extends ChangeNotifier {
     }
   }
 
+  Future<void> updateBudgetHeader({required String id, required String title}) async {
+    _headerListStatus = BudgetManagementStatus.loading;
+    notifyListeners();
+
+    try {
+      await _repository.updateBudgetHeader(
+        id: id,
+        data: {'title': title,}
+      );
+
+      CustomToast.showToast('Budget header updated successfully', type: ToastType.success);
+      _headerListStatus = BudgetManagementStatus.loaded;
+      await fetchBudgetHeaders();
+    } on ApiException catch (e) {
+      _headerListStatus = BudgetManagementStatus.loaded;
+      CustomToast.showToast(e.message ?? 'Failed to update budget header', type: ToastType.error);
+      notifyListeners();
+    } catch (e) {
+      _headerListStatus = BudgetManagementStatus.loaded;
+      CustomToast.showToast(
+          'Network error. Please check your connection and try again.',
+          type: ToastType.error);
+      notifyListeners();
+    }
+  }
+
+  Future<void> deleteBudgetHeader({required String id}) async {
+    _headerListStatus = BudgetManagementStatus.loading;
+    notifyListeners();
+
+    try {
+      final message = await _repository.deleteBudgetHeader(id: id);
+      CustomToast.showToast(message.isNotEmpty ? message : 'Budget header deleted successfully', type: ToastType.success);
+      _headerListStatus = BudgetManagementStatus.loaded;
+      await fetchBudgetHeaders();
+    } on ApiException catch (e) {
+      _headerListStatus = BudgetManagementStatus.loaded;
+      CustomToast.showToast(
+          e.message ?? 'Failed to delete budget header', type: ToastType.error);
+      notifyListeners();
+    } catch (e) {
+      _headerListStatus = BudgetManagementStatus.loaded;
+      CustomToast.showToast(
+          'Network error. Please check your connection and try again.',
+          type: ToastType.error);
+      notifyListeners();
+    }
+  }
+
   Future<void> fetchUtils() async {
     if (_utilsStatus == BudgetManagementStatus.loading) {
       return;
@@ -293,10 +525,10 @@ class BudgetManagementProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final utils = await _repository.fetchBudgetHeaderUtils(_selectedCompanyId, _selectedProjectId);
+      final utils = await _repository.fetchBudgetHeaderUtils(_selectedCompanyId, _selectedProjectId, _selectedBoqHeaderId);
       _filterCompanies = utils.companies;
       _filterProjects = utils.projects;
-      _filterStatuses = utils.headerStatuses;
+      _filterBoqHeaders = utils.boqHeaders;
 
       if (_selectedCompanyId == null && _filterCompanies.isNotEmpty) {
         _selectedCompanyId = _filterCompanies.first.id;
@@ -304,20 +536,50 @@ class BudgetManagementProvider extends ChangeNotifier {
       _utilsStatus = BudgetManagementStatus.loaded;
       notifyListeners();
     } on ApiException catch (e) {
+      log(e.message ?? 'Failed to load utils', name: 'BudgetManagementProvider.fetchUtils');
       _utilsStatus = BudgetManagementStatus.error;
       _utilsError = e.message ?? 'Failed to load utils';
       notifyListeners();
     } catch (e) {
+      log(e.toString(), name: 'BudgetManagementProvider.fetchUtils');
       _utilsStatus = BudgetManagementStatus.error;
       _utilsError = 'Network error. Please check your connection and try again.';
       notifyListeners();
     }
   }
 
+  Future<void> fetchUtilsForModal() async {
+    if (_utilsStatusForModal == BudgetManagementStatus.loading || _selectedCompanyId == null || filterCompanies.isEmpty) {
+      return;
+    }
+
+    _utilsStatusForModal = BudgetManagementStatus.loading;
+    _utilsErrorForModal = null;
+    notifyListeners();
+
+    try {
+      final utils = await _repository.fetchBudgetHeaderUtils(_selectedCompanyId, _selectedProjectIdForModal, _selectedBoqHeaderIdForModal);
+      _filterProjectsForModal = utils.projects;
+      _filterBoqHeadersForModal = utils.boqHeaders;
+      _filterBoqItemsForModal = utils.boqItems;
+      _utilsStatusForModal = BudgetManagementStatus.loaded;
+      notifyListeners();
+    } on ApiException catch (e) {
+      log(e.message ?? 'Failed to load utils', name: 'BudgetManagementProvider.fetchUtilsForModal.ApiException');
+      _utilsStatusForModal = BudgetManagementStatus.error;
+      _utilsErrorForModal = e.message ?? 'Failed to load utils';
+      notifyListeners();
+    } catch (e) {
+      log(e.toString(), name: 'BudgetManagementProvider.fetchUtilsForModal.Exception');
+      _utilsStatusForModal = BudgetManagementStatus.error;
+      _utilsErrorForModal = 'Network error. Please check your connection and try again.';
+      notifyListeners();
+    }
+  }
 
   // Model history
   Future<void> fetchModelHistory({bool force = false}) async {
-    if (!force && (_modelHistoryStatus == BudgetManagementStatus.loading || _modelHistoryStatus == BudgetManagementStatus.loaded)) {
+    if (!force && (_modelHistoryStatus == BudgetManagementStatus.loading)) {
       return;
     }
 
@@ -404,4 +666,32 @@ class BudgetManagementProvider extends ChangeNotifier {
     }
   }
 
+  Future<void> fetchHistoryById({required String id, bool force = false}) async {
+    if (!force && (_historyByIdStatus == BudgetManagementStatus.loading ||
+        (_historyByIdStatus == BudgetManagementStatus.loaded && _lastHistoryByIdId == id))) {
+      return;
+    }
+
+    _lastHistoryByIdId = id;
+    _historyByIdStatus = BudgetManagementStatus.loading;
+    _historyByIdError = null;
+    notifyListeners();
+
+    try {
+      final result = await _repository.fetchBudgetHeaderHistoryById(id);
+      _historyById = result;
+      _historyByIdStatus = result.history.isEmpty ? BudgetManagementStatus.empty : BudgetManagementStatus.loaded;
+      notifyListeners();
+    } on ApiException catch (e) {
+      _historyById = null;
+      _historyByIdStatus = BudgetManagementStatus.error;
+      _historyByIdError = e.message ?? 'Failed to load history';
+      notifyListeners();
+    } catch (_) {
+      _historyById = null;
+      _historyByIdStatus = BudgetManagementStatus.error;
+      _historyByIdError = 'Network error. Please check your connection and try again.';
+      notifyListeners();
+    }
+  }
 }
