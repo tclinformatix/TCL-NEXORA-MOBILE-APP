@@ -109,8 +109,14 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _refresh();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await _refresh();
+
+      if (!mounted) return;
+      final provider = context.read<BudgetManagementProvider>();
+      if (provider.filterProjects == null || provider.filterProjects!.isEmpty) {
+        provider.fetchUtils();
+      }
     });
   }
 
@@ -349,19 +355,17 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
                     ),
                   ),
 
-                  if (provider.utilsStatus == BudgetManagementStatus.loading) ...[
-                    const FiltersListSkeletonLoader(itemCount: 4),
-                  ]
-                  else if (provider.utilsStatus == BudgetManagementStatus.error) ...[
+                  if (provider.utilsStatus == BudgetManagementStatus.error) ...[
                     OutlinedErrorCard(
                       title: 'Filter Data Error',
                       message: provider.utilsError ?? 'Failed to load filter data',
                       isExpanded: true,
                     ),
                   ]
-                  else if (provider.utilsStatus == BudgetManagementStatus.loaded)...[
+                  else ...[
                     SearchFilterDropdown(
                       isDense: false,
+                      isLoading: provider.utilsStatus == BudgetManagementStatus.loading && provider.filterCompanies.isEmpty,
                       label: 'Company',
                       icon: Icons.apartment_rounded,
                       width: filterWidth,
@@ -369,86 +373,90 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
                       selectedValue: provider.selectedCompany?.companyName,
                       values: companyValues,
                       onChanged: (value) {
-                        if (value == null) return;
+                        if (value == null) {
+                          provider.selectCompany(null);
+                          return;
+                        }
                         final matches = provider.filterCompanies.where((c) => c.companyName == value).toList();
                         provider.selectCompany(matches.isEmpty ? null : matches.first.id);
                       },
                     ),
 
-                    if (provider.selectedCompanyId != null) ...[
-                      const SizedBox(height: 12),
+                    const SizedBox(height: 12),
 
-                      SearchFilterDropdown(
-                        isDense: false,
-                        label: 'Project',
-                        icon: Icons.folder_outlined,
-                        width: filterWidth,
-                        defaultValue: 'All Projects',
-                        selectedValue: provider.selectedProject != null
-                            ? '${provider.selectedProject!.projectName} (${provider.selectedProject!.projectCode})'
-                            : null,
-                        values: projectValues,
-                        onChanged: (value) {
-                          if (value == null) {
-                            provider.selectProject(null);
-                            return;
-                          }
-                          final matches = provider.filterProjects?.where(
-                                (p) => '${p.projectName} (${p.projectCode})' == value,
-                          ).toList();
-                          provider.selectProject(matches == null || matches.isEmpty ? null : matches.first.projectCode);
-                        },
-                      ),
+                    SearchFilterDropdown(
+                      isDense: false,
+                      enabled: provider.selectedCompanyId != null,
+                      isLoading: provider.utilsStatus == BudgetManagementStatus.loading && (provider.filterProjects == null || provider.filterProjects!.isEmpty),
+                      label: 'Project',
+                      icon: Icons.folder_outlined,
+                      width: filterWidth,
+                      defaultValue: 'All Projects',
+                      selectedValue: provider.selectedProject != null
+                          ? '${provider.selectedProject!.projectName} (${provider.selectedProject!.projectCode})'
+                          : null,
+                      values: projectValues,
+                      onChanged: (value) {
+                        if (value == null) {
+                          provider.selectProject(null);
+                          return;
+                        }
+                        final matches = provider.filterProjects?.where(
+                              (p) => '${p.projectName} (${p.projectCode})' == value,
+                        ).toList();
+                        provider.selectProject(matches == null || matches.isEmpty ? null : matches.first.projectCode);
+                      },
+                    ),
 
-                      if (provider.selectedProject != null) ...[
-                        const SizedBox(height: 12),
+                    const SizedBox(height: 12),
 
-                        SearchFilterDropdown(
-                          isDense: false,
-                          label: 'BOQ Header',
-                          icon: Icons.work_outline_rounded,
-                          width: filterWidth,
-                          defaultValue: 'All BOQ Headers',
-                          selectedValue: provider.selectedBoqHeader != null
-                              ? '${provider.selectedBoqHeader!.title} (${provider.selectedBoqHeader!.code})'
-                              : null,
-                          values: boqHeaderValues,
-                          onChanged: (value) {
-                            if (value == null) {
-                              provider.selectBoqHeader(null);
-                              return;
-                            }
-                            final matches = provider.filterBoqHeaders?.where(
-                                  (p) => '${p.title} (${p.code})' == value,
-                            ).toList();
-                            provider.selectBoqHeader(matches == null || matches.isEmpty ? null : int.parse(matches.first.code));
-                          },
-                        ),
-                      ],
+                    SearchFilterDropdown(
+                      isDense: false,
+                      enabled: provider.selectedProject != null,
+                      isLoading: provider.utilsStatus == BudgetManagementStatus.loading && (provider.filterBoqHeaders == null || provider.filterBoqHeaders!.isEmpty),
+                      label: 'BOQ Header',
+                      icon: Icons.work_outline_rounded,
+                      width: filterWidth,
+                      defaultValue: 'All BOQ Headers',
+                      selectedValue: provider.selectedBoqHeader != null
+                          ? '${provider.selectedBoqHeader!.title} (${provider.selectedBoqHeader!.code})'
+                          : null,
+                      values: boqHeaderValues,
+                      onChanged: (value) {
+                        if (value == null) {
+                          provider.selectBoqHeader(null);
+                          return;
+                        }
+                        final matches = provider.filterBoqHeaders?.where(
+                              (p) => '${p.title} (${p.code})' == value,
+                        ).toList();
+                        provider.selectBoqHeader(matches == null || matches.isEmpty ? null : matches.first.code);
+                      },
+                    ),
 
-                      const SizedBox(height: 12,),
+                    const SizedBox(height: 12,),
 
-                      SearchFilterDropdown(
-                        isDense: false,
-                        label: 'Status',
-                        icon: Icons.flag_outlined,
-                        width: filterWidth,
-                        defaultValue: 'All Statuses',
-                        selectedValue: provider.selectedStatus?.capitalize(),
-                        values: statusValues,
-                        onChanged: (value) {
-                          if (value == null) {
-                            provider.selectStatus(null);
-                            return;
-                          }
-                          final raw = provider.filterStatuses?.firstWhere(
-                                (s) => s.capitalize() == value,
-                            orElse: () => '',
-                          );
-                          provider.selectStatus(raw == null || raw.isEmpty ? null : raw);
-                        },
-                      ),
-                    ]
+                    SearchFilterDropdown(
+                      isDense: false,
+                      enabled: provider.selectedCompanyId != null,
+                      label: 'Status',
+                      icon: Icons.flag_outlined,
+                      width: filterWidth,
+                      defaultValue: 'All Statuses',
+                      selectedValue: provider.selectedStatus?.capitalize(),
+                      values: statusValues,
+                      onChanged: (value) {
+                        if (value == null) {
+                          provider.selectStatus(null);
+                          return;
+                        }
+                        final raw = provider.filterStatuses?.firstWhere(
+                              (s) => s.capitalize() == value,
+                          orElse: () => '',
+                        );
+                        provider.selectStatus(raw == null || raw.isEmpty ? null : raw);
+                      },
+                    ),
                   ],
 
                   const Divider(height: 40),

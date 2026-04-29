@@ -45,7 +45,7 @@ class BudgetManagementProvider extends ChangeNotifier {
   List<ProjectListItem>? _filterProjectsForModal = const [];
   List<BoqHeaderListItem>? _filterBoqHeadersForModal = const [];
   List<BoqLineItemListItem>? _filterBoqItemsForModal = const [];
-  List<String>? _filterStatuses = const ['Draft', 'Submitted', 'Approved', 'Rejected', 'Deleted'];
+  final List<String> _filterStatuses = const ['Draft', 'Submitted', 'Approved', 'Rejected', 'Deleted'];
 
   List<BudgetCompany> get filterCompanies => _filterCompanies;
   List<ProjectListItem>? get filterProjects => _filterProjects;
@@ -72,7 +72,10 @@ class BudgetManagementProvider extends ChangeNotifier {
     if (id != _selectedCompanyId) {
       _selectedCompanyId = id;
       _selectedProjectId = null;
-      _selectedBoqHeaderId = null;
+      _selectedBoqHeaderCode = null;
+      _selectedStatus = null;
+      _filterProjects = null;
+      _filterBoqHeaders = null;
 
       notifyListeners();
 
@@ -83,7 +86,10 @@ class BudgetManagementProvider extends ChangeNotifier {
         return;
       }
 
-      await fetchBudgetHeaders();
+      await Future.wait([
+        fetchUtils(),
+        fetchBudgetHeaders(),
+      ]);
     }
   }
 
@@ -102,29 +108,33 @@ class BudgetManagementProvider extends ChangeNotifier {
   selectProject(String? id) async {
     if (id != _selectedProjectId) {
       _selectedProjectId = id;
-      _selectedBoqHeaderId = null;
+      _selectedBoqHeaderCode = null;
+      _filterBoqHeaders = null;
 
       notifyListeners();
 
-      await fetchBudgetHeaders();
+      await Future.wait([
+        fetchUtils(),
+        fetchBudgetHeaders(),
+      ]);
     }
   }
 
-  int? _selectedBoqHeaderId;
-  int? get selectedBoqHeaderId => _selectedBoqHeaderId;
+  String? _selectedBoqHeaderCode;
+  String? get selectedBoqHeaderCode => _selectedBoqHeaderCode;
   BoqHeaderListItem? get selectedBoqHeader {
-    final id = _selectedBoqHeaderId;
-    if (id == null) return null;
+    final code = _selectedBoqHeaderCode;
+    if (code == null) return null;
     try {
-      return _filterBoqHeaders?.where((h) => h.id == id).firstOrNull;
+      return _filterBoqHeaders?.where((h) => h.code == code).firstOrNull;
     }
     catch (_) {
       return null;
     }
   }
-  selectBoqHeader(int? id) async {
-    if (id != _selectedBoqHeaderId) {
-      _selectedBoqHeaderId = id;
+  selectBoqHeader(String? code) async {
+    if (code != _selectedBoqHeaderCode) {
+      _selectedBoqHeaderCode = code;
 
       notifyListeners();
 
@@ -134,8 +144,10 @@ class BudgetManagementProvider extends ChangeNotifier {
 
   _clearFilters() {
     _selectedProjectId = null;
-    _selectedBoqHeaderId = null;
+    _selectedBoqHeaderCode = null;
     _selectedStatus = null;
+    _filterProjects = null;
+    _filterBoqHeaders = null;
 
     notifyListeners();
   }
@@ -234,9 +246,9 @@ class BudgetManagementProvider extends ChangeNotifier {
 
   String? _selectedStatus;
   String? get selectedStatus => _selectedStatus;
-  selectStatus(String? id) async {
-    if (id != _selectedStatus) {
-      _selectedStatus = id;
+  selectStatus(String? status) async {
+    if (status != _selectedStatus) {
+      _selectedStatus = status?.toLowerCase();
 
       notifyListeners();
 
@@ -346,6 +358,8 @@ class BudgetManagementProvider extends ChangeNotifier {
   }
 
   Future<void> handleSearch(String query) async {
+    if (_selectedCompanyId == null) return;
+
     if (query.isEmpty) {
       _clearSearch();
       notifyListeners();
@@ -378,6 +392,8 @@ class BudgetManagementProvider extends ChangeNotifier {
   void clearSearch() {
     _clearSearch();
     notifyListeners();
+
+    if (_selectedCompanyId == null) return;
     fetchBudgetHeaders();
   }
 
@@ -392,26 +408,24 @@ class BudgetManagementProvider extends ChangeNotifier {
       final response = await _repository.fetchBudgetHeaders(
         companyId: _selectedCompanyId ?? '',
         projectCode: _selectedProjectId,
-        boqHeaderCode: _selectedBoqHeaderId?.toString(),
+        boqHeaderCode: _selectedBoqHeaderCode?.toString(),
         status: _selectedStatus,
         searchText: searchQuery,
         page: page,
       );
 
       _items = response.results;
-      log(_items.toString(), name: 'BudgetManagementProvider.fetchBudgetHeaders');
-
       _currentPage = response.currentPage;
       _totalPages = response.totalPages;
       _headerListStatus = response.results.isEmpty ? BudgetManagementStatus.empty : BudgetManagementStatus.loaded;
       notifyListeners();
     } on ApiException catch (e) {
-      log(e.message ?? 'Failed to load headers', name: 'BudgetManagementProvider.fetchBudgetHeaders');
+      log(e.message ?? 'Failed to load headers', name: 'BudgetManagementProvider.fetchBudgetHeaders.ApiException');
       _headerListStatus = BudgetManagementStatus.error;
       _headerListError = e.message ?? 'Failed to load headers';
       notifyListeners();
     } catch (e) {
-      log(e.toString(), name: 'BudgetManagementProvider.fetchBudgetHeaders');
+      log(e.toString(), name: 'BudgetManagementProvider.fetchBudgetHeaders.Exception');
       _headerListStatus = BudgetManagementStatus.error;
       _headerListError = 'Network error. Please check your connection and try again.';
       notifyListeners();
@@ -525,13 +539,14 @@ class BudgetManagementProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final utils = await _repository.fetchBudgetHeaderUtils(_selectedCompanyId, _selectedProjectId, _selectedBoqHeaderId);
+      final utils = await _repository.fetchBudgetHeaderUtils(_selectedCompanyId, _selectedProjectId, selectedBoqHeader?.id);
       _filterCompanies = utils.companies;
       _filterProjects = utils.projects;
       _filterBoqHeaders = utils.boqHeaders;
 
       if (_selectedCompanyId == null && _filterCompanies.isNotEmpty) {
         _selectedCompanyId = _filterCompanies.first.id;
+
       }
       _utilsStatus = BudgetManagementStatus.loaded;
       notifyListeners();
