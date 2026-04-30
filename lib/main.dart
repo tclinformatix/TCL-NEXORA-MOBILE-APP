@@ -7,6 +7,7 @@ import 'package:nexora/providers/attendanceProviders/attendance_record_provider.
 import 'package:nexora/providers/employeeProviders/employee_bulk_operations_provider.dart';
 import 'package:nexora/providers/employeeProviders/employee_export_data_provider.dart';
 import 'package:nexora/providers/accounting/accounting_configuration_provider.dart';
+import 'package:nexora/providers/projectManagementProviders/budget_items_provider.dart';
 import 'package:nexora/providers/projectManagementProviders/budget_management_provider.dart';
 import 'package:nexora/repositories/accountingRepositories/accounting_voucher_repository.dart';
 import 'package:nexora/repositories/attendanceRepositories/attendance_record_repository.dart';
@@ -214,8 +215,13 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => BudgetManagementProvider(
             repository: context.read<BudgetRepository>(),
-          )
-        )
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => BudgetItemsProvider(
+            repository: context.read<BudgetRepository>(),
+          ),
+        ),
       ],
       child: const MyApp(),
     ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:nexora/providers/accounting/accounting_configuration_provider.dart';
 import 'package:nexora/providers/accounting/accounting_voucher_type_provider.dart';
+import 'package:nexora/providers/projectManagementProviders/budget_items_provider.dart';
 import 'package:nexora/providers/projectManagementProviders/budget_management_provider.dart';
 import 'package:nexora/theme/app_theme.dart';
 import 'package:nexora/widgets/general/action_log_widgets.dart';
@@ -32,6 +33,7 @@ enum HistoryFeature {
   boqManagement,
   boqItems,
   budgetManagement,
+  budgetItems,
 }
 
 class AuditHistoryModal extends StatefulWidget {
@@ -88,6 +90,9 @@ class _AuditHistoryModalState extends State<AuditHistoryModal> {
       }
       if (widget.feature == HistoryFeature.budgetManagement) {
         context.read<BudgetManagementProvider>().fetchModelHistory();
+      }
+      if (widget.feature == HistoryFeature.budgetItems) {
+        context.read<BudgetItemsProvider>().fetchModelHistory();
       }
     });
   }
@@ -459,6 +464,42 @@ class _AuditHistoryModalState extends State<AuditHistoryModal> {
                         BudgetManagementStatus.loading => AccountingConfigurationStatus.loading,
                         BudgetManagementStatus.error => AccountingConfigurationStatus.error,
                         BudgetManagementStatus.empty => AccountingConfigurationStatus.empty,
+                        _ => AccountingConfigurationStatus.loaded,
+                      },
+                      error: provider.modelHistoryError,
+                      onRefresh: () {
+                        provider.fetchModelHistory(force: true);
+                      },
+                      years: provider.historyYears(),
+                      countForYear: provider.historyCountForYear,
+                      months: provider.historyMonths,
+                      countForMonth: ({required String year, required String month}) => provider.historyCountForMonth(year: year, month: month),
+                      dates: ({required String year, required String month}) => provider.historyDates(year: year, month: month),
+                      countForDate: ({required String year, required String month, required String date}) =>
+                          provider.historyCountForDate(year: year, month: month, date: date),
+                      entries: ({required String year, required String month, required String date}) =>
+                          provider.historyEntries(year: year, month: month, date: date),
+                    );
+                  }
+                )
+              : widget.feature == HistoryFeature.budgetItems ? Consumer<BudgetItemsProvider>(
+                  builder: (context, provider, _) {
+                    final status = provider.modelHistoryStatus;
+                    final history = provider.modelHistory;
+                    final title = _pageTitle(history: history, fallbackModelName: 'Budget Items');
+                    final totalChanges = history?.totalChanges;
+                    final totalInstancesAffected = history?.totalInstancesAffected;
+
+                    return _buildBody(
+                      context,
+                      title: title,
+                      modelName: history?.modelName ?? 'Budget Items',
+                      totalChanges: totalChanges,
+                      totalInstancesAffected: totalInstancesAffected,
+                      status: switch (status) {
+                        BudgetItemsStatus.loading => AccountingConfigurationStatus.loading,
+                        BudgetItemsStatus.error => AccountingConfigurationStatus.error,
+                        BudgetItemsStatus.empty => AccountingConfigurationStatus.empty,
                         _ => AccountingConfigurationStatus.loaded,
                       },
                       error: provider.modelHistoryError,

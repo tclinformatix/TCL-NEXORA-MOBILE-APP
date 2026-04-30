@@ -550,11 +550,11 @@ const Map<String, dynamic> featurePriorities = {
         'label': 'BOQ Items',
       },
       'budget-management': {
-        'priority': 3,
+        'priority': 5,
         'label': 'Budget Management',
       },
       'budget-items': {
-        'priority': 4,
+        'priority': 6,
         'label': 'Budget Items',
       },
     },

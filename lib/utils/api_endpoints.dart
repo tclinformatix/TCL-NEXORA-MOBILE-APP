@@ -273,12 +273,25 @@ class ApiEndpoints {
   static String budgetHeaderDelete(String pk) => '$budgetHeaderBaseUrl/$pk/delete-boq-budgeting-header/';
   static const String budgetHeaderModelHistory = '$budgetHeaderBaseUrl/get-boq-budgeting-header-model-history/';
   static String budgetHeaderHistoryById(String pk) => '$budgetHeaderBaseUrl/$pk/get-boq-budgeting-header-history/';
+
   static String budgetHeaderSubmit(String pk) => '$budgetHeaderBaseUrl/$pk/submit-for-approval/';
-  static String budgetHeaderUnsubmit(String pk) => '$budgetHeaderBaseUrl/$pk/unsubmit-for-approval/';
   static String budgetHeaderCanResubmit(String pk) => '$budgetHeaderBaseUrl/$pk/can-resubmit-for-approval/';
   static String budgetHeaderResubmit(String pk) => '$budgetHeaderBaseUrl/$pk/resubmit-approval/';
 
   static const String budgetHeaderUtils = '$projectManagementUtilsBaseUrl/boq-budgeting-header/utils/';
+
+  //Budget Items
+  static const String budgetItemBaseUrl = '$budgetEstimationBaseUrl/boq-budgeting-line';
+  static const String budgetItemFetch = '$budgetItemBaseUrl/fetch-boq-budgeting-line/';
+  static const String budgetItemCompanyFetch = '$budgetItemBaseUrl/fetch-company-boq-budgeting-line/';
+  static String budgetItemFetchById(String pk) => '$budgetItemBaseUrl/$pk/get-boq-budgeting-line/';
+  static const String budgetItemCreate = '$budgetItemBaseUrl/create-boq-budgeting-line/';
+  static String budgetItemUpdate(String pk) => '$budgetItemBaseUrl/$pk/update-boq-budgeting-line/';
+  static String budgetItemDelete(String pk) => '$budgetItemBaseUrl/$pk/delete-boq-budgeting-line/';
+  static const String budgetItemModelHistory = '$budgetItemBaseUrl/get-boq-budgeting-line-model-history/';
+  static String budgetItemHistoryById(String pk) => '$budgetItemBaseUrl/$pk/get-boq-budgeting-line-history/';
+
+  static const String budgetItemUtils = '$projectManagementUtilsBaseUrl/boq-budgeting-line/utils/';
 
 
 

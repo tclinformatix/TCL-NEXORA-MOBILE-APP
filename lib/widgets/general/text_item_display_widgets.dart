@@ -18,7 +18,9 @@ class LabelValueText extends StatelessWidget {
       children: [
         Text(
           label,
-          style: textStyle ?? Theme.of(context).textTheme.labelLarge,
+          style: textStyle?.copyWith(
+            fontSize: textStyle!.fontSize! - 2,
+          ) ?? Theme.of(context).textTheme.labelLarge,
         ),
         if (value != null)...[
           Text(
@@ -53,7 +55,7 @@ class TitleValueText extends StatelessWidget {
               TextSpan(
                 text: title,
                 style: (style ?? Theme.of(context).textTheme.bodyMedium)?.copyWith(
-                    color: (style ?? Theme.of(context).textTheme.bodyMedium)?.color?.withAlpha(160)
+                    color: (style ?? Theme.of(context).textTheme.bodyMedium)?.color?.withAlpha(180)
                 ),
               ),
               if (value != null)...[
