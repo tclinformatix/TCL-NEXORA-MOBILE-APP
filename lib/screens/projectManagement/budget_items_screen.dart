@@ -235,7 +235,6 @@ class _BudgetItemsScreenState extends State<BudgetItemsScreen> {
               ] else if (provider.itemsStatus == BudgetItemsStatus.initial) ...[
                 const SliverToBoxAdapter(child: SizedBox.shrink()),
               ] else if (items != null) ...[
-                // _buildItemsView(provider, items),
 
                 SliverPadding(
                   padding: const EdgeInsets.only(bottom: 70),
@@ -259,7 +258,7 @@ class _BudgetItemsScreenState extends State<BudgetItemsScreen> {
                           color: Colors.blueGrey.withAlpha(25),
                           shape: RoundedSuperellipseBorder(
                             borderRadius: BorderRadius.circular(10),
-                            side: BorderSide(color: Colors.blueGrey.withAlpha(60), width: 1),
+                            // side: BorderSide(color: Colors.blueGrey.withAlpha(60), width: 1),
                           ),
                         ),
                         child: Column(
@@ -272,7 +271,7 @@ class _BudgetItemsScreenState extends State<BudgetItemsScreen> {
                               totalCost: items.pageTotal.totalCost,
                               isGrandTotal: false,
                             ),
-                            Divider(),
+                            const Divider(),
                             _TotalsRow(
                               label: 'Grand Total',
                               totalQuantity: items.grandTotal.totalQuantity,
@@ -291,98 +290,6 @@ class _BudgetItemsScreenState extends State<BudgetItemsScreen> {
         ),
       ),
     );
-  }
-
-  Widget _buildItemsView(BudgetItemsProvider provider, BudgetLineFetchResponse data) {
-    final listChildren = <Widget>[];
-
-    for (final itemType in data.itemTypes) {
-      final isExpanded = provider.isItemTypeExpanded(itemType.name);
-      final categories = itemType.categories;
-      final totalItems = categories.fold<int>(0, (sum, cat) => sum + cat.budgetLines.length);
-
-      // Item type header
-      listChildren.add(_ItemTypeHeader(
-        name: itemType.name,
-        itemCount: totalItems,
-        totalQuantity: itemType.totalQuantity,
-        totalCost: itemType.totalCost,
-        isExpanded: isExpanded,
-        onToggle: () => provider.toggleItemType(itemType.name),
-      ));
-
-      if (isExpanded) {
-        for (final category in categories) {
-          // Category sub-header
-          // listChildren.add(_CategoryHeader(
-          //   name: category.name,
-          //   itemCount: category.budgetLines.length,
-          // ));
-
-          // Item cards
-          for (final line in category.budgetLines) {
-            listChildren.add(_BudgetLineCard(
-              item: line,
-              canView: provider.hasViewPermission,
-              canEdit: provider.hasEditPermission,
-              canDelete: provider.hasDeletePermission,
-              canAudit: provider.hasAuditViewPermission,
-              onView: () => _openFormModal(context, mode: BudgetItemFormMode.view, existing: line),
-              onEdit: () => _openFormModal(context, mode: BudgetItemFormMode.edit, existing: line),
-              onDelete: () => showDialog(
-                context: context,
-                builder: (ctx) => DeleteDialog(
-                  title: 'Delete Budget Item',
-                  subtitle: 'Are you sure you want to delete this budget item?',
-                  content: Text(
-                    '${line.boqItem.name} (${line.boqItem.sku})',
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
-                  ),
-                  isIrreversible: true,
-                  onDelete: () {
-                    provider.deleteBudgetItem(id: line.uuid);
-                    if (!ctx.mounted) return;
-                    Navigator.pop(ctx);
-                  },
-                ),
-              ),
-              onAuditHistory: () => showModalBottomSheet(
-                context: context,
-                useSafeArea: true,
-                isScrollControlled: true,
-                builder: (ctx) => AuditHistoryByIdModal(
-                  feature: HistoryFeature.budgetItems,
-                  id: line.uuid,
-                ),
-              ),
-            ));
-          }
-
-          // Category totals
-          listChildren.add(_CategoryTotals(
-            totalQuantity: category.totalQuantity,
-            totalCost: category.totalCost,
-          ));
-        }
-      }
-    }
-
-    // Page total + grand total rows
-    listChildren.add(_TotalsRow(
-      label: 'Page Total',
-      totalQuantity: data.pageTotal.totalQuantity,
-      totalCost: data.pageTotal.totalCost,
-      isGrandTotal: false,
-    ));
-    listChildren.add(_TotalsRow(
-      label: 'Grand Total',
-      totalQuantity: data.grandTotal.totalQuantity,
-      totalCost: data.grandTotal.totalCost,
-      isGrandTotal: true,
-    ));
-    listChildren.add(const SizedBox(height: 80));
-
-    return SliverList.list(children: listChildren);
   }
 
   Widget _buildFilters() {
@@ -679,7 +586,6 @@ class _ItemTypeSectionState extends State<ItemTypeSection> {
             children: [
               for (final category in widget.itemType.categories) ...[
                 Container(
-                  // margin: EdgeInsets.only(bottom: 8),
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
                   decoration: ShapeDecoration(
                     shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(12)),
@@ -1193,8 +1099,7 @@ class _BudgetItemFormModalState extends State<BudgetItemFormModal> {
   final _formKey = GlobalKey<FormState>();
   final _plannedQtyController = TextEditingController();
   final _plannedRateController = TextEditingController();
-  final _plannedCostController = TextEditingController();
-  final _consumptionController = TextEditingController();
+  double _plannedCost = 0;
 
   String? _selectedItemTypeKey;
   String? _selectedUnitId;
@@ -1219,7 +1124,7 @@ class _BudgetItemFormModalState extends State<BudgetItemFormModal> {
     final qty = double.tryParse(_plannedQtyController.text);
     final rate = double.tryParse(_plannedRateController.text);
     if (qty != null && rate != null) {
-      _plannedCostController.text = (qty * rate).toStringAsFixed(2);
+      _plannedCost = (qty * rate);
     }
   }
 
@@ -1236,8 +1141,7 @@ class _BudgetItemFormModalState extends State<BudgetItemFormModal> {
         final item = widget.existingItem!;
         _plannedQtyController.text = item.plannedQuantity.toStringAsFixed(4);
         _plannedRateController.text = item.plannedRate.toStringAsFixed(2);
-        _plannedCostController.text = item.plannedCost.toStringAsFixed(2);
-        _consumptionController.text = item.consumption.toStringAsFixed(4);
+        _plannedCost = item.plannedCost;
         _selectedItemTypeKey = item.boqItemType;
         provider.initModalForEdit(item);
       }
@@ -1248,8 +1152,6 @@ class _BudgetItemFormModalState extends State<BudgetItemFormModal> {
   void dispose() {
     _plannedQtyController.dispose();
     _plannedRateController.dispose();
-    _plannedCostController.dispose();
-    _consumptionController.dispose();
     super.dispose();
   }
 
@@ -1263,12 +1165,14 @@ class _BudgetItemFormModalState extends State<BudgetItemFormModal> {
         (_isEdit && provider.editingDetail != null);
     final hasQty = _plannedQtyController.text.trim().isNotEmpty;
     final hasRate = _plannedRateController.text.trim().isNotEmpty;
+    final hasVersion = provider.modalVersionPk != null;
+
 
     if (_isCreate) {
       return provider.modalBudgetHeaderPk != null &&
-          hasItem && hasItemType && hasUnit && hasQty && hasRate;
+          hasItem && hasItemType && hasUnit && hasQty && hasRate && hasVersion;
     }
-    return hasItem && hasItemType && hasUnit && hasQty && hasRate;
+    return hasItem && hasItemType && hasUnit && hasQty && hasRate && hasVersion;
   }
 
   void _submit() {
@@ -1284,8 +1188,8 @@ class _BudgetItemFormModalState extends State<BudgetItemFormModal> {
       'planned_quantity': double.tryParse(_plannedQtyController.text) ?? 0,
       'unit': unitId,
       'planned_rate': double.tryParse(_plannedRateController.text) ?? 0,
-      'planned_cost': double.tryParse(_plannedCostController.text) ?? 0,
-      'consumption': double.tryParse(_consumptionController.text) ?? 0,
+      'planned_cost': _plannedCost.toStringAsFixed(2),
+      if (_isCreate) 'consumption': 0,
       if (_isCreate) 'boq_budgeting_header': provider.modalBudgetHeaderPk,
       if (_isCreate && provider.modalVersionPk != null) 'version_id': provider.modalVersionPk,
     };
@@ -1343,7 +1247,6 @@ class _BudgetItemFormModalState extends State<BudgetItemFormModal> {
                       SearchFilterDropdown(
                         isDense: false,
                         enabled: provider.modalProjectCode != null,
-                        disabledHint: 'Select a project first',
                         isRequired: true,
                         isLoading: provider.modalUtilsStatus == BudgetItemsStatus.loading && provider.modalBoqHeaders == null,
                         label: 'BOQ Header',
@@ -1370,7 +1273,6 @@ class _BudgetItemFormModalState extends State<BudgetItemFormModal> {
                       SearchFilterDropdown(
                         isDense: false,
                         enabled: provider.modalBoqHeaderPk != null,
-                        disabledHint: 'Select a BOQ header first',
                         isRequired: true,
                         isLoading: provider.modalUtilsStatus == BudgetItemsStatus.loading && provider.modalBoqItems == null,
                         label: 'BOQ Item',
@@ -1412,16 +1314,17 @@ class _BudgetItemFormModalState extends State<BudgetItemFormModal> {
                       const SizedBox(height: 12),
                       SearchFilterDropdown(
                         isDense: false,
+                        isRequired: true,
                         enabled: provider.modalBudgetHeaderPk != null,
-                        disabledHint: 'Select a budget header first',
                         isLoading: provider.modalUtilsStatus == BudgetItemsStatus.loading && provider.modalVersions == null,
                         label: 'Version',
                         icon: Icons.layers_outlined,
-                        defaultValue: 'Select Version (optional)',
+                        defaultValue: 'Select Version',
                         values: provider.modalVersions?.map((e) => 'Version ${e.versionNo}').toList(),
                         selectedValue: provider.modalSelectedVersion != null
                             ? 'Version ${provider.modalSelectedVersion!.versionNo}'
                             : null,
+                        validator: (v) => v == null ? 'This field is required' : null,
                         onChanged: (value) {
                           if (value == null) {
                             provider.modalSelectVersion(null);
@@ -1512,7 +1415,6 @@ class _BudgetItemFormModalState extends State<BudgetItemFormModal> {
                       SearchFilterDropdown(
                         isDense: false,
                         enabled: provider.modalItemCategoryId != null,
-                        disabledHint: 'Select a category first',
                         isRequired: true,
                         isLoading: provider.modalUtilsStatus == BudgetItemsStatus.loading && provider.modalItemSubCategories == null,
                         label: 'Item Sub-Category',
@@ -1534,7 +1436,6 @@ class _BudgetItemFormModalState extends State<BudgetItemFormModal> {
                       SearchFilterDropdown(
                         isDense: false,
                         enabled: provider.modalItemSubCategoryId != null,
-                        disabledHint: 'Select a sub-category first',
                         isRequired: true,
                         isLoading: provider.modalUtilsStatus == BudgetItemsStatus.loading && provider.modalBoqItemsList == null,
                         label: 'Item',
@@ -1583,14 +1484,13 @@ class _BudgetItemFormModalState extends State<BudgetItemFormModal> {
                       ),
                       const SizedBox(height: 12),
                       // Unit
-                      if (provider.editingDetailStatus == BudgetItemsStatus.loading && _isEdit) ...[
-                        const Center(child: Padding(padding: EdgeInsets.all(8), child: CircularProgressIndicator())),
-                      ] else ...[
+                      // if (provider.editingDetailStatus == BudgetItemsStatus.loading && _isEdit) ...[
+                      //   const Center(child: Padding(padding: EdgeInsets.all(8), child: CircularProgressIndicator())),
+                      // ] else ...[
                         SearchFilterDropdown(
                           isDense: false,
                           enabled: !_isView,
                           isRequired: true,
-                          isLoading: provider.modalUtilsStatus == BudgetItemsStatus.loading,
                           label: 'Unit',
                           icon: Icons.straighten_outlined,
                           defaultValue: 'Select Unit',
@@ -1621,7 +1521,7 @@ class _BudgetItemFormModalState extends State<BudgetItemFormModal> {
                             setState(() => _selectedUnitId = id);
                           },
                         ),
-                      ],
+                      // ],
                       const SizedBox(height: 12),
                       // Planned Quantity
                       textFormField(
@@ -1638,47 +1538,28 @@ class _BudgetItemFormModalState extends State<BudgetItemFormModal> {
                         onChanged: (_) => _recalcCost(),
                       ),
                       const SizedBox(height: 12),
-                      Row(
-                        spacing: 12,
-                        children: [
-                          Expanded(
-                            child: textFormField(
-                              context: context,
-                              autoValidateMode: AutovalidateMode.onUserInteraction,
-                              controller: _plannedRateController,
-                              label: 'Planned Rate',
-                              hint: 'e.g. 8.00',
-                              isRequired: true,
-                              textInputType: const TextInputType.numberWithOptions(decimal: true),
-                              inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
-                              validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
-                              maxLines: 1,
-                              onChanged: (_) => _recalcCost(),
-                            ),
-                          ),
-                          Expanded(
-                            child: textFormField(
-                              context: context,
-                              controller: _plannedCostController,
-                              label: 'Planned Cost',
-                              hint: '0.00',
-                              textInputType: const TextInputType.numberWithOptions(decimal: true),
-                              inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
-                              maxLines: 1,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
+
                       textFormField(
                         context: context,
-                        controller: _consumptionController,
-                        label: 'Consumption',
-                        hint: 'e.g. 22',
+                        autoValidateMode: AutovalidateMode.onUserInteraction,
+                        controller: _plannedRateController,
+                        label: 'Planned Rate',
+                        hint: 'e.g. 8.00',
+                        isRequired: true,
                         textInputType: const TextInputType.numberWithOptions(decimal: true),
                         inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
+                        validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
                         maxLines: 1,
+                        onChanged: (_) => _recalcCost(),
                       ),
+
+                      const SizedBox(height: 12),
+
+                      ReadOnlyField(
+                        label: 'Planned Cost',
+                        value: _plannedCost.toStringAsFixed(2)
+                      ),
+
                       const SizedBox(height: 16),
                       if (!_isView) ...[
                         InfoCard(

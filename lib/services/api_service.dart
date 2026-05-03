@@ -243,7 +243,13 @@ class ApiService {
   String? extractMessage(dynamic decoded) {
     if (decoded is Map<String, dynamic>) {
       final error = decoded['error'];
-      if (error is String && error.isNotEmpty) return error;
+      if (error is String && error.isNotEmpty) {
+        if (error.contains('non_field_errors')) {
+          final extracted = error.split("string='").lastOrNull?.split("', ").firstOrNull;
+          if (extracted != null) return extracted;
+        }
+        return error;
+      }
       final message = decoded['message'] ?? decoded['messsage'];
       if (message is String && message.isNotEmpty) return message;
     }

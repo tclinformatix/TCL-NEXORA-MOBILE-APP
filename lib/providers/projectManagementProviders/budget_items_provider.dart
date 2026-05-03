@@ -377,6 +377,10 @@ class BudgetItemsProvider extends ChangeNotifier {
     _modalBoqHeaderPk = pk;
     _modalBoqItemPk = null;
     _modalBoqItems = null;
+    _modalBudgetHeaderPk = null;
+    _modalBudgetHeaders = null;
+    _modalVersionPk = null;
+    _modalVersions = null;
     notifyListeners();
     await fetchModalUtils();
   }
@@ -384,6 +388,10 @@ class BudgetItemsProvider extends ChangeNotifier {
   Future<void> modalSelectBoqItem(int? pk) async {
     if (pk == _modalBoqItemPk) return;
     _modalBoqItemPk = pk;
+    _modalBudgetHeaderPk = null;
+    _modalBudgetHeaders = null;
+    _modalVersionPk = null;
+    _modalVersions = null;
     notifyListeners();
     await fetchModalUtils();
   }
@@ -671,9 +679,11 @@ class BudgetItemsProvider extends ChangeNotifier {
       await fetchItems();
     } on ApiException catch (e) {
       _itemsStatus = BudgetItemsStatus.loaded;
+      log(e.message ?? 'Failed to create budget item', name: 'BudgetItemsProvider.createBudgetItem.ApiException');
       CustomToast.showToast(e.message ?? 'Failed to create budget item', type: ToastType.error);
       notifyListeners();
     } catch (_) {
+      log('Network error. Please check your connection and try again.', name: 'BudgetItemsProvider.createBudgetItem.Exception');
       _itemsStatus = BudgetItemsStatus.loaded;
       CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
       notifyListeners();
