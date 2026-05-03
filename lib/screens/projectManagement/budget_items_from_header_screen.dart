@@ -56,7 +56,18 @@ class _BudgetItemsFromHeaderScreenState extends State<BudgetItemsFromHeaderScree
       final provider = context.read<BudgetItemsFromHeaderProvider>();
       provider.resetStateAndData();
       provider.initWithHeader(budgetHeaderPk: widget.budgetHeaderPk, companyId: widget.companyId);
-      await _refresh();
+
+      await provider.checkActionPermissions(context: context);
+      if (!mounted) return;
+      await Future.wait([
+        provider.fetchBudgetHeader(),
+        provider.fetchCanResubmit(),
+      ]);
+      if (!mounted) return;
+      provider.selectFilterVersion(provider.selectedBudgetHeader?.latestVersionPk);
+      await provider.fetchItems();
+      if (!mounted) return;
+      provider.fetchModalUtils();
     });
   }
 

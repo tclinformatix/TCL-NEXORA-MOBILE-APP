@@ -49,7 +49,7 @@ class BudgetHeaderDetail {
     boqHeaderProjectCode: json['boq_header_project_code'] ?? '',
     boqHeaderProjectName: json['boq_header_project_name'] ?? '',
     statusDisplay: json['status_display'] ?? '',
-    latestVersionPk: json['latest_version_pk'] ?? 1,
+    latestVersionPk: json['boq_budget_latest_version_pk'] ?? 1,
     boqBudgetVersions: (json['boq_budget_versions'] as List? ?? [])
       .map((e) => BudgetVersionDetail.fromJson(e as Map<String, dynamic>))
       .toList(growable: false),
