@@ -827,11 +827,6 @@ class _CategoryHeader extends StatelessWidget {
                 value: totalCost,
                 style: textTheme.bodySmall,
               ),
-              // _Metric(label: 'Qty', value: totalQuantity),
-              // _Metric(
-              //   label: 'Cost',
-              //   value: totalCost,
-              // )
             ],
           ),
         ],
@@ -1484,44 +1479,42 @@ class _BudgetItemFormModalState extends State<BudgetItemFormModal> {
                       ),
                       const SizedBox(height: 12),
                       // Unit
-                      // if (provider.editingDetailStatus == BudgetItemsStatus.loading && _isEdit) ...[
-                      //   const Center(child: Padding(padding: EdgeInsets.all(8), child: CircularProgressIndicator())),
-                      // ] else ...[
-                        SearchFilterDropdown(
-                          isDense: false,
-                          enabled: !_isView,
-                          isRequired: true,
-                          label: 'Unit',
-                          icon: Icons.straighten_outlined,
-                          defaultValue: 'Select Unit',
-                          values: provider.modalUnits?.map((e) => '${e.name} (${e.symbol})').toList(),
-                          selectedValue: _selectedUnitId != null
-                              ? provider.modalUnits
-                                  ?.where((u) => u.uuid == _selectedUnitId)
-                                  .map((u) => '${u.name} (${u.symbol})')
-                                  .firstOrNull
-                              : (_isEdit && provider.editingDetail != null)
-                                  ? '${provider.editingDetail!.unit.name} (${provider.editingDetail!.unit.symbol})'
-                                  : null,
-                          validator: (v) {
-                            if (v == null && _selectedUnitId == null && !(_isEdit && provider.editingDetail != null)) {
-                              return 'This field is required';
-                            }
-                            return null;
-                          },
-                          onChanged: (value) {
-                            if (value == null) {
-                              setState(() => _selectedUnitId = null);
-                              return;
-                            }
-                            final id = provider.modalUnits?.firstWhere(
-                              (u) => '${u.name} (${u.symbol})' == value,
-                              orElse: () => provider.modalUnits!.first,
-                            ).uuid;
-                            setState(() => _selectedUnitId = id);
-                          },
-                        ),
-                      // ],
+                      SearchFilterDropdown(
+                        isDense: false,
+                        enabled: !_isView,
+                        isRequired: true,
+                        isLoading: provider.editingDetailStatus == BudgetItemsStatus.loading && _isEdit,
+                        label: 'Unit',
+                        icon: Icons.straighten_outlined,
+                        defaultValue: 'Select Unit',
+                        values: provider.modalUnits?.map((e) => '${e.name} (${e.symbol})').toList(),
+                        selectedValue: _selectedUnitId != null
+                            ? provider.modalUnits
+                                ?.where((u) => u.uuid == _selectedUnitId)
+                                .map((u) => '${u.name} (${u.symbol})')
+                                .firstOrNull
+                            : (_isEdit && provider.editingDetail != null)
+                                ? '${provider.editingDetail!.unit.name} (${provider.editingDetail!.unit.symbol})'
+                                : null,
+                        validator: (v) {
+                          if (v == null && _selectedUnitId == null && !(_isEdit && provider.editingDetail != null)) {
+                            return 'This field is required';
+                          }
+                          return null;
+                        },
+                        onChanged: (value) {
+                          if (value == null) {
+                            setState(() => _selectedUnitId = null);
+                            return;
+                          }
+                          final id = provider.modalUnits?.firstWhere(
+                            (u) => '${u.name} (${u.symbol})' == value,
+                            orElse: () => provider.modalUnits!.first,
+                          ).uuid;
+                          setState(() => _selectedUnitId = id);
+                        },
+                      ),
+
                       const SizedBox(height: 12),
                       // Planned Quantity
                       textFormField(
