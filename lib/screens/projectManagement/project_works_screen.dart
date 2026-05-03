@@ -359,7 +359,7 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
                               ? AppTheme.primaryColor
                               : null,
                         ),
-                        tooltip: 'Toggle Filters',
+                        tooltip: _filtersExpanded ? 'Hide Filters' : 'Open Filters',
                       ),
                     ],
                   ),

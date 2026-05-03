@@ -5,6 +5,7 @@ import 'package:nexora/providers/projectManagementProviders/budget_management_pr
 import 'package:nexora/repositories/projectManagementRepositories/budget_repository.dart';
 import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/screens/app_shell.dart';
+import 'package:nexora/screens/projectManagement/budget_items_from_header_screen.dart';
 import 'package:nexora/widgets/forms/read_only_field.dart';
 import 'package:nexora/widgets/forms/text_form_field.dart';
 import 'package:nexora/widgets/general/custom_sliver_app_bar.dart';
@@ -272,6 +273,18 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
           return _BudgetListTile(
             item: item,
             onNavigate: () {
+              final provider = context.read<BudgetManagementProvider>();
+
+              if (provider.selectedCompanyId != null) {
+                Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => BudgetItemsFromHeaderScreen(
+                      budgetHeaderPk: item.uuid,
+                      companyId: context.read<BudgetManagementProvider>().selectedCompanyId ?? '',
+                    ))
+                );
+              }
+
               // AppRoutes.navigatorKey.currentState?.pushNamed(
               //   AppRoutes.boqItems,
               //   arguments: {
@@ -378,7 +391,7 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
                           return;
                         }
                         final matches = provider.filterCompanies.where((c) => c.companyName == value).toList();
-                        provider.selectCompany(matches.isEmpty ? null : matches.first.id);
+                        provider.selectCompany(matches.isEmpty ? null : matches.firstOrNull?.id);
                       },
                     ),
 
@@ -404,7 +417,7 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
                         final matches = provider.filterProjects?.where(
                               (p) => '${p.projectName} (${p.projectCode})' == value,
                         ).toList();
-                        provider.selectProject(matches == null || matches.isEmpty ? null : matches.first.projectCode);
+                        provider.selectProject(matches == null || matches.isEmpty ? null : matches.firstOrNull?.projectCode);
                       },
                     ),
 
@@ -430,7 +443,7 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
                         final matches = provider.filterBoqHeaders?.where(
                               (p) => '${p.title} (${p.code})' == value,
                         ).toList();
-                        provider.selectBoqHeader(matches == null || matches.isEmpty ? null : matches.first.code);
+                        provider.selectBoqHeader(matches == null || matches.isEmpty ? null : matches.firstOrNull?.code);
                       },
                     ),
 
@@ -702,7 +715,7 @@ class _BudgetHeaderFormModalState extends State<BudgetHeaderFormModal> {
       return projectCode;
     }
     else {
-      final project = provider.filterProjectsForModal?.where((e) => e.projectCode == projectCode).first;
+      final project = provider.filterProjectsForModal?.where((e) => e.projectCode == projectCode).firstOrNull;
       if (project == null) {
         return projectCode;
       }

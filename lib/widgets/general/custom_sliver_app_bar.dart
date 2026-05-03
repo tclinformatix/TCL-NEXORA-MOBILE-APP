@@ -49,15 +49,19 @@ class CustomSliverAppBar extends StatelessWidget {
             style: titleStyle,
           ),
 
-          AnimatedOpacity(
-            duration: const Duration(milliseconds: 300),
-            curve: Curves.easeInOut,
-            opacity: subtitle != null ? 1 : 0,
-            child: subtitle != null ? Text(
-              subtitle!,
-              style: Theme.of(context).textTheme.bodySmall,
-            ) : null,
-          ),
+          // FittedBox(
+          //   child:
+            AnimatedOpacity(
+              duration: const Duration(milliseconds: 300),
+              curve: Curves.easeInOut,
+              opacity: subtitle != null ? 1 : 0,
+              child: subtitle != null ? Text(
+                subtitle!,
+                style: Theme.of(context).textTheme.bodySmall,
+                maxLines: 2,
+              ) : null,
+            ),
+          // ),
         ],
       ),
       titleSpacing: 0,

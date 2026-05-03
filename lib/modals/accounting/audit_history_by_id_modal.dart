@@ -5,6 +5,7 @@ import 'package:nexora/providers/accounting/accounting_configuration_provider.da
 import 'package:nexora/providers/accounting/accounting_voucher_details_provider.dart';
 import 'package:nexora/providers/accounting/accounting_voucher_type_provider.dart';
 import 'package:nexora/providers/projectManagementProviders/budget_items_provider.dart';
+import 'package:nexora/providers/projectManagementProviders/budget_items_from_header_provider.dart';
 import 'package:nexora/providers/projectManagementProviders/budget_management_provider.dart';
 import 'package:nexora/theme/app_theme.dart';
 import 'package:nexora/widgets/general/action_log_widgets.dart';
@@ -90,6 +91,9 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
       if (widget.feature == HistoryFeature.budgetItems) {
         context.read<BudgetItemsProvider>().fetchHistoryById(id: widget.id, force: true);
       }
+      if (widget.feature == HistoryFeature.budgetItemsFromHeader) {
+        context.read<BudgetItemsFromHeaderProvider>().fetchHistoryById(id: widget.id, force: true);
+      }
     });
   }
 
@@ -112,7 +116,7 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
     if (widget.feature == HistoryFeature.budgetManagement) {
       return 'Budget Header History';
     }
-    if (widget.feature == HistoryFeature.budgetItems) {
+    if (widget.feature == HistoryFeature.budgetItems || widget.feature == HistoryFeature.budgetItemsFromHeader) {
       return 'Budget Item History';
     }
     if (widget.feature == HistoryFeature.voucherType) {
@@ -154,7 +158,7 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
     if (widget.feature == HistoryFeature.budgetManagement) {
       return _budgetHeaderHistoryHeader(response as BudgetHeaderHistoryByIdData);
     }
-    if (widget.feature == HistoryFeature.budgetItems) {
+    if (widget.feature == HistoryFeature.budgetItems || widget.feature == HistoryFeature.budgetItemsFromHeader) {
       return _budgetLineHistoryHeader(response as BudgetLineHistoryByIdData);
     }
     if (widget.feature == HistoryFeature.voucherType) {
@@ -935,6 +939,29 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
                     BudgetItemsStatus.loading => AccountingConfigurationStatus.loading,
                     BudgetItemsStatus.error => AccountingConfigurationStatus.error,
                     BudgetItemsStatus.empty => AccountingConfigurationStatus.empty,
+                    _ => AccountingConfigurationStatus.loaded,
+                  };
+                  return _buildBody(
+                    context,
+                    status: status,
+                    error: provider.historyByIdError,
+                    totalChanges: data?.totalChanges,
+                    moduleData: data?.moduleData,
+                    history: data?.history ?? const [],
+                    onRefresh: () {
+                      provider.fetchHistoryById(id: widget.id, force: true);
+                    },
+                  );
+                },
+              )
+            : widget.feature == HistoryFeature.budgetItemsFromHeader
+            ? Consumer<BudgetItemsFromHeaderProvider>(
+                builder: (context, provider, _) {
+                  final data = provider.historyById;
+                  final status = switch (provider.historyByIdStatus) {
+                    BudgetItemsFromHeaderStatus.loading => AccountingConfigurationStatus.loading,
+                    BudgetItemsFromHeaderStatus.error => AccountingConfigurationStatus.error,
+                    BudgetItemsFromHeaderStatus.empty => AccountingConfigurationStatus.empty,
                     _ => AccountingConfigurationStatus.loaded,
                   };
                   return _buildBody(
