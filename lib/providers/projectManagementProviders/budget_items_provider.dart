@@ -647,12 +647,12 @@ class BudgetItemsProvider extends ChangeNotifier {
       _itemsError = e.message ?? 'Failed to load budget items';
       notifyListeners();
     }
-    // catch (e) {
-    //   log(e.toString(), name: 'BudgetItemsProvider.fetchItems.Exception');
-    //   _itemsStatus = BudgetItemsStatus.error;
-    //   _itemsError = 'Network error. Please check your connection and try again.';
-    //   notifyListeners();
-    // }
+    catch (e) {
+      log(e.toString(), name: 'BudgetItemsProvider.fetchItems.Exception');
+      _itemsStatus = BudgetItemsStatus.error;
+      _itemsError = 'Network error. Please check your connection and try again.';
+      notifyListeners();
+    }
   }
 
   Future<void> handleSearch(String query) async {
