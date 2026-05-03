@@ -37,6 +37,10 @@ class AccountingVoucherDetailsProvider extends ChangeNotifier {
   bool _hasExportPermission = false;
   bool _hasSubmitPermission = false;
   bool _hasResubmitPermission = false;
+  bool _hasApprovePermission = false;
+  bool _hasRejectPermission = false;
+  bool _hasOverridePermission = false;
+  bool _hasAuditViewPermission = false;
 
   bool _canResubmit = false;
 
@@ -79,6 +83,10 @@ class AccountingVoucherDetailsProvider extends ChangeNotifier {
   bool get hasExportPermission => _hasExportPermission;
   bool get hasSubmitPermission => _hasSubmitPermission;
   bool get hasResubmitPermission => _hasResubmitPermission;
+  bool get hasApprovePermission => _hasApprovePermission;
+  bool get hasRejectPermission => _hasRejectPermission;
+  bool get hasOverridePermission => _hasOverridePermission;
+  bool get hasAuditViewPermission => _hasAuditViewPermission;
 
   VoucherDetailModel? get voucherDetails => _voucherDetails;
 
@@ -160,12 +168,21 @@ class AccountingVoucherDetailsProvider extends ChangeNotifier {
     required bool exportPermission,
     required bool submitPermission,
     required bool resubmitPermission,
+    required bool approvePermission,
+    required bool rejectPermission,
+    required bool overridePermission,
+    required bool auditViewPermission,
   }) {
     _hasCreatePermission = createPermission;
     _hasEditPermission = editPermission;
     _hasExportPermission = exportPermission;
     _hasSubmitPermission = submitPermission;
     _hasResubmitPermission = resubmitPermission;
+    _hasApprovePermission = approvePermission;
+    _hasRejectPermission = rejectPermission;
+    _hasOverridePermission = overridePermission;
+    _hasAuditViewPermission = auditViewPermission;
+
     notifyListeners();
   }
 
@@ -194,6 +211,22 @@ class AccountingVoucherDetailsProvider extends ChangeNotifier {
           PermissionFeature.voucherManagement,
           PermissionAction.resubmit,
         ),
+        PermissionCheckRequest(
+          PermissionFeature.voucherManagement,
+          PermissionAction.approve,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.voucherManagement,
+          PermissionAction.reject,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.voucherManagement,
+          PermissionAction.override,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.voucherManagement,
+          PermissionAction.auditView,
+        ),
       ],
       userId: permissionProvider.loadedUserId ?? context.read<AuthProvider>().currentUser!.username,
       forceRefresh: forceRefresh ?? false,
@@ -204,6 +237,10 @@ class AccountingVoucherDetailsProvider extends ChangeNotifier {
     bool exportPermission = false;
     bool submitPermission = false;
     bool resubmitPermission = false;
+    bool approvePermission = false;
+    bool rejectPermission = false;
+    bool overridePermission = false;
+    bool auditViewPermission = false;
 
     for (final result in permissionResult) {
       switch (result.action) {
@@ -222,6 +259,18 @@ class AccountingVoucherDetailsProvider extends ChangeNotifier {
         case PermissionAction.resubmit:
           resubmitPermission = result.allowed;
           break;
+        case PermissionAction.approve:
+          approvePermission = result.allowed;
+          break;
+        case PermissionAction.reject:
+          rejectPermission = result.allowed;
+          break;
+        case PermissionAction.override:
+          overridePermission = result.allowed;
+          break;
+        case PermissionAction.auditView:
+          auditViewPermission = result.allowed;
+          break;
       }
     }
 
@@ -231,6 +280,10 @@ class AccountingVoucherDetailsProvider extends ChangeNotifier {
       exportPermission: exportPermission,
       submitPermission: submitPermission,
       resubmitPermission: resubmitPermission,
+      approvePermission: approvePermission,
+      rejectPermission: rejectPermission,
+      overridePermission: overridePermission,
+      auditViewPermission: auditViewPermission,
     );
   }
 

@@ -1126,7 +1126,11 @@ class _VoucherDetailsState extends State<VoucherDetails> {
         taskType: SignatoryTaskType.journalentry,
         taskObjectId: details.uuid,
         title: "Voucher Posting Signatory",
-        signatories: signatories
+        signatories: signatories,
+        hasApprovePermission: provider.hasApprovePermission,
+        hasRejectPermission: provider.hasRejectPermission,
+        hasOverridePermission: provider.hasOverridePermission,
+        hasAuditViewPermission: provider.hasAuditViewPermission,
       ),
     );
   }

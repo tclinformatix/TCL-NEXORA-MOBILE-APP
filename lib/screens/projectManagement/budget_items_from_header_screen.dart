@@ -415,6 +415,10 @@ class _BudgetItemsFromHeaderScreenState extends State<BudgetItemsFromHeaderScree
         taskObjectId: header.uuid,
         title: 'Budget Header Signatory',
         signatories: signatories,
+        hasApprovePermission: provider.hasApprovePermission,
+        hasRejectPermission: provider.hasRejectPermission,
+        hasOverridePermission: provider.hasOverridePermission,
+        hasAuditViewPermission: provider.hasAuditViewPermission,
       ),
     );
   }
@@ -453,32 +457,31 @@ class _BudgetItemsFromHeaderScreenState extends State<BudgetItemsFromHeaderScree
                     },
                     icon: const Icon(Icons.info_outline_rounded),
                   ),
-                  PopupMenuButton<String>(
-                    tooltip: 'More',
-                    onSelected: (value) async {
-                      if (value == 'submit') {
-                        await _openConfirmSubmitDialog();
-                      } else if (value == 'resubmit') {
-                        await _openConfirmResubmitDialog();
-                      }
-                    },
-                    itemBuilder: (context) => [
-                      if (header.statusDisplay.toLowerCase() == 'draft' &&
-                          provider.hasEditPermission &&
-                          !provider.canResubmit) ...[
-                        const PopupMenuItem(value: 'submit', child: Text('Submit')),
+                  if (header.statusDisplay.toLowerCase() == 'draft' && (provider.hasSubmitPermission || provider.hasResubmitPermission))...[
+                    PopupMenuButton<String>(
+                      tooltip: 'More',
+                      onSelected: (value) async {
+                        if (value == 'submit') {
+                          await _openConfirmSubmitDialog();
+                        } else if (value == 'resubmit') {
+                          await _openConfirmResubmitDialog();
+                        }
+                      },
+                      itemBuilder: (context) => [
+                        if (provider.hasSubmitPermission) ...[
+                          const PopupMenuItem(value: 'submit', child: Text('Submit')),
+                        ],
+                        if (provider.canResubmit && provider.hasResubmitPermission) ...[
+                          const PopupMenuItem(value: 'resubmit', child: Text('Resubmit')),
+                        ],
                       ],
-                      if (header.statusDisplay.toLowerCase() == 'draft' &&
-                          provider.hasEditPermission &&
-                          provider.canResubmit) ...[
-                        const PopupMenuItem(value: 'resubmit', child: Text('Resubmit')),
-                      ],
-                    ],
-                    child: const Padding(
-                      padding: EdgeInsets.all(8),
-                      child: Icon(Icons.more_vert_rounded),
+                      child: const Padding(
+                        padding: EdgeInsets.all(8),
+                        child: Icon(Icons.more_vert_rounded),
+                      ),
                     ),
-                  ),
+                  ],
+
                 ],
               ],
               appBarBottomWidget: PreferredSize(

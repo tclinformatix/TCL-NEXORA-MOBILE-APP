@@ -196,12 +196,40 @@ class _AppShellState extends State<AppShell> {
       builder: (context, constraints) {
         if (permissionsProvider.featurePermissionsStatus == PermissionsStatus.error) {
           return Scaffold(
-            body: Center(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text(
-                  permissionsProvider.featurePermissionsErrorMessage ?? 'Failed to load permissions',
-                  textAlign: TextAlign.center,
+            body: RefreshIndicator(
+              onRefresh: () async {
+                final authProvider = context.read<AuthProvider>();
+                final userId = authProvider.currentUser?.username;
+                final isSuperUser = authProvider.currentUser?.isSuperUser ?? false;
+                if (userId != null && userId.isNotEmpty) {
+                  await permissionsProvider.ensureLoaded(userId: userId, isSuperUser: isSuperUser);
+                }
+              },
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    spacing: 16,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        permissionsProvider.featurePermissionsErrorMessage ?? 'Failed to load permissions',
+                        textAlign: TextAlign.center,
+                      ),
+                      
+                      ElevatedButton(
+                        onPressed: () async {
+                          final authProvider = context.read<AuthProvider>();
+                          final userId = authProvider.currentUser?.username;
+                          final isSuperUser = authProvider.currentUser?.isSuperUser ?? false;
+                          if (userId != null && userId.isNotEmpty) {
+                            await permissionsProvider.ensureLoaded(userId: userId, isSuperUser: isSuperUser);
+                          }
+                        },
+                        child: const Text('Refresh')
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
