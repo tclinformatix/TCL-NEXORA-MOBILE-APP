@@ -27,6 +27,7 @@ import '../../repositories/projectManagementRepositories/boq_management_and_item
 import '../../repositories/projectManagementRepositories/budget_repository.dart';
 import '../../repositories/projectManagementRepositories/project_types_and_works_repository.dart';
 import '../../screens/accounting/voucher_management.dart';
+import '../../utils/common_primitives.dart';
 import '../../widgets/general/chips.dart';
 import '../../widgets/general/modal_header_sliver_app_bar.dart';
 import '../../widgets/general/timeline_entry.dart';
@@ -718,10 +719,10 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
                 builder: (context, provider, _) {
                   final data = provider.voucherTypeHistoryById;
                   final status = switch (provider.voucherTypeHistoryByIdStatus) {
-                    AccountingVoucherTypeStatus.loading => AccountingConfigurationStatus.loading,
-                    AccountingVoucherTypeStatus.error => AccountingConfigurationStatus.error,
-                    AccountingVoucherTypeStatus.empty => AccountingConfigurationStatus.empty,
-                    _ => AccountingConfigurationStatus.loaded,
+                    DataUiStatus.loading => DataUiStatus.loading,
+                    DataUiStatus.error => DataUiStatus.error,
+                    DataUiStatus.empty => DataUiStatus.empty,
+                    _ => DataUiStatus.loaded,
                   };
 
                   return _buildBody(
@@ -742,10 +743,10 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
                 builder: (context, provider, _) {
                   final data = provider.voucherHistoryById;
                   final status = switch (provider.voucherHistoryByIdStatus) {
-                    AccountingVoucherTypeStatus.loading => AccountingConfigurationStatus.loading,
-                    AccountingVoucherTypeStatus.error => AccountingConfigurationStatus.error,
-                    AccountingVoucherTypeStatus.empty => AccountingConfigurationStatus.empty,
-                    _ => AccountingConfigurationStatus.loaded,
+                    DataUiStatus.loading => DataUiStatus.loading,
+                    DataUiStatus.error => DataUiStatus.error,
+                    DataUiStatus.empty => DataUiStatus.empty,
+                    _ => DataUiStatus.loaded,
                   };
 
                   return _buildBody(
@@ -766,10 +767,10 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
                 builder: (context, provider, _) {
                   final data = provider.historyById;
                   final status = switch (provider.historyByIdStatus) {
-                    ProjectTypesStatus.loading => AccountingConfigurationStatus.loading,
-                    ProjectTypesStatus.error => AccountingConfigurationStatus.error,
-                    ProjectTypesStatus.empty => AccountingConfigurationStatus.empty,
-                    _ => AccountingConfigurationStatus.loaded,
+                    DataUiStatus.loading => DataUiStatus.loading,
+                    DataUiStatus.error => DataUiStatus.error,
+                    DataUiStatus.empty => DataUiStatus.empty,
+                    _ => DataUiStatus.loaded,
                   };
 
                   return _buildBody(
@@ -790,10 +791,10 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
                 builder: (context, provider, _) {
                   final data = provider.historyById;
                   final status = switch (provider.historyByIdStatus) {
-                    ProjectsStatus.loading => AccountingConfigurationStatus.loading,
-                    ProjectsStatus.error => AccountingConfigurationStatus.error,
-                    ProjectsStatus.empty => AccountingConfigurationStatus.empty,
-                    _ => AccountingConfigurationStatus.loaded,
+                    DataUiStatus.loading => DataUiStatus.loading,
+                    DataUiStatus.error => DataUiStatus.error,
+                    DataUiStatus.empty => DataUiStatus.empty,
+                    _ => DataUiStatus.loaded,
                   };
 
                   return _buildBody(
@@ -814,10 +815,10 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
                 builder: (context, provider, _) {
                   final data = provider.historyById;
                   final status = switch (provider.historyByIdStatus) {
-                    ProjectWorksStatus.loading => AccountingConfigurationStatus.loading,
-                    ProjectWorksStatus.error => AccountingConfigurationStatus.error,
-                    ProjectWorksStatus.empty => AccountingConfigurationStatus.empty,
-                    _ => AccountingConfigurationStatus.loaded,
+                    DataUiStatus.loading => DataUiStatus.loading,
+                    DataUiStatus.error => DataUiStatus.error,
+                    DataUiStatus.empty => DataUiStatus.empty,
+                    _ => DataUiStatus.loaded,
                   };
 
                   return _buildBody(
@@ -838,10 +839,10 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
                 builder: (context, provider, _) {
                   final data = provider.signatoryEntryAuditHistoryById;
                   final status = switch (provider.signatoryEntryAuditHistoryStatus) {
-                    AccountingVoucherTypeStatus.loading => AccountingConfigurationStatus.loading,
-                    AccountingVoucherTypeStatus.error => AccountingConfigurationStatus.error,
-                    AccountingVoucherTypeStatus.empty => AccountingConfigurationStatus.empty,
-                    _ => AccountingConfigurationStatus.loaded,
+                    DataUiStatus.loading => DataUiStatus.loading,
+                    DataUiStatus.error => DataUiStatus.error,
+                    DataUiStatus.empty => DataUiStatus.empty,
+                    _ => DataUiStatus.loaded,
                   };
 
                   return _buildBody(
@@ -862,10 +863,10 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
                 builder: (context, provider, _) {
                   final data = provider.historyById;
                   final status = switch (provider.historyByIdStatus) {
-                    BoqManagementStatus.loading => AccountingConfigurationStatus.loading,
-                    BoqManagementStatus.error => AccountingConfigurationStatus.error,
-                    BoqManagementStatus.empty => AccountingConfigurationStatus.empty,
-                    _ => AccountingConfigurationStatus.loaded,
+                    DataUiStatus.loading => DataUiStatus.loading,
+                    DataUiStatus.error => DataUiStatus.error,
+                    DataUiStatus.empty => DataUiStatus.empty,
+                    _ => DataUiStatus.loaded,
                   };
 
                   return _buildBody(
@@ -886,10 +887,10 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
                 builder: (context, provider, _) {
                   final data = provider.historyById;
                   final status = switch (provider.historyByIdStatus) {
-                    BoqLineItemsStatus.loading => AccountingConfigurationStatus.loading,
-                    BoqLineItemsStatus.error => AccountingConfigurationStatus.error,
-                    BoqLineItemsStatus.empty => AccountingConfigurationStatus.empty,
-                    _ => AccountingConfigurationStatus.loaded,
+                    DataUiStatus.loading => DataUiStatus.loading,
+                    DataUiStatus.error => DataUiStatus.error,
+                    DataUiStatus.empty => DataUiStatus.empty,
+                    _ => DataUiStatus.loaded,
                   };
 
                   return _buildBody(
@@ -910,13 +911,13 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
                 builder: (context, provider, _) {
                   final data = provider.historyById;
                   final status = switch (provider.historyByIdStatus) {
-                    BudgetManagementStatus
-                        .loading => AccountingConfigurationStatus.loading,
-                    BudgetManagementStatus
-                        .error => AccountingConfigurationStatus.error,
-                    BudgetManagementStatus
-                        .empty => AccountingConfigurationStatus.empty,
-                    _ => AccountingConfigurationStatus.loaded,
+                    DataUiStatus
+                        .loading => DataUiStatus.loading,
+                    DataUiStatus
+                        .error => DataUiStatus.error,
+                    DataUiStatus
+                        .empty => DataUiStatus.empty,
+                    _ => DataUiStatus.loaded,
                   };
                   return _buildBody(
                     context,
@@ -936,10 +937,10 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
                 builder: (context, provider, _) {
                   final data = provider.historyById;
                   final status = switch (provider.historyByIdStatus) {
-                    BudgetItemsStatus.loading => AccountingConfigurationStatus.loading,
-                    BudgetItemsStatus.error => AccountingConfigurationStatus.error,
-                    BudgetItemsStatus.empty => AccountingConfigurationStatus.empty,
-                    _ => AccountingConfigurationStatus.loaded,
+                    DataUiStatus.loading => DataUiStatus.loading,
+                    DataUiStatus.error => DataUiStatus.error,
+                    DataUiStatus.empty => DataUiStatus.empty,
+                    _ => DataUiStatus.loaded,
                   };
                   return _buildBody(
                     context,
@@ -959,10 +960,10 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
                 builder: (context, provider, _) {
                   final data = provider.historyById;
                   final status = switch (provider.historyByIdStatus) {
-                    BudgetItemsFromHeaderStatus.loading => AccountingConfigurationStatus.loading,
-                    BudgetItemsFromHeaderStatus.error => AccountingConfigurationStatus.error,
-                    BudgetItemsFromHeaderStatus.empty => AccountingConfigurationStatus.empty,
-                    _ => AccountingConfigurationStatus.loaded,
+                    DataUiStatus.loading => DataUiStatus.loading,
+                    DataUiStatus.error => DataUiStatus.error,
+                    DataUiStatus.empty => DataUiStatus.empty,
+                    _ => DataUiStatus.loaded,
                   };
                   return _buildBody(
                     context,
@@ -984,7 +985,7 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
 
   Widget _buildBody(
     BuildContext context, {
-    required AccountingConfigurationStatus status,
+    required DataUiStatus status,
     required String? error,
     required int? totalChanges,
     required dynamic moduleData,
@@ -1038,16 +1039,16 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
           ),
         ),
         SliverFillRemaining(
-          child: status == AccountingConfigurationStatus.loading
+          child: status == DataUiStatus.loading
               ? const Center(
                   child: Padding(
                     padding: EdgeInsets.symmetric(vertical: 24),
                     child: CircularProgressIndicator(),
                   ),
                 )
-              : status == AccountingConfigurationStatus.error
+              : status == DataUiStatus.error
                   ? Center(child: Text(error ?? 'Failed to load history'))
-                  : status == AccountingConfigurationStatus.empty
+                  : status == DataUiStatus.empty
                       ? Center(child: Text(message ?? 'No history found'))
                       : _timeline(context, history),
         ),

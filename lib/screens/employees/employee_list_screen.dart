@@ -17,6 +17,7 @@ import '../../providers/authProviders/auth_provider.dart';
 import '../../providers/businessCompanyProviders/business_company_provider.dart';
 import '../../providers/employeeProviders/employee_provider.dart';
 import '../../routes/app_routes.dart';
+import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/cards/employee_card.dart';
 import '../../widgets/cards/outlined_cards.dart';
@@ -367,14 +368,14 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                         ),
                       );
                     }
-                    if (provider.status == EmployeeListStatus.loading || provider.status == EmployeeListStatus.initial) {
+                    if (provider.status == DataUiStatus.loading || provider.status == DataUiStatus.initial) {
                       return const SliverFillRemaining(
                           hasScrollBody: false,
                           child: Center(child: EmployeeListSkeletonLoader())
                       );
                     }
 
-                    if (provider.status == EmployeeListStatus.error) {
+                    if (provider.status == DataUiStatus.error) {
                       return SliverFillRemaining(
                         hasScrollBody: false,
                         child: Padding(
@@ -546,10 +547,10 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                       ],
                     ),
                   ),
-                  if (businessProvider.status == BusinessCompanyDataStatus.loading) ...[
+                  if (businessProvider.status == DataUiStatus.loading) ...[
                     const FiltersListSkeletonLoader(itemCount: 4),
                   ],
-                  if (businessProvider.status == BusinessCompanyDataStatus.error) ...[
+                  if (businessProvider.status == DataUiStatus.error) ...[
                     OutlinedErrorCard(
                       title: 'Filter Data Error',
                       message: businessProvider.errorMessage ?? 'Failed to load filter data',
@@ -562,7 +563,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                     alignment: WrapAlignment.start,
                     crossAxisAlignment: WrapCrossAlignment.start,
                     children: [
-                      if (!(businessProvider.status == BusinessCompanyDataStatus.loading))...[
+                      if (!(businessProvider.status == DataUiStatus.loading))...[
                         SearchFilterDropdown(
                           label: 'Company',
                           icon: Icons.apartment_rounded,

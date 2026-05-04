@@ -25,6 +25,7 @@ import 'package:toastification/toastification.dart';
 
 import '../../models/permission_models.dart';
 import '../../routes/app_routes.dart';
+import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 
 class ProjectWorksScreen extends StatefulWidget {
@@ -296,13 +297,13 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
               onFirst: provider.goToFirstPage,
               onLast: provider.goToLastPage,
               jumpToPage: provider.jumpToPage,
-              isLoading: provider.worksStatus == ProjectWorksStatus.loading,
+              isLoading: provider.worksStatus == DataUiStatus.loading,
               jumpController: _jumpController,
             )
           : null,
-      floatingActionButton: provider.worksStatus == ProjectWorksStatus.loading
+      floatingActionButton: provider.worksStatus == DataUiStatus.loading
           ? null
-          : displayedWorks.isNotEmpty && provider.worksStatus == ProjectWorksStatus.loaded
+          : displayedWorks.isNotEmpty && provider.worksStatus == DataUiStatus.loaded
               ? provider.hasCreatePermission || provider.hasAuditViewModelPermission
                   ? ExpandableFab(
                       distance: 112,
@@ -421,7 +422,7 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
   }
 
   Widget _buildWorksList(ProjectWorksProvider provider, List<ProjectWorkListItem> items) {
-    if (!provider.hasViewPermission && provider.worksStatus != ProjectWorksStatus.loading) {
+    if (!provider.hasViewPermission && provider.worksStatus != DataUiStatus.loading) {
       return NoPermissionDialog(
         requiredPermission: PermissionCheckRequest(
           PermissionFeature.projectWorks,
@@ -430,12 +431,12 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
       );
     }
 
-    if (provider.worksStatus == ProjectWorksStatus.loading ||
-        provider.worksStatus == ProjectWorksStatus.initial) {
+    if (provider.worksStatus == DataUiStatus.loading ||
+        provider.worksStatus == DataUiStatus.initial) {
       return const AccountingConfigSkeletonLoader(itemCount: 6, itemHeight: 80);
     }
 
-    if (provider.worksStatus == ProjectWorksStatus.error) {
+    if (provider.worksStatus == DataUiStatus.error) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -539,7 +540,7 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
 
   Widget _buildStatisticsTab(ProjectWorksProvider provider) {
     if (!provider.hasProjectViewPermission &&
-        provider.projectDetailStatus != ProjectWorksStatus.loading) {
+        provider.projectDetailStatus != DataUiStatus.loading) {
       return NoPermissionDialog(
         requiredPermission: PermissionCheckRequest(
           PermissionFeature.project,
@@ -548,8 +549,8 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
       );
     }
 
-    if (provider.projectDetailStatus == ProjectWorksStatus.loading ||
-        provider.projectDetailStatus == ProjectWorksStatus.initial) {
+    if (provider.projectDetailStatus == DataUiStatus.loading ||
+        provider.projectDetailStatus == DataUiStatus.initial) {
       return const Center(child: CircularProgressIndicator());
     }
 
@@ -749,7 +750,7 @@ class ProjectDetailsDialog extends StatelessWidget {
     final provider = context.watch<ProjectWorksProvider>();
 
     if (!provider.hasProjectViewPermission &&
-        provider.projectDetailStatus != ProjectWorksStatus.loading && provider.projectDetailStatus != ProjectWorksStatus.initial) {
+        provider.projectDetailStatus != DataUiStatus.loading && provider.projectDetailStatus != DataUiStatus.initial) {
       return NoPermissionDialog(
         requiredPermission: PermissionCheckRequest(
           PermissionFeature.project,
@@ -799,14 +800,14 @@ class ProjectDetailsDialog extends StatelessWidget {
 
               const SizedBox(height: 8),
 
-              if (provider.projectDetailStatus == ProjectWorksStatus.loading ||
-                  provider.projectDetailStatus == ProjectWorksStatus.initial)...[
+              if (provider.projectDetailStatus == DataUiStatus.loading ||
+                  provider.projectDetailStatus == DataUiStatus.initial)...[
                     const SizedBox(
                       height: 200,
                       child: Center(child: CircularProgressIndicator())
                     ),
               ]
-              else if (provider.projectDetailStatus == ProjectWorksStatus.error)...[
+              else if (provider.projectDetailStatus == DataUiStatus.error)...[
                 SizedBox(
                   height: 200,
                   child: Center(

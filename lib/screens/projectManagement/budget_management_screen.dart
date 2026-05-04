@@ -18,6 +18,7 @@ import '../../modals/accounting/audit_history_by_id_modal.dart';
 import '../../modals/accounting/audit_history_modal.dart';
 import '../../models/permission_models.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../../utils/string_transformations.dart';
 import '../../widgets/cards/info_cards.dart';
@@ -148,13 +149,13 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
             onFirst: provider.goToFirstPage,
             onLast: provider.goToLastPage,
             jumpToPage: provider.jumpToPage,
-            isLoading: provider.headerListStatus == BudgetManagementStatus.loading,
+            isLoading: provider.headerListStatus == DataUiStatus.loading,
             jumpController: _jumpController,
           )
           : null,
-        floatingActionButton: provider.headerListStatus == BudgetManagementStatus.loading
+        floatingActionButton: provider.headerListStatus == DataUiStatus.loading
             ? null
-            : displayedItems.isNotEmpty && provider.headerListStatus == BudgetManagementStatus.loaded
+            : displayedItems.isNotEmpty && provider.headerListStatus == DataUiStatus.loaded
             ? provider.hasCreatePermission || provider.hasAuditViewModelPermission
             ? ExpandableFab(
           distance: 112,
@@ -234,9 +235,9 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
                       ),
                     ),
                   ),
-                ] else if (provider.headerListStatus == BudgetManagementStatus.loading || provider.utilsStatus == BudgetManagementStatus.loading)...[
+                ] else if (provider.headerListStatus == DataUiStatus.loading || provider.utilsStatus == DataUiStatus.loading)...[
                   const SliverFillRemaining(child: AccountingConfigSkeletonLoader(itemCount: 7, itemHeight: 100)),
-                ] else if (provider.headerListStatus == BudgetManagementStatus.error)...[
+                ] else if (provider.headerListStatus == DataUiStatus.error)...[
                   SliverFillRemaining(
                     child: Center(
                       child: Padding(
@@ -247,9 +248,9 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
                   ),
                 ] else if (provider.selectedCompanyId == null)...[
                   _noCompanySelectedView(),
-                ] else if (provider.headerListStatus == BudgetManagementStatus.empty)...[
+                ] else if (provider.headerListStatus == DataUiStatus.empty)...[
                   _noItemsView(),
-                ] else if (provider.headerListStatus == BudgetManagementStatus.initial)...[
+                ] else if (provider.headerListStatus == DataUiStatus.initial)...[
                   const SliverToBoxAdapter(child: SizedBox.shrink()),
                 ] else...[
                   _buildListView(displayedItems),
@@ -368,7 +369,7 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
                     ),
                   ),
 
-                  if (provider.utilsStatus == BudgetManagementStatus.error) ...[
+                  if (provider.utilsStatus == DataUiStatus.error) ...[
                     OutlinedErrorCard(
                       title: 'Filter Data Error',
                       message: provider.utilsError ?? 'Failed to load filter data',
@@ -378,7 +379,7 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
                   else ...[
                     SearchFilterDropdown(
                       isDense: false,
-                      isLoading: provider.utilsStatus == BudgetManagementStatus.loading && provider.filterCompanies.isEmpty,
+                      isLoading: provider.utilsStatus == DataUiStatus.loading && provider.filterCompanies.isEmpty,
                       label: 'Company',
                       icon: Icons.apartment_rounded,
                       width: filterWidth,
@@ -400,7 +401,7 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
                     SearchFilterDropdown(
                       isDense: false,
                       enabled: provider.selectedCompanyId != null,
-                      isLoading: provider.utilsStatus == BudgetManagementStatus.loading && (provider.filterProjects == null || provider.filterProjects!.isEmpty),
+                      isLoading: provider.utilsStatus == DataUiStatus.loading && (provider.filterProjects == null || provider.filterProjects!.isEmpty),
                       label: 'Project',
                       icon: Icons.folder_outlined,
                       width: filterWidth,
@@ -426,7 +427,7 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
                     SearchFilterDropdown(
                       isDense: false,
                       enabled: provider.selectedProject != null,
-                      isLoading: provider.utilsStatus == BudgetManagementStatus.loading && (provider.filterBoqHeaders == null || provider.filterBoqHeaders!.isEmpty),
+                      isLoading: provider.utilsStatus == DataUiStatus.loading && (provider.filterBoqHeaders == null || provider.filterBoqHeaders!.isEmpty),
                       label: 'BOQ Header',
                       icon: Icons.work_outline_rounded,
                       width: filterWidth,
@@ -844,7 +845,7 @@ class _BudgetHeaderFormModalState extends State<BudgetHeaderFormModal> {
                         isDense: false,
                         enabled: true,
                         isRequired: true,
-                        isLoading: provider.utilsStatusForModal == BudgetManagementStatus.loading && provider.filterProjectsForModal == null,
+                        isLoading: provider.utilsStatusForModal == DataUiStatus.loading && provider.filterProjectsForModal == null,
                         label: 'Project',
                         icon: Icons.folder_outlined,
                         defaultValue: 'Select Project',
@@ -871,7 +872,7 @@ class _BudgetHeaderFormModalState extends State<BudgetHeaderFormModal> {
                         enabled: provider.selectedProjectForModal != null,
                         disabledHint: 'Select a project first',
                         isRequired: true,
-                        isLoading: provider.utilsStatusForModal == BudgetManagementStatus.loading && provider.filterBoqHeadersForModal == null,
+                        isLoading: provider.utilsStatusForModal == DataUiStatus.loading && provider.filterBoqHeadersForModal == null,
                         label: 'BOQ Header',
                         icon: Icons.work_outline_rounded,
                         defaultValue: 'Select BOQ Header',
@@ -898,7 +899,7 @@ class _BudgetHeaderFormModalState extends State<BudgetHeaderFormModal> {
                         enabled: provider.selectedBoqHeaderForModal != null,
                         disabledHint: 'Select a BOQ header first',
                         isRequired: true,
-                        isLoading: provider.utilsStatusForModal == BudgetManagementStatus.loading && provider.filterBoqItemsForModal == null,
+                        isLoading: provider.utilsStatusForModal == DataUiStatus.loading && provider.filterBoqItemsForModal == null,
                         label: 'BOQ Item',
                         icon: Icons.work_outline_rounded,
                         defaultValue: 'Select BOQ Item',

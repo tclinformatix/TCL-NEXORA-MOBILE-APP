@@ -11,6 +11,7 @@ import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
 import '../../../modals/accounting/audit_history_modal.dart';
 import '../../../modals/accounting/accounting_configuration_form_modal.dart';
+import '../../../utils/common_primitives.dart';
 
 class Configuration extends StatefulWidget {
   final Future<dynamic> Function() refresh;
@@ -91,11 +92,11 @@ class _ConfigurationState extends State<Configuration> {
         final hasCompanies = provider.companies.isNotEmpty;
 
         final showNoCompanies =
-            provider.utilsStatus == AccountingConfigurationStatus.loaded && !hasCompanies;
+            provider.utilsStatus == DataUiStatus.loaded && !hasCompanies;
 
         final floatingActionButton = (selectedUuid == null || showNoCompanies)
             ? null
-            : provider.configStatus == AccountingConfigurationStatus.loaded && provider.config != null
+            : provider.configStatus == DataUiStatus.loaded && provider.config != null
                 ? provider.hasEditPermission || provider.hasAuditViewPermission || provider.hasDeletePermission
                 ? ExpandableFab(
                     distance: 140,
@@ -159,7 +160,7 @@ class _ConfigurationState extends State<Configuration> {
                     child: const Icon(Icons.add_rounded),
                   ) : null;
 
-        if (provider.permissionStatus == AccountingConfigurationStatus.loaded && !provider.hasViewPermission) {
+        if (provider.permissionStatus == DataUiStatus.loaded && !provider.hasViewPermission) {
           // return const NoPermission();
           return NoPermissionDialog(
             requiredPermission: PermissionCheckRequest(
@@ -169,7 +170,7 @@ class _ConfigurationState extends State<Configuration> {
           );
         }
 
-        if (provider.utilsStatus == AccountingConfigurationStatus.loading) {
+        if (provider.utilsStatus == DataUiStatus.loading) {
           return const AccountingConfigSkeletonLoader(itemCount: 5, itemHeight: 150);
         }
 
@@ -182,16 +183,16 @@ class _ConfigurationState extends State<Configuration> {
         }
 
         final body = switch (provider.configStatus) {
-          AccountingConfigurationStatus.loading => const AccountingConfigSkeletonLoader(itemCount: 5, itemHeight: 150),
-          AccountingConfigurationStatus.error => Column(
+          DataUiStatus.loading => const AccountingConfigSkeletonLoader(itemCount: 5, itemHeight: 150),
+          DataUiStatus.error => Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text(provider.configError ?? 'Failed to load configuration', textAlign: TextAlign.center,),
             ],
           ),
-          AccountingConfigurationStatus.empty => _noConfigView(),
-          AccountingConfigurationStatus.loaded => _buildConfigView(provider.config),
-          AccountingConfigurationStatus.initial => const SizedBox.shrink(),
+          DataUiStatus.empty => _noConfigView(),
+          DataUiStatus.loaded => _buildConfigView(provider.config),
+          DataUiStatus.initial => const SizedBox.shrink(),
         };
 
         return Scaffold(

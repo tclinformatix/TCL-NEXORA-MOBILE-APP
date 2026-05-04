@@ -21,6 +21,7 @@ import '../../modals/accounting/audit_history_by_id_modal.dart';
 import '../../modals/accounting/audit_history_modal.dart';
 import '../../models/permission_models.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/cards/info_cards.dart';
 import '../../widgets/cards/outlined_cards.dart';
@@ -165,13 +166,13 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
               onFirst: provider.goToFirstPage,
               onLast: provider.goToLastPage,
               jumpToPage: provider.jumpToPage,
-              isLoading: provider.projectsStatus == ProjectsStatus.loading,
+              isLoading: provider.projectsStatus == DataUiStatus.loading,
               jumpController: _jumpController,
             )
           : null,
-      floatingActionButton: provider.projectsStatus == ProjectsStatus.loading
+      floatingActionButton: provider.projectsStatus == DataUiStatus.loading
           ? null
-          : displayedProjects.isNotEmpty && provider.projectsStatus == ProjectsStatus.loaded
+          : displayedProjects.isNotEmpty && provider.projectsStatus == DataUiStatus.loaded
               ? provider.hasCreatePermission || provider.hasAuditViewModelPermission
                   ? ExpandableFab(
                       distance: 112,
@@ -251,9 +252,9 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                       ),
                     ),
                   ),
-                ] else if (provider.projectsStatus == ProjectsStatus.loading || provider.utilsStatus == ProjectsStatus.loading) ...[
+                ] else if (provider.projectsStatus == DataUiStatus.loading || provider.utilsStatus == DataUiStatus.loading) ...[
                   const SliverFillRemaining(child: AccountingConfigSkeletonLoader(itemCount: 7, itemHeight: 90)),
-                ] else if (provider.projectsStatus == ProjectsStatus.error) ...[
+                ] else if (provider.projectsStatus == DataUiStatus.error) ...[
                   SliverFillRemaining(
                     child: Center(
                       child: Padding(
@@ -264,9 +265,9 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                   ),
                 ] else if (provider.selectedCompanyId == null) ...[
                   _noCompanySelectedView(),
-                ] else if (provider.projectsStatus == ProjectsStatus.empty || displayedProjects.isEmpty) ...[
+                ] else if (provider.projectsStatus == DataUiStatus.empty || displayedProjects.isEmpty) ...[
                   _noProjectsView(),
-                ] else if (provider.projectsStatus == ProjectsStatus.initial) ...[
+                ] else if (provider.projectsStatus == DataUiStatus.initial) ...[
                   const SliverToBoxAdapter(child: SizedBox.shrink()),
                 ] else ...[
                   _buildListView(displayedProjects),
@@ -423,15 +424,15 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                     ),
                   ),
 
-                  if (provider.utilsStatus == ProjectsStatus.loading) ...[
+                  if (provider.utilsStatus == DataUiStatus.loading) ...[
                     const FiltersListSkeletonLoader(itemCount: 4),
-                  ] else if (provider.utilsStatus == ProjectsStatus.error) ...[
+                  ] else if (provider.utilsStatus == DataUiStatus.error) ...[
                     OutlinedErrorCard(
                       title: 'Filter Data Error',
                       message: provider.utilsError ?? 'Failed to load filter data',
                       isExpanded: true,
                     ),
-                  ] else if (provider.utilsStatus == ProjectsStatus.loaded) ...[
+                  ] else if (provider.utilsStatus == DataUiStatus.loaded) ...[
                     SearchFilterDropdown(
                       isDense: false,
                       label: 'Company',

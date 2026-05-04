@@ -16,6 +16,7 @@ import 'package:provider/provider.dart';
 import '../../models/permission_models.dart';
 import '../../providers/authProviders/auth_provider.dart';
 import '../../providers/permissions_provider.dart';
+import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/filters/search_filter_dropdown.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
@@ -150,19 +151,19 @@ class _AccountingConfigurationState extends State<AccountingConfiguration> {
                   pinned: true,
                   title: 'Accounting Configuration',
                   actions: [
-                    if (DefaultTabController.of(context).index == 0 && provider.configStatus == AccountingConfigurationStatus.loading)...[
+                    if (DefaultTabController.of(context).index == 0 && provider.configStatus == DataUiStatus.loading)...[
                       const CircularProgressIndicator(),
                     ]
-                    else if (DefaultTabController.of(context).index == 1 && provider.currenciesStatus == AccountingConfigurationStatus.loading)...[
+                    else if (DefaultTabController.of(context).index == 1 && provider.currenciesStatus == DataUiStatus.loading)...[
                       const CircularProgressIndicator(),
                     ]
-                    else if (DefaultTabController.of(context).index == 2 && provider.fxRatesStatus == AccountingConfigurationStatus.loading)...[
+                    else if (DefaultTabController.of(context).index == 2 && provider.fxRatesStatus == DataUiStatus.loading)...[
                       const CircularProgressIndicator(),
                     ]
-                    else if (DefaultTabController.of(context).index == 3 && provider.fiscalYearsStatus == AccountingConfigurationStatus.loading)...[
+                    else if (DefaultTabController.of(context).index == 3 && provider.fiscalYearsStatus == DataUiStatus.loading)...[
                       const CircularProgressIndicator(),
                     ]
-                    else if (DefaultTabController.of(context).index == 2 && provider.fiscalPeriodsStatus == AccountingConfigurationStatus.loading)...[
+                    else if (DefaultTabController.of(context).index == 2 && provider.fiscalPeriodsStatus == DataUiStatus.loading)...[
                       const CircularProgressIndicator(),
                     ]
                     else...[
@@ -259,9 +260,9 @@ class _AccountingConfigurationState extends State<AccountingConfiguration> {
                     ),
                   ),
 
-                  provider.utilsStatus == AccountingConfigurationStatus.loading ?
+                  provider.utilsStatus == DataUiStatus.loading ?
                   const FiltersListSkeletonLoader(itemCount: 1) :
-                  provider.utilsStatus == AccountingConfigurationStatus.error ?
+                  provider.utilsStatus == DataUiStatus.error ?
                   OutlinedErrorCard(
                     title: 'Filter Data Error',
                     message: provider.utilsError ?? 'Failed to load company filter data',

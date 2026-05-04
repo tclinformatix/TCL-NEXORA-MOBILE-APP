@@ -7,6 +7,7 @@ import '../models/feature_models.dart';
 import '../providers/authProviders/auth_provider.dart';
 import '../routes/app_routes.dart';
 import '../theme/theme_provider.dart';
+import '../utils/common_primitives.dart';
 
 class AppShell extends StatefulWidget {
   final String currentRoute;
@@ -79,12 +80,12 @@ class _AppShellState extends State<AppShell> {
   //             ),
   //           ),
   //
-  //           if (permissionsProvider.featurePermissionsStatus == PermissionsStatus.loading)
+  //           if (permissionsProvider.featureDataUiStatus == DataUiStatus.loading)
   //             const Padding(
   //               padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
   //               child: AppShellDrawerSkeletonLoader(),
   //             ),
-  //           if (permissionsProvider.featurePermissionsStatus == PermissionsStatus.error)
+  //           if (permissionsProvider.featureDataUiStatus == DataUiStatus.error)
   //             Padding(
   //               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
   //               child: Text(
@@ -194,7 +195,7 @@ class _AppShellState extends State<AppShell> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (permissionsProvider.featurePermissionsStatus == PermissionsStatus.error) {
+        if (permissionsProvider.featureDataUiStatus == DataUiStatus.error) {
           return Scaffold(
             body: RefreshIndicator(
               onRefresh: () async {
@@ -235,7 +236,7 @@ class _AppShellState extends State<AppShell> {
             ),
           );
         }
-        else if (permissionsProvider.featurePermissionsStatus == PermissionsStatus.initial || permissionsProvider.featurePermissionsStatus == PermissionsStatus.loading) {
+        else if (permissionsProvider.featureDataUiStatus == DataUiStatus.initial || permissionsProvider.featureDataUiStatus == DataUiStatus.loading) {
           return Scaffold(
             body: Center(
               child: Padding(
@@ -256,7 +257,7 @@ class _AppShellState extends State<AppShell> {
             ),
           );
         }
-        else if (permissionsProvider.featurePermissionsStatus == PermissionsStatus.loaded) {
+        else if (permissionsProvider.featureDataUiStatus == DataUiStatus.loaded) {
           return Scaffold(
             // appBar: AppBar(
             //   title: Text(
@@ -362,12 +363,12 @@ class AppDrawer extends StatelessWidget {
                   ),
                 ),
 
-                if (permissionsProvider.featurePermissionsStatus == PermissionsStatus.loading)
+                if (permissionsProvider.featureDataUiStatus == DataUiStatus.loading)
                   const Padding(
                     padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                     child: AppShellDrawerSkeletonLoader(),
                   ),
-                if (permissionsProvider.featurePermissionsStatus == PermissionsStatus.error)
+                if (permissionsProvider.featureDataUiStatus == DataUiStatus.error)
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                     child: Text(

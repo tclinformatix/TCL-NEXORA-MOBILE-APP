@@ -26,6 +26,7 @@ import 'package:nexora/widgets/sections/signatory_details_section.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/permission_models.dart';
+import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/general/no_permission.dart';
 import 'budget_items_screen.dart';
@@ -193,9 +194,9 @@ class _BudgetItemsFromHeaderScreenState extends State<BudgetItemsFromHeaderScree
     final hasItems = items != null && items.count > 0;
 
     return Scaffold(
-      floatingActionButton: provider.itemsStatus == BudgetItemsFromHeaderStatus.loading
+      floatingActionButton: provider.itemsStatus == DataUiStatus.loading
         ? null
-        : hasItems && provider.itemsStatus == BudgetItemsFromHeaderStatus.loaded
+        : hasItems && provider.itemsStatus == DataUiStatus.loaded
         ? (provider.hasCreatePermission || provider.hasAuditViewModelPermission)
         ? ExpandableFab(
             distance: 112,
@@ -236,7 +237,7 @@ class _BudgetItemsFromHeaderScreenState extends State<BudgetItemsFromHeaderScree
               onFirst: provider.goToFirstPage,
               onLast: provider.goToLastPage,
               jumpToPage: provider.jumpToPage,
-              isLoading: provider.itemsStatus == BudgetItemsFromHeaderStatus.loading,
+              isLoading: provider.itemsStatus == DataUiStatus.loading,
               jumpController: _jumpController,
             )
           : null,
@@ -300,11 +301,11 @@ class _BudgetItemsFromHeaderScreenState extends State<BudgetItemsFromHeaderScree
                   requiredPermission: PermissionCheckRequest(PermissionFeature.budgetItems, PermissionAction.view),
                 ),
               ),
-            ] else if (provider.itemsStatus == BudgetItemsFromHeaderStatus.loading) ...[
+            ] else if (provider.itemsStatus == DataUiStatus.loading) ...[
               const SliverFillRemaining(
                 child: AccountingConfigSkeletonLoader(itemCount: 5, itemHeight: 100),
               ),
-            ] else if (provider.itemsStatus == BudgetItemsFromHeaderStatus.error) ...[
+            ] else if (provider.itemsStatus == DataUiStatus.error) ...[
               SliverFillRemaining(
                 child: Center(
                   child: Padding(
@@ -313,7 +314,7 @@ class _BudgetItemsFromHeaderScreenState extends State<BudgetItemsFromHeaderScree
                   ),
                 ),
               ),
-            ] else if (provider.itemsStatus == BudgetItemsFromHeaderStatus.empty) ...[
+            ] else if (provider.itemsStatus == DataUiStatus.empty) ...[
               _noItemsView(),
             ] else if (items != null) ...[
               SliverPadding(
@@ -622,10 +623,10 @@ class _HeaderInfoDialogState extends State<HeaderInfoDialog> {
 
               const SizedBox(height: 24),
 
-              if (provider.budgetHeaderStatus == BudgetItemsFromHeaderStatus.error)...[
+              if (provider.budgetHeaderStatus == DataUiStatus.error)...[
                 Center(child: Text(provider.budgetHeaderError ?? 'Failed to load budget header'))
               ]
-              else if (provider.budgetHeaderStatus == BudgetItemsFromHeaderStatus.loading)...[
+              else if (provider.budgetHeaderStatus == DataUiStatus.loading)...[
                 const Center(child: CircularProgressIndicator())
               ]
               else...[
@@ -693,7 +694,7 @@ class _HeaderInfoDialogState extends State<HeaderInfoDialog> {
                               ),
                               const SizedBox(width: 12),
                               ElevatedButton.icon(
-                                onPressed: provider.budgetHeaderStatus == BudgetItemsFromHeaderStatus.loading ? null : _saveTitle,
+                                onPressed: provider.budgetHeaderStatus == DataUiStatus.loading ? null : _saveTitle,
                                 icon: const Icon(Icons.save_outlined),
                                 label: const Text('Save'),
                               ),
@@ -941,7 +942,7 @@ class _BudgetItemFromHeaderFormModalState extends State<_BudgetItemFromHeaderFor
                         isDense: false,
                         enabled: !_isView,
                         isRequired: true,
-                        isLoading: provider.modalUtilsStatus == BudgetItemsFromHeaderStatus.loading && provider.modalItemCategories == null,
+                        isLoading: provider.modalUtilsStatus == DataUiStatus.loading && provider.modalItemCategories == null,
                         label: 'Item Category',
                         icon: Icons.category_outlined,
                         defaultValue: 'Select Item Category',
@@ -964,7 +965,7 @@ class _BudgetItemFromHeaderFormModalState extends State<_BudgetItemFromHeaderFor
                         isDense: false,
                         enabled: provider.modalItemCategoryId != null,
                         isRequired: true,
-                        isLoading: provider.modalUtilsStatus == BudgetItemsFromHeaderStatus.loading && provider.modalItemSubCategories == null,
+                        isLoading: provider.modalUtilsStatus == DataUiStatus.loading && provider.modalItemSubCategories == null,
                         label: 'Item Sub-Category',
                         icon: Icons.subdirectory_arrow_right_rounded,
                         defaultValue: 'Select Sub-Category',
@@ -985,7 +986,7 @@ class _BudgetItemFromHeaderFormModalState extends State<_BudgetItemFromHeaderFor
                         isDense: false,
                         enabled: provider.modalItemSubCategoryId != null,
                         isRequired: true,
-                        isLoading: provider.modalUtilsStatus == BudgetItemsFromHeaderStatus.loading && provider.modalBoqItemsList == null,
+                        isLoading: provider.modalUtilsStatus == DataUiStatus.loading && provider.modalBoqItemsList == null,
                         label: 'Item',
                         icon: Icons.inventory_2_outlined,
                         defaultValue: 'Select Item',
@@ -1008,7 +1009,7 @@ class _BudgetItemFromHeaderFormModalState extends State<_BudgetItemFromHeaderFor
                         isDense: false,
                         enabled: !_isView,
                         isRequired: true,
-                        isLoading: provider.modalUtilsStatus == BudgetItemsFromHeaderStatus.loading && provider.modalItemTypes == null,
+                        isLoading: provider.modalUtilsStatus == DataUiStatus.loading && provider.modalItemTypes == null,
                         label: 'BOQ Item Type',
                         icon: Icons.label_outline_rounded,
                         defaultValue: 'Select BOQ Item Type',
@@ -1034,7 +1035,7 @@ class _BudgetItemFromHeaderFormModalState extends State<_BudgetItemFromHeaderFor
                         isDense: false,
                         enabled: !_isView,
                         isRequired: true,
-                        isLoading: provider.editingDetailStatus == BudgetItemsFromHeaderStatus.loading && _isEdit,
+                        isLoading: provider.editingDetailStatus == DataUiStatus.loading && _isEdit,
                         label: 'Unit',
                         icon: Icons.straighten_outlined,
                         defaultValue: 'Select Unit',

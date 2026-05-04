@@ -20,6 +20,7 @@ import '../../models/currency_model.dart';
 import '../../models/permission_models.dart';
 import '../../repositories/accountingRepositories/accounting_voucher_repository.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/cards/outlined_cards.dart';
 import '../../widgets/filters/search_filter_dropdown.dart';
@@ -506,7 +507,7 @@ class _VoucherManagementState extends State<VoucherManagement> {
 
   Future<void> _openCreateModal(BuildContext context) async {
     final provider = context.read<AccountingVoucherManagementProvider>();
-    if (provider.utilsStatus != AccountingVoucherTypeStatus.loaded) {
+    if (provider.utilsStatus != DataUiStatus.loaded) {
       await provider.fetchUtils(force: true);
     }
     if (!context.mounted) return;
@@ -613,10 +614,10 @@ class _VoucherManagementState extends State<VoucherManagement> {
         onFirst: provider.goToFirstPage,
         onLast: provider.goToLastPage,
         jumpToPage: provider.jumpToPage,
-        isLoading: provider.vouchersStatus == AccountingVoucherTypeStatus.loading,
+        isLoading: provider.vouchersStatus == DataUiStatus.loading,
         jumpController: _jumpController
       ) : null,
-      floatingActionButton: provider.vouchersStatus == AccountingVoucherTypeStatus.loaded
+      floatingActionButton: provider.vouchersStatus == DataUiStatus.loaded
       ? provider.hasCreatePermission || provider.hasAuditViewModelPermission
       ? ExpandableFab(
         distance: 112,
@@ -713,18 +714,18 @@ class _VoucherManagementState extends State<VoucherManagement> {
                   )
                 ),
               ) :
-              provider.vouchersStatus == AccountingVoucherTypeStatus.loading || provider.utilsStatus == AccountingVoucherTypeStatus.loading
+              provider.vouchersStatus == DataUiStatus.loading || provider.utilsStatus == DataUiStatus.loading
               ? const SliverFillRemaining(child: AccountingConfigSkeletonLoader(itemCount: 7, itemHeight: 80))
-              : provider.vouchersStatus == AccountingVoucherTypeStatus.error
+              : provider.vouchersStatus == DataUiStatus.error
               ? SliverFillRemaining(child: Center(child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Text(provider.vouchersError ?? 'Failed to load currencies'),
               )))
               : provider.selectedCompanyUuid == null
               ? _noCompanySelectedView()
-              : provider.vouchersStatus == AccountingVoucherTypeStatus.empty || provider.vouchers.isEmpty
+              : provider.vouchersStatus == DataUiStatus.empty || provider.vouchers.isEmpty
               ? _noVouchersView()
-              : provider.vouchersStatus == AccountingVoucherTypeStatus.initial ? const SizedBox.shrink()
+              : provider.vouchersStatus == DataUiStatus.initial ? const SizedBox.shrink()
               : _buildVouchersView(provider.vouchers),
             ]),
           );
@@ -846,10 +847,10 @@ class _VoucherManagementState extends State<VoucherManagement> {
                   ),
 
                   if (provider.utilsStatus ==
-                      AccountingVoucherTypeStatus.loading) ...[
+                      DataUiStatus.loading) ...[
                     const FiltersListSkeletonLoader(itemCount: 1),
                   ] else if (provider.utilsStatus ==
-                      AccountingVoucherTypeStatus.error) ...[
+                      DataUiStatus.error) ...[
                     OutlinedErrorCard(
                       title: 'Filter Data Error',
                       message:
@@ -858,7 +859,7 @@ class _VoucherManagementState extends State<VoucherManagement> {
                       isExpanded: true,
                     ),
                   ] else if (provider.utilsStatus ==
-                      AccountingVoucherTypeStatus.loaded) ...[
+                      DataUiStatus.loaded) ...[
                     SearchFilterDropdown(
                       isDense: false,
                       label: 'Company',

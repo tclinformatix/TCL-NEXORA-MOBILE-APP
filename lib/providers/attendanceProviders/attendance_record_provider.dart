@@ -4,10 +4,7 @@ import 'package:nexora/widgets/general/show_toast_message.dart';
 
 import '../../services/download_manager.dart';
 import '../../utils/api_exception.dart';
-
-enum AttendanceRecordStatus { initial, loading, loaded, error }
-
-
+import '../../utils/common_primitives.dart';
 
 class AttendanceRecordProvider extends ChangeNotifier {
   final AttendanceRecordRepository _attendanceRecordRepository;
@@ -23,7 +20,7 @@ class AttendanceRecordProvider extends ChangeNotifier {
   DateTime? _attendanceReportDateTo;
   String? _attendanceReportErrorMessage;
 
-  AttendanceRecordStatus _attendanceReportStatus = AttendanceRecordStatus.initial;
+  DataUiStatus _attendanceReportStatus = DataUiStatus.initial;
 
 
   int? get attendanceReportCompanyId => _attendanceReportCompanyId;
@@ -32,7 +29,7 @@ class AttendanceRecordProvider extends ChangeNotifier {
   DateTime? get attendanceReportDateFrom => _attendanceReportDateFrom;
   DateTime? get attendanceReportDateTo => _attendanceReportDateTo;
   String? get attendanceReportErrorMessage => _attendanceReportErrorMessage;
-  AttendanceRecordStatus get attendanceReportStatus => _attendanceReportStatus;
+  DataUiStatus get attendanceReportStatus => _attendanceReportStatus;
 
   void setAttendanceReportCompanyId(int? companyId) {
     _attendanceReportCompanyId = companyId;
@@ -68,7 +65,7 @@ class AttendanceRecordProvider extends ChangeNotifier {
       return null;
     }
 
-    _attendanceReportStatus = AttendanceRecordStatus.loading;
+    _attendanceReportStatus = DataUiStatus.loading;
     notifyListeners();
 
     try {
@@ -82,18 +79,18 @@ class AttendanceRecordProvider extends ChangeNotifier {
         attendanceReportDateTo: _attendanceReportDateTo,
       );
 
-      _attendanceReportStatus = AttendanceRecordStatus.loaded;
+      _attendanceReportStatus = DataUiStatus.loaded;
       notifyListeners();
       CustomToast.showToast("Download Successful:\n${result?.fileName}");
       return result;
     } on ApiException catch (e) {
-      _attendanceReportStatus = AttendanceRecordStatus.error;
+      _attendanceReportStatus = DataUiStatus.error;
       _attendanceReportErrorMessage = e.message ?? 'Download failed';
       notifyListeners();
       return null;
     }
     catch (_) {
-      _attendanceReportStatus = AttendanceRecordStatus.error;
+      _attendanceReportStatus = DataUiStatus.error;
       _attendanceReportErrorMessage = 'Network error. Please check your connection and try again.';
       notifyListeners();
       return null;

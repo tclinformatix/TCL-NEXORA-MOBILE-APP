@@ -7,13 +7,12 @@ import 'package:nexora/utils/permission_registry.dart';
 import '../models/feature_models.dart';
 import '../models/permission_models.dart';
 import '../utils/api_exception.dart';
-
-enum PermissionsStatus { initial, loading, loaded, error }
+import '../utils/common_primitives.dart';
 
 class PermissionsProvider extends ChangeNotifier {
   final PermissionsRepository _repository;
 
-  PermissionsStatus _featurePermissionsStatus = PermissionsStatus.initial;
+  DataUiStatus _featureDataUiStatus = DataUiStatus.initial;
   List<PrimaryFeatureModel> _features = const [];
   String? _featurePermissionsErrorMessage;
   String? _loadedUserId;
@@ -33,7 +32,7 @@ class PermissionsProvider extends ChangeNotifier {
 
   PermissionsProvider({required PermissionsRepository repository}) : _repository = repository;
 
-  PermissionsStatus get featurePermissionsStatus => _featurePermissionsStatus;
+  DataUiStatus get featureDataUiStatus => _featureDataUiStatus;
 
   List<PrimaryFeatureModel> get features => _features;
 
@@ -265,7 +264,7 @@ class PermissionsProvider extends ChangeNotifier {
   Future<void> ensureLoaded({required bool isSuperUser, required String userId, bool force = false}) async {
     _isSuperUser = isSuperUser;
     if (isSuperUser) {
-      _featurePermissionsStatus = PermissionsStatus.loading;
+      _featureDataUiStatus = DataUiStatus.loading;
       _featurePermissionsErrorMessage = null;
       _loadedUserId = userId;
       notifyListeners();
@@ -280,10 +279,10 @@ class PermissionsProvider extends ChangeNotifier {
         }
         _featurePermissionsRetryCount = 0;
         _featurePermissionsLastFailureAt = null;
-        _featurePermissionsStatus = PermissionsStatus.loaded;
+        _featureDataUiStatus = DataUiStatus.loaded;
         notifyListeners();
       } on ApiException catch (e) {
-        _featurePermissionsStatus = PermissionsStatus.error;
+        _featureDataUiStatus = DataUiStatus.error;
         _featurePermissionsErrorMessage = e.message ?? 'Failed to load permissions';
         _featurePermissionsLastFailureAt = DateTime.now().toLocal();
 
@@ -296,7 +295,7 @@ class PermissionsProvider extends ChangeNotifier {
         }
         notifyListeners();
       } catch (e) {
-        _featurePermissionsStatus = PermissionsStatus.error;
+        _featureDataUiStatus = DataUiStatus.error;
         log(e.toString(), name: 'PermissionsProvider.ensureLoaded.superUser.error');
         _featurePermissionsErrorMessage = 'Network error. Please check your connection and try again.';
         _featurePermissionsLastFailureAt = DateTime.now();
@@ -314,10 +313,10 @@ class PermissionsProvider extends ChangeNotifier {
     }
 
     if (!force) {
-      if (_featurePermissionsStatus == PermissionsStatus.loading) return;
-      if (_featurePermissionsStatus == PermissionsStatus.loaded && _loadedUserId == userId) return;
+      if (_featureDataUiStatus == DataUiStatus.loading) return;
+      if (_featureDataUiStatus == DataUiStatus.loaded && _loadedUserId == userId) return;
 
-      if (_featurePermissionsStatus == PermissionsStatus.error && isSameUser) {
+      if (_featureDataUiStatus == DataUiStatus.error && isSameUser) {
         if (_featurePermissionsRetryCount >= _maxAutoRetries) return;
         if (_featurePermissionsLastFailureAt != null && DateTime.now().difference(_featurePermissionsLastFailureAt!) < _retryCooldown) {
           return;
@@ -325,7 +324,7 @@ class PermissionsProvider extends ChangeNotifier {
       }
     }
 
-    _featurePermissionsStatus = PermissionsStatus.loading;
+    _featureDataUiStatus = DataUiStatus.loading;
     _featurePermissionsErrorMessage = null;
     _loadedUserId = userId;
     notifyListeners();
@@ -345,10 +344,10 @@ class PermissionsProvider extends ChangeNotifier {
       await _prefetchViewPermissions(userId: userId, companyId: null, features: list);
       _featurePermissionsRetryCount = 0;
       _featurePermissionsLastFailureAt = null;
-      _featurePermissionsStatus = PermissionsStatus.loaded;
+      _featureDataUiStatus = DataUiStatus.loaded;
       notifyListeners();
     } on ApiException catch (e) {
-      _featurePermissionsStatus = PermissionsStatus.error;
+      _featureDataUiStatus = DataUiStatus.error;
       _featurePermissionsErrorMessage = e.message ?? 'Failed to load permissions';
       _featurePermissionsLastFailureAt = DateTime.now();
 
@@ -362,7 +361,7 @@ class PermissionsProvider extends ChangeNotifier {
       notifyListeners();
     }
     catch (e) {
-      _featurePermissionsStatus = PermissionsStatus.error;
+      _featureDataUiStatus = DataUiStatus.error;
       log(e.toString(), name: 'PermissionsProvider.ensureLoaded.error');
       _featurePermissionsErrorMessage = 'Network error. Please check your connection and try again.';
       _featurePermissionsLastFailureAt = DateTime.now();
@@ -372,7 +371,7 @@ class PermissionsProvider extends ChangeNotifier {
   }
 
   void clear() {
-    _featurePermissionsStatus = PermissionsStatus.initial;
+    _featureDataUiStatus = DataUiStatus.initial;
     _features = const [];
     _featurePermissionsErrorMessage = null;
     _loadedUserId = null;

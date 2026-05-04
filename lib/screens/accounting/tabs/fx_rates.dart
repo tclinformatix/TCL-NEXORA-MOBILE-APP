@@ -13,6 +13,7 @@ import '../../../models/currency_model.dart';
 import '../../../models/permission_models.dart';
 import '../../../providers/accounting/accounting_configuration_provider.dart';
 import '../../../theme/app_theme.dart';
+import '../../../utils/common_primitives.dart';
 import '../../../utils/permission_registry.dart';
 import '../../../widgets/filters/search_filter_dropdown.dart';
 import '../../../widgets/forms/text_form_field.dart';
@@ -117,7 +118,7 @@ class _FxRatesState extends State<FxRates> {
     return Consumer<AccountingConfigurationProvider>(
       builder: (context, provider, _) {
         return Scaffold(
-          floatingActionButton: provider.fxRates.isNotEmpty && provider.fxRatesStatus == AccountingConfigurationStatus.loaded
+          floatingActionButton: provider.fxRates.isNotEmpty && provider.fxRatesStatus == DataUiStatus.loaded
               ? provider.hasCreatePermission || provider.hasAuditViewPermission
               ? ExpandableFab(
                   distance: 112,
@@ -169,20 +170,20 @@ class _FxRatesState extends State<FxRates> {
                     PermissionAction.view
                   )
                 )
-              : provider.fxRatesStatus == AccountingConfigurationStatus.loading
+              : provider.fxRatesStatus == DataUiStatus.loading
               ? const AccountingConfigSkeletonLoader(
                   itemCount: 7,
                   itemHeight: 110,
                 )
-              : provider.fxRatesStatus == AccountingConfigurationStatus.error
+              : provider.fxRatesStatus == DataUiStatus.error
               ? Center(
                   child: Text(
                     provider.currenciesError ?? 'Failed to load currencies',
                   ),
                 )
-              : provider.fxRatesStatus == AccountingConfigurationStatus.empty
+              : provider.fxRatesStatus == DataUiStatus.empty
               ? _noConfigView(provider.currencies.length)
-              : provider.fxRatesStatus == AccountingConfigurationStatus.initial
+              : provider.fxRatesStatus == DataUiStatus.initial
               ? const SizedBox.shrink()
               : _buildFxRatesView(_filteredFxRates, provider.currencies),
         );
@@ -250,10 +251,10 @@ class _FxRatesState extends State<FxRates> {
                       .read<AccountingConfigurationProvider>();
 
                   if (provider.currenciesStatus ==
-                      AccountingConfigurationStatus.loading) {
+                      DataUiStatus.loading) {
                     return const FiltersListSkeletonLoader(itemCount: 1);
                   } else if (provider.currenciesStatus ==
-                      AccountingConfigurationStatus.loaded) {
+                      DataUiStatus.loaded) {
                     return Padding(
                       padding: const EdgeInsets.symmetric(vertical: 6),
                       child: SearchFilterDropdown(

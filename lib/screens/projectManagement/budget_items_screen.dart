@@ -28,6 +28,7 @@ import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
 
 import '../../models/permission_models.dart';
+import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 
 class BudgetItemsScreen extends StatefulWidget {
@@ -135,13 +136,13 @@ class _BudgetItemsScreenState extends State<BudgetItemsScreen> {
               onFirst: provider.goToFirstPage,
               onLast: provider.goToLastPage,
               jumpToPage: provider.jumpToPage,
-              isLoading: provider.itemsStatus == BudgetItemsStatus.loading,
+              isLoading: provider.itemsStatus == DataUiStatus.loading,
               jumpController: _jumpController,
             )
           : null,
-      floatingActionButton: provider.itemsStatus == BudgetItemsStatus.loading
+      floatingActionButton: provider.itemsStatus == DataUiStatus.loading
           ? null
-          : hasItems && provider.itemsStatus == BudgetItemsStatus.loaded
+          : hasItems && provider.itemsStatus == DataUiStatus.loaded
           ? (provider.hasCreatePermission || provider.hasAuditViewModelPermission)
               ? ExpandableFab(
                   distance: 112,
@@ -217,9 +218,9 @@ class _BudgetItemsScreenState extends State<BudgetItemsScreen> {
                     requiredPermission: PermissionCheckRequest(PermissionFeature.budgetItems, PermissionAction.view),
                   ),
                 ),
-              ] else if (provider.itemsStatus == BudgetItemsStatus.loading || provider.utilsStatus == BudgetItemsStatus.loading) ...[
+              ] else if (provider.itemsStatus == DataUiStatus.loading || provider.utilsStatus == DataUiStatus.loading) ...[
                 const SliverFillRemaining(child: AccountingConfigSkeletonLoader(itemCount: 6, itemHeight: 120)),
-              ] else if (provider.itemsStatus == BudgetItemsStatus.error) ...[
+              ] else if (provider.itemsStatus == DataUiStatus.error) ...[
                 SliverFillRemaining(
                   child: Center(
                     child: Padding(
@@ -230,9 +231,9 @@ class _BudgetItemsScreenState extends State<BudgetItemsScreen> {
                 ),
               ] else if (provider.selectedCompanyId == null) ...[
                 _noCompanySelectedView(),
-              ] else if (provider.itemsStatus == BudgetItemsStatus.empty) ...[
+              ] else if (provider.itemsStatus == DataUiStatus.empty) ...[
                 _noItemsView(),
-              ] else if (provider.itemsStatus == BudgetItemsStatus.initial) ...[
+              ] else if (provider.itemsStatus == DataUiStatus.initial) ...[
                 const SliverToBoxAdapter(child: SizedBox.shrink()),
               ] else if (items != null) ...[
 
@@ -326,7 +327,7 @@ class _BudgetItemsScreenState extends State<BudgetItemsScreen> {
                     ),
                   ),
 
-                  if (provider.utilsStatus == BudgetItemsStatus.error) ...[
+                  if (provider.utilsStatus == DataUiStatus.error) ...[
                     OutlinedErrorCard(
                       title: 'Filter Data Error',
                       message: provider.utilsError ?? 'Failed to load filter data',
@@ -339,7 +340,7 @@ class _BudgetItemsScreenState extends State<BudgetItemsScreen> {
                         children: [
                           SearchFilterDropdown(
                             isDense: false,
-                            isLoading: provider.utilsStatus == BudgetItemsStatus.loading && provider.filterCompanies.isEmpty,
+                            isLoading: provider.utilsStatus == DataUiStatus.loading && provider.filterCompanies.isEmpty,
                             label: 'Company',
                             icon: Icons.apartment_rounded,
                             width: filterWidth,
@@ -356,7 +357,7 @@ class _BudgetItemsScreenState extends State<BudgetItemsScreen> {
                           SearchFilterDropdown(
                             isDense: false,
                             enabled: provider.selectedCompanyId != null,
-                            isLoading: provider.utilsStatus == BudgetItemsStatus.loading,
+                            isLoading: provider.utilsStatus == DataUiStatus.loading,
                             label: 'Project',
                             icon: Icons.folder_outlined,
                             width: filterWidth,
@@ -375,7 +376,7 @@ class _BudgetItemsScreenState extends State<BudgetItemsScreen> {
                           SearchFilterDropdown(
                             isDense: false,
                             enabled: provider.selectedProjectCode != null,
-                            isLoading: provider.utilsStatus == BudgetItemsStatus.loading,
+                            isLoading: provider.utilsStatus == DataUiStatus.loading,
                             label: 'BOQ Header',
                             icon: Icons.work_outline_rounded,
                             width: filterWidth,
@@ -394,7 +395,7 @@ class _BudgetItemsScreenState extends State<BudgetItemsScreen> {
                           SearchFilterDropdown(
                             isDense: false,
                             enabled: provider.selectedBoqHeaderPk != null,
-                            isLoading: provider.utilsStatus == BudgetItemsStatus.loading,
+                            isLoading: provider.utilsStatus == DataUiStatus.loading,
                             label: 'BOQ Item',
                             icon: Icons.list_alt_outlined,
                             width: filterWidth,
@@ -411,7 +412,7 @@ class _BudgetItemsScreenState extends State<BudgetItemsScreen> {
                           SearchFilterDropdown(
                             isDense: false,
                             enabled: provider.selectedBoqItemPk != null,
-                            isLoading: provider.utilsStatus == BudgetItemsStatus.loading,
+                            isLoading: provider.utilsStatus == DataUiStatus.loading,
                             label: 'Budget Header',
                             icon: Icons.account_balance_wallet_outlined,
                             width: filterWidth,
@@ -428,7 +429,7 @@ class _BudgetItemsScreenState extends State<BudgetItemsScreen> {
                           SearchFilterDropdown(
                             isDense: false,
                             enabled: provider.selectedBudgetHeaderPk != null,
-                            isLoading: provider.utilsStatus == BudgetItemsStatus.loading,
+                            isLoading: provider.utilsStatus == DataUiStatus.loading,
                             label: 'Version',
                             icon: Icons.layers_outlined,
                             width: filterWidth,
@@ -1218,7 +1219,7 @@ class _BudgetItemFormModalState extends State<BudgetItemFormModal> {
                         isDense: false,
                         enabled: true,
                         isRequired: true,
-                        isLoading: provider.modalUtilsStatus == BudgetItemsStatus.loading && provider.modalProjects == null,
+                        isLoading: provider.modalUtilsStatus == DataUiStatus.loading && provider.modalProjects == null,
                         label: 'Project',
                         icon: Icons.folder_outlined,
                         defaultValue: 'Select Project',
@@ -1241,7 +1242,7 @@ class _BudgetItemFormModalState extends State<BudgetItemFormModal> {
                         isDense: false,
                         enabled: provider.modalProjectCode != null,
                         isRequired: true,
-                        isLoading: provider.modalUtilsStatus == BudgetItemsStatus.loading && provider.modalBoqHeaders == null,
+                        isLoading: provider.modalUtilsStatus == DataUiStatus.loading && provider.modalBoqHeaders == null,
                         label: 'BOQ Header',
                         icon: Icons.work_outline_rounded,
                         defaultValue: 'Select BOQ Header',
@@ -1267,7 +1268,7 @@ class _BudgetItemFormModalState extends State<BudgetItemFormModal> {
                         isDense: false,
                         enabled: provider.modalBoqHeaderPk != null,
                         isRequired: true,
-                        isLoading: provider.modalUtilsStatus == BudgetItemsStatus.loading && provider.modalBoqItems == null,
+                        isLoading: provider.modalUtilsStatus == DataUiStatus.loading && provider.modalBoqItems == null,
                         label: 'BOQ Item',
                         icon: Icons.list_alt_outlined,
                         defaultValue: 'Select BOQ Item',
@@ -1288,7 +1289,7 @@ class _BudgetItemFormModalState extends State<BudgetItemFormModal> {
                         isDense: false,
                         enabled: provider.modalBoqItemPk != null,
                         isRequired: true,
-                        isLoading: provider.modalUtilsStatus == BudgetItemsStatus.loading && (provider.modalBudgetHeaders == null || provider.modalBudgetHeaders!.isEmpty),
+                        isLoading: provider.modalUtilsStatus == DataUiStatus.loading && (provider.modalBudgetHeaders == null || provider.modalBudgetHeaders!.isEmpty),
                         label: 'Budget Header',
                         icon: Icons.account_balance_wallet_outlined,
                         defaultValue: 'Select Budget Header',
@@ -1309,7 +1310,7 @@ class _BudgetItemFormModalState extends State<BudgetItemFormModal> {
                         isDense: false,
                         isRequired: true,
                         enabled: provider.modalBudgetHeaderPk != null,
-                        isLoading: provider.modalUtilsStatus == BudgetItemsStatus.loading && provider.modalVersions == null,
+                        isLoading: provider.modalUtilsStatus == DataUiStatus.loading && provider.modalVersions == null,
                         label: 'Version',
                         icon: Icons.layers_outlined,
                         defaultValue: 'Select Version',
@@ -1383,7 +1384,7 @@ class _BudgetItemFormModalState extends State<BudgetItemFormModal> {
                         isDense: false,
                         enabled: !_isView,
                         isRequired: true,
-                        isLoading: provider.modalUtilsStatus == BudgetItemsStatus.loading && provider.modalItemCategories == null,
+                        isLoading: provider.modalUtilsStatus == DataUiStatus.loading && provider.modalItemCategories == null,
                         label: 'Item Category',
                         icon: Icons.category_outlined,
                         defaultValue: 'Select Item Category',
@@ -1409,7 +1410,7 @@ class _BudgetItemFormModalState extends State<BudgetItemFormModal> {
                         isDense: false,
                         enabled: provider.modalItemCategoryId != null,
                         isRequired: true,
-                        isLoading: provider.modalUtilsStatus == BudgetItemsStatus.loading && provider.modalItemSubCategories == null,
+                        isLoading: provider.modalUtilsStatus == DataUiStatus.loading && provider.modalItemSubCategories == null,
                         label: 'Item Sub-Category',
                         icon: Icons.subdirectory_arrow_right_rounded,
                         defaultValue: 'Select Sub-Category',
@@ -1430,7 +1431,7 @@ class _BudgetItemFormModalState extends State<BudgetItemFormModal> {
                         isDense: false,
                         enabled: provider.modalItemSubCategoryId != null,
                         isRequired: true,
-                        isLoading: provider.modalUtilsStatus == BudgetItemsStatus.loading && provider.modalBoqItemsList == null,
+                        isLoading: provider.modalUtilsStatus == DataUiStatus.loading && provider.modalBoqItemsList == null,
                         label: 'Item',
                         icon: Icons.inventory_2_outlined,
                         defaultValue: 'Select Item',
@@ -1457,7 +1458,7 @@ class _BudgetItemFormModalState extends State<BudgetItemFormModal> {
                         isDense: false,
                         enabled: !_isView,
                         isRequired: true,
-                        isLoading: provider.modalUtilsStatus == BudgetItemsStatus.loading && provider.modalItemTypes == null,
+                        isLoading: provider.modalUtilsStatus == DataUiStatus.loading && provider.modalItemTypes == null,
                         label: 'BOQ Item Type',
                         icon: Icons.label_outline_rounded,
                         defaultValue: 'Select BOQ Item Type',
@@ -1481,7 +1482,7 @@ class _BudgetItemFormModalState extends State<BudgetItemFormModal> {
                         isDense: false,
                         enabled: !_isView,
                         isRequired: true,
-                        isLoading: provider.editingDetailStatus == BudgetItemsStatus.loading && _isEdit,
+                        isLoading: provider.editingDetailStatus == DataUiStatus.loading && _isEdit,
                         label: 'Unit',
                         icon: Icons.straighten_outlined,
                         defaultValue: 'Select Unit',

@@ -23,6 +23,7 @@ import '../../modals/accounting/audit_history_by_id_modal.dart';
 import '../../modals/accounting/audit_history_modal.dart';
 import '../../models/permission_models.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/cards/info_cards.dart';
 import '../../widgets/cards/outlined_cards.dart';
@@ -170,13 +171,13 @@ class _BoqManagementScreenState extends State<BoqManagementScreen> {
               onFirst: provider.goToFirstPage,
               onLast: provider.goToLastPage,
               jumpToPage: provider.jumpToPage,
-              isLoading: provider.listStatus == BoqManagementStatus.loading,
+              isLoading: provider.listStatus == DataUiStatus.loading,
               jumpController: _jumpController,
             )
           : null,
-      floatingActionButton: provider.listStatus == BoqManagementStatus.loading
+      floatingActionButton: provider.listStatus == DataUiStatus.loading
           ? null
-          : displayedItems.isNotEmpty && provider.listStatus == BoqManagementStatus.loaded
+          : displayedItems.isNotEmpty && provider.listStatus == DataUiStatus.loaded
               ? provider.hasCreatePermission || provider.hasAuditViewModelPermission
                   ? ExpandableFab(
                       distance: 112,
@@ -256,9 +257,9 @@ class _BoqManagementScreenState extends State<BoqManagementScreen> {
                       ),
                     ),
                   ),
-                ] else if (provider.listStatus == BoqManagementStatus.loading || provider.utilsStatus == BoqManagementStatus.loading) ...[
+                ] else if (provider.listStatus == DataUiStatus.loading || provider.utilsStatus == DataUiStatus.loading) ...[
                   const SliverFillRemaining(child: AccountingConfigSkeletonLoader(itemCount: 7, itemHeight: 100)),
-                ] else if (provider.listStatus == BoqManagementStatus.error) ...[
+                ] else if (provider.listStatus == DataUiStatus.error) ...[
                   SliverFillRemaining(
                     child: Center(
                       child: Padding(
@@ -269,9 +270,9 @@ class _BoqManagementScreenState extends State<BoqManagementScreen> {
                   ),
                 ] else if (provider.selectedCompanyId == null) ...[
                   _noCompanySelectedView(),
-                ] else if (provider.listStatus == BoqManagementStatus.empty || displayedItems.isEmpty) ...[
+                ] else if (provider.listStatus == DataUiStatus.empty || displayedItems.isEmpty) ...[
                   _noItemsView(),
-                ] else if (provider.listStatus == BoqManagementStatus.initial) ...[
+                ] else if (provider.listStatus == DataUiStatus.initial) ...[
                   const SliverToBoxAdapter(child: SizedBox.shrink()),
                 ] else ...[
                   _buildListView(displayedItems),
@@ -429,15 +430,15 @@ class _BoqManagementScreenState extends State<BoqManagementScreen> {
                     ),
                   ),
 
-                  if (provider.utilsStatus == BoqManagementStatus.loading) ...[
+                  if (provider.utilsStatus == DataUiStatus.loading) ...[
                     const FiltersListSkeletonLoader(itemCount: 4),
-                  ] else if (provider.utilsStatus == BoqManagementStatus.error) ...[
+                  ] else if (provider.utilsStatus == DataUiStatus.error) ...[
                     OutlinedErrorCard(
                       title: 'Filter Data Error',
                       message: provider.utilsError ?? 'Failed to load filter data',
                       isExpanded: true,
                     ),
-                  ] else if (provider.utilsStatus == BoqManagementStatus.loaded) ...[
+                  ] else if (provider.utilsStatus == DataUiStatus.loaded) ...[
                     SearchFilterDropdown(
                       isDense: false,
                       label: 'Company',

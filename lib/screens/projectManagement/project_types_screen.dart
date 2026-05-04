@@ -19,6 +19,7 @@ import '../../modals/accounting/audit_history_by_id_modal.dart';
 import '../../modals/accounting/audit_history_modal.dart';
 import '../../models/permission_models.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/cards/info_cards.dart';
 import '../../widgets/cards/outlined_cards.dart';
@@ -142,12 +143,12 @@ class _ProjectTypesScreenState extends State<ProjectTypesScreen> {
         onFirst: provider.goToFirstPage,
         onLast: provider.goToLastPage,
         jumpToPage: provider.jumpToPage,
-        isLoading: provider.projectTypesStatus == ProjectTypesStatus.loading,
+        isLoading: provider.projectTypesStatus == DataUiStatus.loading,
         jumpController: _jumpController
       ) : null,
-      floatingActionButton: provider.projectTypesStatus == ProjectTypesStatus.loading
+      floatingActionButton: provider.projectTypesStatus == DataUiStatus.loading
           ? null
-          : provider.projectTypes.isNotEmpty && provider.projectTypesStatus == ProjectTypesStatus.loaded
+          : provider.projectTypes.isNotEmpty && provider.projectTypesStatus == DataUiStatus.loaded
               ? provider.hasCreatePermission || provider.hasAuditViewModelPermission
                   ? ExpandableFab(
                       distance: 112,
@@ -232,10 +233,10 @@ class _ProjectTypesScreenState extends State<ProjectTypesScreen> {
                     ),
                   ),
                 ]
-                else if (provider.projectTypesStatus == ProjectTypesStatus.loading || provider.utilsStatus == ProjectTypesStatus.loading)...[
+                else if (provider.projectTypesStatus == DataUiStatus.loading || provider.utilsStatus == DataUiStatus.loading)...[
                   const SliverFillRemaining(child: AccountingConfigSkeletonLoader(itemCount: 7, itemHeight: 80)),
                 ]
-                else if (provider.projectTypesStatus == ProjectTypesStatus.error)...[
+                else if (provider.projectTypesStatus == DataUiStatus.error)...[
                   SliverFillRemaining(
                     child: Center(
                       child: Padding(
@@ -248,10 +249,10 @@ class _ProjectTypesScreenState extends State<ProjectTypesScreen> {
                 else if (provider.selectedCompanyId == null)...[
                   _noCompanySelectedView(),
                 ]
-                else if (provider.projectTypesStatus == ProjectTypesStatus.empty || provider.projectTypes.isEmpty)...[
+                else if (provider.projectTypesStatus == DataUiStatus.empty || provider.projectTypes.isEmpty)...[
                   _noProjectTypesView(),
                 ]
-                else if (provider.projectTypesStatus == ProjectTypesStatus.initial)...[
+                else if (provider.projectTypesStatus == DataUiStatus.initial)...[
                   const SizedBox.shrink(),
                 ]
                 else if (filteredProjectTypes.isEmpty)...[
@@ -428,15 +429,15 @@ class _ProjectTypesScreenState extends State<ProjectTypesScreen> {
                     ),
                   ),
 
-                  if (provider.utilsStatus == ProjectTypesStatus.loading) ...[
+                  if (provider.utilsStatus == DataUiStatus.loading) ...[
                     const FiltersListSkeletonLoader(itemCount: 1),
-                  ] else if (provider.utilsStatus == ProjectTypesStatus.error) ...[
+                  ] else if (provider.utilsStatus == DataUiStatus.error) ...[
                     OutlinedErrorCard(
                       title: 'Filter Data Error',
                       message: provider.utilsError ?? 'Failed to load company filter data',
                       isExpanded: true,
                     ),
-                  ] else if (provider.utilsStatus == ProjectTypesStatus.loaded) ...[
+                  ] else if (provider.utilsStatus == DataUiStatus.loaded) ...[
                     SearchFilterDropdown(
                       isDense: false,
                       label: 'Company',

@@ -12,6 +12,7 @@ import 'package:provider/provider.dart';
 import '../../../models/permission_models.dart';
 import '../../../providers/accounting/accounting_configuration_provider.dart';
 import '../../../theme/app_theme.dart';
+import '../../../utils/common_primitives.dart';
 import '../../../utils/permission_registry.dart';
 import '../../../widgets/general/chips.dart';
 import '../../../widgets/general/expandable_fab.dart';
@@ -76,7 +77,7 @@ class _CurrencyState extends State<Currency> {
     return Consumer<AccountingConfigurationProvider>(
       builder: (context, provider, _) {
         return Scaffold(
-          floatingActionButton: provider.currencies.isNotEmpty && provider.currenciesStatus == AccountingConfigurationStatus.loaded
+          floatingActionButton: provider.currencies.isNotEmpty && provider.currenciesStatus == DataUiStatus.loaded
               ? provider.hasCreatePermission || provider.hasAuditViewPermission
               ? ExpandableFab(
             distance: 112,
@@ -125,12 +126,12 @@ class _CurrencyState extends State<Currency> {
                   PermissionAction.view
                 )
               ) :
-            provider.currenciesStatus == AccountingConfigurationStatus.loading ?
+            provider.currenciesStatus == DataUiStatus.loading ?
             const AccountingConfigSkeletonLoader(itemCount: 7, itemHeight: 80) :
-            provider.currenciesStatus == AccountingConfigurationStatus.error ?
+            provider.currenciesStatus == DataUiStatus.error ?
             Center(child: Text(provider.currenciesError ?? 'Failed to load currencies')) :
-            provider.currenciesStatus == AccountingConfigurationStatus.empty || provider.currencies.isEmpty ? _noConfigView() :
-            provider.currenciesStatus == AccountingConfigurationStatus.initial ? const SizedBox.shrink() :
+            provider.currenciesStatus == DataUiStatus.empty || provider.currencies.isEmpty ? _noConfigView() :
+            provider.currenciesStatus == DataUiStatus.initial ? const SizedBox.shrink() :
             _buildCurrenciesView(provider.currencies),
         );
       }

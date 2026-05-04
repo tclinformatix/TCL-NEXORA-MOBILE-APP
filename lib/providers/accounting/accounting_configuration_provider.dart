@@ -12,8 +12,7 @@ import 'package:nexora/widgets/general/show_toast_message.dart';
 
 import '../../models/accounting_config_fiscal_models.dart';
 import '../../models/audit_history_models.dart';
-
-enum AccountingConfigurationStatus { initial, loading, loaded, empty, error }
+import '../../utils/common_primitives.dart';
 
 enum AccountingHistoryType {
   configuration,
@@ -36,23 +35,23 @@ class AccountingConfigurationProvider extends ChangeNotifier {
   AccountingConfigurationProvider({required AcountingConfigurationRepository repository})
       : _repository = repository;
 
-  AccountingConfigurationStatus _permissionStatus = AccountingConfigurationStatus.initial;
-  AccountingConfigurationStatus _utilsStatus = AccountingConfigurationStatus.initial;
-  AccountingConfigurationStatus _configStatus = AccountingConfigurationStatus.initial;
-  AccountingConfigurationStatus _currenciesStatus = AccountingConfigurationStatus.initial;
-  AccountingConfigurationStatus _fxRatesStatus = AccountingConfigurationStatus.initial;
-  AccountingConfigurationStatus _fiscalYearsStatus = AccountingConfigurationStatus.initial;
-  AccountingConfigurationStatus _fiscalPeriodsStatus = AccountingConfigurationStatus.initial;
-  AccountingConfigurationStatus _configHistoryStatus = AccountingConfigurationStatus.initial;
-  AccountingConfigurationStatus _currencyHistoryStatus = AccountingConfigurationStatus.initial;
-  AccountingConfigurationStatus _fxRateHistoryStatus = AccountingConfigurationStatus.initial;
-  AccountingConfigurationStatus _fiscalYearHistoryStatus = AccountingConfigurationStatus.initial;
-  AccountingConfigurationStatus _fiscalPeriodHistoryStatus = AccountingConfigurationStatus.initial;
+  DataUiStatus _permissionStatus = DataUiStatus.initial;
+  DataUiStatus _utilsStatus = DataUiStatus.initial;
+  DataUiStatus _configStatus = DataUiStatus.initial;
+  DataUiStatus _currenciesStatus = DataUiStatus.initial;
+  DataUiStatus _fxRatesStatus = DataUiStatus.initial;
+  DataUiStatus _fiscalYearsStatus = DataUiStatus.initial;
+  DataUiStatus _fiscalPeriodsStatus = DataUiStatus.initial;
+  DataUiStatus _configHistoryStatus = DataUiStatus.initial;
+  DataUiStatus _currencyHistoryStatus = DataUiStatus.initial;
+  DataUiStatus _fxRateHistoryStatus = DataUiStatus.initial;
+  DataUiStatus _fiscalYearHistoryStatus = DataUiStatus.initial;
+  DataUiStatus _fiscalPeriodHistoryStatus = DataUiStatus.initial;
 
-  AccountingConfigurationStatus _currencyHistoryByIdStatus = AccountingConfigurationStatus.initial;
-  AccountingConfigurationStatus _fxRateHistoryByIdStatus = AccountingConfigurationStatus.initial;
-  AccountingConfigurationStatus _fiscalYearHistoryByIdStatus = AccountingConfigurationStatus.initial;
-  AccountingConfigurationStatus _fiscalPeriodHistoryByIdStatus = AccountingConfigurationStatus.initial;
+  DataUiStatus _currencyHistoryByIdStatus = DataUiStatus.initial;
+  DataUiStatus _fxRateHistoryByIdStatus = DataUiStatus.initial;
+  DataUiStatus _fiscalYearHistoryByIdStatus = DataUiStatus.initial;
+  DataUiStatus _fiscalPeriodHistoryByIdStatus = DataUiStatus.initial;
 
   String? _utilsError;
   String? _configError;
@@ -118,31 +117,31 @@ class AccountingConfigurationProvider extends ChangeNotifier {
 
   void setHasViewPermission(bool value) {
     _hasViewPermission = value;
-    _permissionStatus = AccountingConfigurationStatus.loaded;
+    _permissionStatus = DataUiStatus.loaded;
     notifyListeners();
   }
 
   void setHasCreatePermission(bool value) {
     _hasCreatePermission = value;
-    _permissionStatus = AccountingConfigurationStatus.loaded;
+    _permissionStatus = DataUiStatus.loaded;
     notifyListeners();
   }
 
   void setHasEditPermission(bool value) {
     _hasEditPermission = value;
-    _permissionStatus = AccountingConfigurationStatus.loaded;
+    _permissionStatus = DataUiStatus.loaded;
     notifyListeners();
   }
 
   void setHasDeletePermission(bool value) {
     _hasDeletePermission = value;
-    _permissionStatus = AccountingConfigurationStatus.loaded;
+    _permissionStatus = DataUiStatus.loaded;
     notifyListeners();
   }
 
   void setHasAuditViewPermission(bool value) {
     _hasAuditViewPermission = value;
-    _permissionStatus = AccountingConfigurationStatus.loaded;
+    _permissionStatus = DataUiStatus.loaded;
     notifyListeners();
   }
 
@@ -158,28 +157,28 @@ class AccountingConfigurationProvider extends ChangeNotifier {
     _hasEditPermission = editPermission ?? _hasEditPermission;
     _hasDeletePermission = deletePermission ?? _hasDeletePermission;
     _hasAuditViewPermission = auditViewPermission ?? _hasAuditViewPermission;
-    _permissionStatus = AccountingConfigurationStatus.loaded;
+    _permissionStatus = DataUiStatus.loaded;
     notifyListeners();
   }
 
-  AccountingConfigurationStatus get permissionStatus => _permissionStatus;
+  DataUiStatus get permissionStatus => _permissionStatus;
 
-  AccountingConfigurationStatus get utilsStatus => _utilsStatus;
-  AccountingConfigurationStatus get configStatus => _configStatus;
-  AccountingConfigurationStatus get currenciesStatus => _currenciesStatus;
-  AccountingConfigurationStatus get fxRatesStatus => _fxRatesStatus;
-  AccountingConfigurationStatus get fiscalYearsStatus => _fiscalYearsStatus;
-  AccountingConfigurationStatus get fiscalPeriodsStatus => _fiscalPeriodsStatus;
-  AccountingConfigurationStatus get configHistoryStatus => _configHistoryStatus;
-  AccountingConfigurationStatus get currencyHistoryStatus => _currencyHistoryStatus;
-  AccountingConfigurationStatus get fxRateHistoryStatus => _fxRateHistoryStatus;
-  AccountingConfigurationStatus get fiscalYearHistoryStatus => _fiscalYearHistoryStatus;
-  AccountingConfigurationStatus get fiscalPeriodHistoryStatus => _fiscalPeriodHistoryStatus;
+  DataUiStatus get utilsStatus => _utilsStatus;
+  DataUiStatus get configStatus => _configStatus;
+  DataUiStatus get currenciesStatus => _currenciesStatus;
+  DataUiStatus get fxRatesStatus => _fxRatesStatus;
+  DataUiStatus get fiscalYearsStatus => _fiscalYearsStatus;
+  DataUiStatus get fiscalPeriodsStatus => _fiscalPeriodsStatus;
+  DataUiStatus get configHistoryStatus => _configHistoryStatus;
+  DataUiStatus get currencyHistoryStatus => _currencyHistoryStatus;
+  DataUiStatus get fxRateHistoryStatus => _fxRateHistoryStatus;
+  DataUiStatus get fiscalYearHistoryStatus => _fiscalYearHistoryStatus;
+  DataUiStatus get fiscalPeriodHistoryStatus => _fiscalPeriodHistoryStatus;
 
-  AccountingConfigurationStatus get currencyHistoryByIdStatus => _currencyHistoryByIdStatus;
-  AccountingConfigurationStatus get fxRateHistoryByIdStatus => _fxRateHistoryByIdStatus;
-  AccountingConfigurationStatus get fiscalYearHistoryByIdStatus => _fiscalYearHistoryByIdStatus;
-  AccountingConfigurationStatus get fiscalPeriodHistoryByIdStatus => _fiscalPeriodHistoryByIdStatus;
+  DataUiStatus get currencyHistoryByIdStatus => _currencyHistoryByIdStatus;
+  DataUiStatus get fxRateHistoryByIdStatus => _fxRateHistoryByIdStatus;
+  DataUiStatus get fiscalYearHistoryByIdStatus => _fiscalYearHistoryByIdStatus;
+  DataUiStatus get fiscalPeriodHistoryByIdStatus => _fiscalPeriodHistoryByIdStatus;
 
   String? get utilsError => _utilsError;
   String? get configError => _configError;
@@ -222,11 +221,11 @@ class AccountingConfigurationProvider extends ChangeNotifier {
   }
 
   Future<void> fetchCurrencyHistory({bool force = false}) async {
-    if (!force && (_currencyHistoryStatus == AccountingConfigurationStatus.loading || _currencyHistoryStatus == AccountingConfigurationStatus.loaded)) {
+    if (!force && (_currencyHistoryStatus == DataUiStatus.loading || _currencyHistoryStatus == DataUiStatus.loaded)) {
       return;
     }
 
-    _currencyHistoryStatus = AccountingConfigurationStatus.loading;
+    _currencyHistoryStatus = DataUiStatus.loading;
     _currencyHistoryError = null;
     notifyListeners();
 
@@ -234,7 +233,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       final companyUuid = _selectedCompanyUuid;
       if (companyUuid == null) {
         _currencyHistory = null;
-        _currencyHistoryStatus = AccountingConfigurationStatus.error;
+        _currencyHistoryStatus = DataUiStatus.error;
         _currencyHistoryError = 'No company selected';
         notifyListeners();
         return;
@@ -243,27 +242,27 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       final history = await _repository.fetchCurrencyModelHistory(companyUuid: companyUuid);
       _currencyHistory = history;
       final hasAny = history.history.isNotEmpty;
-      _currencyHistoryStatus = hasAny ? AccountingConfigurationStatus.loaded : AccountingConfigurationStatus.empty;
+      _currencyHistoryStatus = hasAny ? DataUiStatus.loaded : DataUiStatus.empty;
       notifyListeners();
     } on ApiException catch (e) {
       _currencyHistory = null;
-      _currencyHistoryStatus = AccountingConfigurationStatus.error;
+      _currencyHistoryStatus = DataUiStatus.error;
       _currencyHistoryError = e.message ?? 'Failed to load currency history';
       notifyListeners();
     } catch (_) {
       _currencyHistory = null;
-      _currencyHistoryStatus = AccountingConfigurationStatus.error;
+      _currencyHistoryStatus = DataUiStatus.error;
       _currencyHistoryError = 'Network error. Please check your connection and try again.';
       notifyListeners();
     }
   }
 
   Future<void> fetchFxRateHistory({bool force = false}) async {
-    if (!force && (_fxRateHistoryStatus == AccountingConfigurationStatus.loading || _fxRateHistoryStatus == AccountingConfigurationStatus.loaded)) {
+    if (!force && (_fxRateHistoryStatus == DataUiStatus.loading || _fxRateHistoryStatus == DataUiStatus.loaded)) {
       return;
     }
 
-    _fxRateHistoryStatus = AccountingConfigurationStatus.loading;
+    _fxRateHistoryStatus = DataUiStatus.loading;
     _fxRateHistoryError = null;
     notifyListeners();
 
@@ -271,7 +270,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       final companyUuid = _selectedCompanyUuid;
       if (companyUuid == null) {
         _fxRateHistory = null;
-        _fxRateHistoryStatus = AccountingConfigurationStatus.error;
+        _fxRateHistoryStatus = DataUiStatus.error;
         _fxRateHistoryError = 'No company selected';
         notifyListeners();
         return;
@@ -280,27 +279,27 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       final history = await _repository.fetchFxRateModelHistory(companyUuid: companyUuid);
       _fxRateHistory = history;
       final hasAny = history.history.isNotEmpty;
-      _fxRateHistoryStatus = hasAny ? AccountingConfigurationStatus.loaded : AccountingConfigurationStatus.empty;
+      _fxRateHistoryStatus = hasAny ? DataUiStatus.loaded : DataUiStatus.empty;
       notifyListeners();
     } on ApiException catch (e) {
       _fxRateHistory = null;
-      _fxRateHistoryStatus = AccountingConfigurationStatus.error;
+      _fxRateHistoryStatus = DataUiStatus.error;
       _fxRateHistoryError = e.message ?? 'Failed to load fx rate history';
       notifyListeners();
     } catch (_) {
       _fxRateHistory = null;
-      _fxRateHistoryStatus = AccountingConfigurationStatus.error;
+      _fxRateHistoryStatus = DataUiStatus.error;
       _fxRateHistoryError = 'Network error. Please check your connection and try again.';
       notifyListeners();
     }
   }
 
   Future<void> fetchFiscalYearHistory({bool force = false}) async {
-    if (!force && (_fiscalYearHistoryStatus == AccountingConfigurationStatus.loading || _fiscalYearHistoryStatus == AccountingConfigurationStatus.loaded)) {
+    if (!force && (_fiscalYearHistoryStatus == DataUiStatus.loading || _fiscalYearHistoryStatus == DataUiStatus.loaded)) {
       return;
     }
 
-    _fiscalYearHistoryStatus = AccountingConfigurationStatus.loading;
+    _fiscalYearHistoryStatus = DataUiStatus.loading;
     _fiscalYearHistoryError = null;
     notifyListeners();
 
@@ -308,7 +307,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       final companyUuid = _selectedCompanyUuid;
       if (companyUuid == null) {
         _fiscalYearHistory = null;
-        _fiscalYearHistoryStatus = AccountingConfigurationStatus.error;
+        _fiscalYearHistoryStatus = DataUiStatus.error;
         _fiscalYearHistoryError = 'No company selected';
         notifyListeners();
         return;
@@ -317,27 +316,27 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       final history = await _repository.fetchFiscalYearModelHistory(companyUuid: companyUuid);
       _fiscalYearHistory = history;
       final hasAny = history.history.isNotEmpty;
-      _fiscalYearHistoryStatus = hasAny ? AccountingConfigurationStatus.loaded : AccountingConfigurationStatus.empty;
+      _fiscalYearHistoryStatus = hasAny ? DataUiStatus.loaded : DataUiStatus.empty;
       notifyListeners();
     } on ApiException catch (e) {
       _fiscalYearHistory = null;
-      _fiscalYearHistoryStatus = AccountingConfigurationStatus.error;
+      _fiscalYearHistoryStatus = DataUiStatus.error;
       _fiscalYearHistoryError = e.message ?? 'Failed to load fiscal year history';
       notifyListeners();
     } catch (_) {
       _fiscalYearHistory = null;
-      _fiscalYearHistoryStatus = AccountingConfigurationStatus.error;
+      _fiscalYearHistoryStatus = DataUiStatus.error;
       _fiscalYearHistoryError = 'Network error. Please check your connection and try again.';
       notifyListeners();
     }
   }
 
   Future<void> fetchFiscalPeriodHistory({bool force = false}) async {
-    if (!force && (_fiscalPeriodHistoryStatus == AccountingConfigurationStatus.loading || _fiscalPeriodHistoryStatus == AccountingConfigurationStatus.loaded)) {
+    if (!force && (_fiscalPeriodHistoryStatus == DataUiStatus.loading || _fiscalPeriodHistoryStatus == DataUiStatus.loaded)) {
       return;
     }
 
-    _fiscalPeriodHistoryStatus = AccountingConfigurationStatus.loading;
+    _fiscalPeriodHistoryStatus = DataUiStatus.loading;
     _fiscalPeriodHistoryError = null;
     notifyListeners();
 
@@ -345,7 +344,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       final companyUuid = _selectedCompanyUuid;
       if (companyUuid == null) {
         _fiscalPeriodHistory = null;
-        _fiscalPeriodHistoryStatus = AccountingConfigurationStatus.error;
+        _fiscalPeriodHistoryStatus = DataUiStatus.error;
         _fiscalPeriodHistoryError = 'No company selected';
         notifyListeners();
         return;
@@ -354,27 +353,27 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       final history = await _repository.fetchFiscalPeriodModelHistory(companyUuid: companyUuid);
       _fiscalPeriodHistory = history;
       final hasAny = history.history.isNotEmpty;
-      _fiscalPeriodHistoryStatus = hasAny ? AccountingConfigurationStatus.loaded : AccountingConfigurationStatus.empty;
+      _fiscalPeriodHistoryStatus = hasAny ? DataUiStatus.loaded : DataUiStatus.empty;
       notifyListeners();
     } on ApiException catch (e) {
       _fiscalPeriodHistory = null;
-      _fiscalPeriodHistoryStatus = AccountingConfigurationStatus.error;
+      _fiscalPeriodHistoryStatus = DataUiStatus.error;
       _fiscalPeriodHistoryError = e.message ?? 'Failed to load fiscal period history';
       notifyListeners();
     } catch (_) {
       _fiscalPeriodHistory = null;
-      _fiscalPeriodHistoryStatus = AccountingConfigurationStatus.error;
+      _fiscalPeriodHistoryStatus = DataUiStatus.error;
       _fiscalPeriodHistoryError = 'Network error. Please check your connection and try again.';
       notifyListeners();
     }
   }
 
   Future<void> fetchConfigHistory({bool force = false}) async {
-    if (!force && (_configHistoryStatus == AccountingConfigurationStatus.loading || _configHistoryStatus == AccountingConfigurationStatus.loaded)) {
+    if (!force && (_configHistoryStatus == DataUiStatus.loading || _configHistoryStatus == DataUiStatus.loaded)) {
       return;
     }
 
-    _configHistoryStatus = AccountingConfigurationStatus.loading;
+    _configHistoryStatus = DataUiStatus.loading;
     _configHistoryError = null;
     notifyListeners();
 
@@ -382,7 +381,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       final companyUuid = _selectedCompanyUuid;
       if (companyUuid == null) {
         _configHistory = null;
-        _configHistoryStatus = AccountingConfigurationStatus.error;
+        _configHistoryStatus = DataUiStatus.error;
         _configHistoryError = 'No company selected';
         notifyListeners();
         return;
@@ -392,16 +391,16 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       _configHistory = history;
 
       final hasAny = history.history.isNotEmpty;
-      _configHistoryStatus = hasAny ? AccountingConfigurationStatus.loaded : AccountingConfigurationStatus.empty;
+      _configHistoryStatus = hasAny ? DataUiStatus.loaded : DataUiStatus.empty;
       notifyListeners();
     } on ApiException catch (e) {
       _configHistory = null;
-      _configHistoryStatus = AccountingConfigurationStatus.error;
+      _configHistoryStatus = DataUiStatus.error;
       _configHistoryError = e.message ?? 'Failed to load configuration history';
       notifyListeners();
     } catch (_) {
       _configHistory = null;
-      _configHistoryStatus = AccountingConfigurationStatus.error;
+      _configHistoryStatus = DataUiStatus.error;
       _configHistoryError = 'Network error. Please check your connection and try again.';
       notifyListeners();
     }
@@ -425,13 +424,13 @@ class AccountingConfigurationProvider extends ChangeNotifier {
   AuditHistoryByIdResponse<FiscalYearHistoryByIdResponse>? get fiscalYearHistoryById => _fiscalYearHistoryById;
   AuditHistoryByIdResponse<FiscalPeriodHistoryByIdResponse>? get fiscalPeriodHistoryById => _fiscalPeriodHistoryById;
 
-  AccountingConfigurationStatus historyByIdStatus() {
+  DataUiStatus historyByIdStatus() {
     return switch (_tabIndex) {
       1 => _currencyHistoryByIdStatus,
       2 => _fxRateHistoryByIdStatus,
       3 => _fiscalYearHistoryByIdStatus,
       4 => _fiscalPeriodHistoryByIdStatus,
-      _ => AccountingConfigurationStatus.initial,
+      _ => DataUiStatus.initial,
     };
   }
 
@@ -466,13 +465,13 @@ class AccountingConfigurationProvider extends ChangeNotifier {
   }
 
   Future<void> fetchCurrencyHistoryById({required String currencyId, bool force = false}) async {
-    if (!force && (_currencyHistoryByIdStatus == AccountingConfigurationStatus.loading || 
-        (_currencyHistoryByIdStatus == AccountingConfigurationStatus.loaded && _lastCurrencyHistoryById == currencyId))) {
+    if (!force && (_currencyHistoryByIdStatus == DataUiStatus.loading || 
+        (_currencyHistoryByIdStatus == DataUiStatus.loaded && _lastCurrencyHistoryById == currencyId))) {
       return;
     }
 
     _lastCurrencyHistoryById = currencyId;
-    _currencyHistoryByIdStatus = AccountingConfigurationStatus.loading;
+    _currencyHistoryByIdStatus = DataUiStatus.loading;
     _currencyHistoryByIdError = null;
     notifyListeners();
 
@@ -480,7 +479,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       final companyUuid = _selectedCompanyUuid;
       if (companyUuid == null) {
         _currencyHistoryById = null;
-        _currencyHistoryByIdStatus = AccountingConfigurationStatus.error;
+        _currencyHistoryByIdStatus = DataUiStatus.error;
         _currencyHistoryByIdError = 'No company selected';
         notifyListeners();
         return;
@@ -488,29 +487,29 @@ class AccountingConfigurationProvider extends ChangeNotifier {
 
       final result = await _repository.fetchCurrencyModelHistoryById(companyUuid: companyUuid, currencyId: currencyId);
       _currencyHistoryById = result;
-      _currencyHistoryByIdStatus = result.history.isEmpty ? AccountingConfigurationStatus.empty : AccountingConfigurationStatus.loaded;
+      _currencyHistoryByIdStatus = result.history.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
       notifyListeners();
     } on ApiException catch (e) {
       _currencyHistoryById = null;
-      _currencyHistoryByIdStatus = AccountingConfigurationStatus.error;
+      _currencyHistoryByIdStatus = DataUiStatus.error;
       _currencyHistoryByIdError = e.message ?? 'Failed to load history';
       notifyListeners();
     } catch (_) {
       _currencyHistoryById = null;
-      _currencyHistoryByIdStatus = AccountingConfigurationStatus.error;
+      _currencyHistoryByIdStatus = DataUiStatus.error;
       _currencyHistoryByIdError = 'Network error. Please check your connection and try again.';
       notifyListeners();
     }
   }
 
   Future<void> fetchFxRateHistoryById({required String fxRateId, bool force = false}) async {
-    if (!force && (_fxRateHistoryByIdStatus == AccountingConfigurationStatus.loading || 
-        (_fxRateHistoryByIdStatus == AccountingConfigurationStatus.loaded && _lastFxRateHistoryById == fxRateId))) {
+    if (!force && (_fxRateHistoryByIdStatus == DataUiStatus.loading || 
+        (_fxRateHistoryByIdStatus == DataUiStatus.loaded && _lastFxRateHistoryById == fxRateId))) {
       return;
     }
 
     _lastFxRateHistoryById = fxRateId;
-    _fxRateHistoryByIdStatus = AccountingConfigurationStatus.loading;
+    _fxRateHistoryByIdStatus = DataUiStatus.loading;
     _fxRateHistoryByIdError = null;
     notifyListeners();
 
@@ -518,7 +517,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       final companyUuid = _selectedCompanyUuid;
       if (companyUuid == null) {
         _fxRateHistoryById = null;
-        _fxRateHistoryByIdStatus = AccountingConfigurationStatus.error;
+        _fxRateHistoryByIdStatus = DataUiStatus.error;
         _fxRateHistoryByIdError = 'No company selected';
         notifyListeners();
         return;
@@ -526,29 +525,29 @@ class AccountingConfigurationProvider extends ChangeNotifier {
 
       final result = await _repository.fetchFxRateModelHistoryById(companyUuid: companyUuid, fxRateId: fxRateId);
       _fxRateHistoryById = result;
-      _fxRateHistoryByIdStatus = result.history.isEmpty ? AccountingConfigurationStatus.empty : AccountingConfigurationStatus.loaded;
+      _fxRateHistoryByIdStatus = result.history.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
       notifyListeners();
     } on ApiException catch (e) {
       _fxRateHistoryById = null;
-      _fxRateHistoryByIdStatus = AccountingConfigurationStatus.error;
+      _fxRateHistoryByIdStatus = DataUiStatus.error;
       _fxRateHistoryByIdError = e.message ?? 'Failed to load history';
       notifyListeners();
     } catch (_) {
       _fxRateHistoryById = null;
-      _fxRateHistoryByIdStatus = AccountingConfigurationStatus.error;
+      _fxRateHistoryByIdStatus = DataUiStatus.error;
       _fxRateHistoryByIdError = 'Network error. Please check your connection and try again.';
       notifyListeners();
     }
   }
 
   Future<void> fetchFiscalYearHistoryById({required String fiscalYearId, bool force = false}) async {
-    if (!force && (_fiscalYearHistoryByIdStatus == AccountingConfigurationStatus.loading || 
-        (_fiscalYearHistoryByIdStatus == AccountingConfigurationStatus.loaded && _lastFiscalYearHistoryById == fiscalYearId))) {
+    if (!force && (_fiscalYearHistoryByIdStatus == DataUiStatus.loading || 
+        (_fiscalYearHistoryByIdStatus == DataUiStatus.loaded && _lastFiscalYearHistoryById == fiscalYearId))) {
       return;
     }
 
     _lastFiscalYearHistoryById = fiscalYearId;
-    _fiscalYearHistoryByIdStatus = AccountingConfigurationStatus.loading;
+    _fiscalYearHistoryByIdStatus = DataUiStatus.loading;
     _fiscalYearHistoryByIdError = null;
     notifyListeners();
 
@@ -556,7 +555,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       final companyUuid = _selectedCompanyUuid;
       if (companyUuid == null) {
         _fiscalYearHistoryById = null;
-        _fiscalYearHistoryByIdStatus = AccountingConfigurationStatus.error;
+        _fiscalYearHistoryByIdStatus = DataUiStatus.error;
         _fiscalYearHistoryByIdError = 'No company selected';
         notifyListeners();
         return;
@@ -564,29 +563,29 @@ class AccountingConfigurationProvider extends ChangeNotifier {
 
       final result = await _repository.fetchFiscalYearModelHistoryById(companyUuid: companyUuid, fiscalYearId: fiscalYearId);
       _fiscalYearHistoryById = result;
-      _fiscalYearHistoryByIdStatus = result.history.isEmpty ? AccountingConfigurationStatus.empty : AccountingConfigurationStatus.loaded;
+      _fiscalYearHistoryByIdStatus = result.history.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
       notifyListeners();
     } on ApiException catch (e) {
       _fiscalYearHistoryById = null;
-      _fiscalYearHistoryByIdStatus = AccountingConfigurationStatus.error;
+      _fiscalYearHistoryByIdStatus = DataUiStatus.error;
       _fiscalYearHistoryByIdError = e.message ?? 'Failed to load history';
       notifyListeners();
     } catch (_) {
       _fiscalYearHistoryById = null;
-      _fiscalYearHistoryByIdStatus = AccountingConfigurationStatus.error;
+      _fiscalYearHistoryByIdStatus = DataUiStatus.error;
       _fiscalYearHistoryByIdError = 'Network error. Please check your connection and try again.';
       notifyListeners();
     }
   }
 
   Future<void> fetchFiscalPeriodHistoryById({required String fiscalPeriodId, bool force = false}) async {
-    if (!force && (_fiscalPeriodHistoryByIdStatus == AccountingConfigurationStatus.loading || 
-        (_fiscalPeriodHistoryByIdStatus == AccountingConfigurationStatus.loaded && _lastFiscalPeriodHistoryById == fiscalPeriodId))) {
+    if (!force && (_fiscalPeriodHistoryByIdStatus == DataUiStatus.loading || 
+        (_fiscalPeriodHistoryByIdStatus == DataUiStatus.loaded && _lastFiscalPeriodHistoryById == fiscalPeriodId))) {
       return;
     }
 
     _lastFiscalPeriodHistoryById = fiscalPeriodId;
-    _fiscalPeriodHistoryByIdStatus = AccountingConfigurationStatus.loading;
+    _fiscalPeriodHistoryByIdStatus = DataUiStatus.loading;
     _fiscalPeriodHistoryByIdError = null;
     notifyListeners();
 
@@ -594,7 +593,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       final companyUuid = _selectedCompanyUuid;
       if (companyUuid == null) {
         _fiscalPeriodHistoryById = null;
-        _fiscalPeriodHistoryByIdStatus = AccountingConfigurationStatus.error;
+        _fiscalPeriodHistoryByIdStatus = DataUiStatus.error;
         _fiscalPeriodHistoryByIdError = 'No company selected';
         notifyListeners();
         return;
@@ -602,16 +601,16 @@ class AccountingConfigurationProvider extends ChangeNotifier {
 
       final result = await _repository.fetchFiscalPeriodModelHistoryById(companyUuid: companyUuid, fiscalPeriodId: fiscalPeriodId);
       _fiscalPeriodHistoryById = result;
-      _fiscalPeriodHistoryByIdStatus = result.history.isEmpty ? AccountingConfigurationStatus.empty : AccountingConfigurationStatus.loaded;
+      _fiscalPeriodHistoryByIdStatus = result.history.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
       notifyListeners();
     } on ApiException catch (e) {
       _fiscalPeriodHistoryById = null;
-      _fiscalPeriodHistoryByIdStatus = AccountingConfigurationStatus.error;
+      _fiscalPeriodHistoryByIdStatus = DataUiStatus.error;
       _fiscalPeriodHistoryByIdError = e.message ?? 'Failed to load history';
       notifyListeners();
     } catch (_) {
       _fiscalPeriodHistoryById = null;
-      _fiscalPeriodHistoryByIdStatus = AccountingConfigurationStatus.error;
+      _fiscalPeriodHistoryByIdStatus = DataUiStatus.error;
       _fiscalPeriodHistoryByIdError = 'Network error. Please check your connection and try again.';
       notifyListeners();
     }
@@ -631,7 +630,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
 
   void _clearCurrencyHistoryById() {
     _currencyHistoryById = null;
-    _currencyHistoryByIdStatus = AccountingConfigurationStatus.initial;
+    _currencyHistoryByIdStatus = DataUiStatus.initial;
     _currencyHistoryByIdError = null;
     _lastCurrencyHistoryById = null;
     notifyListeners();
@@ -639,7 +638,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
 
   void _clearFxRateHistoryById() {
     _fxRateHistoryById = null;
-    _fxRateHistoryByIdStatus = AccountingConfigurationStatus.initial;
+    _fxRateHistoryByIdStatus = DataUiStatus.initial;
     _fxRateHistoryByIdError = null;
     _lastFxRateHistoryById = null;
     notifyListeners();
@@ -647,7 +646,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
 
   void _clearFiscalYearHistoryById() {
     _fiscalYearHistoryById = null;
-    _fiscalYearHistoryByIdStatus = AccountingConfigurationStatus.initial;
+    _fiscalYearHistoryByIdStatus = DataUiStatus.initial;
     _fiscalYearHistoryByIdError = null;
     _lastFiscalYearHistoryById = null;
     notifyListeners();
@@ -655,7 +654,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
 
   void _clearFiscalPeriodHistoryById() {
     _fiscalPeriodHistoryById = null;
-    _fiscalPeriodHistoryByIdStatus = AccountingConfigurationStatus.initial;
+    _fiscalPeriodHistoryByIdStatus = DataUiStatus.initial;
     _fiscalPeriodHistoryByIdError = null;
     _lastFiscalPeriodHistoryById = null;
     notifyListeners();
@@ -671,7 +670,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
     };
   }
 
-  AccountingConfigurationStatus historyStatusByType(AccountingHistoryType type) {
+  DataUiStatus historyStatusByType(AccountingHistoryType type) {
     return switch (type) {
       AccountingHistoryType.configuration => _configHistoryStatus,
       AccountingHistoryType.currency => _currencyHistoryStatus,
@@ -824,11 +823,11 @@ class AccountingConfigurationProvider extends ChangeNotifier {
   }
 
   Future<void> fetchUtils({bool force = false}) async {
-    if (!force && (_utilsStatus == AccountingConfigurationStatus.loading || _utilsStatus == AccountingConfigurationStatus.loaded)) {
+    if (!force && (_utilsStatus == DataUiStatus.loading || _utilsStatus == DataUiStatus.loaded)) {
       return;
     }
 
-    _utilsStatus = AccountingConfigurationStatus.loading;
+    _utilsStatus = DataUiStatus.loading;
     _utilsError = null;
     notifyListeners();
 
@@ -842,21 +841,21 @@ class AccountingConfigurationProvider extends ChangeNotifier {
         _selectedCompanyUuid = _companiesFromUtils.first.id;
       }
 
-      _utilsStatus = AccountingConfigurationStatus.loaded;
+      _utilsStatus = DataUiStatus.loaded;
       notifyListeners();
     } on ApiException catch (e) {
-      _utilsStatus = AccountingConfigurationStatus.error;
+      _utilsStatus = DataUiStatus.error;
       _utilsError = e.message ?? 'Failed to load companies';
       notifyListeners();
     } catch (_) {
-      _utilsStatus = AccountingConfigurationStatus.error;
+      _utilsStatus = DataUiStatus.error;
       _utilsError = 'Network error. Please check your connection and try again.';
       notifyListeners();
     }
   }
 
   Future<void> fetchCurrencies() async {
-    _currenciesStatus = AccountingConfigurationStatus.loading;
+    _currenciesStatus = DataUiStatus.loading;
     _currenciesError = null;
     notifyListeners();
 
@@ -864,7 +863,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       final companyUuid = _selectedCompanyUuid;
       if (companyUuid == null) {
         _currencies = const [];
-        _currenciesStatus = AccountingConfigurationStatus.error;
+        _currenciesStatus = DataUiStatus.error;
         _currenciesError = 'No company selected';
         notifyListeners();
         return;
@@ -873,25 +872,25 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       final currencies = await _repository.fetchCurrencies(companyUuid);
       _currencies = currencies;
       if(_currencies.isEmpty) {
-        _currenciesStatus = AccountingConfigurationStatus.empty;
+        _currenciesStatus = DataUiStatus.empty;
       }
-      _currenciesStatus = AccountingConfigurationStatus.loaded;
+      _currenciesStatus = DataUiStatus.loaded;
       notifyListeners();
     } on ApiException catch (e) {
       _currencies = const [];
       _currenciesError = e.message ?? 'Failed to load currencies';
-      _currenciesStatus = AccountingConfigurationStatus.error;
+      _currenciesStatus = DataUiStatus.error;
       notifyListeners();
     } catch (_) {
       _currencies = const [];
       _currenciesError = 'Network error. Please check your connection and try again.';
-      _currenciesStatus = AccountingConfigurationStatus.error;
+      _currenciesStatus = DataUiStatus.error;
       notifyListeners();
     }
   }
 
   Future<void> createCurrency({required CurrencyModel currency}) async {
-    _currenciesStatus = AccountingConfigurationStatus.loading;
+    _currenciesStatus = DataUiStatus.loading;
     _currenciesError = null;
     notifyListeners();
 
@@ -902,7 +901,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       fetchCurrencies();
     } on ApiException catch (e) {
       CustomToast.showToast(e.message ?? 'Failed to create currency', type: ToastType.error);
-      _currenciesStatus = AccountingConfigurationStatus.error;
+      _currenciesStatus = DataUiStatus.error;
       _currenciesError = e.message;
       notifyListeners();
     } catch (_) {
@@ -910,7 +909,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
         'Network error. Please check your connection and try again.',
         type: ToastType.error
       );
-      _currenciesStatus = AccountingConfigurationStatus.error;
+      _currenciesStatus = DataUiStatus.error;
       _currenciesError = 'Network error. Please check your connection and try again.';
       notifyListeners();
     }
@@ -923,7 +922,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       return;
     }
 
-    _currenciesStatus = AccountingConfigurationStatus.loading;
+    _currenciesStatus = DataUiStatus.loading;
     _currenciesError = null;
     notifyListeners();
 
@@ -934,7 +933,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       fetchCurrencies();
     } on ApiException catch (e) {
       CustomToast.showToast(e.message ?? 'Failed to update currency', type: ToastType.error);
-      _currenciesStatus = AccountingConfigurationStatus.error;
+      _currenciesStatus = DataUiStatus.error;
       _currenciesError = e.message;
       notifyListeners();
     } catch (_) {
@@ -942,7 +941,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
         'Network error. Please check your connection and try again.',
         type: ToastType.error
       );
-      _currenciesStatus = AccountingConfigurationStatus.error;
+      _currenciesStatus = DataUiStatus.error;
       _currenciesError = 'Network error. Please check your connection and try again.';
       notifyListeners();
     }
@@ -972,19 +971,19 @@ class AccountingConfigurationProvider extends ChangeNotifier {
 
     if (uuid == null) {
       _config = null;
-      _configStatus = AccountingConfigurationStatus.initial;
+      _configStatus = DataUiStatus.initial;
       _configError = null;
       _currencies = const [];
-      _currenciesStatus = AccountingConfigurationStatus.initial;
+      _currenciesStatus = DataUiStatus.initial;
       _currenciesError = null;
-      _fxRatesStatus = AccountingConfigurationStatus.initial;
+      _fxRatesStatus = DataUiStatus.initial;
       _fxRatesError = null;
       _fiscalYears = const [];
-      _fiscalYearsStatus = AccountingConfigurationStatus.initial;
-      _fiscalPeriodsStatus = AccountingConfigurationStatus.initial;
+      _fiscalYearsStatus = DataUiStatus.initial;
+      _fiscalPeriodsStatus = DataUiStatus.initial;
       _fiscalYearsError = null;
       _configHistory = null;
-      _configHistoryStatus = AccountingConfigurationStatus.initial;
+      _configHistoryStatus = DataUiStatus.initial;
       _configHistoryError = null;
       notifyListeners();
       return;
@@ -998,7 +997,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
   }
 
   Future<void> fetchFiscalYears() async {
-    _fiscalYearsStatus = AccountingConfigurationStatus.loading;
+    _fiscalYearsStatus = DataUiStatus.loading;
     _fiscalYearsError = null;
     notifyListeners();
 
@@ -1006,7 +1005,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       final companyUuid = _selectedCompanyUuid;
       if (companyUuid == null) {
         _fiscalYears = const [];
-        _fiscalYearsStatus = AccountingConfigurationStatus.error;
+        _fiscalYearsStatus = DataUiStatus.error;
         _fiscalYearsError = 'No company selected';
         notifyListeners();
         return;
@@ -1015,20 +1014,20 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       final fiscalYears = await _repository.fetchFiscalYears(companyUuid: companyUuid);
       _fiscalYears = fiscalYears;
       if (_fiscalYears.isEmpty) {
-        _fiscalYearsStatus = AccountingConfigurationStatus.empty;
+        _fiscalYearsStatus = DataUiStatus.empty;
       } else {
-        _fiscalYearsStatus = AccountingConfigurationStatus.loaded;
+        _fiscalYearsStatus = DataUiStatus.loaded;
       }
       notifyListeners();
     } on ApiException catch (e) {
       _fiscalYears = const [];
       _fiscalYearsError = e.message ?? 'Failed to load fiscal years';
-      _fiscalYearsStatus = AccountingConfigurationStatus.error;
+      _fiscalYearsStatus = DataUiStatus.error;
       notifyListeners();
     } catch (_) {
       _fiscalYears = const [];
       _fiscalYearsError = 'Network error. Please check your connection and try again.';
-      _fiscalYearsStatus = AccountingConfigurationStatus.error;
+      _fiscalYearsStatus = DataUiStatus.error;
       notifyListeners();
     }
   }
@@ -1040,7 +1039,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
     required bool isActive,
     required bool isClosed,
   }) async {
-    _fiscalYearsStatus = AccountingConfigurationStatus.loading;
+    _fiscalYearsStatus = DataUiStatus.loading;
     _fiscalYearsError = null;
     notifyListeners();
 
@@ -1056,12 +1055,12 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       await fetchFiscalYears();
       return created;
     } on ApiException catch (e) {
-      _fiscalYearsStatus = AccountingConfigurationStatus.loaded;
+      _fiscalYearsStatus = DataUiStatus.loaded;
       CustomToast.showToast(e.message ?? 'Failed to create fiscal year', type: ToastType.error);
       notifyListeners();
       rethrow;
     } catch (_) {
-      _fiscalYearsStatus = AccountingConfigurationStatus.loaded;
+      _fiscalYearsStatus = DataUiStatus.loaded;
       CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
       notifyListeners();
       rethrow;
@@ -1079,7 +1078,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       CustomToast.showToast('No changes to update', type: ToastType.info);
       return null;
     }
-    _fiscalYearsStatus = AccountingConfigurationStatus.loading;
+    _fiscalYearsStatus = DataUiStatus.loading;
     _fiscalYearsError = null;
     notifyListeners();
 
@@ -1095,12 +1094,12 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       await fetchFiscalYears();
       return updated;
     } on ApiException catch (e) {
-      _fiscalYearsStatus = AccountingConfigurationStatus.loaded;
+      _fiscalYearsStatus = DataUiStatus.loaded;
       CustomToast.showToast(e.message ?? 'Failed to update fiscal year', type: ToastType.error);
       notifyListeners();
       rethrow;
     } catch (_) {
-      _fiscalYearsStatus = AccountingConfigurationStatus.loaded;
+      _fiscalYearsStatus = DataUiStatus.loaded;
       CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
       notifyListeners();
       rethrow;
@@ -1125,28 +1124,28 @@ class AccountingConfigurationProvider extends ChangeNotifier {
   }
 
   Future<void> fetchConfig({required String primaryKey}) async {
-    _configStatus = AccountingConfigurationStatus.loading;
+    _configStatus = DataUiStatus.loading;
     _configError = null;
     notifyListeners();
 
     try {
       final config = await _repository.fetchConfig(primaryKey);
       _config = config;
-      _configStatus = AccountingConfigurationStatus.loaded;
+      _configStatus = DataUiStatus.loaded;
       notifyListeners();
     } on ApiException catch (e) {
       _config = null;
       if (e.statusCode == 404) {
-        _configStatus = AccountingConfigurationStatus.empty;
+        _configStatus = DataUiStatus.empty;
         _configError = null;
       } else {
-        _configStatus = AccountingConfigurationStatus.error;
+        _configStatus = DataUiStatus.error;
         _configError = e.message ?? 'Failed to load configuration';
       }
       notifyListeners();
     } catch (_) {
       _config = null;
-      _configStatus = AccountingConfigurationStatus.error;
+      _configStatus = DataUiStatus.error;
       _configError = 'Network error. Please check your connection and try again.';
       notifyListeners();
     }
@@ -1154,7 +1153,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
 
   Future<bool> createConfig({required AccountingConfig config}) async {
     try {
-      _configStatus = AccountingConfigurationStatus.loading;
+      _configStatus = DataUiStatus.loading;
       _configError = null;
       notifyListeners();
 
@@ -1162,19 +1161,19 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       if (createdConfig.companyUuid != null) {
         await fetchConfig(primaryKey: createdConfig.companyUuid!);
       }
-      _configStatus = AccountingConfigurationStatus.loaded;
+      _configStatus = DataUiStatus.loaded;
       notifyListeners();
 
       CustomToast.showToast('Configuration created successfully', type: ToastType.success);
       return true;
     } on ApiException catch (e) {
-      _configStatus = AccountingConfigurationStatus.loaded;
+      _configStatus = DataUiStatus.loaded;
       _configError = e.message ?? 'Failed to create configuration';
       notifyListeners();
       CustomToast.showToast(_configError!, type: ToastType.error);
       return false;
     } catch (_) {
-      _configStatus = AccountingConfigurationStatus.loaded;
+      _configStatus = DataUiStatus.loaded;
       _configError = 'Network error. Please check your connection and try again.';
       notifyListeners();
       CustomToast.showToast(_configError!, type: ToastType.error);
@@ -1200,25 +1199,25 @@ class AccountingConfigurationProvider extends ChangeNotifier {
     }
 
     try {
-      _configStatus = AccountingConfigurationStatus.loading;
+      _configStatus = DataUiStatus.loading;
       _configError = null;
       notifyListeners();
 
       await _repository.updateConfig(primaryKey, diff);
       CustomToast.showToast('Configuration updated successfully', type: ToastType.success);
-      _configStatus = AccountingConfigurationStatus.loaded;
+      _configStatus = DataUiStatus.loaded;
       await fetchConfig(primaryKey: primaryKey);
 
       notifyListeners();
       return true;
     } on ApiException catch (e) {
-      _configStatus = AccountingConfigurationStatus.loaded;
+      _configStatus = DataUiStatus.loaded;
       _configError = e.message ?? 'Failed to update configuration';
       notifyListeners();
       CustomToast.showToast(_configError!, type: ToastType.error);
       return false;
     } catch (_) {
-      _configStatus = AccountingConfigurationStatus.loaded;
+      _configStatus = DataUiStatus.loaded;
       _configError = 'Network error. Please check your connection and try again.';
       notifyListeners();
       CustomToast.showToast(_configError!, type: ToastType.error);
@@ -1228,18 +1227,18 @@ class AccountingConfigurationProvider extends ChangeNotifier {
 
   Future<bool> deleteConfig({required String primaryKey}) async {
     try {
-      _configStatus = AccountingConfigurationStatus.loading;
+      _configStatus = DataUiStatus.loading;
       _configError = null;
       notifyListeners();
 
       await _repository.deleteConfig(primaryKey);
       CustomToast.showToast('Accounting configuration deleted successfully', type: ToastType.success);
-      _configStatus = AccountingConfigurationStatus.empty;
+      _configStatus = DataUiStatus.empty;
       await fetchConfig(primaryKey: primaryKey);
       notifyListeners();
       return true;
     } catch (_) {
-      _configStatus = AccountingConfigurationStatus.loaded;
+      _configStatus = DataUiStatus.loaded;
       _configError = 'Network error. Please check your connection and try again.';
       notifyListeners();
       CustomToast.showToast(_configError!, type: ToastType.error);
@@ -1248,7 +1247,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
   }
 
   Future<void> fetchFxRates() async {
-    _fxRatesStatus = AccountingConfigurationStatus.loading;
+    _fxRatesStatus = DataUiStatus.loading;
     _fxRatesError = null;
     notifyListeners();
 
@@ -1256,26 +1255,26 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       final fxRates = await _repository.fetchFxRates();
       _fxRates = fxRates;
       if (_fxRates.isEmpty) {
-        _fxRatesStatus = AccountingConfigurationStatus.empty;
+        _fxRatesStatus = DataUiStatus.empty;
       } else {
-        _fxRatesStatus = AccountingConfigurationStatus.loaded;
+        _fxRatesStatus = DataUiStatus.loaded;
       }
       notifyListeners();
     } on ApiException catch (e) {
       _fxRates = const [];
       _fxRatesError = e.message ?? 'Failed to load fx rates';
-      _fxRatesStatus = AccountingConfigurationStatus.error;
+      _fxRatesStatus = DataUiStatus.error;
       notifyListeners();
     } catch (_) {
       _fxRates = const [];
       _fxRatesError = 'Network error. Please check your connection and try again.';
-      _fxRatesStatus = AccountingConfigurationStatus.error;
+      _fxRatesStatus = DataUiStatus.error;
       notifyListeners();
     }
   }
 
   Future<FxRateModel?> createFxRate({required FxRateModel fxRate}) async {
-    _fxRatesStatus = AccountingConfigurationStatus.loading;
+    _fxRatesStatus = DataUiStatus.loading;
     _fxRatesError = null;
     notifyListeners();
 
@@ -1286,7 +1285,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       return createdFxRate;
     } on ApiException catch (e) {
       CustomToast.showToast(e.message ?? 'Failed to create fx rate', type: ToastType.error);
-      _fxRatesStatus = AccountingConfigurationStatus.loaded;
+      _fxRatesStatus = DataUiStatus.loaded;
       _fxRatesError = e.message;
       notifyListeners();
     } catch (_) {
@@ -1294,7 +1293,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
         'Network error. Please check your connection and try again.',
         type: ToastType.error,
       );
-      _fxRatesStatus = AccountingConfigurationStatus.loaded;
+      _fxRatesStatus = DataUiStatus.loaded;
       _fxRatesError = 'Network error. Please check your connection and try again.';
       notifyListeners();
     }
@@ -1308,7 +1307,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       return;
     }
 
-    _fxRatesStatus = AccountingConfigurationStatus.loading;
+    _fxRatesStatus = DataUiStatus.loading;
     _fxRatesError = null;
     notifyListeners();
 
@@ -1318,7 +1317,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       fetchFxRates();
     } on ApiException catch (e) {
       CustomToast.showToast(e.message ?? 'Failed to update fx rate', type: ToastType.error);
-      _fxRatesStatus = AccountingConfigurationStatus.loaded;
+      _fxRatesStatus = DataUiStatus.loaded;
       _fxRatesError = e.message;
       notifyListeners();
     } catch (_) {
@@ -1326,14 +1325,14 @@ class AccountingConfigurationProvider extends ChangeNotifier {
         'Network error. Please check your connection and try again.',
         type: ToastType.error
       );
-      _fxRatesStatus = AccountingConfigurationStatus.loaded;
+      _fxRatesStatus = DataUiStatus.loaded;
       _fxRatesError = 'Network error. Please check your connection and try again.';
       notifyListeners();
     }
   }
 
   Future<void> deleteFxRate(String fxRateUuid) async {
-    _fxRatesStatus = AccountingConfigurationStatus.loading;
+    _fxRatesStatus = DataUiStatus.loading;
     _fxRatesError = null;
     notifyListeners();
 
@@ -1347,7 +1346,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
     } on ApiException catch (e) {
       CustomToast.showToast(
         e.message ?? 'Failed to delete fx rate', type: ToastType.error);
-      _fxRatesStatus = AccountingConfigurationStatus.loaded;
+      _fxRatesStatus = DataUiStatus.loaded;
       _fxRatesError = e.message;
       notifyListeners();
     } catch (_) {
@@ -1355,14 +1354,14 @@ class AccountingConfigurationProvider extends ChangeNotifier {
         'Network error. Please check your connection and try again.',
         type: ToastType.error
       );
-      _fxRatesStatus = AccountingConfigurationStatus.loaded;
+      _fxRatesStatus = DataUiStatus.loaded;
       _fxRatesError = 'Network error. Please check your connection and try again.';
       notifyListeners();
     }
   }
 
   Future<void> fetchFiscalPeriods() async {
-    _fiscalPeriodsStatus = AccountingConfigurationStatus.loading;
+    _fiscalPeriodsStatus = DataUiStatus.loading;
     _fiscalPeriodsError = null;
     notifyListeners();
 
@@ -1371,7 +1370,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
 
       if (companyUuid == null) {
         _fiscalPeriods = const [];
-        _fiscalPeriodsStatus = AccountingConfigurationStatus.error;
+        _fiscalPeriodsStatus = DataUiStatus.error;
         _fiscalPeriodsError = 'No company selected';
         notifyListeners();
         return;
@@ -1379,19 +1378,19 @@ class AccountingConfigurationProvider extends ChangeNotifier {
 
       _fiscalPeriods = await _repository.fetchFiscalPeriods(companyUuid: companyUuid);
       if (_fiscalPeriods.isEmpty) {
-        _fiscalPeriodsStatus = AccountingConfigurationStatus.empty;
+        _fiscalPeriodsStatus = DataUiStatus.empty;
       }
-      _fiscalPeriodsStatus = AccountingConfigurationStatus.loaded;
+      _fiscalPeriodsStatus = DataUiStatus.loaded;
       notifyListeners();
     } on ApiException catch (e) {
       _fiscalPeriods = const [];
       _fiscalPeriodsError = e.message ?? 'Failed to load fiscal periods';
-      _fiscalPeriodsStatus = AccountingConfigurationStatus.error;
+      _fiscalPeriodsStatus = DataUiStatus.error;
       notifyListeners();
     } catch (_) {
       _fiscalPeriods = const [];
       _fiscalPeriodsError = 'Network error. Please check your connection and try again.';
-      _fiscalPeriodsStatus = AccountingConfigurationStatus.error;
+      _fiscalPeriodsStatus = DataUiStatus.error;
       notifyListeners();
     }
   }
@@ -1404,7 +1403,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
     required String name,
     required FiscalPeriodStatus status,
   }) async {
-    _fiscalPeriodsStatus = AccountingConfigurationStatus.loading;
+    _fiscalPeriodsStatus = DataUiStatus.loading;
     _fiscalPeriodsError = null;
     notifyListeners();
 
@@ -1420,12 +1419,12 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       CustomToast.showToast('Fiscal period created successfully', type: ToastType.success);
       await fetchFiscalPeriods();
     } on ApiException {
-      _fiscalPeriodsStatus = AccountingConfigurationStatus.loaded;
+      _fiscalPeriodsStatus = DataUiStatus.loaded;
       // CustomToast.showToast(e.message ?? 'Failed to create fiscal period', type: ToastType.error);
       notifyListeners();
       rethrow;
     } catch (_) {
-      _fiscalPeriodsStatus = AccountingConfigurationStatus.loaded;
+      _fiscalPeriodsStatus = DataUiStatus.loaded;
       CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
       notifyListeners();
     }
@@ -1440,7 +1439,7 @@ class AccountingConfigurationProvider extends ChangeNotifier {
     required String name,
     required FiscalPeriodStatus status,
   }) async {
-    _fiscalPeriodsStatus = AccountingConfigurationStatus.loading;
+    _fiscalPeriodsStatus = DataUiStatus.loading;
     _fiscalPeriodsError = null;
     notifyListeners();
 
@@ -1456,19 +1455,19 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       CustomToast.showToast('Fiscal period updated successfully', type: ToastType.success);
       await fetchFiscalPeriods();
     } on ApiException {
-      _fiscalPeriodsStatus = AccountingConfigurationStatus.loaded;
+      _fiscalPeriodsStatus = DataUiStatus.loaded;
       // CustomToast.showToast(e.message ?? 'Failed to update fiscal period', type: ToastType.error);
       notifyListeners();
       rethrow;
     } catch (_) {
-      _fiscalPeriodsStatus = AccountingConfigurationStatus.loaded;
+      _fiscalPeriodsStatus = DataUiStatus.loaded;
       CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
       notifyListeners();
     }
   }
 
   Future<void> deleteFiscalPeriod({required String fiscalPeriodUuid}) async {
-    _fiscalPeriodsStatus = AccountingConfigurationStatus.loading;
+    _fiscalPeriodsStatus = DataUiStatus.loading;
     _fiscalPeriodsError = null;
     notifyListeners();
 
@@ -1478,14 +1477,14 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       await fetchFiscalPeriods();
     } on ApiException catch (e) {
       CustomToast.showToast(e.message ?? 'Failed to delete fiscal period', type: ToastType.error);
-      _fiscalPeriodsStatus = AccountingConfigurationStatus.loaded;
+      _fiscalPeriodsStatus = DataUiStatus.loaded;
       notifyListeners();
     } catch (_) {
       CustomToast.showToast(
         'Network error. Please check your connection and try again.',
         type: ToastType.error
       );
-      _fiscalPeriodsStatus = AccountingConfigurationStatus.loaded;
+      _fiscalPeriodsStatus = DataUiStatus.loaded;
       notifyListeners();
     }
   }

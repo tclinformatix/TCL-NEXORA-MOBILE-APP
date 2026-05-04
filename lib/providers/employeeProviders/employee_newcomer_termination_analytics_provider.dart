@@ -3,13 +3,12 @@ import 'package:intl/intl.dart';
 
 import '../../repositories/employeeRepositories/employee_list_repository.dart';
 import '../../utils/api_exception.dart';
-
-enum EmployeeAnalyticsStatus { initial, loading, loaded, error }
+import '../../utils/common_primitives.dart';
 
 class EmployeeNewcomerTerminationAnalyticsProvider extends ChangeNotifier {
   final EmployeeListRepository _employeeRepository;
 
-  EmployeeAnalyticsStatus _analyticsStatus = EmployeeAnalyticsStatus.initial;
+  DataUiStatus _analyticsStatus = DataUiStatus.initial;
   DateTime? _analyticsStartDate = DateTime.now().toLocal();
   DateTime? _analyticsEndDate = DateTime.now().toLocal();
 
@@ -39,7 +38,7 @@ class EmployeeNewcomerTerminationAnalyticsProvider extends ChangeNotifier {
   EmployeeNewcomerTerminationAnalyticsProvider({required EmployeeListRepository employeeRepository})
       : _employeeRepository = employeeRepository;
 
-  EmployeeAnalyticsStatus get analyticsStatus => _analyticsStatus;
+  DataUiStatus get analyticsStatus => _analyticsStatus;
 
   DateTime? get analyticsStartDate => _analyticsStartDate;
 
@@ -200,7 +199,7 @@ class EmployeeNewcomerTerminationAnalyticsProvider extends ChangeNotifier {
 
   Future<bool> generateEmployeeAnalyticsReport() async {
     _analyticsReportRequested = true;
-    _analyticsStatus = EmployeeAnalyticsStatus.loading;
+    _analyticsStatus = DataUiStatus.loading;
     _analyticsErrorMessage = null;
     _analyticsReport = null;
     _analyticsNewcomersEmployees = const [];
@@ -211,14 +210,14 @@ class EmployeeNewcomerTerminationAnalyticsProvider extends ChangeNotifier {
     final endDate = analyticsEndDateForApi;
 
     if (startDate == null || endDate == null) {
-      _analyticsStatus = EmployeeAnalyticsStatus.error;
+      _analyticsStatus = DataUiStatus.error;
       _analyticsErrorMessage = 'Start Date and End Date are required';
       notifyListeners();
       return false;
     }
 
     if (!_analyticsIncludeNewcomers && !_analyticsIncludeSeparations) {
-      _analyticsStatus = EmployeeAnalyticsStatus.error;
+      _analyticsStatus = DataUiStatus.error;
       _analyticsErrorMessage = 'Select at least one: Include Newcomers or Include Separations';
       notifyListeners();
       return false;
@@ -239,16 +238,16 @@ class EmployeeNewcomerTerminationAnalyticsProvider extends ChangeNotifier {
       _analyticsNewcomersEmployees = _extractEmployees(result['newcomers']);
       _analyticsSeparationsEmployees = _extractEmployees(result['separations']);
 
-      _analyticsStatus = EmployeeAnalyticsStatus.loaded;
+      _analyticsStatus = DataUiStatus.loaded;
       notifyListeners();
       return true;
     } on ApiException catch (e) {
-      _analyticsStatus = EmployeeAnalyticsStatus.error;
+      _analyticsStatus = DataUiStatus.error;
       _analyticsErrorMessage = e.message ?? 'Failed to generate report';
       notifyListeners();
       return false;
     } catch (_) {
-      _analyticsStatus = EmployeeAnalyticsStatus.error;
+      _analyticsStatus = DataUiStatus.error;
       _analyticsErrorMessage = 'Network error. Please check your connection and try again.';
       notifyListeners();
       return false;

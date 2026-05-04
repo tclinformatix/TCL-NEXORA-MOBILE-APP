@@ -9,13 +9,12 @@ import '../../models/company_model.dart';
 import '../../models/designation_model.dart';
 import '../../repositories/businessCompanyRepositories/business_company_repository.dart';
 import '../../utils/api_exception.dart';
-
-enum BusinessCompanyDataStatus { initial, loading, loaded, error }
+import '../../utils/common_primitives.dart';
 
 class BusinessCompanyProvider extends ChangeNotifier {
   final BusinessCompanyRepository _repository;
 
-  BusinessCompanyDataStatus _status = BusinessCompanyDataStatus.initial;
+  DataUiStatus _status = DataUiStatus.initial;
   String? _errorMessage;
 
   List<CompanyModel> _companies = const [];
@@ -25,7 +24,7 @@ class BusinessCompanyProvider extends ChangeNotifier {
 
   BusinessCompanyProvider({required BusinessCompanyRepository repository}) : _repository = repository;
 
-  BusinessCompanyDataStatus get status => _status;
+  DataUiStatus get status => _status;
   String? get errorMessage => _errorMessage;
 
   List<CompanyModel> get companies => _companies;
@@ -34,12 +33,12 @@ class BusinessCompanyProvider extends ChangeNotifier {
   List<DesignationModel> get designations => _designations;
 
   Future<void> fetchAllFilterData({bool force = false}) async {
-    if (!force && (_status == BusinessCompanyDataStatus.loading || _status == BusinessCompanyDataStatus.loaded)) {
+    if (!force && (_status == DataUiStatus.loading || _status == DataUiStatus.loaded)) {
       log('DEBUG: Business Company Filter data already loaded');
       return;
     }
 
-    _status = BusinessCompanyDataStatus.loading;
+    _status = DataUiStatus.loading;
     _errorMessage = null;
     notifyListeners();
 
@@ -56,14 +55,14 @@ class BusinessCompanyProvider extends ChangeNotifier {
       _departments = (results[2] as List<CompanyDepartmentModel>);
       _designations = (results[3] as List<DesignationModel>);
 
-      _status = BusinessCompanyDataStatus.loaded;
+      _status = DataUiStatus.loaded;
       notifyListeners();
     } on ApiException catch (e) {
-      _status = BusinessCompanyDataStatus.error;
+      _status = DataUiStatus.error;
       _errorMessage = e.message ?? 'Failed to load filter data';
       notifyListeners();
     } catch (e) {
-      _status = BusinessCompanyDataStatus.error;
+      _status = DataUiStatus.error;
       _errorMessage = 'Network error. Please check your connection and try again.';
       notifyListeners();
     }

@@ -19,6 +19,7 @@ import '../../providers/projectManagementProviders/project_works_provider.dart';
 import '../../providers/projectManagementProviders/projects_provider.dart';
 import '../../repositories/accountingRepositories/accounting_voucher_repository.dart';
 import '../../repositories/projectManagementRepositories/project_types_and_works_repository.dart';
+import '../../utils/common_primitives.dart';
 import '../../widgets/general/modal_header_sliver_app_bar.dart';
 import '../../widgets/general/timeline_entry.dart';
 
@@ -241,10 +242,10 @@ class _AuditHistoryModalState extends State<AuditHistoryModal> {
                       totalChanges: totalChanges,
                       totalInstancesAffected: totalInstancesAffected,
                       status: switch (status) {
-                        AccountingVoucherTypeStatus.loading => AccountingConfigurationStatus.loading,
-                        AccountingVoucherTypeStatus.error => AccountingConfigurationStatus.error,
-                        AccountingVoucherTypeStatus.empty => AccountingConfigurationStatus.empty,
-                        _ => AccountingConfigurationStatus.loaded,
+                        DataUiStatus.loading => DataUiStatus.loading,
+                        DataUiStatus.error => DataUiStatus.error,
+                        DataUiStatus.empty => DataUiStatus.empty,
+                        _ => DataUiStatus.loaded,
                       },
                       error: provider.voucherTypeHistoryError,
                       onRefresh: () {
@@ -278,10 +279,10 @@ class _AuditHistoryModalState extends State<AuditHistoryModal> {
                       totalChanges: totalChanges,
                       totalInstancesAffected: totalInstancesAffected,
                       status: switch (status) {
-                        ProjectTypesStatus.loading => AccountingConfigurationStatus.loading,
-                        ProjectTypesStatus.error => AccountingConfigurationStatus.error,
-                        ProjectTypesStatus.empty => AccountingConfigurationStatus.empty,
-                        _ => AccountingConfigurationStatus.loaded,
+                        DataUiStatus.loading => DataUiStatus.loading,
+                        DataUiStatus.error => DataUiStatus.error,
+                        DataUiStatus.empty => DataUiStatus.empty,
+                        _ => DataUiStatus.loaded,
                       },
                       error: provider.modelHistoryError,
                       onRefresh: () {
@@ -315,10 +316,10 @@ class _AuditHistoryModalState extends State<AuditHistoryModal> {
                       totalChanges: totalChanges,
                       totalInstancesAffected: totalInstancesAffected,
                       status: switch (status) {
-                        ProjectsStatus.loading => AccountingConfigurationStatus.loading,
-                        ProjectsStatus.error => AccountingConfigurationStatus.error,
-                        ProjectsStatus.empty => AccountingConfigurationStatus.empty,
-                        _ => AccountingConfigurationStatus.loaded,
+                        DataUiStatus.loading => DataUiStatus.loading,
+                        DataUiStatus.error => DataUiStatus.error,
+                        DataUiStatus.empty => DataUiStatus.empty,
+                        _ => DataUiStatus.loaded,
                       },
                       error: provider.modelHistoryError,
                       onRefresh: () {
@@ -352,10 +353,10 @@ class _AuditHistoryModalState extends State<AuditHistoryModal> {
                       totalChanges: totalChanges,
                       totalInstancesAffected: totalInstancesAffected,
                       status: switch (status) {
-                        ProjectWorksStatus.loading => AccountingConfigurationStatus.loading,
-                        ProjectWorksStatus.error => AccountingConfigurationStatus.error,
-                        ProjectWorksStatus.empty => AccountingConfigurationStatus.empty,
-                        _ => AccountingConfigurationStatus.loaded,
+                        DataUiStatus.loading => DataUiStatus.loading,
+                        DataUiStatus.error => DataUiStatus.error,
+                        DataUiStatus.empty => DataUiStatus.empty,
+                        _ => DataUiStatus.loaded,
                       },
                       error: provider.modelHistoryError,
                       onRefresh: () {
@@ -389,10 +390,10 @@ class _AuditHistoryModalState extends State<AuditHistoryModal> {
                       totalChanges: totalChanges,
                       totalInstancesAffected: totalInstancesAffected,
                       status: switch (status) {
-                        BoqManagementStatus.loading => AccountingConfigurationStatus.loading,
-                        BoqManagementStatus.error => AccountingConfigurationStatus.error,
-                        BoqManagementStatus.empty => AccountingConfigurationStatus.empty,
-                        _ => AccountingConfigurationStatus.loaded,
+                        DataUiStatus.loading => DataUiStatus.loading,
+                        DataUiStatus.error => DataUiStatus.error,
+                        DataUiStatus.empty => DataUiStatus.empty,
+                        _ => DataUiStatus.loaded,
                       },
                       error: provider.modelHistoryError,
                       onRefresh: () {
@@ -426,10 +427,10 @@ class _AuditHistoryModalState extends State<AuditHistoryModal> {
                       totalChanges: totalChanges,
                       totalInstancesAffected: totalInstancesAffected,
                       status: switch (status) {
-                        BoqLineItemsStatus.loading => AccountingConfigurationStatus.loading,
-                        BoqLineItemsStatus.error => AccountingConfigurationStatus.error,
-                        BoqLineItemsStatus.empty => AccountingConfigurationStatus.empty,
-                        _ => AccountingConfigurationStatus.loaded,
+                        DataUiStatus.loading => DataUiStatus.loading,
+                        DataUiStatus.error => DataUiStatus.error,
+                        DataUiStatus.empty => DataUiStatus.empty,
+                        _ => DataUiStatus.loaded,
                       },
                       error: provider.modelHistoryError,
                       onRefresh: () {
@@ -462,10 +463,10 @@ class _AuditHistoryModalState extends State<AuditHistoryModal> {
                       totalChanges: totalChanges,
                       totalInstancesAffected: totalInstancesAffected,
                       status: switch (status) {
-                        BudgetManagementStatus.loading => AccountingConfigurationStatus.loading,
-                        BudgetManagementStatus.error => AccountingConfigurationStatus.error,
-                        BudgetManagementStatus.empty => AccountingConfigurationStatus.empty,
-                        _ => AccountingConfigurationStatus.loaded,
+                        DataUiStatus.loading => DataUiStatus.loading,
+                        DataUiStatus.error => DataUiStatus.error,
+                        DataUiStatus.empty => DataUiStatus.empty,
+                        _ => DataUiStatus.loaded,
                       },
                       error: provider.modelHistoryError,
                       onRefresh: () {
@@ -498,10 +499,10 @@ class _AuditHistoryModalState extends State<AuditHistoryModal> {
                       totalChanges: totalChanges,
                       totalInstancesAffected: totalInstancesAffected,
                       status: switch (status) {
-                        BudgetItemsStatus.loading => AccountingConfigurationStatus.loading,
-                        BudgetItemsStatus.error => AccountingConfigurationStatus.error,
-                        BudgetItemsStatus.empty => AccountingConfigurationStatus.empty,
-                        _ => AccountingConfigurationStatus.loaded,
+                        DataUiStatus.loading => DataUiStatus.loading,
+                        DataUiStatus.error => DataUiStatus.error,
+                        DataUiStatus.empty => DataUiStatus.empty,
+                        _ => DataUiStatus.loaded,
                       },
                       error: provider.modelHistoryError,
                       onRefresh: () {
@@ -535,10 +536,10 @@ class _AuditHistoryModalState extends State<AuditHistoryModal> {
                 totalChanges: totalChanges,
                 totalInstancesAffected: totalInstancesAffected,
                 status: switch (status) {
-                  AccountingVoucherTypeStatus.loading => AccountingConfigurationStatus.loading,
-                  AccountingVoucherTypeStatus.error => AccountingConfigurationStatus.error,
-                  AccountingVoucherTypeStatus.empty => AccountingConfigurationStatus.empty,
-                  _ => AccountingConfigurationStatus.loaded,
+                  DataUiStatus.loading => DataUiStatus.loading,
+                  DataUiStatus.error => DataUiStatus.error,
+                  DataUiStatus.empty => DataUiStatus.empty,
+                  _ => DataUiStatus.loaded,
                 },
                 error: provider.vouchersHistoryError,
                 onRefresh: () {
@@ -567,7 +568,7 @@ class _AuditHistoryModalState extends State<AuditHistoryModal> {
     required String modelName,
     required int? totalChanges,
     required int? totalInstancesAffected,
-    required AccountingConfigurationStatus status,
+    required DataUiStatus status,
     required String? error,
     required VoidCallback onRefresh,
     required List<String> years,
@@ -649,16 +650,16 @@ class _AuditHistoryModalState extends State<AuditHistoryModal> {
           ),
         ),
         SliverFillRemaining(
-          child: status == AccountingConfigurationStatus.loading
+          child: status == DataUiStatus.loading
               ? const Center(
                   child: Padding(
                     padding: EdgeInsets.symmetric(vertical: 24),
                     child: CircularProgressIndicator(),
                   ),
                 )
-              : status == AccountingConfigurationStatus.error
+              : status == DataUiStatus.error
                   ? Center(child: Text(error ?? 'Failed to load history'))
-                  : status == AccountingConfigurationStatus.empty
+                  : status == DataUiStatus.empty
                       ? const Center(child: Text('No history found'))
                       : PageView(
                           controller: _pageController,

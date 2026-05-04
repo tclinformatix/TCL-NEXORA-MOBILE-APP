@@ -7,12 +7,11 @@ import 'package:provider/provider.dart';
 import '../../models/audit_history_models.dart';
 import '../../models/permission_models.dart';
 import '../../utils/api_exception.dart';
+import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
-
-enum BudgetItemsStatus { initial, loading, loaded, empty, error }
 
 class BudgetItemsProvider extends ChangeNotifier {
   final BudgetRepository _repository;
@@ -113,7 +112,7 @@ class BudgetItemsProvider extends ChangeNotifier {
     notifyListeners();
     if (id == null) {
       _items = null;
-      _itemsStatus = BudgetItemsStatus.empty;
+      _itemsStatus = DataUiStatus.empty;
       notifyListeners();
       return;
     }
@@ -205,15 +204,15 @@ class BudgetItemsProvider extends ChangeNotifier {
   String? get searchQuery => _searchQuery;
 
   // ─── STATUS ──────────────────────────────────────────────────────────────────
-  BudgetItemsStatus _utilsStatus = BudgetItemsStatus.initial;
-  BudgetItemsStatus _itemsStatus = BudgetItemsStatus.initial;
-  BudgetItemsStatus _modelHistoryStatus = BudgetItemsStatus.initial;
-  BudgetItemsStatus _historyByIdStatus = BudgetItemsStatus.initial;
+  DataUiStatus _utilsStatus = DataUiStatus.initial;
+  DataUiStatus _itemsStatus = DataUiStatus.initial;
+  DataUiStatus _modelHistoryStatus = DataUiStatus.initial;
+  DataUiStatus _historyByIdStatus = DataUiStatus.initial;
 
-  BudgetItemsStatus get utilsStatus => _utilsStatus;
-  BudgetItemsStatus get itemsStatus => _itemsStatus;
-  BudgetItemsStatus get modelHistoryStatus => _modelHistoryStatus;
-  BudgetItemsStatus get historyByIdStatus => _historyByIdStatus;
+  DataUiStatus get utilsStatus => _utilsStatus;
+  DataUiStatus get itemsStatus => _itemsStatus;
+  DataUiStatus get modelHistoryStatus => _modelHistoryStatus;
+  DataUiStatus get historyByIdStatus => _historyByIdStatus;
 
   String? _utilsError;
   String? _itemsError;
@@ -257,8 +256,8 @@ class BudgetItemsProvider extends ChangeNotifier {
   AuditHistoryByIdResponse<BudgetLineHistoryByIdData>? get historyById => _historyById;
 
   // ─── MODAL STATE ─────────────────────────────────────────────────────────────
-  BudgetItemsStatus _modalUtilsStatus = BudgetItemsStatus.initial;
-  BudgetItemsStatus get modalUtilsStatus => _modalUtilsStatus;
+  DataUiStatus _modalUtilsStatus = DataUiStatus.initial;
+  DataUiStatus get modalUtilsStatus => _modalUtilsStatus;
   String? _modalUtilsError;
   String? get modalUtilsError => _modalUtilsError;
 
@@ -352,9 +351,9 @@ class BudgetItemsProvider extends ChangeNotifier {
 
   // Current editing item detail (for unit pre-fill in edit mode)
   BudgetLineDetail? _editingDetail;
-  BudgetItemsStatus _editingDetailStatus = BudgetItemsStatus.initial;
+  DataUiStatus _editingDetailStatus = DataUiStatus.initial;
   BudgetLineDetail? get editingDetail => _editingDetail;
-  BudgetItemsStatus get editingDetailStatus => _editingDetailStatus;
+  DataUiStatus get editingDetailStatus => _editingDetailStatus;
 
   // ─── MODAL SELECT METHODS ─────────────────────────────────────────────────────
   Future<void> modalSelectProject(String? code) async {
@@ -455,7 +454,7 @@ class BudgetItemsProvider extends ChangeNotifier {
     _modalItemSubCategories = null;
     _modalBoqItemsList = null;
     _editingDetail = null;
-    _editingDetailStatus = BudgetItemsStatus.initial;
+    _editingDetailStatus = DataUiStatus.initial;
     notifyListeners();
     fetchModalUtils();
   }
@@ -465,22 +464,22 @@ class BudgetItemsProvider extends ChangeNotifier {
     _modalItemSubCategoryId = item.boqItemSubCategory.uuid;
     _modalItemId = item.boqItem.uuid;
     _editingDetail = null;
-    _editingDetailStatus = BudgetItemsStatus.initial;
+    _editingDetailStatus = DataUiStatus.initial;
     notifyListeners();
     fetchModalUtils();
     fetchEditingDetail(item.uuid);
   }
 
   Future<void> fetchEditingDetail(String id) async {
-    _editingDetailStatus = BudgetItemsStatus.loading;
+    _editingDetailStatus = DataUiStatus.loading;
     notifyListeners();
     try {
       final detail = await _repository.fetchBudgetLineById(id);
       _editingDetail = detail;
-      _editingDetailStatus = BudgetItemsStatus.loaded;
+      _editingDetailStatus = DataUiStatus.loaded;
       notifyListeners();
     } catch (_) {
-      _editingDetailStatus = BudgetItemsStatus.error;
+      _editingDetailStatus = DataUiStatus.error;
       notifyListeners();
     }
   }
@@ -517,9 +516,9 @@ class BudgetItemsProvider extends ChangeNotifier {
 
   // ─── FETCH UTILS ─────────────────────────────────────────────────────────────
   Future<void> fetchUtils({bool force = false}) async {
-    if (!force && _utilsStatus == BudgetItemsStatus.loading) return;
+    if (!force && _utilsStatus == DataUiStatus.loading) return;
 
-    _utilsStatus = BudgetItemsStatus.loading;
+    _utilsStatus = DataUiStatus.loading;
     _utilsError = null;
     notifyListeners();
 
@@ -550,26 +549,26 @@ class BudgetItemsProvider extends ChangeNotifier {
       _filterBudgetHeaders = utils.budgetHeaders ?? const [];
       _filterVersions = utils.budgetVersions ?? const [];
 
-      _utilsStatus = BudgetItemsStatus.loaded;
+      _utilsStatus = DataUiStatus.loaded;
       notifyListeners();
     } on ApiException catch (e) {
       log(e.message ?? 'Failed to load utils', name: 'BudgetItemsProvider.fetchUtils.ApiException');
-      _utilsStatus = BudgetItemsStatus.error;
+      _utilsStatus = DataUiStatus.error;
       _utilsError = e.message ?? 'Failed to load utils';
       notifyListeners();
     }
     // catch (e) {
     //   log(e.toString(), name: 'BudgetItemsProvider.fetchUtils.Exception');
-    //   _utilsStatus = BudgetItemsStatus.error;
+    //   _utilsStatus = DataUiStatus.error;
     //   _utilsError = 'Network error. Please check your connection and try again.';
     //   notifyListeners();
     // }
   }
 
   Future<void> fetchModalUtils() async {
-    if (_modalUtilsStatus == BudgetItemsStatus.loading || _selectedCompanyId == null) return;
+    if (_modalUtilsStatus == DataUiStatus.loading || _selectedCompanyId == null) return;
 
-    _modalUtilsStatus = BudgetItemsStatus.loading;
+    _modalUtilsStatus = DataUiStatus.loading;
     _modalUtilsError = null;
     notifyListeners();
 
@@ -595,14 +594,14 @@ class BudgetItemsProvider extends ChangeNotifier {
       _modalUnits = utils.units;
       _modalItemTypes = utils.boqItemTypes;
 
-      _modalUtilsStatus = BudgetItemsStatus.loaded;
+      _modalUtilsStatus = DataUiStatus.loaded;
       notifyListeners();
     } on ApiException catch (e) {
-      _modalUtilsStatus = BudgetItemsStatus.error;
+      _modalUtilsStatus = DataUiStatus.error;
       _modalUtilsError = e.message ?? 'Failed to load form data';
       notifyListeners();
     } catch (e) {
-      _modalUtilsStatus = BudgetItemsStatus.error;
+      _modalUtilsStatus = DataUiStatus.error;
       _modalUtilsError = 'Network error. Please check your connection and try again.';
       notifyListeners();
     }
@@ -610,10 +609,10 @@ class BudgetItemsProvider extends ChangeNotifier {
 
   // ─── FETCH ITEMS ─────────────────────────────────────────────────────────────
   Future<void> fetchItems({String? searchQuery, int? page}) async {
-    if (_itemsStatus == BudgetItemsStatus.loading) return;
+    if (_itemsStatus == DataUiStatus.loading) return;
     if (_selectedCompanyId == null) return;
 
-    _itemsStatus = BudgetItemsStatus.loading;
+    _itemsStatus = DataUiStatus.loading;
     _itemsError = null;
     notifyListeners();
 
@@ -634,7 +633,7 @@ class BudgetItemsProvider extends ChangeNotifier {
       _items = response;
       _currentPage = response.currentPage;
       _totalPages = response.totalPages;
-      _itemsStatus = response.count == 0 ? BudgetItemsStatus.empty : BudgetItemsStatus.loaded;
+      _itemsStatus = response.count == 0 ? DataUiStatus.empty : DataUiStatus.loaded;
 
       // Auto-expand all item types on fresh load
       _expandedItemTypes.clear();
@@ -643,13 +642,13 @@ class BudgetItemsProvider extends ChangeNotifier {
       notifyListeners();
     } on ApiException catch (e) {
       log(e.message ?? 'Failed to load items', name: 'BudgetItemsProvider.fetchItems.ApiException');
-      _itemsStatus = BudgetItemsStatus.error;
+      _itemsStatus = DataUiStatus.error;
       _itemsError = e.message ?? 'Failed to load budget items';
       notifyListeners();
     }
     catch (e) {
       log(e.toString(), name: 'BudgetItemsProvider.fetchItems.Exception');
-      _itemsStatus = BudgetItemsStatus.error;
+      _itemsStatus = DataUiStatus.error;
       _itemsError = 'Network error. Please check your connection and try again.';
       notifyListeners();
     }
@@ -670,59 +669,59 @@ class BudgetItemsProvider extends ChangeNotifier {
 
   // ─── CRUD ────────────────────────────────────────────────────────────────────
   Future<void> createBudgetItem({required Map<String, dynamic> data}) async {
-    _itemsStatus = BudgetItemsStatus.loading;
+    _itemsStatus = DataUiStatus.loading;
     notifyListeners();
     try {
       await _repository.createBudgetLine(data: data);
       CustomToast.showToast('Budget item created successfully', type: ToastType.success);
-      _itemsStatus = BudgetItemsStatus.loaded;
+      _itemsStatus = DataUiStatus.loaded;
       await fetchItems();
     } on ApiException catch (e) {
-      _itemsStatus = BudgetItemsStatus.loaded;
+      _itemsStatus = DataUiStatus.loaded;
       log(e.message ?? 'Failed to create budget item', name: 'BudgetItemsProvider.createBudgetItem.ApiException');
       CustomToast.showToast(e.message ?? 'Failed to create budget item', type: ToastType.error);
       notifyListeners();
     } catch (_) {
       log('Network error. Please check your connection and try again.', name: 'BudgetItemsProvider.createBudgetItem.Exception');
-      _itemsStatus = BudgetItemsStatus.loaded;
+      _itemsStatus = DataUiStatus.loaded;
       CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
       notifyListeners();
     }
   }
 
   Future<void> updateBudgetItem({required String id, required Map<String, dynamic> data}) async {
-    _itemsStatus = BudgetItemsStatus.loading;
+    _itemsStatus = DataUiStatus.loading;
     notifyListeners();
     try {
       await _repository.updateBudgetLine(id: id, data: data);
       CustomToast.showToast('Budget item updated successfully', type: ToastType.success);
-      _itemsStatus = BudgetItemsStatus.loaded;
+      _itemsStatus = DataUiStatus.loaded;
       await fetchItems();
     } on ApiException catch (e) {
-      _itemsStatus = BudgetItemsStatus.loaded;
+      _itemsStatus = DataUiStatus.loaded;
       CustomToast.showToast(e.message ?? 'Failed to update budget item', type: ToastType.error);
       notifyListeners();
     } catch (_) {
-      _itemsStatus = BudgetItemsStatus.loaded;
+      _itemsStatus = DataUiStatus.loaded;
       CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
       notifyListeners();
     }
   }
 
   Future<void> deleteBudgetItem({required String id}) async {
-    _itemsStatus = BudgetItemsStatus.loading;
+    _itemsStatus = DataUiStatus.loading;
     notifyListeners();
     try {
       final message = await _repository.deleteBudgetLine(id: id);
       CustomToast.showToast(message.isNotEmpty ? message : 'Budget item deleted successfully', type: ToastType.success);
-      _itemsStatus = BudgetItemsStatus.loaded;
+      _itemsStatus = DataUiStatus.loaded;
       await fetchItems();
     } on ApiException catch (e) {
-      _itemsStatus = BudgetItemsStatus.loaded;
+      _itemsStatus = DataUiStatus.loaded;
       CustomToast.showToast(e.message ?? 'Failed to delete budget item', type: ToastType.error);
       notifyListeners();
     } catch (_) {
-      _itemsStatus = BudgetItemsStatus.loaded;
+      _itemsStatus = DataUiStatus.loaded;
       CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
       notifyListeners();
     }
@@ -730,25 +729,25 @@ class BudgetItemsProvider extends ChangeNotifier {
 
   // ─── HISTORY ─────────────────────────────────────────────────────────────────
   Future<void> fetchModelHistory({bool force = false}) async {
-    if (!force && _modelHistoryStatus == BudgetItemsStatus.loading) return;
+    if (!force && _modelHistoryStatus == DataUiStatus.loading) return;
 
-    _modelHistoryStatus = BudgetItemsStatus.loading;
+    _modelHistoryStatus = DataUiStatus.loading;
     _modelHistoryError = null;
     notifyListeners();
 
     try {
       final history = await _repository.fetchBudgetLineModelHistory();
       _modelHistory = history;
-      _modelHistoryStatus = history.history.isNotEmpty ? BudgetItemsStatus.loaded : BudgetItemsStatus.empty;
+      _modelHistoryStatus = history.history.isNotEmpty ? DataUiStatus.loaded : DataUiStatus.empty;
       notifyListeners();
     } on ApiException catch (e) {
       _modelHistory = null;
-      _modelHistoryStatus = BudgetItemsStatus.error;
+      _modelHistoryStatus = DataUiStatus.error;
       _modelHistoryError = e.message ?? 'Failed to load history';
       notifyListeners();
     } catch (_) {
       _modelHistory = null;
-      _modelHistoryStatus = BudgetItemsStatus.error;
+      _modelHistoryStatus = DataUiStatus.error;
       _modelHistoryError = 'Network error. Please check your connection and try again.';
       notifyListeners();
     }
@@ -796,42 +795,42 @@ class BudgetItemsProvider extends ChangeNotifier {
   }
 
   Future<void> fetchHistoryById({required String id, bool force = false}) async {
-    if (!force && (_historyByIdStatus == BudgetItemsStatus.loading ||
-        (_historyByIdStatus == BudgetItemsStatus.loaded && _lastHistoryByIdId == id))) {
+    if (!force && (_historyByIdStatus == DataUiStatus.loading ||
+        (_historyByIdStatus == DataUiStatus.loaded && _lastHistoryByIdId == id))) {
       return;
     }
 
     _lastHistoryByIdId = id;
-    _historyByIdStatus = BudgetItemsStatus.loading;
+    _historyByIdStatus = DataUiStatus.loading;
     _historyByIdError = null;
     notifyListeners();
 
     try {
       final result = await _repository.fetchBudgetLineHistoryById(id);
       _historyById = result;
-      _historyByIdStatus = result.history.isEmpty ? BudgetItemsStatus.empty : BudgetItemsStatus.loaded;
+      _historyByIdStatus = result.history.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
       notifyListeners();
     } on ApiException catch (e) {
       log(e.message ?? 'Failed to load history', name: 'BudgetItemsProvider.fetchHistoryById.ApiException');
       _historyById = null;
-      _historyByIdStatus = BudgetItemsStatus.error;
+      _historyByIdStatus = DataUiStatus.error;
       _historyByIdError = e.message ?? 'Failed to load history';
       notifyListeners();
     }
     catch (e) {
       log(e.toString(), name: 'BudgetItemsProvider.fetchHistoryById.Exception');
       _historyById = null;
-      _historyByIdStatus = BudgetItemsStatus.error;
+      _historyByIdStatus = DataUiStatus.error;
       _historyByIdError = 'Network error. Please check your connection and try again.';
       notifyListeners();
     }
   }
 
   void resetStateAndData() {
-    _utilsStatus = BudgetItemsStatus.initial;
-    _itemsStatus = BudgetItemsStatus.initial;
-    _modelHistoryStatus = BudgetItemsStatus.initial;
-    _historyByIdStatus = BudgetItemsStatus.initial;
+    _utilsStatus = DataUiStatus.initial;
+    _itemsStatus = DataUiStatus.initial;
+    _modelHistoryStatus = DataUiStatus.initial;
+    _historyByIdStatus = DataUiStatus.initial;
 
     _utilsError = null;
     _itemsError = null;

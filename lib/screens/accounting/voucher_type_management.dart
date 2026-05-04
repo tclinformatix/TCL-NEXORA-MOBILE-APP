@@ -14,6 +14,7 @@ import '../../models/permission_models.dart';
 import '../../repositories/accountingRepositories/accounting_voucher_repository.dart';
 import '../../routes/app_routes.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/cards/outlined_cards.dart';
 import '../../widgets/filters/search_filter_dropdown.dart';
@@ -121,9 +122,9 @@ class _VoucherTypeManagementState extends State<VoucherTypeManagement> {
     return AppShell(
       currentRoute: AppRoutes.accountingVoucherTypeManagement,
       endDrawer: _buildFilters(),
-      floatingActionButton: provider.voucherTypesStatus == AccountingVoucherTypeStatus.loading
+      floatingActionButton: provider.voucherTypesStatus == DataUiStatus.loading
       ? null
-      : provider.voucherTypes.isNotEmpty && provider.voucherTypesStatus == AccountingVoucherTypeStatus.loaded
+      : provider.voucherTypes.isNotEmpty && provider.voucherTypesStatus == DataUiStatus.loaded
           ? provider.hasCreatePermission || provider.hasAuditViewModelPermission
           ? ExpandableFab(
               distance: 112,
@@ -194,18 +195,18 @@ class _VoucherTypeManagementState extends State<VoucherTypeManagement> {
                     )
                   )
                 ) :
-                provider.voucherTypesStatus == AccountingVoucherTypeStatus.loading || provider.utilsStatus == AccountingVoucherTypeStatus.loading
+                provider.voucherTypesStatus == DataUiStatus.loading || provider.utilsStatus == DataUiStatus.loading
                 ? const SliverFillRemaining(child: AccountingConfigSkeletonLoader(itemCount: 7, itemHeight: 80))
-                : provider.voucherTypesStatus == AccountingVoucherTypeStatus.error
+                : provider.voucherTypesStatus == DataUiStatus.error
                 ? SliverFillRemaining(child: Center(child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Text(provider.voucherTypesError ?? 'Failed to load currencies'),
                 )))
                 : provider.selectedCompanyUuid == null
                 ? _noCompanySelectedView()
-                : provider.voucherTypesStatus == AccountingVoucherTypeStatus.empty || provider.voucherTypes.isEmpty
+                : provider.voucherTypesStatus == DataUiStatus.empty || provider.voucherTypes.isEmpty
                 ? _noVoucherTypesView()
-                : provider.voucherTypesStatus == AccountingVoucherTypeStatus.initial ? const SizedBox.shrink()
+                : provider.voucherTypesStatus == DataUiStatus.initial ? const SizedBox.shrink()
                 : _buildVoucherTypesView(provider.voucherTypes),
               ],
             ),
@@ -327,9 +328,9 @@ class _VoucherTypeManagementState extends State<VoucherTypeManagement> {
                         ),
                       ),
 
-                      provider.utilsStatus == AccountingVoucherTypeStatus.loading ?
+                      provider.utilsStatus == DataUiStatus.loading ?
                       const FiltersListSkeletonLoader(itemCount: 1) :
-                      provider.utilsStatus == AccountingVoucherTypeStatus.error ?
+                      provider.utilsStatus == DataUiStatus.error ?
                       OutlinedErrorCard(
                         title: 'Filter Data Error',
                         message: provider.utilsError ?? 'Failed to load company filter data',

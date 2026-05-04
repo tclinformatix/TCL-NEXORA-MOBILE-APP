@@ -18,6 +18,7 @@ import 'package:nexora/widgets/sections/signatory_details_section.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/accounting_config_fiscal_models.dart';
+import '../../utils/common_primitives.dart';
 
 class VoucherDetails extends StatefulWidget {
   final String voucherUuid;
@@ -523,10 +524,10 @@ class _VoucherDetailsState extends State<VoucherDetails> {
 
   Widget _buildVoucherInformationTab(AccountingVoucherDetailsProvider provider) {
     final details = provider.voucherDetails;
-    if (provider.voucherStatus == AccountingVoucherTypeStatus.loading) {
+    if (provider.voucherStatus == DataUiStatus.loading) {
       return const Center(child: CircularProgressIndicator());
     }
-    if (provider.voucherStatus == AccountingVoucherTypeStatus.error) {
+    if (provider.voucherStatus == DataUiStatus.error) {
       return Center(child: Padding(
         padding: const EdgeInsets.all(16),
         child: Text(provider.voucherError ?? 'Failed to load voucher'),
@@ -717,7 +718,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
 
   Widget _buildVoucherLinesTab(AccountingVoucherDetailsProvider provider) {
     final details = provider.voucherDetails;
-    if (provider.voucherStatus == AccountingVoucherTypeStatus.loading) {
+    if (provider.voucherStatus == DataUiStatus.loading) {
       return const Center(child: CircularProgressIndicator());
     }
     if (details == null) {

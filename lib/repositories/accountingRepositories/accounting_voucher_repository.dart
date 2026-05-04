@@ -8,8 +8,6 @@ import '../../services/api_service.dart';
 import '../../utils/api_endpoints.dart';
 import '../../utils/api_exception.dart';
 
-enum AccountingVoucherTypeStatus { initial, loading, loaded, empty, error }
-
 class AccountingVoucherRepository {
   final ApiService _apiService;
   final BackendSource backend;

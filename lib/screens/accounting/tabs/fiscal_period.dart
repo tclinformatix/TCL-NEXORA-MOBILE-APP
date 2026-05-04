@@ -16,6 +16,7 @@ import 'package:nexora/widgets/loaders/skeleton/accounting_configuration_skeleto
 import 'package:provider/provider.dart';
 
 import '../../../models/permission_models.dart';
+import '../../../utils/common_primitives.dart';
 import '../../../utils/permission_registry.dart';
 import '../../../widgets/general/no_permission.dart';
 
@@ -117,7 +118,7 @@ class _FiscalPeriodState extends State<FiscalPeriod> {
     return Consumer<AccountingConfigurationProvider>(
       builder: (context, provider, _) {
         return Scaffold(
-          floatingActionButton: provider.fiscalPeriodsByCompany.isNotEmpty && provider.fiscalPeriodsStatus == AccountingConfigurationStatus.loaded
+          floatingActionButton: provider.fiscalPeriodsByCompany.isNotEmpty && provider.fiscalPeriodsStatus == DataUiStatus.loaded
               ? provider.hasCreatePermission || provider.hasAuditViewPermission
               ? ExpandableFab(
                   distance: 112,
@@ -164,13 +165,13 @@ class _FiscalPeriodState extends State<FiscalPeriod> {
                     PermissionAction.view
                   )
                 )
-              : provider.fiscalPeriodsStatus == AccountingConfigurationStatus.loading
+              : provider.fiscalPeriodsStatus == DataUiStatus.loading
               ? const AccountingConfigSkeletonLoader(itemCount: 7, itemHeight: 130)
-              : provider.fiscalPeriodsStatus == AccountingConfigurationStatus.error
+              : provider.fiscalPeriodsStatus == DataUiStatus.error
                   ? Center(child: Text(provider.fiscalPeriodsError ?? 'Failed to load fiscal periods'))
-                  : provider.fiscalPeriodsStatus == AccountingConfigurationStatus.empty || provider.fiscalPeriodsByCompany.isEmpty
+                  : provider.fiscalPeriodsStatus == DataUiStatus.empty || provider.fiscalPeriodsByCompany.isEmpty
                       ? _noConfigView()
-                      : provider.fiscalPeriodsStatus == AccountingConfigurationStatus.initial
+                      : provider.fiscalPeriodsStatus == DataUiStatus.initial
                           ? const SizedBox.shrink()
                           : _buildFiscalPeriodsView(),
         );

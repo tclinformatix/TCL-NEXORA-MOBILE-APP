@@ -11,6 +11,7 @@ import '../../models/permission_models.dart';
 import '../../models/voucher_history_by_id_response.dart';
 import '../../models/currency_model.dart';
 import '../../utils/api_exception.dart';
+import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
@@ -31,11 +32,11 @@ class AccountingVoucherTypeProvider extends ChangeNotifier {
   bool _hasAuditViewModelPermission = false;
 
 
-  AccountingVoucherTypeStatus _utilsStatus = AccountingVoucherTypeStatus.initial;
-  AccountingVoucherTypeStatus _voucherTypesStatus = AccountingVoucherTypeStatus.initial;
-  AccountingVoucherTypeStatus _voucherTypeHistoryStatus = AccountingVoucherTypeStatus.initial;
+  DataUiStatus _utilsStatus = DataUiStatus.initial;
+  DataUiStatus _voucherTypesStatus = DataUiStatus.initial;
+  DataUiStatus _voucherTypeHistoryStatus = DataUiStatus.initial;
 
-  AccountingVoucherTypeStatus _voucherTypeHistoryByIdStatus = AccountingVoucherTypeStatus.initial;
+  DataUiStatus _voucherTypeHistoryByIdStatus = DataUiStatus.initial;
 
   String? _utilsError;
   String? _voucherTypesError;
@@ -64,8 +65,8 @@ class AccountingVoucherTypeProvider extends ChangeNotifier {
   bool get hasAuditViewPermission => _hasAuditViewPermission;
   bool get hasAuditViewModelPermission => _hasAuditViewModelPermission;
 
-  AccountingVoucherTypeStatus get utilsStatus => _utilsStatus;
-  AccountingVoucherTypeStatus get voucherTypesStatus => _voucherTypesStatus;
+  DataUiStatus get utilsStatus => _utilsStatus;
+  DataUiStatus get voucherTypesStatus => _voucherTypesStatus;
   String? get utilsError => _utilsError;
   String? get voucherTypesError => _voucherTypesError;
 
@@ -83,11 +84,11 @@ class AccountingVoucherTypeProvider extends ChangeNotifier {
     }
   }
 
-  AccountingVoucherTypeStatus get voucherTypeHistoryStatus => _voucherTypeHistoryStatus;
+  DataUiStatus get voucherTypeHistoryStatus => _voucherTypeHistoryStatus;
   String? get voucherTypeHistoryError => _voucherTypeHistoryError;
   AuditHistoryResponse? get voucherTypesModelHistory => _voucherTypesModelHistory;
 
-  AccountingVoucherTypeStatus get voucherTypeHistoryByIdStatus => _voucherTypeHistoryByIdStatus;
+  DataUiStatus get voucherTypeHistoryByIdStatus => _voucherTypeHistoryByIdStatus;
   String? get voucherTypeHistoryByIdError => _voucherTypeHistoryByIdError;
 
   AuditHistoryByIdResponse<VoucherTypeHistoryByIdResponse>? get voucherTypeHistoryById => _voucherTypeHistoryById;
@@ -233,11 +234,11 @@ class AccountingVoucherTypeProvider extends ChangeNotifier {
   }
 
   Future<void> fetchUtils({bool force = false}) async {
-    if (!force && (_utilsStatus == AccountingVoucherTypeStatus.loading || _utilsStatus == AccountingVoucherTypeStatus.loaded)) {
+    if (!force && (_utilsStatus == DataUiStatus.loading || _utilsStatus == DataUiStatus.loaded)) {
       return;
     }
 
-    _utilsStatus = AccountingVoucherTypeStatus.loading;
+    _utilsStatus = DataUiStatus.loading;
     _utilsError = null;
     notifyListeners();
 
@@ -250,16 +251,16 @@ class AccountingVoucherTypeProvider extends ChangeNotifier {
       }
       _companyCurrenciesFromUtils = utils?.companyCurrencies ?? const [];
 
-      _utilsStatus = AccountingVoucherTypeStatus.loaded;
+      _utilsStatus = DataUiStatus.loaded;
       notifyListeners();
     } on ApiException catch (e) {
       log(e.message ?? 'Failed to load companies', name: "AccountingVoucherTypeProvider.fetchUtils.ApiException");
-      _utilsStatus = AccountingVoucherTypeStatus.error;
+      _utilsStatus = DataUiStatus.error;
       _utilsError = e.message ?? 'Failed to load companies';
       notifyListeners();
     } catch (e) {
       log(e.toString(), name: "AccountingVoucherTypeProvider.fetchUtils.Exception");
-      _utilsStatus = AccountingVoucherTypeStatus.error;
+      _utilsStatus = DataUiStatus.error;
       _utilsError = 'Network error. Please check your connection and try again.';
       notifyListeners();
     }
@@ -277,7 +278,7 @@ class AccountingVoucherTypeProvider extends ChangeNotifier {
     if (uuid == null) {
       _voucherTypes = const [];
       _voucherTypesModelHistory = null;
-      _voucherTypeHistoryStatus = AccountingVoucherTypeStatus.empty;
+      _voucherTypeHistoryStatus = DataUiStatus.empty;
       notifyListeners();
       return;
     }
@@ -286,28 +287,28 @@ class AccountingVoucherTypeProvider extends ChangeNotifier {
   }
 
   Future<void> fetchVoucherTypes({required String companyUuid}) async {
-    if (_voucherTypesStatus == AccountingVoucherTypeStatus.loading) {
+    if (_voucherTypesStatus == DataUiStatus.loading) {
       return;
     }
 
-    _voucherTypesStatus = AccountingVoucherTypeStatus.loading;
+    _voucherTypesStatus = DataUiStatus.loading;
     _voucherTypesError = null;
     notifyListeners();
 
     try {
       final voucherTypes = await _repository.fetchVoucherTypes(companyUuid: companyUuid);
       _voucherTypes = voucherTypes;
-      _voucherTypesStatus = AccountingVoucherTypeStatus.loaded;
+      _voucherTypesStatus = DataUiStatus.loaded;
       notifyListeners();
     } on ApiException catch (e) {
       log(e.message ?? 'Failed to load voucher types',
           name: "AccountingVoucherTypeProvider.fetchVoucherTypes.ApiException");
-      _voucherTypesStatus = AccountingVoucherTypeStatus.error;
+      _voucherTypesStatus = DataUiStatus.error;
       _voucherTypesError = e.message ?? 'Failed to load voucher types';
       notifyListeners();
     } catch (e) {
       log(e.toString(), name: "AccountingVoucherTypeProvider.fetchVoucherTypes.Exception");
-      _voucherTypesStatus = AccountingVoucherTypeStatus.error;
+      _voucherTypesStatus = DataUiStatus.error;
       _voucherTypesError = 'Network error. Please check your connection and try again.';
     }
   }
@@ -315,7 +316,7 @@ class AccountingVoucherTypeProvider extends ChangeNotifier {
   Future<void> createVoucherType({
     required VoucherTypeModel voucherType
   }) async {
-    _voucherTypesStatus = AccountingVoucherTypeStatus.loading;
+    _voucherTypesStatus = DataUiStatus.loading;
     _voucherTypesError = null;
     notifyListeners();
 
@@ -323,18 +324,18 @@ class AccountingVoucherTypeProvider extends ChangeNotifier {
 
       await _repository.createVoucherType(data: voucherType.toJson());
       CustomToast.showToast('Voucher created successfully', type: ToastType.success);
-      _voucherTypesStatus = AccountingVoucherTypeStatus.loaded;
+      _voucherTypesStatus = DataUiStatus.loaded;
       await fetchVoucherTypes(companyUuid: selectedCompanyUuid!);
     } on ApiException catch (e) {
       log(e.message ?? 'Failed to create voucher type',
           name: "AccountingVoucherTypeProvider.createVoucherType.ApiException");
       CustomToast.showToast(e.message ?? 'Failed to create voucher', type: ToastType.error);
-      _voucherTypesStatus = AccountingVoucherTypeStatus.loaded;
+      _voucherTypesStatus = DataUiStatus.loaded;
       notifyListeners();
     } catch (e) {
       log(e.toString(), name: "AccountingVoucherTypeProvider.createVoucherType.Exception");
       CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
-      _voucherTypesStatus = AccountingVoucherTypeStatus.loaded;
+      _voucherTypesStatus = DataUiStatus.loaded;
       notifyListeners();
     }
   }
@@ -363,7 +364,7 @@ class AccountingVoucherTypeProvider extends ChangeNotifier {
     required VoucherTypeModel originalVoucherType,
     required VoucherTypeModel updatedVoucherType
   }) async {
-    _voucherTypesStatus = AccountingVoucherTypeStatus.loading;
+    _voucherTypesStatus = DataUiStatus.loading;
     _voucherTypesError = null;
     notifyListeners();
 
@@ -371,37 +372,37 @@ class AccountingVoucherTypeProvider extends ChangeNotifier {
       final diff = _diffVoucherType(originalVoucherType, updatedVoucherType);
       if (diff.isEmpty) {
         CustomToast.showToast('No changes to update', type: ToastType.warning);
-        _voucherTypesStatus = AccountingVoucherTypeStatus.loaded;
+        _voucherTypesStatus = DataUiStatus.loaded;
         notifyListeners();
         return;
       }
       await _repository.updateVoucherType(voucherUuid: originalVoucherType.id!, data: diff);
       CustomToast.showToast('Voucher updated successfully', type: ToastType.success);
-      _voucherTypesStatus = AccountingVoucherTypeStatus.loaded;
+      _voucherTypesStatus = DataUiStatus.loaded;
       await fetchVoucherTypes(companyUuid: _selectedCompanyUuid!);
     } on ApiException catch (e) {
       log(e.message ?? 'Failed to update voucher type',
           name: "AccountingVoucherTypeProvider.updateVoucherType.ApiException");
       CustomToast.showToast(e.message ?? 'Failed to update voucher', type: ToastType.error);
-      _voucherTypesStatus = AccountingVoucherTypeStatus.loaded;
+      _voucherTypesStatus = DataUiStatus.loaded;
       notifyListeners();
     } catch (e) {
       log(e.toString(), name: "AccountingVoucherTypeProvider.updateVoucherType.Exception");
       CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
-      _voucherTypesStatus = AccountingVoucherTypeStatus.loaded;
+      _voucherTypesStatus = DataUiStatus.loaded;
       notifyListeners();
     }
   }
 
   Future<void> deleteVoucherType({required String voucherTypeUuid}) async {
-    _voucherTypesStatus = AccountingVoucherTypeStatus.loading;
+    _voucherTypesStatus = DataUiStatus.loading;
     _voucherTypesError = null;
     notifyListeners();
 
     try {
       final message = await _repository.deleteVoucherType(voucherUuid: voucherTypeUuid);
       CustomToast.showToast(message ?? 'Voucher type deleted successfully', type: ToastType.success);
-      _voucherTypesStatus = AccountingVoucherTypeStatus.loaded;
+      _voucherTypesStatus = DataUiStatus.loaded;
       await fetchVoucherTypes(companyUuid: _selectedCompanyUuid!);
     } on ApiException catch (e) {
       log(e.message ?? 'Failed to delete voucher type',
@@ -412,17 +413,17 @@ class AccountingVoucherTypeProvider extends ChangeNotifier {
       CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
     }
     finally {
-      _voucherTypesStatus = AccountingVoucherTypeStatus.loaded;
+      _voucherTypesStatus = DataUiStatus.loaded;
       notifyListeners();
     }
   }
 
   Future<void> fetchVoucherTypesModelHistory({bool force = false}) async {
-    if (!force && (_voucherTypeHistoryStatus == AccountingVoucherTypeStatus.loading || _voucherTypeHistoryStatus == AccountingVoucherTypeStatus.loaded)) {
+    if (!force && (_voucherTypeHistoryStatus == DataUiStatus.loading || _voucherTypeHistoryStatus == DataUiStatus.loaded)) {
       return;
     }
 
-    _voucherTypeHistoryStatus = AccountingVoucherTypeStatus.loading;
+    _voucherTypeHistoryStatus = DataUiStatus.loading;
     _voucherTypeHistoryError = null;
     notifyListeners();
 
@@ -430,7 +431,7 @@ class AccountingVoucherTypeProvider extends ChangeNotifier {
       final companyUuid = _selectedCompanyUuid;
       if (companyUuid == null) {
         _voucherTypesModelHistory = null;
-        _voucherTypeHistoryStatus = AccountingVoucherTypeStatus.error;
+        _voucherTypeHistoryStatus = DataUiStatus.error;
         _voucherTypeHistoryError = 'No company selected';
         notifyListeners();
         return;
@@ -439,16 +440,16 @@ class AccountingVoucherTypeProvider extends ChangeNotifier {
       final history = await _repository.fetchVoucherTypesModelHistory(companyUuid: companyUuid);
       _voucherTypesModelHistory = history;
       final hasAny = history.history.isNotEmpty;
-      _voucherTypeHistoryStatus = hasAny ? AccountingVoucherTypeStatus.loaded : AccountingVoucherTypeStatus.empty;
+      _voucherTypeHistoryStatus = hasAny ? DataUiStatus.loaded : DataUiStatus.empty;
       notifyListeners();
     } on ApiException catch (e) {
       _voucherTypesModelHistory = null;
-      _voucherTypeHistoryStatus = AccountingVoucherTypeStatus.error;
+      _voucherTypeHistoryStatus = DataUiStatus.error;
       _voucherTypeHistoryError = e.message ?? 'Failed to load history';
       notifyListeners();
     } catch (_) {
       _voucherTypesModelHistory = null;
-      _voucherTypeHistoryStatus = AccountingVoucherTypeStatus.error;
+      _voucherTypeHistoryStatus = DataUiStatus.error;
       _voucherTypeHistoryError = 'Network error. Please check your connection and try again.';
     }
   }
@@ -527,29 +528,29 @@ class AccountingVoucherTypeProvider extends ChangeNotifier {
   }
 
   Future<void> fetchVoucherTypeHistoryById({required String voucherTypeUuid, bool force = false}) async {
-    if (!force && (_voucherTypeHistoryByIdStatus == AccountingVoucherTypeStatus.loading ||
-        (_voucherTypeHistoryByIdStatus == AccountingVoucherTypeStatus.loaded && _lastVoucherTypeHistoryById == voucherTypeUuid))) {
+    if (!force && (_voucherTypeHistoryByIdStatus == DataUiStatus.loading ||
+        (_voucherTypeHistoryByIdStatus == DataUiStatus.loaded && _lastVoucherTypeHistoryById == voucherTypeUuid))) {
       return;
     }
 
     _lastVoucherTypeHistoryById = voucherTypeUuid;
-    _voucherTypeHistoryByIdStatus = AccountingVoucherTypeStatus.loading;
+    _voucherTypeHistoryByIdStatus = DataUiStatus.loading;
     _voucherTypeHistoryByIdError = null;
     notifyListeners();
 
     try {
       final result = await _repository.fetchVoucherTypeHistoryById(voucherUuid: voucherTypeUuid);
       _voucherTypeHistoryById = result;
-      _voucherTypeHistoryByIdStatus = result.history.isEmpty ? AccountingVoucherTypeStatus.empty : AccountingVoucherTypeStatus.loaded;
+      _voucherTypeHistoryByIdStatus = result.history.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
       notifyListeners();
     } on ApiException catch (e) {
       _voucherTypeHistoryById = null;
-      _voucherTypeHistoryByIdStatus = AccountingVoucherTypeStatus.error;
+      _voucherTypeHistoryByIdStatus = DataUiStatus.error;
       _voucherTypeHistoryByIdError = e.message ?? 'Failed to load history';
       notifyListeners();
     } catch (_) {
       _voucherTypeHistoryById = null;
-      _voucherTypeHistoryByIdStatus = AccountingVoucherTypeStatus.error;
+      _voucherTypeHistoryByIdStatus = DataUiStatus.error;
       _voucherTypeHistoryByIdError = 'Network error. Please check your connection and try again.';
       notifyListeners();
     }

@@ -15,6 +15,7 @@ import '../../../models/company_location_model.dart';
 import '../../../models/company_model.dart';
 import '../../../providers/businessCompanyProviders/business_company_provider.dart';
 import '../../../providers/employeeProviders/employee_provider.dart';
+import '../../../utils/common_primitives.dart';
 import '../../../widgets/filters/search_filter_dropdown.dart';
 import '../../../widgets/general/bullet_list.dart';
 import '../../../widgets/general/modal_header_sliver_app_bar.dart';
@@ -550,15 +551,15 @@ class _ExportPreviewSection extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          Selector<EmployeeExportDataProvider, EmployeeExportDataStatus>(
+          Selector<EmployeeExportDataProvider, DataUiStatus>(
             key: previewKey,
             selector: (_, p) => p.exportPreviewStatus,
             builder: (context, status, _) {
-              if (status == EmployeeExportDataStatus.initial) {
+              if (status == DataUiStatus.initial) {
                 return const _PreviewInitial();
               }
               if(requested) {
-                if (status == EmployeeExportDataStatus.loading) {
+                if (status == DataUiStatus.loading) {
                   return const Padding(
                     padding: EdgeInsets.symmetric(vertical: 20),
                     child: Center(child: CircularProgressIndicator()),
@@ -566,7 +567,7 @@ class _ExportPreviewSection extends StatelessWidget {
                 }
 
                 final error = context.select<EmployeeExportDataProvider, String?>((p) => p.exportDataErrorMessage);
-                if (status == EmployeeExportDataStatus.error && error != null) {
+                if (status == DataUiStatus.error && error != null) {
                   return _PreviewError(error: error);
                 }
 
@@ -859,10 +860,10 @@ class _ExportFormatsSection extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 10),
-        Selector<EmployeeExportDataProvider, EmployeeExportDataStatus>(
+        Selector<EmployeeExportDataProvider, DataUiStatus>(
           selector: (_, p) => p.exportFormatsStatus,
           builder: (context, status, _) {
-            if (status == EmployeeExportDataStatus.loading) {
+            if (status == DataUiStatus.loading) {
               return const Padding(
                 padding: EdgeInsets.symmetric(vertical: 16),
                 child: Center(child: CircularProgressIndicator()),
@@ -871,7 +872,7 @@ class _ExportFormatsSection extends StatelessWidget {
 
             final provider = context.watch<EmployeeExportDataProvider>();
             final hasCompany = provider.isCompanySelected;
-            final isExporting = provider.exportFileStatus == EmployeeExportDataStatus.loading;
+            final isExporting = provider.exportFileStatus == DataUiStatus.loading;
 
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,

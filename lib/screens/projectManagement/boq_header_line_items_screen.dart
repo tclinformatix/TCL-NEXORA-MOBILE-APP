@@ -27,6 +27,7 @@ import 'package:toastification/toastification.dart';
 
 import '../../models/permission_models.dart';
 import '../../routes/app_routes.dart';
+import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/cards/info_cards.dart';
 import '../../widgets/cards/outlined_cards.dart';
@@ -303,13 +304,13 @@ class _BoqHeaderLineItemsScreenState extends State<BoqHeaderLineItemsScreen>
                 onFirst: provider.goToFirstPage,
                 onLast: provider.goToLastPage,
                 jumpToPage: provider.jumpToPage,
-                isLoading: provider.listStatus == BoqLineItemsStatus.loading,
+                isLoading: provider.listStatus == DataUiStatus.loading,
                 jumpController: _jumpController,
               )
                   : null,
-              floatingActionButton: provider.listStatus == BoqLineItemsStatus.loading
+              floatingActionButton: provider.listStatus == DataUiStatus.loading
                   ? null
-                  : displayedItems.isNotEmpty && provider.listStatus == BoqLineItemsStatus.loaded
+                  : displayedItems.isNotEmpty && provider.listStatus == DataUiStatus.loaded
                   ? provider.hasCreatePermission || provider.hasAuditViewModelPermission
                   ? ExpandableFab(
                 distance: 112,
@@ -386,15 +387,15 @@ class _BoqHeaderLineItemsScreenState extends State<BoqHeaderLineItemsScreen>
                 ),
               ),
 
-              if (provider.utilsStatus == BoqLineItemsStatus.loading) ...[
+              if (provider.utilsStatus == DataUiStatus.loading) ...[
                 const FiltersListSkeletonLoader(itemCount: 4),
-              ] else if (provider.utilsStatus == BoqLineItemsStatus.error) ...[
+              ] else if (provider.utilsStatus == DataUiStatus.error) ...[
                 OutlinedErrorCard(
                   title: 'Filter Data Error',
                   message: provider.utilsError ?? 'Failed to load filter data',
                   isExpanded: true,
                 ),
-              ] else if (provider.utilsStatus == BoqLineItemsStatus.loaded) ...[
+              ] else if (provider.utilsStatus == DataUiStatus.loaded) ...[
                 SearchFilterDropdown(
                   isDense: false,
                   label: 'Company',
@@ -510,7 +511,7 @@ class _BoqHeaderLineItemsScreenState extends State<BoqHeaderLineItemsScreen>
 
   // Widget _buildHeaderDetailsDialog(BoqHeaderLineItemsProvider provider) {
   //   if (!provider.hasHeaderViewPermission &&
-  //       provider.headerStatus != BoqLineItemsStatus.loading) {
+  //       provider.headerStatus != DataUiStatus.loading) {
   //     return NoPermissionDialog(
   //       requiredPermission: PermissionCheckRequest(
   //         PermissionFeature.boqManagement,
@@ -519,12 +520,12 @@ class _BoqHeaderLineItemsScreenState extends State<BoqHeaderLineItemsScreen>
   //     );
   //   }
   //
-  //   if (provider.headerStatus == BoqLineItemsStatus.loading ||
-  //       provider.headerStatus == BoqLineItemsStatus.initial) {
+  //   if (provider.headerStatus == DataUiStatus.loading ||
+  //       provider.headerStatus == DataUiStatus.initial) {
   //     return const Dialog(child: Center(child: CircularProgressIndicator()));
   //   }
   //
-  //   if (provider.headerStatus == BoqLineItemsStatus.error) {
+  //   if (provider.headerStatus == DataUiStatus.error) {
   //     return Dialog(
   //       child: Center(
   //         child: Padding(
@@ -669,7 +670,7 @@ class _BoqHeaderLineItemsScreenState extends State<BoqHeaderLineItemsScreen>
   // ── Tab 1: BOQ Items ────────────────────────────────────────────────────────
 
   Widget _buildItemsList(BoqHeaderLineItemsProvider provider, List<BoqLineItemListItem> items,) {
-    if (!provider.hasViewPermission && provider.listStatus != BoqLineItemsStatus.loading && provider.listStatus != BoqLineItemsStatus.initial) {
+    if (!provider.hasViewPermission && provider.listStatus != DataUiStatus.loading && provider.listStatus != DataUiStatus.initial) {
       return NoPermissionDialog(
         requiredPermission: PermissionCheckRequest(
           PermissionFeature.boqItems,
@@ -678,12 +679,12 @@ class _BoqHeaderLineItemsScreenState extends State<BoqHeaderLineItemsScreen>
       );
     }
 
-    if (provider.listStatus == BoqLineItemsStatus.loading ||
-        provider.listStatus == BoqLineItemsStatus.initial) {
+    if (provider.listStatus == DataUiStatus.loading ||
+        provider.listStatus == DataUiStatus.initial) {
       return const AccountingConfigSkeletonLoader(itemCount: 6, itemHeight: 80);
     }
 
-    if (provider.listStatus == BoqLineItemsStatus.error) {
+    if (provider.listStatus == DataUiStatus.error) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -813,7 +814,7 @@ class HeaderDetailsDialog extends StatelessWidget {
     final provider = context.watch<BoqHeaderLineItemsProvider>();
 
     if (!provider.hasHeaderViewPermission &&
-        provider.headerStatus != BoqLineItemsStatus.loading) {
+        provider.headerStatus != DataUiStatus.loading) {
       return NoPermissionDialog(
         requiredPermission: PermissionCheckRequest(
           PermissionFeature.boqManagement,
@@ -861,14 +862,14 @@ class HeaderDetailsDialog extends StatelessWidget {
 
               const SizedBox(height: 4),
 
-              if (provider.headerStatus == BoqLineItemsStatus.loading ||
-                  provider.headerStatus == BoqLineItemsStatus.initial)...[
+              if (provider.headerStatus == DataUiStatus.loading ||
+                  provider.headerStatus == DataUiStatus.initial)...[
                 const SizedBox(
                     height: 200,
                     child: Center(child: CircularProgressIndicator())
                 ),
               ]
-              else if (provider.headerStatus == BoqLineItemsStatus.error)...[
+              else if (provider.headerStatus == DataUiStatus.error)...[
                 SizedBox(
                   height: 200,
                   child: Center(

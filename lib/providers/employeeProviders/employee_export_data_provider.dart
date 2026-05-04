@@ -7,8 +7,7 @@ import 'package:file_saver/file_saver.dart';
 import '../../repositories/employeeRepositories/employee_list_repository.dart';
 import '../../services/download_manager.dart';
 import '../../utils/api_exception.dart';
-
-enum EmployeeExportDataStatus { initial, loading, loaded, error }
+import '../../utils/common_primitives.dart';
 
 class EmployeeExportDataProvider extends ChangeNotifier {
   final EmployeeListRepository _employeeRepository;
@@ -20,10 +19,10 @@ class EmployeeExportDataProvider extends ChangeNotifier {
   })  : _employeeRepository = employeeRepository,
         _downloadManager = downloadManager;
 
-  EmployeeExportDataStatus _exportDataStatus = EmployeeExportDataStatus.initial;
-  EmployeeExportDataStatus _exportFormatsStatus = EmployeeExportDataStatus.initial;
-  EmployeeExportDataStatus _exportPreviewStatus = EmployeeExportDataStatus.initial;
-  EmployeeExportDataStatus _exportFileStatus = EmployeeExportDataStatus.initial;
+  DataUiStatus _exportDataStatus = DataUiStatus.initial;
+  DataUiStatus _exportFormatsStatus = DataUiStatus.initial;
+  DataUiStatus _exportPreviewStatus = DataUiStatus.initial;
+  DataUiStatus _exportFileStatus = DataUiStatus.initial;
 
   int? _exportDataCompanyId;
   int? _exportDataLocationId;
@@ -52,13 +51,13 @@ class EmployeeExportDataProvider extends ChangeNotifier {
 
   DownloadResult? _lastDownloadedFile;
 
-  EmployeeExportDataStatus get exportDataStatus => _exportDataStatus;
+  DataUiStatus get exportDataStatus => _exportDataStatus;
 
-  EmployeeExportDataStatus get exportFormatsStatus => _exportFormatsStatus;
+  DataUiStatus get exportFormatsStatus => _exportFormatsStatus;
 
-  EmployeeExportDataStatus get exportPreviewStatus => _exportPreviewStatus;
+  DataUiStatus get exportPreviewStatus => _exportPreviewStatus;
 
-  EmployeeExportDataStatus get exportFileStatus => _exportFileStatus;
+  DataUiStatus get exportFileStatus => _exportFileStatus;
 
   int? get exportDataCompanyId => _exportDataCompanyId;
   int? get exportDataLocationId => _exportDataLocationId;
@@ -106,7 +105,7 @@ class EmployeeExportDataProvider extends ChangeNotifier {
 
   bool get isCompanySelected => _exportDataCompanyId != null;
 
-  bool get isLoadingAny => _exportFormatsStatus == EmployeeExportDataStatus.loading || _exportPreviewStatus == EmployeeExportDataStatus.loading || _exportFileStatus == EmployeeExportDataStatus.loading;
+  bool get isLoadingAny => _exportFormatsStatus == DataUiStatus.loading || _exportPreviewStatus == DataUiStatus.loading || _exportFileStatus == DataUiStatus.loading;
 
   bool get isCsvAvailable => (_exportFormats is Map) && ((_exportFormats!['csv'] is Map) ? ((_exportFormats!['csv']['available'] == true)) : false);
 
@@ -211,25 +210,25 @@ class EmployeeExportDataProvider extends ChangeNotifier {
   }
 
   Future<void> loadExportFormats({bool force = false}) async {
-    if (!force && (_exportFormatsStatus == EmployeeExportDataStatus.loading || _exportFormatsStatus == EmployeeExportDataStatus.loaded)) {
+    if (!force && (_exportFormatsStatus == DataUiStatus.loading || _exportFormatsStatus == DataUiStatus.loaded)) {
       return;
     }
 
-    _exportFormatsStatus = EmployeeExportDataStatus.loading;
+    _exportFormatsStatus = DataUiStatus.loading;
     _exportDataErrorMessage = null;
     notifyListeners();
 
     try {
       final res = await _employeeRepository.fetchEmployeeExportFormats();
       _exportFormats = res;
-      _exportFormatsStatus = EmployeeExportDataStatus.loaded;
+      _exportFormatsStatus = DataUiStatus.loaded;
       notifyListeners();
     } on ApiException catch (e) {
-      _exportFormatsStatus = EmployeeExportDataStatus.error;
+      _exportFormatsStatus = DataUiStatus.error;
       _exportDataErrorMessage = e.message ?? 'Failed to load export formats';
       notifyListeners();
     } catch (_) {
-      _exportFormatsStatus = EmployeeExportDataStatus.error;
+      _exportFormatsStatus = DataUiStatus.error;
       _exportDataErrorMessage = 'Network error. Please check your connection and try again.';
       notifyListeners();
     }
@@ -237,14 +236,14 @@ class EmployeeExportDataProvider extends ChangeNotifier {
 
   Future<bool> loadExportPreview() async {
     _exportDataPreviewRequested = true;
-    _exportPreviewStatus = EmployeeExportDataStatus.loading;
+    _exportPreviewStatus = DataUiStatus.loading;
     _exportDataErrorMessage = null;
     _exportPreview = null;
     notifyListeners();
 
     final companyId = _exportDataCompanyId;
     if (companyId == null) {
-      _exportPreviewStatus = EmployeeExportDataStatus.error;
+      _exportPreviewStatus = DataUiStatus.error;
       _exportDataErrorMessage = 'Company is required';
       notifyListeners();
       return false;
@@ -263,16 +262,16 @@ class EmployeeExportDataProvider extends ChangeNotifier {
         limitRate: _exportPreviewLimitRate,
       );
       _exportPreview = res;
-      _exportPreviewStatus = EmployeeExportDataStatus.loaded;
+      _exportPreviewStatus = DataUiStatus.loaded;
       notifyListeners();
       return true;
     } on ApiException catch (e) {
-      _exportPreviewStatus = EmployeeExportDataStatus.error;
+      _exportPreviewStatus = DataUiStatus.error;
       _exportDataErrorMessage = e.message ?? 'Failed to load preview';
       notifyListeners();
       return false;
     } catch (_) {
-      _exportPreviewStatus = EmployeeExportDataStatus.error;
+      _exportPreviewStatus = DataUiStatus.error;
       _exportDataErrorMessage = 'Network error. Please check your connection and try again.';
       notifyListeners();
       return false;
@@ -288,7 +287,7 @@ class EmployeeExportDataProvider extends ChangeNotifier {
     }
 
     _exportDataReportRequested = true;
-    _exportFileStatus = EmployeeExportDataStatus.loading;
+    _exportFileStatus = DataUiStatus.loading;
     _exportDataErrorMessage = null;
     notifyListeners();
 
@@ -313,17 +312,17 @@ class EmployeeExportDataProvider extends ChangeNotifier {
       );
 
       _lastDownloadedFile = result;
-      _exportFileStatus = EmployeeExportDataStatus.loaded;
+      _exportFileStatus = DataUiStatus.loaded;
       notifyListeners();
       return result;
     } on ApiException catch (e) {
       log("exportCsv error: ${e.toString()}");
-      _exportFileStatus = EmployeeExportDataStatus.error;
+      _exportFileStatus = DataUiStatus.error;
       _exportDataErrorMessage = e.message ?? 'Export failed';
       notifyListeners();
       return null;
     } catch (_) {
-      _exportFileStatus = EmployeeExportDataStatus.error;
+      _exportFileStatus = DataUiStatus.error;
       _exportDataErrorMessage = 'Network error. Please check your connection and try again.';
       notifyListeners();
       return null;
@@ -339,7 +338,7 @@ class EmployeeExportDataProvider extends ChangeNotifier {
     }
 
     _exportDataReportRequested = true;
-    _exportFileStatus = EmployeeExportDataStatus.loading;
+    _exportFileStatus = DataUiStatus.loading;
     _exportDataErrorMessage = null;
     notifyListeners();
 
@@ -364,17 +363,17 @@ class EmployeeExportDataProvider extends ChangeNotifier {
       );
 
       _lastDownloadedFile = result;
-      _exportFileStatus = EmployeeExportDataStatus.loaded;
+      _exportFileStatus = DataUiStatus.loaded;
       notifyListeners();
       return result;
     } on ApiException catch (e) {
       log("exportExcel error: ${e.toString()}");
-      _exportFileStatus = EmployeeExportDataStatus.error;
+      _exportFileStatus = DataUiStatus.error;
       _exportDataErrorMessage = e.message ?? 'Export failed';
       notifyListeners();
       return null;
     } catch (_) {
-      _exportFileStatus = EmployeeExportDataStatus.error;
+      _exportFileStatus = DataUiStatus.error;
       _exportDataErrorMessage = 'Network error. Please check your connection and try again.';
       notifyListeners();
       return null;
@@ -390,7 +389,7 @@ class EmployeeExportDataProvider extends ChangeNotifier {
     }
 
     _exportDataReportRequested = true;
-    _exportFileStatus = EmployeeExportDataStatus.loading;
+    _exportFileStatus = DataUiStatus.loading;
     _exportDataErrorMessage = null;
     notifyListeners();
 
@@ -416,17 +415,17 @@ class EmployeeExportDataProvider extends ChangeNotifier {
       );
 
       _lastDownloadedFile = result;
-      _exportFileStatus = EmployeeExportDataStatus.loaded;
+      _exportFileStatus = DataUiStatus.loaded;
       notifyListeners();
       return result;
     } on ApiException catch (e) {
       log("exportPdf error: ${e.toString()}");
-      _exportFileStatus = EmployeeExportDataStatus.error;
+      _exportFileStatus = DataUiStatus.error;
       _exportDataErrorMessage = e.message ?? 'Export failed';
       notifyListeners();
       return null;
     } catch (_) {
-      _exportFileStatus = EmployeeExportDataStatus.error;
+      _exportFileStatus = DataUiStatus.error;
       _exportDataErrorMessage = 'Network error. Please check your connection and try again.';
       notifyListeners();
       return null;
@@ -448,10 +447,10 @@ class EmployeeExportDataProvider extends ChangeNotifier {
     _exportFormats = null;
     _exportPreview = null;
     _lastDownloadedFile = null;
-    _exportDataStatus = EmployeeExportDataStatus.initial;
-    _exportFormatsStatus = EmployeeExportDataStatus.initial;
-    _exportPreviewStatus = EmployeeExportDataStatus.initial;
-    _exportFileStatus = EmployeeExportDataStatus.initial;
+    _exportDataStatus = DataUiStatus.initial;
+    _exportFormatsStatus = DataUiStatus.initial;
+    _exportPreviewStatus = DataUiStatus.initial;
+    _exportFileStatus = DataUiStatus.initial;
     _selectedPdfLayout = 'portrait';
     notifyListeners();
   }

@@ -3,8 +3,7 @@ import 'package:flutter/material.dart';
 import '../../models/employee_model.dart';
 import '../../repositories/employeeRepositories/employee_list_repository.dart';
 import '../../utils/api_exception.dart';
-
-enum EmployeeListStatus { initial, loading, loaded, error }
+import '../../utils/common_primitives.dart';
 
 class EmployeeProvider extends ChangeNotifier {
   final EmployeeListRepository _employeeRepository;
@@ -16,7 +15,7 @@ class EmployeeProvider extends ChangeNotifier {
     "Resigned"
   ];
 
-  EmployeeListStatus _status = EmployeeListStatus.initial;
+  DataUiStatus _status = DataUiStatus.initial;
   List<EmployeeModel> _employees = const [];
   String? _errorMessage;
 
@@ -32,7 +31,7 @@ class EmployeeProvider extends ChangeNotifier {
   EmployeeProvider({required EmployeeListRepository employeeRepository})
       : _employeeRepository = employeeRepository;
 
-  EmployeeListStatus get status => _status;
+  DataUiStatus get status => _status;
 
   List<EmployeeModel> get employees => _employees;
 
@@ -121,25 +120,25 @@ class EmployeeProvider extends ChangeNotifier {
   }
 
   Future<void> fetchAllEmployees({int? companyId, bool force = false}) async {
-    if (!force && (_status == EmployeeListStatus.loading || _status == EmployeeListStatus.loaded)) {
+    if (!force && (_status == DataUiStatus.loading || _status == DataUiStatus.loaded)) {
       return;
     }
 
-    _status = EmployeeListStatus.loading;
+    _status = DataUiStatus.loading;
     _errorMessage = null;
     notifyListeners();
 
     try {
       final list = await _employeeRepository.fetchAllEmployees(companyId: companyId);
       _employees = list;
-      _status = EmployeeListStatus.loaded;
+      _status = DataUiStatus.loaded;
       notifyListeners();
     } on ApiException catch (e) {
-      _status = EmployeeListStatus.error;
+      _status = DataUiStatus.error;
       _errorMessage = e.message ?? 'Failed to fetch employees';
       notifyListeners();
     } catch (_) {
-      _status = EmployeeListStatus.error;
+      _status = DataUiStatus.error;
       _errorMessage = 'Network error. Please check your connection and try again.';
       notifyListeners();
     }

@@ -16,6 +16,7 @@ import 'package:nexora/widgets/loaders/skeleton/accounting_configuration_skeleto
 import 'package:provider/provider.dart';
 
 import '../../../models/permission_models.dart';
+import '../../../utils/common_primitives.dart';
 import '../../../utils/permission_registry.dart';
 
 class FiscalYear extends StatefulWidget {
@@ -103,7 +104,7 @@ class _FiscalYearState extends State<FiscalYear> {
     return Consumer<AccountingConfigurationProvider>(
       builder: (context, provider, _) {
         return Scaffold(
-          floatingActionButton: provider.fiscalYearsByCompany.isNotEmpty && provider.fiscalYearsStatus == AccountingConfigurationStatus.loaded
+          floatingActionButton: provider.fiscalYearsByCompany.isNotEmpty && provider.fiscalYearsStatus == DataUiStatus.loaded
               ? provider.hasCreatePermission || provider.hasAuditViewPermission
               ? ExpandableFab(
                   distance: 112,
@@ -150,13 +151,13 @@ class _FiscalYearState extends State<FiscalYear> {
                     PermissionAction.view
                   )
                 )
-              : provider.fiscalYearsStatus == AccountingConfigurationStatus.loading
+              : provider.fiscalYearsStatus == DataUiStatus.loading
               ? const AccountingConfigSkeletonLoader(itemCount: 7, itemHeight: 130)
-              : provider.fiscalYearsStatus == AccountingConfigurationStatus.error
+              : provider.fiscalYearsStatus == DataUiStatus.error
                   ? Center(child: Text(provider.fiscalYearsError ?? 'Failed to load fiscal years'))
-                  : provider.fiscalYearsStatus == AccountingConfigurationStatus.empty || provider.fiscalYearsByCompany.isEmpty
+                  : provider.fiscalYearsStatus == DataUiStatus.empty || provider.fiscalYearsByCompany.isEmpty
                       ? _noConfigView()
-                      : provider.fiscalYearsStatus == AccountingConfigurationStatus.initial
+                      : provider.fiscalYearsStatus == DataUiStatus.initial
                           ? const SizedBox.shrink()
                           : _buildFiscalYearsView(),
         );

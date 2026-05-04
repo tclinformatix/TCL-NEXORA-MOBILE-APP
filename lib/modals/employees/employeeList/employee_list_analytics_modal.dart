@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 
 import '../../../models/company_location_model.dart';
 import '../../../models/company_model.dart';
+import '../../../utils/common_primitives.dart';
 import '../../../widgets/filters/search_filter_dropdown.dart';
 
 class EmployeeListAnalyticsModal extends StatefulWidget {
@@ -216,11 +217,11 @@ class _EmployeeListAnalyticsModalState extends State<EmployeeListAnalyticsModal>
               },
             ),
             const SizedBox(height: 20),
-            Selector<EmployeeNewcomerTerminationAnalyticsProvider, EmployeeAnalyticsStatus>(
+            Selector<EmployeeNewcomerTerminationAnalyticsProvider, DataUiStatus>(
               selector: (_, p) => p.analyticsStatus,
               builder: (context, status, _) {
                 return ElevatedButton.icon(
-                  onPressed: status == EmployeeAnalyticsStatus.loading ? null : _generateReport,
+                  onPressed: status == DataUiStatus.loading ? null : _generateReport,
                   icon: const Icon(Icons.analytics_outlined),
                   label: Text(
                     'Generate Report',
@@ -240,10 +241,10 @@ class _EmployeeListAnalyticsModalState extends State<EmployeeListAnalyticsModal>
                 return const _AnalyticsResultsHeader();
               },
             ),
-            Selector<EmployeeNewcomerTerminationAnalyticsProvider, EmployeeAnalyticsStatus>(
+            Selector<EmployeeNewcomerTerminationAnalyticsProvider, DataUiStatus>(
               selector: (_, p) => p.analyticsStatus,
               builder: (context, status, _) {
-                if (status == EmployeeAnalyticsStatus.loading) {
+                if (status == DataUiStatus.loading) {
                   return const Padding(
                     padding: EdgeInsets.symmetric(vertical: 24),
                     child: Center(child: CircularProgressIndicator()),
@@ -278,8 +279,8 @@ class _EmployeeListAnalyticsModalState extends State<EmployeeListAnalyticsModal>
             Selector<EmployeeNewcomerTerminationAnalyticsProvider, Map<String, dynamic>?>(
               selector: (_, p) => p.analyticsReport,
               builder: (context, report, _) {
-                final status = context.select<EmployeeNewcomerTerminationAnalyticsProvider, EmployeeAnalyticsStatus>((p) => p.analyticsStatus);
-                if (status == EmployeeAnalyticsStatus.loading) return const SizedBox.shrink();
+                final status = context.select<EmployeeNewcomerTerminationAnalyticsProvider, DataUiStatus>((p) => p.analyticsStatus);
+                if (status == DataUiStatus.loading) return const SizedBox.shrink();
                 if (context.select<EmployeeNewcomerTerminationAnalyticsProvider, String?>((p) => p.analyticsErrorMessage) != null) {
                   return const SizedBox.shrink();
                 }
@@ -438,11 +439,11 @@ class _EmployeeListAnalyticsModalState extends State<EmployeeListAnalyticsModal>
         //     ),
         //   ),
         //   SliverToBoxAdapter(
-        //     child: Selector<EmployeeNewcomerTerminationAnalyticsProvider, EmployeeAnalyticsStatus>(
+        //     child: Selector<EmployeeNewcomerTerminationAnalyticsProvider, DataUiStatus>(
         //       selector: (_, p) => p.analyticsStatus,
         //       builder: (context, status, _) {
         //         return ElevatedButton.icon(
-        //           onPressed: status == EmployeeAnalyticsStatus.loading ? null : _generateReport,
+        //           onPressed: status == DataUiStatus.loading ? null : _generateReport,
         //           icon: const Icon(Icons.analytics_outlined),
         //           label: Text(
         //             'Generate Report',
@@ -466,10 +467,10 @@ class _EmployeeListAnalyticsModalState extends State<EmployeeListAnalyticsModal>
         //     ),
         //   ),
         //   SliverToBoxAdapter(
-        //     child: Selector<EmployeeNewcomerTerminationAnalyticsProvider, EmployeeAnalyticsStatus>(
+        //     child: Selector<EmployeeNewcomerTerminationAnalyticsProvider, DataUiStatus>(
         //       selector: (_, p) => p.analyticsStatus,
         //       builder: (context, status, _) {
-        //         if (status == EmployeeAnalyticsStatus.loading) {
+        //         if (status == DataUiStatus.loading) {
         //           return const Padding(
         //             padding: EdgeInsets.symmetric(vertical: 24),
         //             child: Center(child: CircularProgressIndicator()),
@@ -508,8 +509,8 @@ class _EmployeeListAnalyticsModalState extends State<EmployeeListAnalyticsModal>
         //     child: Selector<EmployeeNewcomerTerminationAnalyticsProvider, Map<String, dynamic>?>(
         //       selector: (_, p) => p.analyticsReport,
         //       builder: (context, report, _) {
-        //         final status = context.select<EmployeeNewcomerTerminationAnalyticsProvider, EmployeeAnalyticsStatus>((p) => p.analyticsStatus);
-        //         if (status == EmployeeAnalyticsStatus.loading) return const SizedBox.shrink();
+        //         final status = context.select<EmployeeNewcomerTerminationAnalyticsProvider, DataUiStatus>((p) => p.analyticsStatus);
+        //         if (status == DataUiStatus.loading) return const SizedBox.shrink();
         //         if (context.select<EmployeeNewcomerTerminationAnalyticsProvider, String?>((p) => p.analyticsErrorMessage) != null) {
         //           return const SizedBox.shrink();
         //         }

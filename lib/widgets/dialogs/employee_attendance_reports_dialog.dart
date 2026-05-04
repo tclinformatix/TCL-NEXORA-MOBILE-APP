@@ -7,6 +7,7 @@ import 'package:nexora/theme/app_theme.dart';
 import 'package:provider/provider.dart';
 
 import '../../repositories/attendanceRepositories/attendance_record_repository.dart';
+import '../../utils/common_primitives.dart';
 
 class EmployeeAttendanceReportsDialog extends StatelessWidget {
   final EmployeeModel employee;
@@ -58,7 +59,7 @@ class EmployeeAttendanceReportsDialog extends StatelessWidget {
 
                 const SizedBox(height: 16,),
 
-                attendanceRecordProvider.attendanceReportStatus == AttendanceRecordStatus.loading ?
+                attendanceRecordProvider.attendanceReportStatus == DataUiStatus.loading ?
                 const Center(child: CircularProgressIndicator()) :
                 Row(
                   children: [

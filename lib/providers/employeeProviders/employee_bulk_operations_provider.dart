@@ -8,19 +8,13 @@ import 'package:file_saver/file_saver.dart';
 import '../../repositories/employeeRepositories/employee_list_repository.dart';
 import '../../services/download_manager.dart';
 import '../../utils/api_exception.dart';
+import '../../utils/common_primitives.dart';
 
 enum EmployeeBulkOperationType {
   addEmployees,
   addPersonalInfo,
   addContactInfo,
   addBankInfo,
-}
-
-enum EmployeeBulkOperationStatus {
-  initial,
-  loading,
-  loaded,
-  error,
 }
 
 class EmployeeBulkOperationsProvider extends ChangeNotifier {
@@ -35,8 +29,8 @@ class EmployeeBulkOperationsProvider extends ChangeNotifier {
 
   int? _companyId;
 
-  EmployeeBulkOperationStatus _downloadStatus = EmployeeBulkOperationStatus.initial;
-  EmployeeBulkOperationStatus _uploadStatus = EmployeeBulkOperationStatus.initial;
+  DataUiStatus _downloadStatus = DataUiStatus.initial;
+  DataUiStatus _uploadStatus = DataUiStatus.initial;
 
   String? _errorMessage;
   Map<String, dynamic>? _lastUploadResponse;
@@ -47,24 +41,24 @@ class EmployeeBulkOperationsProvider extends ChangeNotifier {
 
   bool get isCompanySelected => _companyId != null;
 
-  EmployeeBulkOperationStatus get downloadStatus => _downloadStatus;
-  EmployeeBulkOperationStatus get uploadStatus => _uploadStatus;
+  DataUiStatus get downloadStatus => _downloadStatus;
+  DataUiStatus get uploadStatus => _uploadStatus;
 
   String? get errorMessage => _errorMessage;
   Map<String, dynamic>? get lastUploadResponse => _lastUploadResponse;
 
   PlatformFile? get selectedFile => _selectedFile;
 
-  bool get isDownloading => _downloadStatus == EmployeeBulkOperationStatus.loading;
-  bool get isUploading => _uploadStatus == EmployeeBulkOperationStatus.loading;
+  bool get isDownloading => _downloadStatus == DataUiStatus.loading;
+  bool get isUploading => _uploadStatus == DataUiStatus.loading;
 
   void setCompanyId(int? companyId) {
     _companyId = companyId;
     _selectedFile = null;
     _errorMessage = null;
     _lastUploadResponse = null;
-    _downloadStatus = EmployeeBulkOperationStatus.initial;
-    _uploadStatus = EmployeeBulkOperationStatus.initial;
+    _downloadStatus = DataUiStatus.initial;
+    _uploadStatus = DataUiStatus.initial;
     notifyListeners();
   }
 
@@ -149,7 +143,7 @@ class EmployeeBulkOperationsProvider extends ChangeNotifier {
       return null;
     }
 
-    _downloadStatus = EmployeeBulkOperationStatus.loading;
+    _downloadStatus = DataUiStatus.loading;
     _errorMessage = null;
     notifyListeners();
 
@@ -162,16 +156,16 @@ class EmployeeBulkOperationsProvider extends ChangeNotifier {
         mimeType: _mimeTypeForTemplate(type),
       );
 
-      _downloadStatus = EmployeeBulkOperationStatus.loaded;
+      _downloadStatus = DataUiStatus.loaded;
       notifyListeners();
       return result;
     } on ApiException catch (e) {
-      _downloadStatus = EmployeeBulkOperationStatus.error;
+      _downloadStatus = DataUiStatus.error;
       _errorMessage = e.message ?? 'Download failed';
       notifyListeners();
       return null;
     } catch (_) {
-      _downloadStatus = EmployeeBulkOperationStatus.error;
+      _downloadStatus = DataUiStatus.error;
       _errorMessage = 'Network error. Please check your connection and try again.';
       notifyListeners();
       return null;
@@ -194,7 +188,7 @@ class EmployeeBulkOperationsProvider extends ChangeNotifier {
       return null;
     }
 
-    _uploadStatus = EmployeeBulkOperationStatus.loading;
+    _uploadStatus = DataUiStatus.loading;
     _errorMessage = null;
     _lastUploadResponse = null;
     notifyListeners();
@@ -218,16 +212,16 @@ class EmployeeBulkOperationsProvider extends ChangeNotifier {
       }
 
       _lastUploadResponse = res;
-      _uploadStatus = EmployeeBulkOperationStatus.loaded;
+      _uploadStatus = DataUiStatus.loaded;
       notifyListeners();
       return res;
     } on ApiException catch (e) {
-      _uploadStatus = EmployeeBulkOperationStatus.error;
+      _uploadStatus = DataUiStatus.error;
       _errorMessage = e.message ?? 'Upload failed';
       notifyListeners();
       return null;
     } catch (_) {
-      _uploadStatus = EmployeeBulkOperationStatus.error;
+      _uploadStatus = DataUiStatus.error;
       _errorMessage = 'Network error. Please check your connection and try again.';
       notifyListeners();
       return null;

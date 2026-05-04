@@ -5,8 +5,6 @@ import '../../services/api_service.dart';
 import '../../utils/api_exception.dart';
 import 'boq_management_and_items_repository.dart';
 
-enum ProjectTypesStatus { initial, loading, loaded, empty, error }
-
 class ProjectTypeCompanyModel {
   final String id;
   final String referenceId;
