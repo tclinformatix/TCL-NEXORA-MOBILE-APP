@@ -240,47 +240,38 @@ class _BudgetItemsScreenState extends State<BudgetItemsScreen> {
                   padding: const EdgeInsets.only(bottom: 70),
                   sliver: SliverList.list(
                     children: [
-                      ...items.itemTypes.map((itemType) {
-                        return Padding(
+                      ...items.itemTypes.map((itemType) => Padding(
                           padding: const EdgeInsetsGeometry.only(bottom: 8),
                           child: ItemTypeSection(
                             itemType: itemType,
+                            hasViewPermission: provider.hasViewPermission,
+                            hasEditPermission: provider.hasEditPermission,
+                            hasDeletePermission: provider.hasDeletePermission,
+                            hasAuditViewPermission: provider.hasAuditViewPermission,
                             onView: (context, line) => _openFormModal(context, mode: BudgetItemFormMode.view, existing: line),
                             onEdit: (context, line) => _openFormModal(context, mode: BudgetItemFormMode.edit, existing: line),
-                          ),
-                        );
-                      }),
-                      Container(
-                        width: double.infinity,
-                        margin: const EdgeInsets.symmetric(horizontal: 16),
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                        decoration: ShapeDecoration(
-                          color: Colors.blueGrey.withAlpha(25),
-                          shape: RoundedSuperellipseBorder(
-                            borderRadius: BorderRadius.circular(10),
-                            // side: BorderSide(color: Colors.blueGrey.withAlpha(60), width: 1),
-                          ),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          spacing: 4,
-                          children: [
-                            _TotalsRow(
-                              label: 'Page Total',
-                              totalQuantity: items.pageTotal.totalQuantity,
-                              totalCost: items.pageTotal.totalCost,
-                              isGrandTotal: false,
+                            onDelete: (context, line) => showDialog(
+                              context: context,
+                              builder: (ctx) => DeleteDialog(
+                                title: 'Delete Budget Item',
+                                subtitle: 'Are you sure you want to delete this budget item?',
+                                content: Text(
+                                  '${line.boqItem.name} (${line.boqItem.sku})',
+                                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+                                ),
+                                isIrreversible: true,
+                                onDelete: () {
+                                  provider.deleteBudgetItem(id: line.uuid);
+                                  if (!ctx.mounted) return;
+                                  Navigator.pop(ctx);
+                                },
+                              ),
                             ),
-                            const Divider(),
-                            _TotalsRow(
-                              label: 'Grand Total',
-                              totalQuantity: items.grandTotal.totalQuantity,
-                              totalCost: items.grandTotal.totalCost,
-                              isGrandTotal: true,
-                            ),
-                          ],
-                        ),
-                      ),
+                            historyFeature: HistoryFeature.budgetItems,
+                          ),
+                        )),
+
+                      TotalsFooter(details: items),
                     ],
                   ),
                 )
@@ -533,12 +524,68 @@ class _BudgetItemsScreenState extends State<BudgetItemsScreen> {
   }
 }
 
+class TotalsFooter extends StatelessWidget {
+  final BudgetLineFetchResponse details;
+  const TotalsFooter({super.key, required this.details});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      decoration: ShapeDecoration(
+        color: Colors.blueGrey.withAlpha(25),
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(10),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 4,
+        children: [
+          TotalsRow(
+            label: 'Page Total',
+            totalQuantity: details.pageTotal.totalQuantity,
+            totalCost: details.pageTotal.totalCost,
+            isGrandTotal: false,
+          ),
+          const Divider(),
+          TotalsRow(
+            label: 'Grand Total',
+            totalQuantity: details.grandTotal.totalQuantity,
+            totalCost: details.grandTotal.totalCost,
+            isGrandTotal: true,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+
 class ItemTypeSection extends StatefulWidget {
   final BudgetLineItemType itemType;
+  final bool hasViewPermission;
+  final bool hasEditPermission;
+  final bool hasDeletePermission;
+  final bool hasAuditViewPermission;
   final void Function(BuildContext context, BudgetLineListDetail line) onView;
   final void Function(BuildContext context, BudgetLineListDetail line) onEdit;
+  final void Function(BuildContext context, BudgetLineListDetail line) onDelete;
+  final HistoryFeature historyFeature;
 
-  const ItemTypeSection({super.key, required this.itemType, required this.onView, required this.onEdit});
+  const ItemTypeSection({super.key,
+    required this.itemType,
+    required this.onView,
+    required this.onEdit,
+    required this.hasViewPermission,
+    required this.hasEditPermission,
+    required this.hasDeletePermission,
+    required this.hasAuditViewPermission,
+    required this.onDelete,
+    required this.historyFeature
+  });
 
   @override
   State<ItemTypeSection> createState() => _ItemTypeSectionState();
@@ -558,7 +605,7 @@ class _ItemTypeSectionState extends State<ItemTypeSection> {
     return Expansible(
       controller: _itemTypeExpansibleController,
       headerBuilder: (context, animation) {
-        return _ItemTypeHeader(
+        return ItemTypeHeader(
           name: widget.itemType.name,
           itemCount: totalItems,
           totalQuantity: widget.itemType.totalQuantity,
@@ -593,7 +640,7 @@ class _ItemTypeSectionState extends State<ItemTypeSection> {
                   ),
                   child: Column(
                     children: [
-                      _CategoryHeader(
+                      CategoryHeader(
                         name: category.name,
                         itemCount: category.budgetLines.length,
                         totalQuantity: category.totalQuantity.toStringAsFixed(3),
@@ -607,38 +654,21 @@ class _ItemTypeSectionState extends State<ItemTypeSection> {
                         separatorBuilder: (context, index) => const SizedBox(height: 8),
                         itemBuilder: (context, index) {
                           final line = category.budgetLines[index];
-                          final provider = context.read<BudgetItemsProvider>();
-                          return _BudgetLineCard(
+                          return BudgetLineCard(
                             item: line,
-                            canView: true,
-                            canEdit: true,
-                            canDelete: true,
-                            canAudit: true,
+                            canView: widget.hasViewPermission,
+                            canEdit: widget.hasEditPermission,
+                            canDelete: widget.hasDeletePermission,
+                            canAudit: widget.hasAuditViewPermission,
                             onView: () => widget.onView(context, line),
                             onEdit: () => widget.onEdit(context, line),
-                            onDelete: () => showDialog(
-                              context: context,
-                              builder: (ctx) => DeleteDialog(
-                                title: 'Delete Budget Item',
-                                subtitle: 'Are you sure you want to delete this budget item?',
-                                content: Text(
-                                  '${line.boqItem.name} (${line.boqItem.sku})',
-                                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
-                                ),
-                                isIrreversible: true,
-                                onDelete: () {
-                                  provider.deleteBudgetItem(id: line.uuid);
-                                  if (!ctx.mounted) return;
-                                  Navigator.pop(ctx);
-                                },
-                              ),
-                            ),
+                            onDelete: () => widget.onDelete(context, line),
                             onAuditHistory: () => showModalBottomSheet(
                               context: context,
                               useSafeArea: true,
                               isScrollControlled: true,
                               builder: (ctx) => AuditHistoryByIdModal(
-                                feature: HistoryFeature.budgetItems,
+                                feature: widget.historyFeature,
                                 id: line.uuid,
                               ),
                             ),
@@ -670,7 +700,7 @@ class _ItemTypeSectionState extends State<ItemTypeSection> {
 
 // ─── ITEM TYPE HEADER ─────────────────────────────────────────────────────────
 
-class _ItemTypeHeader extends StatelessWidget {
+class ItemTypeHeader extends StatelessWidget {
   final String name;
   final int itemCount;
   final double totalQuantity;
@@ -678,7 +708,7 @@ class _ItemTypeHeader extends StatelessWidget {
   final bool isExpanded;
   final VoidCallback onToggle;
 
-  const _ItemTypeHeader({
+  const ItemTypeHeader({
     required this.name,
     required this.itemCount,
     required this.totalQuantity,
@@ -780,13 +810,13 @@ class _ItemTypeHeader extends StatelessWidget {
 
 // ─── CATEGORY HEADER ──────────────────────────────────────────────────────────
 
-class _CategoryHeader extends StatelessWidget {
+class CategoryHeader extends StatelessWidget {
   final String name;
   final int itemCount;
   final String totalQuantity;
   final String totalCost;
 
-  const _CategoryHeader({required this.name, required this.itemCount, required this.totalQuantity, required this.totalCost});
+  const CategoryHeader({required this.name, required this.itemCount, required this.totalQuantity, required this.totalCost});
 
   @override
   Widget build(BuildContext context) {
@@ -837,7 +867,7 @@ class _CategoryHeader extends StatelessWidget {
 
 // ─── BUDGET LINE CARD ─────────────────────────────────────────────────────────
 
-class _BudgetLineCard extends StatelessWidget {
+class BudgetLineCard extends StatelessWidget {
   final BudgetLineListDetail item;
   final bool canView;
   final bool canEdit;
@@ -848,7 +878,7 @@ class _BudgetLineCard extends StatelessWidget {
   final VoidCallback onDelete;
   final VoidCallback onAuditHistory;
 
-  const _BudgetLineCard({
+  const BudgetLineCard({
     required this.item,
     required this.canView,
     required this.canEdit,
@@ -993,47 +1023,15 @@ class _BudgetLineCard extends StatelessWidget {
   }
 }
 
-// ─── CATEGORY TOTALS ─────────────────────────────────────────────────────────
-
-class _CategoryTotals extends StatelessWidget {
-  final double totalQuantity;
-  final double totalCost;
-
-  const _CategoryTotals({required this.totalQuantity, required this.totalCost});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            'Total Qty: ${totalQuantity.toStringAsFixed(3)}',
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(fontWeight: FontWeight.bold),
-          ),
-          Text(
-            'Total Cost: ${totalCost.toStringAsFixed(3)}',
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              fontWeight: FontWeight.bold,
-              color: AppTheme.secondaryColor,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 // ─── TOTALS ROW ───────────────────────────────────────────────────────────────
 
-class _TotalsRow extends StatelessWidget {
+class TotalsRow extends StatelessWidget {
   final String label;
   final double totalQuantity;
   final double totalCost;
   final bool isGrandTotal;
 
-  const _TotalsRow({
+  const TotalsRow({
     required this.label,
     required this.totalQuantity,
     required this.totalCost,

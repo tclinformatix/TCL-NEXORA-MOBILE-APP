@@ -25,6 +25,11 @@ import 'package:nexora/widgets/loaders/skeleton/accounting_configuration_skeleto
 import 'package:nexora/widgets/sections/signatory_details_section.dart';
 import 'package:provider/provider.dart';
 
+import '../../models/permission_models.dart';
+import '../../utils/permission_registry.dart';
+import '../../widgets/general/no_permission.dart';
+import 'budget_items_screen.dart';
+
 class BudgetItemsFromHeaderScreen extends StatefulWidget {
   final String budgetHeaderPk;
   final String companyId;
@@ -288,7 +293,14 @@ class _BudgetItemsFromHeaderScreenState extends State<BudgetItemsFromHeaderScree
               ),
             ),
 
-            if (provider.itemsStatus == BudgetItemsFromHeaderStatus.loading) ...[
+            if (!provider.hasViewPermission) ...[
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: NoPermissionDialog(
+                  requiredPermission: PermissionCheckRequest(PermissionFeature.budgetItems, PermissionAction.view),
+                ),
+              ),
+            ] else if (provider.itemsStatus == BudgetItemsFromHeaderStatus.loading) ...[
               const SliverFillRemaining(
                 child: AccountingConfigSkeletonLoader(itemCount: 5, itemHeight: 100),
               ),
@@ -302,44 +314,7 @@ class _BudgetItemsFromHeaderScreenState extends State<BudgetItemsFromHeaderScree
                 ),
               ),
             ] else if (provider.itemsStatus == BudgetItemsFromHeaderStatus.empty) ...[
-              SliverFillRemaining(
-                hasScrollBody: false,
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          _searchController.text.isNotEmpty ? Icons.search_off_rounded : Icons.receipt_long_outlined,
-                          size: 60,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          _searchController.text.isNotEmpty ? 'No Results Found' : 'No Budget Items',
-                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          _searchController.text.isNotEmpty
-                              ? 'Try adjusting your search or version filter.'
-                              : 'No budget items have been added to this header yet.',
-                          style: Theme.of(context).textTheme.bodySmall,
-                          textAlign: TextAlign.center,
-                        ),
-                        if (_searchController.text.isEmpty && provider.hasCreatePermission) ...[
-                          const SizedBox(height: 16),
-                          ElevatedButton.icon(
-                            onPressed: () => _openFormModal(mode: BudgetItemFromHeaderFormMode.create),
-                            icon: const Icon(Icons.add),
-                            label: const Text('Add Budget Item'),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-              ),
+              _noItemsView(),
             ] else if (items != null) ...[
               SliverPadding(
                 padding: const EdgeInsets.only(bottom: 80),
@@ -347,50 +322,85 @@ class _BudgetItemsFromHeaderScreenState extends State<BudgetItemsFromHeaderScree
                   children: [
                     const SizedBox(height: 12),
                     ...items.itemTypes.map((itemType) => Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: _ItemTypeSection(
-                            itemType: itemType,
-                            onView: (line) => _openFormModal(mode: BudgetItemFromHeaderFormMode.view, existing: line),
-                            onEdit: (line) => _openFormModal(mode: BudgetItemFromHeaderFormMode.edit, existing: line),
-                            onDelete: (line) => showDialog(
-                              context: context,
-                              builder: (ctx) => DeleteDialog(
-                                title: 'Delete Budget Item',
-                                subtitle: 'Are you sure you want to delete this budget item?',
-                                content: Text(
-                                  '${line.boqItem.name} (${line.boqItem.sku})',
-                                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
-                                ),
-                                isIrreversible: true,
-                                onDelete: () {
-                                  provider.deleteBudgetItem(id: line.uuid);
-                                  if (!ctx.mounted) return;
-                                  Navigator.pop(ctx);
-                                },
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: ItemTypeSection(
+                          itemType: itemType,
+                          hasViewPermission: provider.hasViewPermission,
+                          hasEditPermission: provider.hasEditPermission,
+                          hasDeletePermission: provider.hasDeletePermission,
+                          hasAuditViewPermission: provider.hasAuditViewPermission,
+                          onView: (context, line) => _openFormModal(mode: BudgetItemFromHeaderFormMode.view, existing: line),
+                          onEdit: (context, line) => _openFormModal(mode: BudgetItemFromHeaderFormMode.edit, existing: line),
+                          onDelete: (context, line) => showDialog(
+                            context: context,
+                            builder: (ctx) => DeleteDialog(
+                              title: 'Delete Budget Item',
+                              subtitle: 'Are you sure you want to delete this budget item?',
+                              content: Text(
+                                '${line.boqItem.name} (${line.boqItem.sku})',
+                                style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
                               ),
+                              isIrreversible: true,
+                              onDelete: () {
+                                provider.deleteBudgetItem(id: line.uuid);
+                                if (!ctx.mounted) return;
+                                Navigator.pop(ctx);
+                              },
                             ),
-                            onAuditHistory: provider.hasAuditViewPermission
-                                ? (line) => showModalBottomSheet(
-                                      context: context,
-                                      useSafeArea: true,
-                                      isScrollControlled: true,
-                                      builder: (ctx) => AuditHistoryByIdModal(
-                                        feature: HistoryFeature.budgetItemsFromHeader,
-                                        id: line.uuid,
-                                      ),
-                                    )
-                                : null,
-                            canEdit: provider.hasEditPermission && provider.selectedBudgetHeader?.statusDisplay.toLowerCase() == 'draft',
-                            canDelete: provider.hasDeletePermission && provider.selectedBudgetHeader?.statusDisplay.toLowerCase() == 'draft',
                           ),
-                        )),
-                    _TotalsFooter(items: items),
-                    const SizedBox(height: 8),
+                          historyFeature: HistoryFeature.budgetItemsFromHeader,
+                        ),
+                      )
+                    ),
+
+                    TotalsFooter(details: items),
                   ],
                 ),
               ),
             ],
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _noItemsView() {
+    final provider = context.watch<BudgetItemsFromHeaderProvider>();
+    return SliverFillRemaining(
+      hasScrollBody: false,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                _searchController.text.isNotEmpty ? Icons.search_off_rounded : Icons.receipt_long_outlined,
+                size: 60,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                _searchController.text.isNotEmpty ? 'No Results Found' : 'No Budget Items',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                _searchController.text.isNotEmpty
+                    ? 'Try adjusting your search or version filter.'
+                    : 'No budget items have been added to this header yet.',
+                style: Theme.of(context).textTheme.bodySmall,
+                textAlign: TextAlign.center,
+              ),
+              if (_searchController.text.isEmpty && provider.hasCreatePermission) ...[
+                const SizedBox(height: 16),
+                ElevatedButton.icon(
+                  onPressed: () => _openFormModal(mode: BudgetItemFromHeaderFormMode.create),
+                  icon: const Icon(Icons.add),
+                  label: const Text('Add Budget Item'),
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );
@@ -464,6 +474,8 @@ class _BudgetItemsFromHeaderScreenState extends State<BudgetItemsFromHeaderScree
     final header = provider.selectedBudgetHeader;
     final hasSignatories = header != null && header.signatoryDetails.isNotEmpty;
     final tabCount = hasSignatories ? 2 : 1;
+    final showSubmitButton = (provider.canResubmit && provider.hasResubmitPermission)
+      || (!provider.canResubmit && provider.hasSubmitPermission && header?.statusDisplay.toLowerCase() == 'draft');
 
     return Scaffold(
       body: DefaultTabController(
@@ -490,28 +502,26 @@ class _BudgetItemsFromHeaderScreenState extends State<BudgetItemsFromHeaderScree
                     },
                     icon: const Icon(Icons.info_outline_rounded),
                   ),
-                  if (header.statusDisplay.toLowerCase() == 'draft' && (provider.hasSubmitPermission || provider.hasResubmitPermission))...[
-                    PopupMenuButton<String>(
-                      tooltip: 'More',
-                      onSelected: (value) async {
-                        if (value == 'submit') {
-                          await _openConfirmSubmitDialog();
-                        } else if (value == 'resubmit') {
-                          await _openConfirmResubmitDialog();
-                        }
-                      },
-                      itemBuilder: (context) => [
-                        if (provider.hasSubmitPermission) ...[
-                          const PopupMenuItem(value: 'submit', child: Text('Submit')),
-                        ],
-                        if (provider.canResubmit && provider.hasResubmitPermission) ...[
-                          const PopupMenuItem(value: 'resubmit', child: Text('Resubmit')),
-                        ],
-                      ],
-                      child: const Padding(
-                        padding: EdgeInsets.all(8),
-                        child: Icon(Icons.more_vert_rounded),
-                      ),
+
+                  if (showSubmitButton)...[
+                    IconButton(
+                      tooltip: provider.canResubmitLoading? null
+                          : provider.canResubmit ? "Resubmit for Approval"
+                          : "Submit for Approval",
+                      onPressed: provider.canResubmitLoading ? null : _openConfirmResubmitDialog,
+                      icon: provider.canResubmitLoading
+                          ? Container(
+                              constraints: const BoxConstraints(
+                                maxWidth: 20,
+                                maxHeight: 20,
+                              ),
+                              margin: const EdgeInsets.symmetric(horizontal: 6),
+                              child: const CircularProgressIndicator(strokeWidth: 3,)
+                            )
+                          : Icon(
+                              Icons.check_circle_outline_rounded,
+                              color: provider.canResubmit ? Colors.orange : Colors.green,
+                            )
                     ),
                   ],
 
@@ -772,469 +782,6 @@ class _VersionCard extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-// ─── ITEM TYPE SECTION ───────────────────────────────────────────────────────
-
-class _ItemTypeSection extends StatefulWidget {
-  final BudgetLineItemType itemType;
-  final void Function(BudgetLineListDetail) onView;
-  final void Function(BudgetLineListDetail) onEdit;
-  final void Function(BudgetLineListDetail) onDelete;
-  final void Function(BudgetLineListDetail)? onAuditHistory;
-  final bool canEdit;
-  final bool canDelete;
-
-  const _ItemTypeSection({
-    required this.itemType,
-    required this.onView,
-    required this.onEdit,
-    required this.onDelete,
-    this.onAuditHistory,
-    required this.canEdit,
-    required this.canDelete,
-  });
-
-  @override
-  State<_ItemTypeSection> createState() => _ItemTypeSectionState();
-}
-
-class _ItemTypeSectionState extends State<_ItemTypeSection> {
-  final _controller = ExpansibleController();
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  String get _displayName => widget.itemType.name
-      .split('_')
-      .map((w) => w.isEmpty ? w : '${w[0].toUpperCase()}${w.substring(1)}')
-      .join(' ');
-
-  @override
-  Widget build(BuildContext context) {
-    final totalItems = widget.itemType.categories
-        .fold<int>(0, (sum, cat) => sum + cat.budgetLines.length);
-
-    return Expansible(
-      controller: _controller,
-      headerBuilder: (context, animation) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: InkWell(
-          borderRadius: !_controller.isExpanded
-              ? BorderRadius.circular(12)
-              : const BorderRadius.only(topLeft: Radius.circular(12), topRight: Radius.circular(12)),
-          onTap: () => setState(() {
-            _controller.isExpanded ? _controller.collapse() : _controller.expand();
-          }),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: ShapeDecoration(
-              color: AppTheme.primaryColor.withAlpha(20),
-              shape: RoundedSuperellipseBorder(
-                borderRadius: !_controller.isExpanded
-                    ? BorderRadius.circular(12)
-                    : const BorderRadius.only(topLeft: Radius.circular(12), topRight: Radius.circular(12)),
-                side: BorderSide(color: AppTheme.primaryColor.withAlpha(60), width: 1),
-              ),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                AnimatedRotation(
-                  turns: _controller.isExpanded ? 0.25 : 0,
-                  duration: const Duration(milliseconds: 200),
-                  child: const Icon(Icons.chevron_right_rounded, color: AppTheme.primaryColor),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              _displayName,
-                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
-                            ),
-                          ),
-                          GenericChip(
-                            label: '$totalItems ${totalItems == 1 ? 'item' : 'items'}',
-                            color: Theme.of(context).brightness == Brightness.dark
-                                ? AppTheme.primaryColor.toMaterialColor.shade700
-                                : AppTheme.primaryColor,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Wrap(
-                        spacing: 16,
-                        runSpacing: 4,
-                        children: [
-                          TitleValueText(
-                            title: 'Qty: ',
-                            value: widget.itemType.totalQuantity.toStringAsFixed(3),
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                          TitleValueText(
-                            title: 'Cost: ',
-                            value: widget.itemType.totalCost.toStringAsFixed(3),
-                            style: Theme.of(context).textTheme.bodySmall,
-                            valueStyle: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: Theme.of(context).brightness == Brightness.dark
-                                  ? AppTheme.secondaryColor.toMaterialColor.shade700
-                                  : AppTheme.secondaryColor,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-      bodyBuilder: (context, animation) => Container(
-        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        padding: const EdgeInsets.only(left: 12),
-        decoration: const BoxDecoration(
-          border: Border(left: BorderSide(color: AppTheme.secondaryColor, width: 2)),
-        ),
-        child: Column(
-          spacing: 12,
-          children: [
-            for (final category in widget.itemType.categories) ...[
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-                decoration: ShapeDecoration(
-                  shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(12)),
-                  color: Colors.grey.withAlpha(60),
-                ),
-                child: Column(
-                  children: [
-                    _CategoryHeader(
-                      name: category.name,
-                      itemCount: category.budgetLines.length,
-                      totalQuantity: category.totalQuantity.toStringAsFixed(3),
-                      totalCost: category.totalCost.toStringAsFixed(3),
-                    ),
-                    const SizedBox(height: 8),
-                    ListView.separated(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: category.budgetLines.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 8),
-                      itemBuilder: (context, index) {
-                        final line = category.budgetLines[index];
-                        return _BudgetLineCard(
-                          item: line,
-                          canEdit: widget.canEdit,
-                          canDelete: widget.canDelete,
-                          onView: () => widget.onView(line),
-                          onEdit: () => widget.onEdit(line),
-                          onDelete: () => widget.onDelete(line),
-                          onAuditHistory: widget.onAuditHistory != null
-                              ? () => widget.onAuditHistory!(line)
-                              : null,
-                        );
-                      },
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-      expansibleBuilder: (context, header, body, animation) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [header, body],
-      ),
-    );
-  }
-}
-
-// ─── CATEGORY HEADER ─────────────────────────────────────────────────────────
-
-class _CategoryHeader extends StatelessWidget {
-  final String name;
-  final int itemCount;
-  final String totalQuantity;
-  final String totalCost;
-
-  const _CategoryHeader({
-    required this.name,
-    required this.itemCount,
-    required this.totalQuantity,
-    required this.totalCost,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.only(left: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  name,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
-                ),
-              ),
-              GenericChip(
-                label: '$itemCount ${itemCount == 1 ? 'item' : 'items'}',
-                color: Theme.of(context).brightness == Brightness.dark
-                    ? Colors.blueGrey.shade300
-                    : Colors.blueGrey,
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Wrap(
-            spacing: 12,
-            runSpacing: 4,
-            children: [
-              TitleValueText(title: 'Qty:', value: totalQuantity, style: Theme.of(context).textTheme.bodySmall),
-              TitleValueText(title: 'Cost:', value: totalCost, style: Theme.of(context).textTheme.bodySmall),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ─── BUDGET LINE CARD ─────────────────────────────────────────────────────────
-
-class _BudgetLineCard extends StatelessWidget {
-  final BudgetLineListDetail item;
-  final bool canEdit;
-  final bool canDelete;
-  final VoidCallback onView;
-  final VoidCallback onEdit;
-  final VoidCallback onDelete;
-  final VoidCallback? onAuditHistory;
-
-  const _BudgetLineCard({
-    required this.item,
-    required this.canEdit,
-    required this.canDelete,
-    required this.onView,
-    required this.onEdit,
-    required this.onDelete,
-    this.onAuditHistory,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(10, 8, 0, 10),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 4,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 4,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Text(
-                            item.boqItem.name,
-                            style: textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
-                          ),
-                          if (item.boqItem.sku.isNotEmpty)
-                            GenericChip(
-                              label: 'SKU: ${item.boqItem.sku}',
-                              color: Theme.of(context).brightness == Brightness.dark
-                                  ? AppTheme.primaryColor.toMaterialColor.shade700
-                                  : AppTheme.primaryColor,
-                            ),
-                        ],
-                      ),
-                      TitleValueText(
-                        title: 'Sub-Category:',
-                        value: item.boqItemSubCategory.name,
-                        style: textTheme.bodySmall,
-                      ),
-                    ],
-                  ),
-                ),
-                PopupMenuButton(
-                  padding: EdgeInsets.zero,
-                  itemBuilder: (context) => [
-                    PopupMenuItem(onTap: onView, child: const Text('View Details')),
-                    if (canEdit) PopupMenuItem(onTap: onEdit, child: const Text('Edit')),
-                    if (canDelete) PopupMenuItem(onTap: onDelete, child: const Text('Delete')),
-                    if (onAuditHistory != null)
-                      PopupMenuItem(onTap: onAuditHistory, child: const Text('View Audit History')),
-                  ],
-                ),
-              ],
-            ),
-            Container(
-              margin: const EdgeInsets.only(right: 10),
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-              decoration: ShapeDecoration(
-                shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(8)),
-                color: colorScheme.surfaceContainerHighest.withAlpha(80),
-              ),
-              child: Wrap(
-                spacing: 16,
-                runSpacing: 4,
-                children: [
-                  TitleValueText(title: 'Qty:', value: item.plannedQuantity.toStringAsFixed(3), style: textTheme.bodySmall),
-                  TitleValueText(title: 'Rate:', value: item.plannedRate.toStringAsFixed(2), style: textTheme.bodySmall),
-                  TitleValueText(
-                    title: 'Cost:',
-                    value: item.plannedCost.toStringAsFixed(3),
-                    style: textTheme.bodySmall,
-                    valueStyle: textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).brightness == Brightness.dark
-                          ? AppTheme.secondaryColor.toMaterialColor.shade700
-                          : AppTheme.secondaryColor,
-                    ),
-                  ),
-                  TitleValueText(title: 'Consumption:', value: item.consumption.toStringAsFixed(3), style: textTheme.bodySmall),
-                ],
-              ),
-            ),
-            Wrap(
-              spacing: 16,
-              runSpacing: 4,
-              children: [
-                TitleValueText(
-                  title: 'Base:',
-                  value: '${item.boqItem.baseUomName} (${item.boqItem.baseUomSymbol})',
-                  style: textTheme.bodySmall,
-                ),
-                TitleValueText(
-                  title: 'Purchase:',
-                  value: '${item.boqItem.purchaseUomName} (${item.boqItem.purchaseUomSymbol})',
-                  style: textTheme.bodySmall,
-                ),
-                TitleValueText(
-                  title: 'Sale:',
-                  value: '${item.boqItem.saleUomName} (${item.boqItem.saleUomSymbol})',
-                  style: textTheme.bodySmall,
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ─── TOTALS FOOTER ────────────────────────────────────────────────────────────
-
-class _TotalsFooter extends StatelessWidget {
-  final BudgetLineFetchResponse items;
-
-  const _TotalsFooter({required this.items});
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.symmetric(horizontal: 16),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      decoration: ShapeDecoration(
-        color: Colors.blueGrey.withAlpha(25),
-        shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(10)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 4,
-        children: [
-          _TotalsRow(
-            label: 'Page Total',
-            totalQuantity: items.pageTotal.totalQuantity,
-            totalCost: items.pageTotal.totalCost,
-            labelStyle: textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold, color: Colors.blueGrey),
-          ),
-          const Divider(),
-          _TotalsRow(
-            label: 'Grand Total',
-            totalQuantity: items.grandTotal.totalQuantity,
-            totalCost: items.grandTotal.totalCost,
-            labelStyle: textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold, color: AppTheme.primaryColor),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _TotalsRow extends StatelessWidget {
-  final String label;
-  final double totalQuantity;
-  final double totalCost;
-  final TextStyle? labelStyle;
-
-  const _TotalsRow({
-    required this.label,
-    required this.totalQuantity,
-    required this.totalCost,
-    this.labelStyle,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 4,
-      children: [
-        Text(label, style: labelStyle),
-        Wrap(
-          spacing: 24,
-          runSpacing: 4,
-          children: [
-            LabelValueText(
-              label: 'Quantity',
-              value: totalQuantity.toStringAsFixed(3),
-              textStyle: textTheme.bodyMedium,
-            ),
-            LabelValueText(
-              label: 'Cost',
-              value: totalCost.toStringAsFixed(3),
-              textStyle: textTheme.bodyMedium,
-              valueStyle: textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: AppTheme.secondaryColor,
-              ),
-            ),
-          ],
-        ),
-      ],
     );
   }
 }

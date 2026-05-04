@@ -34,7 +34,7 @@ enum HistoryFeature {
   boqItems,
   budgetManagement,
   budgetItems,
-  budgetItemsFromHeader,
+  budgetItemsFromHeader
 }
 
 class AuditHistoryModal extends StatefulWidget {

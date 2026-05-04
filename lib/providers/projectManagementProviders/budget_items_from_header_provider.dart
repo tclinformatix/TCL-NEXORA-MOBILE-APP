@@ -66,6 +66,8 @@ class BudgetItemsFromHeaderProvider extends ChangeNotifier {
   BudgetItemsFromHeaderStatus _submitStatus = BudgetItemsFromHeaderStatus.initial;
   bool _canResubmit = false;
   String? _submitError;
+  bool _canResubmitLoading = false;
+  bool get canResubmitLoading => _canResubmitLoading;
 
   BudgetItemsFromHeaderStatus get submitStatus => _submitStatus;
   bool get canResubmit => _canResubmit;
@@ -746,11 +748,15 @@ class BudgetItemsFromHeaderProvider extends ChangeNotifier {
   // ─── SUBMIT / RESUBMIT METHODS ───────────────────────────────────────────────
   Future<void> fetchCanResubmit() async {
     if (_budgetHeaderPk == null) return;
+    _canResubmitLoading = true;
+    notifyListeners();
     try {
       _canResubmit = await _repository.canResubmitBudgetHeader(id: _budgetHeaderPk!);
+      _canResubmitLoading = false;
       notifyListeners();
     } catch (_) {
       _canResubmit = false;
+      _canResubmitLoading = false;
       notifyListeners();
     }
   }
