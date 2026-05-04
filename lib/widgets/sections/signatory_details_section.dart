@@ -337,7 +337,7 @@ class _SignatoryDetailsSectionState extends State<SignatoryDetailsSection> {
                             ),
                           ],
                         ),
-                        trailing: IconButton(
+                        trailing: widget.hasAuditViewPermission ? IconButton(
                           tooltip: 'View history',
                           onPressed: () {
                             showModalBottomSheet(
@@ -352,7 +352,7 @@ class _SignatoryDetailsSectionState extends State<SignatoryDetailsSection> {
                             );
                           },
                           icon: const Icon(Icons.history_rounded),
-                        ),
+                        ) : null,
                       ),
 
                     ],

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
+import 'package:nexora/widgets/general/expandable_fab.dart';
 import 'package:toastification/toastification.dart';
 import 'package:nexora/modals/accounting/audit_history_by_id_modal.dart';
 import 'package:nexora/modals/accounting/audit_history_modal.dart';
@@ -47,6 +48,15 @@ class _BudgetItemsFromHeaderScreenState extends State<BudgetItemsFromHeaderScree
   final _searchExpansibleController = ExpansibleController();
 
   Timer? _searchDebounce;
+
+  void _openModelHistoryModal(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (context) => const AuditHistoryModal(feature: HistoryFeature.budgetItems),
+    );
+  }
 
   @override
   void initState() {
@@ -178,15 +188,38 @@ class _BudgetItemsFromHeaderScreenState extends State<BudgetItemsFromHeaderScree
     final hasItems = items != null && items.count > 0;
 
     return Scaffold(
-      floatingActionButton: provider.hasCreatePermission &&
-              provider.selectedBudgetHeader?.statusDisplay.toLowerCase() == 'draft'
-          ? FloatingActionButton(
-              tooltip: 'Add Budget Item',
-              shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
-              onPressed: () => _openFormModal(mode: BudgetItemFromHeaderFormMode.create),
-              child: const Icon(Icons.add_rounded),
-            )
-          : null,
+      floatingActionButton: provider.itemsStatus == BudgetItemsFromHeaderStatus.loading
+        ? null
+        : hasItems && provider.itemsStatus == BudgetItemsFromHeaderStatus.loaded
+        ? (provider.hasCreatePermission || provider.hasAuditViewModelPermission)
+        ? ExpandableFab(
+            distance: 112,
+            children: [
+              if (provider.hasAuditViewModelPermission)
+                ActionButton(
+                  onPressed: () => _openModelHistoryModal(context),
+                  icon: Icons.history_rounded,
+                  color: AppTheme.secondaryColor,
+                  tooltip: 'View History',
+                ),
+              if (provider.hasCreatePermission)
+                ActionButton(
+                  onPressed: () => _openFormModal(mode: BudgetItemFromHeaderFormMode.create),
+                  icon: Icons.add_rounded,
+                  color: AppTheme.primaryColor,
+                  tooltip: 'Add Budget Item',
+                ),
+            ],
+          )
+        : null
+        : provider.hasCreatePermission && provider.selectedCompanyId != null
+        ? FloatingActionButton(
+            shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
+            onPressed: () => _openFormModal(mode: BudgetItemFromHeaderFormMode.create),
+            tooltip: 'Add Budget Item',
+            child: const Icon(Icons.add_rounded),
+          )
+        : null,
       bottomNavigationBar: hasItems
           ? PaginationNavigationWidget(
               currentPage: provider.currentPage ?? 1,

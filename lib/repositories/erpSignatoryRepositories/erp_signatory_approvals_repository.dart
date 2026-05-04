@@ -125,8 +125,6 @@ class ErpSignatoryApprovalsRepository {
       backend: backend
     );
 
-    log(response.data.toString(), name: 'ErpSignatoryApprovalsRepository.getApprovalHistoryById');
-
     final decoded = _apiService.safeDecode(response.data);
 
     if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
