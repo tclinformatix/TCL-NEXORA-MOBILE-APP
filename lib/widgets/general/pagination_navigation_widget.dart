@@ -85,6 +85,7 @@ class PaginationNavigationWidget extends StatelessWidget {
                       if (page == null) return;
                       jumpToPage(page);
                     },
+                    enabled: !isLoading,
                     context: context,
                     controller: jumpController,
                     textStyle: Theme.of(context).textTheme.bodyMedium,
