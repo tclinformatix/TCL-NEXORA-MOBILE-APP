@@ -268,7 +268,23 @@ class _BudgetItemsScreenState extends State<BudgetItemsScreen> {
                                 },
                               ),
                             ),
-                            historyFeature: HistoryFeature.budgetItems,
+                            onAuditHistory: (context, line) => showModalBottomSheet(
+                              context: context,
+                              useSafeArea: true,
+                              isScrollControlled: true,
+                              builder: (ctx) => Consumer<BudgetItemsProvider>(
+                                builder: (context, provider, _) {
+                                  return AuditHistoryByIdModal(
+                                    fetchAuditHistory: () => provider.fetchHistoryById(id: line.uuid, force: true),
+                                    title: 'Budget Line History',
+                                    moduleHeaderWidget: BudgetLineHistoryHeader(response: provider.historyById?.moduleData),
+                                    data: provider.historyById,
+                                    status: provider.historyByIdStatus,
+                                    error: provider.historyByIdError,
+                                  );
+                                }
+                              ),
+                            ),
                           ),
                         )),
 
@@ -525,6 +541,43 @@ class _BudgetItemsScreenState extends State<BudgetItemsScreen> {
   }
 }
 
+class BudgetLineHistoryHeader extends StatelessWidget {
+  final BudgetLineHistoryByIdData? response;
+  const BudgetLineHistoryHeader({super.key, this.response});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      spacing: 4,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            TitleValueText(
+              title: 'Budget Header:',
+              value: response?.budgetHeaderTitle ?? 'N/A',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            GenericChip(label: 'Version ${response?.budgetHeaderVersion ?? 'N/A'}', color: Colors.blue),
+          ],
+        ),
+        Wrap(
+          spacing: 16,
+          runSpacing: 4,
+          children: [
+            TitleValueText(title: 'BOQ Item:', value: response?.boqItem ?? 'N/A'),
+            TitleValueText(title: 'Unit:', value: response?.unit ?? 'N/A'),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+
 class TotalsFooter extends StatelessWidget {
   final BudgetLineFetchResponse details;
   const TotalsFooter({super.key, required this.details});
@@ -574,7 +627,7 @@ class ItemTypeSection extends StatefulWidget {
   final void Function(BuildContext context, BudgetLineListDetail line) onView;
   final void Function(BuildContext context, BudgetLineListDetail line) onEdit;
   final void Function(BuildContext context, BudgetLineListDetail line) onDelete;
-  final HistoryFeature historyFeature;
+  final void Function(BuildContext context, BudgetLineListDetail line) onAuditHistory;
 
   const ItemTypeSection({super.key,
     required this.itemType,
@@ -585,7 +638,7 @@ class ItemTypeSection extends StatefulWidget {
     required this.hasDeletePermission,
     required this.hasAuditViewPermission,
     required this.onDelete,
-    required this.historyFeature
+    required this.onAuditHistory,
   });
 
   @override
@@ -664,15 +717,7 @@ class _ItemTypeSectionState extends State<ItemTypeSection> {
                             onView: () => widget.onView(context, line),
                             onEdit: () => widget.onEdit(context, line),
                             onDelete: () => widget.onDelete(context, line),
-                            onAuditHistory: () => showModalBottomSheet(
-                              context: context,
-                              useSafeArea: true,
-                              isScrollControlled: true,
-                              builder: (ctx) => AuditHistoryByIdModal(
-                                feature: widget.historyFeature,
-                                id: line.uuid,
-                              ),
-                            ),
+                            onAuditHistory: () => widget.onAuditHistory(context, line),
                           );
                         },
                       ),

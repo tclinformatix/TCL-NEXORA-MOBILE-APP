@@ -264,7 +264,6 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
   }
 
   Widget _buildListView(List<BudgetHeaderListItem> items) {
-    log('items: ${items.length}', name: 'items');
     return SliverPadding(
       padding: const EdgeInsets.only(bottom: 64),
       sliver: SliverList.builder(
@@ -580,12 +579,63 @@ class _BudgetListTile extends StatelessWidget {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
-      builder: (context) => AuditHistoryByIdModal(
-        feature: HistoryFeature.budgetManagement,
-        id: id,
+      builder: (context) => Consumer<BudgetManagementProvider>(
+        builder: (context, provider, _) {
+          return AuditHistoryByIdModal(
+            fetchAuditHistory: () => provider.fetchHistoryById(id: id, force: true),
+            title: 'Budget History',
+            moduleHeaderWidget: _budgetHeaderHistoryHeader(context, provider.historyById?.moduleData),
+            data: provider.historyById,
+            status: provider.historyByIdStatus,
+            error: provider.historyByIdError,
+          );
+        }
       ),
     );
   }
+
+  Widget _budgetHeaderHistoryHeader(BuildContext context, BudgetHeaderHistoryByIdData? response) {
+    Color _statusColor(String? status) {
+      return switch (status?.toLowerCase()) {
+        'approved' => Colors.green,
+        'submitted' => Colors.orange,
+        'rejected' => AppTheme.dangerColor,
+        'draft' => AppTheme.primaryColor,
+        'deleted' => Colors.grey,
+        _ => Colors.blueGrey,
+      };
+    }
+
+    return Column(
+      spacing: 4,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        RichText(
+          text: TextSpan(
+              text: response?.title ?? '',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+              children: [
+                WidgetSpan(
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 8),
+                    child: GenericChip(
+                        label: response?.status ?? 'N/A',
+                        color: _statusColor(response?.status)
+                    ),
+                  ),
+                )
+              ]
+          ),
+        ),
+        TitleValueText(
+          title: 'BOQ header: ',
+          value: response?.boqHeaderCode ?? 'N/A',
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
+        )
+      ],
+    );
+  }
+
 
   @override
   Widget build(BuildContext context) {

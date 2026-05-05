@@ -364,6 +364,8 @@ class FiscalYearListTile extends StatelessWidget {
             ? Colors.green
             : Colors.blueGrey;
 
+    final provider = context.read<AccountingConfigurationProvider>();
+
     return Card(
       margin: EdgeInsets.zero,
       child: ListTile(
@@ -435,7 +437,7 @@ class FiscalYearListTile extends StatelessWidget {
           padding: EdgeInsets.zero,
           itemBuilder: (context) {
             final items = <PopupMenuEntry<dynamic>>[];
-            if (context.read<AccountingConfigurationProvider>().hasViewPermission) {
+            if (provider.hasViewPermission) {
               items.add(
                 PopupMenuItem(
                   onTap: () => _openViewModal(context),
@@ -444,7 +446,7 @@ class FiscalYearListTile extends StatelessWidget {
               );
             }
 
-            if (context.read<AccountingConfigurationProvider>().hasAuditViewPermission) {
+            if (provider.hasAuditViewPermission && provider.fiscalYearHistoryById != null) {
               items.add(
                 PopupMenuItem(
                   onTap: () {
@@ -452,9 +454,17 @@ class FiscalYearListTile extends StatelessWidget {
                       context: context,
                       useSafeArea: true,
                       isScrollControlled: true,
-                      builder: (context) => AuditHistoryByIdModal(
-                        // historyType: AccountingHistoryByIdType.fiscalYear,
-                        id: fiscalYear.id,
+                      builder: (context) => Consumer<AccountingConfigurationProvider>(
+                        builder: (context, provider, _) {
+                          return AuditHistoryByIdModal(
+                            fetchAuditHistory: () => provider.fetchHistoryById(id: fiscalYear.id),
+                            title: 'Fiscal Year History',
+                            moduleHeaderWidget: _fiscalYearHeader(context, fiscalYear.startDate, fiscalYear.endDate),
+                            data: provider.fiscalYearHistoryById!,
+                            status: provider.fiscalYearHistoryByIdStatus,
+                            error: provider.fiscalYearHistoryByIdError,
+                          );
+                        }
                       ),
                     );
                   },
@@ -463,7 +473,7 @@ class FiscalYearListTile extends StatelessWidget {
               );
             }
 
-            if (context.read<AccountingConfigurationProvider>().hasEditPermission) {
+            if (provider.hasEditPermission) {
               if (!fiscalYear.isClosed) {
                 items.add(
                   PopupMenuItem(
@@ -474,7 +484,7 @@ class FiscalYearListTile extends StatelessWidget {
               }
             }
 
-            if (context.read<AccountingConfigurationProvider>().hasDeletePermission) {
+            if (provider.hasDeletePermission) {
               if (!fiscalYear.isClosed) {
                 items.add(
                   PopupMenuItem(
@@ -484,7 +494,7 @@ class FiscalYearListTile extends StatelessWidget {
                         builder: (context) => _DeleteFiscalYearDialog(
                           fiscalYear: fiscalYear,
                           onDelete: () async {
-                            await context.read<AccountingConfigurationProvider>().deleteFiscalYear(fiscalYearId: fiscalYear.id);
+                            await provider.deleteFiscalYear(fiscalYearId: fiscalYear.id);
                             if (!context.mounted) return;
                             Navigator.pop(context);
                           },
@@ -501,6 +511,32 @@ class FiscalYearListTile extends StatelessWidget {
             return items;
           },
         ),
+      ),
+    );
+  }
+
+  Widget _fiscalYearHeader(BuildContext context, DateTime? startDate, DateTime? endDate) {
+    return RichText(
+      text: TextSpan(
+        text: startDate != null ? DateFormat('dd MMM yyyy').format(startDate) : 'N/A',
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+          fontWeight: FontWeight.bold,
+        ),
+        children: [
+          const WidgetSpan(
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 4),
+              child: Icon(Icons.arrow_right_alt_rounded),
+            ),
+            alignment: PlaceholderAlignment.middle,
+          ),
+          TextSpan(
+              text: endDate != null ? DateFormat('dd MMM yyyy').format(endDate) : 'N/A',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                fontWeight: FontWeight.bold,
+              )
+          )
+        ],
       ),
     );
   }

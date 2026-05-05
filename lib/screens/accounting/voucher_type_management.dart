@@ -78,16 +78,42 @@ class _VoucherTypeManagementState extends State<VoucherTypeManagement> {
     );
   }
 
-  void _openHistoryByIdModal(BuildContext context, {required String id}) {
+  void _openHistoryByIdModal(BuildContext context, {required VoucherTypeModel voucher}) {
     showModalBottomSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
-      builder: (context) => AuditHistoryByIdModal(
-        feature: HistoryFeature.voucherType,
-        // historyType: null,
-        id: id,
+      builder: (context) => Consumer<AccountingVoucherTypeProvider>(
+        builder: (context, provider, _) {
+          return AuditHistoryByIdModal(
+            fetchAuditHistory: () => provider.fetchVoucherTypeHistoryById(voucherTypeUuid: voucher.id!, force: true),
+            title: 'Voucher Type History',
+            moduleHeaderWidget: _voucherTypeHeader(voucher),
+            data: provider.voucherTypeHistoryById,
+            status: provider.voucherTypeHistoryByIdStatus,
+            error: provider.voucherTypeHistoryByIdError,
+          );
+        }
       ),
+    );
+  }
+
+  Widget _voucherTypeHeader(VoucherTypeModel voucherType) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text(
+          voucherType.name,
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+        ),
+        GenericChip(label: voucherType.code ?? 'N/A', color: AppTheme.primaryColor),
+        Text(
+          voucherType.companyName ?? 'N/A',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ],
     );
   }
 
@@ -498,12 +524,10 @@ class VoucherListTile extends StatelessWidget {
               items.add(
                 PopupMenuItem(
                   onTap: () {
-                    final id = voucher.id;
-                    if (id == null) return;
                     WidgetsBinding.instance.addPostFrameCallback((_) {
                       if (!context.mounted) return;
                       final state = context.findAncestorStateOfType<_VoucherTypeManagementState>();
-                      state?._openHistoryByIdModal(context, id: id);
+                      state?._openHistoryByIdModal(context, voucher: voucher);
                     });
                   },
                   child: const Text('View Edit History'),

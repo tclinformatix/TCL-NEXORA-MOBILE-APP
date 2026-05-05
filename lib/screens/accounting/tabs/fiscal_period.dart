@@ -392,6 +392,8 @@ class FiscalPeriodListTile extends StatelessWidget {
       FiscalPeriodStatus.locked => Colors.blueGrey,
     };
 
+    final provider = context.read<AccountingConfigurationProvider>();
+
     return Card(
       margin: EdgeInsets.zero,
       child: ListTile(
@@ -486,7 +488,7 @@ class FiscalPeriodListTile extends StatelessWidget {
           padding: EdgeInsets.zero,
           itemBuilder: (context) {
             final items = <PopupMenuEntry<dynamic>>[];
-            if (context.read<AccountingConfigurationProvider>().hasViewPermission) {
+            if (provider.hasViewPermission) {
               items.add(
                 PopupMenuItem(
                   onTap: () => _openViewModal(context),
@@ -495,7 +497,7 @@ class FiscalPeriodListTile extends StatelessWidget {
               );
             }
 
-            if (context.read<AccountingConfigurationProvider>().hasAuditViewPermission) {
+            if (provider.hasAuditViewPermission && provider.fiscalPeriodHistoryById != null) {
               items.add(
                 PopupMenuItem(
                   onTap: () {
@@ -503,9 +505,21 @@ class FiscalPeriodListTile extends StatelessWidget {
                       context: context,
                       useSafeArea: true,
                       isScrollControlled: true,
-                      builder: (context) => AuditHistoryByIdModal(
-                        // historyType: AccountingHistoryByIdType.fiscalPeriod,
-                        id: fiscalPeriod.id,
+                      builder: (context) => Consumer<AccountingConfigurationProvider>(
+                        builder: (context, provider, _) {
+                          return AuditHistoryByIdModal(
+                            fetchAuditHistory: () => provider.fetchHistoryById(id: fiscalPeriod.id),
+                            title: fiscalPeriod.name,
+                            moduleHeaderWidget: _fiscalPeriodHeader(
+                              context,
+                              fiscalPeriod.startDate,
+                              fiscalPeriod.endDate,
+                            ),
+                            data: provider.fiscalPeriodHistoryById!,
+                            status: provider.fiscalPeriodHistoryStatus,
+                            error: provider.fiscalPeriodHistoryError,
+                          );
+                        }
                       ),
                     );
                   },
@@ -514,7 +528,7 @@ class FiscalPeriodListTile extends StatelessWidget {
               );
             }
 
-            if (context.read<AccountingConfigurationProvider>().hasEditPermission) {
+            if (provider.hasEditPermission) {
               if (fiscalPeriod.status != FiscalPeriodStatus.locked) {
                 items.add(
                   PopupMenuItem(
@@ -525,7 +539,7 @@ class FiscalPeriodListTile extends StatelessWidget {
               }
             }
 
-            if (context.read<AccountingConfigurationProvider>().hasViewPermission) {
+            if (provider.hasViewPermission) {
               if (fiscalPeriod.status != FiscalPeriodStatus.locked) {
                 items.add(
                   PopupMenuItem(
@@ -535,7 +549,7 @@ class FiscalPeriodListTile extends StatelessWidget {
                         builder: (context) => _DeleteFiscalPeriodDialog(
                           fiscalPeriod: fiscalPeriod,
                           onDelete: () async {
-                            await context.read<AccountingConfigurationProvider>().deleteFiscalPeriod(fiscalPeriodUuid: fiscalPeriod.id);
+                            await provider.deleteFiscalPeriod(fiscalPeriodUuid: fiscalPeriod.id);
                             if (!context.mounted) return;
                             Navigator.pop(context);
                           },
@@ -551,6 +565,32 @@ class FiscalPeriodListTile extends StatelessWidget {
             return items;
           },
         ),
+      ),
+    );
+  }
+
+  Widget _fiscalPeriodHeader(BuildContext context, DateTime? startDate, DateTime? endDate) {
+    return RichText(
+      text: TextSpan(
+        text: startDate != null ? DateFormat('dd MMM yyyy').format(startDate) : 'N/A',
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+          fontWeight: FontWeight.bold,
+        ),
+        children: [
+          const WidgetSpan(
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 4),
+              child: Icon(Icons.arrow_right_alt_rounded),
+            ),
+            alignment: PlaceholderAlignment.middle,
+          ),
+          TextSpan(
+              text: endDate != null ? DateFormat('dd MMM yyyy').format(endDate) : 'N/A',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                fontWeight: FontWeight.bold,
+              )
+          )
+        ],
       ),
     );
   }

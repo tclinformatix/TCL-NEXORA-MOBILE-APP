@@ -301,7 +301,7 @@ class _BudgetItemsFromHeaderScreenState extends State<BudgetItemsFromHeaderScree
                   requiredPermission: PermissionCheckRequest(PermissionFeature.budgetItems, PermissionAction.view),
                 ),
               ),
-            ] else if (provider.itemsStatus == DataUiStatus.loading) ...[
+            ] else if (provider.itemsStatus == DataUiStatus.initial || provider.itemsStatus == DataUiStatus.loading) ...[
               const SliverFillRemaining(
                 child: AccountingConfigSkeletonLoader(itemCount: 5, itemHeight: 100),
               ),
@@ -349,7 +349,23 @@ class _BudgetItemsFromHeaderScreenState extends State<BudgetItemsFromHeaderScree
                               },
                             ),
                           ),
-                          historyFeature: HistoryFeature.budgetItemsFromHeader,
+                          onAuditHistory: (context, line) => showModalBottomSheet(
+                            context: context,
+                            useSafeArea: true,
+                            isScrollControlled: true,
+                            builder: (ctx) => Consumer<BudgetItemsFromHeaderProvider>(
+                                builder: (context, provider, _) {
+                                  return AuditHistoryByIdModal(
+                                    fetchAuditHistory: () => provider.fetchHistoryById(id: line.uuid, force: true),
+                                    title: 'Budget Line History',
+                                    moduleHeaderWidget: BudgetLineHistoryHeader(response: provider.historyById?.moduleData),
+                                    data: provider.historyById,
+                                    status: provider.historyByIdStatus,
+                                    error: provider.historyByIdError,
+                                  );
+                                }
+                            ),
+                          ),
                         ),
                       )
                     ),
@@ -463,6 +479,7 @@ class _BudgetItemsFromHeaderScreenState extends State<BudgetItemsFromHeaderScree
         hasRejectPermission: provider.hasRejectPermission,
         hasOverridePermission: provider.hasOverridePermission,
         hasAuditViewPermission: provider.hasAuditViewPermission,
+        auditHistoryTitle: 'Budget Signatory History',
       ),
     );
   }
@@ -491,7 +508,7 @@ class _BudgetItemsFromHeaderScreenState extends State<BudgetItemsFromHeaderScree
                 onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
               ),
               title: 'Budget Items',
-              subtitle: "Header: ${header?.title}",
+              subtitle: header != null ? "Header: ${header.title}" : null,
               actions: [
                 if (header != null) ...[
                   IconButton(
@@ -509,7 +526,9 @@ class _BudgetItemsFromHeaderScreenState extends State<BudgetItemsFromHeaderScree
                       tooltip: provider.canResubmitLoading? null
                           : provider.canResubmit ? "Resubmit for Approval"
                           : "Submit for Approval",
-                      onPressed: provider.canResubmitLoading ? null : _openConfirmResubmitDialog,
+                      onPressed: provider.canResubmitLoading ? null
+                          : provider.canResubmit ? _openConfirmResubmitDialog
+                          : _openConfirmSubmitDialog,
                       icon: provider.canResubmitLoading
                           ? Container(
                               constraints: const BoxConstraints(
@@ -590,26 +609,34 @@ class _HeaderInfoDialogState extends State<HeaderInfoDialog> {
     if (header == null) return const SizedBox.shrink();
     return Dialog(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
         child: AnimatedSize(
           duration: const Duration(milliseconds: 200),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+          child: CustomScrollView(
+            shrinkWrap: true,
+            // mainAxisSize: MainAxisSize.min,
+            // crossAxisAlignment: CrossAxisAlignment.start,
+            slivers: [
               // ── Title section ──
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Budget Header Details',
-                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.bold),
-                    ),
-                  ),
-
+              SliverAppBar(
+                automaticallyImplyLeading: false,
+                titleSpacing: 0,
+                actionsPadding: EdgeInsets.zero,
+                pinned: true,
+                backgroundColor: Theme.of(context).dialogTheme.backgroundColor,
+                title: Text(
+                  'Budget Header Details',
+                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.bold),
+                ),
+                actions: [
                   IconButton(
                     tooltip: 'Refresh',
-                    onPressed: widget.onRefresh,
+                    onPressed: () {
+                      widget.onRefresh();
+                      setState(() {
+                        _isEditingTitle = false;
+                      });
+                    },
                     icon: const Icon(Icons.refresh_rounded),
                   ),
 
@@ -621,106 +648,115 @@ class _HeaderInfoDialogState extends State<HeaderInfoDialog> {
                 ],
               ),
 
-              const SizedBox(height: 24),
+              const SliverToBoxAdapter(
+                child: SizedBox(height: 16),
+              ),
 
-              if (provider.budgetHeaderStatus == DataUiStatus.error)...[
-                Center(child: Text(provider.budgetHeaderError ?? 'Failed to load budget header'))
-              ]
-              else if (provider.budgetHeaderStatus == DataUiStatus.loading)...[
-                const Center(child: CircularProgressIndicator())
-              ]
-              else...[
-                  if (!_isEditingTitle) ...[
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: 12,
-                      children: [
-                        TitleValueText(title: 'Title: ', value: header.title),
-                        TitleValueText(title: 'BOQ Header: ', value: header.boqHeaderCode),
-                        TitleValueText(title: 'Project Code: ', value: header.boqHeaderProjectCode),
-                        TitleValueText(title: 'Project: ', value: header.boqHeaderProjectName),
-                        TitleValueText(
-                          title: 'Status: ',
-                          widgetValue: SolidColorChip(
-                            label: header.statusDisplay,
-                            color: _statusColor(header.statusDisplay),
-                          ),
-                        ),
-                        TitleValueText(
-                          title: 'Created At: ',
-                          value: DateFormat('dd MMM yyyy, h:mm a').format(header.createdAt),
-                        ),
-                        if (header.createdBy != null) ...[
-                          TitleValueText(title: 'Created By: ', value: header.createdBy!.employeeFullName),
-                          TitleValueText(title: 'Company: ', value: header.createdBy!.companyName),
-                        ],
-                      ],
-                    ),
-
-                    if (provider.hasEditPermission && header.statusDisplay.toLowerCase() == 'draft') ...[
-                      const SizedBox(height: 12),
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton.icon(
-                          onPressed: () {
-                            _editTitleController.text = header.title;
-                            setState(() => _isEditingTitle = true);
-                          },
-                          icon: const Icon(Icons.edit_outlined),
-                          label: const Text('Edit Title'),
-                        ),
-                      ),
-                    ],
-                  ] else ...[
-                    Form(
-                      key: _editTitleFormKey,
-                      child: Column(
-                        spacing: 16,
-                        children: [
-                          textFormField(
-                            context: context,
-                            controller: _editTitleController,
-                            label: 'Title',
-                            isRequired: true,
-                            validator: (v) => (v == null || v.trim().isEmpty) ? 'This field is required' : null,
-                            maxLines: 1,
-                          ),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-                              ElevatedButton(
-                                onPressed: () => setState(() => _isEditingTitle = false),
-                                child: const Text('Cancel'),
+              SliverList.list(
+                children: [
+                  if (provider.budgetHeaderStatus == DataUiStatus.error)...[
+                    Center(child: Text(provider.budgetHeaderError ?? 'Failed to load budget header'))
+                  ]
+                  else if (provider.budgetHeaderStatus == DataUiStatus.loading)...[
+                    const Center(child: CircularProgressIndicator())
+                  ]
+                  else...[
+                      if (!_isEditingTitle) ...[
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          spacing: 12,
+                          children: [
+                            TitleValueText(title: 'Title: ', value: header.title),
+                            TitleValueText(title: 'BOQ Header: ', value: header.boqHeaderCode),
+                            TitleValueText(title: 'Project Code: ', value: header.boqHeaderProjectCode),
+                            TitleValueText(title: 'Project: ', value: header.boqHeaderProjectName),
+                            TitleValueText(
+                              title: 'Status: ',
+                              widgetValue: SolidColorChip(
+                                label: header.statusDisplay,
+                                color: _statusColor(header.statusDisplay),
                               ),
-                              const SizedBox(width: 12),
-                              ElevatedButton.icon(
-                                onPressed: provider.budgetHeaderStatus == DataUiStatus.loading ? null : _saveTitle,
-                                icon: const Icon(Icons.save_outlined),
-                                label: const Text('Save'),
+                            ),
+                            TitleValueText(
+                              title: 'Created At: ',
+                              value: DateFormat('dd MMM yyyy, h:mm a').format(header.createdAt),
+                            ),
+                            if (header.createdBy != null) ...[
+                              TitleValueText(title: 'Created By: ', value: header.createdBy!.employeeFullName),
+                              TitleValueText(title: 'Company: ', value: header.createdBy!.companyName),
+                            ],
+                          ],
+                        ),
+
+                        if (provider.hasEditPermission && header.statusDisplay.toLowerCase() == 'draft') ...[
+                          const SizedBox(height: 12),
+                          SizedBox(
+                            width: double.infinity,
+                            child: ElevatedButton.icon(
+                              onPressed: () {
+                                _editTitleController.text = header.title;
+                                setState(() => _isEditingTitle = true);
+                              },
+                              icon: const Icon(Icons.edit_outlined),
+                              label: const Text('Edit Title'),
+                            ),
+                          ),
+                        ],
+                      ] else ...[
+                        Form(
+                          key: _editTitleFormKey,
+                          child: Column(
+                            spacing: 16,
+                            children: [
+                              textFormField(
+                                context: context,
+                                controller: _editTitleController,
+                                label: 'Title',
+                                isRequired: true,
+                                validator: (v) => (v == null || v.trim().isEmpty) ? 'This field is required' : null,
+                                maxLines: 1,
+                              ),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.end,
+                                children: [
+                                  ElevatedButton(
+                                    onPressed: () => setState(() => _isEditingTitle = false),
+                                    child: const Text('Cancel'),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  ElevatedButton.icon(
+                                    onPressed: provider.budgetHeaderStatus == DataUiStatus.loading ? null : _saveTitle,
+                                    icon: const Icon(Icons.save_outlined),
+                                    label: const Text('Save'),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
-                        ],
-                      ),
-                    ),
-                  ],
+                        ),
+                      ],
 
-                  const SizedBox(height: 20),
+                      const SizedBox(height: 20),
 
-                  // ── Versions section ──
-                  if (header.boqBudgetVersions.isNotEmpty) ...[
-                    const SizedBox(height: 6),
-                    Text(
-                      'VERSIONS',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        letterSpacing: 1.2,
-                        color: Theme.of(context).textTheme.bodySmall?.color?.withAlpha(150),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    ...header.boqBudgetVersions.map((v) => _VersionCard(version: v)),
-                  ],
+                      // ── Versions section ──
+                      if (header.boqBudgetVersions.isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          'VERSIONS',
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            letterSpacing: 1.2,
+                            color: Theme.of(context).textTheme.bodySmall?.color?.withAlpha(150),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+
+                        ...header.boqBudgetVersions.map((v) => _VersionCard(version: v)),
+
+                      ],
+                    ],
                 ],
+              ),
+
             ],
           ),
         ),

@@ -1121,17 +1121,27 @@ class VoucherCard extends StatelessWidget {
 
       if (context.select<AccountingVoucherManagementProvider, bool>(
               (provider) => provider.hasAuditViewPermission
-      ))...[
+      ) && context.read<AccountingVoucherManagementProvider>().voucherHistoryById != null)...[
         PopupMenuItem(
           onTap: () {
             showModalBottomSheet(
               context: context,
               useSafeArea: true,
               isScrollControlled: true,
-              builder: (context) => AuditHistoryByIdModal(
-                feature: HistoryFeature.voucherManagement,
-                // historyType: null,
-                id: voucher.uuid,
+              builder: (context) => Consumer<AccountingVoucherManagementProvider>(
+                builder: (context, provider, _) {
+                  return AuditHistoryByIdModal(
+                    fetchAuditHistory: () => provider.fetchVoucherHistoryById(
+                      voucherUuid: voucher.uuid,
+                      force: true
+                    ),
+                    title: 'Voucher Management History',
+                    moduleHeaderWidget: _voucherHeader(context, voucher),
+                    data: provider.voucherHistoryById!,
+                    status: provider.voucherHistoryByIdStatus,
+                    error: provider.voucherHistoryByIdError,
+                  );
+                }
               ),
             );
           },
@@ -1272,7 +1282,36 @@ class VoucherCard extends StatelessWidget {
     );
   }
 
-
+  Widget _voucherHeader(BuildContext context, VoucherModelBasic voucher) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            GenericChip(
+              label: "# ${voucher.voucherNumber}",
+              labelStyle: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  fontWeight: FontWeight.bold
+              ),
+              color: Colors.blueGrey,
+            ),
+            SolidColorChip(
+                label: voucher.status,
+                labelStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold
+                ),
+                color: VoucherManagement.statusColors[voucher.status.toLowerCase()] ?? AppTheme.primaryColor
+            ),
+          ],
+        ),
+        Text(voucher.voucherTypeName)
+      ],
+    );
+  }
 
 }
 

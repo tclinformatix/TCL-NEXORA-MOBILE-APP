@@ -97,10 +97,35 @@ class _ProjectTypesScreenState extends State<ProjectTypesScreen> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
-      builder: (context) => AuditHistoryByIdModal(
-        feature: HistoryFeature.projectType,
-        id: id,
+      builder: (context) => Consumer<ProjectTypesProvider>(
+        builder: (context, provider, _) {
+          return AuditHistoryByIdModal(
+            fetchAuditHistory: () => provider.fetchHistoryById(id: id, force: true),
+            title: 'Project Type History',
+            moduleHeaderWidget: _projectTypeHeader(provider.historyById?.moduleData),
+            data: provider.historyById,
+            status: provider.historyByIdStatus,
+            error: provider.historyByIdError,
+          );
+        }
       ),
+    );
+  }
+
+  Widget _projectTypeHeader(ProjectTypeHistoryByIdData? response) {
+    return Column(
+      spacing: 4,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          response?.typeName ?? 'N/A',
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+        ),
+        Text(
+          response?.companyName ?? 'N/A',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ],
     );
   }
 

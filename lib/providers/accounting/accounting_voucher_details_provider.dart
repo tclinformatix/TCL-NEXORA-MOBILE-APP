@@ -22,15 +22,12 @@ import '../permissions_provider.dart';
 
 class AccountingVoucherDetailsProvider extends ChangeNotifier {
   final AccountingVoucherRepository _repository;
-  final ErpSignatoryApprovalsRepository _signatoryRepository;
   final DownloadManager _downloadManager;
 
   AccountingVoucherDetailsProvider({
     required AccountingVoucherRepository repository,
-    required ErpSignatoryApprovalsRepository signatoryRepository,
     required DownloadManager downloadManager,
   }) : _repository = repository,
-      _signatoryRepository = signatoryRepository,
       _downloadManager = downloadManager;
 
   bool _hasCreatePermission = false;
@@ -52,15 +49,6 @@ class AccountingVoucherDetailsProvider extends ChangeNotifier {
 
   DataUiStatus _utilsStatus = DataUiStatus.initial;
   DataUiStatus _voucherStatus = DataUiStatus.initial;
-
-  DataUiStatus _signatoryEntryAuditHistoryStatus = DataUiStatus.initial;
-  String? _signatoryEntryAuditHistoryError;
-
-  AuditHistoryByIdResponse? _signatoryEntryAuditHistoryById;
-  AuditHistoryByIdResponse? get signatoryEntryAuditHistoryById => _signatoryEntryAuditHistoryById;
-
-  DataUiStatus get signatoryEntryAuditHistoryStatus => _signatoryEntryAuditHistoryStatus;
-  String? get signatoryEntryAuditHistoryError => _signatoryEntryAuditHistoryError;
 
   String? _utilsError;
   String? _voucherError;
@@ -488,117 +476,6 @@ class AccountingVoucherDetailsProvider extends ChangeNotifier {
       _actionError = 'Network error. Please check your connection and try again.';
       CustomToast.showToast(_actionError!, type: ToastType.error);
     } finally {
-      notifyListeners();
-    }
-  }
-  
-  DataUiStatus _signatoryActionStatus = DataUiStatus.initial;
-  String? _signatoryActionError;
-
-  DataUiStatus get signatoryActionStatus => _signatoryActionStatus;
-  String? get signatoryActionError => _signatoryActionError;
-  
-  Future<void> signatoryApprove(String signatoryLayerId, String comments) async {
-    _signatoryActionStatus = DataUiStatus.loading;
-    _signatoryActionError = null;
-    notifyListeners();
-    try {
-      await _signatoryRepository.approve(signatoryLayerId, comments);
-      CustomToast.showToast('Signatory approved', type: ToastType.success);
-    } on ApiException catch (e) {
-      _signatoryActionStatus = DataUiStatus.error;
-      _signatoryActionError = e.message ?? 'Failed to update voucher';
-      CustomToast.showToast(_signatoryActionError!, type: ToastType.error);
-    } catch (_) {
-      _signatoryActionStatus = DataUiStatus.error;
-      _signatoryActionError = 'Network error. Please check your connection and try again.';
-      CustomToast.showToast(_signatoryActionError!, type: ToastType.error);
-    } finally {
-      notifyListeners();
-    }
-  }
-
-  Future<void> signatoryReject(String signatoryLayerId, String comments) async {
-    _signatoryActionStatus = DataUiStatus.loading;
-    _signatoryActionError = null;
-    notifyListeners();
-    try {
-      await _signatoryRepository.reject(signatoryLayerId, comments);
-      CustomToast.showToast('Signatory rejected', type: ToastType.success);
-    } on ApiException catch (e) {
-      _signatoryActionStatus = DataUiStatus.error;
-      _signatoryActionError = e.message ?? 'Failed to update voucher';
-      CustomToast.showToast(_signatoryActionError!, type: ToastType.error);
-    } catch (_) {
-      _signatoryActionStatus = DataUiStatus.error;
-      _signatoryActionError =
-      'Network error. Please check your connection and try again.';
-      CustomToast.showToast(_signatoryActionError!, type: ToastType.error);
-    } finally {
-      notifyListeners();
-    }
-  }
-
-  Future<void> signatoryOverrideApprove(String voucherEntryUuid, String comments) async {
-    _signatoryActionStatus = DataUiStatus.loading;
-    _signatoryActionError = null;
-    notifyListeners();
-    try {
-      await _signatoryRepository.overrideApprove("journalentry", voucherEntryUuid, comments);
-      CustomToast.showToast('Signatory approved', type: ToastType.success);
-    } on ApiException catch (e) {
-      _signatoryActionStatus = DataUiStatus.error;
-      _signatoryActionError = e.message ?? 'Failed to update voucher';
-      CustomToast.showToast(_signatoryActionError!, type: ToastType.error);
-    } catch (_) {
-      _signatoryActionStatus = DataUiStatus.error;
-      _signatoryActionError = 'Network error. Please check your connection and try again.';
-      CustomToast.showToast(_signatoryActionError!, type: ToastType.error);
-    } finally {
-      notifyListeners();
-    }
-  }
-
-  Future<void> signatoryOverrideReject(String voucherEntryUuid, String comments) async {
-    _signatoryActionStatus = DataUiStatus.loading;
-    _signatoryActionError = null;
-    notifyListeners();
-    try {
-      await _signatoryRepository.overrideReject("journalentry", voucherEntryUuid, comments);
-      CustomToast.showToast('Signatory rejected', type: ToastType.success);
-    } on ApiException catch (e) {
-      _signatoryActionStatus = DataUiStatus.error;
-      _signatoryActionError = e.message ?? 'Failed to update voucher';
-      CustomToast.showToast(_signatoryActionError!, type: ToastType.error);
-    } catch (_) {
-      _signatoryActionStatus = DataUiStatus.error;
-      _signatoryActionError = 'Network error. Please check your connection and try again.';
-      CustomToast.showToast(_signatoryActionError!, type: ToastType.error);
-    } finally {
-      notifyListeners();
-    }
-  }
-
-  Future<void> fetchSignatoryEntryHistoryById({required String signatoryLayerEntryPk}) async {
-    _signatoryEntryAuditHistoryStatus = DataUiStatus.loading;
-    _signatoryEntryAuditHistoryError = null;
-    _signatoryEntryAuditHistoryById = null;
-
-    notifyListeners();
-
-    try {
-      _signatoryEntryAuditHistoryById = await _signatoryRepository.getApprovalHistoryById(signatoryLayerEntryPk);
-      _signatoryEntryAuditHistoryStatus = DataUiStatus.loaded;
-      notifyListeners();
-    } on ApiException catch (e) {
-      _signatoryEntryAuditHistoryStatus = DataUiStatus.error;
-      _signatoryEntryAuditHistoryError = e.message ?? 'Failed to fetch signatory entry history';
-      CustomToast.showToast(_signatoryEntryAuditHistoryError!, type: ToastType.error);
-      notifyListeners();
-    } catch (e) {
-      _signatoryEntryAuditHistoryStatus = DataUiStatus.error;
-      _signatoryEntryAuditHistoryError = 'Network error. Please check your connection and try again.';
-      CustomToast.showToast(_signatoryEntryAuditHistoryError!, type: ToastType.error);
       notifyListeners();
     }
   }

@@ -109,15 +109,50 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
     );
   }
 
-  void _openHistoryByIdModal(BuildContext context, {required String id}) {
+  void _openHistoryByIdModal(BuildContext context, {required ProjectWorkListItem projectWork}) {
     showModalBottomSheet(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
-      builder: (context) => AuditHistoryByIdModal(
-        feature: HistoryFeature.projectWork,
-        id: id,
+      builder: (context) => Consumer<ProjectWorksProvider>(
+        builder: (context, provider, child) {
+          return AuditHistoryByIdModal(
+            fetchAuditHistory: () => provider.fetchHistoryById(id: projectWork.projectWorkId),
+            title: 'Project Work History',
+            moduleHeaderWidget: _projectWorkHeader(projectWork),
+            data: provider.historyById,
+            status: provider.historyByIdStatus,
+            error: provider.historyByIdError,
+          );
+        }
       ),
+    );
+  }
+
+  Widget _projectWorkHeader(ProjectWorkListItem response) {
+    return Column(
+      spacing: 4,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              response.projectWorkName,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            if (response.projectWorkId.isNotEmpty)
+              GenericChip(label: response.projectWorkId, color: AppTheme.primaryColor),
+          ],
+        ),
+        if (response.projectName.isNotEmpty)
+          Text(
+            '${response.projectName} (${response.projectCode})',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+      ],
     );
   }
 
@@ -528,7 +563,7 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
                     )
                 : null,
             onAuditHistory: provider.hasAuditViewPermission
-                ? () => _openHistoryByIdModal(context, id: item.projectWorkId)
+                ? () => _openHistoryByIdModal(context, projectWork: item)
                 : null,
           );
         },

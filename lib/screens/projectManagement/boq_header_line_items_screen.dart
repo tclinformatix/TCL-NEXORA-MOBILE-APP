@@ -134,10 +134,48 @@ class _BoqHeaderLineItemsScreenState extends State<BoqHeaderLineItemsScreen>
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
-      builder: (context) => AuditHistoryByIdModal(
-        feature: HistoryFeature.boqItems,
-        id: id,
+      builder: (context) => Consumer<BoqHeaderLineItemsProvider>(
+        builder: (context, provider, child) {
+          return AuditHistoryByIdModal(
+            fetchAuditHistory: () => provider.fetchHistoryById(id: id),
+            title: 'BOQ Item History',
+            moduleHeaderWidget: _boqLineItemHistoryHeader(provider.historyById?.moduleData),
+            data: provider.historyById,
+            status: provider.historyByIdStatus,
+            error: provider.historyByIdError,
+          );
+        }
       ),
+    );
+  }
+
+  Widget _boqLineItemHistoryHeader(BoqLineItemHistoryByIdData? response) {
+    return Column(
+      spacing: 2,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 16,
+          runSpacing: 4,
+          children: [
+            TitleValueText(
+              title: 'Header:',
+              value: response?.boqHeaderTitle ?? 'N/A',
+            ),
+
+            GenericChip(
+                label: 'Version ${response?.boqHeaderVersion ?? 'N/A'}',
+                color: Colors.blue
+            ),
+          ],
+        ),
+
+        if (response?.description != null)
+          Text(
+            response?.description ?? 'N/A',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+      ],
     );
   }
 

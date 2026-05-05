@@ -112,10 +112,44 @@ class _BoqManagementScreenState extends State<BoqManagementScreen> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
-      builder: (context) => AuditHistoryByIdModal(
-        feature: HistoryFeature.boqManagement,
-        id: id,
+      builder: (context) => Consumer<BoqManagementProvider>(
+        builder: (context, provider, _) {
+          return AuditHistoryByIdModal(
+            fetchAuditHistory: () => provider.fetchHistoryById(id: id, force: true),
+            title: 'BOQ History',
+            moduleHeaderWidget: _boqHeaderHistoryHeader(provider.historyById?.moduleData),
+            data: provider.historyById,
+            status: provider.historyByIdStatus,
+            error: provider.historyByIdError,
+          );
+        }
       ),
+    );
+  }
+
+  Widget _boqHeaderHistoryHeader(BoqHeaderHistoryByIdData? response) {
+    return Column(
+      spacing: 4,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              response?.title ?? 'N/A',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            if (response?.code != null && response!.code.isNotEmpty)
+              GenericChip(label: response.code, color: AppTheme.primaryColor),
+          ],
+        ),
+        Text(
+          '${response?.projectName ?? 'N/A'} (${response?.projectCode ?? 'N/A'}) · ${response?.projectWorkName ?? 'N/A'}',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ],
     );
   }
 

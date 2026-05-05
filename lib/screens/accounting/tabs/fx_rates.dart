@@ -442,6 +442,7 @@ class FxRateListTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final provider = context.read<AccountingConfigurationProvider>();
     return Card(
       margin: EdgeInsets.zero,
       child: ListTile(
@@ -469,23 +470,36 @@ class FxRateListTile extends StatelessWidget {
         trailing: PopupMenuButton(
           padding: EdgeInsets.zero,
           itemBuilder: (context) => [
-            if (context.read<AccountingConfigurationProvider>().hasViewPermission)...[
+            if (provider.hasViewPermission)...[
               PopupMenuItem(
                 onTap: () => _openViewModal(context, existing: fxRate),
                 child: const Text("View Details"),
               ),
             ],
 
-            if (context.read<AccountingConfigurationProvider>().hasAuditViewPermission)...[
+            if (provider.hasAuditViewPermission && provider.fxRateHistoryById != null)...[
               PopupMenuItem(
                 onTap: () {
                   showModalBottomSheet(
                     context: context,
                     useSafeArea: true,
                     isScrollControlled: true,
-                    builder: (context) => AuditHistoryByIdModal(
-                      // historyType: AccountingHistoryByIdType.fxRate,
-                      id: fxRate.id,
+                    builder: (context) => Consumer<AccountingConfigurationProvider>(
+                      builder: (context, provider, _) {
+                        return AuditHistoryByIdModal(
+                          fetchAuditHistory: () => provider.fetchHistoryById(id: fxRate.id),
+                          title: 'FX Rate History',
+                          moduleHeaderWidget: _fxRateHeader(
+                            context,
+                            fxRate.fromCurrencyCode,
+                            fxRate.toCurrencyCode,
+                            fxRate.rate,
+                          ),
+                          data: provider.fxRateHistoryById!,
+                          status: provider.fxRateHistoryByIdStatus,
+                          error: provider.fxRateHistoryByIdError,
+                        );
+                      }
                     ),
                   );
                 },
@@ -493,14 +507,14 @@ class FxRateListTile extends StatelessWidget {
               ),
             ],
 
-            if (context.read<AccountingConfigurationProvider>().hasEditPermission)...[
+            if (provider.hasEditPermission)...[
               PopupMenuItem(
                 onTap: () => _openEditModal(context, existing: fxRate),
                 child: const Text("Edit FX Rate"),
               ),
             ],
 
-            if (context.read<AccountingConfigurationProvider>().hasDeletePermission)...[
+            if (provider.hasDeletePermission)...[
               PopupMenuItem(
                 onTap: () {
                   showDialog(
@@ -523,6 +537,29 @@ class FxRateListTile extends StatelessWidget {
 
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _fxRateHeader(BuildContext context, String? fromCurrency, String? toCurrency, String? rate) {
+    return RichText(
+      text: TextSpan(
+        text: fromCurrency,
+        style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+        children: [
+          TextSpan(
+            text: ' to ',
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
+          TextSpan(
+            text: toCurrency,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+          ),
+          TextSpan(
+            text: ' (Rate: $rate)',
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
+        ],
       ),
     );
   }

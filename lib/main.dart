@@ -10,6 +10,7 @@ import 'package:nexora/providers/accounting/accounting_configuration_provider.da
 import 'package:nexora/providers/projectManagementProviders/budget_items_from_header_provider.dart';
 import 'package:nexora/providers/projectManagementProviders/budget_items_provider.dart';
 import 'package:nexora/providers/projectManagementProviders/budget_management_provider.dart';
+import 'package:nexora/providers/signatory_details_provider.dart';
 import 'package:nexora/repositories/accountingRepositories/accounting_voucher_repository.dart';
 import 'package:nexora/repositories/attendanceRepositories/attendance_record_repository.dart';
 import 'package:nexora/repositories/erpSignatoryRepositories/erp_signatory_approvals_repository.dart';
@@ -122,6 +123,11 @@ Future<void> main() async {
             apiService: context.read<ApiService>(),
           ),
         ),
+        Provider(
+          create: (context) => ErpSignatoryApprovalsRepository(
+            apiService: context.read<ApiService>(),
+          ),
+        ),
         ChangeNotifierProvider(
           create: (context) => AuthProvider(
             authRepository: context.read<AuthRepository>(),
@@ -184,7 +190,6 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => AccountingVoucherDetailsProvider(
             repository: context.read<AccountingVoucherRepository>(),
-            signatoryRepository: context.read<ErpSignatoryApprovalsRepository>(),
             downloadManager: context.read<DownloadManager>(),
           ),
         ),
@@ -226,7 +231,11 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => BudgetItemsFromHeaderProvider(
             repository: context.read<BudgetRepository>(),
-            signatoryRepository: context.read<ErpSignatoryApprovalsRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => SignatoryDetailsProvider(
+            repository: context.read<ErpSignatoryApprovalsRepository>(),
           ),
         ),
       ],

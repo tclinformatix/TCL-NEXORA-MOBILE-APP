@@ -287,6 +287,7 @@ class CurrencyListTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final provider = context.read<AccountingConfigurationProvider>();
     return Card(
       margin: EdgeInsets.zero,
       child: ListTile(
@@ -310,38 +311,49 @@ class CurrencyListTile extends StatelessWidget {
         trailing: PopupMenuButton(
           padding: EdgeInsets.zero,
           itemBuilder: (context) => [
-            if (context.read<AccountingConfigurationProvider>().hasViewPermission)...[
+            if (provider.hasViewPermission)...[
               PopupMenuItem(
                 onTap: () => _openViewModal(context, existing: currency),
                 child: const Text("View Details"),
               ),
             ],
 
-            if (context.read<AccountingConfigurationProvider>().hasAuditViewPermission)...[
+            if (provider.hasAuditViewPermission && provider.historyById() != null)...[
               PopupMenuItem(
                 onTap: () {
                   showModalBottomSheet(
                     context: context,
                     useSafeArea: true,
                     isScrollControlled: true,
-                    builder: (context) => AuditHistoryByIdModal(
-                      // historyType: AccountingHistoryByIdType.currency,
-                      id: currency.id.toString(),
-                    ),
+                    builder: (context) {
+
+                      return Consumer<AccountingConfigurationProvider>(
+                        builder: (context, provider, _) {
+                          return AuditHistoryByIdModal(
+                            fetchAuditHistory: () => provider.fetchCurrencyHistoryById(currencyId: currency.id.toString(),),
+                            title: 'Currency History',
+                            moduleHeaderWidget: _currencyHeader(currency),
+                            data: provider.historyById()!,
+                            status: provider.historyByIdStatus(),
+                            error: provider.historyByIdError(),
+                          );
+                        }
+                      );
+                    },
                   );
                 },
                 child: const Text("View Edit History"),
               ),
             ],
 
-            if (context.read<AccountingConfigurationProvider>().hasEditPermission)...[
+            if (provider.hasEditPermission)...[
               PopupMenuItem(
                 onTap: () => _openEditModal(context, existing: currency),
                 child: const Text("Edit Currency"),
               ),
             ],
 
-            if (context.read<AccountingConfigurationProvider>().hasDeletePermission)...[
+            if (provider.hasDeletePermission)...[
               PopupMenuItem(
                 onTap: () {
                   showDialog(
@@ -349,7 +361,7 @@ class CurrencyListTile extends StatelessWidget {
                     builder: (context) => _DeleteCurrencyDialog(
                       currency: currency,
                       onDelete: () async {
-                        await context.read<AccountingConfigurationProvider>().deleteCurrency(currency.id);
+                        await provider.deleteCurrency(currency.id);
                         if (!context.mounted) return;
                         Navigator.pop(context);
                       },
@@ -363,6 +375,20 @@ class CurrencyListTile extends StatelessWidget {
           ]
         ),
       ),
+    );
+  }
+
+  Widget _currencyHeader(CurrencyModel currency) {
+    final code = currency.code ?? 'N/A';
+    final name = currency.name ?? 'N/A';
+    final symbol = currency.symbol ?? 'N/A';
+
+    return Row(
+      children: [
+        CurrencyCodeChip(code: code),
+        const SizedBox(width: 12),
+        Text("$name ($symbol)"),
+      ],
     );
   }
 }
