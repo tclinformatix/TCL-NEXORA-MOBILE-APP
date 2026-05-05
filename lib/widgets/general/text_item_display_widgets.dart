@@ -126,7 +126,9 @@ class TabHeader extends StatelessWidget {
         children: [
           Icon(icon, size: 16),
           const SizedBox(width: 6),
-          Text(title),
+          Text(
+            title,
+          ),
         ],
       ),
     );

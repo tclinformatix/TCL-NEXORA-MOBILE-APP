@@ -119,7 +119,7 @@ class _SignatoryDetailsSectionState extends State<SignatoryDetailsSection> {
         Row(
           children: [
             Expanded(
-              child: Text(widget.title, style: Theme.of(context).textTheme.titleMedium),
+              child: Text(widget.title, style: Theme.of(context).textTheme.titleSmall),
             ),
             Text('${layers.length}/${layers.length} layers', style: Theme.of(context).textTheme.labelLarge),
           ],
@@ -133,7 +133,7 @@ class _SignatoryDetailsSectionState extends State<SignatoryDetailsSection> {
         else...[
           ...layers.map((layerNo) {
             final entries = widget.signatories[layerNo] ?? const [];
-            final layerStatus = entries.isEmpty ? '' : entries.first.status;
+            final layerStatus = entries.isEmpty ? '' : entries.first.layerFinalStatus;
             return Card(
               margin: const EdgeInsets.only(bottom: 12),
               child: Column(
@@ -152,7 +152,9 @@ class _SignatoryDetailsSectionState extends State<SignatoryDetailsSection> {
                     child: Row(
                       children: [
                         Expanded(
-                          child: Text('Layer $layerNo  ·  ${entries.length} approvers', style: Theme.of(context).textTheme.titleSmall),
+                          child: Text(
+                            'Layer $layerNo  ·  ${entries.length} approvers',
+                          ),
                         ),
                         if (layerStatus.isNotEmpty) _statusChip(layerStatus),
                       ],
@@ -161,7 +163,7 @@ class _SignatoryDetailsSectionState extends State<SignatoryDetailsSection> {
 
                   ...entries.map((signatoryDetailsEntry) {
                     final approver = signatoryDetailsEntry.sequenceApproverInformation;
-                    final signatoryDetailsEntryStatus = signatoryDetailsEntry.status;
+                    final signatoryDetailsEntryStatus = approver.layerStatus;
                     return Column(
                       children: [
                         ListTile(
@@ -189,61 +191,37 @@ class _SignatoryDetailsSectionState extends State<SignatoryDetailsSection> {
                               Wrap(
                                 spacing: 8,
                                 children: [
-                                  if (signatoryDetailsEntry.canOverride.canOverride && widget.hasOverridePermission)...[
-                                    if (layerStatus.toLowerCase() == "rejected" && widget.hasApprovePermission)...[
-                                      _signatoryActionButton(
-                                          label: "Override Approve",
-                                          onPressed: () => openOverrideConfirmDialog(OverrideType.overrideApprove),
-                                          isLoading: isActionsLoading
-                                      ),
-                                    ]
-                                    else if (layerStatus.toLowerCase() == "approved" && widget.hasRejectPermission)...[
-                                      _signatoryActionButton(
-                                          label: "Override Reject",
-                                          onPressed: () => openOverrideConfirmDialog(OverrideType.overrideReject),
-                                          isLoading: isActionsLoading
-                                      ),
-                                    ]
-                                    else if (widget.hasApprovePermission && widget.hasRejectPermission)...[
-                                        _signatoryActionButton(
-                                            label: "Override Approve",
-                                            onPressed: () => openOverrideConfirmDialog(OverrideType.overrideApprove),
-                                            isLoading: isActionsLoading
-                                        ),
-                                        _signatoryActionButton(
-                                            label: "Override Reject",
-                                            onPressed: () => openOverrideConfirmDialog(OverrideType.overrideReject),
-                                            isLoading: isActionsLoading
-                                        ),
-                                      ],
-                                  ]
-                                  else if (signatoryDetailsEntry.canApprove.canAction && (widget.hasApprovePermission || widget.hasRejectPermission))...[
-                                    if (layerStatus.toLowerCase() == "rejected" && widget.hasApprovePermission)...[
-                                      _signatoryActionButton(
-                                          label: "Approve",
-                                          onPressed: () => openActionConfirmDialog(signatoryDetailsEntry.pk.toString(), ActionType.approve),
-                                          isLoading: isActionsLoading
-                                      ),
-                                    ]
-                                    else if (layerStatus.toLowerCase() == "approved" && widget.hasRejectPermission)...[
-                                      _signatoryActionButton(
-                                          label: "Reject",
-                                          onPressed: () => openActionConfirmDialog(signatoryDetailsEntry.pk.toString(), ActionType.reject),
-                                          isLoading: isActionsLoading
-                                      ),
-                                    ]
-                                    else if (widget.hasApprovePermission && widget.hasRejectPermission)...[
-                                        _signatoryActionButton(
-                                            label: "Approve",
-                                            onPressed: () => openActionConfirmDialog(signatoryDetailsEntry.pk.toString(), ActionType.approve),
-                                            isLoading: isActionsLoading
-                                        ),
-                                        _signatoryActionButton(
-                                            label: "Reject",
-                                            onPressed: () => openActionConfirmDialog(signatoryDetailsEntry.pk.toString(), ActionType.reject),
-                                            isLoading: isActionsLoading
-                                        ),
-                                      ],
+
+                                  if (widget.hasApprovePermission && signatoryDetailsEntry.canApprove)...[
+                                    _signatoryActionButton(
+                                        label: "Approve",
+                                        onPressed: () => openActionConfirmDialog(signatoryDetailsEntry.pk.toString(), ActionType.approve),
+                                        isLoading: isActionsLoading
+                                    ),
+                                  ],
+
+                                  if (widget.hasRejectPermission && signatoryDetailsEntry.canReject)...[
+                                    _signatoryActionButton(
+                                        label: "Reject",
+                                        onPressed: () => openActionConfirmDialog(signatoryDetailsEntry.pk.toString(), ActionType.reject),
+                                        isLoading: isActionsLoading
+                                    ),
+                                  ],
+
+                                  if (widget.hasOverridePermission && signatoryDetailsEntry.canOverrideApprove)...[
+                                    _signatoryActionButton(
+                                        label: "Override Approve",
+                                        onPressed: () => openOverrideConfirmDialog(OverrideType.overrideApprove),
+                                        isLoading: isActionsLoading
+                                    ),
+                                  ],
+
+                                  if (widget.hasOverridePermission && signatoryDetailsEntry.canOverrideReject)...[
+                                    _signatoryActionButton(
+                                        label: "Override Reject",
+                                        onPressed: () => openOverrideConfirmDialog(OverrideType.overrideReject),
+                                        isLoading: isActionsLoading
+                                    ),
                                   ],
                                 ],
                               ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:toastification/toastification.dart';
 
 /// Contains the set of properties that define the app theme.
 class AppTheme {
@@ -459,6 +460,12 @@ class AppTheme {
     ),
   );
 
+  static TabBarThemeData defaultTabBarTheme = TabBarThemeData(
+    labelStyle: defaultTextTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+    unselectedLabelStyle: defaultTextTheme.bodyMedium,
+    labelColor: primaryColor,
+    overlayColor: WidgetStateProperty.all(Colors.transparent),
+  );
 
 
   /// The light theme properties for this app.
@@ -510,6 +517,7 @@ class AppTheme {
     datePickerTheme: defaultDatePickerTheme,
     popupMenuTheme: defaultPopupMenuTheme,
 
+    tabBarTheme: defaultTabBarTheme
   );
 
   /// The dark theme properties for this app.
@@ -582,5 +590,9 @@ class AppTheme {
 
     datePickerTheme: defaultDatePickerTheme,
     popupMenuTheme: defaultPopupMenuTheme,
+
+    tabBarTheme: defaultTabBarTheme.copyWith(
+      unselectedLabelColor: secondaryForegroundColorDark
+    ),
   );
 }

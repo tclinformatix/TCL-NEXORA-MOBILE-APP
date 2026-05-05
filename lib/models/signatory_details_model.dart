@@ -4,8 +4,10 @@ class SignatoryDetailModel {
   final int sequenceNo;
   final String status;
   final String role;
-  final CanApprove canApprove;
-  final CanOverride canOverride;
+  final bool canApprove;
+  final bool canReject;
+  final bool canOverrideApprove;
+  final bool canOverrideReject;
   final SequenceApproverInformation sequenceApproverInformation;
   final ActionByInformation actionByInformation;
   final String actionAt;
@@ -18,7 +20,9 @@ class SignatoryDetailModel {
     required this.status,
     required this.role,
     required this.canApprove,
-    required this.canOverride,
+    required this.canReject,
+    required this.canOverrideApprove,
+    required this.canOverrideReject,
     required this.sequenceApproverInformation,
     required this.actionByInformation,
     required this.actionAt,
@@ -32,8 +36,10 @@ class SignatoryDetailModel {
         sequenceNo: json['sequence_no'],
         status: json['status'],
         role: json['role'],
-        canApprove: CanApprove.fromJson(json['can_approve']),
-        canOverride: CanOverride.fromJson(json['can_override']),
+        canApprove: json['can_approve'],
+        canReject: json['can_reject'],
+        canOverrideApprove: json['can_override_approve'],
+        canOverrideReject: json['can_override_reject'],
         sequenceApproverInformation: SequenceApproverInformation.fromJson(json['sequence_approver_informtion']),
         actionByInformation: ActionByInformation.fromJson(json['action_by_information']),
         actionAt: json['action_at'],
@@ -43,7 +49,7 @@ class SignatoryDetailModel {
 
   @override
   String toString() {
-    return '\n{\n\tpk: $pk,\n\tlayerFinalStatus: $layerFinalStatus,\n\tsequenceNo: $sequenceNo,\n\tstatus: $status,\n\trole: $role,\n\tsequenceApproverInformation: $sequenceApproverInformation,\n\tcanApprove: $canApprove,\n\tcanOverride: $canOverride,\n\tactionByInformation: $actionByInformation,\n\tactionAt: $actionAt,\n\textraInformation: $extraInformation\n}';
+    return '\n{\n\tpk: $pk,\n\tlayerFinalStatus: $layerFinalStatus,\n\tsequenceNo: $sequenceNo,\n\tstatus: $status,\n\trole: $role,\n\tsequenceApproverInformation: $sequenceApproverInformation,\n\tcanApprove: $canApprove,\n\tcanReject: $canReject,\n\t canOverrideApprove: $canOverrideApprove,\n\tcanOverrideReject: $canOverrideReject,\n\tactionByInformation: $actionByInformation,\n\tactionAt: $actionAt,\n\textraInformation: $extraInformation\n}';
   }
 }
 
