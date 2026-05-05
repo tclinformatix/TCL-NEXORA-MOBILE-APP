@@ -1,51 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:nexora/providers/accounting/accounting_configuration_provider.dart';
-import 'package:nexora/providers/accounting/accounting_voucher_type_provider.dart';
-import 'package:nexora/providers/projectManagementProviders/budget_items_provider.dart';
-import 'package:nexora/providers/projectManagementProviders/budget_management_provider.dart';
 import 'package:nexora/theme/app_theme.dart';
 import 'package:nexora/widgets/general/action_log_widgets.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
-import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
 
 import '../../models/audit_history_models.dart';
-import '../../providers/accounting/accounting_voucher_management_provider.dart';
-import '../../providers/projectManagementProviders/boq_header_line_items_provider.dart';
-import '../../providers/projectManagementProviders/boq_management_provider.dart';
-import '../../providers/projectManagementProviders/project_types_provider.dart';
-import '../../providers/projectManagementProviders/project_works_provider.dart';
-import '../../providers/projectManagementProviders/projects_provider.dart';
-import '../../repositories/accountingRepositories/accounting_voucher_repository.dart';
-import '../../repositories/projectManagementRepositories/project_types_and_works_repository.dart';
 import '../../utils/common_primitives.dart';
 import '../../widgets/general/modal_header_sliver_app_bar.dart';
 import '../../widgets/general/timeline_entry.dart';
 
-enum HistoryFeature {
-  accountingConfig,
-  voucherType,
-  voucherManagement,
-  voucherDetailsSignatoryEntry,
-  projectType,
-  project,
-  projectWork,
-  boqManagement,
-  boqItems,
-  budgetManagement,
-  budgetItems,
-  budgetItemsFromHeader
-}
-
 class AuditHistoryModal extends StatefulWidget {
-  final AccountingHistoryType historyType;
-  final HistoryFeature feature;
+  final VoidCallback fetchHistory;
+  final AuditHistoryResponse? modelHistory;
+  final DataUiStatus status;
+  final String? error;
 
   const AuditHistoryModal({
     super.key,
-    this.historyType = AccountingHistoryType.configuration,
-    this.feature = HistoryFeature.accountingConfig,
+    required this.fetchHistory,
+    required this.modelHistory,
+    required this.status,
+    required this.error,
   });
 
   @override
@@ -66,36 +42,8 @@ class _AuditHistoryModalState extends State<AuditHistoryModal> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      if (widget.feature == HistoryFeature.accountingConfig) {
-        context.read<AccountingConfigurationProvider>().fetchHistoryByType(widget.historyType);
-      }
-      if (widget.feature == HistoryFeature.voucherType) {
-        context.read<AccountingVoucherTypeProvider>().fetchVoucherTypesModelHistory();
-      }
-      if (widget.feature == HistoryFeature.voucherManagement) {
-        context.read<AccountingVoucherManagementProvider>().fetchVouchersModelHistory();
-      }
-      if (widget.feature == HistoryFeature.projectType) {
-        context.read<ProjectTypesProvider>().fetchModelHistory();
-      }
-      if (widget.feature == HistoryFeature.project) {
-        context.read<ProjectsProvider>().fetchModelHistory();
-      }
-      if (widget.feature == HistoryFeature.projectWork) {
-        context.read<ProjectWorksProvider>().fetchModelHistory();
-      }
-      if (widget.feature == HistoryFeature.boqManagement) {
-        context.read<BoqManagementProvider>().fetchModelHistory();
-      }
-      if (widget.feature == HistoryFeature.boqItems) {
-        context.read<BoqHeaderLineItemsProvider>().fetchModelHistory();
-      }
-      if (widget.feature == HistoryFeature.budgetManagement) {
-        context.read<BudgetManagementProvider>().fetchModelHistory();
-      }
-      if (widget.feature == HistoryFeature.budgetItems) {
-        context.read<BudgetItemsProvider>().fetchModelHistory();
-      }
+
+      widget.fetchHistory();
     });
   }
 
@@ -145,8 +93,64 @@ class _AuditHistoryModalState extends State<AuditHistoryModal> {
     }
   }
 
-  String _pageTitle({AuditHistoryResponse? history, String? fallbackModelName}) {
-    final modelName = history?.modelName ?? fallbackModelName ?? 'Accounting Configuration';
+  List<String> historyYears() =>
+      widget.modelHistory?.history.map((y) => y.year).toList(growable: false) ?? const [];
+
+  int historyCountForYear(String year) {
+    try {
+      return widget.modelHistory?.history.where((y) => y.year == year).firstOrNull?.totalEntries ?? 0;
+    }
+    catch (_) {
+      return 0;
+    }
+  }
+
+  List<String> historyMonths() {
+    try {
+      return widget.modelHistory?.history.where((y) => y.year == _selectedYear)
+          .firstOrNull?.months.map((m) => m.month)
+          .toList(growable: false) ?? const [];
+    }
+    catch (_) {
+      return const [];
+    }
+  }
+
+  int historyCountForMonth(String month) {
+    try {
+      final year = widget.modelHistory?.history.where((yy) => yy.year == _selectedYear).firstOrNull;
+      return year?.months.where((m) => m.month == month)
+          .firstOrNull?.totalEntries ?? 0;
+    } catch (_) { return 0; }
+  }
+
+  List<String> historyDates() {
+    try {
+      final year = widget.modelHistory?.history.where((yy) => yy.year == _selectedYear).firstOrNull;
+      return year?.months.where((mm) => mm.month == _selectedMonth)
+          .firstOrNull?.dates.map((d) => d.date)
+          .toList(growable: false) ?? const [];
+    } catch (_) { return const []; }
+  }
+
+  int historyCountForDate(String date) {
+    try {
+      final year = widget.modelHistory?.history.where((yy) => yy.year == _selectedYear).firstOrNull;
+      final month = year?.months.where((mm) => mm.month == _selectedMonth).firstOrNull;
+      return month?.dates.where((dd) => dd.date == date).firstOrNull?.entries.length ?? 0;
+    } catch (_) { return 0; }
+  }
+
+  List<AuditHistoryEntry> historyEntries() {
+    try {
+      final y = widget.modelHistory?.history.where((yy) => yy.year == _selectedYear).firstOrNull;
+      final m = y?.months.where((mm) => mm.month == _selectedMonth).firstOrNull;
+      return m?.dates.where((dd) => dd.date == _selectedDate).firstOrNull?.entries ?? const [];
+    } catch (_) { return const []; }
+  }
+
+  String _pageTitle({required String model}) {
+    final modelName = model;
     return switch (_pageIndex) {
       0 => 'History - $modelName',
       1 => 'Year: ${_selectedYear ?? ''}',
@@ -182,6 +186,14 @@ class _AuditHistoryModalState extends State<AuditHistoryModal> {
 
   @override
   Widget build(BuildContext context) {
+    final history = widget.modelHistory;
+    final status = widget.status;
+    const String fallbackModelName = "Audit Model";
+
+    final title = _pageTitle(model: history?.modelName ?? fallbackModelName);
+    final totalChanges = history?.totalChanges;
+    final totalInstancesAffected = history?.totalInstancesAffected;
+
     return PopScope(
       canPop: _pageIndex == 0,
       onPopInvokedWithResult: (didPop, result) async {
@@ -192,370 +204,24 @@ class _AuditHistoryModalState extends State<AuditHistoryModal> {
       child: SafeArea(
         child: Padding(
           padding: const EdgeInsetsGeometry.symmetric(horizontal: 16, vertical: 8),
-          child: widget.feature == HistoryFeature.accountingConfig
-              ? Consumer<AccountingConfigurationProvider>(
-                  builder: (context, provider, _) {
-                    final status = provider.historyStatusByType(widget.historyType);
-                    final history = provider.historyByType(widget.historyType);
-
-                    final title = _pageTitle(history: history, fallbackModelName: 'Accounting Configuration');
-                    final totalChanges = history?.totalChanges;
-                    final totalInstancesAffected = history?.totalInstancesAffected;
-
-                    return _buildBody(
-                      context,
-                      title: title,
-                      modelName: history?.modelName ?? 'Accounting Configuration',
-                      totalChanges: totalChanges,
-                      totalInstancesAffected: totalInstancesAffected,
-                      status: status,
-                      error: provider.historyErrorByType(widget.historyType),
-                      onRefresh: () {
-                        provider.fetchHistoryByType(widget.historyType, force: true);
-                      },
-                      years: provider.historyYearsByType(widget.historyType),
-                      countForYear: (y) => provider.historyCountForYearByType(widget.historyType, y),
-                      months: (y) => provider.historyMonthsByType(widget.historyType, y),
-                      countForMonth: ({required String year, required String month}) =>
-                          provider.historyCountForMonthByType(widget.historyType, year: year, month: month),
-                      dates: ({required String year, required String month}) => provider.historyDatesByType(widget.historyType, year: year, month: month),
-                      countForDate: ({required String year, required String month, required String date}) =>
-                          provider.historyCountForDateByType(widget.historyType, year: year, month: month, date: date),
-                      entries: ({required String year, required String month, required String date}) =>
-                          provider.historyEntriesByType(widget.historyType, year: year, month: month, date: date),
-                    );
-                  },
-                )
-              : widget.feature == HistoryFeature.voucherType ? Consumer<AccountingVoucherTypeProvider>(
-                  builder: (context, provider, _) {
-                    final status = provider.voucherTypeHistoryStatus;
-                    final history = provider.voucherTypesModelHistory;
-
-                    final title = _pageTitle(history: history, fallbackModelName: 'Voucher Type');
-                    final totalChanges = history?.totalChanges;
-                    final totalInstancesAffected = history?.totalInstancesAffected;
-
-                    return _buildBody(
-                      context,
-                      title: title,
-                      modelName: history?.modelName ?? 'Voucher Type',
-                      totalChanges: totalChanges,
-                      totalInstancesAffected: totalInstancesAffected,
-                      status: switch (status) {
-                        DataUiStatus.loading => DataUiStatus.loading,
-                        DataUiStatus.error => DataUiStatus.error,
-                        DataUiStatus.empty => DataUiStatus.empty,
-                        _ => DataUiStatus.loaded,
-                      },
-                      error: provider.voucherTypeHistoryError,
-                      onRefresh: () {
-                        provider.fetchVoucherTypesModelHistory(force: true);
-                      },
-                      years: provider.historyYears(),
-                      countForYear: provider.historyCountForYear,
-                      months: provider.historyMonths,
-                      countForMonth: ({required String year, required String month}) => provider.historyCountForMonth(year: year, month: month),
-                      dates: ({required String year, required String month}) => provider.historyDates(year: year, month: month),
-                      countForDate: ({required String year, required String month, required String date}) =>
-                          provider.historyCountForDate(year: year, month: month, date: date),
-                      entries: ({required String year, required String month, required String date}) =>
-                          provider.historyEntries(year: year, month: month, date: date),
-                    );
-                  },
-                )
-              : widget.feature == HistoryFeature.projectType ? Consumer<ProjectTypesProvider>(
-                  builder: (context, provider, _) {
-                    final status = provider.modelHistoryStatus;
-                    final history = provider.modelHistory;
-
-                    final title = _pageTitle(history: history, fallbackModelName: 'Project Type');
-                    final totalChanges = history?.totalChanges;
-                    final totalInstancesAffected = history?.totalInstancesAffected;
-
-                    return _buildBody(
-                      context,
-                      title: title,
-                      modelName: history?.modelName ?? 'Project Type',
-                      totalChanges: totalChanges,
-                      totalInstancesAffected: totalInstancesAffected,
-                      status: switch (status) {
-                        DataUiStatus.loading => DataUiStatus.loading,
-                        DataUiStatus.error => DataUiStatus.error,
-                        DataUiStatus.empty => DataUiStatus.empty,
-                        _ => DataUiStatus.loaded,
-                      },
-                      error: provider.modelHistoryError,
-                      onRefresh: () {
-                        provider.fetchModelHistory(force: true);
-                      },
-                      years: provider.historyYears(),
-                      countForYear: provider.historyCountForYear,
-                      months: provider.historyMonths,
-                      countForMonth: ({required String year, required String month}) => provider.historyCountForMonth(year: year, month: month),
-                      dates: ({required String year, required String month}) => provider.historyDates(year: year, month: month),
-                      countForDate: ({required String year, required String month, required String date}) =>
-                          provider.historyCountForDate(year: year, month: month, date: date),
-                      entries: ({required String year, required String month, required String date}) =>
-                          provider.historyEntries(year: year, month: month, date: date),
-                    );
-                  },
-                )
-              : widget.feature == HistoryFeature.project ? Consumer<ProjectsProvider>(
-                  builder: (context, provider, _) {
-                    final status = provider.modelHistoryStatus;
-                    final history = provider.modelHistory;
-
-                    final title = _pageTitle(history: history, fallbackModelName: 'Project');
-                    final totalChanges = history?.totalChanges;
-                    final totalInstancesAffected = history?.totalInstancesAffected;
-
-                    return _buildBody(
-                      context,
-                      title: title,
-                      modelName: history?.modelName ?? 'Project',
-                      totalChanges: totalChanges,
-                      totalInstancesAffected: totalInstancesAffected,
-                      status: switch (status) {
-                        DataUiStatus.loading => DataUiStatus.loading,
-                        DataUiStatus.error => DataUiStatus.error,
-                        DataUiStatus.empty => DataUiStatus.empty,
-                        _ => DataUiStatus.loaded,
-                      },
-                      error: provider.modelHistoryError,
-                      onRefresh: () {
-                        provider.fetchModelHistory(force: true);
-                      },
-                      years: provider.historyYears(),
-                      countForYear: provider.historyCountForYear,
-                      months: provider.historyMonths,
-                      countForMonth: ({required String year, required String month}) => provider.historyCountForMonth(year: year, month: month),
-                      dates: ({required String year, required String month}) => provider.historyDates(year: year, month: month),
-                      countForDate: ({required String year, required String month, required String date}) =>
-                          provider.historyCountForDate(year: year, month: month, date: date),
-                      entries: ({required String year, required String month, required String date}) =>
-                          provider.historyEntries(year: year, month: month, date: date),
-                    );
-                  },
-                )
-              : widget.feature == HistoryFeature.projectWork ? Consumer<ProjectWorksProvider>(
-                  builder: (context, provider, _) {
-                    final status = provider.modelHistoryStatus;
-                    final history = provider.modelHistory;
-
-                    final title = _pageTitle(history: history, fallbackModelName: 'Project Work');
-                    final totalChanges = history?.totalChanges;
-                    final totalInstancesAffected = history?.totalInstancesAffected;
-
-                    return _buildBody(
-                      context,
-                      title: title,
-                      modelName: history?.modelName ?? 'Project Work',
-                      totalChanges: totalChanges,
-                      totalInstancesAffected: totalInstancesAffected,
-                      status: switch (status) {
-                        DataUiStatus.loading => DataUiStatus.loading,
-                        DataUiStatus.error => DataUiStatus.error,
-                        DataUiStatus.empty => DataUiStatus.empty,
-                        _ => DataUiStatus.loaded,
-                      },
-                      error: provider.modelHistoryError,
-                      onRefresh: () {
-                        provider.fetchModelHistory(force: true);
-                      },
-                      years: provider.historyYears(),
-                      countForYear: provider.historyCountForYear,
-                      months: provider.historyMonths,
-                      countForMonth: ({required String year, required String month}) => provider.historyCountForMonth(year: year, month: month),
-                      dates: ({required String year, required String month}) => provider.historyDates(year: year, month: month),
-                      countForDate: ({required String year, required String month, required String date}) =>
-                          provider.historyCountForDate(year: year, month: month, date: date),
-                      entries: ({required String year, required String month, required String date}) =>
-                          provider.historyEntries(year: year, month: month, date: date),
-                    );
-                  },
-                )
-              : widget.feature == HistoryFeature.boqManagement ? Consumer<BoqManagementProvider>(
-                  builder: (context, provider, _) {
-                    final status = provider.modelHistoryStatus;
-                    final history = provider.modelHistory;
-
-                    final title = _pageTitle(history: history, fallbackModelName: 'BOQ Header');
-                    final totalChanges = history?.totalChanges;
-                    final totalInstancesAffected = history?.totalInstancesAffected;
-
-                    return _buildBody(
-                      context,
-                      title: title,
-                      modelName: history?.modelName ?? 'BOQ Header',
-                      totalChanges: totalChanges,
-                      totalInstancesAffected: totalInstancesAffected,
-                      status: switch (status) {
-                        DataUiStatus.loading => DataUiStatus.loading,
-                        DataUiStatus.error => DataUiStatus.error,
-                        DataUiStatus.empty => DataUiStatus.empty,
-                        _ => DataUiStatus.loaded,
-                      },
-                      error: provider.modelHistoryError,
-                      onRefresh: () {
-                        provider.fetchModelHistory(force: true);
-                      },
-                      years: provider.historyYears(),
-                      countForYear: provider.historyCountForYear,
-                      months: provider.historyMonths,
-                      countForMonth: ({required String year, required String month}) => provider.historyCountForMonth(year: year, month: month),
-                      dates: ({required String year, required String month}) => provider.historyDates(year: year, month: month),
-                      countForDate: ({required String year, required String month, required String date}) =>
-                          provider.historyCountForDate(year: year, month: month, date: date),
-                      entries: ({required String year, required String month, required String date}) =>
-                          provider.historyEntries(year: year, month: month, date: date),
-                    );
-                  },
-                )
-              : widget.feature == HistoryFeature.boqItems ? Consumer<BoqHeaderLineItemsProvider>(
-                  builder: (context, provider, _) {
-                    final status = provider.modelHistoryStatus;
-                    final history = provider.modelHistory;
-
-                    final title = _pageTitle(history: history, fallbackModelName: 'BOQ Items');
-                    final totalChanges = history?.totalChanges;
-                    final totalInstancesAffected = history?.totalInstancesAffected;
-
-                    return _buildBody(
-                      context,
-                      title: title,
-                      modelName: history?.modelName ?? 'BOQ Items',
-                      totalChanges: totalChanges,
-                      totalInstancesAffected: totalInstancesAffected,
-                      status: switch (status) {
-                        DataUiStatus.loading => DataUiStatus.loading,
-                        DataUiStatus.error => DataUiStatus.error,
-                        DataUiStatus.empty => DataUiStatus.empty,
-                        _ => DataUiStatus.loaded,
-                      },
-                      error: provider.modelHistoryError,
-                      onRefresh: () {
-                        provider.fetchModelHistory(force: true);
-                      },
-                      years: provider.historyYears(),
-                      countForYear: provider.historyCountForYear,
-                      months: provider.historyMonths,
-                      countForMonth: ({required String year, required String month}) => provider.historyCountForMonth(year: year, month: month),
-                      dates: ({required String year, required String month}) => provider.historyDates(year: year, month: month),
-                      countForDate: ({required String year, required String month, required String date}) =>
-                          provider.historyCountForDate(year: year, month: month, date: date),
-                      entries: ({required String year, required String month, required String date}) =>
-                          provider.historyEntries(year: year, month: month, date: date),
-                    );
-                  },
-                )
-              : widget.feature == HistoryFeature.budgetManagement ? Consumer<BudgetManagementProvider>(
-                  builder: (context, provider, _) {
-                    final status = provider.modelHistoryStatus;
-                    final history = provider.modelHistory;
-                    final title = _pageTitle(history: history, fallbackModelName: 'Budget Management');
-                    final totalChanges = history?.totalChanges;
-                    final totalInstancesAffected = history?.totalInstancesAffected;
-
-                    return _buildBody(
-                      context,
-                      title: title,
-                      modelName: history?.modelName ?? 'Budget Management',
-                      totalChanges: totalChanges,
-                      totalInstancesAffected: totalInstancesAffected,
-                      status: switch (status) {
-                        DataUiStatus.loading => DataUiStatus.loading,
-                        DataUiStatus.error => DataUiStatus.error,
-                        DataUiStatus.empty => DataUiStatus.empty,
-                        _ => DataUiStatus.loaded,
-                      },
-                      error: provider.modelHistoryError,
-                      onRefresh: () {
-                        provider.fetchModelHistory(force: true);
-                      },
-                      years: provider.historyYears(),
-                      countForYear: provider.historyCountForYear,
-                      months: provider.historyMonths,
-                      countForMonth: ({required String year, required String month}) => provider.historyCountForMonth(year: year, month: month),
-                      dates: ({required String year, required String month}) => provider.historyDates(year: year, month: month),
-                      countForDate: ({required String year, required String month, required String date}) =>
-                          provider.historyCountForDate(year: year, month: month, date: date),
-                      entries: ({required String year, required String month, required String date}) =>
-                          provider.historyEntries(year: year, month: month, date: date),
-                    );
-                  }
-                )
-              : widget.feature == HistoryFeature.budgetItems ? Consumer<BudgetItemsProvider>(
-                  builder: (context, provider, _) {
-                    final status = provider.modelHistoryStatus;
-                    final history = provider.modelHistory;
-                    final title = _pageTitle(history: history, fallbackModelName: 'Budget Items');
-                    final totalChanges = history?.totalChanges;
-                    final totalInstancesAffected = history?.totalInstancesAffected;
-
-                    return _buildBody(
-                      context,
-                      title: title,
-                      modelName: history?.modelName ?? 'Budget Items',
-                      totalChanges: totalChanges,
-                      totalInstancesAffected: totalInstancesAffected,
-                      status: switch (status) {
-                        DataUiStatus.loading => DataUiStatus.loading,
-                        DataUiStatus.error => DataUiStatus.error,
-                        DataUiStatus.empty => DataUiStatus.empty,
-                        _ => DataUiStatus.loaded,
-                      },
-                      error: provider.modelHistoryError,
-                      onRefresh: () {
-                        provider.fetchModelHistory(force: true);
-                      },
-                      years: provider.historyYears(),
-                      countForYear: provider.historyCountForYear,
-                      months: provider.historyMonths,
-                      countForMonth: ({required String year, required String month}) => provider.historyCountForMonth(year: year, month: month),
-                      dates: ({required String year, required String month}) => provider.historyDates(year: year, month: month),
-                      countForDate: ({required String year, required String month, required String date}) =>
-                          provider.historyCountForDate(year: year, month: month, date: date),
-                      entries: ({required String year, required String month, required String date}) =>
-                          provider.historyEntries(year: year, month: month, date: date),
-                    );
-                  }
-                )
-              : Consumer<AccountingVoucherManagementProvider>(
-            builder: (context, provider, _) {
-              final status = provider.vouchersHistoryStatus;
-              final history = provider.vouchersModelHistory;
-
-              final title = _pageTitle(history: history, fallbackModelName: 'Voucher Management');
-              final totalChanges = history?.totalChanges;
-              final totalInstancesAffected = history?.totalInstancesAffected;
-
-              return _buildBody(
-                context,
-                title: title,
-                modelName: history?.modelName ?? 'Voucher Management',
-                totalChanges: totalChanges,
-                totalInstancesAffected: totalInstancesAffected,
-                status: switch (status) {
-                  DataUiStatus.loading => DataUiStatus.loading,
-                  DataUiStatus.error => DataUiStatus.error,
-                  DataUiStatus.empty => DataUiStatus.empty,
-                  _ => DataUiStatus.loaded,
-                },
-                error: provider.vouchersHistoryError,
-                onRefresh: () {
-                  provider.fetchVouchersModelHistory(force: true);
-                },
-                years: provider.historyYears(),
-                countForYear: provider.historyCountForYear,
-                months: provider.historyMonths,
-                countForMonth: ({required String year, required String month}) => provider.historyCountForMonth(year: year, month: month),
-                dates: ({required String year, required String month}) => provider.historyDates(year: year, month: month),
-                countForDate: ({required String year, required String month, required String date}) =>
-                    provider.historyCountForDate(year: year, month: month, date: date),
-                entries: ({required String year, required String month, required String date}) =>
-                    provider.historyEntries(year: year, month: month, date: date),
-              );
+          child: _buildBody(
+            context,
+            title: title,
+            modelName: history?.modelName ?? fallbackModelName,
+            totalChanges: totalChanges,
+            totalInstancesAffected: totalInstancesAffected,
+            status: status,
+            error: widget.error,
+            onRefresh: () {
+              widget.fetchHistory();
             },
+            years: historyYears(),
+            countForYear: historyCountForYear,
+            months: historyMonths,
+            countForMonth: historyCountForMonth,
+            dates: historyDates,
+            countForDate: historyCountForDate,
+            entries: historyEntries,
           ),
         ),
       ),
@@ -573,11 +239,11 @@ class _AuditHistoryModalState extends State<AuditHistoryModal> {
     required VoidCallback onRefresh,
     required List<String> years,
     required int Function(String year) countForYear,
-    required List<String> Function(String year) months,
-    required int Function({required String year, required String month}) countForMonth,
-    required List<String> Function({required String year, required String month}) dates,
-    required int Function({required String year, required String month, required String date}) countForDate,
-    required List<AuditHistoryEntry> Function({required String year, required String month, required String date}) entries,
+    required List<String> Function() months,
+    required int Function(String month) countForMonth,
+    required List<String> Function() dates,
+    required int Function(String date) countForDate,
+    required List<AuditHistoryEntry> Function() entries,
   }) {
     return CustomScrollView(
       slivers: [
@@ -679,8 +345,8 @@ class _AuditHistoryModalState extends State<AuditHistoryModal> {
                             ),
                             _MonthsPage(
                               year: _selectedYear,
-                              months: _selectedYear == null ? const [] : months(_selectedYear!),
-                              countForMonth: (m) => _selectedYear == null ? 0 : countForMonth(year: _selectedYear!, month: m),
+                              months: _selectedYear == null ? const [] : months(),
+                              countForMonth: (m) => _selectedYear == null ? 0 : countForMonth(m),
                               onSelect: (m) async {
                                 setState(() {
                                   _selectedMonth = m;
@@ -694,10 +360,10 @@ class _AuditHistoryModalState extends State<AuditHistoryModal> {
                               month: _selectedMonth,
                               dates: (_selectedYear == null || _selectedMonth == null)
                                   ? const []
-                                  : dates(year: _selectedYear!, month: _selectedMonth!),
+                                  : dates(),
                               countForDate: (d) {
                                 if (_selectedYear == null || _selectedMonth == null) return 0;
-                                return countForDate(year: _selectedYear!, month: _selectedMonth!, date: d);
+                                return countForDate(d);
                               },
                               onSelect: (d) async {
                                 setState(() {
@@ -712,7 +378,7 @@ class _AuditHistoryModalState extends State<AuditHistoryModal> {
                               date: _selectedDate,
                               entries: (_selectedYear == null || _selectedMonth == null || _selectedDate == null)
                                   ? const []
-                                  : entries(year: _selectedYear!, month: _selectedMonth!, date: _selectedDate!),
+                                  : entries(),
                             ),
                           ],
                         ),

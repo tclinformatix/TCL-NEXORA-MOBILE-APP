@@ -2,7 +2,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
-import 'package:nexora/repositories/accountingRepositories/accounting_voucher_repository.dart';
 import 'package:nexora/providers/accounting/accounting_voucher_details_provider.dart';
 import 'package:nexora/models/accounting_voucher_type_models.dart';
 import 'package:nexora/models/accounting_voucher_management_models.dart';
@@ -366,128 +365,6 @@ class _VoucherDetailsState extends State<VoucherDetails> {
     _lineCreditControllers[uuid]?.dispose();
     _lineCreditControllers.remove(uuid);
     setState(() {});
-  }
-
-  Future<void> _showEditLineDialog({required dynamic line}) async {
-    final provider = context.read<AccountingVoucherDetailsProvider>();
-    final details = provider.voucherDetails;
-    if (details == null) return;
-
-    int? selectedAccountId = line.accountNumber;
-    String? selectedCostCenterId = line.costCenter;
-    final TextEditingController desc = TextEditingController(text: line.description);
-    final TextEditingController debit = TextEditingController(text: line.debit.toStringAsFixed(2));
-    final TextEditingController credit = TextEditingController(text: line.credit.toStringAsFixed(2));
-
-    await showDialog(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
-          title: const Text('Edit voucher line'),
-          content: SizedBox(
-            width: 520,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SearchFilterDropdown(
-                    isDense: false,
-                    label: 'Account',
-                    isRequired: true,
-                    icon: Icons.account_balance_wallet_outlined,
-                    defaultValue: provider.companyVoucherAccountsFromUtils.isEmpty
-                        ? 'No accounts'
-                        : (_accountLabel(provider.companyVoucherAccountsFromUtils.first)),
-                    selectedValue: _accountLabelById(provider, selectedAccountId),
-                    values: provider.companyVoucherAccountsFromUtils.map((a) => _accountLabel(a)).toList(),
-                    onChanged: (value) {
-                      if (value == null) return;
-                      selectedAccountId = _accountIdFromLabel(provider, value);
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  SearchFilterDropdown(
-                    isDense: false,
-                    label: 'Cost Center',
-                    isRequired: true,
-                    icon: Icons.apartment_rounded,
-                    defaultValue: provider.companyVoucherCostCentersFromUtils.isEmpty
-                        ? 'No cost centers'
-                        : (_costCenterLabel(provider.companyVoucherCostCentersFromUtils.first)),
-                    selectedValue: _costCenterLabelById(provider, selectedCostCenterId),
-                    values: provider.companyVoucherCostCentersFromUtils.map((c) => _costCenterLabel(c)).toList(),
-                    onChanged: (value) {
-                      if (value == null) return;
-                      selectedCostCenterId = _costCenterIdFromLabel(provider, value);
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: desc,
-                    maxLines: 2,
-                    decoration: const InputDecoration(
-                      labelText: 'Description',
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: textFormField(
-                          context: context,
-                          controller: debit,
-                          label: 'Debit',
-                          textInputType: TextInputType.number,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: textFormField(
-                          context: context,
-                          controller: credit,
-                          label: 'Credit',
-                          textInputType: TextInputType.number,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-          actions: [
-            ElevatedButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton.icon(
-              onPressed: () async {
-                final d = double.tryParse(debit.text.trim()) ?? 0;
-                final c = double.tryParse(credit.text.trim()) ?? 0;
-                if (selectedAccountId == null || selectedCostCenterId == null) return;
-                Navigator.pop(context);
-                await provider.updateVoucherLine(
-                  voucherUuid: details.uuid,
-                  voucherLineUuid: line.uuid,
-                  accountId: selectedAccountId,
-                  costCenterId: selectedCostCenterId,
-                  debit: d,
-                  credit: c,
-                  description: desc.text.trim(),
-                );
-              },
-              icon: const Icon(Icons.save_outlined),
-              label: const Text('Save'),
-            )
-          ],
-        );
-      },
-    );
-
-    desc.dispose();
-    debit.dispose();
-    credit.dispose();
   }
 
   Future<void> _addNewLine(GlobalKey<FormState> formKey) async {

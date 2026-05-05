@@ -101,8 +101,15 @@ class _BoqManagementScreenState extends State<BoqManagementScreen> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
-      builder: (context) => const AuditHistoryModal(
-        feature: HistoryFeature.boqManagement,
+      builder: (context) => Consumer<BoqManagementProvider>(
+        builder: (context, provider, _) {
+          return AuditHistoryModal(
+            fetchHistory: () => provider.fetchModelHistory(force: true),
+            modelHistory: provider.modelHistory,
+            status: provider.modelHistoryStatus,
+            error: provider.modelHistoryError,
+          );
+        }
       ),
     );
   }
@@ -547,7 +554,7 @@ class _BoqManagementScreenState extends State<BoqManagementScreen> {
                         icon: Icons.flag_outlined,
                         width: filterWidth,
                         defaultValue: 'All Statuses',
-                        selectedValue: provider.selectedStatus != null ? provider.selectedStatus!.capitalize() : null,
+                        selectedValue: provider.selectedStatus?.capitalize(),
                         values: statusValues,
                         onChanged: (value) {
                           if (value == null) {
@@ -944,7 +951,9 @@ class _BoqFormModalState extends State<BoqFormModal> {
     if (widget.mode == BoqFormMode.createFromWorkItem) {
       if (widget.projectFromWorkItem == null || widget.projectWorkFromWorkItem == null) return;
     }
-    else if (_isCreate && (_selectedProject == null || _selectedProjectWork == null || _titleController.text.trim().isEmpty)) return;
+    else if (_isCreate && (_selectedProject == null || _selectedProjectWork == null || _titleController.text.trim().isEmpty)) {
+      return;
+    }
 
     setState(() => _loadingPreview = true);
     final code = await widget.previewCode(data: {

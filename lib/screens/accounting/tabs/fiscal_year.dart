@@ -116,8 +116,16 @@ class _FiscalYearState extends State<FiscalYear> {
                             context: context,
                             useSafeArea: true,
                             isScrollControlled: true,
-                            builder: (context) => const AuditHistoryModal(
-                              historyType: AccountingHistoryType.fiscalYear,
+                            builder: (context) => Consumer<AccountingConfigurationProvider>(
+                              builder: (context, provider, _) {
+                                return AuditHistoryModal(
+                                  fetchHistory: () => provider.fetchFiscalYearHistory(force: true),
+                                  modelHistory: provider.fiscalYearHistory,
+                                  status: provider.fiscalYearHistoryStatus,
+                                  error: provider.fiscalYearHistoryError,
+                                  // historyType: AccountingHistoryType.fiscalYear,
+                                );
+                              }
                             ),
                           );
                         },

@@ -18,7 +18,6 @@ import '../../models/accounting_config_company_model.dart';
 import '../../models/accounting_config_fiscal_models.dart';
 import '../../models/currency_model.dart';
 import '../../models/permission_models.dart';
-import '../../repositories/accountingRepositories/accounting_voucher_repository.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
@@ -629,8 +628,15 @@ class _VoucherManagementState extends State<VoucherManagement> {
                   context: context,
                   useSafeArea: true,
                   isScrollControlled: true,
-                  builder: (context) => const AuditHistoryModal(
-                    feature: HistoryFeature.voucherManagement,
+                  builder: (context) => Consumer<AccountingVoucherManagementProvider>(
+                    builder: (context, provider, _) {
+                      return AuditHistoryModal(
+                        fetchHistory: () => provider.fetchVouchersModelHistory(force: true),
+                        modelHistory: provider.vouchersModelHistory,
+                        status: provider.vouchersHistoryStatus,
+                        error: provider.vouchersHistoryError,
+                      );
+                    }
                   ),
                 );
               },

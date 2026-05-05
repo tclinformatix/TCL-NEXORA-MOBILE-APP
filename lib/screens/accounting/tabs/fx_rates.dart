@@ -130,8 +130,15 @@ class _FxRatesState extends State<FxRates> {
                             context: context,
                             useSafeArea: true,
                             isScrollControlled: true,
-                            builder: (context) => const AuditHistoryModal(
-                              historyType: AccountingHistoryType.fxRate,
+                            builder: (context) => Consumer<AccountingConfigurationProvider>(
+                              builder: (context, provider, _) {
+                                return AuditHistoryModal(
+                                  fetchHistory: () => provider.fetchFxRateHistory(force: true),
+                                  modelHistory: provider.fxRateHistory,
+                                  status: provider.fxRateHistoryStatus,
+                                  error: provider.fxRateHistoryError,
+                                );
+                              }
                             ),
                           );
                         },

@@ -1,4 +1,3 @@
-import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:file_saver/file_saver.dart';
@@ -143,21 +142,6 @@ class AttendanceRecordRepository {
     }
   }
 
-  dynamic _safeDecode(dynamic body) {
-    if (body == null) return null;
-    if (body is List) return body;
-    if (body is Map<String, dynamic>) return body;
-    if (body is Map) return body.cast<String, dynamic>();
-    if (body is String) {
-      if (body.isEmpty) return null;
-      try {
-        return jsonDecode(body);
-      } catch (_) {
-        return null;
-      }
-    }
-    return null;
-  }
 
   String? _extractMessage(dynamic decoded) {
     if (decoded is Map<String, dynamic>) {

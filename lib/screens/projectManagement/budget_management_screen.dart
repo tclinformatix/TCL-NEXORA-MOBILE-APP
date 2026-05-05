@@ -12,7 +12,6 @@ import 'package:nexora/widgets/general/custom_sliver_app_bar.dart';
 import 'package:nexora/widgets/general/modal_header_sliver_app_bar.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
-import 'package:toastification/toastification.dart';
 
 import '../../modals/accounting/audit_history_by_id_modal.dart';
 import '../../modals/accounting/audit_history_modal.dart';
@@ -30,7 +29,6 @@ import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
 import '../../widgets/general/pagination_navigation_widget.dart';
 import '../../widgets/loaders/skeleton/accounting_configuration_skeleton_loaders.dart';
-import '../../widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
 
 class BudgetManagementScreen extends StatefulWidget {
   const BudgetManagementScreen({super.key});
@@ -86,8 +84,15 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
-      builder: (context) => const AuditHistoryModal(
-        feature: HistoryFeature.budgetManagement,
+      builder: (context) => Consumer<BudgetManagementProvider>(
+        builder: (context, provider, _) {
+          return AuditHistoryModal(
+            fetchHistory: () => provider.fetchModelHistory(),
+            modelHistory: provider.modelHistory,
+            status: provider.modelHistoryStatus,
+            error: provider.modelHistoryError,
+          );
+        }
       ),
     );
   }
@@ -595,7 +600,7 @@ class _BudgetListTile extends StatelessWidget {
   }
 
   Widget _budgetHeaderHistoryHeader(BuildContext context, BudgetHeaderHistoryByIdData? response) {
-    Color _statusColor(String? status) {
+    Color statusColor(String? status) {
       return switch (status?.toLowerCase()) {
         'approved' => Colors.green,
         'submitted' => Colors.orange,
@@ -620,7 +625,7 @@ class _BudgetListTile extends StatelessWidget {
                     padding: const EdgeInsets.only(left: 8),
                     child: GenericChip(
                         label: response?.status ?? 'N/A',
-                        color: _statusColor(response?.status)
+                        color: statusColor(response?.status)
                     ),
                   ),
                 )

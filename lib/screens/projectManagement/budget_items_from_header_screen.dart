@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:nexora/widgets/general/expandable_fab.dart';
-import 'package:toastification/toastification.dart';
 import 'package:nexora/modals/accounting/audit_history_by_id_modal.dart';
 import 'package:nexora/modals/accounting/audit_history_modal.dart';
 import 'package:nexora/providers/projectManagementProviders/budget_items_from_header_provider.dart';
@@ -49,7 +48,6 @@ class _BudgetItemsFromHeaderScreenState extends State<BudgetItemsFromHeaderScree
   final TextEditingController _searchController = TextEditingController();
   final TextEditingController _jumpController = TextEditingController();
   final TextEditingController _editTitleController = TextEditingController();
-  final GlobalKey<FormState> _editTitleFormKey = GlobalKey<FormState>();
 
   final _searchExpansibleController = ExpansibleController();
 
@@ -60,7 +58,16 @@ class _BudgetItemsFromHeaderScreenState extends State<BudgetItemsFromHeaderScree
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
-      builder: (context) => const AuditHistoryModal(feature: HistoryFeature.budgetItems),
+      builder: (context) => Consumer<BudgetItemsFromHeaderProvider>(
+        builder: (context, provider, _) {
+          return AuditHistoryModal(
+            fetchHistory: () => provider.fetchModelHistory(force: true),
+            modelHistory: provider.modelHistory,
+            status: provider.modelHistoryStatus,
+            error: provider.modelHistoryError,
+          );
+        }
+      ),
     );
   }
 

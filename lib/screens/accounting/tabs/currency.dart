@@ -89,8 +89,16 @@ class _CurrencyState extends State<Currency> {
                       context: context,
                       useSafeArea: true,
                       isScrollControlled: true,
-                      builder: (context) => const AuditHistoryModal(
-                        historyType: AccountingHistoryType.currency,
+                      builder: (context) => Consumer<AccountingConfigurationProvider>(
+                        builder: (context, provider, _) {
+                          return AuditHistoryModal(
+                            fetchHistory: () => provider.fetchCurrencyHistory(force: true),
+                            modelHistory: provider.currencyHistory,
+                            status: provider.currencyHistoryStatus,
+                            error: provider.currencyHistoryError,
+                            // historyType: AccountingHistoryType.currency,
+                          );
+                        }
                       ),
                     );
                   },
@@ -379,9 +387,9 @@ class CurrencyListTile extends StatelessWidget {
   }
 
   Widget _currencyHeader(CurrencyModel currency) {
-    final code = currency.code ?? 'N/A';
-    final name = currency.name ?? 'N/A';
-    final symbol = currency.symbol ?? 'N/A';
+    final code = currency.code;
+    final name = currency.name;
+    final symbol = currency.symbol;
 
     return Row(
       children: [

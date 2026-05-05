@@ -5,7 +5,6 @@ import 'package:intl/intl.dart';
 import 'package:nexora/modals/accounting/audit_history_by_id_modal.dart';
 import 'package:nexora/modals/accounting/audit_history_modal.dart';
 import 'package:nexora/providers/projectManagementProviders/project_works_provider.dart';
-import 'package:nexora/repositories/projectManagementRepositories/boq_management_and_items_repository.dart';
 import 'package:nexora/repositories/projectManagementRepositories/project_types_and_works_repository.dart' show ProjectWorkListItem, ProjectListItem;
 import 'package:nexora/screens/projectManagement/boq_management_screen.dart';
 import 'package:nexora/screens/projectManagement/projects_screen.dart';
@@ -103,8 +102,15 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
-      builder: (context) => const AuditHistoryModal(
-        feature: HistoryFeature.projectWork,
+      builder: (context) => Consumer<ProjectWorksProvider>(
+        builder: (context, provider, _) {
+          return AuditHistoryModal(
+            fetchHistory: () => provider.fetchModelHistory(),
+            modelHistory: provider.modelHistory,
+            status: provider.modelHistoryStatus,
+            error: provider.modelHistoryError,
+          );
+        }
       ),
     );
   }

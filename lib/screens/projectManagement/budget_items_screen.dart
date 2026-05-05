@@ -1,7 +1,5 @@
 import 'dart:async';
-
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:nexora/modals/accounting/audit_history_by_id_modal.dart';
 import 'package:nexora/modals/accounting/audit_history_modal.dart';
@@ -94,7 +92,16 @@ class _BudgetItemsScreenState extends State<BudgetItemsScreen> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
-      builder: (context) => const AuditHistoryModal(feature: HistoryFeature.budgetItems),
+      builder: (context) => Consumer<BudgetItemsProvider>(
+        builder: (context, provider, _) {
+          return AuditHistoryModal(
+            fetchHistory: () => provider.fetchModelHistory(force: true),
+            modelHistory: provider.modelHistory,
+            status: provider.modelHistoryStatus,
+            error: provider.modelHistoryError,
+          );
+        }
+      ),
     );
   }
 
@@ -754,7 +761,7 @@ class ItemTypeHeader extends StatelessWidget {
   final bool isExpanded;
   final VoidCallback onToggle;
 
-  const ItemTypeHeader({
+  const ItemTypeHeader({super.key,
     required this.name,
     required this.itemCount,
     required this.totalQuantity,
@@ -862,7 +869,7 @@ class CategoryHeader extends StatelessWidget {
   final String totalQuantity;
   final String totalCost;
 
-  const CategoryHeader({required this.name, required this.itemCount, required this.totalQuantity, required this.totalCost});
+  const CategoryHeader({super.key, required this.name, required this.itemCount, required this.totalQuantity, required this.totalCost});
 
   @override
   Widget build(BuildContext context) {
@@ -924,7 +931,7 @@ class BudgetLineCard extends StatelessWidget {
   final VoidCallback onDelete;
   final VoidCallback onAuditHistory;
 
-  const BudgetLineCard({
+  const BudgetLineCard({super.key,
     required this.item,
     required this.canView,
     required this.canEdit,
@@ -1077,7 +1084,7 @@ class TotalsRow extends StatelessWidget {
   final double totalCost;
   final bool isGrandTotal;
 
-  const TotalsRow({
+  const TotalsRow({super.key,
     required this.label,
     required this.totalQuantity,
     required this.totalCost,

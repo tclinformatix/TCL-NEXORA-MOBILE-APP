@@ -130,8 +130,15 @@ class _FiscalPeriodState extends State<FiscalPeriod> {
                             context: context,
                             useSafeArea: true,
                             isScrollControlled: true,
-                            builder: (context) => const AuditHistoryModal(
-                              historyType: AccountingHistoryType.fiscalPeriod,
+                            builder: (context) => Consumer<AccountingConfigurationProvider>(
+                              builder: (context, provider, _) {
+                                return AuditHistoryModal(
+                                  fetchHistory: () => provider.fetchFiscalPeriodHistory(force: true),
+                                  modelHistory: provider.fiscalPeriodHistory,
+                                  status: provider.fiscalPeriodHistoryStatus,
+                                  error: provider.fiscalPeriodHistoryError
+                                );
+                              }
                             ),
                           );
                         },

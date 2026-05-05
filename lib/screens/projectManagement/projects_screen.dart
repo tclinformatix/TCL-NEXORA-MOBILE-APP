@@ -97,8 +97,15 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
-      builder: (context) => const AuditHistoryModal(
-        feature: HistoryFeature.project,
+      builder: (context) => Consumer<ProjectsProvider>(
+        builder: (context, provider, _) {
+          return AuditHistoryModal(
+            fetchHistory: () => provider.fetchModelHistory(),
+            modelHistory: provider.modelHistory,
+            status: provider.modelHistoryStatus,
+            error: provider.modelHistoryError,
+          );
+        }
       ),
     );
   }

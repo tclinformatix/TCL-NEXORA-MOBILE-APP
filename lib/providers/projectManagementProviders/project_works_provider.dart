@@ -64,7 +64,6 @@ class ProjectWorksProvider extends ChangeNotifier {
   // Works list
   List<ProjectWorkListItem> _works = const [];
   List<ProjectWorkListItem>? _localSearchResults;
-  String? _currentSearchQuery;
   String? _selectedStatus;
   DataUiStatus _worksStatus = DataUiStatus.initial;
   String? _worksError;
@@ -110,7 +109,6 @@ class ProjectWorksProvider extends ChangeNotifier {
     _companyId = companyId;
     _works = const [];
     _localSearchResults = null;
-    _currentSearchQuery = null;
     _selectedStatus = null;
     _projectDetail = null;
     _projectDetailStatus = DataUiStatus.initial;
@@ -305,13 +303,11 @@ class ProjectWorksProvider extends ChangeNotifier {
 
     if (local.isNotEmpty) {
       _localSearchResults = local;
-      _currentSearchQuery = query;
       notifyListeners();
       return;
     }
 
     _localSearchResults = null;
-    _currentSearchQuery = query;
     notifyListeners();
     await fetchWorks(searchQuery: query);
   }
@@ -324,7 +320,6 @@ class ProjectWorksProvider extends ChangeNotifier {
 
   void _clearSearch() {
     _localSearchResults = null;
-    _currentSearchQuery = null;
   }
 
   Future<void> selectStatus(String? status) async {
@@ -470,67 +465,6 @@ class ProjectWorksProvider extends ChangeNotifier {
       _modelHistoryStatus = DataUiStatus.error;
       _modelHistoryError = 'Network error. Please check your connection and try again.';
       notifyListeners();
-    }
-  }
-
-  List<String> historyYears() {
-    final h = _modelHistory;
-    if (h == null) return const [];
-    return h.history.map((y) => y.year).toList(growable: false);
-  }
-
-  int historyCountForYear(String year) {
-    try {
-      return _modelHistory!.history.firstWhere((y) => y.year == year).totalEntries;
-    } catch (_) {
-      return 0;
-    }
-  }
-
-  List<String> historyMonths(String year) {
-    try {
-      return _modelHistory!.history.firstWhere((y) => y.year == year).months.map((m) => m.month).toList(growable: false);
-    } catch (_) {
-      return const [];
-    }
-  }
-
-  int historyCountForMonth({required String year, required String month}) {
-    try {
-      final y = _modelHistory!.history.firstWhere((yy) => yy.year == year);
-      return y.months.firstWhere((m) => m.month == month).totalEntries;
-    } catch (_) {
-      return 0;
-    }
-  }
-
-  List<String> historyDates({required String year, required String month}) {
-    try {
-      final y = _modelHistory!.history.firstWhere((yy) => yy.year == year);
-      final m = y.months.firstWhere((mm) => mm.month == month);
-      return m.dates.map((d) => d.date).toList(growable: false);
-    } catch (_) {
-      return const [];
-    }
-  }
-
-  int historyCountForDate({required String year, required String month, required String date}) {
-    try {
-      final y = _modelHistory!.history.firstWhere((yy) => yy.year == year);
-      final m = y.months.firstWhere((mm) => mm.month == month);
-      return m.dates.firstWhere((dd) => dd.date == date).entries.length;
-    } catch (_) {
-      return 0;
-    }
-  }
-
-  List<AuditHistoryEntry> historyEntries({required String year, required String month, required String date}) {
-    try {
-      final y = _modelHistory!.history.firstWhere((yy) => yy.year == year);
-      final m = y.months.firstWhere((mm) => mm.month == month);
-      return m.dates.firstWhere((dd) => dd.date == date).entries;
-    } catch (_) {
-      return const [];
     }
   }
 

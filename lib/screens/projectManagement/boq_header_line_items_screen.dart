@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:developer';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -123,8 +122,15 @@ class _BoqHeaderLineItemsScreenState extends State<BoqHeaderLineItemsScreen>
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
-      builder: (context) => const AuditHistoryModal(
-        feature: HistoryFeature.boqItems,
+      builder: (context) => Consumer<BoqHeaderLineItemsProvider>(
+        builder: (context, provider, child) {
+          return AuditHistoryModal(
+            fetchHistory: () => provider.fetchModelHistory(),
+            modelHistory: provider.modelHistory,
+            status: provider.modelHistoryStatus,
+            error: provider.modelHistoryError,
+          );
+        }
       ),
     );
   }

@@ -6,7 +6,6 @@ import 'package:provider/provider.dart';
 
 import '../../models/audit_history_models.dart';
 import '../../models/permission_models.dart';
-import '../../repositories/erpSignatoryRepositories/erp_signatory_approvals_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
@@ -539,47 +538,6 @@ class BudgetItemsFromHeaderProvider extends ChangeNotifier {
       _modelHistoryError = 'Network error. Please check your connection and try again.';
       notifyListeners();
     }
-  }
-
-  List<String> historyYears() =>
-      _modelHistory?.history.map((y) => y.year).toList(growable: false) ?? const [];
-
-  int historyCountForYear(String year) {
-    try { return _modelHistory!.history.firstWhere((y) => y.year == year).totalEntries; } catch (_) { return 0; }
-  }
-
-  List<String> historyMonths(String year) {
-    try { return _modelHistory!.history.firstWhere((y) => y.year == year).months.map((m) => m.month).toList(growable: false); } catch (_) { return const []; }
-  }
-
-  int historyCountForMonth({required String year, required String month}) {
-    try {
-      final y = _modelHistory!.history.firstWhere((yy) => yy.year == year);
-      return y.months.firstWhere((m) => m.month == month).totalEntries;
-    } catch (_) { return 0; }
-  }
-
-  List<String> historyDates({required String year, required String month}) {
-    try {
-      final y = _modelHistory!.history.firstWhere((yy) => yy.year == year);
-      return y.months.firstWhere((mm) => mm.month == month).dates.map((d) => d.date).toList(growable: false);
-    } catch (_) { return const []; }
-  }
-
-  int historyCountForDate({required String year, required String month, required String date}) {
-    try {
-      final y = _modelHistory!.history.firstWhere((yy) => yy.year == year);
-      final m = y.months.firstWhere((mm) => mm.month == month);
-      return m.dates.firstWhere((dd) => dd.date == date).entries.length;
-    } catch (_) { return 0; }
-  }
-
-  List<AuditHistoryEntry> historyEntries({required String year, required String month, required String date}) {
-    try {
-      final y = _modelHistory!.history.firstWhere((yy) => yy.year == year);
-      final m = y.months.firstWhere((mm) => mm.month == month);
-      return m.dates.firstWhere((dd) => dd.date == date).entries;
-    } catch (_) { return const []; }
   }
 
   Future<void> fetchHistoryById({required String id, bool force = false}) async {

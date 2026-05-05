@@ -128,7 +128,16 @@ class _ConfigurationState extends State<Configuration> {
                               context: context,
                               useSafeArea: true,
                               isScrollControlled: true,
-                              builder: (context) => const AuditHistoryModal(),
+                              builder: (context) => Consumer<AccountingConfigurationProvider>(
+                                builder: (context, provider, _) {
+                                  return AuditHistoryModal(
+                                    fetchHistory: () => provider.fetchConfigHistory(force: true),
+                                    modelHistory: provider.configHistory,
+                                    status: provider.configHistoryStatus,
+                                    error: provider.configHistoryError,
+                                  );
+                                }
+                              ),
                             );
                           },
                           icon: Icons.history_rounded,
