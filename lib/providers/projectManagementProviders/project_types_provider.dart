@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../models/audit_history_models.dart';
 import '../../models/permission_models.dart';
+import '../../models/projectManagement/project/project_types_models.dart';
 import '../../repositories/projectManagementRepositories/project_types_and_works_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
@@ -66,7 +67,7 @@ class ProjectTypesProvider extends ChangeNotifier {
   String? get historyByIdError => _historyByIdError;
 
   // Data
-  List<ProjectTypeCompanyModel> _companies = const [];
+  List<ProjectTypeUtilsCompanyModel> _companies = const [];
   List<ProjectTypeListItem> _projectTypes = const [];
   String? _selectedCompanyId;
 
@@ -74,11 +75,11 @@ class ProjectTypesProvider extends ChangeNotifier {
   AuditHistoryByIdResponse<ProjectTypeHistoryByIdData>? _historyById;
   String? _lastHistoryByIdId;
 
-  List<ProjectTypeCompanyModel> get companies => _companies;
+  List<ProjectTypeUtilsCompanyModel> get companies => _companies;
   List<ProjectTypeListItem> get projectTypes => _projectTypes;
   String? get selectedCompanyId => _selectedCompanyId;
 
-  ProjectTypeCompanyModel? get selectedCompany {
+  ProjectTypeUtilsCompanyModel? get selectedCompany {
     final id = _selectedCompanyId;
     if (id == null) return null;
     try {

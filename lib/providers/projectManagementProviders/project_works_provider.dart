@@ -5,6 +5,8 @@ import 'package:provider/provider.dart';
 
 import '../../models/audit_history_models.dart';
 import '../../models/permission_models.dart';
+import '../../models/projectManagement/project/project_models.dart';
+import '../../models/projectManagement/project/project_works_models.dart';
 import '../../repositories/projectManagementRepositories/project_types_and_works_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';

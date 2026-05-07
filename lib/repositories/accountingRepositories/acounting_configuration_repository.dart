@@ -1,11 +1,11 @@
 import 'dart:developer';
 
-import 'package:nexora/models/accounting_config_fxrate_model.dart';
-import 'package:nexora/models/accounting_config_history_models.dart';
-import 'package:nexora/models/accounting_config_model.dart';
-import 'package:nexora/models/accounting_config_utils_model.dart';
-import 'package:nexora/models/accounting_config_fiscal_models.dart';
-import 'package:nexora/models/currency_model.dart';
+import 'package:nexora/models/accounting/configuration/accounting_config_fxrate_model.dart';
+import 'package:nexora/models/accounting/configuration/accounting_config_history_models.dart';
+import 'package:nexora/models/accounting/configuration/accounting_config_model.dart';
+import 'package:nexora/models/accounting/configuration/accounting_config_utils_model.dart';
+import 'package:nexora/models/accounting/configuration/accounting_config_fiscal_models.dart';
+import 'package:nexora/models/accounting/configuration/currency_model.dart';
 import 'package:nexora/widgets/general/show_toast_message.dart';
 
 import '../../models/audit_history_models.dart';

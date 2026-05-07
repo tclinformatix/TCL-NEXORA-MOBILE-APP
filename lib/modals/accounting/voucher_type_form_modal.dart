@@ -2,8 +2,7 @@ import 'dart:developer';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:nexora/models/accounting_voucher_type_models.dart';
-import 'package:nexora/models/currency_model.dart';
+import 'package:nexora/models/accounting/configuration/currency_model.dart';
 import 'package:nexora/providers/accounting/accounting_voucher_type_provider.dart';
 import 'package:nexora/theme/app_theme.dart';
 import 'package:nexora/utils/string_transformations.dart';
@@ -11,7 +10,8 @@ import 'package:nexora/widgets/filters/search_filter_dropdown.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
 
-import '../../models/accounting_config_company_model.dart';
+import '../../models/accounting/accounting_voucher_type_models.dart';
+import '../../models/accounting/configuration/accounting_config_company_model.dart';
 import '../../widgets/forms/text_form_field.dart';
 import '../../widgets/general/modal_header_sliver_app_bar.dart';
 

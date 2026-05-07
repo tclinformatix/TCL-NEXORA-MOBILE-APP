@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:nexora/theme/app_theme.dart';
 
-import '../../models/accounting_config_model.dart';
-import '../../models/currency_model.dart';
+import '../../models/accounting/configuration/accounting_config_model.dart';
+import '../../models/accounting/configuration/currency_model.dart';
 import '../../widgets/filters/search_filter_dropdown.dart';
 import '../../widgets/forms/text_form_field.dart';
 import '../../widgets/general/modal_header_sliver_app_bar.dart';

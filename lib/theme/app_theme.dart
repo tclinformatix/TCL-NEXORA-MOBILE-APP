@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:toastification/toastification.dart';
 
 /// Contains the set of properties that define the app theme.
 class AppTheme {

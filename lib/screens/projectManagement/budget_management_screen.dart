@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:developer';
 import 'package:flutter/material.dart';
 import 'package:nexora/providers/projectManagementProviders/budget_management_provider.dart';
-import 'package:nexora/repositories/projectManagementRepositories/budget_repository.dart';
 import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/screens/app_shell.dart';
 import 'package:nexora/screens/projectManagement/budget_items_from_header_screen.dart';
@@ -13,9 +12,10 @@ import 'package:nexora/widgets/general/modal_header_sliver_app_bar.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
 
-import '../../modals/accounting/audit_history_by_id_modal.dart';
-import '../../modals/accounting/audit_history_modal.dart';
+import '../../modals/audit_history_by_id_modal.dart';
+import '../../modals/audit_history_modal.dart';
 import '../../models/permission_models.dart';
+import '../../models/projectManagement/budget/budget_management_models.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
@@ -651,32 +651,81 @@ class _BudgetListTile extends StatelessWidget {
       child: Card(
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         child: ListTile(
-          contentPadding: const EdgeInsets.fromLTRB(12, 0, 0, 8),
+          contentPadding: const EdgeInsets.fromLTRB(12, 0, 0, 6),
           title: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: Text(
-                  item.title,
-                  style: Theme.of(context).textTheme.bodyLarge,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 4,
+                  children: [
+                    Text(
+                      item.title,
+                      style: Theme.of(context).textTheme.bodyMedium,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+
+                    SolidColorChip(
+                      label: item.statusDisplay,
+                      color: statusColor,
+                      labelStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(width: 8,),
-              SolidColorChip(
-                label: item.statusDisplay,
-                color: statusColor,
-                labelStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                ),
+
+              PopupMenuButton(
+                padding: EdgeInsets.zero,
+                itemBuilder: (context) {
+                  final menuItems = <PopupMenuEntry>[];
+
+                  if (provider.hasViewPermission) {
+                    menuItems.add(
+                        PopupMenuItem(
+                          onTap: onView,
+                          child: const Text('View Details'),
+                        ));
+                  }
+
+                  if (provider.hasEditPermission) {
+                    menuItems.add(
+                        PopupMenuItem(
+                          onTap: onEdit,
+                          child: const Text('Edit'),
+                        ));
+                  }
+
+                  if (provider.hasDeletePermission) {
+                    menuItems.add(
+                        PopupMenuItem(
+                          onTap: onDelete,
+                          child: const Text('Delete'),
+                        ));
+                  }
+
+                  if (provider.hasAuditViewPermission) {
+                    menuItems.add(
+                        PopupMenuItem(
+                          onTap: () => _openHistoryByIdModal(context, id: item.uuid),
+                          child: const Text('View Audit History'),
+                        ));
+                  }
+
+                  return menuItems;
+                },
               ),
             ]
           ),
           subtitle: Container(
             width: double.infinity,
-            margin: const EdgeInsets.only(top: 6),
+            margin: const EdgeInsets.only(top: 8, right: 12),
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: ShapeDecoration(
               shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(8)),
@@ -699,46 +748,7 @@ class _BudgetListTile extends StatelessWidget {
               ],
             ),
           ),
-          trailing: PopupMenuButton(
-            padding: EdgeInsets.zero,
-            itemBuilder: (context) {
-              final menuItems = <PopupMenuEntry>[];
-
-              if (provider.hasViewPermission) {
-                menuItems.add(
-                  PopupMenuItem(
-                    onTap: onView,
-                    child: const Text('View Details'),
-                  ));
-              }
-
-              if (provider.hasEditPermission) {
-                menuItems.add(
-                  PopupMenuItem(
-                    onTap: onEdit,
-                    child: const Text('Edit'),
-                  ));
-              }
-
-              if (provider.hasDeletePermission) {
-                menuItems.add(
-                  PopupMenuItem(
-                    onTap: onDelete,
-                    child: const Text('Delete'),
-                  ));
-              }
-
-              if (provider.hasAuditViewPermission) {
-                menuItems.add(
-                  PopupMenuItem(
-                    onTap: () => _openHistoryByIdModal(context, id: item.uuid),
-                    child: const Text('View Audit History'),
-                  ));
-              }
-
-              return menuItems;
-            },
-          ),
+          // trailing:
         ),
       ),
     );

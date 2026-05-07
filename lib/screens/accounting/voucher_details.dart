@@ -3,8 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:nexora/providers/accounting/accounting_voucher_details_provider.dart';
-import 'package:nexora/models/accounting_voucher_type_models.dart';
-import 'package:nexora/models/accounting_voucher_management_models.dart';
+import 'package:nexora/models/accounting/accounting_voucher_management_models.dart';
 import 'package:nexora/widgets/dialogs/confirmation_dialogs.dart';
 import 'package:nexora/widgets/filters/search_filter_dropdown.dart';
 import 'package:nexora/widgets/forms/text_form_field.dart';
@@ -16,8 +15,10 @@ import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/widgets/sections/signatory_details_section.dart';
 import 'package:provider/provider.dart';
 
-import '../../models/accounting_config_fiscal_models.dart';
+import '../../models/accounting/accounting_voucher_type_models.dart';
+import '../../models/accounting/configuration/accounting_config_fiscal_models.dart';
 import '../../utils/common_primitives.dart';
+import '../../widgets/loaders/skeleton/accounting_configuration_skeleton_loaders.dart';
 
 class VoucherDetails extends StatefulWidget {
   final String voucherUuid;
@@ -981,37 +982,47 @@ class _VoucherDetailsState extends State<VoucherDetails> {
   }
 
   Widget _buildSignatoriesTab(AccountingVoucherDetailsProvider provider) {
-    final details = provider.voucherDetails;
-    if (details == null) {
+    if (provider.voucherStatus == DataUiStatus.loading || provider.voucherStatus == DataUiStatus.initial) {
       return const Center(
-        child: Text('Error loading Voucher Details'),
+        child: AccountingConfigSkeletonLoader(itemCount: 3, itemHeight: 150)
       );
     }
+    else if (provider.voucherStatus == DataUiStatus.error) {
+      return Center(child: Text(provider.voucherError ?? 'Error loading Voucher Details'));
+    }
+    else {
+      final details = provider.voucherDetails;
+      if (details == null) {
+        return const Center(
+          child: Text('Error loading Voucher Details'),
+        );
+      }
 
-    final signatories = details.signatoryDetails;
+      final signatories = details.signatoryDetails;
 
-    if (signatories.isEmpty) {
-      return const Center(
-        child: Text('This voucher has no signatories yet'),
+      if (signatories.isEmpty) {
+        return const Center(
+          child: Text('This voucher has no signatories yet'),
+        );
+      }
+
+      return RefreshIndicator(
+        onRefresh: () async {
+          await _refresh();
+        },
+        child: SignatoryDetailsSection(
+          taskType: SignatoryTaskType.journalentry,
+          taskObjectId: details.uuid,
+          title: "Voucher Posting Signatory",
+          signatories: signatories,
+          hasApprovePermission: provider.hasApprovePermission,
+          hasRejectPermission: provider.hasRejectPermission,
+          hasOverridePermission: provider.hasOverridePermission,
+          hasAuditViewPermission: provider.hasAuditViewPermission,
+          auditHistoryTitle: 'Voucher Signatory History',
+        ),
       );
     }
-
-    return RefreshIndicator(
-      onRefresh: () async {
-        await _refresh();
-      },
-      child: SignatoryDetailsSection(
-        taskType: SignatoryTaskType.journalentry,
-        taskObjectId: details.uuid,
-        title: "Voucher Posting Signatory",
-        signatories: signatories,
-        hasApprovePermission: provider.hasApprovePermission,
-        hasRejectPermission: provider.hasRejectPermission,
-        hasOverridePermission: provider.hasOverridePermission,
-        hasAuditViewPermission: provider.hasAuditViewPermission,
-        auditHistoryTitle: 'Voucher Signatory History',
-      ),
-    );
   }
 
   @override

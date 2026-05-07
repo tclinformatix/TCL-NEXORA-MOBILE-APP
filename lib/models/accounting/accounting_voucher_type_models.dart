@@ -1,8 +1,6 @@
-
-import 'package:nexora/models/accounting_config_company_model.dart';
-import 'package:nexora/models/accounting_config_fiscal_models.dart';
-
-import 'currency_model.dart';
+import 'package:nexora/models/accounting/configuration/accounting_config_company_model.dart';
+import 'configuration/accounting_config_fiscal_models.dart';
+import 'configuration/currency_model.dart';
 
 class VoucherTypeModel {
   final String? id;
@@ -67,234 +65,6 @@ class VoucherTypeModel {
     };
   }
 }
-
-const sample = {
-  "journal_entry_statuses": [
-    "All",
-    "Draft",
-    "Resubmitted",
-    "Submitted",
-    "Posted",
-    "Reversed",
-    "Archived"
-  ],
-  "companies": [
-    {
-      "id": "9dbef4fc-f248-4a40-bfe6-a1454436b893",
-      "reference_id": "1",
-      "reference_source": "hrm",
-      "company_name": "Tanvir Constructions Limited",
-      "company_legal_name": "Tanvir Constructions Limited",
-      "company_short_name": "TCL",
-      "company_type": "LC",
-      "company_status": "ACTIVE",
-      "address_line1": "Rahman's Regnum Center, (10th floor) Plot # 191/1",
-      "address_line2": "Tejgaon-Gulshan Link Road, Tejgaon C/A",
-      "city": "Dhaka",
-      "state_province": "",
-      "postal_code": "1207",
-      "country": "BD",
-      "health": "active",
-      "last_synced_at": "2025-10-16T13:03:37.103621+06:00",
-      "created_at": "2025-10-14T15:22:39.236413+06:00"
-    },
-    {
-      "id": "f398a5d1-3900-46dc-bbbb-46632a2cd481",
-      "reference_id": "2",
-      "reference_source": "hrm",
-      "company_name": "GGEZ Company",
-      "company_legal_name": "GG",
-      "company_short_name": "GGEZ",
-      "company_type": "River",
-      "company_status": "Active",
-      "address_line1": "FF",
-      "address_line2": "ff23",
-      "city": "Dhaka",
-      "state_province": "",
-      "postal_code": "1207",
-      "country": "BD",
-      "health": "active",
-      "last_synced_at": "2025-10-21T11:17:14.524694+06:00",
-      "created_at": "2025-10-21T11:13:20.285405+06:00"
-    }
-  ],
-  "company_journals": [
-    {
-      "id": "18d46f17-cafa-432a-a1d0-a4518b42d191",
-      "company": "9dbef4fc-f248-4a40-bfe6-a1454436b893",
-      "company_name": "Tanvir Constructions Limited",
-      "code": "GJ",
-      "name": "General Journal",
-      "category": "GENERAL",
-      "allow_manual": true,
-      "sequence_prefix": "GEN",
-      "default_currency": 1,
-      "default_currency_name": "Bangladeshi Taka",
-      "required_fields": {},
-      "required_fields_values": {}
-    },
-    {
-      "id": "77c5dd75-c4bd-48a6-a83f-6d6ca97fba90",
-      "company": "9dbef4fc-f248-4a40-bfe6-a1454436b893",
-      "company_name": "Tanvir Constructions Limited",
-      "code": "SJ",
-      "name": "Sales Journal",
-      "category": "SALES",
-      "allow_manual": true,
-      "sequence_prefix": "GEN",
-      "default_currency": 6,
-      "default_currency_name": "Us Dollar",
-      "required_fields": {},
-      "required_fields_values": {}
-    },
-    {
-      "id": "65525dc3-b2f4-4f6d-958a-4ad646ae6474",
-      "company": "9dbef4fc-f248-4a40-bfe6-a1454436b893",
-      "company_name": "Tanvir Constructions Limited",
-      "code": "SJ1",
-      "name": "Sales Journal",
-      "category": "SALES",
-      "allow_manual": true,
-      "sequence_prefix": "GEN",
-      "default_currency": 6,
-      "default_currency_name": "Us Dollar",
-      "required_fields": {},
-      "required_fields_values": {}
-    },
-    {
-      "id": "6387cc2b-5ebc-4593-abfa-15707b9a135b",
-      "company": "9dbef4fc-f248-4a40-bfe6-a1454436b893",
-      "company_name": "Tanvir Constructions Limited",
-      "code": "SAMI",
-      "name": "SAMI",
-      "category": "GENERAL",
-      "allow_manual": true,
-      "sequence_prefix": "GEN",
-      "default_currency": 1,
-      "default_currency_name": "Bangladeshi Taka",
-      "required_fields": {
-        "Bonus": "float"
-      },
-      "required_fields_values": {
-        "Bonus": 1231.23
-      }
-    },
-    {
-      "id": "a03d4b8d-80bf-48e4-8c68-14fb4f1c903d",
-      "company": "9dbef4fc-f248-4a40-bfe6-a1454436b893",
-      "company_name": "Tanvir Constructions Limited",
-      "code": "SAMI1",
-      "name": "SAMI",
-      "category": "GENERAL",
-      "allow_manual": true,
-      "sequence_prefix": "GEN",
-      "default_currency": 1,
-      "default_currency_name": "Bangladeshi Taka",
-      "required_fields": {
-        "Bonus": "float"
-      },
-      "required_fields_values": {
-        "Bonus": 1231.23
-      }
-    },
-    {
-      "id": "8f852374-5a3f-489b-bfa5-e4c085a4fd32",
-      "company": "9dbef4fc-f248-4a40-bfe6-a1454436b893",
-      "company_name": "Tanvir Constructions Limited",
-      "code": "ST",
-      "name": "Safwan Test",
-      "category": "CASH",
-      "allow_manual": true,
-      "sequence_prefix": "GEN",
-      "default_currency": 1,
-      "default_currency_name": "Bangladeshi Taka",
-      "required_fields": {
-        "Abc": "string"
-      },
-      "required_fields_values": {
-        "Abc": "abc"
-      }
-    },
-    {
-      "id": "35ee8106-3f24-42d2-a76e-6a8345c398b8",
-      "company": "9dbef4fc-f248-4a40-bfe6-a1454436b893",
-      "company_name": "Tanvir Constructions Limited",
-      "code": "ST1",
-      "name": "Safwan Tests",
-      "category": "GENERAL",
-      "allow_manual": true,
-      "sequence_prefix": "GEN",
-      "default_currency": 1,
-      "default_currency_name": "Bangladeshi Taka",
-      "required_fields": {},
-      "required_fields_values": {}
-    },
-    {
-      "id": "faab27a3-fcb5-41b8-9458-3aab82c95b70",
-      "company": "9dbef4fc-f248-4a40-bfe6-a1454436b893",
-      "company_name": "Tanvir Constructions Limited",
-      "code": "GJ1",
-      "name": "General Journal",
-      "category": "GENERAL",
-      "allow_manual": true,
-      "sequence_prefix": "GEN",
-      "default_currency": 1,
-      "default_currency_name": "Bangladeshi Taka",
-      "required_fields": {},
-      "required_fields_values": {}
-    }
-  ],
-  "company_fiscal_period": [
-    {
-      "2025-07-01 - 2026-06-30": [
-        {
-          "id": "b8cfc9ba-7c85-4ac6-b1c8-eb6c55812723",
-          "fiscal_year": "0c7f2689-0dbb-4471-82d5-c08b7797b4b7",
-          "name": "Feb",
-          "start_date": "2026-02-01",
-          "end_date": "2026-02-28",
-          "status": "OPEN"
-        },
-        {
-          "id": "74ad9ef2-fd63-4b30-a6c7-8bbd2cebd87d",
-          "fiscal_year": "0c7f2689-0dbb-4471-82d5-c08b7797b4b7",
-          "name": "November Period",
-          "start_date": "2025-11-01",
-          "end_date": "2025-11-30",
-          "status": "OPEN"
-        }
-      ]
-    }
-  ],
-  "company_currency": [
-    {
-      "id": 1,
-      "company": "9dbef4fc-f248-4a40-bfe6-a1454436b893",
-      "code": "BDT",
-      "name": "Bangladeshi Taka",
-      "symbol": "৳",
-      "precision": 2
-    },
-    {
-      "id": 6,
-      "company": "9dbef4fc-f248-4a40-bfe6-a1454436b893",
-      "code": "USD",
-      "name": "Us Dollar",
-      "symbol": "\$",
-      "precision": 2
-    }
-  ],
-  "accounting_condigurations": {
-    "coa_type": "Multiple COA",
-    "entity_types": [
-      "Location/Branch",
-      "Sister Concern",
-      "Project",
-      "Department",
-      "Cost Center"
-    ]
-  }
-};
 
 class AccountingVoucherUtilsModel {
   final List<String> voucherStatuses;
@@ -436,4 +206,28 @@ class UtilsAccountingConfigModel {
       entityTypes: List<String>.from(json['entity_types']),
     );
   }
+}
+
+class VoucherTypeHistoryByIdResponse {
+  final String id;
+  final String code;
+  final String name;
+  final String sequencePrefix;
+  final String companyName;
+
+  VoucherTypeHistoryByIdResponse({
+    required this.id,
+    required this.code,
+    required this.name,
+    required this.sequencePrefix,
+    required this.companyName
+  });
+
+  factory VoucherTypeHistoryByIdResponse.fromJson(Map<String, dynamic> json) => VoucherTypeHistoryByIdResponse(
+    id: json['id'],
+    code: json['journal_code'],
+    name: json['journal_name'],
+    sequencePrefix: json['journal_sequence_prefix'],
+    companyName: json['company_name'],
+  );
 }

@@ -1,10 +1,9 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:nexora/modals/accounting/audit_history_by_id_modal.dart';
-import 'package:nexora/modals/accounting/audit_history_modal.dart';
+import 'package:nexora/modals/audit_history_by_id_modal.dart';
+import 'package:nexora/modals/audit_history_modal.dart';
 import 'package:nexora/providers/projectManagementProviders/budget_items_provider.dart';
-import 'package:nexora/repositories/projectManagementRepositories/budget_repository.dart';
 import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/screens/app_shell.dart';
 import 'package:nexora/theme/app_theme.dart';
@@ -26,6 +25,7 @@ import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
 
 import '../../models/permission_models.dart';
+import '../../models/projectManagement/budget/budget_items_models.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 

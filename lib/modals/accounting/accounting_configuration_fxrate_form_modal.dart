@@ -1,8 +1,8 @@
 import 'dart:developer';
 
 import 'package:flutter/material.dart';
-import 'package:nexora/models/accounting_config_fxrate_model.dart';
-import 'package:nexora/models/currency_model.dart';
+import 'package:nexora/models/accounting/configuration/accounting_config_fxrate_model.dart';
+import 'package:nexora/models/accounting/configuration/currency_model.dart';
 import 'package:nexora/widgets/filters/search_filter_dropdown.dart';
 
 import '../../widgets/forms/text_form_field.dart';

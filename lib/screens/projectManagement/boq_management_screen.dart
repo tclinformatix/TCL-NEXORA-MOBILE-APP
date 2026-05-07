@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:nexora/providers/projectManagementProviders/boq_management_provider.dart';
-import 'package:nexora/repositories/projectManagementRepositories/boq_management_and_items_repository.dart';
 import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/screens/app_shell.dart';
 import 'package:nexora/utils/string_transformations.dart';
@@ -19,9 +18,11 @@ import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
 
-import '../../modals/accounting/audit_history_by_id_modal.dart';
-import '../../modals/accounting/audit_history_modal.dart';
+import '../../modals/audit_history_by_id_modal.dart';
+import '../../modals/audit_history_modal.dart';
 import '../../models/permission_models.dart';
+import '../../models/projectManagement/boq/boq_management_and_items_models.dart';
+import '../../models/projectManagement/boq/boq_utils_models.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
@@ -779,8 +780,8 @@ class BoqFormModal extends StatefulWidget {
   final String? projectFromWorkItem;
   final String? projectWorkFromWorkItem;
   final Future<BoqHeaderDetail?> Function()? fetchDetail;
-  final Future<List<BoqProject>> Function(String companyId) fetchProjectsForCompany;
-  final Future<List<BoqProjectWork>> Function(String companyId, String projectCode) fetchProjectWorksForProject;
+  final Future<List<BoqUtilsProjectModel>> Function(String companyId) fetchProjectsForCompany;
+  final Future<List<BoqUtilsProjectWorkModel>> Function(String companyId, String projectCode) fetchProjectWorksForProject;
   final Future<String?> Function({required Map<String, dynamic> data}) previewCode;
 
   const BoqFormModal({
@@ -809,12 +810,12 @@ class _BoqFormModalState extends State<BoqFormModal> {
   final TextEditingController _versionController = TextEditingController();
 
   // BoqCompany? _selectedCompany;
-  BoqProject? _selectedProject;
-  BoqProjectWork? _selectedProjectWork;
+  BoqUtilsProjectModel? _selectedProject;
+  BoqUtilsProjectWorkModel? _selectedProjectWork;
   String? _selectedStatus;
 
-  List<BoqProject> _availableProjects = const [];
-  List<BoqProjectWork> _availableProjectWorks = const [];
+  List<BoqUtilsProjectModel> _availableProjects = const [];
+  List<BoqUtilsProjectWorkModel> _availableProjectWorks = const [];
 
   bool _loadingProjects = false;
   bool _loadingProjectWorks = false;
@@ -928,7 +929,7 @@ class _BoqFormModalState extends State<BoqFormModal> {
   //   });
   // }
 
-  Future<void> _onProjectChanged(BoqProject? project, String companyId) async {
+  Future<void> _onProjectChanged(BoqUtilsProjectModel? project, String companyId) async {
     if (project == null) return;
     setState(() {
       _selectedProject = project;

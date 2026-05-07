@@ -1,4 +1,4 @@
-import 'package:nexora/models/accounting_config_company_model.dart';
+import 'package:nexora/models/accounting/configuration/accounting_config_company_model.dart';
 
 import 'accounting_config_fiscal_models.dart';
 

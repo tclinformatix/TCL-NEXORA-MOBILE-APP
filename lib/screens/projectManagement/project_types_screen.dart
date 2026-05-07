@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:nexora/providers/projectManagementProviders/project_types_provider.dart';
-import 'package:nexora/repositories/projectManagementRepositories/project_types_and_works_repository.dart';
 import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/screens/app_shell.dart';
 import 'package:nexora/widgets/dialogs/confirmation_dialogs.dart';
@@ -15,9 +14,10 @@ import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
 
-import '../../modals/accounting/audit_history_by_id_modal.dart';
-import '../../modals/accounting/audit_history_modal.dart';
+import '../../modals/audit_history_by_id_modal.dart';
+import '../../modals/audit_history_modal.dart';
 import '../../models/permission_models.dart';
+import '../../models/projectManagement/project/project_types_models.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
@@ -618,7 +618,7 @@ enum ProjectTypeFormMode { create, edit, view }
 
 class ProjectTypeFormModal extends StatefulWidget {
   final ProjectTypeFormMode mode;
-  final List<ProjectTypeCompanyModel> companies;
+  final List<ProjectTypeUtilsCompanyModel> companies;
   final ProjectTypeListItem? existingItem;
   final String? selectedCompanyId;
   final Future<ProjectTypeDetail?> Function()? fetchDetail;
@@ -640,7 +640,7 @@ class _ProjectTypeFormModalState extends State<ProjectTypeFormModal> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   final TextEditingController _typeNameController = TextEditingController();
 
-  ProjectTypeCompanyModel? _selectedCompany;
+  ProjectTypeUtilsCompanyModel? _selectedCompany;
   ProjectTypeDetail? _detail;
   bool _loadingDetail = false;
 

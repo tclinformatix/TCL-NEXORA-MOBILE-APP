@@ -1,9 +1,6 @@
-
-import 'package:nexora/models/accounting_voucher_management_models.dart';
+import 'package:nexora/models/accounting/accounting_voucher_management_models.dart';
 import 'package:nexora/models/audit_history_models.dart';
-
-import '../../models/accounting_voucher_type_models.dart';
-import '../../models/voucher_history_by_id_response.dart';
+import '../../models/accounting/accounting_voucher_type_models.dart';
 import '../../services/api_service.dart';
 import '../../utils/api_endpoints.dart';
 import '../../utils/api_exception.dart';

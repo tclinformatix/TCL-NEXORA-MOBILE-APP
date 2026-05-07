@@ -1,16 +1,16 @@
 import 'dart:developer';
 
 import 'package:flutter/material.dart';
-import 'package:nexora/models/accounting_config_company_model.dart';
-import 'package:nexora/models/accounting_config_fxrate_model.dart';
-import 'package:nexora/models/accounting_config_history_models.dart';
-import 'package:nexora/models/accounting_config_model.dart';
-import 'package:nexora/models/currency_model.dart';
+import 'package:nexora/models/accounting/configuration/accounting_config_company_model.dart';
+import 'package:nexora/models/accounting/configuration/accounting_config_fxrate_model.dart';
+import 'package:nexora/models/accounting/configuration/accounting_config_history_models.dart';
+import 'package:nexora/models/accounting/configuration/accounting_config_model.dart';
+import 'package:nexora/models/accounting/configuration/currency_model.dart';
 import 'package:nexora/repositories/accountingRepositories/acounting_configuration_repository.dart';
 import 'package:nexora/utils/api_exception.dart';
 import 'package:nexora/widgets/general/show_toast_message.dart';
 
-import '../../models/accounting_config_fiscal_models.dart';
+import '../../models/accounting/configuration/accounting_config_fiscal_models.dart';
 import '../../models/audit_history_models.dart';
 import '../../utils/common_primitives.dart';
 

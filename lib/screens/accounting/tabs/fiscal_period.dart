@@ -1,10 +1,9 @@
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:nexora/modals/accounting/audit_history_modal.dart';
-import 'package:nexora/modals/accounting/audit_history_by_id_modal.dart';
+import 'package:nexora/modals/audit_history_modal.dart';
+import 'package:nexora/modals/audit_history_by_id_modal.dart';
 import 'package:nexora/modals/accounting/accounting_configuration_fiscal_period_form_modal.dart';
-import 'package:nexora/models/accounting_config_fiscal_models.dart';
 import 'package:nexora/providers/accounting/accounting_configuration_provider.dart';
 import 'package:nexora/theme/app_theme.dart';
 import 'package:nexora/widgets/filters/search_filter_dropdown.dart';
@@ -15,6 +14,7 @@ import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:nexora/widgets/loaders/skeleton/accounting_configuration_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
 
+import '../../../models/accounting/configuration/accounting_config_fiscal_models.dart';
 import '../../../models/permission_models.dart';
 import '../../../utils/common_primitives.dart';
 import '../../../utils/permission_registry.dart';

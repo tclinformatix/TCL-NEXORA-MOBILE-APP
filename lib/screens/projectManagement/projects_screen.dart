@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:nexora/providers/projectManagementProviders/projects_provider.dart';
-import 'package:nexora/repositories/projectManagementRepositories/project_types_and_works_repository.dart';
 import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/screens/app_shell.dart';
 import 'package:nexora/widgets/dialogs/confirmation_dialogs.dart';
@@ -17,9 +16,11 @@ import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
 
-import '../../modals/accounting/audit_history_by_id_modal.dart';
-import '../../modals/accounting/audit_history_modal.dart';
+import '../../modals/audit_history_by_id_modal.dart';
+import '../../modals/audit_history_modal.dart';
 import '../../models/permission_models.dart';
+import '../../models/projectManagement/project/project_models.dart';
+import '../../models/projectManagement/project/project_types_models.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
@@ -727,7 +728,7 @@ enum ProjectFormMode { create, edit, view }
 
 class ProjectFormModal extends StatefulWidget {
   final ProjectFormMode mode;
-  final List<ProjectTypeCompanyModel> companies;
+  final List<ProjectTypeUtilsCompanyModel> companies;
   final ProjectListItem? existingItem;
   final String? selectedCompanyId;
   final List<ProjectUtilsProjectType> initialProjectTypes;
@@ -753,7 +754,7 @@ class _ProjectFormModalState extends State<ProjectFormModal> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   final TextEditingController _projectNameController = TextEditingController();
 
-  ProjectTypeCompanyModel? _selectedCompany;
+  ProjectTypeUtilsCompanyModel? _selectedCompany;
   ProjectUtilsProjectType? _selectedProjectType;
   List<ProjectUtilsProjectType> _availableProjectTypes = const [];
   bool _loadingProjectTypes = false;
@@ -812,7 +813,7 @@ class _ProjectFormModalState extends State<ProjectFormModal> {
     super.dispose();
   }
 
-  Future<void> _onCompanyChanged(ProjectTypeCompanyModel? company) async {
+  Future<void> _onCompanyChanged(ProjectTypeUtilsCompanyModel? company) async {
     if (company == null) return;
     setState(() {
       _selectedCompany = company;

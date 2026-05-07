@@ -2,10 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:nexora/modals/accounting/audit_history_by_id_modal.dart';
-import 'package:nexora/modals/accounting/audit_history_modal.dart';
+import 'package:nexora/modals/audit_history_by_id_modal.dart';
+import 'package:nexora/modals/audit_history_modal.dart';
 import 'package:nexora/providers/projectManagementProviders/project_works_provider.dart';
-import 'package:nexora/repositories/projectManagementRepositories/project_types_and_works_repository.dart' show ProjectWorkListItem, ProjectListItem;
 import 'package:nexora/screens/projectManagement/boq_management_screen.dart';
 import 'package:nexora/screens/projectManagement/projects_screen.dart';
 import 'package:nexora/theme/app_theme.dart';
@@ -23,6 +22,8 @@ import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
 
 import '../../models/permission_models.dart';
+import '../../models/projectManagement/project/project_models.dart';
+import '../../models/projectManagement/project/project_works_models.dart';
 import '../../routes/app_routes.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';

@@ -5,6 +5,9 @@ import 'package:provider/provider.dart';
 
 import '../../models/audit_history_models.dart';
 import '../../models/permission_models.dart';
+import '../../models/projectManagement/boq/boq_items_models.dart';
+import '../../models/projectManagement/boq/boq_management_and_items_models.dart';
+import '../../models/projectManagement/boq/boq_utils_models.dart';
 import '../../repositories/projectManagementRepositories/boq_management_and_items_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
@@ -24,8 +27,8 @@ class BoqHeaderLineItemsProvider extends ChangeNotifier {
   int? _selectedBoqHeaderIdForModal;
   String? _selectedCompanyId;
 
-  List<BoqCompany> _companies = const [];
-  List<BoqCompany> get companies => _companies;
+  List<BoqUtilsCompanyModel> _companies = const [];
+  List<BoqUtilsCompanyModel> get companies => _companies;
 
   int? get selectedBoqHeaderId => _selectedBoqHeaderId;
   int? get selectedBoqHeaderIdForModal => _selectedBoqHeaderIdForModal;
@@ -44,7 +47,7 @@ class BoqHeaderLineItemsProvider extends ChangeNotifier {
   }
 
   String? get selectedCompanyId => _selectedCompanyId;
-  BoqCompany? get selectedCompany {
+  BoqUtilsCompanyModel? get selectedCompany {
     final id = _selectedCompanyId;
     if (id == null) return null;
     try {
@@ -110,8 +113,8 @@ class BoqHeaderLineItemsProvider extends ChangeNotifier {
 
   // Utils
   List<String> _headerStatuses = const [];
-  List<BoqWorkBreakdownUtils> _workBreakdowns = const [];
-  List<BoqWorkBreakdownUtils> _workBreakdownsForModal = const [];
+  List<BoqWorkBreakdownUtilsModel> _workBreakdowns = const [];
+  List<BoqWorkBreakdownUtilsModel> _workBreakdownsForModal = const [];
   List<BoqLineItemUnit> _units = const [];
   List<BoqLineItemUnit> _unitsForModal = const [];
   List<BoqLineItemProject> _projects = const [];
@@ -143,11 +146,11 @@ class BoqHeaderLineItemsProvider extends ChangeNotifier {
   int? get selectedWorkBreakdownId => _selectedWorkBreakdownId;
   int? get selectedWorkBreakdownIdForModal => _selectedWorkBreakdownIdForModal;
 
-  BoqWorkBreakdownUtils? get selectedWorkBreakdown {
+  BoqWorkBreakdownUtilsModel? get selectedWorkBreakdown {
     if (_selectedWorkBreakdownId == null) return null;
     return _workBreakdowns.where((e) => e.pk == _selectedWorkBreakdownId).firstOrNull;
   }
-  BoqWorkBreakdownUtils? get selectedWorkBreakdownForModal {
+  BoqWorkBreakdownUtilsModel? get selectedWorkBreakdownForModal {
     if (_selectedWorkBreakdownIdForModal == null) return null;
     return _workBreakdownsForModal.where((e) => e.pk == _selectedWorkBreakdownIdForModal).firstOrNull;
   }
@@ -167,11 +170,11 @@ class BoqHeaderLineItemsProvider extends ChangeNotifier {
   }
 
   List<String> get headerStatuses => _headerStatuses;
-  List<BoqWorkBreakdownUtils> get workBreakdowns => _workBreakdowns;
+  List<BoqWorkBreakdownUtilsModel> get workBreakdowns => _workBreakdowns;
   List<BoqLineItemUnit> get units => _units;
   List<BoqLineItemProject> get projects => _projects;
   List<BoqLineItemBoqHeader> get boqHeaders => _boqHeaders;
-  List<BoqWorkBreakdownUtils> get workBreakdownsForModal => _workBreakdownsForModal;
+  List<BoqWorkBreakdownUtilsModel> get workBreakdownsForModal => _workBreakdownsForModal;
   List<BoqLineItemUnit> get unitsForModal => _unitsForModal;
   List<BoqLineItemProject> get projectsForModal => _projectsForModal;
   List<BoqLineItemBoqHeader> get boqHeadersForModal => _boqHeadersForModal;

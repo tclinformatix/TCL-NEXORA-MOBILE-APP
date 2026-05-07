@@ -259,15 +259,20 @@ class VoucherLineModel {
   }
 }
 
+class VoucherHistoryByIdResponse {
+  final String uuid;
+  final String companyUuid;
+  final String voucherName;
+  final String voucherNumber;
+  final String status;
 
-const sample =
-{
-  "company": "9dbef4fc-f248-4a40-bfe6-a1454436b893",
-  "journal": "74a5b75b-252d-4373-a67f-0b35a16af0fc",
-  "currency": 1,
-  "date": "2026-03-15",
-  "period": "c3e41386-3ee8-46be-bc80-4ab88919ec1f",
-  "reference_id": "",
-  "reference": "",
-  "narration": "What is Lorem Ipsum? Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book. It has survived not only five centuries, but also the leap into electronic typesetting, remaining essentially unchanged. It was popularised in the 1960s with the release of Letraset sheets containing Lorem Ipsum passages, and more recently with desktop publishing software like Aldus PageMaker including versions of Lorem Ipsum. Why do we use it? It is a long established fact that a reader will be distracted by the readable content of a page when looking at its layout. The point of using Lorem Ipsum is that it has a more-or-less normal distribution of letters, as opposed to using 'Content here, content here', making it look like readable English. Many desktop publishing packages and web page editors now use Lorem Ipsum as their default model text, and a search for 'lorem ipsum' will uncover many web sites still in their infancy. Various versions have evolved over the years, sometimes by accident, sometimes on purpose (injected humour and the like)."
-};
+  VoucherHistoryByIdResponse({required this.uuid, required this.companyUuid, required this.voucherName, required this.voucherNumber, required this.status});
+
+  factory VoucherHistoryByIdResponse.fromJson(Map<String, dynamic> json) => VoucherHistoryByIdResponse(
+    uuid: json['journal_entry_id'],
+    companyUuid: json['company'],
+    voucherName: json['journal_name'],
+    voucherNumber: json['doc_no'],
+    status: json['status'],
+  );
+}

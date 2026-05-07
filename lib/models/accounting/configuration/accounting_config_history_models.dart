@@ -1,4 +1,4 @@
-import 'audit_history_models.dart';
+import '../../audit_history_models.dart';
 
 class CurrencyHistoryByIdResponse {
   final String? id;

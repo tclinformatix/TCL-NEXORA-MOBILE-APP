@@ -1,15 +1,14 @@
 import 'dart:developer';
 
 import 'package:flutter/cupertino.dart';
-import 'package:nexora/models/accounting_voucher_type_models.dart';
 import 'package:nexora/repositories/accountingRepositories/accounting_voucher_repository.dart';
 import 'package:provider/provider.dart';
 
-import '../../models/accounting_config_company_model.dart';
+import '../../models/accounting/accounting_voucher_type_models.dart';
+import '../../models/accounting/configuration/accounting_config_company_model.dart';
 import '../../models/audit_history_models.dart';
 import '../../models/permission_models.dart';
-import '../../models/voucher_history_by_id_response.dart';
-import '../../models/currency_model.dart';
+import '../../models/accounting/configuration/currency_model.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';

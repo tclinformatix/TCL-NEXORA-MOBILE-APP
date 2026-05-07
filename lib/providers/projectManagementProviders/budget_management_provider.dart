@@ -1,13 +1,16 @@
 import 'dart:developer';
 
 import 'package:flutter/cupertino.dart';
-import 'package:nexora/repositories/projectManagementRepositories/boq_management_and_items_repository.dart';
 import 'package:nexora/repositories/projectManagementRepositories/budget_repository.dart';
-import 'package:nexora/repositories/projectManagementRepositories/project_types_and_works_repository.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/audit_history_models.dart';
 import '../../models/permission_models.dart';
+import '../../models/projectManagement/boq/boq_items_models.dart';
+import '../../models/projectManagement/boq/boq_management_and_items_models.dart';
+import '../../models/projectManagement/budget/budget_management_models.dart';
+import '../../models/projectManagement/budget/budget_utils_models.dart';
+import '../../models/projectManagement/project/project_models.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
@@ -37,7 +40,7 @@ class BudgetManagementProvider extends ChangeNotifier {
   bool get hasAuditViewModelPermission => _hasAuditViewModelPermission;
 
   // Filters
-  List<BudgetCompany> _filterCompanies = const [];
+  List<BudgetUtilsCompanyModel> _filterCompanies = const [];
   List<ProjectListItem>? _filterProjects = const [];
   List<BoqHeaderListItem>? _filterBoqHeaders = const [];
 
@@ -46,7 +49,7 @@ class BudgetManagementProvider extends ChangeNotifier {
   List<BoqLineItemListItem>? _filterBoqItemsForModal = const [];
   final List<String> _filterStatuses = const ['Draft', 'Submitted', 'Approved', 'Rejected', 'Deleted'];
 
-  List<BudgetCompany> get filterCompanies => _filterCompanies;
+  List<BudgetUtilsCompanyModel> get filterCompanies => _filterCompanies;
   List<ProjectListItem>? get filterProjects => _filterProjects;
   List<BoqHeaderListItem>? get filterBoqHeaders => _filterBoqHeaders;
 
@@ -58,7 +61,7 @@ class BudgetManagementProvider extends ChangeNotifier {
 
   String? _selectedCompanyId;
   String? get selectedCompanyId => _selectedCompanyId;
-  BudgetCompany? get selectedCompany {
+  BudgetUtilsCompanyModel? get selectedCompany {
     final id = _selectedCompanyId;
     if (id == null) return null;
     try {

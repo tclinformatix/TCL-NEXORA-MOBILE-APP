@@ -1,13 +1,13 @@
 import 'dart:developer';
 import 'package:flutter/material.dart';
 import 'package:file_saver/file_saver.dart';
-import 'package:nexora/models/accounting_voucher_management_models.dart';
+import 'package:nexora/models/accounting/accounting_voucher_management_models.dart';
 import 'package:nexora/services/download_manager.dart';
 import 'package:nexora/widgets/general/show_toast_message.dart';
 import 'package:provider/provider.dart';
-import '../../models/accounting_config_company_model.dart';
-import '../../models/accounting_voucher_type_models.dart';
-import '../../models/currency_model.dart';
+import '../../models/accounting/accounting_voucher_type_models.dart';
+import '../../models/accounting/configuration/accounting_config_company_model.dart';
+import '../../models/accounting/configuration/currency_model.dart';
 import '../../models/permission_models.dart';
 import '../../repositories/accountingRepositories/accounting_voucher_repository.dart';
 import '../../utils/api_exception.dart';

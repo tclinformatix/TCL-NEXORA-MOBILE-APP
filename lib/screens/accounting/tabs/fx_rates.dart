@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:nexora/modals/accounting/accounting_configuration_fxrate_form_modal.dart';
-import 'package:nexora/modals/accounting/audit_history_modal.dart';
-import 'package:nexora/modals/accounting/audit_history_by_id_modal.dart';
-import 'package:nexora/models/accounting_config_fxrate_model.dart';
+import 'package:nexora/modals/audit_history_modal.dart';
+import 'package:nexora/modals/audit_history_by_id_modal.dart';
+import 'package:nexora/models/accounting/configuration/accounting_config_fxrate_model.dart';
 import 'package:nexora/widgets/cards/outlined_cards.dart';
 import 'package:nexora/widgets/general/chips.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
 
-import '../../../models/currency_model.dart';
+import '../../../models/accounting/configuration/currency_model.dart';
 import '../../../models/permission_models.dart';
 import '../../../providers/accounting/accounting_configuration_provider.dart';
 import '../../../theme/app_theme.dart';

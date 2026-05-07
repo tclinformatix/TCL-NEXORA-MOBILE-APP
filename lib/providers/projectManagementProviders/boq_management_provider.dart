@@ -5,6 +5,8 @@ import 'package:provider/provider.dart';
 
 import '../../models/audit_history_models.dart';
 import '../../models/permission_models.dart';
+import '../../models/projectManagement/boq/boq_management_and_items_models.dart';
+import '../../models/projectManagement/boq/boq_utils_models.dart';
 import '../../repositories/projectManagementRepositories/boq_management_and_items_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
@@ -67,15 +69,15 @@ class BoqManagementProvider extends ChangeNotifier {
   String? get historyByIdError => _historyByIdError;
 
   // Utils / filter data
-  List<BoqCompany> _companies = const [];
+  List<BoqUtilsCompanyModel> _companies = const [];
   List<String> _statuses = const [];
-  List<BoqProject> _filterProjects = const [];
-  List<BoqProjectWork> _filterProjectWorks = const [];
+  List<BoqUtilsProjectModel> _filterProjects = const [];
+  List<BoqUtilsProjectWorkModel> _filterProjectWorks = const [];
 
-  List<BoqCompany> get companies => _companies;
+  List<BoqUtilsCompanyModel> get companies => _companies;
   List<String> get statuses => _statuses;
-  List<BoqProject> get filterProjects => _filterProjects;
-  List<BoqProjectWork> get filterProjectWorks => _filterProjectWorks;
+  List<BoqUtilsProjectModel> get filterProjects => _filterProjects;
+  List<BoqUtilsProjectWorkModel> get filterProjectWorks => _filterProjectWorks;
 
   // Filter selections
   String? _selectedCompanyId;
@@ -88,7 +90,7 @@ class BoqManagementProvider extends ChangeNotifier {
   String? get selectedProjectWorkId => _selectedProjectWorkId;
   String? get selectedStatus => _selectedStatus;
 
-  BoqCompany? get selectedCompany {
+  BoqUtilsCompanyModel? get selectedCompany {
     final id = _selectedCompanyId;
     if (id == null) return null;
     try {
@@ -98,7 +100,7 @@ class BoqManagementProvider extends ChangeNotifier {
     }
   }
 
-  BoqProject? get selectedProject {
+  BoqUtilsProjectModel? get selectedProject {
     final code = _selectedProjectCode;
     if (code == null) return null;
     try {
@@ -108,7 +110,7 @@ class BoqManagementProvider extends ChangeNotifier {
     }
   }
 
-  BoqProjectWork? get selectedProjectWork {
+  BoqUtilsProjectWorkModel? get selectedProjectWork {
     final id = _selectedProjectWorkId;
     if (id == null) return null;
     try {
@@ -236,7 +238,7 @@ class BoqManagementProvider extends ChangeNotifier {
   }
 
   // For modal use: fetch projects and project works for a company
-  Future<List<BoqProject>> fetchProjectsForCompany(String companyId) async {
+  Future<List<BoqUtilsProjectModel>> fetchProjectsForCompany(String companyId) async {
     try {
       final utils = await _repository.fetchBoqHeaderUtils(companyId: companyId);
       return utils.projects;
@@ -245,7 +247,7 @@ class BoqManagementProvider extends ChangeNotifier {
     }
   }
 
-  Future<List<BoqProjectWork>> fetchProjectWorksForProject(String companyId, String projectCode) async {
+  Future<List<BoqUtilsProjectWorkModel>> fetchProjectWorksForProject(String companyId, String projectCode) async {
     try {
       final utils = await _repository.fetchBoqHeaderUtils(companyId: companyId, projectCode: projectCode);
       return utils.projectWorks;

@@ -6,7 +6,7 @@ import 'package:nexora/providers/accounting/accounting_configuration_provider.da
 import 'package:nexora/widgets/general/bullet_list.dart';
 import 'package:provider/provider.dart';
 
-import '../../models/currency_model.dart';
+import '../../models/accounting/configuration/currency_model.dart';
 import '../../widgets/forms/text_form_field.dart';
 import '../../widgets/general/modal_header_sliver_app_bar.dart';
 

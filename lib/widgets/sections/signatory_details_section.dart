@@ -5,7 +5,7 @@ import 'package:nexora/utils/common_primitives.dart';
 import 'package:nexora/widgets/dialogs/confirmation_dialogs.dart';
 import 'package:nexora/widgets/forms/text_form_field.dart';
 import 'package:provider/provider.dart';
-import '../../modals/accounting/audit_history_by_id_modal.dart';
+import '../../modals/audit_history_by_id_modal.dart';
 import '../../models/signatory_details_model.dart';
 import '../../theme/app_theme.dart';
 import '../general/chips.dart';

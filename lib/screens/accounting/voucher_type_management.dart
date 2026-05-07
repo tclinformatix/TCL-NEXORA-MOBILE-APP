@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:nexora/modals/accounting/audit_history_by_id_modal.dart';
-import 'package:nexora/modals/accounting/audit_history_modal.dart';
+import 'package:nexora/modals/audit_history_by_id_modal.dart';
+import 'package:nexora/modals/audit_history_modal.dart';
 import 'package:nexora/modals/accounting/voucher_type_form_modal.dart';
 import 'package:nexora/providers/accounting/accounting_voucher_type_provider.dart';
 import 'package:nexora/screens/app_shell.dart';
@@ -8,8 +8,7 @@ import 'package:nexora/widgets/dialogs/confirmation_dialogs.dart';
 import 'package:nexora/widgets/general/custom_sliver_app_bar.dart';
 import 'package:nexora/widgets/general/expandable_fab.dart';
 import 'package:provider/provider.dart';
-
-import '../../models/accounting_voucher_type_models.dart';
+import '../../models/accounting/accounting_voucher_type_models.dart';
 import '../../models/permission_models.dart';
 import '../../routes/app_routes.dart';
 import '../../theme/app_theme.dart';

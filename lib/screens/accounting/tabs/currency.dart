@@ -1,9 +1,9 @@
 
 import 'package:flutter/material.dart';
 import 'package:nexora/modals/accounting/accounting_config_currency_form_modal.dart';
-import 'package:nexora/modals/accounting/audit_history_modal.dart';
-import 'package:nexora/modals/accounting/audit_history_by_id_modal.dart';
-import 'package:nexora/models/currency_model.dart';
+import 'package:nexora/modals/audit_history_modal.dart';
+import 'package:nexora/modals/audit_history_by_id_modal.dart';
+import 'package:nexora/models/accounting/configuration/currency_model.dart';
 import 'package:nexora/widgets/forms/text_form_field.dart';
 import 'package:nexora/widgets/general/no_permission.dart';
 import 'package:nexora/widgets/loaders/skeleton/accounting_configuration_skeleton_loaders.dart';

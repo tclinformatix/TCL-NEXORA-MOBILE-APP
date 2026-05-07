@@ -4,10 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:nexora/widgets/general/expandable_fab.dart';
-import 'package:nexora/modals/accounting/audit_history_by_id_modal.dart';
-import 'package:nexora/modals/accounting/audit_history_modal.dart';
+import 'package:nexora/modals/audit_history_by_id_modal.dart';
+import 'package:nexora/modals/audit_history_modal.dart';
 import 'package:nexora/providers/projectManagementProviders/budget_items_from_header_provider.dart';
-import 'package:nexora/repositories/projectManagementRepositories/budget_repository.dart';
 import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/theme/app_theme.dart';
 import 'package:nexora/widgets/cards/info_cards.dart';
@@ -25,6 +24,8 @@ import 'package:nexora/widgets/sections/signatory_details_section.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/permission_models.dart';
+import '../../models/projectManagement/budget/budget_items_models.dart';
+import '../../models/projectManagement/budget/budget_management_models.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/general/no_permission.dart';
@@ -465,30 +466,41 @@ class _BudgetItemsFromHeaderScreenState extends State<BudgetItemsFromHeaderScree
   // ─── SIGNATORIES TAB ────────────────────────────────────────────────────────
 
   Widget _buildSignatoriesTab(BudgetItemsFromHeaderProvider provider) {
-    final header = provider.selectedBudgetHeader;
-    if (header == null) {
-      return const Center(child: Text('Error loading header details'));
+    if (provider.budgetHeaderStatus == DataUiStatus.loading || provider.budgetHeaderStatus == DataUiStatus.initial) {
+      return const Center(
+        child: AccountingConfigSkeletonLoader(itemCount: 3, itemHeight: 150)
+      );
+    }
+    else if (provider.budgetHeaderStatus == DataUiStatus.error) {
+      return Center(child: Text(provider.budgetHeaderError ?? 'Error loading header details'));
+    }
+    else {
+      final header = provider.selectedBudgetHeader;
+      if (header == null) {
+        return const Center(child: Text('Error loading header details'));
+      }
+
+      final signatories = header.signatoryDetails;
+      if (signatories.isEmpty) {
+        return const Center(child: Text('This budget header has no signatories yet'));
+      }
+
+      return RefreshIndicator(
+        onRefresh: _refresh,
+        child: SignatoryDetailsSection(
+          taskType: SignatoryTaskType.boqbudgetingheader,
+          taskObjectId: header.uuid,
+          title: 'Budget Header Signatory',
+          signatories: signatories,
+          hasApprovePermission: provider.hasApprovePermission,
+          hasRejectPermission: provider.hasRejectPermission,
+          hasOverridePermission: provider.hasOverridePermission,
+          hasAuditViewPermission: provider.hasAuditViewPermission,
+          auditHistoryTitle: 'Budget Signatory History',
+        ),
+      );
     }
 
-    final signatories = header.signatoryDetails;
-    if (signatories.isEmpty) {
-      return const Center(child: Text('This budget header has no signatories yet'));
-    }
-
-    return RefreshIndicator(
-      onRefresh: _refresh,
-      child: SignatoryDetailsSection(
-        taskType: SignatoryTaskType.boqbudgetingheader,
-        taskObjectId: header.uuid,
-        title: 'Budget Header Signatory',
-        signatories: signatories,
-        hasApprovePermission: provider.hasApprovePermission,
-        hasRejectPermission: provider.hasRejectPermission,
-        hasOverridePermission: provider.hasOverridePermission,
-        hasAuditViewPermission: provider.hasAuditViewPermission,
-        auditHistoryTitle: 'Budget Signatory History',
-      ),
-    );
   }
 
   // ─── BUILD ──────────────────────────────────────────────────────────────────
