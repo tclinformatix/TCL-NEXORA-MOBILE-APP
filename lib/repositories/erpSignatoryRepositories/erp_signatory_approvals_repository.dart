@@ -1,4 +1,6 @@
 
+import 'dart:developer';
+
 import 'package:nexora/models/audit_history_models.dart';
 import 'package:nexora/utils/api_exception.dart';
 
@@ -58,19 +60,55 @@ class ErpSignatoryApprovalsRepository {
     }
   }
 
-  Future<void> overrideApprove(String taskType, String taskObjectId, String comments) async {
-    if (erpSignatoryApprovalTaskTypes[taskType] == null) {
+  Future<List<SignatoryApprovalTaskContentType>> getTaskContentTypes({String? modelName}) async {
+    final response = await _apiService.get(
+      ApiEndpoints.erpSignatoryTaskContentTypes,
+      queryParams: modelName != null ? <String, String>{'model_name': modelName} : null,
+      requiresAuth: true,
+      backend: backend
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      if (decoded is! List<dynamic>) {
+        throw ApiException(
+          statusCode: response.statusCode,
+          message: 'Invalid Signatory Approval task content types response',
+          details: decoded is Map<String, dynamic> ? decoded : null,
+        );
+      }
+      else {
+        return decoded.map((e) => SignatoryApprovalTaskContentType.fromJson(e as Map<String, dynamic>)).toList(growable: false);
+      }
+    }
+    else {
       throw ApiException(
-        message: 'Invalid task type',
+        statusCode: response.statusCode,
+        message: _apiService.extractMessage(response.data) ?? 'Failed to get Signatory Approval task content types',
+        details: response.data is Map<String, dynamic> ? response.data : null,
       );
     }
+  }
+
+  Future<void> overrideApprove(String taskTypeId, String taskObjectId, String comments) async {
+    // if (erpSignatoryApprovalTaskTypes[taskTypeId] == null) {
+    //   throw ApiException(
+    //     message: 'Invalid task type',
+    //   );
+    // }
+
+    final requestData = <String, String>{
+      "task_content_type_id": taskTypeId,
+      "task_object_id": taskObjectId,
+      "comments": comments,
+    };
+
+    log(requestData.toString(), name: 'SignatoryRepository.overrideApprove.request');
+
     final response = await _apiService.post(
       ApiEndpoints.erpSignatoryOverrideApprove,
-      <String, String>{
-        "task_content_type_id": erpSignatoryApprovalTaskTypes[taskType]!,
-        "task_object_id": taskObjectId,
-        "comments": comments,
-      },
+      requestData,
       requiresAuth: true,
       backend: backend
     );
@@ -87,20 +125,19 @@ class ErpSignatoryApprovalsRepository {
     }
   }
 
-  Future<void> overrideReject(String taskType, String taskObjectId, String comments) async {
-    if (erpSignatoryApprovalTaskTypes[taskType] == null) {
-      throw ApiException(
-        message: 'Invalid task type',
-      );
-    }
+  Future<void> overrideReject(String taskTypeId, String taskObjectId, String comments) async {
+
+    final requestData = <String, String>{
+      "task_content_type_id": taskTypeId,
+      "task_object_id": taskObjectId,
+      "comments": comments,
+    };
+
+    log(requestData.toString(), name: 'SignatoryRepository.overrideReject.request');
 
     final response = await _apiService.post(
       ApiEndpoints.erpSignatoryOverrideReject,
-      <String, String>{
-        "task_content_type_id": erpSignatoryApprovalTaskTypes[taskType]!,
-        "task_object_id": taskObjectId,
-        "comments": comments,
-      },
+      requestData,
       requiresAuth: true,
       backend: backend
     );
@@ -149,12 +186,6 @@ class ErpSignatoryApprovalsRepository {
     }
   }
 
-  static final erpSignatoryApprovalTaskTypes = <String, String>{
-    'journalentry': "36",
-    'boqbudgetingheader': "61",
-    'boqbudgetingversion': "63",
-  };
-
 }
 
 class SignatoryApprovalHistoryByIdResponse {
@@ -171,6 +202,20 @@ class SignatoryApprovalHistoryByIdResponse {
       taskObjectId: json['task_object_id']?.toString() ?? '',
       sequence: json['sequence'] as int?,
       status: json['status']?.toString(),
+    );
+  }
+}
+
+class SignatoryApprovalTaskContentType {
+  final String id;
+  final String modelName;
+
+  SignatoryApprovalTaskContentType({required this.id, required this.modelName});
+
+  factory SignatoryApprovalTaskContentType.fromJson(Map<String, dynamic> json) {
+    return SignatoryApprovalTaskContentType(
+      id: json['id']?.toString() ?? '',
+      modelName: json['model_name']?.toString() ?? '',
     );
   }
 }

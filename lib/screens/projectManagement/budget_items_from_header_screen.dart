@@ -497,6 +497,7 @@ class _BudgetItemsFromHeaderScreenState extends State<BudgetItemsFromHeaderScree
           hasOverridePermission: provider.hasOverridePermission,
           hasAuditViewPermission: provider.hasAuditViewPermission,
           auditHistoryTitle: 'Budget Signatory History',
+          refreshData: _refresh,
         ),
       );
     }

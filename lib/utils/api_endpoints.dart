@@ -298,10 +298,13 @@ class ApiEndpoints {
   // System Manager
   static const String systemManagerBaseUrl = '/system-manager';
 
+  static const String signatoryUtilsBaseUrl = '$systemManagerBaseUrl/signatory-utils';
+
   // ERP Signatory Approval
   static const String erpSignatoryApprovalBaseUrl = '$systemManagerBaseUrl/signatory-layer-approval';
   static String erpSignatoryApprove(String signatoryLayerId) => '$erpSignatoryApprovalBaseUrl/$signatoryLayerId/approve/';
   static String erpSignatoryReject(String signatoryLayerId) => '$erpSignatoryApprovalBaseUrl/$signatoryLayerId/reject/';
+  static const String erpSignatoryTaskContentTypes = '$signatoryUtilsBaseUrl/content-list/';
   static const String erpSignatoryOverrideApprove = '$erpSignatoryApprovalBaseUrl/override-approve/';
   static const String erpSignatoryOverrideReject = '$erpSignatoryApprovalBaseUrl/override-reject/';
   static String erpSignatoryApprovalHistoryById(String pk) => '$erpSignatoryApprovalBaseUrl/$pk/get-approval-history/';

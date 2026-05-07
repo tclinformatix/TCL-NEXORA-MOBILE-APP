@@ -244,7 +244,7 @@ class ApiService {
     if (decoded is Map<String, dynamic>) {
       final error = decoded['error'];
       if (error is String && error.isNotEmpty) {
-        if (error.contains('non_field_errors')) {
+        if (error.contains('string=')) {
           final extracted = error.split("string='").lastOrNull?.split("', ").firstOrNull;
           if (extracted != null) return extracted;
         }

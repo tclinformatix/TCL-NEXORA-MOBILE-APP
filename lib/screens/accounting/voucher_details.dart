@@ -1020,6 +1020,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
           hasOverridePermission: provider.hasOverridePermission,
           hasAuditViewPermission: provider.hasAuditViewPermission,
           auditHistoryTitle: 'Voucher Signatory History',
+          refreshData: _refresh,
         ),
       );
     }

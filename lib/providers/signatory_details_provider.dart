@@ -26,6 +26,7 @@ class SignatoryDetailsProvider extends ChangeNotifier {
   DataUiStatus get signatoryEntryAuditHistoryStatus => _signatoryEntryAuditHistoryStatus;
   String? get signatoryEntryAuditHistoryError => _signatoryEntryAuditHistoryError;
 
+  Map<String, String> _taskContentTypesCache = {};
 
   Future<void> signatoryApprove(String signatoryLayerId, String comments) async {
     _signatoryActionStatus = DataUiStatus.loading;
@@ -73,7 +74,14 @@ class SignatoryDetailsProvider extends ChangeNotifier {
     _signatoryActionError = null;
     notifyListeners();
     try {
-      await _repository.overrideApprove(taskType, taskObjectId, comments);
+      if (_taskContentTypesCache[taskType] == null) {
+        final taskContentTypes = await _repository.getTaskContentTypes(modelName: taskType);
+        if (taskContentTypes.isEmpty) {
+          throw ApiException(message: 'No task content types found');
+        }
+        _taskContentTypesCache[taskType] = taskContentTypes.first.id;
+      }
+      await _repository.overrideApprove(_taskContentTypesCache[taskType]!, taskObjectId, comments);
       CustomToast.showToast('Signatory approved', type: ToastType.success);
     } on ApiException catch (e) {
       _signatoryActionStatus = DataUiStatus.error;
@@ -93,7 +101,14 @@ class SignatoryDetailsProvider extends ChangeNotifier {
     _signatoryActionError = null;
     notifyListeners();
     try {
-      await _repository.overrideReject(taskType, taskObjectId, comments);
+      if (_taskContentTypesCache[taskType] == null) {
+        final taskContentTypes = await _repository.getTaskContentTypes(modelName: taskType);
+        if (taskContentTypes.isEmpty) {
+          throw ApiException(message: 'No task content types found');
+        }
+        _taskContentTypesCache[taskType] = taskContentTypes.first.id;
+      }
+      await _repository.overrideReject(_taskContentTypesCache[taskType]!, taskObjectId, comments);
       CustomToast.showToast('Signatory rejected', type: ToastType.success);
     } on ApiException catch (e) {
       _signatoryActionStatus = DataUiStatus.error;

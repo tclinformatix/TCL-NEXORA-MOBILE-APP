@@ -24,6 +24,7 @@ class SignatoryDetailsSection extends StatefulWidget {
   final bool hasRejectPermission;
   final bool hasOverridePermission;
   final bool hasAuditViewPermission;
+  final VoidCallback refreshData;
 
   const SignatoryDetailsSection({
     super.key,
@@ -36,6 +37,7 @@ class SignatoryDetailsSection extends StatefulWidget {
     required this.hasRejectPermission,
     required this.hasOverridePermission,
     required this.hasAuditViewPermission,
+    required this.refreshData
   });
 
   @override
@@ -65,22 +67,43 @@ class _SignatoryDetailsSectionState extends State<SignatoryDetailsSection> {
     final provider = context.read<SignatoryDetailsProvider>();
     showDialog(
       context: context,
-      builder: (context) => ActionConfirmationDialog(
-        icon: actionType == ActionType.approve ? Icons.check_circle_outline_rounded : Icons.close_rounded,
-        primaryColor: actionType == ActionType.approve ? Colors.green : AppTheme.dangerColor,
-        title: actionType == ActionType.approve ? 'Approve' : 'Reject',
-        subtitle: 'Are you sure you want to ${actionType == ActionType.approve ? "approve" : "reject"} this signatory entry?',
-        content: textFormField(context: context, controller: _commentsController, hint: "Write comment (optional)"),
-        isIrreversible: true,
-        onConfirm: () {
-          if (actionType == ActionType.approve) {
-            return provider.signatoryApprove(signatoryLayerId, _commentsController.text);
-          } else {
-            return provider.signatoryReject(signatoryLayerId, _commentsController.text);
-          }
-        },
-        onCancel: () => _commentsController.clear(),
-      ),
+      builder: (context) {
+        final GlobalKey<FormState> formKey = GlobalKey<FormState>();
+
+        return ActionConfirmationDialog(
+          formKey: formKey,
+          icon: actionType == ActionType.approve ? Icons.check_circle_outline_rounded : Icons.close_rounded,
+          primaryColor: actionType == ActionType.approve ? Colors.green : AppTheme.dangerColor,
+          title: actionType == ActionType.approve ? 'Approve' : 'Reject',
+          subtitle: 'Are you sure you want to ${actionType == ActionType.approve ? "approve" : "reject"} this signatory entry?',
+          content: textFormField(
+            context: context,
+            controller: _commentsController,
+            hint: actionType == ActionType.approve ? "Write comment (optional)" : "Comment is required *",
+            validator: (value) {
+              if (actionType == ActionType.approve) {
+                return null;
+              }
+              else if (value == null || value.isEmpty) {
+                return 'Please enter a comment';
+              }
+              return null;
+            }
+          ),
+          isIrreversible: true,
+          onConfirm: () {
+            if (actionType == ActionType.approve) {
+              provider.signatoryApprove(signatoryLayerId, _commentsController.text);
+            } else {
+              provider.signatoryReject(signatoryLayerId, _commentsController.text);
+            }
+            if (!context.mounted) return null;
+            widget.refreshData();
+            Navigator.pop(context);
+          },
+          onCancel: () => _commentsController.clear(),
+        );
+      },
     );
   }
 
@@ -88,22 +111,43 @@ class _SignatoryDetailsSectionState extends State<SignatoryDetailsSection> {
     final provider = context.read<SignatoryDetailsProvider>();
     showDialog(
       context: context,
-      builder: (context) => ActionConfirmationDialog(
-        icon: overrideType == OverrideType.overrideApprove ? Icons.check_circle_outline_rounded : Icons.close_rounded,
-        primaryColor: overrideType == OverrideType.overrideApprove ? Colors.green : AppTheme.dangerColor,
-        title: overrideType == OverrideType.overrideApprove ? 'Approve' : 'Reject',
-        subtitle: 'Are you sure you want to override ${overrideType == OverrideType.overrideApprove ? "approve" : "reject"} this voucher entry?',
-        content: textFormField(context: context, controller: _commentsController, hint: "Write comment (optional)"),
-        isIrreversible: true,
-        onConfirm: () {
-          if (overrideType == OverrideType.overrideApprove) {
-            return provider.signatoryOverrideApprove(widget.taskType.name, widget.taskObjectId, _commentsController.text);
-          } else {
-            return provider.signatoryOverrideReject(widget.taskType.name, widget.taskObjectId, _commentsController.text);
-          }
-        },
-        onCancel: () => _commentsController.clear(),
-      ),
+      builder: (context) {
+        final GlobalKey<FormState> formKey = GlobalKey<FormState>();
+
+        return ActionConfirmationDialog(
+          formKey: formKey,
+          icon: overrideType == OverrideType.overrideApprove ? Icons.check_circle_outline_rounded : Icons.close_rounded,
+          primaryColor: overrideType == OverrideType.overrideApprove ? Colors.green : AppTheme.dangerColor,
+          title: overrideType == OverrideType.overrideApprove ? 'Approve' : 'Reject',
+          subtitle: 'Are you sure you want to override ${overrideType == OverrideType.overrideApprove ? "approve" : "reject"} this signatory entry?',
+          content: textFormField(
+            context: context,
+            controller: _commentsController,
+            hint: overrideType == OverrideType.overrideApprove ? "Write comment (optional)": "Comment is required *",
+            validator: (value) {
+              if (overrideType == OverrideType.overrideApprove) {
+                return null;
+              }
+              else if (value == null || value.isEmpty) {
+                return 'Please enter a comment';
+              }
+              return null;
+            }
+          ),
+          isIrreversible: true,
+          onConfirm: () {
+            if (overrideType == OverrideType.overrideApprove) {
+              provider.signatoryOverrideApprove(widget.taskType.name, widget.taskObjectId, _commentsController.text);
+            } else {
+              provider.signatoryOverrideReject(widget.taskType.name, widget.taskObjectId, _commentsController.text);
+            }
+            if (!context.mounted) return null;
+            widget.refreshData();
+            Navigator.pop(context);
+          },
+          onCancel: () => _commentsController.clear(),
+        );
+      },
     );
   }
 

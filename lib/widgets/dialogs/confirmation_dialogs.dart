@@ -89,10 +89,11 @@ class ActionConfirmationDialog extends StatelessWidget {
   final Widget? content;
   final bool isContentBoxed;
   final bool isIrreversible;
+  final GlobalKey<FormState>? formKey;
   final Function()? onConfirm;
   final Function()? onCancel;
 
-  const ActionConfirmationDialog({super.key, this.icon, this.primaryColor = Colors.grey, required this.title, this.subtitle, this.content, this.isContentBoxed = false, required this.isIrreversible, this.onConfirm, this.onCancel});
+  const ActionConfirmationDialog({super.key, this.icon, this.primaryColor = Colors.grey, required this.title, this.subtitle, this.content, this.isContentBoxed = false, required this.isIrreversible, this.onConfirm, this.onCancel, this.formKey});
 
   @override
   Widget build(BuildContext context) {
@@ -108,37 +109,40 @@ class ActionConfirmationDialog extends StatelessWidget {
         title,
         style: Theme.of(context).textTheme.titleMedium?.copyWith(color: primaryColor),
       ),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (subtitle != null) ...[
-            Text(
-              subtitle!,
-              style: Theme.of(context).textTheme.bodySmall,
-              textAlign: TextAlign.center,
-            ),
-          ],
-
-          if (content != null) ...[
-            const SizedBox(height: 16),
-            isContentBoxed ? Container(
-              width: double.infinity,
-              decoration: ShapeDecoration(
-                color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(8)),
+      content: Form(
+        key: formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (subtitle != null) ...[
+              Text(
+                subtitle!,
+                style: Theme.of(context).textTheme.bodySmall,
+                textAlign: TextAlign.center,
               ),
-              padding: const EdgeInsets.all(16),
-              child: content!
-            ) : content!,
+            ],
+
+            if (content != null) ...[
+              const SizedBox(height: 16),
+              isContentBoxed ? Container(
+                width: double.infinity,
+                decoration: ShapeDecoration(
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(8)),
+                ),
+                padding: const EdgeInsets.all(16),
+                child: content!
+              ) : content!,
+            ],
+            if (isIrreversible)...[
+              const SizedBox(height: 20),
+              Text(
+                'This action can not be undone.',
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
+            ],
           ],
-          if (isIrreversible)...[
-            const SizedBox(height: 20),
-            Text(
-              'This action can not be undone.',
-              style: Theme.of(context).textTheme.labelLarge,
-            ),
-          ],
-        ],
+        ),
       ),
       actions: [
         OutlinedButton(
@@ -150,7 +154,10 @@ class ActionConfirmationDialog extends StatelessWidget {
           child: const Text('Cancel'),
         ),
         ElevatedButton.icon(
-          onPressed: onConfirm,
+          onPressed: () {
+            if (formKey != null && !formKey!.currentState!.validate()) return;
+            onConfirm?.call();
+          },
           style: ElevatedButton.styleFrom(backgroundColor: primaryColor, foregroundColor: Colors.white),
           icon: const Icon(Icons.delete_rounded),
           label: const Text('Submit'),
