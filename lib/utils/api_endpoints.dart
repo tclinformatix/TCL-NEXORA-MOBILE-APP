@@ -294,6 +294,22 @@ class ApiEndpoints {
   static const String budgetItemUtils = '$projectManagementUtilsBaseUrl/boq-budgeting-line/utils/';
 
 
+  // Asset Management Endpoints
+  static const String assetManagementBaseUrl = '/asset-management';
+  static const String assetManagementUtilsBaseUrl = '$assetManagementBaseUrl/utils';
+
+  // Asset Category
+  static const String assetCategoryBaseUrl = '$assetManagementBaseUrl/category';
+  static const String assetCategoryFetch = '$assetCategoryBaseUrl/list/';
+  static String assetCategoryFetchById(String pk) => '$assetCategoryBaseUrl/$pk/detail/';
+  static const String assetCategoryCreate = '$assetCategoryBaseUrl/create/';
+  static String assetCategoryUpdate(String pk) => '$assetCategoryBaseUrl/$pk/update/';
+  static String assetCategoryDelete(String pk) => '$assetCategoryBaseUrl/$pk/delete/';
+  static const String assetCategoryHistory = '$assetCategoryBaseUrl/get-asset-category-model-history/';
+  static String assetCategoryHistoryById(String pk) => '$assetCategoryBaseUrl/$pk/get-asset-category-history/';
+
+  static const String assetCategoryUtils = '$assetManagementUtilsBaseUrl/category/utils/';
+
 
   // System Manager
   static const String systemManagerBaseUrl = '/system-manager';
