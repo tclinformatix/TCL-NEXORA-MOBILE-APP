@@ -532,6 +532,7 @@ class _BudgetItemsFromHeaderScreenState extends State<BudgetItemsFromHeaderScree
               actions: [
                 if (header != null) ...[
                   IconButton(
+                    tooltip: 'View Header details',
                     onPressed: () {
                       showDialog(
                         context: context,
