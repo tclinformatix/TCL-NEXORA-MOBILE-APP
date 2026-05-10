@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:nexora/providers/accounting/accounting_voucher_details_provider.dart';
 import 'package:nexora/providers/accounting/accounting_voucher_management_provider.dart';
 import 'package:nexora/providers/accounting/accounting_voucher_type_provider.dart';
+import 'package:nexora/providers/assetManagementProviders/asset_category_provider.dart';
 import 'package:nexora/providers/permissions_provider.dart';
 import 'package:nexora/providers/attendanceProviders/attendance_record_provider.dart';
 import 'package:nexora/providers/employeeProviders/employee_bulk_operations_provider.dart';
@@ -12,6 +13,7 @@ import 'package:nexora/providers/projectManagementProviders/budget_items_provide
 import 'package:nexora/providers/projectManagementProviders/budget_management_provider.dart';
 import 'package:nexora/providers/signatory_details_provider.dart';
 import 'package:nexora/repositories/accountingRepositories/accounting_voucher_repository.dart';
+import 'package:nexora/repositories/assetManagementRepositories/asset_category_repository.dart';
 import 'package:nexora/repositories/attendanceRepositories/attendance_record_repository.dart';
 import 'package:nexora/repositories/erpSignatoryRepositories/erp_signatory_approvals_repository.dart';
 import 'package:nexora/repositories/permissions_repository.dart';
@@ -128,6 +130,11 @@ Future<void> main() async {
             apiService: context.read<ApiService>(),
           ),
         ),
+        Provider(
+          create: (context) => AssetCategoryRepository(
+            apiService: context.read<ApiService>(),
+          ),
+        ),
         ChangeNotifierProvider(
           create: (context) => AuthProvider(
             authRepository: context.read<AuthRepository>(),
@@ -236,6 +243,11 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => SignatoryDetailsProvider(
             repository: context.read<ErpSignatoryApprovalsRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => AssetCategoryProvider(
+            repository: context.read<AssetCategoryRepository>(),
           ),
         ),
       ],

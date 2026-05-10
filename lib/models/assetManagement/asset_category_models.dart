@@ -1,3 +1,5 @@
+import '../../repositories/assetManagementRepositories/asset_category_repository.dart';
+
 class AssetCategoryListItem {
   final sample = {
     "id": 54,
@@ -74,7 +76,7 @@ class AssetCategoryListFetchResponse {
 }
 
 class AssetCategoryDetail {
-  final int id;
+  final int? id;
   final String companyUuid;
   final String name;
   final String description;
@@ -177,15 +179,43 @@ class AssetFieldRequirement {
   }
 }
 
+class AssetCategoryUtilsResponse {
+  final List<AssetUtilsCompanyModel> companies;
+  final Map<String, dynamic> assetFieldChoices;
+  final Map<String, dynamic> assetFieldRequirementLevel;
+  final Map<String, dynamic> assetDepreciationMethod;
+
+  AssetCategoryUtilsResponse({
+    required this.companies,
+    required this.assetFieldChoices,
+    required this.assetFieldRequirementLevel,
+    required this.assetDepreciationMethod
+  });
+
+  factory AssetCategoryUtilsResponse.fromJson(Map<String, dynamic> json) {
+    final List<dynamic> companiesJson = json['companies'];
+    final List<AssetUtilsCompanyModel> companies = companiesJson
+        .map((json) => AssetUtilsCompanyModel.fromJson(json))
+        .toList(growable: false);
+
+    return AssetCategoryUtilsResponse(
+      companies: companies,
+      assetFieldChoices: json['asset_field_choices'] ?? {},
+      assetFieldRequirementLevel: json['asset_field_requirement_level'] ?? {},
+      assetDepreciationMethod: json['asset_depreciation_method'] ?? {},
+    );
+  }
+}
+
 class AssetCategoryHistoryByIdData {
   final int id;
   final String name;
-  final String description;
+  final String? description;
   final String codePrefix;
-  final int defaultUsefulLifeMonths;
-  final double defaultResidualValue;
+  final int? defaultUsefulLifeMonths;
+  final double? defaultResidualValue;
   final String depreciationMethod;
-  final double depreciationRateAnnual;
+  final double? depreciationRateAnnual;
 
   AssetCategoryHistoryByIdData({
     required this.id,
@@ -206,14 +236,14 @@ class AssetCategoryHistoryByIdData {
       codePrefix: json['asset_category_code_prefix'],
       defaultUsefulLifeMonths: (json['asset_category_default_useful_life_months'] is int)
           ? json['asset_category_default_useful_life_months']
-          : int.parse(json['asset_category_default_useful_life_months'].toString()),
+          : int.tryParse(json['asset_category_default_useful_life_months'].toString()),
       defaultResidualValue: (json['asset_category_default_residual_value'] is double)
           ? json['asset_category_default_residual_value']
-          : double.parse(json['asset_category_default_residual_value'].toString()),
-      depreciationMethod: json['depreciation_method'],
+          : double.tryParse(json['asset_category_default_residual_value'].toString()),
+      depreciationMethod: json['asset_category_depreciation_method'],
       depreciationRateAnnual: (json['asset_category_depreciation_rate_annual'] is double)
           ? json['asset_category_depreciation_rate_annual']
-          : double.parse(json['asset_category_depreciation_rate_annual'].toString()),
+          : double.tryParse(json['asset_category_depreciation_rate_annual'].toString()),
     );
   }
 }

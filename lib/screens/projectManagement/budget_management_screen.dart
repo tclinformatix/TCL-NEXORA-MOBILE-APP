@@ -545,7 +545,7 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
                 const SizedBox(height: 16),
                 ElevatedButton.icon(
                   onPressed: () {
-                    // _openFormModal(context, mode: BoqFormMode.create);
+                    _openFormModal(context, mode: BudgetHeaderFormMode.create);
                   },
                   icon: const Icon(Icons.add),
                   label: const Text('Create BOQ Header'),

@@ -21,6 +21,7 @@ import 'package:nexora/screens/employees/employee_list_screen.dart';
 import 'package:nexora/screens/not_found_screen.dart';
 
 import '../screens/accounting/voucher_details.dart';
+import '../screens/assetManagement/asset_category_screen.dart';
 import '../screens/projectManagement/boq_header_line_items_screen.dart';
 import '../screens/projectManagement/boq_management_screen.dart';
 import '../screens/projectManagement/project_works_screen.dart';
@@ -69,6 +70,13 @@ class AppRoutes {
   static const String boqItems = 'project-management/boq-items';
   static const String budgetManagement = 'project-management/budget-management';
   static const String budgetItems = 'project-management/budget-items';
+
+  // Asset Management Routes
+  static const String assetCategory = '/asset-management/asset-category';
+  static const String assetSubCategory = '/asset-management/asset-sub-category';
+  static const String assetSubCategorySignatory = '/asset-management/asset-sub-category-signatory';
+  static const String assets = '/asset-management/assets';
+  static const String assetRequests = '/asset-management/asset-requests';
 
   // General
   static const String settings = '/settings';
@@ -151,6 +159,16 @@ class AppRoutes {
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
       };
     }
+    if (groupKey == 'asset-management') {
+      return switch (featureName) {
+        'asset-category' => AppRoutes.assetCategory,
+        'asset-sub-category' => AppRoutes.assetSubCategory,
+        'asset-sub-category-signatory' => AppRoutes.assetSubCategorySignatory,
+        'assets' => AppRoutes.assets,
+        'asset-requests' => AppRoutes.assetRequests,
+        _ => featureRoute(groupKey: groupKey, featureName: featureName),
+      };
+    }
 
     return featureRoute(groupKey: groupKey, featureName: featureName);
   }
@@ -213,6 +231,12 @@ class AppRoutes {
     boqItems: (context) => const BoqHeaderLineItemsScreen(),
     budgetManagement: (context) => const BudgetManagementScreen(),
     budgetItems: (context) => const BudgetItemsScreen(),
+
+    assetCategory: (context) => const AssetCategoryScreen(),
+    // assetSubCategory: (context) => const AssetSubCategoryScreen(),
+    // assetSubCategorySignatory: (context) => const AssetSubCategorySignatoryScreen(),
+    // assets: (context) => const AssetsScreen(),
+    // assetRequests: (context) => const AssetRequestsScreen(),
 
     settings: (context) => const SettingsScreen(),
   };
