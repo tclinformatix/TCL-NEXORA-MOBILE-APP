@@ -28,8 +28,9 @@ import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/modal_header_sliver_app_bar.dart';
 import '../../widgets/general/no_permission.dart';
 import '../../widgets/general/pagination_navigation_widget.dart';
-import '../../widgets/loaders/skeleton/accounting_configuration_skeleton_loaders.dart';
+import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../../widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
+import 'asset_category_details.dart';
 
 class AssetCategoryScreen extends StatefulWidget {
   const AssetCategoryScreen({super.key});
@@ -112,7 +113,9 @@ class _AssetCategoryScreenState extends State<AssetCategoryScreen> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
-      builder: (context) => AssetCategoryCreateModal(
+      builder: (context) => AssetCategoryFormModal(
+        companyId: provider.selectedCompanyId.toString(),
+        type: AssetCategoryFormModalType.create,
         depreciationMethods: provider.utils?.assetDepreciationMethod ?? {}
       ),
     );
@@ -120,7 +123,6 @@ class _AssetCategoryScreenState extends State<AssetCategoryScreen> {
     if (result == null || !context.mounted) return;
 
     await provider.createAssetCategory(result);
-
   }
 
   @override
@@ -227,7 +229,7 @@ class _AssetCategoryScreenState extends State<AssetCategoryScreen> {
                     ),
                   ),
                 ] else if (provider.assetCategoryListStatus == DataUiStatus.loading || provider.utilsStatus == DataUiStatus.loading)...[
-                  const SliverFillRemaining(child: AccountingConfigSkeletonLoader(itemCount: 7, itemHeight: 100)),
+                  const SliverFillRemaining(child: GenericSkeletonLoader(itemCount: 7, itemHeight: 100)),
                 ] else if (provider.assetCategoryListStatus == DataUiStatus.error)...[
                   SliverFillRemaining(
                     child: Center(
@@ -476,7 +478,9 @@ class _AssetCategoryCard extends StatelessWidget {
     final provider = context.read<AssetCategoryProvider>();
     return InkWell(
       onTap: () {
-
+        Navigator.push(context, MaterialPageRoute(builder: (context) {
+          return AssetCategoryDetailsScreen(assetCategoryId: assetCategory.id.toString());
+        }));
       },
       child: Card(
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -643,15 +647,19 @@ class _AssetCategoryCard extends StatelessWidget {
   }
 }
 
-class AssetCategoryCreateModal extends StatefulWidget {
+class AssetCategoryFormModal extends StatefulWidget {
   final Map<String, dynamic> depreciationMethods;
-  const AssetCategoryCreateModal({super.key, required this.depreciationMethods});
+  final String companyId;
+  final AssetCategoryFormModalType type;
+  final AssetCategoryDetail? existing;
+
+  const AssetCategoryFormModal({super.key, required this.depreciationMethods, required this.companyId, required this.type, this.existing});
 
   @override
-  State<AssetCategoryCreateModal> createState() => _AssetCategoryCreateModalState();
+  State<AssetCategoryFormModal> createState() => _AssetCategoryFormModalState();
 }
 
-class _AssetCategoryCreateModalState extends State<AssetCategoryCreateModal> {
+class _AssetCategoryFormModalState extends State<AssetCategoryFormModal> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _descriptionController = TextEditingController();
@@ -660,6 +668,22 @@ class _AssetCategoryCreateModalState extends State<AssetCategoryCreateModal> {
   final _depreciationRateAnnualController = TextEditingController();
 
   String? _selectedDepreciationMethodKey;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.type == AssetCategoryFormModalType.edit) {
+      _nameController.text = widget.existing?.name ?? '';
+      _descriptionController.text = widget.existing?.description ?? '';
+      _selectedDepreciationMethodKey = widget.existing?.depreciationMethod;
+      _defaultUsefulLifeMonthsController.text = widget.existing?.defaultUsefulLifeMonths?.toString() ?? '';
+      _defaultResidualValueController.text = widget.existing?.defaultResidualValue?.toString() ?? '';
+      _depreciationRateAnnualController.text = widget.existing?.depreciationRateAnnual?.toString() ?? '';
+    }
+    else {
+      _selectedDepreciationMethodKey = widget.depreciationMethods.keys.first;
+    }
+  }
 
   @override
   void dispose() {
@@ -673,7 +697,7 @@ class _AssetCategoryCreateModalState extends State<AssetCategoryCreateModal> {
 
   @override
   Widget build(BuildContext context) {
-    _selectedDepreciationMethodKey = widget.depreciationMethods.keys.first;
+    final defaultDepreciationMethodKey = widget.depreciationMethods.keys.first;
     return SafeArea(
       child: Padding(
         padding: const EdgeInsetsGeometry.symmetric(horizontal: 16, vertical: 8),
@@ -683,7 +707,7 @@ class _AssetCategoryCreateModalState extends State<AssetCategoryCreateModal> {
             slivers: [
               ModalHeaderSliverAppBar(
                 icon: Icons.add_circle_outline_rounded,
-                title: "Create Asset Category",
+                title: "${widget.type == AssetCategoryFormModalType.create ? 'Create' : 'Edit'} Asset Category",
                 onClose: () => Navigator.pop(context),
               ),
 
@@ -743,7 +767,12 @@ class _AssetCategoryCreateModalState extends State<AssetCategoryCreateModal> {
                       defaultValue: widget.depreciationMethods[widget.depreciationMethods.keys.first],
                       selectedValue: widget.depreciationMethods[_selectedDepreciationMethodKey],
                       onChanged: (v) {
-                        if (v == null) return;
+                        if (v == null) {
+                          setState(() {
+                            _selectedDepreciationMethodKey = defaultDepreciationMethodKey;
+                          });
+                          return;
+                        }
                         setState(() {
                           _selectedDepreciationMethodKey = widget.depreciationMethods
                             .keys.where((key) {
@@ -775,7 +804,7 @@ class _AssetCategoryCreateModalState extends State<AssetCategoryCreateModal> {
                       onPressed: () {
                         if (!_formKey.currentState!.validate()) return;
                         final assetCategoryPayload = <String, dynamic>{
-                          'company': context.read<AssetCategoryProvider>().selectedCompanyId,
+                          'company': widget.companyId,
                           'name': _nameController.text,
                           'description': _descriptionController.text,
                           if(_defaultUsefulLifeMonthsController.text.isNotEmpty) 'default_useful_life_months': int.tryParse(_defaultUsefulLifeMonthsController.text),
@@ -786,7 +815,7 @@ class _AssetCategoryCreateModalState extends State<AssetCategoryCreateModal> {
                         Navigator.pop(context, assetCategoryPayload);
                       },
                       icon: const Icon(Icons.save_rounded),
-                      label: const Text('Create'),
+                      label: Text(widget.type == AssetCategoryFormModalType.create ? 'Create' : 'Edit'),
                     )
                   ],
                 ),
@@ -797,5 +826,9 @@ class _AssetCategoryCreateModalState extends State<AssetCategoryCreateModal> {
       ),
     );
   }
+}
+
+enum AssetCategoryFormModalType {
+  create, edit
 }
 

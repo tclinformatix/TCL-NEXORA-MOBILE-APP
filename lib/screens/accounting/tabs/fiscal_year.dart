@@ -11,7 +11,7 @@ import 'package:nexora/widgets/general/chips.dart';
 import 'package:nexora/widgets/general/expandable_fab.dart';
 import 'package:nexora/widgets/general/no_permission.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
-import 'package:nexora/widgets/loaders/skeleton/accounting_configuration_skeleton_loaders.dart';
+import 'package:nexora/widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
 
 import '../../../models/accounting/configuration/accounting_config_fiscal_models.dart';
@@ -160,7 +160,7 @@ class _FiscalYearState extends State<FiscalYear> {
                   )
                 )
               : provider.fiscalYearsStatus == DataUiStatus.loading
-              ? const AccountingConfigSkeletonLoader(itemCount: 7, itemHeight: 130)
+              ? const GenericSkeletonLoader(itemCount: 7, itemHeight: 130)
               : provider.fiscalYearsStatus == DataUiStatus.error
                   ? Center(child: Text(provider.fiscalYearsError ?? 'Failed to load fiscal years'))
                   : provider.fiscalYearsStatus == DataUiStatus.empty || provider.fiscalYearsByCompany.isEmpty

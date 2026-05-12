@@ -18,7 +18,7 @@ import 'package:provider/provider.dart';
 import '../../models/accounting/accounting_voucher_type_models.dart';
 import '../../models/accounting/configuration/accounting_config_fiscal_models.dart';
 import '../../utils/common_primitives.dart';
-import '../../widgets/loaders/skeleton/accounting_configuration_skeleton_loaders.dart';
+import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 
 class VoucherDetails extends StatefulWidget {
   final String voucherUuid;
@@ -984,7 +984,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
   Widget _buildSignatoriesTab(AccountingVoucherDetailsProvider provider) {
     if (provider.voucherStatus == DataUiStatus.loading || provider.voucherStatus == DataUiStatus.initial) {
       return const Center(
-        child: AccountingConfigSkeletonLoader(itemCount: 3, itemHeight: 150)
+        child: GenericSkeletonLoader(itemCount: 3, itemHeight: 150)
       );
     }
     else if (provider.voucherStatus == DataUiStatus.error) {

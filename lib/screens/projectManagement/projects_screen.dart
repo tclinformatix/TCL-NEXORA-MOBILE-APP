@@ -27,7 +27,7 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/cards/info_cards.dart';
 import '../../widgets/cards/outlined_cards.dart';
 import '../../widgets/forms/text_form_field.dart';
-import '../../widgets/loaders/skeleton/accounting_configuration_skeleton_loaders.dart';
+import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../../widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
 
 class ProjectsScreen extends StatefulWidget {
@@ -296,7 +296,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                     ),
                   ),
                 ] else if (provider.projectsStatus == DataUiStatus.loading || provider.utilsStatus == DataUiStatus.loading) ...[
-                  const SliverFillRemaining(child: AccountingConfigSkeletonLoader(itemCount: 7, itemHeight: 90)),
+                  const SliverFillRemaining(child: GenericSkeletonLoader(itemCount: 7, itemHeight: 90)),
                 ] else if (provider.projectsStatus == DataUiStatus.error) ...[
                   SliverFillRemaining(
                     child: Center(

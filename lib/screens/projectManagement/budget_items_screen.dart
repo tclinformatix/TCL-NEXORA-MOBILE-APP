@@ -20,7 +20,7 @@ import 'package:nexora/widgets/general/modal_header_sliver_app_bar.dart';
 import 'package:nexora/widgets/general/no_permission.dart';
 import 'package:nexora/widgets/general/pagination_navigation_widget.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
-import 'package:nexora/widgets/loaders/skeleton/accounting_configuration_skeleton_loaders.dart';
+import 'package:nexora/widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
 
@@ -226,7 +226,7 @@ class _BudgetItemsScreenState extends State<BudgetItemsScreen> {
                   ),
                 ),
               ] else if (provider.itemsStatus == DataUiStatus.loading || provider.utilsStatus == DataUiStatus.loading) ...[
-                const SliverFillRemaining(child: AccountingConfigSkeletonLoader(itemCount: 6, itemHeight: 120)),
+                const SliverFillRemaining(child: GenericSkeletonLoader(itemCount: 6, itemHeight: 120)),
               ] else if (provider.itemsStatus == DataUiStatus.error) ...[
                 SliverFillRemaining(
                   child: Center(

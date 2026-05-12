@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:nexora/providers/accounting/accounting_voucher_details_provider.dart';
 import 'package:nexora/providers/accounting/accounting_voucher_management_provider.dart';
 import 'package:nexora/providers/accounting/accounting_voucher_type_provider.dart';
+import 'package:nexora/providers/assetManagementProviders/asset_category_details_provider.dart';
 import 'package:nexora/providers/assetManagementProviders/asset_category_provider.dart';
 import 'package:nexora/providers/permissions_provider.dart';
 import 'package:nexora/providers/attendanceProviders/attendance_record_provider.dart';
@@ -247,6 +248,11 @@ Future<void> main() async {
         ),
         ChangeNotifierProvider(
           create: (context) => AssetCategoryProvider(
+            repository: context.read<AssetCategoryRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => AssetCategoryDetailsProvider(
             repository: context.read<AssetCategoryRepository>(),
           ),
         ),

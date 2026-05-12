@@ -11,7 +11,7 @@ import 'package:nexora/widgets/forms/text_form_field.dart';
 import 'package:nexora/widgets/general/chips.dart';
 import 'package:nexora/widgets/general/expandable_fab.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
-import 'package:nexora/widgets/loaders/skeleton/accounting_configuration_skeleton_loaders.dart';
+import 'package:nexora/widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
 
 import '../../../models/accounting/configuration/accounting_config_fiscal_models.dart';
@@ -173,7 +173,7 @@ class _FiscalPeriodState extends State<FiscalPeriod> {
                   )
                 )
               : provider.fiscalPeriodsStatus == DataUiStatus.loading
-              ? const AccountingConfigSkeletonLoader(itemCount: 7, itemHeight: 130)
+              ? const GenericSkeletonLoader(itemCount: 7, itemHeight: 130)
               : provider.fiscalPeriodsStatus == DataUiStatus.error
                   ? Center(child: Text(provider.fiscalPeriodsError ?? 'Failed to load fiscal periods'))
                   : provider.fiscalPeriodsStatus == DataUiStatus.empty || provider.fiscalPeriodsByCompany.isEmpty

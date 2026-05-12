@@ -19,7 +19,7 @@ import 'package:nexora/widgets/general/custom_sliver_app_bar.dart';
 import 'package:nexora/widgets/general/modal_header_sliver_app_bar.dart';
 import 'package:nexora/widgets/general/pagination_navigation_widget.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
-import 'package:nexora/widgets/loaders/skeleton/accounting_configuration_skeleton_loaders.dart';
+import 'package:nexora/widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'package:nexora/widgets/sections/signatory_details_section.dart';
 import 'package:provider/provider.dart';
 
@@ -311,7 +311,7 @@ class _BudgetItemsFromHeaderScreenState extends State<BudgetItemsFromHeaderScree
               ),
             ] else if (provider.itemsStatus == DataUiStatus.initial || provider.itemsStatus == DataUiStatus.loading) ...[
               const SliverFillRemaining(
-                child: AccountingConfigSkeletonLoader(itemCount: 5, itemHeight: 100),
+                child: GenericSkeletonLoader(itemCount: 5, itemHeight: 100),
               ),
             ] else if (provider.itemsStatus == DataUiStatus.error) ...[
               SliverFillRemaining(
@@ -468,7 +468,7 @@ class _BudgetItemsFromHeaderScreenState extends State<BudgetItemsFromHeaderScree
   Widget _buildSignatoriesTab(BudgetItemsFromHeaderProvider provider) {
     if (provider.budgetHeaderStatus == DataUiStatus.loading || provider.budgetHeaderStatus == DataUiStatus.initial) {
       return const Center(
-        child: AccountingConfigSkeletonLoader(itemCount: 3, itemHeight: 150)
+        child: GenericSkeletonLoader(itemCount: 3, itemHeight: 150)
       );
     }
     else if (provider.budgetHeaderStatus == DataUiStatus.error) {

@@ -305,8 +305,15 @@ class ApiEndpoints {
   static const String assetCategoryCreate = '$assetCategoryBaseUrl/create/';
   static String assetCategoryUpdate(String pk) => '$assetCategoryBaseUrl/$pk/update/';
   static String assetCategoryDelete(String pk) => '$assetCategoryBaseUrl/$pk/delete/';
+  static String setAssetCategoryFieldRequirement(String pk) => '$assetCategoryBaseUrl/$pk/field-requirement/set/';
+  static String updateAssetCategoryFieldRequirement(String categoryPk, String fieldPk) => '$assetCategoryBaseUrl/$categoryPk/field-requirement/$fieldPk/update/';
+  static String assetCategoryFieldRequirementDelete(String categoryPk, String fieldPk) => '$assetCategoryBaseUrl/$categoryPk/field-requirement/$fieldPk/delete/';
   static const String assetCategoryHistory = '$assetCategoryBaseUrl/get-asset-category-model-history/';
   static String assetCategoryHistoryById(String pk) => '$assetCategoryBaseUrl/$pk/get-asset-category-history/';
+  static String assetCategoryFieldRequirementHistory(String categoryPk, String fieldPk) => '$assetCategoryBaseUrl/$categoryPk/field-requirement/$fieldPk/get-asset-field-requirement-history/';
+
+  static String assetCategorySubCategoryFetch(String pk) => '$assetCategoryBaseUrl/$pk/list-sub-categories/';
+  static String assetCategoryAssetFetch(String pk) => '$assetCategoryBaseUrl/$pk/list-asset/';
 
   static const String assetCategoryUtils = '$assetManagementUtilsBaseUrl/category/utils/';
 

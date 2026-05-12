@@ -28,7 +28,7 @@ import '../../widgets/general/chips.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
 import '../../widgets/general/pagination_navigation_widget.dart';
-import '../../widgets/loaders/skeleton/accounting_configuration_skeleton_loaders.dart';
+import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 
 class BudgetManagementScreen extends StatefulWidget {
   const BudgetManagementScreen({super.key});
@@ -241,7 +241,7 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
                     ),
                   ),
                 ] else if (provider.headerListStatus == DataUiStatus.loading || provider.utilsStatus == DataUiStatus.loading)...[
-                  const SliverFillRemaining(child: AccountingConfigSkeletonLoader(itemCount: 7, itemHeight: 100)),
+                  const SliverFillRemaining(child: GenericSkeletonLoader(itemCount: 7, itemHeight: 100)),
                 ] else if (provider.headerListStatus == DataUiStatus.error)...[
                   SliverFillRemaining(
                     child: Center(

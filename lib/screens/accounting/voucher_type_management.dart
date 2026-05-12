@@ -21,7 +21,7 @@ import 'package:nexora/widgets/loaders/skeleton/filters_list_skeleton_loader.dar
 import '../../widgets/general/chips.dart';
 import '../../widgets/general/no_permission.dart';
 import '../../widgets/general/text_item_display_widgets.dart';
-import '../../widgets/loaders/skeleton/accounting_configuration_skeleton_loaders.dart';
+import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 
 class VoucherTypeManagement extends StatefulWidget {
   const VoucherTypeManagement({super.key});
@@ -227,7 +227,7 @@ class _VoucherTypeManagementState extends State<VoucherTypeManagement> {
                   )
                 ) :
                 provider.voucherTypesStatus == DataUiStatus.loading || provider.utilsStatus == DataUiStatus.loading
-                ? const SliverFillRemaining(child: AccountingConfigSkeletonLoader(itemCount: 7, itemHeight: 80))
+                ? const SliverFillRemaining(child: GenericSkeletonLoader(itemCount: 7, itemHeight: 80))
                 : provider.voucherTypesStatus == DataUiStatus.error
                 ? SliverFillRemaining(child: Center(child: Padding(
                   padding: const EdgeInsets.all(16),

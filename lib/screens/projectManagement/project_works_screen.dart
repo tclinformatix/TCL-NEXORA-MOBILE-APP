@@ -17,7 +17,7 @@ import 'package:nexora/widgets/general/no_permission.dart';
 import 'package:nexora/widgets/general/pagination_navigation_widget.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:nexora/widgets/forms/text_form_field.dart';
-import 'package:nexora/widgets/loaders/skeleton/accounting_configuration_skeleton_loaders.dart';
+import 'package:nexora/widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
 
@@ -475,7 +475,7 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
 
     if (provider.worksStatus == DataUiStatus.loading ||
         provider.worksStatus == DataUiStatus.initial) {
-      return const AccountingConfigSkeletonLoader(itemCount: 6, itemHeight: 80);
+      return const GenericSkeletonLoader(itemCount: 6, itemHeight: 80);
     }
 
     if (provider.worksStatus == DataUiStatus.error) {

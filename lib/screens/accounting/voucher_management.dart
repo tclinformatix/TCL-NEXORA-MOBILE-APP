@@ -27,7 +27,7 @@ import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/modal_header_sliver_app_bar.dart';
 import '../../widgets/general/no_permission.dart';
-import '../../widgets/loaders/skeleton/accounting_configuration_skeleton_loaders.dart';
+import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../../widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
 
 class VoucherManagement extends StatefulWidget {
@@ -721,7 +721,7 @@ class _VoucherManagementState extends State<VoucherManagement> {
                 ),
               ) :
               provider.vouchersStatus == DataUiStatus.loading || provider.utilsStatus == DataUiStatus.loading
-              ? const SliverFillRemaining(child: AccountingConfigSkeletonLoader(itemCount: 7, itemHeight: 80))
+              ? const SliverFillRemaining(child: GenericSkeletonLoader(itemCount: 7, itemHeight: 80))
               : provider.vouchersStatus == DataUiStatus.error
               ? SliverFillRemaining(child: Center(child: Padding(
                 padding: const EdgeInsets.all(16),

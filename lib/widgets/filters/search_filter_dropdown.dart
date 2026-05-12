@@ -93,6 +93,12 @@ class SearchFilterDropdown extends StatelessWidget{
                     isExpanded: true,
                     style: Theme.of(context).textTheme.bodySmall,
                     value: selectedValue ?? defaultValue,
+                    menuItemStyleData: MenuItemStyleData(
+                      selectedMenuItemBuilder: (context, item) => Container(
+                        color: AppTheme.primaryColor.withAlpha(50),
+                        child: item,
+                      )
+                    ),
                     selectedItemBuilder: ((context) {
                       return [
                         if(values == null || !values!.contains(defaultValue)) defaultValue,
@@ -115,7 +121,7 @@ class SearchFilterDropdown extends StatelessWidget{
                       enabled: enabled,
                       isDense: isDense,
                       visualDensity: isDense ? VisualDensity.compact : null,
-                      contentPadding: EdgeInsets.zero,
+                      contentPadding: !isDense ? EdgeInsets.zero : const EdgeInsets.fromLTRB(0, 10, 6, 10),
                       prefixIcon: icon != null ? Icon(icon) : null,
                       // error: errorText != null ? Padding(
                       //   padding: const EdgeInsets.only(left: 12),

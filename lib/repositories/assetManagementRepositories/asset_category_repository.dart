@@ -50,7 +50,27 @@ class AssetCategoryRepository {
     } else {
       throw ApiException(
         statusCode: response.statusCode,
-        message: decoded['detail'],
+        message: _apiService.extractMessage(decoded),
+        details: decoded,
+      );
+    }
+  }
+
+  Future<AssetCategoryDetail> fetchAssetCategoryById(String pk) async {
+    final response = await _apiService.get(
+      ApiEndpoints.assetCategoryFetchById(pk),
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return AssetCategoryDetail.fromJson(decoded);
+    } else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: _apiService.extractMessage(decoded),
         details: decoded,
       );
     }
@@ -71,7 +91,7 @@ class AssetCategoryRepository {
     } else {
       throw ApiException(
         statusCode: response.statusCode,
-        message: decoded['detail'],
+        message: _apiService.extractMessage(decoded),
         details: decoded,
       );
     }
@@ -92,7 +112,7 @@ class AssetCategoryRepository {
     } else {
       throw ApiException(
         statusCode: response.statusCode,
-        message: decoded['detail'],
+        message: _apiService.extractMessage(decoded),
         details: decoded,
       );
     }
@@ -112,7 +132,71 @@ class AssetCategoryRepository {
     } else {
       throw ApiException(
         statusCode: response.statusCode,
-        message: decoded['detail'],
+        message: _apiService.extractMessage(decoded),
+        details: decoded,
+      );
+    }
+  }
+
+  Future<AssetFieldRequirement> setAssetFieldRequirement(String categoryPk, Map<String, dynamic> data) async {
+    final response = await _apiService.post(
+      ApiEndpoints.setAssetCategoryFieldRequirement(categoryPk),
+      data,
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return AssetFieldRequirement.fromJson(decoded);
+    }
+    else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: _apiService.extractMessage(decoded),
+        details: decoded,
+      );
+    }
+  }
+
+  Future<AssetFieldRequirement> updateAssetFieldRequirement(String categoryPk, String fieldPk, Map<String, dynamic> data) async {
+    final response = await _apiService.patch(
+      ApiEndpoints.updateAssetCategoryFieldRequirement(categoryPk, fieldPk),
+      data: data,
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return AssetFieldRequirement.fromJson(decoded);
+    }
+    else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: _apiService.extractMessage(decoded),
+        details: decoded,
+      );
+    }
+  }
+
+  Future<String> deleteAssetFieldRequirement(String categoryPk, String fieldPk) async {
+    final response = await _apiService.delete(
+      ApiEndpoints.assetCategoryFieldRequirementDelete(categoryPk, fieldPk),
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return _apiService.extractMessage(decoded) ?? 'Asset Category deleted successfully';
+    } else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: _apiService.extractMessage(decoded),
         details: decoded,
       );
     }
@@ -137,7 +221,7 @@ class AssetCategoryRepository {
     } else {
       throw ApiException(
         statusCode: response.statusCode,
-        message: decoded['detail'],
+        message: _apiService.extractMessage(decoded),
         details: decoded,
       );
     }
@@ -160,7 +244,7 @@ class AssetCategoryRepository {
     } else {
       throw ApiException(
         statusCode: response.statusCode,
-        message: decoded['detail'],
+        message: _apiService.extractMessage(decoded),
         details: decoded,
       );
     }
@@ -180,7 +264,105 @@ class AssetCategoryRepository {
     } else {
       throw ApiException(
         statusCode: response.statusCode,
-        message: decoded['detail'],
+        message: _apiService.extractMessage(decoded),
+        details: decoded,
+      );
+    }
+  }
+
+  Future<AuditHistoryByIdResponse<AssetCategoryFieldRequirementHistoryData>> fetchAssetCategoryFieldRequirementHistoryById(String categoryId, String pk) async {
+    final response = await _apiService.get(
+      ApiEndpoints.assetCategoryFieldRequirementHistory(categoryId, pk),
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return AuditHistoryByIdResponse.fromJson(
+        json: decoded,
+        moduleDataParser: AssetCategoryFieldRequirementHistoryData.fromJson,
+      );
+    } else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: _apiService.extractMessage(decoded),
+        details: decoded,
+      );
+    }
+  }
+
+  Future<AssetSubCategoryListFetchResponse> fetchAssetSubCategoryList({required String categoryId, required String companyUuid, String? search, int? page}) async {
+    final params = <String, dynamic>{
+      'company_id': companyUuid,
+    };
+
+    if (search != null) params['search'] = search;
+    if (page != null) params['page'] = page;
+
+    final response = await _apiService.get(
+      ApiEndpoints.assetCategorySubCategoryFetch(categoryId),
+      queryParams: params,
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return AssetSubCategoryListFetchResponse.fromJson(decoded);
+    } else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: _apiService.extractMessage(decoded),
+        details: decoded,
+      );
+    }
+  }
+
+  Future<AssetListFetchResponse> fetchAssetList({
+    required String companyUuid,
+    required String categoryId,
+    String? status,
+    String? subCategoryId,
+    String? currentLocationId,
+    String? projectCode,
+    String? custodianEmployeeId,
+    String? purchaseStartDate,
+    String? purchaseEndDate,
+    String? search,
+    int? page
+  }) async {
+    final params = <String, dynamic>{
+      'company_id': companyUuid,
+    };
+    
+    if (status != null) params['status'] = status;
+    if (subCategoryId != null) params['sub_category_id'] = subCategoryId;
+    if (currentLocationId != null) params['current_location_id'] = currentLocationId;
+    if (projectCode != null) params['project_code'] = projectCode;
+    if (custodianEmployeeId != null) params['custodian_employee_id'] = custodianEmployeeId;
+    if (purchaseStartDate != null) params['purchase_start_date'] = purchaseStartDate;
+    if (purchaseEndDate != null) params['purchase_end_date'] = purchaseEndDate;
+    if (search != null) params['search'] = search;
+    if (page != null) params['page'] = page;
+    
+    final response = await _apiService.get(
+      ApiEndpoints.assetCategoryAssetFetch(categoryId),
+      queryParams: params,
+      requiresAuth: true,
+      backend: backend,
+    );
+    
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return AssetListFetchResponse.fromJson(decoded);
+    } else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: _apiService.extractMessage(decoded),
         details: decoded,
       );
     }

@@ -6,7 +6,7 @@ import 'package:nexora/modals/audit_history_by_id_modal.dart';
 import 'package:nexora/models/accounting/configuration/currency_model.dart';
 import 'package:nexora/widgets/forms/text_form_field.dart';
 import 'package:nexora/widgets/general/no_permission.dart';
-import 'package:nexora/widgets/loaders/skeleton/accounting_configuration_skeleton_loaders.dart';
+import 'package:nexora/widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
 
 import '../../../models/permission_models.dart';
@@ -135,7 +135,7 @@ class _CurrencyState extends State<Currency> {
                 )
               ) :
             provider.currenciesStatus == DataUiStatus.loading ?
-            const AccountingConfigSkeletonLoader(itemCount: 7, itemHeight: 80) :
+            const GenericSkeletonLoader(itemCount: 7, itemHeight: 80) :
             provider.currenciesStatus == DataUiStatus.error ?
             Center(child: Text(provider.currenciesError ?? 'Failed to load currencies')) :
             provider.currenciesStatus == DataUiStatus.empty || provider.currencies.isEmpty ? _noConfigView() :

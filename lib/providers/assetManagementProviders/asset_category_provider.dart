@@ -254,6 +254,9 @@ class AssetCategoryProvider extends ChangeNotifier {
     }
     catch (e) {
       log(e.toString(), name: 'AssetCategoryProvider.fetchAssetCategories.Exception');
+      _assetCategoryListStatus = DataUiStatus.error;
+      _assetCategoryListError = 'Network error. Please check your connection and try again.';
+      notifyListeners();
     }
   }
 

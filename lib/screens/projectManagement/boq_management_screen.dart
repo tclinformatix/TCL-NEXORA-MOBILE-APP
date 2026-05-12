@@ -29,7 +29,7 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/cards/info_cards.dart';
 import '../../widgets/cards/outlined_cards.dart';
 import '../../widgets/forms/text_form_field.dart';
-import '../../widgets/loaders/skeleton/accounting_configuration_skeleton_loaders.dart';
+import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../../widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
 
 class BoqManagementScreen extends StatefulWidget {
@@ -300,7 +300,7 @@ class _BoqManagementScreenState extends State<BoqManagementScreen> {
                     ),
                   ),
                 ] else if (provider.listStatus == DataUiStatus.loading || provider.utilsStatus == DataUiStatus.loading) ...[
-                  const SliverFillRemaining(child: AccountingConfigSkeletonLoader(itemCount: 7, itemHeight: 100)),
+                  const SliverFillRemaining(child: GenericSkeletonLoader(itemCount: 7, itemHeight: 100)),
                 ] else if (provider.listStatus == DataUiStatus.error) ...[
                   SliverFillRemaining(
                     child: Center(

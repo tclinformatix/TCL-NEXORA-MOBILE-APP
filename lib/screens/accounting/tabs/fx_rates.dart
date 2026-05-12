@@ -19,7 +19,7 @@ import '../../../widgets/filters/search_filter_dropdown.dart';
 import '../../../widgets/forms/text_form_field.dart';
 import '../../../widgets/general/expandable_fab.dart';
 import '../../../widgets/general/no_permission.dart';
-import '../../../widgets/loaders/skeleton/accounting_configuration_skeleton_loaders.dart';
+import '../../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../../../widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
 
 class FxRates extends StatefulWidget {
@@ -178,7 +178,7 @@ class _FxRatesState extends State<FxRates> {
                   )
                 )
               : provider.fxRatesStatus == DataUiStatus.loading
-              ? const AccountingConfigSkeletonLoader(
+              ? const GenericSkeletonLoader(
                   itemCount: 7,
                   itemHeight: 110,
                 )
