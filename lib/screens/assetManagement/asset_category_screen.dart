@@ -559,7 +559,7 @@ class _AssetCategoryCard extends StatelessWidget {
             children: [
               TitleValueText(
                 title: 'Depreciation Method:',
-                value: provider.utils?.assetDepreciationMethod[assetCategory.depreciationMethod],
+                value: provider.utils?.assetDepreciationMethod[assetCategory.defaultDepreciationMethod],
                 style: Theme.of(context).textTheme.labelLarge,
               ),
 
@@ -668,6 +668,7 @@ class _AssetCategoryFormModalState extends State<AssetCategoryFormModal> {
   final _depreciationRateAnnualController = TextEditingController();
 
   String? _selectedDepreciationMethodKey;
+  String? _isDepreciable;
 
   @override
   void initState() {
@@ -675,10 +676,11 @@ class _AssetCategoryFormModalState extends State<AssetCategoryFormModal> {
     if (widget.type == AssetCategoryFormModalType.edit) {
       _nameController.text = widget.existing?.name ?? '';
       _descriptionController.text = widget.existing?.description ?? '';
-      _selectedDepreciationMethodKey = widget.existing?.depreciationMethod;
+      _isDepreciable = widget.existing?.defaultIsDepreciable == false ? 'false' : 'true';
+      _selectedDepreciationMethodKey = widget.existing?.defaultDepreciationMethod;
       _defaultUsefulLifeMonthsController.text = widget.existing?.defaultUsefulLifeMonths?.toString() ?? '';
-      _defaultResidualValueController.text = widget.existing?.defaultResidualValue?.toString() ?? '';
-      _depreciationRateAnnualController.text = widget.existing?.depreciationRateAnnual?.toString() ?? '';
+      _defaultResidualValueController.text = widget.existing?.defaultResidualPercent?.toString() ?? '';
+      _depreciationRateAnnualController.text = widget.existing?.defaultDepreciationRate?.toString() ?? '';
     }
     else {
       _selectedDepreciationMethodKey = widget.depreciationMethods.keys.first;
@@ -762,6 +764,21 @@ class _AssetCategoryFormModalState extends State<AssetCategoryFormModal> {
 
                     SearchFilterDropdown(
                       isDense: false,
+                      label: 'Is Depreciable',
+                      values: const ['Yes', 'No'],
+                      defaultValue: 'Yes',
+                      selectedValue: _isDepreciable == 'false' ? 'No' : 'Yes',
+                      onChanged: (v) {
+                        setState(() {
+                          _isDepreciable = v == 'Yes' ? 'true' : 'false';
+                        });
+                      }
+                    ),
+
+                    const SizedBox(height: 16),
+
+                    SearchFilterDropdown(
+                      isDense: false,
                       label: 'Depreciation Method',
                       values: [...widget.depreciationMethods.values],
                       defaultValue: widget.depreciationMethods[widget.depreciationMethods.keys.first],
@@ -771,7 +788,6 @@ class _AssetCategoryFormModalState extends State<AssetCategoryFormModal> {
                           setState(() {
                             _selectedDepreciationMethodKey = defaultDepreciationMethodKey;
                           });
-                          return;
                         }
                         setState(() {
                           _selectedDepreciationMethodKey = widget.depreciationMethods
@@ -809,6 +825,7 @@ class _AssetCategoryFormModalState extends State<AssetCategoryFormModal> {
                           'description': _descriptionController.text,
                           if(_defaultUsefulLifeMonthsController.text.isNotEmpty) 'default_useful_life_months': int.tryParse(_defaultUsefulLifeMonthsController.text),
                           if(_defaultResidualValueController.text.isNotEmpty) 'default_residual_value': double.tryParse(_defaultResidualValueController.text),
+                          'default_is_depreciable': _isDepreciable ?? true,
                           'depreciation_method': _selectedDepreciationMethodKey,
                           if(_depreciationRateAnnualController.text.isNotEmpty) 'depreciation_rate_annual': double.tryParse(_depreciationRateAnnualController.text),
                         };

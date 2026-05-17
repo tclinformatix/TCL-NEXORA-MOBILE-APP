@@ -300,13 +300,13 @@ class AssetCategoryDetailsProvider extends ChangeNotifier {
       notifyListeners();
     }
     on ApiException catch (e) {
-      log(e.message ?? 'Failed to load asset category details', name: 'AssetCategoryProvider.fetchAssetCategoryDetails.ApiException');
+      log(e.message ?? 'Failed to load asset category details', name: 'AssetCategoryDetailsProvider.fetchAssetCategoryDetails.ApiException');
       _assetCategoryDetailsStatus = DataUiStatus.error;
       _assetCategoryDetailsError = e.message ?? 'Failed to load asset category details';
       notifyListeners();
     }
     // catch (e) {
-    //   log(e.toString(), name: 'AssetCategoryProvider.fetchAssetCategoryDetails.Exception');
+    //   log(e.toString(), name: 'AssetCategoryDetailsProvider.fetchAssetCategoryDetails.Exception');
     //   _assetCategoryDetailsStatus = DataUiStatus.error;
     //   _assetCategoryDetailsError = 'Network error. Please check your connection and try again.';
     //   notifyListeners();
@@ -335,13 +335,13 @@ class AssetCategoryDetailsProvider extends ChangeNotifier {
       notifyListeners();
     }
     on ApiException catch (e) {
-      log(e.message ?? 'Failed to load asset category sub categories', name: 'AssetCategoryProvider.fetchAssetCategorySubCategories.ApiException');
+      log(e.message ?? 'Failed to load asset category sub categories', name: 'AssetCategoryDetailsProvider.fetchAssetCategorySubCategories.ApiException');
       _assetCategorySubCategoriesStatus = DataUiStatus.error;
       _assetCategorySubCategoriesError = e.message ?? 'Failed to load asset category sub categories';
       notifyListeners();
     }
     catch (e) {
-      log(e.toString(), name: 'AssetCategoryProvider.fetchAssetCategorySubCategories.Exception');
+      log(e.toString(), name: 'AssetCategoryDetailsProvider.fetchAssetCategorySubCategories.Exception');
       _assetCategorySubCategoriesStatus = DataUiStatus.error;
       _assetCategorySubCategoriesError = 'Network error. Please check your connection and try again.';
       notifyListeners();
@@ -370,13 +370,13 @@ class AssetCategoryDetailsProvider extends ChangeNotifier {
       notifyListeners();
     }
     on ApiException catch (e) {
-      log(e.message ?? 'Failed to load asset category assets', name: 'AssetCategoryProvider.fetchAssetCategoryAssets.ApiException');
+      log(e.message ?? 'Failed to load asset category assets', name: 'AssetCategoryDetailsProvider.fetchAssetCategoryAssets.ApiException');
       _assetCategoryAssetsStatus = DataUiStatus.error;
       _assetCategoryAssetsError = e.message ?? 'Failed to load asset category assets';
       notifyListeners();
     }
     catch (e) {
-      log(e.toString(), name: 'AssetCategoryProvider.fetchAssetCategoryAssets.Exception');
+      log(e.toString(), name: 'AssetCategoryDetailsProvider.fetchAssetCategoryAssets.Exception');
       _assetCategoryAssetsStatus = DataUiStatus.error;
       _assetCategoryAssetsError = 'Network error. Please check your connection and try again.';
       notifyListeners();
@@ -394,12 +394,12 @@ class AssetCategoryDetailsProvider extends ChangeNotifier {
       await fetchAssetCategoryDetails(id: categoryId);
     }
     on ApiException catch (e) {
-      log(e.message ?? 'Failed to update asset category', name: 'AssetCategoryProvider.updateAssetCategory.ApiException');
+      log(e.message ?? 'Failed to update asset category', name: 'AssetCategoryDetailsProvider.updateAssetCategory.ApiException');
       _assetCategoryDetailsStatus = DataUiStatus.loaded;
       CustomToast.showToast(e.message ?? 'Failed to update asset category', type: ToastType.error);
       notifyListeners();
     } catch (e) {
-      log(e.toString(), name: 'AssetCategoryProvider.updateAssetCategory.Exception');
+      log(e.toString(), name: 'AssetCategoryDetailsProvider.updateAssetCategory.Exception');
       _assetCategoryDetailsStatus = DataUiStatus.loaded;
       CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
       notifyListeners();
@@ -416,13 +416,13 @@ class AssetCategoryDetailsProvider extends ChangeNotifier {
       await fetchAssetCategoryDetails(id: fieldPk);
     }
     on ApiException catch (e) {
-      log(e.message ?? 'Failed to set asset category field requirement', name: 'AssetCategoryProvider.assetCategorySetFieldRequirement.ApiException');
+      log(e.message ?? 'Failed to set asset category field requirement', name: 'AssetCategoryDetailsProvider.assetCategorySetFieldRequirement.ApiException');
       _assetCategoryDetailsStatus = DataUiStatus.loaded;
       CustomToast.showToast(e.message ?? 'Failed to set asset category field requirement', type: ToastType.error);
       notifyListeners();
     }
     catch (e) {
-      log(e.toString(), name: 'AssetCategoryProvider.assetCategorySetFieldRequirement.Exception');
+      log(e.toString(), name: 'AssetCategoryDetailsProvider.assetCategorySetFieldRequirement.Exception');
       _assetCategoryDetailsStatus = DataUiStatus.loaded;
       CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
       notifyListeners();
@@ -439,13 +439,13 @@ class AssetCategoryDetailsProvider extends ChangeNotifier {
       await fetchAssetCategoryDetails(id: fieldPk);
     }
     on ApiException catch (e) {
-      log(e.message ?? 'Failed to update asset category field requirement', name: 'AssetCategoryProvider.assetCategoryUpdateFieldRequirement.ApiException');
+      log(e.message ?? 'Failed to update asset category field requirement', name: 'AssetCategoryDetailsProvider.assetCategoryUpdateFieldRequirement.ApiException');
       _assetCategoryDetailsStatus = DataUiStatus.loaded;
       CustomToast.showToast(e.message ?? 'Failed to update asset category field requirement', type: ToastType.error);
       notifyListeners();
     }
     // catch (e) {
-    //   log(e.toString(), name: 'AssetCategoryProvider.assetCategoryUpdateFieldRequirement.Exception');
+    //   log(e.toString(), name: 'AssetCategoryDetailsProvider.assetCategoryUpdateFieldRequirement.Exception');
     //   _assetCategoryDetailsStatus = DataUiStatus.loaded;
     //   CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
     //   notifyListeners();
@@ -463,13 +463,13 @@ class AssetCategoryDetailsProvider extends ChangeNotifier {
       await fetchAssetCategoryDetails(id: categoryPk);
     }
     on ApiException catch (e) {
-      log(e.message ?? 'Failed to delete asset category field requirement', name: 'AssetCategoryProvider.deleteAssetCategoryFieldRequirement.ApiException');
+      log(e.message ?? 'Failed to delete asset category field requirement', name: 'AssetCategoryDetailsProvider.deleteAssetCategoryFieldRequirement.ApiException');
       _assetCategoryDetailsStatus = DataUiStatus.loaded;
       CustomToast.showToast(e.message ?? 'Failed to delete asset category field requirement', type: ToastType.error);
       notifyListeners();
     }
     catch (e) {
-      log(e.toString(), name: 'AssetCategoryProvider.deleteAssetCategoryFieldRequirement.Exception');
+      log(e.toString(), name: 'AssetCategoryDetailsProvider.deleteAssetCategoryFieldRequirement.Exception');
       _assetCategoryDetailsStatus = DataUiStatus.loaded;
       CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
       notifyListeners();
@@ -495,13 +495,13 @@ class AssetCategoryDetailsProvider extends ChangeNotifier {
       notifyListeners();
     }
     on ApiException catch (e) {
-      log(e.message ?? 'Failed to load utils', name: 'AssetCategoryProvider.fetchUtils.ApiException');
+      log(e.message ?? 'Failed to load utils', name: 'AssetCategoryDetailsProvider.fetchUtils.ApiException');
       _utilsStatus = DataUiStatus.error;
       _utilsError = e.message ?? 'Failed to load utils';
       notifyListeners();
     }
     catch (e) {
-      log(e.toString(), name: 'AssetCategoryProvider.fetchUtils.Exception');
+      log(e.toString(), name: 'AssetCategoryDetailsProvider.fetchUtils.Exception');
       _utilsStatus = DataUiStatus.error;
       _utilsError = 'Network error. Please check your connection and try again.';
       notifyListeners();
@@ -527,14 +527,14 @@ class AssetCategoryDetailsProvider extends ChangeNotifier {
       _assetFieldRequirementHistoryStatus = result.history.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
       notifyListeners();
     } on ApiException catch (e) {
-      log(e.message ?? 'Failed to load history', name: 'AssetCategoryProvider.fetchHistoryById.ApiException');
+      log(e.message ?? 'Failed to load history', name: 'AssetCategoryDetailsProvider.fetchHistoryById.ApiException');
       _fieldReqHistory = null;
       _assetFieldRequirementHistoryStatus = DataUiStatus.error;
       _assetFieldRequirementHistoryStatusError = e.message ?? 'Failed to load history';
       notifyListeners();
     }
     catch (e) {
-      log(e.toString(), name: 'AssetCategoryProvider.fetchHistoryById.Exception');
+      log(e.toString(), name: 'AssetCategoryDetailsProvider.fetchHistoryById.Exception');
       _fieldReqHistory = null;
       _assetFieldRequirementHistoryStatus = DataUiStatus.error;
       _assetFieldRequirementHistoryStatusError = 'Network error. Please check your connection and try again.';

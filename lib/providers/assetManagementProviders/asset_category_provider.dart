@@ -158,7 +158,7 @@ class AssetCategoryProvider extends ChangeNotifier {
     final local = _assetCategories.where((p) {
       return p.name.toLowerCase().contains(lower) ||
           p.codePrefix.toLowerCase().contains(lower) ||
-          p.depreciationMethod.toLowerCase().contains(lower) ||
+          p.defaultDepreciationMethod.toLowerCase().contains(lower) ||
           p.subCategoryCount.toString().contains(lower) ||
           p.assetCount.toString().contains(lower);
     }).toList();

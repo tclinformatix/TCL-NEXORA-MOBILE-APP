@@ -2,18 +2,20 @@ import '../../repositories/assetManagementRepositories/asset_category_repository
 
 class AssetCategoryListItem {
   final sample = {
-    "id": 54,
-    "name": "Test Category",
-    "code_prefix": "TES",
-    "depreciation_method": "STRAIGHT_LINE",
-    "sub_category_counts": 1,
-    "asset_count": 2
+    "id": 73,
+    "name": "Sami CAtegory 12222",
+    "code_prefix": "SAM-0005",
+    "default_is_depreciable": true,
+    "default_depreciation_method": "REDUCING_BALANCE",
+    "sub_category_counts": 0,
+    "asset_count": 0
   };
 
   final int id;
   final String name;
   final String codePrefix;
-  final String depreciationMethod;
+  final bool defaultIsDepreciable;
+  final String defaultDepreciationMethod;
   final int subCategoryCount;
   final int assetCount;
 
@@ -21,7 +23,8 @@ class AssetCategoryListItem {
     required this.id,
     required this.name,
     required this.codePrefix,
-    required this.depreciationMethod,
+    required this.defaultIsDepreciable,
+    required this.defaultDepreciationMethod,
     required this.subCategoryCount,
     required this.assetCount,
   });
@@ -31,7 +34,8 @@ class AssetCategoryListItem {
       id: json['id'],
       name: json['name'],
       codePrefix: json['code_prefix'],
-      depreciationMethod: json['depreciation_method'],
+      defaultIsDepreciable: json['default_is_depreciable'],
+      defaultDepreciationMethod: json['default_depreciation_method'],
       subCategoryCount: json['sub_category_counts'],
       assetCount: json['asset_count'],
     );
@@ -81,10 +85,13 @@ class AssetCategoryDetail {
   final String name;
   final String description;
   final String codePrefix;
+  final String? categoryType;
   final int? defaultUsefulLifeMonths;
-  final double? defaultResidualValue;
-  final String depreciationMethod;
-  final double? depreciationRateAnnual;
+  final double? defaultResidualPercent;
+  final bool defaultIsDepreciable;
+  final String defaultDepreciationMethod;
+  final double? defaultDepreciationRate;
+  final String? defaultConvention;
   final List<AssetFieldRequirement>? assetFieldRequirements;
 
   AssetCategoryDetail({
@@ -93,10 +100,13 @@ class AssetCategoryDetail {
     required this.name,
     required this.description,
     required this.codePrefix,
+    this.categoryType,
+    required this.defaultIsDepreciable,
+    required this.defaultDepreciationMethod,
     required this.defaultUsefulLifeMonths,
-    required this.defaultResidualValue,
-    required this.depreciationMethod,
-    required this.depreciationRateAnnual,
+    required this.defaultResidualPercent,
+    required this.defaultDepreciationRate,
+    this.defaultConvention,
     required this.assetFieldRequirements,
   });
 
@@ -112,16 +122,19 @@ class AssetCategoryDetail {
       name: json['name'],
       description: json['description'],
       codePrefix: json['code_prefix'],
+      categoryType: json['category_type'],
+      defaultIsDepreciable: json['default_is_depreciable'],
+      defaultDepreciationMethod: json['default_depreciation_method'],
       defaultUsefulLifeMonths: (json['default_useful_life_months'] is int)
           ? json['default_useful_life_months']
           : int.tryParse(json['default_useful_life_months'].toString()),
-      defaultResidualValue: (json['default_residual_value'] is double)
-          ? json['default_residual_value']
-          : double.tryParse(json['default_residual_value'].toString()),
-      depreciationMethod: json['depreciation_method'],
-      depreciationRateAnnual: (json['depreciation_rate_annual'] is double)
-          ? json['depreciation_rate_annual']
-          : double.tryParse(json['depreciation_rate_annual'].toString()),
+      defaultResidualPercent: (json['default_residual_percent'] is double)
+          ? json['default_residual_percent']
+          : double.tryParse(json['default_residual_percent'].toString()),
+      defaultDepreciationRate: (json['default_depreciation_rate'] is double)
+          ? json['default_depreciation_rate']
+          : double.tryParse(json['default_depreciation_rate'].toString()),
+      defaultConvention: json['default_convention'],
       assetFieldRequirements: assetFieldRequirements,
     );
   }
@@ -133,10 +146,13 @@ class AssetCategoryDetail {
     data['name'] = name;
     data['description'] = description;
     data['code_prefix'] = codePrefix;
+    data['category_type'] = categoryType;
+    data['default_is_depreciable'] = defaultIsDepreciable;
+    data['default_depreciation_method'] = defaultDepreciationMethod;
     data['default_useful_life_months'] = defaultUsefulLifeMonths;
-    data['default_residual_value'] = defaultResidualValue;
-    data['depreciation_method'] = depreciationMethod;
-    data['depreciation_rate_annual'] = depreciationRateAnnual;
+    data['default_residual_percent'] = defaultResidualPercent;
+    data['default_depreciation_rate'] = defaultDepreciationRate;
+    data['default_convention'] = defaultConvention;
     data['asset_field_requirements'] = assetFieldRequirements
         ?.map((e) => e.toJson()).toList(growable: false);
     return data;
@@ -212,20 +228,24 @@ class AssetCategoryHistoryByIdData {
   final String name;
   final String? description;
   final String codePrefix;
+  final bool defaultIsDepreciable;
   final int? defaultUsefulLifeMonths;
-  final double? defaultResidualValue;
+  final double? defaultResidualPercent;
   final String depreciationMethod;
-  final double? depreciationRateAnnual;
+  final double? depreciationRate;
+  final String? defaultConvention;
 
   AssetCategoryHistoryByIdData({
     required this.id,
     required this.name,
     required this.description,
     required this.codePrefix,
+    required this.defaultIsDepreciable,
     required this.defaultUsefulLifeMonths,
-    required this.defaultResidualValue,
+    required this.defaultResidualPercent,
     required this.depreciationMethod,
-    required this.depreciationRateAnnual,
+    required this.depreciationRate,
+    required this.defaultConvention,
   });
 
   factory AssetCategoryHistoryByIdData.fromJson(Map<String, dynamic> json) {
@@ -234,16 +254,18 @@ class AssetCategoryHistoryByIdData {
       name: json['asset_category_name'],
       description: json['asset_category_description'],
       codePrefix: json['asset_category_code_prefix'],
+      defaultIsDepreciable: json['asset_category_default_is_depreciable'],
       defaultUsefulLifeMonths: (json['asset_category_default_useful_life_months'] is int)
           ? json['asset_category_default_useful_life_months']
           : int.tryParse(json['asset_category_default_useful_life_months'].toString()),
-      defaultResidualValue: (json['asset_category_default_residual_value'] is double)
-          ? json['asset_category_default_residual_value']
-          : double.tryParse(json['asset_category_default_residual_value'].toString()),
-      depreciationMethod: json['asset_category_depreciation_method'],
-      depreciationRateAnnual: (json['asset_category_depreciation_rate_annual'] is double)
-          ? json['asset_category_depreciation_rate_annual']
-          : double.tryParse(json['asset_category_depreciation_rate_annual'].toString()),
+      defaultResidualPercent: (json['asset_category_default_residual_percent'] is double)
+          ? json['asset_category_default_residual_percent']
+          : double.tryParse(json['asset_category_default_residual_percent'].toString()),
+      depreciationMethod: json['asset_category_default_depreciation_method'],
+      depreciationRate: (json['asset_category_default_depreciation_rate'] is double)
+          ? json['asset_category_default_depreciation_rate']
+          : double.tryParse(json['asset_category_default_depreciation_rate'].toString()),
+      defaultConvention: json['asset_category_default_convention'],
     );
   }
 }

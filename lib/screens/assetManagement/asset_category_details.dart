@@ -243,7 +243,7 @@ class _CategoryDetailsState extends State<_CategoryDetails> {
                             Expanded(
                               child: LabelValueText(
                                 label: 'Depreciation Method',
-                                value: provider.utils?.assetDepreciationMethod[categoryDetails.depreciationMethod] ?? 'N/A',
+                                value: provider.utils?.assetDepreciationMethod[categoryDetails.defaultDepreciationMethod] ?? 'N/A',
                               ),
                             ),
 
@@ -263,14 +263,14 @@ class _CategoryDetailsState extends State<_CategoryDetails> {
                             Expanded(
                               child: LabelValueText(
                                 label: 'Default Residual Value',
-                                value: categoryDetails.defaultResidualValue?.toString() ?? 'N/A',
+                                value: categoryDetails.defaultResidualPercent?.toString() ?? 'N/A',
                               ),
                             ),
 
                             Expanded(
                               child: LabelValueText(
                                 label: 'Depreciation Rate (Annual)',
-                                value: categoryDetails.depreciationRateAnnual?.toString() ?? 'N/A',
+                                value: categoryDetails.defaultDepreciationRate?.toString() ?? 'N/A',
                               ),
                             ),
                           ],
