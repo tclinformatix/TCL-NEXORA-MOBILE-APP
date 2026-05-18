@@ -5,8 +5,9 @@ import '../../theme/app_theme.dart';
 class SolidColorChip extends StatelessWidget {
   final String label;
   final Color color;
+  final double? fontSize;
   final TextStyle? labelStyle;
-  const SolidColorChip({super.key, required this.label, required this.color, this.labelStyle});
+  const SolidColorChip({super.key, required this.label, required this.color, this.fontSize, this.labelStyle});
 
   @override
   Widget build(BuildContext context) {
@@ -20,9 +21,11 @@ class SolidColorChip extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: labelStyle ?? Theme.of(context).textTheme.bodySmall?.copyWith(
+        style: (labelStyle ?? Theme.of(context).textTheme.bodySmall?.copyWith(
           color: Colors.white,
           fontWeight: FontWeight.bold
+        ))?.copyWith(
+          fontSize: fontSize,
         ),
       ),
     );
@@ -42,10 +45,11 @@ class CurrencyCodeChip extends StatelessWidget {
 
 class GenericChip extends StatelessWidget {
   final String label;
+  final double? fontSize;
   final TextStyle? labelStyle;
   final Color color;
   final EdgeInsets? padding;
-  const GenericChip({super.key, required this.label, required this.color, this.labelStyle, this.padding});
+  const GenericChip({super.key, required this.label, required this.color, this.fontSize, this.labelStyle, this.padding});
 
   @override
   Widget build(BuildContext context) {
@@ -57,9 +61,11 @@ class GenericChip extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: labelStyle ?? Theme.of(context).textTheme.labelLarge?.copyWith(
+        style: (labelStyle ?? Theme.of(context).textTheme.labelLarge?.copyWith(
           color: color,
           fontWeight: FontWeight.bold,
+        ))?.copyWith(
+          fontSize: fontSize,
         ),
       ),
     );

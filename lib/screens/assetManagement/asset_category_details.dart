@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'dart:developer';
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:nexora/models/assetManagement/asset_category_models.dart';
 import 'package:nexora/providers/assetManagementProviders/asset_category_details_provider.dart';
 import 'package:nexora/utils/common_primitives.dart';
+import 'package:nexora/utils/string_transformations.dart';
 import 'package:nexora/widgets/dialogs/confirmation_dialogs.dart';
 import 'package:nexora/widgets/filters/search_filter_dropdown.dart';
 import 'package:nexora/widgets/loaders/skeleton/generic_skeleton_loaders.dart';
@@ -13,8 +16,10 @@ import 'package:toastification/toastification.dart';
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../routes/app_routes.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/forms/text_form_field.dart';
 import '../../widgets/general/chips.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
+import '../../widgets/general/pagination_navigation_widget.dart';
 import '../../widgets/general/text_item_display_widgets.dart';
 import 'asset_category_screen.dart';
 
@@ -41,6 +46,8 @@ class _AssetCategoryDetailsScreenState
       await provider.fetchAssetCategoryDetails(id: widget.assetCategoryId);
       if (!mounted) return;
       provider.fetchUtils();
+      provider.fetchAssetCategorySubCategories();
+      provider.fetchAssetCategoryAssets();
     });
   }
 
@@ -75,9 +82,9 @@ class _AssetCategoryDetailsScreenState
                     ),
                     TabHeader(
                       title: 'Sub-Categories',
-                      icon: Icons.groups_rounded,
+                      icon: Icons.category_outlined,
                     ),
-                    TabHeader(title: 'Assets', icon: Icons.inventory_rounded),
+                    TabHeader(title: 'Assets', icon: Icons.inventory_2_outlined),
                   ],
                 ),
               ),
@@ -281,8 +288,9 @@ class _CategoryDetails extends StatelessWidget {
                           LabelValueText(
                             label: 'Is Depreciable',
                             widgetValue: GenericChip(
-                                label: categoryDetails.defaultIsDepreciable == true ? 'Yes' : 'No',
-                                color: categoryDetails.defaultIsDepreciable == true ? Colors.green : AppTheme.dangerColor
+                              label: categoryDetails.defaultIsDepreciable == true ? 'Yes' : 'No',
+                              color: categoryDetails.defaultIsDepreciable == true ? Colors.green : AppTheme.dangerColor,
+                              fontSize: Theme.of(context).textTheme.bodySmall?.fontSize,
                             ),
                           ),
                         ],
@@ -662,20 +670,463 @@ class _FieldRequirementEditDialog extends StatelessWidget {
   }
 }
 
-class _SubCategoriesList extends StatelessWidget {
-  const _SubCategoriesList({super.key});
+class _SubCategoriesList extends StatefulWidget {
+  const _SubCategoriesList();
+
+  @override
+  State<_SubCategoriesList> createState() => _SubCategoriesListState();
+}
+
+class _SubCategoriesListState extends State<_SubCategoriesList> {
+  final _searchController = TextEditingController();
+  final _jumpController = TextEditingController();
+  Timer? _searchDebounce;
+
+  void _onSearchChanged(String value) {
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 800), () {
+      if (!mounted) return;
+      context.read<AssetCategoryDetailsProvider>().handleSubCategorySearch(value);
+    });
+    setState(() {});
+  }
+
+  void _clearSearch() {
+    _searchController.clear();
+    _searchDebounce?.cancel();
+    setState(() {});
+    context.read<AssetCategoryDetailsProvider>().clearSubCategorySearch();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    _jumpController.dispose();
+    _searchDebounce?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return const Placeholder();
+    final provider = context.watch<AssetCategoryDetailsProvider>();
+    final status = provider.assetCategorySubCategoriesStatus;
+    final items = provider.assetCategorySubCategories;
+
+    return Scaffold(
+      body: RefreshIndicator(
+        onRefresh: () => provider.fetchAssetCategorySubCategories(),
+        child: CustomScrollView(
+          slivers: [
+            SliverFloatingHeader(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                child: textFormField(
+                  context: context,
+                  controller: _searchController,
+                  hint: 'Name, Code...',
+                  prefixIcon: const Icon(Icons.search_rounded),
+                  suffix: _searchController.text.isNotEmpty
+                      ? IconButton(
+                    onPressed: _clearSearch,
+                    icon: const Icon(Icons.close_rounded),
+                  )
+                      : null,
+                  onChanged: (v) => _onSearchChanged(v ?? ''),
+                  maxLines: 1,
+                ),
+              ),
+            ),
+
+            _buildContent(context, provider, status, items),
+          ],
+        ),
+      ),
+      bottomNavigationBar: items.isNotEmpty && (status == DataUiStatus.loaded || status == DataUiStatus.loading) ?
+      PaginationNavigationWidget(
+        currentPage: provider.currentPageSubCat ?? 1,
+        totalPages: provider.totalPagesSubCat ?? 1,
+        canGoPrevious: provider.canGoPreviousSubCat,
+        canGoNext: provider.canGoNextSubCat,
+        onPrevious: provider.goToPreviousPageSubCat,
+        onNext: provider.goToNextPageSubCat,
+        onFirst: provider.goToFirstPageSubCat,
+        onLast: provider.goToLastPageSubCat,
+        jumpToPage: provider.jumpToPageSubCat,
+        isLoading: status == DataUiStatus.loading,
+        jumpController: _jumpController,
+      ) : null,
+    );
+  }
+
+  Widget _buildContent(BuildContext context, AssetCategoryDetailsProvider provider,
+      DataUiStatus status, List<AssetSubCategoryListItem> items) {
+    if (status == DataUiStatus.initial || status == DataUiStatus.loading) {
+      return SliverList.builder(
+        itemCount: 5,
+        itemBuilder: (context, index) => const SkeletonLoaderCard(height: 70,),
+      );
+    }
+    if (status == DataUiStatus.error) {
+      return SliverFillRemaining(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(provider.assetCategorySubCategoriesError ?? 'Failed to load sub-categories'),
+          ),
+        ),
+      );
+    }
+    if (status == DataUiStatus.empty || items.isEmpty) {
+      return SliverFillRemaining(child: _emptyView(context));
+    }
+    return SliverPadding(
+      padding: const EdgeInsets.only(bottom: 16),
+      sliver: SliverList.builder(
+        itemCount: items.length,
+        itemBuilder: (context, index) => _SubCategoryCard(subCategory: items[index]),
+      ),
+    );
+  }
+
+  Widget _emptyView(BuildContext context) {
+    final isFiltered = _searchController.text.isNotEmpty;
+    return Padding(
+      padding: const EdgeInsets.all(32),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(isFiltered ? Icons.search_off_rounded : Icons.category_outlined, size: 60),
+          const SizedBox(height: 12),
+          Text(
+            isFiltered ? 'No Results Found' : 'No Sub-Categories Found',
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            isFiltered
+                ? 'Try adjusting your search.'
+                : 'No sub-categories for this category yet. Create the first one.',
+            style: Theme.of(context).textTheme.bodySmall,
+            textAlign: TextAlign.center,
+          ),
+          if (!isFiltered) ...[
+            const SizedBox(height: 16),
+            ElevatedButton.icon(
+              onPressed: () {
+                // TODO: Create sub-category
+              },
+              icon: const Icon(Icons.add),
+              label: const Text('Create Sub-Category'),
+            ),
+          ],
+        ],
+      ),
+    );
   }
 }
 
-class _AssetsList extends StatelessWidget {
-  const _AssetsList({super.key});
+class _SubCategoryCard extends StatelessWidget {
+  final AssetSubCategoryListItem subCategory;
+  const _SubCategoryCard({required this.subCategory});
 
   @override
   Widget build(BuildContext context) {
-    return const Placeholder();
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: ListTile(
+        contentPadding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+        title: Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          alignment: WrapAlignment.start,
+          spacing: 8,
+          runSpacing: 6,
+          children: [
+            GenericChip(
+              label: subCategory.codePrefix,
+              color: Theme.of(context).brightness == Brightness.dark
+                  ? AppTheme.primaryColor.toMaterialColor.shade700
+                  : AppTheme.primaryColor,
+              fontSize: Theme.of(context).textTheme.bodySmall?.fontSize,
+            ),
+            Text(
+              subCategory.name,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+            ),
+          ],
+        ),
+        subtitle: Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            alignment: WrapAlignment.start,
+            spacing: 32,
+            runSpacing: 4,
+            children: [
+              TitleValueText(
+                title: 'Category:',
+                value: subCategory.categoryName.toString(),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+
+              TitleValueText(
+                title: 'Assets:',
+                value: subCategory.assetCount.toString(),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AssetsList extends StatefulWidget {
+  const _AssetsList();
+
+  @override
+  State<_AssetsList> createState() => _AssetsListState();
+}
+
+class _AssetsListState extends State<_AssetsList> {
+  final _searchController = TextEditingController();
+  final _jumpController = TextEditingController();
+  Timer? _searchDebounce;
+
+  void _onSearchChanged(String value) {
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 800), () {
+      if (!mounted) return;
+      context.read<AssetCategoryDetailsProvider>().handleAssetCategoryAssetsSearch(value);
+    });
+    setState(() {});
+  }
+
+  void _clearSearch() {
+    _searchController.clear();
+    _searchDebounce?.cancel();
+    setState(() {});
+    context.read<AssetCategoryDetailsProvider>().clearCategoryAssetsSearch();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    _jumpController.dispose();
+    _searchDebounce?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<AssetCategoryDetailsProvider>();
+    final status = provider.assetCategoryAssetsStatus;
+    final items = provider.assetCategoryAssets;
+
+    return Scaffold(
+      body: RefreshIndicator(
+        onRefresh: () => provider.fetchAssetCategoryAssets(),
+        child: CustomScrollView(
+          slivers: [
+            SliverFloatingHeader(
+              snapMode: FloatingHeaderSnapMode.scroll,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                child: textFormField(
+                  context: context,
+                  controller: _searchController,
+                  hint: 'Name, Code...',
+                  prefixIcon: const Icon(Icons.search_rounded),
+                  suffix: _searchController.text.isNotEmpty
+                      ? IconButton(
+                    onPressed: _clearSearch,
+                    icon: const Icon(Icons.close_rounded),
+                  )
+                      : null,
+                  onChanged: (v) => _onSearchChanged(v ?? ''),
+                  maxLines: 1,
+                ),
+              ),
+            ),
+
+            _buildContent(context, provider, status, items),
+          ],
+        ),
+      ),
+      bottomNavigationBar: items.isNotEmpty && (status == DataUiStatus.loaded || status == DataUiStatus.loading) ?
+      PaginationNavigationWidget(
+        currentPage: provider.currentPageAssets ?? 1,
+        totalPages: provider.totalPagesAssets ?? 1,
+        canGoPrevious: provider.canGoPreviousAssets,
+        canGoNext: provider.canGoNextAssets,
+        onPrevious: provider.goToPreviousPageAssets,
+        onNext: provider.goToNextPageAssets,
+        onFirst: provider.goToFirstPageAssets,
+        onLast: provider.goToLastPageAssets,
+        jumpToPage: provider.jumpToPageAssets,
+        isLoading: status == DataUiStatus.loading,
+        jumpController: _jumpController,
+      ) : null,
+    );
+  }
+
+  Widget _buildContent(BuildContext context, AssetCategoryDetailsProvider provider,
+      DataUiStatus status, List<AssetListItem> items) {
+    if (status == DataUiStatus.initial || status == DataUiStatus.loading) {
+      return SliverList.builder(
+        itemCount: 5,
+        itemBuilder: (context, index) => const SkeletonLoaderCard(height: 70,),
+      );
+    }
+    if (status == DataUiStatus.error) {
+      return SliverFillRemaining(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(provider.assetCategoryAssetsError ?? 'Failed to load assets'),
+          ),
+        ),
+      );
+    }
+    if (status == DataUiStatus.empty || items.isEmpty) {
+      return SliverFillRemaining(child: _emptyView(context));
+    }
+    return SliverPadding(
+      padding: const EdgeInsets.only(bottom: 16),
+      sliver: SliverList.builder(
+        itemCount: items.length,
+        itemBuilder: (context, index) => _AssetCard(asset: items[index]),
+      ),
+    );
+  }
+
+  Widget _emptyView(BuildContext context) {
+    final isFiltered = _searchController.text.isNotEmpty;
+    return Padding(
+      padding: const EdgeInsets.all(32),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(isFiltered ? Icons.search_off_rounded : Icons.inventory_2_outlined, size: 60),
+          const SizedBox(height: 12),
+          Text(
+            isFiltered ? 'No Results Found' : 'No Assets Found',
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            isFiltered
+                ? 'Try adjusting your search.'
+                : 'No assets in this category yet. Create the first one.',
+            style: Theme.of(context).textTheme.bodySmall,
+            textAlign: TextAlign.center,
+          ),
+          if (!isFiltered) ...[
+            const SizedBox(height: 16),
+            ElevatedButton.icon(
+              onPressed: () {
+                // TODO: Create asset
+              },
+              icon: const Icon(Icons.add),
+              label: const Text('Create Asset'),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _AssetCard extends StatelessWidget {
+  final AssetListItem asset;
+  const _AssetCard({required this.asset});
+
+  Color statusColors (String status) {
+    return switch (status) {
+      'draft' => AppTheme.secondaryColor,
+      'active' => Colors.green,
+      'assigned' => Colors.orange,
+      'sold' => Colors.teal,
+      'breakdown' => AppTheme.dangerColor,
+      'lost' => AppTheme.dangerColor,
+      _ => Colors.grey,
+    };
+  }
+
+  resolveStatus(String statusKey) {
+    return statusKey.split('_').map((e) => e.capitalize()).join(' ');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: ListTile(
+        contentPadding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          spacing: 4,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                GenericChip(
+                  label: asset.assetCode,
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? AppTheme.secondaryColor.toMaterialColor.shade700
+                      : AppTheme.secondaryColor,
+                  fontSize: Theme.of(context).textTheme.bodySmall?.fontSize,
+                ),
+                
+                SolidColorChip(
+                  label: resolveStatus(asset.status),
+                  color: statusColors(asset.status),
+                  fontSize: Theme.of(context).textTheme.bodySmall?.fontSize,
+                )
+              ],
+            ),
+            Text(
+              asset.name,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+            ),
+          ],
+        ),
+        subtitle: Container(
+          margin: const EdgeInsets.only(top: 4),
+          padding: const EdgeInsets.all(8),
+          decoration: ShapeDecoration(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            color: Theme.of(context).colorScheme.surfaceContainerHighest.withAlpha(120)
+          ),
+          child: Wrap(
+            spacing: 32,
+            runSpacing: 4,
+            children: [
+              TitleValueText(
+                title: 'Sub-Category:',
+                value: asset.subCategoryName,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              TitleValueText(
+                title: 'Purchase Cost:',
+                value: asset.purchaseCost.toStringAsFixed(2),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              if (asset.purchaseDate != null)
+                TitleValueText(
+                  title: 'Custodian:',
+                  value: DateFormat('yyyy-MM-dd').format(asset.purchaseDate!),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }

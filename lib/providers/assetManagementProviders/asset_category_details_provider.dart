@@ -39,12 +39,12 @@ class AssetCategoryDetailsProvider extends ChangeNotifier {
 
     final results = await permissionProvider.bulkCheckPermissions(
       requests: [
-        PermissionCheckRequest(PermissionFeature.budgetManagement, PermissionAction.view),
-        PermissionCheckRequest(PermissionFeature.budgetManagement, PermissionAction.create),
-        PermissionCheckRequest(PermissionFeature.budgetManagement, PermissionAction.update),
-        PermissionCheckRequest(PermissionFeature.budgetManagement, PermissionAction.delete),
-        PermissionCheckRequest(PermissionFeature.budgetManagement, PermissionAction.auditView),
-        PermissionCheckRequest(PermissionFeature.budgetManagement, PermissionAction.auditViewModel),
+        PermissionCheckRequest(PermissionFeature.assetCategory, PermissionAction.view),
+        PermissionCheckRequest(PermissionFeature.assetCategory, PermissionAction.create),
+        PermissionCheckRequest(PermissionFeature.assetCategory, PermissionAction.update),
+        PermissionCheckRequest(PermissionFeature.assetCategory, PermissionAction.delete),
+        PermissionCheckRequest(PermissionFeature.assetCategory, PermissionAction.auditView),
+        PermissionCheckRequest(PermissionFeature.assetCategory, PermissionAction.auditViewModel),
       ],
       userId: permissionProvider.loadedUserId ?? context.read<AuthProvider>().currentUser!.username,
       forceRefresh: forceRefresh ?? false,
@@ -305,12 +305,12 @@ class AssetCategoryDetailsProvider extends ChangeNotifier {
       _assetCategoryDetailsError = e.message ?? 'Failed to load asset category details';
       notifyListeners();
     }
-    // catch (e) {
-    //   log(e.toString(), name: 'AssetCategoryDetailsProvider.fetchAssetCategoryDetails.Exception');
-    //   _assetCategoryDetailsStatus = DataUiStatus.error;
-    //   _assetCategoryDetailsError = 'Network error. Please check your connection and try again.';
-    //   notifyListeners();
-    // }
+    catch (e) {
+      log(e.toString(), name: 'AssetCategoryDetailsProvider.fetchAssetCategoryDetails.Exception');
+      _assetCategoryDetailsStatus = DataUiStatus.error;
+      _assetCategoryDetailsError = 'Network error. Please check your connection and try again.';
+      notifyListeners();
+    }
   }
 
   Future<void> fetchAssetCategorySubCategories({String? searchQuery, int? page}) async {
