@@ -116,7 +116,8 @@ class _AssetCategoryScreenState extends State<AssetCategoryScreen> {
       builder: (context) => AssetCategoryFormModal(
         companyId: provider.selectedCompanyId.toString(),
         type: AssetCategoryFormModalType.create,
-        depreciationMethods: provider.utils?.assetDepreciationMethod ?? {}
+        depreciationMethods: provider.utils?.assetDepreciationMethod ?? {},
+        depreciationConventions: provider.utils?.assetDepreciationConvention ?? {},
       ),
     );
 
@@ -649,11 +650,12 @@ class _AssetCategoryCard extends StatelessWidget {
 
 class AssetCategoryFormModal extends StatefulWidget {
   final Map<String, dynamic> depreciationMethods;
+  final Map<String, dynamic> depreciationConventions;
   final String companyId;
   final AssetCategoryFormModalType type;
   final AssetCategoryDetail? existing;
 
-  const AssetCategoryFormModal({super.key, required this.depreciationMethods, required this.companyId, required this.type, this.existing});
+  const AssetCategoryFormModal({super.key, required this.depreciationMethods, required this.depreciationConventions, required this.companyId, required this.type, this.existing});
 
   @override
   State<AssetCategoryFormModal> createState() => _AssetCategoryFormModalState();
@@ -664,26 +666,33 @@ class _AssetCategoryFormModalState extends State<AssetCategoryFormModal> {
   final _nameController = TextEditingController();
   final _descriptionController = TextEditingController();
   final _defaultUsefulLifeMonthsController = TextEditingController();
-  final _defaultResidualValueController = TextEditingController();
-  final _depreciationRateAnnualController = TextEditingController();
+  final _defaultResidualPercentController = TextEditingController();
+  final _defaultDepreciationRateController = TextEditingController();
 
-  String? _selectedDepreciationMethodKey;
   String? _isDepreciable;
+  String? _selectedDepreciationMethodKey;
+  String? _selectedDefaultConventionKey;
 
   @override
   void initState() {
     super.initState();
     if (widget.type == AssetCategoryFormModalType.edit) {
+      log("${widget.existing?.toJson().toString()}", name: 'AssetCategoryFormModal.existing');
       _nameController.text = widget.existing?.name ?? '';
       _descriptionController.text = widget.existing?.description ?? '';
       _isDepreciable = widget.existing?.defaultIsDepreciable == false ? 'false' : 'true';
       _selectedDepreciationMethodKey = widget.existing?.defaultDepreciationMethod;
+      _selectedDefaultConventionKey = widget.existing?.defaultConvention;
       _defaultUsefulLifeMonthsController.text = widget.existing?.defaultUsefulLifeMonths?.toString() ?? '';
-      _defaultResidualValueController.text = widget.existing?.defaultResidualPercent?.toString() ?? '';
-      _depreciationRateAnnualController.text = widget.existing?.defaultDepreciationRate?.toString() ?? '';
+      _defaultResidualPercentController.text = widget.existing?.defaultResidualPercent?.toString() ?? '';
+      _defaultDepreciationRateController.text = widget.existing?.defaultDepreciationRate?.toString() ?? '';
     }
     else {
       _selectedDepreciationMethodKey = widget.depreciationMethods.keys.first;
+      _selectedDefaultConventionKey = widget.depreciationConventions.keys.first;
+      _defaultUsefulLifeMonthsController.text = '60';
+      _defaultResidualPercentController.text = '10';
+      // _defaultDepreciationRateController.text = '600';
     }
   }
 
@@ -693,8 +702,8 @@ class _AssetCategoryFormModalState extends State<AssetCategoryFormModal> {
     _nameController.dispose();
     _descriptionController.dispose();
     _defaultUsefulLifeMonthsController.dispose();
-    _defaultResidualValueController.dispose();
-    _depreciationRateAnnualController.dispose();
+    _defaultResidualPercentController.dispose();
+    _defaultDepreciationRateController.dispose();
   }
 
   @override
@@ -721,6 +730,7 @@ class _AssetCategoryFormModalState extends State<AssetCategoryFormModal> {
                       context: context,
                       controller: _nameController,
                       label: 'Name',
+                      hint: 'e.g: Heavy Equipment',
                       isRequired: true,
                       validator: (v) {
                         if (v == null || v.isEmpty) {
@@ -736,6 +746,7 @@ class _AssetCategoryFormModalState extends State<AssetCategoryFormModal> {
                       context: context,
                       controller: _descriptionController,
                       label: 'Description',
+                      hint: 'Optional Description',
                       minLines: 1,
                       maxLines: 5,
                     ),
@@ -744,6 +755,7 @@ class _AssetCategoryFormModalState extends State<AssetCategoryFormModal> {
 
                     textFormField(
                       context: context,
+                      isRequired: true,
                       controller: _defaultUsefulLifeMonthsController,
                       label: 'Default Useful Life (Months)',
                       textInputType: TextInputType.number,
@@ -754,8 +766,9 @@ class _AssetCategoryFormModalState extends State<AssetCategoryFormModal> {
 
                     textFormField(
                       context: context,
-                      controller: _defaultResidualValueController,
-                      label: 'Default Residual Value',
+                      isRequired: true,
+                      controller: _defaultResidualPercentController,
+                      label: 'Default Residual Percent (%)',
                       textInputType: TextInputType.number,
                       inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*'))],
                     ),
@@ -764,7 +777,8 @@ class _AssetCategoryFormModalState extends State<AssetCategoryFormModal> {
 
                     SearchFilterDropdown(
                       isDense: false,
-                      label: 'Is Depreciable',
+                      isRequired: true,
+                      label: 'Is Depreciable?',
                       values: const ['Yes', 'No'],
                       defaultValue: 'Yes',
                       selectedValue: _isDepreciable == 'false' ? 'No' : 'Yes',
@@ -781,7 +795,7 @@ class _AssetCategoryFormModalState extends State<AssetCategoryFormModal> {
                       isDense: false,
                       label: 'Depreciation Method',
                       values: [...widget.depreciationMethods.values],
-                      defaultValue: widget.depreciationMethods[widget.depreciationMethods.keys.first],
+                      defaultValue: widget.depreciationMethods[defaultDepreciationMethodKey],
                       selectedValue: widget.depreciationMethods[_selectedDepreciationMethodKey],
                       onChanged: (v) {
                         if (v == null) {
@@ -802,10 +816,35 @@ class _AssetCategoryFormModalState extends State<AssetCategoryFormModal> {
 
                     textFormField(
                       context: context,
-                      controller: _depreciationRateAnnualController,
+                      controller: _defaultDepreciationRateController,
+                      enabled: _selectedDepreciationMethodKey == 'REDUCING_BALANCE' || _selectedDepreciationMethodKey == 'FIXED_PERCENTAGE',
                       label: 'Depreciation Rate (Annual)',
+                      hint: _selectedDepreciationMethodKey == 'REDUCING_BALANCE' || _selectedDepreciationMethodKey == 'FIXED_PERCENTAGE' ? 'e.g: 10' : 'N/A',
                       textInputType: TextInputType.number,
                       inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*'))],
+                    ),
+
+                    const SizedBox(height: 16),
+
+                    SearchFilterDropdown(
+                      isDense: false,
+                      label: 'Default Convention',
+                      values: [...widget.depreciationConventions.values],
+                      defaultValue: widget.depreciationConventions[widget.depreciationConventions.keys.first],
+                      selectedValue: widget.depreciationConventions[_selectedDefaultConventionKey],
+                      onChanged: (v) {
+                        if (v == null) {
+                          setState(() {
+                            _selectedDefaultConventionKey = widget.depreciationConventions.keys.first;
+                          });
+                        }
+                        setState(() {
+                          _selectedDefaultConventionKey = widget.depreciationConventions
+                            .keys.where((key) {
+                              return widget.depreciationConventions[key] == v;
+                            }).firstOrNull;
+                        });
+                      },
                     ),
 
                     const SizedBox(height: 16),
@@ -822,13 +861,17 @@ class _AssetCategoryFormModalState extends State<AssetCategoryFormModal> {
                         final assetCategoryPayload = <String, dynamic>{
                           'company': widget.companyId,
                           'name': _nameController.text,
-                          'description': _descriptionController.text,
-                          if(_defaultUsefulLifeMonthsController.text.isNotEmpty) 'default_useful_life_months': int.tryParse(_defaultUsefulLifeMonthsController.text),
-                          if(_defaultResidualValueController.text.isNotEmpty) 'default_residual_value': double.tryParse(_defaultResidualValueController.text),
+                          if (_descriptionController.text.isNotEmpty) 'description': _descriptionController.text,
                           'default_is_depreciable': _isDepreciable ?? true,
-                          'depreciation_method': _selectedDepreciationMethodKey,
-                          if(_depreciationRateAnnualController.text.isNotEmpty) 'depreciation_rate_annual': double.tryParse(_depreciationRateAnnualController.text),
+                          'default_depreciation_method': _selectedDepreciationMethodKey,
+                          'default_useful_life_months': int.tryParse(_defaultUsefulLifeMonthsController.text),
+                          'default_residual_percent': double.tryParse(_defaultResidualPercentController.text),
+                          'default_depreciation_rate': _defaultDepreciationRateController.text.isNotEmpty
+                              ? double.tryParse(_defaultDepreciationRateController.text) : null,
+                          'default_convention': _selectedDefaultConventionKey,
                         };
+
+                        log('$assetCategoryPayload', name: 'AssetCategoryFormModal.payload');
                         Navigator.pop(context, assetCategoryPayload);
                       },
                       icon: const Icon(Icons.save_rounded),

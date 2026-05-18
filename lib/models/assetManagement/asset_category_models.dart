@@ -200,12 +200,14 @@ class AssetCategoryUtilsResponse {
   final Map<String, dynamic> assetFieldChoices;
   final Map<String, dynamic> assetFieldRequirementLevel;
   final Map<String, dynamic> assetDepreciationMethod;
+  final Map<String, dynamic> assetDepreciationConvention;
 
   AssetCategoryUtilsResponse({
     required this.companies,
     required this.assetFieldChoices,
     required this.assetFieldRequirementLevel,
-    required this.assetDepreciationMethod
+    required this.assetDepreciationMethod,
+    required this.assetDepreciationConvention,
   });
 
   factory AssetCategoryUtilsResponse.fromJson(Map<String, dynamic> json) {
@@ -219,6 +221,7 @@ class AssetCategoryUtilsResponse {
       assetFieldChoices: json['asset_field_choices'] ?? {},
       assetFieldRequirementLevel: json['asset_field_requirement_level'] ?? {},
       assetDepreciationMethod: json['asset_depreciation_method'] ?? {},
+      assetDepreciationConvention: json['asset_depreciation_convention'] ?? {},
     );
   }
 }

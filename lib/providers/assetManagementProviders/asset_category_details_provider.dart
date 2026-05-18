@@ -406,14 +406,14 @@ class AssetCategoryDetailsProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> assetCategorySetFieldRequirement(String categoryPk, String fieldPk, Map<String, dynamic> data) async {
+  Future<void> assetCategorySetFieldRequirement(String categoryPk, Map<String, dynamic> data) async {
     _assetCategoryDetailsStatus = DataUiStatus.loading;
     notifyListeners();
     try {
       await _repository.setAssetFieldRequirement(categoryPk, data);
       CustomToast.showToast('Asset field requirement updated successfully', type: ToastType.success);
       _assetCategoryDetailsStatus = DataUiStatus.loaded;
-      await fetchAssetCategoryDetails(id: fieldPk);
+      await fetchAssetCategoryDetails(id: categoryPk);
     }
     on ApiException catch (e) {
       log(e.message ?? 'Failed to set asset category field requirement', name: 'AssetCategoryDetailsProvider.assetCategorySetFieldRequirement.ApiException');
@@ -436,7 +436,7 @@ class AssetCategoryDetailsProvider extends ChangeNotifier {
       await _repository.updateAssetFieldRequirement(categoryPk, fieldPk, data);
       CustomToast.showToast('Asset field requirement updated successfully', type: ToastType.success);
       _assetCategoryDetailsStatus = DataUiStatus.loaded;
-      await fetchAssetCategoryDetails(id: fieldPk);
+      await fetchAssetCategoryDetails(id: categoryPk);
     }
     on ApiException catch (e) {
       log(e.message ?? 'Failed to update asset category field requirement', name: 'AssetCategoryDetailsProvider.assetCategoryUpdateFieldRequirement.ApiException');
@@ -444,12 +444,12 @@ class AssetCategoryDetailsProvider extends ChangeNotifier {
       CustomToast.showToast(e.message ?? 'Failed to update asset category field requirement', type: ToastType.error);
       notifyListeners();
     }
-    // catch (e) {
-    //   log(e.toString(), name: 'AssetCategoryDetailsProvider.assetCategoryUpdateFieldRequirement.Exception');
-    //   _assetCategoryDetailsStatus = DataUiStatus.loaded;
-    //   CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
-    //   notifyListeners();
-    // }
+    catch (e) {
+      log(e.toString(), name: 'AssetCategoryDetailsProvider.assetCategoryUpdateFieldRequirement.Exception');
+      _assetCategoryDetailsStatus = DataUiStatus.loaded;
+      CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
+      notifyListeners();
+    }
   }
 
   Future<void> deleteAssetCategoryFieldRequirement(String categoryPk, String fieldPk) async {
