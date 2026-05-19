@@ -22,6 +22,7 @@ import 'package:nexora/screens/not_found_screen.dart';
 
 import '../screens/accounting/voucher_details.dart';
 import '../screens/assetManagement/asset_category_screen.dart';
+import '../screens/assetManagement/asset_subcategory_screen.dart';
 import '../screens/projectManagement/boq_header_line_items_screen.dart';
 import '../screens/projectManagement/boq_management_screen.dart';
 import '../screens/projectManagement/project_works_screen.dart';
@@ -233,7 +234,7 @@ class AppRoutes {
     budgetItems: (context) => const BudgetItemsScreen(),
 
     assetCategory: (context) => const AssetCategoryScreen(),
-    // assetSubCategory: (context) => const AssetSubCategoryScreen(),
+    assetSubCategory: (context) => const AssetSubCategoryScreen(),
     // assetSubCategorySignatory: (context) => const AssetSubCategorySignatoryScreen(),
     // assets: (context) => const AssetsScreen(),
     // assetRequests: (context) => const AssetRequestsScreen(),

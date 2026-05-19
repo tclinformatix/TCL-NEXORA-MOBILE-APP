@@ -37,7 +37,9 @@ class AppTheme {
   static const Color dangerColorActive = Color(0xFFba5252);
 
   static const Color formFieldColor = Color(0x4DA3B6CC);
+  static const Color formFieldColorDisabled = Color(0x4D7A8999);
   static const Color formFieldColorDark = Color(0xFF262F39);
+  static const Color formFieldColorDarkDisabled = Color(0xFF333F4D);
   static const Color formFieldBorderColor = Color(0xCCA3B6CC);
   static const Color formFieldBorderColorDark = Color(0xFF475766);
   static const Color formFieldBorderColorActive = Color(0xFF2E8DE6);
@@ -355,7 +357,12 @@ class AppTheme {
       color: AppTheme.secondaryForegroundColor.withAlpha(120),
     ),
     filled: true,
-    fillColor: formFieldColor,
+    fillColor: WidgetStateColor.resolveWith((states) {
+      if (states.contains(WidgetState.disabled)) {
+        return formFieldColorDisabled;
+      }
+      return formFieldColor;
+    }),
     border: const OutlineInputBorder(
       borderRadius: BorderRadius.all(Radius.circular(8)),
       borderSide: BorderSide(color: AppTheme.formFieldBorderColor),
@@ -388,7 +395,12 @@ class AppTheme {
       color: AppTheme.secondaryForegroundColorDark.withAlpha(120),
     ),
     filled: true,
-    fillColor: formFieldColorDark,
+    fillColor: WidgetStateColor.resolveWith((states) {
+      if (states.contains(WidgetState.disabled)) {
+        return formFieldColorDarkDisabled;
+      }
+      return formFieldColorDark;
+    }),
     border: lightInputDecorationTheme.border?.copyWith(
       borderSide: const BorderSide(color: AppTheme.formFieldBorderColorDark),
     ),

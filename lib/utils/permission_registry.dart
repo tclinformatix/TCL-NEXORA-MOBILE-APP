@@ -109,6 +109,7 @@ class PermissionFeature {
   static const budgetManagement = "budget-management";
   static const budgetItems = "budget-items";
   static const assetCategory = "asset-category";
+  static const assetSubCategory = "asset-sub-category";
   static const employeeLoanRequest = "employee-loan-request";
   static const employeeSalaryAdvanceRequest = "employee-salary-advance-request";
   static const salaryAdvance = "salary-advance";

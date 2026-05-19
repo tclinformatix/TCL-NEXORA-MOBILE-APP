@@ -568,6 +568,10 @@ const Map<String, dynamic> featurePriorities = {
         'priority': 1,
         'label': 'Asset Category',
       },
+      'asset-sub-category': {
+        'priority': 2,
+        'label': 'Asset Sub Category',
+      },
     },
   },
   'erp-signatory': {

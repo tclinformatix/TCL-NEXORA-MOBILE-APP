@@ -14,6 +14,8 @@ import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
 
 import '../../modals/audit_history_by_id_modal.dart';
+import '../../models/assetManagement/asset_models.dart';
+import '../../models/assetManagement/asset_subcategory_models.dart';
 import '../../routes/app_routes.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/forms/text_form_field.dart';
@@ -193,21 +195,24 @@ class _CategoryDetails extends StatelessWidget {
                     if (provider.hasEditPermission && provider.utilsStatus == DataUiStatus.loaded) ...[
                       const SizedBox(width: 8),
 
-                      ElevatedButton(
-                        onPressed: () {
-                          _openEditCategoryModal(context, categoryDetails);
-                        },
-                        style: ElevatedButton.styleFrom(
-                          padding: const EdgeInsets.all(10),
-                          shape: const CircleBorder(),
-                          backgroundColor: Colors.orangeAccent,
-                          overlayColor: Colors.black26,
-                        ),
-                        child: Icon(
-                          Icons.edit_outlined,
-                          size: Theme.of(
-                            context,
-                          ).textTheme.titleMedium?.fontSize,
+                      Tooltip(
+                        message: 'Edit Asset Category',
+                        child: ElevatedButton(
+                          onPressed: () {
+                            _openEditCategoryModal(context, categoryDetails);
+                          },
+                          style: ElevatedButton.styleFrom(
+                            padding: const EdgeInsets.all(10),
+                            shape: const CircleBorder(),
+                            backgroundColor: Colors.orangeAccent,
+                            overlayColor: Colors.black26,
+                          ),
+                          child: Icon(
+                            Icons.edit_outlined,
+                            size: Theme.of(
+                              context,
+                            ).textTheme.titleMedium?.fontSize,
+                          ),
                         ),
                       ),
                     ],
@@ -314,7 +319,7 @@ class _CategoryDetails extends StatelessWidget {
               ),
 
               if (categoryDetails.assetFieldRequirements != null && categoryDetails.assetFieldRequirements!.isNotEmpty)...[
-                for (var field in categoryDetails.assetFieldRequirements ?? <AssetFieldRequirement>[]) ...[
+                for (var field in categoryDetails.assetFieldRequirements ?? <AssetCategoryFieldRequirement>[]) ...[
                   _AssetFieldRequirementCard(
                       categoryId: categoryDetails.id.toString(),
                       fieldRequirement: field,
@@ -326,14 +331,14 @@ class _CategoryDetails extends StatelessWidget {
 
               Card(
                 margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                color: Colors.grey.withAlpha(60),
+                color: Theme.of(context).brightness == Brightness.dark ? Colors.grey.shade800 : Colors.grey.shade300,
                 child: ListTile(
                   shape: Theme.of(context).cardTheme.shape,
                   leading: const Icon(Icons.add_circle_outline_rounded),
                   title: const Text('Add Field Requirement'),
                   titleTextStyle: Theme.of(context).textTheme.bodyMedium,
-                  iconColor: Colors.grey,
-                  textColor: Colors.grey,
+                  iconColor: Theme.of(context).brightness == Brightness.dark ? Colors.grey : Colors.grey.shade700,
+                  textColor: Theme.of(context).brightness == Brightness.dark ? Colors.grey : Colors.grey.shade700,
                   onTap: () async {
                     final payload = await showDialog(
                       context: context,
@@ -468,7 +473,7 @@ class _FieldRequirementCreateDialog extends StatelessWidget {
 
 class _AssetFieldRequirementCard extends StatelessWidget {
   final String categoryId;
-  final AssetFieldRequirement fieldRequirement;
+  final AssetCategoryFieldRequirement fieldRequirement;
   final AssetCategoryDetailsProvider provider;
   final Widget historyHeader;
 
@@ -996,7 +1001,7 @@ class _AssetsListState extends State<_AssetsList> {
       padding: const EdgeInsets.only(bottom: 16),
       sliver: SliverList.builder(
         itemCount: items.length,
-        itemBuilder: (context, index) => _AssetCard(asset: items[index]),
+        itemBuilder: (context, index) => AssetCard(asset: items[index]),
       ),
     );
   }
@@ -1039,9 +1044,9 @@ class _AssetsListState extends State<_AssetsList> {
   }
 }
 
-class _AssetCard extends StatelessWidget {
+class AssetCard extends StatelessWidget {
   final AssetListItem asset;
-  const _AssetCard({required this.asset});
+  const AssetCard({super.key, required this.asset});
 
   Color statusColors (String status) {
     return switch (status) {
@@ -1108,6 +1113,11 @@ class _AssetCard extends StatelessWidget {
             runSpacing: 4,
             children: [
               TitleValueText(
+                title: 'Category:',
+                value: asset.categoryName,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              TitleValueText(
                 title: 'Sub-Category:',
                 value: asset.subCategoryName,
                 style: Theme.of(context).textTheme.bodySmall,
@@ -1117,12 +1127,6 @@ class _AssetCard extends StatelessWidget {
                 value: asset.purchaseCost.toStringAsFixed(2),
                 style: Theme.of(context).textTheme.bodySmall,
               ),
-              if (asset.purchaseDate != null)
-                TitleValueText(
-                  title: 'Custodian:',
-                  value: DateFormat('yyyy-MM-dd').format(asset.purchaseDate!),
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
             ],
           ),
         ),

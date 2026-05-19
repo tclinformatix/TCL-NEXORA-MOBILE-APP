@@ -36,7 +36,7 @@ class _SplashScreenState extends State<SplashScreen> {
     Timer(const Duration(seconds: 1), () {
       if (mounted) {
         if (authProvider.isAuthenticated) {
-          Navigator.pushReplacementNamed(context, AppRoutes.assetCategory);
+          Navigator.pushReplacementNamed(context, AppRoutes.assetSubCategory);
         } else {
           Navigator.pushReplacementNamed(context, AppRoutes.login);
         }

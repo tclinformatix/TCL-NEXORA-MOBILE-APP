@@ -92,7 +92,7 @@ class AssetCategoryDetail {
   final String defaultDepreciationMethod;
   final double? defaultDepreciationRate;
   final String? defaultConvention;
-  final List<AssetFieldRequirement>? assetFieldRequirements;
+  final List<AssetCategoryFieldRequirement>? assetFieldRequirements;
 
   AssetCategoryDetail({
     required this.id,
@@ -112,8 +112,8 @@ class AssetCategoryDetail {
 
   factory AssetCategoryDetail.fromJson(Map<String, dynamic> json) {
     final List<dynamic> assetFieldRequirementsJson = json['asset_field_requirements'] ?? [];
-    final List<AssetFieldRequirement> assetFieldRequirements = assetFieldRequirementsJson
-        .map((json) => AssetFieldRequirement.fromJson(json))
+    final List<AssetCategoryFieldRequirement> assetFieldRequirements = assetFieldRequirementsJson
+        .map((json) => AssetCategoryFieldRequirement.fromJson(json))
         .toList(growable: false);
 
     return AssetCategoryDetail(
@@ -159,14 +159,14 @@ class AssetCategoryDetail {
   }
 }
 
-class AssetFieldRequirement {
+class AssetCategoryFieldRequirement {
   final int id;
   final int categoryId;
   final String categoryName;
   final String fieldName;
   final String requirement;
 
-  AssetFieldRequirement({
+  AssetCategoryFieldRequirement({
     required this.id,
     required this.categoryId,
     required this.categoryName,
@@ -174,8 +174,8 @@ class AssetFieldRequirement {
     required this.requirement,
   });
 
-  factory AssetFieldRequirement.fromJson(Map<String, dynamic> json) {
-    return AssetFieldRequirement(
+  factory AssetCategoryFieldRequirement.fromJson(Map<String, dynamic> json) {
+    return AssetCategoryFieldRequirement(
       id: json['id'],
       categoryId: json['category'],
       categoryName: json['category_name'],
@@ -295,172 +295,6 @@ class AssetCategoryFieldRequirementHistoryData {
       subCategory: json['sub_category'],
       fieldName: json['field_name'],
       requirementKey: json['requirement'],
-    );
-  }
-}
-
-class AssetSubCategoryListItem {
-  final int id;
-  final int categoryId;
-  final String categoryName;
-  final String name;
-  final String codePrefix;
-  final int assetCount;
-
-  AssetSubCategoryListItem({
-    required this.id,
-    required this.categoryId,
-    required this.categoryName,
-    required this.name,
-    required this.codePrefix,
-    required this.assetCount,
-  });
-
-  factory AssetSubCategoryListItem.fromJson(Map<String, dynamic> json) {
-    return AssetSubCategoryListItem(
-      id: json['id'],
-      categoryId: json['category'],
-      categoryName: json['category_name'],
-      name: json['name'],
-      codePrefix: json['code_prefix'],
-      assetCount: json['asset_count'],
-    );
-  }
-}
-
-class AssetSubCategoryListFetchResponse {
-  final int count;
-  final int totalPages;
-  final int currentPage;
-  final int? pageSize;
-  final String? next;
-  final String? previous;
-  final List<AssetSubCategoryListItem> results;
-
-  AssetSubCategoryListFetchResponse({
-    required this.count,
-    required this.totalPages,
-    required this.currentPage,
-    this.pageSize,
-    this.next,
-    this.previous,
-    required this.results,
-  });
-
-  factory AssetSubCategoryListFetchResponse.fromJson(Map<String, dynamic> json) {
-    final List<dynamic> resultsJson = json['results'];
-    final List<AssetSubCategoryListItem> results = resultsJson
-        .map((json) => AssetSubCategoryListItem.fromJson(json))
-        .toList(growable: false);
-
-    return AssetSubCategoryListFetchResponse(
-      count: json['count'],
-      totalPages: json['total_pages'],
-      currentPage: json['current_page'],
-      pageSize: json['page_size'],
-      next: json['next'],
-      previous: json['previous'],
-      results: results,
-    );
-  }
-}
-
-const sample = {
-  "id": 24,
-  "asset_code": "TES-TES-0002",
-  "name": "EV[oksdNGB",
-  "category": 54,
-  "category_name": "Test Category",
-  "sub_category": 18,
-  "sub_category_name": "Test Subcategory",
-  "status": "IDLE",
-  "purchase_cost": "0.00",
-  "purchase_date": null,
-  "current_location": null,
-  "custodian": null
-};
-
-class AssetListItem {
-  final int id;
-  final String assetCode;
-  final String name;
-  final int categoryId;
-  final String categoryName;
-  final int subCategoryId;
-  final String subCategoryName;
-  final String status;
-  final double purchaseCost;
-  final DateTime? purchaseDate;
-  final String? currentLocation;
-  final String? custodian;
-
-  AssetListItem({
-    required this.id,
-    required this.assetCode,
-    required this.name,
-    required this.categoryId,
-    required this.categoryName,
-    required this.subCategoryId,
-    required this.subCategoryName,
-    required this.status,
-    required this.purchaseCost,
-    this.purchaseDate,
-    this.currentLocation,
-    this.custodian,
-  });
-
-  factory AssetListItem.fromJson(Map<String, dynamic> json) {
-    return AssetListItem(
-      id: json['id'],
-      assetCode: json['asset_code'],
-      name: json['name'],
-      categoryId: json['category'],
-      categoryName: json['category_name'],
-      subCategoryId: json['sub_category'],
-      subCategoryName: json['sub_category_name'],
-      status: json['status'],
-      purchaseCost: (json['purchase_cost'] is double)
-          ? json['purchase_cost']
-          : double.parse(json['purchase_cost'].toString()),
-      purchaseDate: json['purchase_date'] != null ? DateTime.parse(json['purchase_date']) : null,
-      currentLocation: json['current_location'],
-      custodian: json['custodian'],
-    );
-  }
-}
-
-class AssetListFetchResponse {
-  final int count;
-  final int totalPages;
-  final int currentPage;
-  final int? pageSize;
-  final String? next;
-  final String? previous;
-  final List<AssetListItem> results;
-
-  AssetListFetchResponse({
-    required this.count,
-    required this.totalPages,
-    required this.currentPage,
-    this.pageSize,
-    this.next,
-    this.previous,
-    required this.results,
-  });
-
-  factory AssetListFetchResponse.fromJson(Map<String, dynamic> json) {
-    final List<dynamic> resultsJson = json['results'];
-    final List<AssetListItem> results = resultsJson
-        .map((json) => AssetListItem.fromJson(json))
-        .toList(growable: false);
-    return AssetListFetchResponse(
-      count: json['count'],
-      totalPages: json['total_pages'],
-      currentPage: json['current_page'],
-      pageSize: json['page_size'],
-      next: json['next'],
-      previous: json['previous'],
-      results: results,
     );
   }
 }

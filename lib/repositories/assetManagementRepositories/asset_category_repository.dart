@@ -2,6 +2,8 @@ import 'package:nexora/models/audit_history_models.dart';
 import 'package:nexora/utils/api_exception.dart';
 
 import '../../models/assetManagement/asset_category_models.dart';
+import '../../models/assetManagement/asset_models.dart';
+import '../../models/assetManagement/asset_subcategory_models.dart';
 import '../../services/api_service.dart';
 import '../../utils/api_endpoints.dart';
 
@@ -138,7 +140,7 @@ class AssetCategoryRepository {
     }
   }
 
-  Future<AssetFieldRequirement> setAssetFieldRequirement(String categoryPk, Map<String, dynamic> data) async {
+  Future<AssetCategoryFieldRequirement> setAssetFieldRequirement(String categoryPk, Map<String, dynamic> data) async {
     final response = await _apiService.post(
       ApiEndpoints.setAssetCategoryFieldRequirement(categoryPk),
       data,
@@ -149,7 +151,7 @@ class AssetCategoryRepository {
     final decoded = _apiService.safeDecode(response.data);
 
     if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return AssetFieldRequirement.fromJson(decoded);
+      return AssetCategoryFieldRequirement.fromJson(decoded);
     }
     else {
       throw ApiException(
@@ -160,7 +162,7 @@ class AssetCategoryRepository {
     }
   }
 
-  Future<AssetFieldRequirement> updateAssetFieldRequirement(String categoryPk, String fieldPk, Map<String, dynamic> data) async {
+  Future<AssetCategoryFieldRequirement> updateAssetFieldRequirement(String categoryPk, String fieldPk, Map<String, dynamic> data) async {
     final response = await _apiService.patch(
       ApiEndpoints.updateAssetCategoryFieldRequirement(categoryPk, fieldPk),
       data: data,
@@ -171,7 +173,7 @@ class AssetCategoryRepository {
     final decoded = _apiService.safeDecode(response.data);
 
     if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return AssetFieldRequirement.fromJson(decoded);
+      return AssetCategoryFieldRequirement.fromJson(decoded);
     }
     else {
       throw ApiException(
