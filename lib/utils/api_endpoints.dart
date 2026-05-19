@@ -307,7 +307,7 @@ class ApiEndpoints {
   static String assetCategoryDelete(String pk) => '$assetCategoryBaseUrl/$pk/delete/';
   static String setAssetCategoryFieldRequirement(String pk) => '$assetCategoryBaseUrl/$pk/field-requirement/set/';
   static String updateAssetCategoryFieldRequirement(String categoryPk, String fieldPk) => '$assetCategoryBaseUrl/$categoryPk/field-requirement/$fieldPk/update/';
-  static String assetCategoryFieldRequirementDelete(String categoryPk, String fieldPk) => '$assetCategoryBaseUrl/$categoryPk/field-requirement/$fieldPk/delete/';
+  static String deleteAssetCategoryFieldRequirement(String categoryPk, String fieldPk) => '$assetCategoryBaseUrl/$categoryPk/field-requirement/$fieldPk/delete/';
   static const String assetCategoryHistory = '$assetCategoryBaseUrl/get-asset-category-model-history/';
   static String assetCategoryHistoryById(String pk) => '$assetCategoryBaseUrl/$pk/get-asset-category-history/';
   static String assetCategoryFieldRequirementHistory(String categoryPk, String fieldPk) => '$assetCategoryBaseUrl/$categoryPk/field-requirement/$fieldPk/get-asset-field-requirement-history/';
@@ -325,7 +325,8 @@ class ApiEndpoints {
   static String assetSubCategoryUpdate(String pk) => '$assetSubCategoryBaseUrl/$pk/update/';
   static String assetSubCategoryDelete(String pk) => '$assetSubCategoryBaseUrl/$pk/delete/';
   static String setAssetSubCategoryFieldRequirement(String pk) => '$assetSubCategoryBaseUrl/$pk/field-requirement/set/';
-  static String updateAssetSubCategoryFieldRequirement(String categoryPk, String fieldPk) => '$assetSubCategoryBaseUrl/$categoryPk/field-requirement/$fieldPk/update/';
+  static String updateAssetSubCategoryFieldRequirement(String subcategoryPk, String fieldPk) => '$assetSubCategoryBaseUrl/$subcategoryPk/field-requirement/$fieldPk/update/';
+  static String deleteAssetSubCategoryFieldRequirement(String subcategoryPk, String fieldPk) => '$assetSubCategoryBaseUrl/$subcategoryPk/field-requirement/$fieldPk/delete/';
   static const String assetSubCategoryHistory = '$assetSubCategoryBaseUrl/get-asset-sub-category-model-history/';
   static String assetSubCategoryHistoryById(String pk) => '$assetSubCategoryBaseUrl/$pk/get-asset-sub-category-history/';
   static String assetSubCategoryFieldRequirementHistory(String fieldPk) => '$assetSubCategoryBaseUrl/$fieldPk/get-asset-field-requirement-history/';

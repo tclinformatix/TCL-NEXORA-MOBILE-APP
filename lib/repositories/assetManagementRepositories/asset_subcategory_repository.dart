@@ -129,6 +129,26 @@ class AssetSubCategoryRepository {
     }
   }
 
+  Future<String> deleteAssetFieldRequirement(String subcategoryPk, String fieldPk) async {
+    final response = await _apiService.delete(
+      ApiEndpoints.deleteAssetSubCategoryFieldRequirement(subcategoryPk, fieldPk),
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return _apiService.extractMessage(decoded) ?? 'Asset Sub Category field requirement deleted successfully';
+    } else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: _apiService.extractMessage(decoded),
+        details: decoded,
+      );
+    }
+  }
+
   Future<AssetSubcategoryUtilsResponse> fetchAssetSubCategoryUtils(String? companyUuid) async {
     final params = <String, dynamic>{};
     if (companyUuid != null) params['company_id'] = companyUuid;

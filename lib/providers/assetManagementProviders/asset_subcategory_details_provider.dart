@@ -319,6 +319,30 @@ class AssetSubCategoryDetailsProvider extends ChangeNotifier {
     }
   }
 
+  Future<void> deleteAssetSubCategoryFieldRequirement(String subCategoryPk, String fieldPk) async {
+    _subCategoryDetailsStatus = DataUiStatus.loading;
+    notifyListeners();
+
+    try {
+      await _repository.deleteAssetFieldRequirement(subCategoryPk, fieldPk);
+      CustomToast.showToast('Asset field requirement deleted successfully', type: ToastType.success);
+      _subCategoryDetailsStatus = DataUiStatus.loaded;
+      await fetchSubCategoryDetails(id: subCategoryPk, force: true);
+    }
+    on ApiException catch (e) {
+      log(e.message ?? 'Failed to delete asset subcategory field requirement', name: 'AssetSubCategoryDetailsProvider.deleteAssetSubCategoryFieldRequirement.ApiException');
+      _subCategoryDetailsStatus = DataUiStatus.loaded;
+      CustomToast.showToast(e.message ?? 'Failed to delete asset subcategory field requirement', type: ToastType.error);
+      notifyListeners();
+    }
+    catch (e) {
+      log(e.toString(), name: 'AssetSubCategoryDetailsProvider.deleteAssetSubCategoryFieldRequirement.Exception');
+      _subCategoryDetailsStatus = DataUiStatus.loaded;
+      CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
+      notifyListeners();
+    }
+  }
+
   // Utils
   Future<void> fetchUtils() async {
     if (_utilsStatus == DataUiStatus.loading) return;

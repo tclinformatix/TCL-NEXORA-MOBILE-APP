@@ -157,28 +157,39 @@ class _SubCategoryDetailsTab extends StatelessWidget {
             ] else ...[
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 6, 0),
-                child: Row(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(child: _subCategoryHeader(context, details)),
-                    if (provider.hasEditPermission) ...[
-                      const SizedBox(width: 8),
-                      Tooltip(
-                        message: 'Edit Sub-Category',
-                        child: ElevatedButton(
-                          onPressed: () => _openEditModal(context, details),
-                          style: ElevatedButton.styleFrom(
-                            padding: const EdgeInsets.all(10),
-                            shape: const CircleBorder(),
-                            backgroundColor: Colors.orangeAccent,
-                            overlayColor: Colors.black26,
+                    Row(
+                      children: [
+                        Expanded(child: _subCategoryHeader(context, details)),
+                        if (provider.hasEditPermission) ...[
+                          const SizedBox(width: 8),
+                          Tooltip(
+                            message: 'Edit Sub-Category',
+                            child: ElevatedButton(
+                              onPressed: () => _openEditModal(context, details),
+                              style: ElevatedButton.styleFrom(
+                                padding: const EdgeInsets.all(10),
+                                shape: const CircleBorder(),
+                                backgroundColor: Colors.orangeAccent,
+                                overlayColor: Colors.black26,
+                              ),
+                              child: Icon(
+                                Icons.edit_outlined,
+                                size: Theme.of(context).textTheme.titleMedium?.fontSize,
+                              ),
+                            ),
                           ),
-                          child: Icon(
-                            Icons.edit_outlined,
-                            size: Theme.of(context).textTheme.titleMedium?.fontSize,
-                          ),
-                        ),
-                      ),
-                    ],
+                        ],
+                      ],
+                    ),
+
+                    TitleValueText(
+                      title: 'Category:',
+                      value: details.categoryName,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
                   ],
                 ),
               ),
@@ -194,7 +205,7 @@ class _SubCategoryDetailsTab extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   spacing: 12,
                   children: [
-                    LabelValueText(label: 'Category', value: details.categoryName),
+
                     if (details.description.isNotEmpty)
                       Text(details.description, style: Theme.of(context).textTheme.bodySmall),
                   ],
@@ -267,7 +278,19 @@ class _SubCategoryDetailsTab extends StatelessWidget {
                     subCategoryId: details.id.toString(),
                     fieldRequirement: field,
                     provider: provider,
-                    headerWidget: _subCategoryHeader(context, details),
+                    headerWidget: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 4,
+                      children: [
+                        _subCategoryHeader(context, details),
+                        TitleValueText(
+                          title: 'Field:',
+                          value: field.fieldName,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
                   ),
 
               Card(
@@ -281,10 +304,16 @@ class _SubCategoryDetailsTab extends StatelessWidget {
                   iconColor: Theme.of(context).brightness == Brightness.dark ? Colors.grey : Colors.grey.shade700,
                   textColor: Theme.of(context).brightness == Brightness.dark ? Colors.grey : Colors.grey.shade700,
                   onTap: provider.utilsStatus != DataUiStatus.loaded ? null : () async {
+                    final usedFieldNames = {
+                      ...details.fieldRequirements.map((f) => f.fieldName),
+                      ...details.inheritedFieldRequirements.map((f) => f.fieldName),
+                    };
+                    final filteredFieldChoices = Map<String, String>.from(provider.utils?.assetFieldChoices ?? {})
+                      ..removeWhere((_, v) => usedFieldNames.contains(v));
                     final payload = await showDialog(
                       context: context,
                       builder: (context) => _FieldRequirementCreateDialog(
-                        assetFieldChoices: Map<String, String>.from(provider.utils?.assetFieldChoices ?? {}),
+                        assetFieldChoices: filteredFieldChoices,
                         assetFieldRequirementLevels: Map<String, String>.from(provider.utils?.assetFieldRequirementLevel ?? {}),
                         companyId: provider.companyId ?? '',
                       ),
@@ -306,20 +335,21 @@ class _SubCategoryDetailsTab extends StatelessWidget {
   }
 
   Widget _subCategoryHeader(BuildContext context, AssetSubCategoryDetailModel details) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      spacing: 4,
+    return Wrap(
+      spacing: 8,
+      runSpacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        Text(
-          details.name,
-          style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.bold),
-        ),
         GenericChip(
           label: details.codePrefix,
           color: Theme.of(context).brightness == Brightness.dark
               ? AppTheme.primaryColor.toMaterialColor.shade700
               : AppTheme.primaryColor,
+        ),
+
+        Text(
+          details.name,
+          style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.bold),
         ),
       ],
     );
@@ -515,6 +545,28 @@ class _SubCategoryFieldRequirementCard extends StatelessWidget {
             PopupMenuItem(
               onTap: () => _openHistoryModal(context),
               child: const Text('View Audit History'),
+            ),
+            PopupMenuItem(
+              onTap: () {
+                showDialog(
+                    context: context,
+                    builder: (context) => DeleteDialog(
+                      title: 'Delete Field Requirement',
+                      subtitle: 'Are you sure you want to delete this field requirement?',
+                      content: Text(
+                        fieldRequirement.fieldName,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      isIrreversible: true,
+                      onDelete: () async {
+                        await provider.deleteAssetSubCategoryFieldRequirement(subCategoryId, fieldRequirement.id.toString());
+                        if (!context.mounted) return;
+                        Navigator.of(context).pop();
+                      },
+                    )
+                );
+              },
+              child: const Text('Delete'),
             ),
           ],
         ),

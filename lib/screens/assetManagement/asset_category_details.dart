@@ -324,7 +324,19 @@ class _CategoryDetails extends StatelessWidget {
                       categoryId: categoryDetails.id.toString(),
                       fieldRequirement: field,
                       provider: provider,
-                      historyHeader: _assetCategoryDetailHeader(context, categoryDetails)
+                      historyHeader: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: 4,
+                        children: [
+                          _assetCategoryDetailHeader(context, categoryDetails),
+                          TitleValueText(
+                            title: 'Field Name:',
+                            value: field.fieldName,
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ],
+                      )
                   )
                 ],
               ],
@@ -363,26 +375,23 @@ class _CategoryDetails extends StatelessWidget {
   }
 
   Widget _assetCategoryDetailHeader(BuildContext context, AssetCategoryDetail categoryDetails) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      spacing: 4,
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 8,
+      runSpacing: 4,
       children: [
+        GenericChip(
+          label: categoryDetails.codePrefix,
+          color:
+          Theme.of(context).brightness == Brightness.dark
+              ? AppTheme.primaryColor.toMaterialColor.shade700
+              : AppTheme.primaryColor,
+        ),
+
         Text(
           categoryDetails.name,
           style: Theme.of(context).textTheme.bodyLarge
               ?.copyWith(fontWeight: FontWeight.bold),
-        ),
-        GenericChip(
-          label: categoryDetails.codePrefix,
-          color:
-          Theme.of(context).brightness ==
-              Brightness.dark
-              ? AppTheme
-              .primaryColor
-              .toMaterialColor
-              .shade700
-              : AppTheme.primaryColor,
         ),
       ],
     );

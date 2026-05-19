@@ -186,7 +186,7 @@ class AssetCategoryRepository {
 
   Future<String> deleteAssetFieldRequirement(String categoryPk, String fieldPk) async {
     final response = await _apiService.delete(
-      ApiEndpoints.assetCategoryFieldRequirementDelete(categoryPk, fieldPk),
+      ApiEndpoints.deleteAssetCategoryFieldRequirement(categoryPk, fieldPk),
       requiresAuth: true,
       backend: backend,
     );
@@ -194,7 +194,7 @@ class AssetCategoryRepository {
     final decoded = _apiService.safeDecode(response.data);
 
     if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return _apiService.extractMessage(decoded) ?? 'Asset Category deleted successfully';
+      return _apiService.extractMessage(decoded) ?? 'Asset Category field requirement deleted successfully';
     } else {
       throw ApiException(
         statusCode: response.statusCode,
