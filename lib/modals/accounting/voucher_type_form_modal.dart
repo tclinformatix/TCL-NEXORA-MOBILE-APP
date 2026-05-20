@@ -12,7 +12,7 @@ import 'package:provider/provider.dart';
 
 import '../../models/accounting/accounting_voucher_type_models.dart';
 import '../../models/accounting/configuration/accounting_config_company_model.dart';
-import '../../widgets/forms/text_form_field.dart';
+import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/general/modal_header_sliver_app_bar.dart';
 
 enum VoucherTypeFormMode { create, edit, view }
@@ -356,8 +356,7 @@ class _VoucherTypeFormModalState extends State<VoucherTypeFormModal> {
 
                     const SizedBox(height: 16),
 
-                    textFormField(
-                      context: context,
+                    CustomTextFormField(
                       isRequired: true,
                       isReadOnly: _isView,
                       label: 'Voucher Type Name',
@@ -431,8 +430,7 @@ class _VoucherTypeFormModalState extends State<VoucherTypeFormModal> {
                       Row(
                         children: [
                           Expanded(
-                            child: textFormField(
-                              context: context,
+                            child: CustomTextFormField(
                               isReadOnly: true,
                               label: 'Voucher Code',
                               controller: _voucherCodeController,
@@ -440,8 +438,7 @@ class _VoucherTypeFormModalState extends State<VoucherTypeFormModal> {
                           ),
                           const SizedBox(width: 12),
                           Expanded(
-                            child: textFormField(
-                              context: context,
+                            child: CustomTextFormField(
                               isReadOnly: true,
                               label: 'Sequence Prefix',
                               controller: _sequencePrefixController,
@@ -643,9 +640,8 @@ class _AdditionalFieldEditorRowState extends State<_AdditionalFieldEditorRow> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          textFormField(
+          CustomTextFormField(
             autoValidateMode: AutovalidateMode.onUnfocus,
-            context: context,
             isRequired: true,
             isReadOnly: readOnly,
             label: 'Field name',
@@ -684,8 +680,7 @@ class _AdditionalFieldEditorRowState extends State<_AdditionalFieldEditorRow> {
               const SizedBox(width: 8),
               Expanded(
                 flex: 1,
-                child: textFormField(
-                  context: context,
+                child: CustomTextFormField(
                   isReadOnly: readOnly,
                   label: 'Value',
                   hint: _hints[row.fieldType] ?? '',

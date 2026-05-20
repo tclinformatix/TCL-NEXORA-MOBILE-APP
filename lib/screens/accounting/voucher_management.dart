@@ -5,7 +5,7 @@ import 'package:nexora/providers/accounting/accounting_voucher_management_provid
 import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/screens/app_shell.dart';
 import 'package:nexora/widgets/dialogs/confirmation_dialogs.dart';
-import 'package:nexora/widgets/forms/text_form_field.dart';
+import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:nexora/widgets/general/chips.dart';
 import 'package:nexora/widgets/general/pagination_navigation_widget.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
@@ -376,8 +376,7 @@ class _VoucherEntryFormModalState extends State<VoucherEntryFormModal> {
                       ),
                     ],
                     const SizedBox(height: 16),
-                    textFormField(
-                      context: context,
+                    CustomTextFormField(
                       controller: _dateController,
                       label: 'Date',
                       isRequired: true,
@@ -431,8 +430,7 @@ class _VoucherEntryFormModalState extends State<VoucherEntryFormModal> {
                       style: Theme.of(context).textTheme.labelLarge,
                     ),
                     const SizedBox(height: 16),
-                    textFormField(
-                      context: context,
+                    CustomTextFormField(
                       controller: _referenceController,
                       label: 'Reference',
                       hint: 'e.g., INV-2024-001',
@@ -682,8 +680,7 @@ class _VoucherManagementState extends State<VoucherManagement> {
                   preferredSize: const Size.fromHeight(kToolbarHeight),
                   child: Padding(
                     padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8),
-                    child: textFormField(
-                      context: context,
+                    child: CustomTextFormField(
                       controller: _searchController,
                       hint: "Search Voucher No, Voucher type...",
                       prefixIcon: const Icon(Icons.search_rounded),
@@ -924,8 +921,7 @@ class _VoucherManagementState extends State<VoucherManagement> {
 
                     const SizedBox(height: 16),
 
-                    textFormField(
-                      context: context,
+                    CustomTextFormField(
                       controller: _filterDateFromController,
                       label: 'Date From',
                       labelTrailing: provider.selectedDateFrom != null ? TextButton(
@@ -945,8 +941,7 @@ class _VoucherManagementState extends State<VoucherManagement> {
 
                     const SizedBox(height: 16),
 
-                    textFormField(
-                      context: context,
+                    CustomTextFormField(
                       controller: _filterDateToController,
                       label: 'Date To',
                       labelTrailing: provider.selectedDateTo != null ? TextButton(

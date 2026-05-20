@@ -21,7 +21,7 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/cards/outlined_cards.dart';
 import '../../widgets/dialogs/confirmation_dialogs.dart';
 import '../../widgets/general/show_toast_message.dart';
-import '../../widgets/forms/text_form_field.dart';
+import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/general/chips.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
@@ -193,8 +193,7 @@ class _AssetSubCategoryScreenState extends State<AssetSubCategoryScreen> {
                     preferredSize: const Size.fromHeight(kToolbarHeight + 6),
                     child: Padding(
                       padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8, top: 6),
-                      child: textFormField(
-                        context: context,
+                      child: CustomTextFormField(
                         controller: _searchController,
                         hint: 'Name, Code, Category...',
                         prefixIcon: const Icon(Icons.search_rounded),
@@ -705,8 +704,7 @@ class _AssetSubCategoryFormModalState extends State<AssetSubCategoryFormModal> {
                       // const SizedBox(height: 16),
                     ],
 
-                    textFormField(
-                      context: context,
+                    CustomTextFormField(
                       controller: _nameController,
                       label: 'Name',
                       hint: 'e.g: Samsung Laptops',
@@ -719,8 +717,7 @@ class _AssetSubCategoryFormModalState extends State<AssetSubCategoryFormModal> {
 
                     const SizedBox(height: 16),
 
-                    textFormField(
-                      context: context,
+                    CustomTextFormField(
                       controller: _descriptionController,
                       label: 'Description',
                       hint: 'Optional description',

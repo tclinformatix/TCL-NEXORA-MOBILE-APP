@@ -26,7 +26,7 @@ import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/cards/info_cards.dart';
 import '../../widgets/cards/outlined_cards.dart';
-import '../../widgets/forms/text_form_field.dart';
+import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../../widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
 
@@ -260,8 +260,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                     preferredSize: const Size.fromHeight(kToolbarHeight + 6),
                     child: Padding(
                       padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8, top: 6),
-                      child: textFormField(
-                        context: context,
+                      child: CustomTextFormField(
                         controller: _searchController,
                         hint: 'Search projects...',
                         prefixIcon: const Icon(Icons.search_rounded),
@@ -949,8 +948,7 @@ class _ProjectFormModalState extends State<ProjectFormModal> {
                     const SizedBox(height: 16),
 
                     // Project Name
-                    textFormField(
-                      context: context,
+                    CustomTextFormField(
                       controller: _projectNameController,
                       label: 'Project Name',
                       enabled: !_isView,

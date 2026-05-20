@@ -23,7 +23,7 @@ import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/cards/info_cards.dart';
 import '../../widgets/cards/outlined_cards.dart';
-import '../../widgets/forms/text_form_field.dart';
+import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../../widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
 
@@ -227,8 +227,7 @@ class _ProjectTypesScreenState extends State<ProjectTypesScreen> {
                     preferredSize: const Size.fromHeight(kToolbarHeight + 4),
                     child: Padding(
                       padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8, top: 4),
-                      child: textFormField(
-                        context: context,
+                      child: CustomTextFormField(
                         controller: _searchController,
                         hint: "Search by name or company...",
                         prefixIcon: const Icon(Icons.search_rounded),
@@ -771,8 +770,7 @@ class _ProjectTypeFormModalState extends State<ProjectTypeFormModal> {
 
                     // Type Name
 
-                    textFormField(
-                      context: context,
+                    CustomTextFormField(
                       controller: _typeNameController,
                       label: 'Type Name',
                       enabled: !_isView,

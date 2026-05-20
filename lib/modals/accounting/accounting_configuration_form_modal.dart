@@ -7,7 +7,7 @@ import 'package:nexora/theme/app_theme.dart';
 import '../../models/accounting/configuration/accounting_config_model.dart';
 import '../../models/accounting/configuration/currency_model.dart';
 import '../../widgets/filters/search_filter_dropdown.dart';
-import '../../widgets/forms/text_form_field.dart';
+import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/general/modal_header_sliver_app_bar.dart';
 
 enum AccountingConfigurationFormMode { create, edit }
@@ -377,9 +377,8 @@ class _AccountingConfigurationFormModalState extends State<AccountingConfigurati
               }
             ),
             const SizedBox(height: 12),
-            textFormField(
+            CustomTextFormField(
               autoValidateMode: AutovalidateMode.onUnfocus,
-              context: context,
               textInputType: TextInputType.number,
               label: "Sync Depth",
               controller: _syncDepthController,
@@ -453,9 +452,8 @@ class _AccountingConfigurationFormModalState extends State<AccountingConfigurati
           values: spacingStrategies.map((e) => e[1]).toList(),
         ),
         const SizedBox(height: 12),
-        textFormField(
+        CustomTextFormField(
             autoValidateMode: AutovalidateMode.onUnfocus,
-            context: context,
             textInputType: TextInputType.number,
             label: "Max Hierarchy Depth",
             controller: _maxHierarchyDepthController,
@@ -643,8 +641,7 @@ class _AccountingConfigurationFormModalState extends State<AccountingConfigurati
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        textFormField(
-          context: context,
+        CustomTextFormField(
           textInputType: TextInputType.text,
           label: "Industry Template (Optional)",
           hint: "e.g., Construction, Retail, Manufacturing",

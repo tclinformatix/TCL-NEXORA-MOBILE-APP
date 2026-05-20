@@ -18,7 +18,7 @@ import '../../models/assetManagement/asset_category_models.dart';
 import '../../models/assetManagement/asset_models.dart';
 import '../../routes/app_routes.dart';
 import '../../theme/app_theme.dart';
-import '../../widgets/forms/text_form_field.dart';
+import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/general/chips.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/modal_header_sliver_app_bar.dart';
@@ -676,8 +676,7 @@ class _AssetsTabState extends State<_AssetsTab> {
             SliverFloatingHeader(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                child: textFormField(
-                  context: context,
+                child: CustomTextFormField(
                   controller: _searchController,
                   hint: 'Name, Code...',
                   prefixIcon: const Icon(Icons.search_rounded),

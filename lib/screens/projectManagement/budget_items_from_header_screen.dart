@@ -13,7 +13,7 @@ import 'package:nexora/widgets/cards/info_cards.dart';
 import 'package:nexora/widgets/dialogs/confirmation_dialogs.dart';
 import 'package:nexora/widgets/filters/search_filter_dropdown.dart';
 import 'package:nexora/widgets/forms/read_only_field.dart';
-import 'package:nexora/widgets/forms/text_form_field.dart';
+import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:nexora/widgets/general/chips.dart';
 import 'package:nexora/widgets/general/custom_sliver_app_bar.dart';
 import 'package:nexora/widgets/general/modal_header_sliver_app_bar.dart';
@@ -258,8 +258,7 @@ class _BudgetItemsFromHeaderScreenState extends State<BudgetItemsFromHeaderScree
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                 child: Expansible(
                   controller: _searchExpansibleController,
-                  headerBuilder: (context, animation) => textFormField(
-                    context: context,
+                  headerBuilder: (context, animation) => CustomTextFormField(
                     controller: _searchController,
                     hint: 'Search budget items...',
                     prefixIcon: const Icon(Icons.search_rounded),
@@ -729,8 +728,7 @@ class _HeaderInfoDialogState extends State<HeaderInfoDialog> {
                           child: Column(
                             spacing: 16,
                             children: [
-                              textFormField(
-                                context: context,
+                              CustomTextFormField(
                                 controller: _editTitleController,
                                 label: 'Title',
                                 isRequired: true,
@@ -1121,8 +1119,7 @@ class _BudgetItemFromHeaderFormModalState extends State<_BudgetItemFromHeaderFor
                         },
                       ),
                       const SizedBox(height: 12),
-                      textFormField(
-                        context: context,
+                      CustomTextFormField(
                         autoValidateMode: AutovalidateMode.onUserInteraction,
                         controller: _plannedQtyController,
                         label: 'Planned Quantity',
@@ -1135,8 +1132,7 @@ class _BudgetItemFromHeaderFormModalState extends State<_BudgetItemFromHeaderFor
                         onChanged: (_) => _recalcCost(),
                       ),
                       const SizedBox(height: 12),
-                      textFormField(
-                        context: context,
+                      CustomTextFormField(
                         autoValidateMode: AutovalidateMode.onUserInteraction,
                         controller: _plannedRateController,
                         label: 'Planned Rate',

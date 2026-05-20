@@ -7,7 +7,7 @@ import 'package:nexora/widgets/general/bullet_list.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/accounting/configuration/currency_model.dart';
-import '../../widgets/forms/text_form_field.dart';
+import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/general/modal_header_sliver_app_bar.dart';
 
 enum AccountingConfigurationCurrencyFormMode { create, edit, view }
@@ -73,9 +73,8 @@ class _AccountingConfigCurrencyFormModalState extends State<AccountingConfigCurr
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 sliver: SliverList.list(
                   children: [
-                    textFormField(
+                    CustomTextFormField(
                       autoValidateMode: AutovalidateMode.onUnfocus,
-                      context: context,
                       isRequired: true,
                       isReadOnly: widget.mode != AccountingConfigurationCurrencyFormMode.create,
                       label: "Currency Code",
@@ -97,9 +96,8 @@ class _AccountingConfigCurrencyFormModalState extends State<AccountingConfigCurr
 
                     const SizedBox(height: 16),
 
-                    textFormField(
+                    CustomTextFormField(
                       autoValidateMode: AutovalidateMode.onUnfocus,
-                      context: context,
                       isRequired: true,
                       isReadOnly: widget.mode == AccountingConfigurationCurrencyFormMode.view,
                       label: "Currency Symbol",
@@ -115,9 +113,8 @@ class _AccountingConfigCurrencyFormModalState extends State<AccountingConfigCurr
 
                     const SizedBox(height: 16),
 
-                    textFormField(
+                    CustomTextFormField(
                       autoValidateMode: AutovalidateMode.onUnfocus,
-                      context: context,
                       isRequired: true,
                       isReadOnly: widget.mode == AccountingConfigurationCurrencyFormMode.view,
                       label: "Currency Name",
@@ -133,9 +130,8 @@ class _AccountingConfigCurrencyFormModalState extends State<AccountingConfigCurr
 
                     const SizedBox(height: 16),
 
-                    textFormField(
+                    CustomTextFormField(
                         autoValidateMode: AutovalidateMode.onUnfocus,
-                        context: context,
                         isRequired: true,
                         isReadOnly: widget.mode == AccountingConfigurationCurrencyFormMode.view,
                         textInputType: TextInputType.number,

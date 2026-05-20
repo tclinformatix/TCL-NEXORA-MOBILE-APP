@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../forms/text_form_field.dart';
+import '../forms/custom_text_form_field.dart';
 
 class PaginationNavigationWidget extends StatelessWidget {
 
@@ -76,7 +76,7 @@ class PaginationNavigationWidget extends StatelessWidget {
                 const SizedBox(width: 8),
 
                 Expanded(
-                  child: textFormField(
+                  child: CustomTextFormField(
                     onFieldSubmitted: isLoading
                         ? null
                         : (value) {
@@ -86,7 +86,6 @@ class PaginationNavigationWidget extends StatelessWidget {
                       jumpToPage(page);
                     },
                     enabled: !isLoading,
-                    context: context,
                     controller: jumpController,
                     textStyle: Theme.of(context).textTheme.bodyMedium,
                     textInputType: TextInputType.number,

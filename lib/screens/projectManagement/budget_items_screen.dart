@@ -12,7 +12,7 @@ import 'package:nexora/widgets/cards/outlined_cards.dart';
 import 'package:nexora/widgets/dialogs/confirmation_dialogs.dart';
 import 'package:nexora/widgets/filters/search_filter_dropdown.dart';
 import 'package:nexora/widgets/forms/read_only_field.dart';
-import 'package:nexora/widgets/forms/text_form_field.dart';
+import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:nexora/widgets/general/chips.dart';
 import 'package:nexora/widgets/general/custom_sliver_app_bar.dart';
 import 'package:nexora/widgets/general/expandable_fab.dart';
@@ -193,8 +193,7 @@ class _BudgetItemsScreenState extends State<BudgetItemsScreen> {
                   preferredSize: const Size.fromHeight(kToolbarHeight + 6),
                   child: Padding(
                     padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8, top: 6),
-                    child: textFormField(
-                      context: context,
+                    child: CustomTextFormField(
                       controller: _searchController,
                       hint: 'Search budget items...',
                       prefixIcon: const Icon(Icons.search_rounded),
@@ -1568,8 +1567,7 @@ class _BudgetItemFormModalState extends State<BudgetItemFormModal> {
 
                       const SizedBox(height: 12),
                       // Planned Quantity
-                      textFormField(
-                        context: context,
+                      CustomTextFormField(
                         autoValidateMode: AutovalidateMode.onUserInteraction,
                         controller: _plannedQtyController,
                         label: 'Planned Quantity',
@@ -1583,8 +1581,7 @@ class _BudgetItemFormModalState extends State<BudgetItemFormModal> {
                       ),
                       const SizedBox(height: 12),
 
-                      textFormField(
-                        context: context,
+                      CustomTextFormField(
                         autoValidateMode: AutovalidateMode.onUserInteraction,
                         controller: _plannedRateController,
                         label: 'Planned Rate',

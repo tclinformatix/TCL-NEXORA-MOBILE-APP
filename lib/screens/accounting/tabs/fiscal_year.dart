@@ -6,7 +6,7 @@ import 'package:nexora/modals/accounting/accounting_configuration_fiscal_year_fo
 import 'package:nexora/providers/accounting/accounting_configuration_provider.dart';
 import 'package:nexora/theme/app_theme.dart';
 import 'package:nexora/widgets/filters/search_filter_dropdown.dart';
-import 'package:nexora/widgets/forms/text_form_field.dart';
+import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:nexora/widgets/general/chips.dart';
 import 'package:nexora/widgets/general/expandable_fab.dart';
 import 'package:nexora/widgets/general/no_permission.dart';
@@ -187,8 +187,7 @@ class _FiscalYearState extends State<FiscalYear> {
                 headerBuilder: (context, animation) {
                   return Padding(
                     padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: textFormField(
-                      context: context,
+                    child: CustomTextFormField(
                       controller: _searchController,
                       hint: 'Search by company or dates...',
                       prefixIcon: const Icon(Icons.search_rounded),

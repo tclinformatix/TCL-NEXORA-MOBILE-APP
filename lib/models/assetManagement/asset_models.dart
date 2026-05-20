@@ -1,3 +1,7 @@
+import 'package:nexora/models/assetManagement/asset_category_models.dart';
+import 'package:nexora/models/assetManagement/asset_subcategory_models.dart';
+import 'package:nexora/repositories/assetManagementRepositories/asset_category_repository.dart';
+
 class AssetListItem {
   final int id;
   final String assetCode;
@@ -306,5 +310,227 @@ class AssetStatusHistoryModel {
 }
 
 class AssetAssignmentHistoryModel {
+  final String id;
+  final DateTime assignedFrom;
+  final DateTime? assignedTo;
+  final String? status;
+  final String? location;
+  final String? project;
+  final String? operator;
+  final String? notes;
+  final String? condition;
 
+  AssetAssignmentHistoryModel({
+    required this.id,
+    required this.assignedFrom,
+    required this.assignedTo,
+    required this.status,
+    required this.location,
+    required this.project,
+    required this.operator,
+    required this.notes,
+    required this.condition,
+  });
+
+  factory AssetAssignmentHistoryModel.fromJson(Map<String, dynamic> json) {
+    return AssetAssignmentHistoryModel(
+      id: json['id'],
+      assignedFrom: DateTime.parse(json['assigned_from']),
+      assignedTo: DateTime.parse(json['assigned_to']),
+      status: json['status'],
+      location: json['location'],
+      project: json['project'],
+      operator: json['operator'],
+      notes: json['notes'],
+      condition: json['condition'],
+    );
+  }
 }
+
+class AssetUtilsResponse {
+  final List<AssetUtilsCompanyModel> companies;
+  final Map<String, dynamic> landAreaUnitsMap;
+  final Map<String, dynamic> assetStatusMap;
+  final Map<String, dynamic>? meterTypeMap;
+  final List<AssetCategoryListItem>? assetCategories;
+  final List<UtilsCompanyLocationModel>? locations;
+  final List<UtilsProjectModel>? projects;
+  final List<UtilsEmployeeModel>? employees;
+  final List<AssetSubCategoryDetailModel>? assetSubCategories;
+
+  AssetUtilsResponse({
+    required this.companies,
+    required this.landAreaUnitsMap,
+    required this.assetStatusMap,
+    required this.meterTypeMap,
+    this.assetCategories,
+    this.locations,
+    this.projects,
+    this.employees,
+    this.assetSubCategories,
+  });
+
+  factory AssetUtilsResponse.fromJson(Map<String, dynamic> json) {
+    final List<dynamic> companiesJson = json['companies'];
+    final List<AssetUtilsCompanyModel> companies = companiesJson
+        .map((json) => AssetUtilsCompanyModel.fromJson(json))
+        .toList(growable: false);
+
+    final Map<String, dynamic> landAreaUnitsMap = json['land_area_units'];
+    final Map<String, dynamic> assetStatusMap = json['asset_status'];
+    final Map<String, dynamic>? meterTypeMap = json['meter_type'];
+
+    final List<dynamic>? assetCategoriesJson = json['asset_categories'];
+    final List<AssetCategoryListItem>? assetCategories = assetCategoriesJson
+        ?.map((json) => AssetCategoryListItem.fromJson(json))
+        .toList(growable: false);
+
+    final List<dynamic>? locationsJson = json['locations'];
+    final List<UtilsCompanyLocationModel>? locations = locationsJson
+        ?.map((json) => UtilsCompanyLocationModel.fromJson(json))
+        .toList(growable: false);
+
+    final List<dynamic>? projectsJson = json['projects'];
+    final List<UtilsProjectModel>? projects = projectsJson
+        ?.map((json) => UtilsProjectModel.fromJson(json))
+        .toList(growable: false);
+
+    final List<dynamic>? employeesJson = json['employees'];
+    final List<UtilsEmployeeModel>? employees = employeesJson
+        ?.map((json) => UtilsEmployeeModel.fromJson(json))
+        .toList(growable: false);
+
+    final List<dynamic>? assetSubCategoriesJson = json['asset_sub_categories'];
+    final List<AssetSubCategoryDetailModel>? assetSubCategories = assetSubCategoriesJson
+        ?.map((json) => AssetSubCategoryDetailModel.fromJson(json))
+        .toList(growable: false);
+
+    return AssetUtilsResponse(
+      companies: companies,
+      landAreaUnitsMap: landAreaUnitsMap,
+      assetStatusMap: assetStatusMap,
+      meterTypeMap: meterTypeMap,
+      assetCategories: assetCategories,
+      locations: locations,
+      projects: projects,
+      employees: employees,
+      assetSubCategories: assetSubCategories,
+    );
+  }
+}
+
+class UtilsCompanyLocationModel {
+  final String id;
+  final String referenceId;
+  final String locationName;
+
+  UtilsCompanyLocationModel({
+    required this.id,
+    required this.referenceId,
+    required this.locationName,
+  });
+
+  factory UtilsCompanyLocationModel.fromJson(Map<String, dynamic> json) {
+    return UtilsCompanyLocationModel(
+      id: json['id'],
+      referenceId: json['reference_id'],
+      locationName: json['location_name'],
+    );
+  }
+}
+
+class UtilsProjectModel {
+  final String code;
+  final String name;
+
+  UtilsProjectModel({
+    required this.code,
+    required this.name,
+  });
+
+  factory UtilsProjectModel.fromJson(Map<String, dynamic> json) {
+    return UtilsProjectModel(
+      code: json['code'],
+      name: json['name'],
+    );
+  }
+}
+
+class UtilsEmployeeModel {
+  final String employeeId;
+  final String employeeFullName;
+  final String employeeFirstName;
+  final String employeeLastName;
+  final String? companyName;
+  final String? departmentName;
+  final String? designationTitle;
+
+  UtilsEmployeeModel({
+    required this.employeeId,
+    required this.employeeFullName,
+    required this.employeeFirstName,
+    required this.employeeLastName,
+    this.companyName,
+    this.departmentName,
+    this.designationTitle,
+  });
+
+  factory UtilsEmployeeModel.fromJson(Map<String, dynamic> json) {
+    return UtilsEmployeeModel(
+      employeeId: json['employee_id'] ?? '',
+      employeeFullName: json['employee_full_name'] ?? '',
+      employeeFirstName: json['employee_first_name'] ?? '',
+      employeeLastName: json['employee_last_name'] ?? '',
+      companyName: json['company_name']?.toString(),
+      departmentName: json['employee_department_name']?.toString(),
+      designationTitle: json['employee_designation_title']?.toString(),
+    );
+  }
+}
+
+const fieldKeyAliases = <String, String>{
+  // Asset Field requirements
+  'brand': 'brand',
+  'model / model number': 'model',
+  'model': 'model',
+  'serial number': 'serial_no',
+  'year of manufacture': 'year_of_manufacture',
+  'chassis number': 'chassis_no',
+  'engine number': 'engine_no',
+  'engine no': 'engine_no',
+  'registration / license plate': 'registration_no',
+  'registration expiry date': 'registration_expiry',
+  'registration expiry': 'registration_expiry',
+  'physical address / location': 'address',
+  'land area': 'land_area',
+  'land area unit': 'land_area_unit',
+  'gps coordinates': 'gps_coordinates',
+  'ip address': 'ip_address',
+  'mac address': 'mac_address',
+  'hostname': 'hostname',
+  'operating system / firmware': 'os_version',
+  'capacity / power rating': 'capacity',
+  'capacity unit': 'capacity_unit',
+  'purchase date': 'purchase_date',
+  'purchase cost': 'purchase_cost',
+  'warranty end date': 'warranty_end_date',
+  'insurance policy number': 'insurance_policy_no',
+  'insurance expiry date': 'insurance_expiry',
+  'insured / sum assured value': 'insured_value',
+  'requires fuel log': 'requires_fuel_log',
+  'requires meter log': 'requires_meter_log',
+  'requires work log': 'requires_work_log',
+
+  // Others
+  'useful life (months)': 'useful_life_months',
+  'residual / salvage value': 'residual_value',
+  'depreciation method': 'depreciation_method',
+  'depreciation rate (annual %)': 'depreciation_rate_annual',
+  'current location': 'current_location',
+  'location': 'current_location',
+  'project': 'project',
+  'current project': 'project',
+  'custodian': 'custodian',
+  'responsible person': 'custodian',
+  'custodian / responsible person': 'custodian',
+};

@@ -334,6 +334,20 @@ class ApiEndpoints {
   static const String assetSubCategoryUtils = '$assetManagementUtilsBaseUrl/sub-category/utils/';
   static String assetSubCategoryAssetFetch(String pk) => '$assetSubCategoryBaseUrl/$pk/list-asset/';
 
+  // Assets
+  static const String assetBaseUrl = '$assetManagementBaseUrl/asset';
+  static String assetFetch(String companyId) => '$assetBaseUrl/$companyId/list/';
+  static String assetFetchById(String pk) => '$assetBaseUrl/$pk/detail/';
+  static const String assetCreate = '$assetBaseUrl/create/';
+  static String assetUpdate(String pk) => '$assetBaseUrl/$pk/update/';
+  static String assetChangeStatus(String pk) => '$assetBaseUrl/$pk/change-status/';
+  static String assetDelete(String pk) => '$assetBaseUrl/$pk/delete/';
+  static const String assetHistory = '$assetBaseUrl/get-asset-model-history/';
+  static String assetHistoryById(String pk) => '$assetBaseUrl/$pk/get-asset-history/';
+  static const String assetUtils = '$assetManagementUtilsBaseUrl/asset/utils/';
+
+
+
   // System Manager
   static const String systemManagerBaseUrl = '/system-manager';
 

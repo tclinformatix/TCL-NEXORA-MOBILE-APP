@@ -16,7 +16,7 @@ import 'package:nexora/widgets/general/expandable_fab.dart';
 import 'package:nexora/widgets/general/no_permission.dart';
 import 'package:nexora/widgets/general/pagination_navigation_widget.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
-import 'package:nexora/widgets/forms/text_form_field.dart';
+import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:nexora/widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
@@ -381,8 +381,7 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: Column(
               children: [
-                textFormField(
-                  context: context,
+                CustomTextFormField(
                   controller: _searchController,
                   hint: 'Search works...',
                   prefixIcon: const Icon(Icons.search_rounded),
@@ -1203,8 +1202,7 @@ class _ProjectWorkFormModalState extends State<_ProjectWorkFormModal> {
 
                     const SizedBox(height: 16),
 
-                    textFormField(
-                      context: context,
+                    CustomTextFormField(
                       controller: _nameController,
                       label: 'Work Name',
                       isRequired: true,

@@ -5,7 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:nexora/providers/accounting/accounting_configuration_provider.dart';
 import 'package:nexora/utils/api_exception.dart';
 import 'package:nexora/widgets/filters/search_filter_dropdown.dart';
-import 'package:nexora/widgets/forms/text_form_field.dart';
+import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:nexora/widgets/general/bullet_list.dart';
 import 'package:nexora/widgets/general/modal_header_sliver_app_bar.dart';
 import 'package:nexora/widgets/general/show_toast_message.dart';
@@ -416,8 +416,7 @@ class _AccountingConfigurationFiscalPeriodFormModalState extends State<Accountin
                     const SizedBox(height: 16),
                   ],
 
-                  textFormField(
-                    context: context,
+                  CustomTextFormField(
                     label: 'Period Name',
                     hint: 'e.g., February 2027',
                     isRequired: true,
@@ -439,8 +438,7 @@ class _AccountingConfigurationFiscalPeriodFormModalState extends State<Accountin
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Expanded(
-                        child: textFormField(
-                          context: context,
+                        child: CustomTextFormField(
                           label: 'Start Date',
                           hint: 'dd-mm-yyyy',
                           suffix: Icon(
@@ -464,8 +462,7 @@ class _AccountingConfigurationFiscalPeriodFormModalState extends State<Accountin
                       ),
                       const SizedBox(width: 12),
                       Expanded(
-                        child: textFormField(
-                          context: context,
+                        child: CustomTextFormField(
                           label: 'End Date',
                           hint: 'dd-mm-yyyy',
                           suffix: Icon(

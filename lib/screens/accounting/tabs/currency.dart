@@ -4,7 +4,7 @@ import 'package:nexora/modals/accounting/accounting_config_currency_form_modal.d
 import 'package:nexora/modals/audit_history_modal.dart';
 import 'package:nexora/modals/audit_history_by_id_modal.dart';
 import 'package:nexora/models/accounting/configuration/currency_model.dart';
-import 'package:nexora/widgets/forms/text_form_field.dart';
+import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:nexora/widgets/general/no_permission.dart';
 import 'package:nexora/widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
@@ -163,8 +163,7 @@ class _CurrencyState extends State<Currency> {
             sliver: SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6),
-                child: textFormField(
-                  context: context,
+                child: CustomTextFormField(
                   controller: _searchController,
                   hint: 'Search',
                   prefixIcon: const Icon(Icons.search_rounded),

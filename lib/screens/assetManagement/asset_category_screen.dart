@@ -21,7 +21,7 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/cards/info_cards.dart';
 import '../../widgets/cards/outlined_cards.dart';
 import '../../widgets/dialogs/confirmation_dialogs.dart';
-import '../../widgets/forms/text_form_field.dart';
+import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/general/chips.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
@@ -194,8 +194,7 @@ class _AssetCategoryScreenState extends State<AssetCategoryScreen> {
                       preferredSize: const Size.fromHeight(kToolbarHeight + 6),
                       child: Padding(
                         padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8, top: 6),
-                        child: textFormField(
-                          context: context,
+                        child: CustomTextFormField(
                           controller: _searchController,
                           hint: 'Name, Code...',
                           prefixIcon: const Icon(Icons.search_rounded),
@@ -726,8 +725,7 @@ class _AssetCategoryFormModalState extends State<AssetCategoryFormModal> {
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 sliver: SliverList.list(
                   children: [
-                    textFormField(
-                      context: context,
+                    CustomTextFormField(
                       controller: _nameController,
                       label: 'Name',
                       hint: 'e.g: Heavy Equipment',
@@ -742,8 +740,7 @@ class _AssetCategoryFormModalState extends State<AssetCategoryFormModal> {
 
                     const SizedBox(height: 16),
 
-                    textFormField(
-                      context: context,
+                    CustomTextFormField(
                       controller: _descriptionController,
                       label: 'Description',
                       hint: 'Optional Description',
@@ -753,8 +750,7 @@ class _AssetCategoryFormModalState extends State<AssetCategoryFormModal> {
 
                     const SizedBox(height: 16),
 
-                    textFormField(
-                      context: context,
+                    CustomTextFormField(
                       isRequired: true,
                       controller: _defaultUsefulLifeMonthsController,
                       label: 'Default Useful Life (Months)',
@@ -764,8 +760,7 @@ class _AssetCategoryFormModalState extends State<AssetCategoryFormModal> {
 
                     const SizedBox(height: 16),
 
-                    textFormField(
-                      context: context,
+                    CustomTextFormField(
                       isRequired: true,
                       controller: _defaultResidualPercentController,
                       label: 'Default Residual Percent (%)',
@@ -814,8 +809,7 @@ class _AssetCategoryFormModalState extends State<AssetCategoryFormModal> {
 
                     const SizedBox(height: 16),
 
-                    textFormField(
-                      context: context,
+                    CustomTextFormField(
                       controller: _defaultDepreciationRateController,
                       enabled: _selectedDepreciationMethodKey == 'REDUCING_BALANCE' || _selectedDepreciationMethodKey == 'FIXED_PERCENTAGE',
                       label: 'Depreciation Rate (Annual)',

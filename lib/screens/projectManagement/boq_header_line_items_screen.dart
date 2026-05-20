@@ -20,7 +20,7 @@ import 'package:nexora/widgets/general/modal_header_sliver_app_bar.dart';
 import 'package:nexora/widgets/general/no_permission.dart';
 import 'package:nexora/widgets/general/pagination_navigation_widget.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
-import 'package:nexora/widgets/forms/text_form_field.dart';
+import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:nexora/widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
@@ -292,8 +292,7 @@ class _BoqHeaderLineItemsScreenState extends State<BoqHeaderLineItemsScreen>
             preferredSize: const Size.fromHeight(kToolbarHeight + 6),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-              child: textFormField(
-                context: context,
+              child: CustomTextFormField(
                 controller: _searchController,
                 hint: 'Search items...',
                 prefixIcon: const Icon(Icons.search_rounded),
@@ -1607,8 +1606,7 @@ class _BoqLineItemFormModalState extends State<_BoqLineItemFormModal> {
                       const SizedBox(height: 16),
 
                       // Description
-                      textFormField(
-                        context: context,
+                      CustomTextFormField(
                         controller: _descriptionController,
                         label: 'Description',
                         enabled: !_isView,
@@ -1626,8 +1624,7 @@ class _BoqLineItemFormModalState extends State<_BoqLineItemFormModal> {
                       const SizedBox(height: 16),
 
                       // Quantity
-                      textFormField(
-                        context: context,
+                      CustomTextFormField(
                         controller: _quantityController,
                         label: 'Quantity',
                         enabled: !_isView,
@@ -1653,8 +1650,7 @@ class _BoqLineItemFormModalState extends State<_BoqLineItemFormModal> {
                       const SizedBox(height: 16),
 
                       // Rate
-                      textFormField(
-                        context: context,
+                      CustomTextFormField(
                         controller: _rateController,
                         label: 'Rate',
                         enabled: !_isView,
@@ -1680,8 +1676,7 @@ class _BoqLineItemFormModalState extends State<_BoqLineItemFormModal> {
                       const SizedBox(height: 16),
 
                       // Estimated Cost (read-only, auto-calculated)
-                      textFormField(
-                        context: context,
+                      CustomTextFormField(
                         controller: _estimatedCostController,
                         label: 'Estimated Cost',
                         enabled: false,
@@ -1691,8 +1686,7 @@ class _BoqLineItemFormModalState extends State<_BoqLineItemFormModal> {
                       const SizedBox(height: 16),
 
                       // Reference to Client BOQ
-                      textFormField(
-                        context: context,
+                      CustomTextFormField(
                         controller: _referenceController,
                         label: 'Reference to Client BOQ',
                         enabled: !_isView,

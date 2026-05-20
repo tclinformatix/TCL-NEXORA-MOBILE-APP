@@ -6,7 +6,7 @@ import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/screens/app_shell.dart';
 import 'package:nexora/screens/projectManagement/budget_items_from_header_screen.dart';
 import 'package:nexora/widgets/forms/read_only_field.dart';
-import 'package:nexora/widgets/forms/text_form_field.dart';
+import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:nexora/widgets/general/custom_sliver_app_bar.dart';
 import 'package:nexora/widgets/general/modal_header_sliver_app_bar.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
@@ -205,8 +205,7 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
                     preferredSize: const Size.fromHeight(kToolbarHeight + 6),
                     child: Padding(
                       padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8, top: 6),
-                      child: textFormField(
-                        context: context,
+                      child: CustomTextFormField(
                         controller: _searchController,
                         hint: 'Search Budget headers...',
                         prefixIcon: const Icon(Icons.search_rounded),
@@ -993,8 +992,7 @@ class _BudgetHeaderFormModalState extends State<BudgetHeaderFormModal> {
 
                     if (!_isView)...[
                       const SizedBox(height: 12),
-                      textFormField(
-                        context: context,
+                      CustomTextFormField(
                         autoValidateMode: AutovalidateMode.onUserInteraction,
                         controller: _titleController,
                         label: 'Title',

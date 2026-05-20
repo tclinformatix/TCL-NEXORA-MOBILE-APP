@@ -5,7 +5,7 @@ import '../../providers/authProviders/auth_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/theme_provider.dart';
 import '../../utils/form_validators.dart';
-import '../../widgets/forms/text_form_field.dart';
+import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/general/show_toast_message.dart';
 
 /// The screen that allows the user to reset their password.
@@ -94,8 +94,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
                           const SizedBox(height: 40),
-                          textFormField(
-                              context: context,
+                          CustomTextFormField(
                               label: 'Employee ID or Email',
                               hint: 'Enter Employee ID or Email',
                               controller: _emailController,
