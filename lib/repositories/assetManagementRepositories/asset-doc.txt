@@ -1,0 +1,14 @@
+Filters: Company, Category, Sub Category, Current Location, Project, Custodian, Status.
+
+Utils response:
+Without any query param, returns list of companies, asset statuses, land area units, meter types.
+With company_id query param, returns additional fields asset categories, projects, locations, employees.
+With company_id and category_id query params, returns additional field asset sub categories.
+
+On mount, make 1st utils request to get company list, auto select first one and make another utils request to get the other fields and populate the current location, project and custodian dropdowns. When user selects a category, make another utils request again to get asset sub categories list and populate the sub category dropdown.
+
+
+For create/update modal, which also needs to use the utils api for dropdown options:
+The primary and required fields for the request body are: company (id), category (id), sub_category (id), name, current_location (id), project (code), custodian (id).
+
+Each sub category object from the utils api includes a field asset_sub_category_field_requirements which contains a list of field requirements. Additional Input fields should appear dynamically according to the selected sub category, with their requirement level (Required, Optional, Hidden) based on the requirement level mentioned in the field requirement object. The object contains the normalized name for the field, so the 'fieldKeyAliases' map from @lib/models/assetManagement/asset_models.dart need to be used to get the key for these in order to include them into the create api request. There should be datepickers for any date fields; and Yes/No dropdowns for requires_fuel_log, requires_meter_log, and requires_work_log fields, storing the selected value as Boolean (true/false); and a dropdown for land_area_unit field using the land_area_units from utils as dropdown options.

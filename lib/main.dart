@@ -6,6 +6,8 @@ import 'package:nexora/providers/assetManagementProviders/asset_category_details
 import 'package:nexora/providers/assetManagementProviders/asset_category_provider.dart';
 import 'package:nexora/providers/assetManagementProviders/asset_subcategory_details_provider.dart';
 import 'package:nexora/providers/assetManagementProviders/asset_subcategory_provider.dart';
+import 'package:nexora/providers/assetManagementProviders/asset_provider.dart';
+import 'package:nexora/repositories/assetManagementRepositories/asset_repository.dart';
 import 'package:nexora/providers/permissions_provider.dart';
 import 'package:nexora/providers/attendanceProviders/attendance_record_provider.dart';
 import 'package:nexora/providers/employeeProviders/employee_bulk_operations_provider.dart';
@@ -272,6 +274,16 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => AssetSubCategoryDetailsProvider(
             repository: context.read<AssetSubCategoryRepository>(),
+          ),
+        ),
+        Provider(
+          create: (context) => AssetRepository(
+            apiService: context.read<ApiService>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => AssetProvider(
+            repository: context.read<AssetRepository>(),
           ),
         ),
       ],

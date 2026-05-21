@@ -30,6 +30,7 @@ import '../../widgets/general/no_permission.dart';
 import '../../widgets/general/pagination_navigation_widget.dart';
 import '../../widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
+import 'asset_screen.dart';
 import 'asset_subcategory_details.dart';
 
 class AssetSubCategoryScreen extends StatefulWidget {
@@ -92,8 +93,21 @@ class _AssetSubCategoryScreenState extends State<AssetSubCategoryScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _refresh();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final provider = context.read<AssetSubCategoryProvider>();
+      await provider.checkActionPermissions(context: context, forceRefresh: true);
+      if (!mounted) return;
+      if (!provider.hasViewPermission) return;
+      await provider.fetchUtils();
+      if (!mounted) return;
+      final args = ModalRoute.of(context)?.settings.arguments;
+      if (args is Map<String, dynamic> && args['categoryId'] != null) {
+        provider.selectCategory(args['categoryId']);
+      }
+      else {
+        if (provider.selectedCompanyId == null) return;
+        await provider.fetchAssetSubCategories();
+      }
     });
   }
 
@@ -502,25 +516,23 @@ class _AssetSubCategoryCard extends StatelessWidget {
       child: Card(
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         child: ListTile(
-          contentPadding: const EdgeInsets.fromLTRB(12, 0, 0, 0),
+          contentPadding: const EdgeInsets.fromLTRB(12, 0, 0, 4),
           title: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: 4,
+                child: Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  alignment: WrapAlignment.start,
+                  spacing: 8,
+                  runSpacing: 6,
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: GenericChip(
-                        label: subCategory.codePrefix,
-                        color: Theme.of(context).brightness == Brightness.dark
-                            ? AppTheme.primaryColor.toMaterialColor.shade700
-                            : AppTheme.primaryColor,
-                      ),
+                    GenericChip(
+                      label: subCategory.codePrefix,
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? AppTheme.primaryColor.toMaterialColor.shade700
+                          : AppTheme.primaryColor,
                     ),
                     Text(
                       subCategory.name,
@@ -566,21 +578,81 @@ class _AssetSubCategoryCard extends StatelessWidget {
               ),
             ],
           ),
-          subtitle: Padding(
-            padding: const EdgeInsets.only(bottom: 8),
+          subtitle: Container(
+            margin: const EdgeInsets.only(right: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: ShapeDecoration(
+              shape: RoundedSuperellipseBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              color: Theme.of(context).colorScheme.surfaceContainerHighest.withAlpha(120),
+            ),
             child: Wrap(
               spacing: 32,
               runSpacing: 4,
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 TitleValueText(
                   title: 'Category:',
                   value: subCategory.categoryName,
                   style: Theme.of(context).textTheme.labelLarge,
                 ),
-                TitleValueText(
-                  title: 'Assets:',
-                  value: subCategory.assetCount.toString(),
-                  style: Theme.of(context).textTheme.labelLarge,
+
+                InkWell(
+                  customBorder: RoundedSuperellipseBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  onTap: () {
+                    Navigator.pushReplacement(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const AssetScreen(),
+                        settings: RouteSettings(
+                          arguments: {
+                            'categoryId': provider.selectedCategoryId,
+                            'subCategoryId': subCategory.id.toString(),
+                          },
+                        ),
+                      ),
+                    );
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: ShapeDecoration(
+                      shape: RoundedSuperellipseBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      color: Colors.teal.withAlpha(40),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        RichText(
+                          text: TextSpan(
+                            text: subCategory.assetCount.toString(),
+                            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
+                            children: [
+                              TextSpan(
+                                text: (subCategory.assetCount == 1) ? ' asset' : ' assets',
+                                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                                  fontWeight: FontWeight.normal,
+                                ),
+                              )
+                            ]
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Icon(
+                          Icons.open_in_new_rounded,
+                          color: AppTheme.primaryColor,
+                          size: Theme.of(context).textTheme.bodyMedium?.fontSize
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ],
             ),

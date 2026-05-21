@@ -87,6 +87,35 @@ class AssetListFetchResponse {
   }
 }
 
+class AssetHistoryByIdData {
+  final int id;
+  final String assetCode;
+  final String statusKey;
+  final String name;
+  final String category;
+  final String subCategory;
+
+  AssetHistoryByIdData({
+    required this.id,
+    required this.assetCode,
+    required this.statusKey,
+    required this.name,
+    required this.category,
+    required this.subCategory,
+  });
+
+  factory AssetHistoryByIdData.fromJson(Map<String, dynamic> json) {
+    return AssetHistoryByIdData(
+      id: json['asset_id'],
+      assetCode: json['asset_code'],
+      statusKey: json['asset_status'],
+      name: json['asset_name'],
+      category: json['asset_category'],
+      subCategory: json['asset_subcategory'],
+    );
+  }
+}
+
 class AssetDetailModel {
   final int id;
   final String companyId;
@@ -107,7 +136,7 @@ class AssetDetailModel {
   final String? chassisNumber;
   final String? engineNumber;
   final String? registrationNumber;
-  final String? registrationExpiry;
+  final String? registrationExpiryDate;
   final String? address;
   final String? landArea;
   final String? landAreaUnit;
@@ -124,7 +153,7 @@ class AssetDetailModel {
   final double? purchaseCost;
   final DateTime? warrantyEndDate;
   final String? insurancePolicyNumber;
-  final String? insuranceExpiry;
+  final String? insuranceExpiryDate;
   final String? insuredValue;
 
   final String? currentLocationId;
@@ -146,6 +175,76 @@ class AssetDetailModel {
   final List<AssetStatusHistoryModel> assetStatusHistory;
   final List<AssetAssignmentHistoryModel> assetAssignmentHistory;
 
+  factory AssetDetailModel.fromJson(Map<String, dynamic> json) {
+    final Map<String, dynamic> rawFieldReqs = (json['field_requirements'] as Map<String, dynamic>?) ?? {};
+    final fieldRequirements = rawFieldReqs.map((k, v) => MapEntry(k, v?.toString() ?? ''));
+
+    return AssetDetailModel(
+      id: json['id'],
+      companyId: json['company_id'] ?? json['company'] ?? '',
+      companyName: json['company_name'] ?? '',
+      assetCode: json['asset_code'] ?? '',
+      name: json['name'] ?? '',
+      categoryId: json['category'] ?? 0,
+      categoryName: json['category_name'] ?? '',
+      subCategoryId: json['sub_category'] ?? 0,
+      subCategoryName: json['sub_category_name'] ?? '',
+      status: json['status'] ?? '',
+      statusDisplay: json['status_display'] ?? '',
+      assetDepreciation: json['asset_depreciation'] != null
+          ? AssetModelAssetDepreciationModel.fromJson(json['asset_depreciation'])
+          : AssetModelAssetDepreciationModel(isDepreciable: false, depreciationMethod: '', usefulLifeMonths: 0, residualPercent: 0.0, convention: ''),
+      brand: json['brand'],
+      model: json['model'],
+      serialNumber: json['serial_number'],
+      yearOfManufacture: json['year_of_manufacture'],
+      chassisNumber: json['chassis_number'],
+      engineNumber: json['engine_number'],
+      registrationNumber: json['registration_number'],
+      registrationExpiryDate: json['registration_expiry_date'],
+      address: json['address'],
+      landArea: json['land_area'],
+      landAreaUnit: json['land_area_unit'],
+      landAreaUnitDisplay: json['land_area_unit_display'],
+      gpsCoordinates: json['gps_coordinates'],
+      ipAddress: json['ip_address'],
+      macAddress: json['mac_address'],
+      hostName: json['hostname'],
+      osVersion: json['os_version'],
+      capacity: json['capacity'],
+      capacityUnit: json['capacity_unit'],
+      purchaseDate: json['purchase_date'] != null ? DateTime.parse(json['purchase_date']).toLocal() : null,
+      purchaseCost: json['purchase_cost'] != null
+          ? (json['purchase_cost'] is double ? json['purchase_cost'] : double.tryParse(json['purchase_cost'].toString()))
+          : null,
+      warrantyEndDate: json['warranty_end_date'] != null ? DateTime.parse(json['warranty_end_date']).toLocal() : null,
+      insurancePolicyNumber: json['insurance_policy_number'],
+      insuranceExpiryDate: json['insurance_expiry_date'],
+      insuredValue: json['insured_value'],
+      currentLocationId: json['current_location'],
+      currentLocationName: json['current_location_name'],
+      projectId: json['project'],
+      projectName: json['project_name'],
+      custodianId: json['custodian'],
+      custodianName: json['custodian_name'],
+      requiresFuelLog: json['requires_fuel_log'],
+      requiresMeterLog: json['requires_meter_log'],
+      requiresWorkLog: json['requires_work_log'],
+      fieldRequirements: fieldRequirements,
+      createdAt: DateTime.parse(json['created_at']).toLocal(),
+      updatedAt: DateTime.parse(json['updated_at']).toLocal(),
+      assetCustodianHistory: ((json['asset_custodian_history'] as List?) ?? [])
+          .map((j) => AssetCustodianHistoryModel.fromJson(j))
+          .toList(),
+      assetStatusHistory: ((json['asset_status_history'] as List?) ?? [])
+          .map((j) => AssetStatusHistoryModel.fromJson(j))
+          .toList(),
+      assetAssignmentHistory: ((json['asset_assignment_history'] as List?) ?? [])
+          .map((j) => AssetAssignmentHistoryModel.fromJson(j))
+          .toList(),
+    );
+  }
+
   AssetDetailModel({
     required this.id,
     required this.companyId,
@@ -166,7 +265,7 @@ class AssetDetailModel {
     required this.chassisNumber,
     required this.engineNumber,
     required this.registrationNumber,
-    required this.registrationExpiry,
+    required this.registrationExpiryDate,
     required this.address,
     required this.landArea,
     required this.landAreaUnit,
@@ -182,7 +281,7 @@ class AssetDetailModel {
     required this.purchaseCost,
     required this.warrantyEndDate,
     required this.insurancePolicyNumber,
-    required this.insuranceExpiry,
+    required this.insuranceExpiryDate,
     required this.insuredValue,
     required this.currentLocationId,
     required this.currentLocationName,
@@ -336,7 +435,7 @@ class AssetAssignmentHistoryModel {
     return AssetAssignmentHistoryModel(
       id: json['id'],
       assignedFrom: DateTime.parse(json['assigned_from']),
-      assignedTo: DateTime.parse(json['assigned_to']),
+      assignedTo: json['assigned_to'] != null ? DateTime.parse(json['assigned_to']) : null,
       status: json['status'],
       location: json['location'],
       project: json['project'],

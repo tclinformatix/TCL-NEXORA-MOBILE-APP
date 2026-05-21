@@ -25,6 +25,7 @@ import '../../widgets/general/modal_header_sliver_app_bar.dart';
 import '../../widgets/general/pagination_navigation_widget.dart';
 import '../../widgets/general/text_item_display_widgets.dart';
 import 'asset_category_details.dart';
+import 'asset_screen.dart';
 import 'asset_subcategory_screen.dart';
 
 class AssetSubCategoryDetailsScreen extends StatefulWidget {
@@ -735,7 +736,7 @@ class _AssetsTabState extends State<_AssetsTab> {
       padding: const EdgeInsets.only(bottom: 16),
       sliver: SliverList.builder(
         itemCount: items.length,
-        itemBuilder: (context, index) => AssetCard(asset: items[index]),
+        itemBuilder: (context, index) => AssetListCard(asset: items[index]),
       ),
     );
   }

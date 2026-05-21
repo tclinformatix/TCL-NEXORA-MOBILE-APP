@@ -24,6 +24,8 @@ import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/pagination_navigation_widget.dart';
 import '../../widgets/general/text_item_display_widgets.dart';
 import 'asset_category_screen.dart';
+import 'asset_screen.dart';
+import 'asset_subcategory_details.dart';
 
 class AssetCategoryDetailsScreen extends StatefulWidget {
   final String assetCategoryId;
@@ -796,7 +798,7 @@ class _SubCategoriesListState extends State<_SubCategoriesList> {
       padding: const EdgeInsets.only(bottom: 16),
       sliver: SliverList.builder(
         itemCount: items.length,
-        itemBuilder: (context, index) => _SubCategoryCard(subCategory: items[index]),
+        itemBuilder: (context, index) => _SubCategoryCard(subCategory: items[index], companyId: provider.getCompanyId.toString()),
       ),
     );
   }
@@ -841,53 +843,68 @@ class _SubCategoriesListState extends State<_SubCategoriesList> {
 
 class _SubCategoryCard extends StatelessWidget {
   final AssetSubCategoryListItem subCategory;
-  const _SubCategoryCard({required this.subCategory});
+  final String companyId;
+  const _SubCategoryCard({required this.subCategory, required this.companyId});
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      child: ListTile(
-        contentPadding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
-        title: Wrap(
-          crossAxisAlignment: WrapCrossAlignment.center,
-          alignment: WrapAlignment.start,
-          spacing: 8,
-          runSpacing: 6,
-          children: [
-            GenericChip(
-              label: subCategory.codePrefix,
-              color: Theme.of(context).brightness == Brightness.dark
-                  ? AppTheme.primaryColor.toMaterialColor.shade700
-                  : AppTheme.primaryColor,
-              fontSize: Theme.of(context).textTheme.bodySmall?.fontSize,
-            ),
-            Text(
-              subCategory.name,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
-            ),
-          ],
-        ),
-        subtitle: Padding(
-          padding: const EdgeInsets.only(top: 6),
-          child: Wrap(
+    return InkWell(
+      onTap: () {
+        Navigator.push(context, MaterialPageRoute(builder: (context) {
+          return AssetSubCategoryDetailsScreen(
+            subCategoryId: subCategory.id.toString(),
+            companyId: companyId,
+          );
+        }));
+      },
+      child: Card(
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        child: ListTile(
+          contentPadding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+          title: Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
             alignment: WrapAlignment.start,
-            spacing: 32,
-            runSpacing: 4,
+            spacing: 8,
+            runSpacing: 6,
             children: [
-              TitleValueText(
-                title: 'Category:',
-                value: subCategory.categoryName.toString(),
-                style: Theme.of(context).textTheme.bodySmall,
+              GenericChip(
+                label: subCategory.codePrefix,
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? AppTheme.primaryColor.toMaterialColor.shade700
+                    : AppTheme.primaryColor,
               ),
-
-              TitleValueText(
-                title: 'Assets:',
-                value: subCategory.assetCount.toString(),
-                style: Theme.of(context).textTheme.bodySmall,
+              Text(
+                subCategory.name,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
               ),
             ],
+          ),
+          subtitle: Container(
+            margin: const EdgeInsets.only(right: 12, top: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: ShapeDecoration(
+              shape: RoundedSuperellipseBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              color: Theme.of(context).colorScheme.surfaceContainerHighest.withAlpha(120),
+            ),
+            child: Wrap(
+              spacing: 32,
+              runSpacing: 4,
+              children: [
+                TitleValueText(
+                  title: 'Category:',
+                  value: subCategory.categoryName.toString(),
+                  style: Theme.of(context).textTheme.labelLarge,
+                ),
+
+                TitleValueText(
+                  title: 'Assets:',
+                  value: subCategory.assetCount.toString(),
+                  style: Theme.of(context).textTheme.labelLarge,
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -1008,7 +1025,7 @@ class _AssetsListState extends State<_AssetsList> {
       padding: const EdgeInsets.only(bottom: 16),
       sliver: SliverList.builder(
         itemCount: items.length,
-        itemBuilder: (context, index) => AssetCard(asset: items[index]),
+        itemBuilder: (context, index) => AssetListCard(asset: items[index]),
       ),
     );
   }
@@ -1051,11 +1068,11 @@ class _AssetsListState extends State<_AssetsList> {
   }
 }
 
-class AssetCard extends StatelessWidget {
+class AssetListCard extends StatelessWidget {
   final AssetListItem asset;
-  const AssetCard({super.key, required this.asset});
+  const AssetListCard({super.key, required this.asset});
 
-  Color statusColors (String status) {
+  Color _statusColor(String status) {
     return switch (status) {
       'draft' => AppTheme.secondaryColor,
       'active' => Colors.green,
@@ -1067,77 +1084,179 @@ class AssetCard extends StatelessWidget {
     };
   }
 
-  resolveStatus(String statusKey) {
-    return statusKey.split('_').map((e) => e.capitalize()).join(' ');
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      child: ListTile(
-        contentPadding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          spacing: 4,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                GenericChip(
-                  label: asset.assetCode,
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? AppTheme.secondaryColor.toMaterialColor.shade700
-                      : AppTheme.secondaryColor,
-                  fontSize: Theme.of(context).textTheme.bodySmall?.fontSize,
-                ),
-                
-                SolidColorChip(
-                  label: resolveStatus(asset.status),
-                  color: statusColors(asset.status),
-                  fontSize: Theme.of(context).textTheme.bodySmall?.fontSize,
-                )
-              ],
-            ),
-            Text(
-              asset.name,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
-            ),
-          ],
-        ),
-        subtitle: Container(
-          margin: const EdgeInsets.only(top: 4),
-          padding: const EdgeInsets.all(8),
-          decoration: ShapeDecoration(
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-            color: Theme.of(context).colorScheme.surfaceContainerHighest.withAlpha(120)
-          ),
-          child: Wrap(
-            spacing: 32,
-            runSpacing: 4,
+    return InkWell(
+      onTap: () {
+        // TODO: Navigate to asset details screen
+      },
+      child: Card(
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        child: ListTile(
+          contentPadding: const EdgeInsets.fromLTRB(12, 0, 0, 0),
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            spacing: 4,
             children: [
-              TitleValueText(
-                title: 'Category:',
-                value: asset.categoryName,
-                style: Theme.of(context).textTheme.bodySmall,
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    GenericChip(
+                      label: asset.assetCode,
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? AppTheme.secondaryColor.toMaterialColor.shade700
+                          : AppTheme.secondaryColor,
+                    ),
+                    SolidColorChip(
+                      label: asset.status.split('_').map((e) => e.capitalize()).join(' '),
+                      color: _statusColor(asset.status),
+                      fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
+                    ),
+                  ],
+                ),
               ),
-              TitleValueText(
-                title: 'Sub-Category:',
-                value: asset.subCategoryName,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-              TitleValueText(
-                title: 'Purchase Cost:',
-                value: asset.purchaseCost.toStringAsFixed(2),
-                style: Theme.of(context).textTheme.bodySmall,
+              Text(
+                asset.name,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
               ),
             ],
+          ),
+          subtitle: Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Container(
+              margin: const EdgeInsets.only(top: 4, right: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              decoration: ShapeDecoration(
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest.withAlpha(120),
+              ),
+              child: Wrap(
+                spacing: 24,
+                runSpacing: 4,
+                children: [
+                  TitleValueText(
+                    title: 'Category:',
+                    value: asset.categoryName,
+                    style: Theme.of(context).textTheme.labelLarge,
+                  ),
+                  TitleValueText(
+                    title: 'Sub-Category:',
+                    value: asset.subCategoryName,
+                    style: Theme.of(context).textTheme.labelLarge,
+                  ),
+                  TitleValueText(
+                    title: 'Cost:',
+                    value: asset.purchaseCost.toStringAsFixed(2),
+                    style: Theme.of(context).textTheme.labelLarge,
+                  ),
+                  if (asset.custodian != null)
+                    TitleValueText(
+                      title: 'Custodian:',
+                      value: asset.custodian!,
+                      style: Theme.of(context).textTheme.labelLarge,
+                    ),
+                ],
+              ),
+            ),
           ),
         ),
       ),
     );
   }
 }
+
+// class AssetCard extends StatelessWidget {
+//   final AssetListItem asset;
+//   const AssetCard({super.key, required this.asset});
+//
+//   Color statusColors (String status) {
+//     return switch (status) {
+//       'draft' => AppTheme.secondaryColor,
+//       'active' => Colors.green,
+//       'assigned' => Colors.orange,
+//       'sold' => Colors.teal,
+//       'breakdown' => AppTheme.dangerColor,
+//       'lost' => AppTheme.dangerColor,
+//       _ => Colors.grey,
+//     };
+//   }
+//
+//   resolveStatus(String statusKey) {
+//     return statusKey.split('_').map((e) => e.capitalize()).join(' ');
+//   }
+//
+//   @override
+//   Widget build(BuildContext context) {
+//     return Card(
+//       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+//       child: ListTile(
+//         contentPadding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+//         title: Column(
+//           crossAxisAlignment: CrossAxisAlignment.start,
+//           mainAxisSize: MainAxisSize.min,
+//           spacing: 4,
+//           children: [
+//             Row(
+//               mainAxisAlignment: MainAxisAlignment.spaceBetween,
+//               children: [
+//                 GenericChip(
+//                   label: asset.assetCode,
+//                   color: Theme.of(context).brightness == Brightness.dark
+//                       ? AppTheme.secondaryColor.toMaterialColor.shade700
+//                       : AppTheme.secondaryColor,
+//                   fontSize: Theme.of(context).textTheme.bodySmall?.fontSize,
+//                 ),
+//
+//                 SolidColorChip(
+//                   label: resolveStatus(asset.status),
+//                   color: statusColors(asset.status),
+//                   fontSize: Theme.of(context).textTheme.bodySmall?.fontSize,
+//                 )
+//               ],
+//             ),
+//             Text(
+//               asset.name,
+//               style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+//             ),
+//           ],
+//         ),
+//         subtitle: Container(
+//           margin: const EdgeInsets.only(top: 4),
+//           padding: const EdgeInsets.all(8),
+//           decoration: ShapeDecoration(
+//             shape: RoundedRectangleBorder(
+//               borderRadius: BorderRadius.circular(12),
+//             ),
+//             color: Theme.of(context).colorScheme.surfaceContainerHighest.withAlpha(120)
+//           ),
+//           child: Wrap(
+//             spacing: 32,
+//             runSpacing: 4,
+//             children: [
+//               TitleValueText(
+//                 title: 'Category:',
+//                 value: asset.categoryName,
+//                 style: Theme.of(context).textTheme.bodySmall,
+//               ),
+//               TitleValueText(
+//                 title: 'Sub-Category:',
+//                 value: asset.subCategoryName,
+//                 style: Theme.of(context).textTheme.bodySmall,
+//               ),
+//               TitleValueText(
+//                 title: 'Purchase Cost:',
+//                 value: asset.purchaseCost.toStringAsFixed(2),
+//                 style: Theme.of(context).textTheme.bodySmall,
+//               ),
+//             ],
+//           ),
+//         ),
+//       ),
+//     );
+//   }
+// }

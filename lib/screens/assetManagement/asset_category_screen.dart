@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:nexora/models/assetManagement/asset_category_models.dart';
 import 'package:nexora/providers/assetManagementProviders/asset_category_provider.dart';
 import 'package:nexora/screens/app_shell.dart';
+import 'package:nexora/screens/assetManagement/asset_screen.dart';
+import 'package:nexora/screens/assetManagement/asset_subcategory_screen.dart';
 import 'package:nexora/widgets/filters/search_filter_dropdown.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
@@ -568,75 +570,181 @@ class _AssetCategoryCard extends StatelessWidget {
                 runSpacing: 4,
                 alignment: WrapAlignment.start,
                 children: [
-                  ActionChip(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                    visualDensity: VisualDensity.compact,
-                    onPressed: () {
+                  // ActionChip(
+                  //   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                  //   visualDensity: VisualDensity.compact,
+                  //   onPressed: () {
+                  //
+                  //   },
+                  //   label: Row(
+                  //     mainAxisSize: MainAxisSize.min,
+                  //     children: [
+                  //       RichText(
+                  //         text: TextSpan(
+                  //           text: assetCategory.subCategoryCount.toString(),
+                  //           style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  //             fontWeight: FontWeight.bold,
+                  //           ),
+                  //           children: [
+                  //             TextSpan(
+                  //               text: (assetCategory.subCategoryCount == 1) ? ' sub-category' : ' sub-categories',
+                  //               style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  //                 fontWeight: FontWeight.normal,
+                  //               ),
+                  //             )
+                  //           ]
+                  //         ),
+                  //       ),
+                  //       const SizedBox(width: 8),
+                  //       Icon(
+                  //         Icons.open_in_new_rounded,
+                  //         color: AppTheme.primaryColor,
+                  //         size: Theme.of(context).textTheme.bodyMedium?.fontSize
+                  //       ),
+                  //     ],
+                  //   ),
+                  // ),
 
-                    },
-                    label: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        RichText(
-                          text: TextSpan(
-                            text: assetCategory.subCategoryCount.toString(),
-                            style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
-                            children: [
-                              TextSpan(
-                                text: (assetCategory.subCategoryCount == 1) ? ' sub-category' : ' sub-categories',
-                                style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                                  fontWeight: FontWeight.normal,
-                                ),
-                              )
-                            ]
+                  InkWell(
+                    customBorder: RoundedSuperellipseBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    onTap: () {
+                      Navigator.pushReplacement(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const AssetSubCategoryScreen(),
+                          settings: RouteSettings(
+                            arguments: {'categoryId': assetCategory.id.toString()},
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        Icon(
-                          Icons.open_in_new_rounded,
-                          color: AppTheme.primaryColor,
-                          size: Theme.of(context).textTheme.bodyMedium?.fontSize
+                      );
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: ShapeDecoration(
+                        shape: RoundedSuperellipseBorder(
+                          borderRadius: BorderRadius.circular(8),
                         ),
-                      ],
+                        color: Colors.teal.withAlpha(40),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          RichText(
+                            text: TextSpan(
+                                text: assetCategory.subCategoryCount.toString(),
+                                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                                children: [
+                                  TextSpan(
+                                    text: (assetCategory.subCategoryCount == 1) ? ' sub-category' : ' sub-categories',
+                                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                                      fontWeight: FontWeight.normal,
+                                    ),
+                                  )
+                                ]
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Icon(
+                              Icons.open_in_new_rounded,
+                              color: AppTheme.primaryColor,
+                              size: Theme.of(context).textTheme.bodyMedium?.fontSize
+                          ),
+                        ],
+                      ),
                     ),
                   ),
 
-                  ActionChip(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                    visualDensity: VisualDensity.compact,
-                    onPressed: () {
-
-                    },
-                    label: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        RichText(
-                          text: TextSpan(
-                            text: assetCategory.assetCount.toString(),
-                            style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                              fontWeight: FontWeight.bold,
+                  InkWell(
+                    customBorder: RoundedSuperellipseBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    onTap: () {
+                      Navigator.pushReplacement(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const AssetScreen(),
+                            settings: RouteSettings(
+                              arguments: {'categoryId': assetCategory.id.toString()},
                             ),
-                            children: [
-                              TextSpan(
-                                text: (assetCategory.assetCount == 1) ? ' asset' : ' assets',
-                                style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                                  fontWeight: FontWeight.normal,
-                                ),
-                              )
-                            ]
                           ),
+                      );
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: ShapeDecoration(
+                        shape: RoundedSuperellipseBorder(
+                          borderRadius: BorderRadius.circular(8),
                         ),
-                        const SizedBox(width: 8),
-                        Icon(
-                          Icons.open_in_new_rounded,
-                          color: AppTheme.primaryColor,
-                          size: Theme.of(context).textTheme.bodyMedium?.fontSize
-                        ),
-                      ],
+                        color: Colors.teal.withAlpha(40),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          RichText(
+                            text: TextSpan(
+                                text: assetCategory.assetCount.toString(),
+                                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                                children: [
+                                  TextSpan(
+                                    text: (assetCategory.assetCount == 1) ? ' asset' : ' assets',
+                                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                                      fontWeight: FontWeight.normal,
+                                    ),
+                                  )
+                                ]
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Icon(
+                              Icons.open_in_new_rounded,
+                              color: AppTheme.primaryColor,
+                              size: Theme.of(context).textTheme.bodyMedium?.fontSize
+                          ),
+                        ],
+                      ),
                     ),
                   ),
+
+                  // ActionChip(
+                  //   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                  //   visualDensity: VisualDensity.compact,
+                  //   onPressed: () {
+                  //
+                  //   },
+                  //   label: Row(
+                  //     mainAxisSize: MainAxisSize.min,
+                  //     children: [
+                  //       RichText(
+                  //         text: TextSpan(
+                  //           text: assetCategory.assetCount.toString(),
+                  //           style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  //             fontWeight: FontWeight.bold,
+                  //           ),
+                  //           children: [
+                  //             TextSpan(
+                  //               text: (assetCategory.assetCount == 1) ? ' asset' : ' assets',
+                  //               style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  //                 fontWeight: FontWeight.normal,
+                  //               ),
+                  //             )
+                  //           ]
+                  //         ),
+                  //       ),
+                  //       const SizedBox(width: 8),
+                  //       Icon(
+                  //         Icons.open_in_new_rounded,
+                  //         color: AppTheme.primaryColor,
+                  //         size: Theme.of(context).textTheme.bodyMedium?.fontSize
+                  //       ),
+                  //     ],
+                  //   ),
+                  // ),
                 ],
               ),
             ],
