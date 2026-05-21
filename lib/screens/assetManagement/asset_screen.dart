@@ -145,12 +145,9 @@ class _AssetScreenState extends State<AssetScreen> {
       useSafeArea: true,
       isScrollControlled: true,
       builder: (context) => AssetFormModal(
+        mode: AssetFormMode.create,
         companyId: provider.selectedCompanyId ?? '',
-        categories: provider.filterCategories,
-        locations: provider.filterLocations,
-        projects: provider.filterProjects,
-        employees: provider.filterEmployees,
-        landAreaUnitsMap: provider.landAreaUnitsMap,
+        fetchUtils: provider.fetchUtilsForModal,
       ),
     );
 
@@ -838,22 +835,20 @@ class _AssetListCard extends StatelessWidget {
 
 // ── Asset Form Modal ──────────────────────────────────────────────────────────
 
+enum AssetFormMode { create, edit }
+
 class AssetFormModal extends StatefulWidget {
+  final AssetFormMode mode;
   final String companyId;
-  final List<AssetCategoryListItem> categories;
-  final List<UtilsCompanyLocationModel> locations;
-  final List<UtilsProjectModel> projects;
-  final List<UtilsEmployeeModel> employees;
-  final Map<String, dynamic> landAreaUnitsMap;
+  final Future<AssetUtilsResponse> Function(String companyId, {String? categoryId}) fetchUtils;
+  final AssetDetailModel? existingItem;
 
   const AssetFormModal({
     super.key,
+    required this.mode,
     required this.companyId,
-    required this.categories,
-    required this.locations,
-    required this.projects,
-    required this.employees,
-    required this.landAreaUnitsMap,
+    required this.fetchUtils,
+    this.existingItem,
   });
 
   @override
@@ -863,6 +858,18 @@ class AssetFormModal extends StatefulWidget {
 class _AssetFormModalState extends State<AssetFormModal> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
+  final _categorySearchController = TextEditingController();
+  final _subCategorySearchController = TextEditingController();
+  final _locationSearchController = TextEditingController();
+  final _projectSearchController = TextEditingController();
+  final _custodianSearchController = TextEditingController();
+
+  AssetUtilsResponse? _utils;
+  bool _loadingUtils = false;
+  bool _loadingSubCats = false;
+  String? _utilsError;
+
+  List<AssetSubCategoryDetailModel> _subCategories = [];
 
   String? _selectedCategoryId;
   String? _selectedSubCategoryId;
@@ -870,10 +877,8 @@ class _AssetFormModalState extends State<AssetFormModal> {
   String? _selectedProjectCode;
   String? _selectedCustodianId;
 
-  // Effective requirements: fieldName (display) -> requirementLevel
   Map<String, String> _effectiveRequirements = {};
 
-  // Dynamic field controllers/values
   final Map<String, TextEditingController> _textControllers = {};
   final Map<String, TextEditingController> _dateControllers = {};
   final Map<String, String?> _dropdownValues = {};
@@ -886,56 +891,121 @@ class _AssetFormModalState extends State<AssetFormModal> {
   static bool _isBoolField(String key) => _boolFieldKeys.contains(key);
   static bool _isLandAreaUnitField(String key) => key == 'land_area_unit';
 
+  bool get _isCreate => widget.mode == AssetFormMode.create;
+
+  List<AssetCategoryListItem> get _categories => _utils?.assetCategories ?? [];
+  List<UtilsCompanyLocationModel> get _locations => _utils?.locations ?? [];
+  List<UtilsProjectModel> get _projects => _utils?.projects ?? [];
+  List<UtilsEmployeeModel> get _employees => _utils?.employees ?? [];
+  Map<String, dynamic> get _landAreaUnitsMap => _utils?.landAreaUnitsMap ?? {};
+
   @override
   void initState() {
     super.initState();
-    if (widget.categories.isNotEmpty) {
-      _selectedCategoryId = widget.categories.first.id.toString();
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          context.read<AssetProvider>().fetchModalSubCategories(_selectedCategoryId!);
-        }
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadInitialData());
+  }
+
+  Future<void> _loadInitialData() async {
+    if (!mounted) return;
+    setState(() {
+      _loadingUtils = true;
+      _utilsError = null;
+    });
+    try {
+      final categoryId = widget.mode == AssetFormMode.edit
+          ? widget.existingItem?.categoryId.toString()
+          : null;
+      final utils = await widget.fetchUtils(widget.companyId, categoryId: categoryId);
+      if (!mounted) return;
+      setState(() {
+        _utils = utils;
+        _subCategories = utils.assetSubCategories ?? [];
+        _loadingUtils = false;
+      });
+      if (widget.mode == AssetFormMode.edit && widget.existingItem != null) {
+        _prefillEditMode(widget.existingItem!);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loadingUtils = false;
+        _utilsError = 'Failed to load form data. Please try again.';
       });
     }
+  }
+
+  void _prefillEditMode(AssetDetailModel item) {
+    _nameController.text = item.name;
+    _selectedCategoryId = item.categoryId.toString();
+    _selectedSubCategoryId = item.subCategoryId.toString();
+    _selectedLocationId = item.currentLocationId;
+    _selectedProjectCode = item.projectId;
+    _selectedCustodianId = item.custodianId;
+
+    final match = _subCategories.where((s) => s.id.toString() == _selectedSubCategoryId).firstOrNull;
+    if (match != null) {
+      _effectiveRequirements = _buildEffectiveRequirements(match);
+      _initDynamicFields();
+      _populateFromExisting(item);
+    }
+    setState(() {});
   }
 
   @override
   void dispose() {
     _nameController.dispose();
-    for (var c in _textControllers.values) c.dispose();
-    for (var c in _dateControllers.values) c.dispose();
+    _categorySearchController.dispose();
+    _subCategorySearchController.dispose();
+    _locationSearchController.dispose();
+    _projectSearchController.dispose();
+    _custodianSearchController.dispose();
+    for (var c in _textControllers.values) { c.dispose(); }
+    for (var c in _dateControllers.values) { c.dispose(); }
     super.dispose();
   }
 
-  void _onCategoryChanged(String? displayName, List<AssetCategoryListItem> categories) {
-    if (displayName == null) return;
-    final matches = categories.where((c) => c.name == displayName).toList();
-    final newId = matches.isEmpty ? null : matches.first.id.toString();
-    if (newId == _selectedCategoryId) return;
-
+  Future<void> _onCategoryChanged(String? categoryId) async {
+    if (categoryId == _selectedCategoryId) return;
+    _subCategorySearchController.clear();
     setState(() {
-      _selectedCategoryId = newId;
+      _selectedCategoryId = categoryId;
       _selectedSubCategoryId = null;
+      _subCategories = [];
+      _selectedLocationId = null;
+      _selectedProjectCode = null;
+      _selectedCustodianId = null;
       _effectiveRequirements = {};
       _clearDynamicFields();
     });
 
-    if (newId != null) {
-      context.read<AssetProvider>().fetchModalSubCategories(newId);
+    if (categoryId == null) return;
+
+    setState(() => _loadingSubCats = true);
+    try {
+      final utils = await widget.fetchUtils(widget.companyId, categoryId: categoryId);
+      if (!mounted) return;
+      setState(() {
+        _utils = utils;
+        _subCategories = utils.assetSubCategories ?? [];
+        _loadingSubCats = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _loadingSubCats = false);
     }
   }
 
-  void _onSubCategoryChanged(String? displayName, List<AssetSubCategoryDetailModel> subCats) {
-    if (displayName == null) return;
-    final matches = subCats.where((s) => s.name == displayName).toList();
-    final match = matches.isEmpty ? null : matches.first;
-
+  void _onSubCategoryChanged(String? subCategoryId) {
+    if (subCategoryId == _selectedSubCategoryId) return;
+    final match = _subCategories.where((s) => s.id.toString() == subCategoryId).firstOrNull;
     setState(() {
-      _selectedSubCategoryId = match?.id.toString();
+      _selectedSubCategoryId = subCategoryId;
       _clearDynamicFields();
       if (match != null) {
         _effectiveRequirements = _buildEffectiveRequirements(match);
         _initDynamicFields();
+      } else {
+        _effectiveRequirements = {};
       }
     });
   }
@@ -964,10 +1034,73 @@ class _AssetFormModalState extends State<AssetFormModal> {
     }
   }
 
+  void _populateFromExisting(AssetDetailModel item) {
+    final textValues = <String, String?>{
+      'brand': item.brand,
+      'model': item.model,
+      'serial_no': item.serialNumber,
+      'year_of_manufacture': item.yearOfManufacture,
+      'chassis_no': item.chassisNumber,
+      'engine_no': item.engineNumber,
+      'registration_no': item.registrationNumber,
+      'address': item.address,
+      'land_area': item.landArea,
+      'gps_coordinates': item.gpsCoordinates,
+      'ip_address': item.ipAddress,
+      'mac_address': item.macAddress,
+      'hostname': item.hostName,
+      'os_version': item.osVersion,
+      'capacity': item.capacity,
+      'capacity_unit': item.capacityUnit,
+      'insurance_policy_no': item.insurancePolicyNumber,
+      'insured_value': item.insuredValue,
+      'purchase_cost': item.purchaseCost?.toStringAsFixed(2),
+    };
+    for (var entry in textValues.entries) {
+      if (_textControllers.containsKey(entry.key) && entry.value != null && entry.value!.isNotEmpty) {
+        _textControllers[entry.key]!.text = entry.value!;
+      }
+    }
+
+    final dateValues = <String, DateTime?>{
+      'purchase_date': item.purchaseDate,
+      'warranty_end_date': item.warrantyEndDate,
+      'registration_expiry': item.registrationExpiryDate != null ? _tryParseDate(item.registrationExpiryDate!) : null,
+      'insurance_expiry': item.insuranceExpiryDate != null ? _tryParseDate(item.insuranceExpiryDate!) : null,
+    };
+    for (var entry in dateValues.entries) {
+      if (_dateControllers.containsKey(entry.key) && entry.value != null) {
+        _dateValues[entry.key] = entry.value;
+        _dateControllers[entry.key]!.text = DateFormat('yyyy-MM-dd').format(entry.value!);
+      }
+    }
+
+    for (var entry in _effectiveRequirements.entries) {
+      if (entry.value.toLowerCase() == 'hidden') continue;
+      final key = fieldKeyAliases[entry.key.toLowerCase()];
+      if (key == null || !_isBoolField(key)) continue;
+      final boolVal = switch (key) {
+        'requires_fuel_log' => item.requiresFuelLog,
+        'requires_meter_log' => item.requiresMeterLog,
+        'requires_work_log' => item.requiresWorkLog,
+        _ => null,
+      };
+      if (boolVal != null) _dropdownValues[key] = boolVal ? 'Yes' : 'No';
+    }
+
+    if (item.landAreaUnitDisplay != null && item.landAreaUnitDisplay!.isNotEmpty) {
+      _dropdownValues['land_area_unit'] = item.landAreaUnitDisplay;
+    }
+  }
+
+  DateTime? _tryParseDate(String dateStr) {
+    try { return DateTime.parse(dateStr).toLocal(); } catch (_) { return null; }
+  }
+
   void _clearDynamicFields() {
-    for (var c in _textControllers.values) c.dispose();
+    for (var c in _textControllers.values) { c.dispose(); }
     _textControllers.clear();
-    for (var c in _dateControllers.values) c.dispose();
+    for (var c in _dateControllers.values) { c.dispose(); }
     _dateControllers.clear();
     _dropdownValues.clear();
     _dateValues.clear();
@@ -998,7 +1131,7 @@ class _AssetFormModalState extends State<AssetFormModal> {
       } else if (_isLandAreaUnitField(key)) {
         final displayVal = _dropdownValues[key];
         if (displayVal != null) {
-          final unitKey = widget.landAreaUnitsMap.entries
+          final unitKey = _landAreaUnitsMap.entries
               .where((e) => e.value.toString() == displayVal)
               .map((e) => e.key)
               .firstOrNull;
@@ -1015,28 +1148,6 @@ class _AssetFormModalState extends State<AssetFormModal> {
 
   @override
   Widget build(BuildContext context) {
-    final categoryValues = widget.categories.map((e) => e.name).toList();
-    final locationValues = widget.locations.map((e) => e.locationName).toList();
-    final projectValues = widget.projects.map((e) => e.name).toList();
-    final custodianValues = widget.employees.map((e) => e.employeeFullName).toList();
-
-    final selectedCategoryName = widget.categories
-        .where((c) => c.id.toString() == _selectedCategoryId)
-        .map((c) => c.name)
-        .firstOrNull;
-    final selectedLocationName = widget.locations
-        .where((l) => l.id == _selectedLocationId)
-        .map((l) => l.locationName)
-        .firstOrNull;
-    final selectedProjectName = widget.projects
-        .where((p) => p.code == _selectedProjectCode)
-        .map((p) => p.name)
-        .firstOrNull;
-    final selectedCustodianName = widget.employees
-        .where((e) => e.employeeId == _selectedCustodianId)
-        .map((e) => e.employeeFullName)
-        .firstOrNull;
-
     return SafeArea(
       child: Padding(
         padding: const EdgeInsetsGeometry.symmetric(horizontal: 16, vertical: 8),
@@ -1045,182 +1156,226 @@ class _AssetFormModalState extends State<AssetFormModal> {
           child: CustomScrollView(
             slivers: [
               ModalHeaderSliverAppBar(
-                icon: Icons.add_circle_outline_rounded,
-                title: 'Create Asset',
+                icon: _isCreate ? Icons.add_circle_outline_rounded : Icons.edit_outlined,
+                title: _isCreate ? 'Create Asset' : 'Edit Asset',
                 onClose: () => Navigator.pop(context),
               ),
 
-              SliverPadding(
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                sliver: SliverList.list(
-                  children: [
-                    // Category
-                    if (categoryValues.isNotEmpty) ...[
-                      SearchFilterDropdown(
-                        isDense: false,
-                        isRequired: true,
-                        label: 'Category',
-                        values: categoryValues,
-                        defaultValue: categoryValues.first,
-                        selectedValue: selectedCategoryName,
-                        onChanged: (val) => _onCategoryChanged(val, widget.categories),
-                      ),
-                      const SizedBox(height: 16),
-                    ],
-
-                    // Sub-Category (reactive to provider)
-                    Consumer<AssetProvider>(
-                      builder: (context, provider, _) {
-                        if (provider.modalSubCatsStatus == DataUiStatus.loading) {
-                          return const Padding(
-                            padding: EdgeInsets.only(bottom: 16),
-                            child: Center(child: CircularProgressIndicator()),
-                          );
-                        }
-
-                        final subCats = provider.modalSubCategories;
-                        if (subCats.isEmpty) {
-                          if (_selectedCategoryId == null) return const SizedBox.shrink();
-                          return Padding(
-                            padding: const EdgeInsets.only(bottom: 16),
-                            child: Text(
-                              'No sub-categories available for the selected category.',
-                              style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.grey),
-                            ),
-                          );
-                        }
-
-                        final subCatValues = subCats.map((e) => e.name).toList();
-                        final selectedSubCatName = subCats
-                            .where((s) => s.id.toString() == _selectedSubCategoryId)
-                            .map((s) => s.name)
-                            .firstOrNull;
-
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            SearchFilterDropdown(
-                              isDense: false,
-                              isRequired: true,
-                              label: 'Sub-Category',
-                              values: subCatValues,
-                              defaultValue: subCatValues.first,
-                              selectedValue: selectedSubCatName,
-                              onChanged: (val) => _onSubCategoryChanged(val, subCats),
-                            ),
-                            const SizedBox(height: 16),
-                          ],
-                        );
-                      },
-                    ),
-
-                    // Name
-                    CustomTextFormField(
-                      controller: _nameController,
-                      label: 'Name',
-                      hint: 'e.g: Dell Laptop XPS 13',
-                      isRequired: true,
-                      validator: (v) {
-                        if (v == null || v.isEmpty) return 'Name is required';
-                        return null;
-                      },
-                    ),
-
-                    const SizedBox(height: 16),
-
-                    // Current Location
-                    if (locationValues.isNotEmpty) ...[
-                      SearchFilterDropdown(
-                        isDense: false,
-                        isRequired: true,
-                        label: 'Current Location',
-                        values: locationValues,
-                        defaultValue: 'Select Location',
-                        selectedValue: selectedLocationName,
-                        onChanged: (val) {
-                          final matches = widget.locations.where((l) => l.locationName == val).toList();
-                          setState(() => _selectedLocationId = matches.isEmpty ? null : matches.first.id);
-                        },
-                      ),
-                      const SizedBox(height: 16),
-                    ],
-
-                    // Project
-                    if (projectValues.isNotEmpty) ...[
-                      SearchFilterDropdown(
-                        isDense: false,
-                        isRequired: true,
-                        label: 'Project',
-                        values: projectValues,
-                        defaultValue: 'Select Project',
-                        selectedValue: selectedProjectName,
-                        onChanged: (val) {
-                          final matches = widget.projects.where((p) => p.name == val).toList();
-                          setState(() => _selectedProjectCode = matches.isEmpty ? null : matches.first.code);
-                        },
-                      ),
-                      const SizedBox(height: 16),
-                    ],
-
-                    // Custodian
-                    if (custodianValues.isNotEmpty) ...[
-                      SearchFilterDropdown(
-                        isDense: false,
-                        isRequired: true,
-                        label: 'Custodian',
-                        values: custodianValues,
-                        defaultValue: 'Select Custodian',
-                        selectedValue: selectedCustodianName,
-                        onChanged: (val) {
-                          final matches = widget.employees.where((e) => e.employeeFullName == val).toList();
-                          setState(() => _selectedCustodianId = matches.isEmpty ? null : matches.first.employeeId);
-                        },
-                      ),
-                      const SizedBox(height: 16),
-                    ],
-
-                    // Dynamic fields
-                    if (_effectiveRequirements.isNotEmpty) ...[
-                      const Divider(height: 24),
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: Text(
-                          'Additional Details',
-                          style: Theme.of(context).textTheme.labelLarge,
-                        ),
-                      ),
-                      ..._buildDynamicFields(context),
-                      const SizedBox(height: 8),
-                    ],
-
-                    const SizedBox(height: 16),
-
-                    ElevatedButton.icon(
-                      onPressed: () {
-                        if (!_formKey.currentState!.validate()) return;
-                        if (_selectedCategoryId == null) {
-                          CustomToast.showToast('Please select a category', type: ToastType.warning);
-                          return;
-                        }
-                        if (_selectedSubCategoryId == null) {
-                          CustomToast.showToast('Please select a sub-category', type: ToastType.warning);
-                          return;
-                        }
-
-                        final payload = _buildPayload();
-                        log('$payload', name: 'AssetFormModal.payload');
-                        Navigator.pop(context, payload);
-                      },
-                      icon: const Icon(Icons.save_rounded),
-                      label: const Text('Create Asset'),
-                    ),
-                  ],
+              if (_loadingUtils) ...[
+                const SliverPadding(
+                  padding: EdgeInsets.symmetric(vertical: 16),
+                  sliver: SliverToBoxAdapter(
+                    child: FiltersListSkeletonLoader(itemCount: 6),
+                  ),
                 ),
-              ),
+              ] else if (_utilsError != null) ...[
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 12,
+                      children: [
+                        Text(_utilsError!, textAlign: TextAlign.center),
+                        ElevatedButton(
+                          onPressed: _loadInitialData,
+                          child: const Text('Retry'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ] else ...[
+                _buildFormBody(context),
+              ],
             ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildFormBody(BuildContext context) {
+    final categoryValues = _categories.map((e) => e.name).toList();
+    final locationValues = _locations.map((e) => e.locationName).toList();
+    final projectValues = _projects.map((e) => e.name).toList();
+    final custodianValues = _employees.map((e) => e.employeeFullName).toList();
+
+    final selectedCategoryName = _categories
+        .where((c) => c.id.toString() == _selectedCategoryId)
+        .map((c) => c.name)
+        .firstOrNull;
+    final selectedLocationName = _locations
+        .where((l) => l.id == _selectedLocationId)
+        .map((l) => l.locationName)
+        .firstOrNull;
+    final selectedProjectName = _projects
+        .where((p) => p.code == _selectedProjectCode)
+        .map((p) => p.name)
+        .firstOrNull;
+    final selectedCustodianName = _employees
+        .where((e) => e.employeeId == _selectedCustodianId)
+        .map((e) => e.employeeFullName)
+        .firstOrNull;
+
+    final bool categorySelected = _selectedCategoryId != null;
+
+    return SliverPadding(
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      sliver: SliverList.list(
+        children: [
+          // Category
+          SearchFilterDropdown(
+            isDense: false,
+            isRequired: true,
+            label: 'Category',
+            values: categoryValues,
+            defaultValue: 'Select Category',
+            selectedValue: selectedCategoryName,
+            searchController: _categorySearchController,
+            onChanged: (val) {
+              if (val == null) { _onCategoryChanged(null); return; }
+              final matches = _categories.where((c) => c.name == val).toList();
+              _onCategoryChanged(matches.isEmpty ? null : matches.first.id.toString());
+            },
+          ),
+          const SizedBox(height: 16),
+
+          // Sub-Category
+          _buildSubCategoryDropdown(),
+          const SizedBox(height: 16),
+
+          // Name
+          CustomTextFormField(
+            controller: _nameController,
+            label: 'Name',
+            hint: 'e.g: Dell Laptop XPS 13',
+            isRequired: true,
+            validator: (v) {
+              if (v == null || v.isEmpty) return 'Name is required';
+              return null;
+            },
+          ),
+          const SizedBox(height: 16),
+
+          // Current Location
+          if (locationValues.isNotEmpty) ...[
+            SearchFilterDropdown(
+              isDense: false,
+              enabled: categorySelected,
+              label: 'Current Location',
+              values: locationValues,
+              defaultValue: 'Select Location',
+              selectedValue: selectedLocationName,
+              searchController: _locationSearchController,
+              onChanged: (val) {
+                if (val == null) { setState(() => _selectedLocationId = null); return; }
+                final matches = _locations.where((l) => l.locationName == val).toList();
+                setState(() => _selectedLocationId = matches.isEmpty ? null : matches.first.id);
+              },
+            ),
+            const SizedBox(height: 16),
+          ],
+
+          // Project
+          if (projectValues.isNotEmpty) ...[
+            SearchFilterDropdown(
+              isDense: false,
+              enabled: categorySelected,
+              label: 'Project',
+              values: projectValues,
+              defaultValue: 'Select Project',
+              selectedValue: selectedProjectName,
+              searchController: _projectSearchController,
+              onChanged: (val) {
+                if (val == null) { setState(() => _selectedProjectCode = null); return; }
+                final matches = _projects.where((p) => p.name == val).toList();
+                setState(() => _selectedProjectCode = matches.isEmpty ? null : matches.first.code);
+              },
+            ),
+            const SizedBox(height: 16),
+          ],
+
+          // Custodian
+          if (custodianValues.isNotEmpty) ...[
+            SearchFilterDropdown(
+              isDense: false,
+              enabled: categorySelected,
+              label: 'Custodian',
+              values: custodianValues,
+              defaultValue: 'Select Custodian',
+              selectedValue: selectedCustodianName,
+              searchController: _custodianSearchController,
+              onChanged: (val) {
+                if (val == null) { setState(() => _selectedCustodianId = null); return; }
+                final matches = _employees.where((e) => e.employeeFullName == val).toList();
+                setState(() => _selectedCustodianId = matches.isEmpty ? null : matches.first.employeeId);
+              },
+            ),
+            const SizedBox(height: 16),
+          ],
+
+          // Dynamic fields
+          if (_effectiveRequirements.isNotEmpty) ...[
+            const Divider(height: 24),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text(
+                'Additional Details',
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
+            ),
+            ..._buildDynamicFields(context),
+            const SizedBox(height: 8),
+          ],
+
+          const SizedBox(height: 16),
+
+          ElevatedButton.icon(
+            onPressed: () {
+              if (!_formKey.currentState!.validate()) return;
+              if (_selectedCategoryId == null) {
+                CustomToast.showToast('Please select a category', type: ToastType.warning);
+                return;
+              }
+              if (_selectedSubCategoryId == null) {
+                CustomToast.showToast('Please select a sub-category', type: ToastType.warning);
+                return;
+              }
+              Navigator.pop(context, _buildPayload());
+            },
+            icon: const Icon(Icons.save_rounded),
+            label: Text(_isCreate ? 'Create Asset' : 'Save Changes'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSubCategoryDropdown() {
+    final subCatValues = _subCategories.map((e) => e.name).toList();
+    final selectedSubCatName = _subCategories
+        .where((s) => s.id.toString() == _selectedSubCategoryId)
+        .map((s) => s.name)
+        .firstOrNull;
+
+    final bool noSubCats = !_loadingSubCats && _selectedCategoryId != null && _subCategories.isEmpty;
+
+    return SearchFilterDropdown(
+      isDense: false,
+      isRequired: true,
+      enabled: _selectedCategoryId != null && !_loadingSubCats && _subCategories.isNotEmpty,
+      isLoading: _loadingSubCats,
+      label: 'Sub-Category',
+      values: subCatValues,
+      defaultValue: noSubCats ? 'No sub-categories available' : 'Select Sub-Category',
+      selectedValue: selectedSubCatName,
+      searchController: _subCategorySearchController,
+      onChanged: (val) {
+        if (val == null) { _onSubCategoryChanged(null); return; }
+        final matches = _subCategories.where((s) => s.name == val).toList();
+        _onSubCategoryChanged(matches.isEmpty ? null : matches.first.id.toString());
+      },
     );
   }
 
@@ -1318,7 +1473,7 @@ class _AssetFormModalState extends State<AssetFormModal> {
   }
 
   Widget _buildLandAreaUnitField(BuildContext context, String fieldName, String fieldKey, bool isRequired) {
-    final unitDisplayValues = widget.landAreaUnitsMap.values.map((v) => v.toString()).toList();
+    final unitDisplayValues = _landAreaUnitsMap.values.map((v) => v.toString()).toList();
     return SearchFilterDropdown(
       isDense: false,
       isRequired: isRequired,

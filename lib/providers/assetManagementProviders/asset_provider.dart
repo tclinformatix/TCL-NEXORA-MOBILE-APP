@@ -83,13 +83,10 @@ class AssetProvider extends ChangeNotifier {
   DataUiStatus _assetListStatus = DataUiStatus.initial;
   DataUiStatus _modelHistoryStatus = DataUiStatus.initial;
   DataUiStatus _historyByIdStatus = DataUiStatus.initial;
-  DataUiStatus _modalSubCatsStatus = DataUiStatus.initial;
-
   DataUiStatus get utilsStatus => _utilsStatus;
   DataUiStatus get assetListStatus => _assetListStatus;
   DataUiStatus get modelHistoryStatus => _modelHistoryStatus;
   DataUiStatus get historyByIdStatus => _historyByIdStatus;
-  DataUiStatus get modalSubCatsStatus => _modalSubCatsStatus;
 
   // Errors
   String? _utilsError;
@@ -110,7 +107,6 @@ class AssetProvider extends ChangeNotifier {
   List<UtilsProjectModel> _filterProjects = const [];
   List<UtilsEmployeeModel> _filterEmployees = const [];
   List<AssetSubCategoryDetailModel> _filterSubCategories = const [];
-  List<AssetSubCategoryDetailModel> _modalSubCategories = const [];
   Map<String, dynamic> _assetStatusMap = {};
   Map<String, dynamic> _landAreaUnitsMap = {};
 
@@ -121,7 +117,6 @@ class AssetProvider extends ChangeNotifier {
   List<UtilsProjectModel> get filterProjects => _filterProjects;
   List<UtilsEmployeeModel> get filterEmployees => _filterEmployees;
   List<AssetSubCategoryDetailModel> get filterSubCategories => _filterSubCategories;
-  List<AssetSubCategoryDetailModel> get modalSubCategories => _modalSubCategories;
   Map<String, dynamic> get assetStatusMap => _assetStatusMap;
   Map<String, dynamic> get landAreaUnitsMap => _landAreaUnitsMap;
 
@@ -258,30 +253,8 @@ class AssetProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> fetchModalSubCategories(String categoryId) async {
-    if (_selectedCompanyId == null) return;
-
-    _modalSubCatsStatus = DataUiStatus.loading;
-    _modalSubCategories = const [];
-    notifyListeners();
-
-    try {
-      final utils = await _repository.fetchAssetUtils(
-        companyId: _selectedCompanyId,
-        categoryId: categoryId,
-      );
-      _modalSubCategories = utils.assetSubCategories ?? const [];
-      _modalSubCatsStatus = _modalSubCategories.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
-      notifyListeners();
-    } on ApiException catch (e) {
-      log(e.message ?? 'Failed to load sub-categories', name: 'AssetProvider.fetchModalSubCategories');
-      _modalSubCatsStatus = DataUiStatus.error;
-      notifyListeners();
-    } catch (e) {
-      log(e.toString(), name: 'AssetProvider.fetchModalSubCategories.Exception');
-      _modalSubCatsStatus = DataUiStatus.error;
-      notifyListeners();
-    }
+  Future<AssetUtilsResponse> fetchUtilsForModal(String companyId, {String? categoryId}) {
+    return _repository.fetchAssetUtils(companyId: companyId, categoryId: categoryId);
   }
 
   // Filter selections
@@ -598,7 +571,6 @@ class AssetProvider extends ChangeNotifier {
     _filterLocations = const [];
     _filterProjects = const [];
     _filterEmployees = const [];
-    _modalSubCategories = const [];
     _assetStatusMap = {};
     _landAreaUnitsMap = {};
     _utilsStatus = DataUiStatus.initial;
@@ -611,7 +583,6 @@ class AssetProvider extends ChangeNotifier {
     _historyByIdStatus = DataUiStatus.initial;
     _historyByIdError = null;
     _lastHistoryByIdId = null;
-    _modalSubCatsStatus = DataUiStatus.initial;
     _hasViewPermission = false;
     _hasCreatePermission = false;
     _hasEditPermission = false;
