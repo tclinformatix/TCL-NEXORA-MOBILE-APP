@@ -110,6 +110,50 @@ class AssetRepository {
     }
   }
 
+  Future<AssetDetailModel> fetchAssetById(String pk) async {
+    final response = await _apiService.get(
+      ApiEndpoints.assetFetchById(pk),
+      requiresAuth: true,
+      backend: backend,
+    );
+    final decoded = _apiService.safeDecode(response.data);
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return AssetDetailModel.fromJson(decoded);
+    } else {
+      throw ApiException(statusCode: response.statusCode, message: _apiService.extractMessage(decoded), details: decoded);
+    }
+  }
+
+  Future<AssetDetailModel> updateAsset(String pk, Map<String, dynamic> data) async {
+    final response = await _apiService.put(
+      ApiEndpoints.assetUpdate(pk),
+      data,
+      requiresAuth: true,
+      backend: backend,
+    );
+    final decoded = _apiService.safeDecode(response.data);
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return AssetDetailModel.fromJson(decoded);
+    } else {
+      throw ApiException(statusCode: response.statusCode, message: _apiService.extractMessage(decoded), details: decoded);
+    }
+  }
+
+  Future<void> changeAssetStatus(String pk, Map<String, dynamic> data) async {
+    final response = await _apiService.post(
+      ApiEndpoints.assetChangeStatus(pk),
+      data,
+      requiresAuth: true,
+      backend: backend,
+    );
+    final decoded = _apiService.safeDecode(response.data);
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return;
+    } else {
+      throw ApiException(statusCode: response.statusCode, message: _apiService.extractMessage(decoded), details: decoded);
+    }
+  }
+
   Future<AuditHistoryByIdResponse<AssetHistoryByIdData>> fetchAssetHistoryById(String pk) async {
     final response = await _apiService.get(
       ApiEndpoints.assetHistoryById(pk),

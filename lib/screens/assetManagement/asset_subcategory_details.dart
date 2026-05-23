@@ -2,30 +2,25 @@ import 'dart:async';
 import 'dart:developer';
 
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:nexora/models/assetManagement/asset_subcategory_models.dart';
 import 'package:nexora/providers/assetManagementProviders/asset_subcategory_details_provider.dart';
 import 'package:nexora/utils/common_primitives.dart';
-import 'package:nexora/utils/string_transformations.dart';
 import 'package:nexora/widgets/dialogs/confirmation_dialogs.dart';
 import 'package:nexora/widgets/filters/search_filter_dropdown.dart';
 import 'package:nexora/widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
-import 'package:toastification/toastification.dart';
 
 import '../../modals/audit_history_by_id_modal.dart';
-import '../../models/assetManagement/asset_category_models.dart';
 import '../../models/assetManagement/asset_models.dart';
 import '../../routes/app_routes.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/color_utils.dart';
 import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/general/chips.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
-import '../../widgets/general/modal_header_sliver_app_bar.dart';
 import '../../widgets/general/pagination_navigation_widget.dart';
 import '../../widgets/general/text_item_display_widgets.dart';
 import 'asset_category_details.dart';
-import 'asset_screen.dart';
 import 'asset_subcategory_screen.dart';
 
 class AssetSubCategoryDetailsScreen extends StatefulWidget {
@@ -734,7 +729,10 @@ class _AssetsTabState extends State<_AssetsTab> {
       padding: const EdgeInsets.only(bottom: 16),
       sliver: SliverList.builder(
         itemCount: items.length,
-        itemBuilder: (context, index) => AssetListCard(asset: items[index]),
+        itemBuilder: (context, index) => AssetListCard(
+          asset: items[index],
+          companyId: provider.companyId,
+        ),
       ),
     );
   }

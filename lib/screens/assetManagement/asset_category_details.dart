@@ -2,29 +2,29 @@ import 'dart:async';
 import 'dart:developer';
 
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:nexora/models/assetManagement/asset_category_models.dart';
 import 'package:nexora/providers/assetManagementProviders/asset_category_details_provider.dart';
+import 'package:nexora/utils/color_resolver.dart';
 import 'package:nexora/utils/common_primitives.dart';
 import 'package:nexora/utils/string_transformations.dart';
 import 'package:nexora/widgets/dialogs/confirmation_dialogs.dart';
 import 'package:nexora/widgets/filters/search_filter_dropdown.dart';
 import 'package:nexora/widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
-import 'package:toastification/toastification.dart';
 
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../models/assetManagement/asset_models.dart';
 import '../../models/assetManagement/asset_subcategory_models.dart';
 import '../../routes/app_routes.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/color_utils.dart';
 import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/general/chips.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/pagination_navigation_widget.dart';
 import '../../widgets/general/text_item_display_widgets.dart';
 import 'asset_category_screen.dart';
-import 'asset_screen.dart';
+import 'asset_details_screen.dart';
 import 'asset_subcategory_details.dart';
 
 class AssetCategoryDetailsScreen extends StatefulWidget {
@@ -1025,7 +1025,10 @@ class _AssetsListState extends State<_AssetsList> {
       padding: const EdgeInsets.only(bottom: 16),
       sliver: SliverList.builder(
         itemCount: items.length,
-        itemBuilder: (context, index) => AssetListCard(asset: items[index]),
+        itemBuilder: (context, index) => AssetListCard(
+          asset: items[index],
+          companyId: provider.getCompanyId,
+        ),
       ),
     );
   }
@@ -1070,26 +1073,23 @@ class _AssetsListState extends State<_AssetsList> {
 
 class AssetListCard extends StatelessWidget {
   final AssetListItem asset;
-  const AssetListCard({super.key, required this.asset});
-
-  Color _statusColor(String status) {
-    return switch (status) {
-      'draft' => AppTheme.secondaryColor,
-      'active' => Colors.green,
-      'assigned' => Colors.orange,
-      'sold' => Colors.teal,
-      'breakdown' => AppTheme.dangerColor,
-      'lost' => AppTheme.dangerColor,
-      _ => Colors.grey,
-    };
-  }
+  final String? companyId;
+  const AssetListCard({super.key, required this.asset, this.companyId});
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      onTap: () {
-        // TODO: Navigate to asset details screen
-      },
+      onTap: companyId == null
+          ? null
+          : () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => AssetDetailsScreen(
+                    assetId: asset.id.toString(),
+                    companyId: companyId!,
+                  ),
+                ),
+              ),
       child: Card(
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         child: ListTile(
@@ -1114,7 +1114,7 @@ class AssetListCard extends StatelessWidget {
                     ),
                     SolidColorChip(
                       label: asset.status.split('_').map((e) => e.capitalize()).join(' '),
-                      color: _statusColor(asset.status),
+                      color: ColorResolver.assetStatusColor(asset.status),
                       fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
                     ),
                   ],

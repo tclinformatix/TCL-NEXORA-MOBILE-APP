@@ -2,21 +2,24 @@ import 'dart:async';
 import 'dart:developer';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:nexora/models/assetManagement/asset_category_models.dart';
 import 'package:nexora/models/assetManagement/asset_models.dart';
 import 'package:nexora/models/assetManagement/asset_subcategory_models.dart';
 import 'package:nexora/providers/assetManagementProviders/asset_provider.dart';
 import 'package:nexora/screens/app_shell.dart';
+import 'package:nexora/utils/color_resolver.dart';
 import 'package:nexora/widgets/filters/search_filter_dropdown.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
-import 'package:toastification/toastification.dart';
 
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../modals/audit_history_modal.dart';
 import '../../models/permission_models.dart';
 import '../../routes/app_routes.dart';
+import '../../utils/color_utils.dart';
+import 'asset_details_screen.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
@@ -687,24 +690,18 @@ class _AssetListCard extends StatelessWidget {
     );
   }
 
-  Color _statusColor(String status) {
-    return switch (status) {
-      'draft' => AppTheme.secondaryColor,
-      'active' => Colors.green,
-      'assigned' => Colors.orange,
-      'sold' => Colors.teal,
-      'breakdown' => AppTheme.dangerColor,
-      'lost' => AppTheme.dangerColor,
-      _ => Colors.grey,
-    };
-  }
-
   @override
   Widget build(BuildContext context) {
     final provider = context.read<AssetProvider>();
     return InkWell(
       onTap: () {
-        // TODO: Navigate to asset details screen
+        final companyId = context.read<AssetProvider>().selectedCompanyId ?? '';
+        Navigator.push(context, MaterialPageRoute(
+          builder: (context) => AssetDetailsScreen(
+            assetId: asset.id.toString(),
+            companyId: companyId,
+          ),
+        ));
       },
       child: Card(
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -735,7 +732,7 @@ class _AssetListCard extends StatelessWidget {
                           ),
                           SolidColorChip(
                             label: asset.status.split('_').map((e) => e.capitalize()).join(' '),
-                            color: _statusColor(asset.status),
+                            color: ColorResolver.assetStatusColor(asset.status),
                             fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
                           ),
                         ],
@@ -886,10 +883,12 @@ class _AssetFormModalState extends State<AssetFormModal> {
 
   static const _dateFieldKeys = ['purchase_date', 'warranty_end_date', 'registration_expiry', 'insurance_expiry'];
   static const _boolFieldKeys = ['requires_fuel_log', 'requires_meter_log', 'requires_work_log'];
+  static const _numberFieldKeys = ['year_of_manufacture'];
 
   static bool _isDateField(String key) => _dateFieldKeys.contains(key);
   static bool _isBoolField(String key) => _boolFieldKeys.contains(key);
   static bool _isLandAreaUnitField(String key) => key == 'land_area_unit';
+  static bool _isNumberField(String key) => _numberFieldKeys.contains(key);
 
   bool get _isCreate => widget.mode == AssetFormMode.create;
 
@@ -1039,7 +1038,7 @@ class _AssetFormModalState extends State<AssetFormModal> {
       'brand': item.brand,
       'model': item.model,
       'serial_no': item.serialNumber,
-      'year_of_manufacture': item.yearOfManufacture,
+      'year_of_manufacture': item.yearOfManufacture.toString(),
       'chassis_no': item.chassisNumber,
       'engine_no': item.engineNumber,
       'registration_no': item.registrationNumber,
@@ -1198,7 +1197,7 @@ class _AssetFormModalState extends State<AssetFormModal> {
   Widget _buildFormBody(BuildContext context) {
     final categoryValues = _categories.map((e) => e.name).toList();
     final locationValues = _locations.map((e) => e.locationName).toList();
-    final projectValues = _projects.map((e) => e.name).toList();
+    final projectValues = _projects.map((e) => "${e.name} (${e.code})").toList();
     final custodianValues = _employees.map((e) => "${e.employeeFullName} (${e.employeeId})").toList();
 
     final selectedCategoryName = _categories
@@ -1209,9 +1208,9 @@ class _AssetFormModalState extends State<AssetFormModal> {
         .where((l) => l.id == _selectedLocationId)
         .map((l) => l.locationName)
         .firstOrNull;
-    final selectedProjectName = _projects
+    final selectedProject = _projects
         .where((p) => p.code == _selectedProjectCode)
-        .map((p) => p.name)
+        .map((p) => "${p.name} (${p.code})")
         .firstOrNull;
     final selectedCustodianName = _employees
         .where((e) => e.employeeId == _selectedCustodianId)
@@ -1224,31 +1223,32 @@ class _AssetFormModalState extends State<AssetFormModal> {
       padding: const EdgeInsets.symmetric(vertical: 16),
       sliver: SliverList.list(
         children: [
-          // Category
-          SearchFilterDropdown(
-            isDense: false,
-            isRequired: true,
-            label: 'Category',
-            values: categoryValues,
-            defaultValue: 'Select Category',
-            selectedValue: selectedCategoryName,
-            searchController: _categorySearchController,
-            onChanged: (val) {
-              if (val == null) {
-                _onCategoryChanged(null);
+          // Category and Sub-Category — locked after creation
+          if (_isCreate) ...[
+            SearchFilterDropdown(
+              isDense: false,
+              isRequired: true,
+              label: 'Category',
+              values: categoryValues,
+              defaultValue: 'Select Category',
+              selectedValue: selectedCategoryName,
+              searchController: _categorySearchController,
+              onChanged: (val) {
+                if (val == null) {
+                  _onCategoryChanged(null);
+                  _categorySearchController.clear();
+                  return;
+                }
+                final matches = _categories.where((c) => c.name == val).toList();
+                _onCategoryChanged(matches.isEmpty ? null : matches.first.id.toString());
                 _categorySearchController.clear();
-                return;
-              }
-              final matches = _categories.where((c) => c.name == val).toList();
-              _onCategoryChanged(matches.isEmpty ? null : matches.first.id.toString());
-              _categorySearchController.clear();
-            },
-          ),
-          const SizedBox(height: 16),
+              },
+            ),
+            const SizedBox(height: 16),
 
-          // Sub-Category
-          _buildSubCategoryDropdown(),
-          const SizedBox(height: 16),
+            _buildSubCategoryDropdown(),
+            const SizedBox(height: 16),
+          ],
 
           // Name
           CustomTextFormField(
@@ -1295,7 +1295,7 @@ class _AssetFormModalState extends State<AssetFormModal> {
               label: 'Project',
               values: projectValues,
               defaultValue: 'Select Project',
-              selectedValue: selectedProjectName,
+              selectedValue: selectedProject,
               searchController: _projectSearchController,
               onChanged: (val) {
                 if (val == null) {
@@ -1303,7 +1303,7 @@ class _AssetFormModalState extends State<AssetFormModal> {
                   _projectSearchController.clear();
                   return;
                 }
-                final matches = _projects.where((p) => p.name == val).toList();
+                final matches = _projects.where((p) => "${p.name} (${p.code})" == val).toList();
                 setState(() => _selectedProjectCode = matches.isEmpty ? null : matches.first.code);
                 _projectSearchController.clear();
               },
@@ -1354,11 +1354,11 @@ class _AssetFormModalState extends State<AssetFormModal> {
           ElevatedButton.icon(
             onPressed: () {
               if (!_formKey.currentState!.validate()) return;
-              if (_selectedCategoryId == null) {
+              if (_isCreate && _selectedCategoryId == null) {
                 CustomToast.showToast('Please select a category', type: ToastType.warning);
                 return;
               }
-              if (_selectedSubCategoryId == null) {
+              if (_isCreate && _selectedSubCategoryId == null) {
                 CustomToast.showToast('Please select a sub-category', type: ToastType.warning);
                 return;
               }
@@ -1420,7 +1420,11 @@ class _AssetFormModalState extends State<AssetFormModal> {
         field = _buildBoolField(context, fieldName, key, isRequired);
       } else if (_isLandAreaUnitField(key)) {
         field = _buildLandAreaUnitField(context, fieldName, key, isRequired);
-      } else {
+      }
+      else if (_isNumberField(key)) {
+        field = _buildNumberField(context, fieldName, key, isRequired);
+      }
+      else {
         field = _buildTextField(context, fieldName, key, isRequired);
       }
 
@@ -1487,6 +1491,22 @@ class _AssetFormModalState extends State<AssetFormModal> {
       defaultValue: 'Select',
       selectedValue: _dropdownValues[fieldKey],
       onChanged: (val) => setState(() => _dropdownValues[fieldKey] = val),
+    );
+  }
+
+  Widget _buildNumberField(BuildContext context, String fieldName, String fieldKey, bool isRequired) {
+    final controller = _textControllers.putIfAbsent(fieldKey, () => TextEditingController());
+    return CustomTextFormField(
+      controller: controller,
+      label: fieldName,
+      hint: fieldName,
+      isRequired: isRequired,
+      validator: isRequired ? (v) {
+        if (v == null || v.isEmpty) return '$fieldName is required';
+        return null;
+      } : null,
+      textInputType: TextInputType.number,
+      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
     );
   }
 

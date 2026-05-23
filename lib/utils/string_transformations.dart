@@ -4,6 +4,11 @@ extension StringTransformations on String {
     return "${this[0].toUpperCase()}${substring(1).toLowerCase()}";
   }
 
+  String capitalizeEach() {
+    if (isEmpty) return this;
+    return split(" ").map((str) => str.capitalize()).join(" ");
+  }
+
   String toTitleCase() {
     if (isEmpty) return this;
     return replaceAll(RegExp(' +'), ' ').split(' ').map((str) => str.capitalize()).join(' ');

@@ -6,8 +6,6 @@ import 'package:intl/intl.dart';
 import 'package:nexora/modals/audit_history_by_id_modal.dart';
 import 'package:nexora/modals/audit_history_modal.dart';
 import 'package:nexora/providers/projectManagementProviders/boq_header_line_items_provider.dart';
-// ignore: unused_import
-import 'package:nexora/repositories/projectManagementRepositories/boq_management_and_items_repository.dart';
 import 'package:nexora/screens/app_shell.dart';
 import 'package:nexora/screens/projectManagement/boq_management_screen.dart';
 import 'package:nexora/theme/app_theme.dart';
@@ -23,19 +21,18 @@ import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:nexora/widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
-import 'package:toastification/toastification.dart';
 
 import '../../models/permission_models.dart';
 import '../../models/projectManagement/boq/boq_items_models.dart';
 import '../../models/projectManagement/boq/boq_management_and_items_models.dart';
 import '../../routes/app_routes.dart';
+import '../../utils/color_utils.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/cards/info_cards.dart';
 import '../../widgets/cards/outlined_cards.dart';
 import '../../widgets/forms/read_only_field.dart';
 import '../../widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
-
 
 
 class BoqHeaderLineItemsScreen extends StatefulWidget {

@@ -1,3 +1,6 @@
+import 'dart:developer';
+
+import 'package:intl/intl.dart';
 import 'package:nexora/models/assetManagement/asset_category_models.dart';
 import 'package:nexora/models/assetManagement/asset_subcategory_models.dart';
 import 'package:nexora/repositories/assetManagementRepositories/asset_category_repository.dart';
@@ -132,7 +135,7 @@ class AssetDetailModel {
   final String? brand;
   final String? model;
   final String? serialNumber;
-  final String? yearOfManufacture;
+  final int? yearOfManufacture;
   final String? chassisNumber;
   final String? engineNumber;
   final String? registrationNumber;
@@ -347,8 +350,8 @@ class AssetCustodianHistoryModel {
 
   factory AssetCustodianHistoryModel.fromJson(Map<String, dynamic> json) {
     return AssetCustodianHistoryModel(
-      assetId: json['asset_id'],
-      custodianId: json['custodian_id'],
+      assetId: json['asset'],
+      custodianId: json['custodian'],
       custodianInformation: CustodianHistoryCustodianInfoModel.fromJson(json['custodian_information']),
       assignedFrom: json['assigned_from'] != null ? DateTime.parse(json['assigned_from']).toLocal() : null,
       assignedTo: json['assigned_to'] != null ? DateTime.parse(json['assigned_to']).toLocal() : null,
@@ -400,16 +403,17 @@ class AssetStatusHistoryModel {
   });
 
   factory AssetStatusHistoryModel.fromJson(Map<String, dynamic> json) {
+    log(json.toString(), name: "AssetStatusHistoryModel.fromJson.json");
     return AssetStatusHistoryModel(
-      assetId: json['asset_id'],
+      assetId: json['asset'],
       currentStatus: json['current_status'],
-      createdAt: json['created_at'] != null ? DateTime.parse(json['created_at']).toLocal() : null,
+      createdAt: json['created_at'] != null ? DateFormat('dd-MM-yyyy hh:mm:ss a').parse(json['created_at']).toLocal() : null,
     );
   }
 }
 
 class AssetAssignmentHistoryModel {
-  final String id;
+  final int id;
   final DateTime assignedFrom;
   final DateTime? assignedTo;
   final String? status;
