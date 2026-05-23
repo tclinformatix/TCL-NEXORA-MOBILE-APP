@@ -1199,7 +1199,7 @@ class _AssetFormModalState extends State<AssetFormModal> {
     final categoryValues = _categories.map((e) => e.name).toList();
     final locationValues = _locations.map((e) => e.locationName).toList();
     final projectValues = _projects.map((e) => e.name).toList();
-    final custodianValues = _employees.map((e) => e.employeeFullName).toList();
+    final custodianValues = _employees.map((e) => "${e.employeeFullName} (${e.employeeId})").toList();
 
     final selectedCategoryName = _categories
         .where((c) => c.id.toString() == _selectedCategoryId)
@@ -1215,7 +1215,7 @@ class _AssetFormModalState extends State<AssetFormModal> {
         .firstOrNull;
     final selectedCustodianName = _employees
         .where((e) => e.employeeId == _selectedCustodianId)
-        .map((e) => e.employeeFullName)
+        .map((e) => "${e.employeeFullName} (${e.employeeId})")
         .firstOrNull;
 
     final bool categorySelected = _selectedCategoryId != null;
@@ -1234,9 +1234,14 @@ class _AssetFormModalState extends State<AssetFormModal> {
             selectedValue: selectedCategoryName,
             searchController: _categorySearchController,
             onChanged: (val) {
-              if (val == null) { _onCategoryChanged(null); return; }
+              if (val == null) {
+                _onCategoryChanged(null);
+                _categorySearchController.clear();
+                return;
+              }
               final matches = _categories.where((c) => c.name == val).toList();
               _onCategoryChanged(matches.isEmpty ? null : matches.first.id.toString());
+              _categorySearchController.clear();
             },
           ),
           const SizedBox(height: 16),
@@ -1269,9 +1274,14 @@ class _AssetFormModalState extends State<AssetFormModal> {
               selectedValue: selectedLocationName,
               searchController: _locationSearchController,
               onChanged: (val) {
-                if (val == null) { setState(() => _selectedLocationId = null); return; }
+                if (val == null) {
+                  setState(() => _selectedLocationId = null);
+                  _locationSearchController.clear();
+                  return;
+                }
                 final matches = _locations.where((l) => l.locationName == val).toList();
                 setState(() => _selectedLocationId = matches.isEmpty ? null : matches.first.id);
+                _locationSearchController.clear();
               },
             ),
             const SizedBox(height: 16),
@@ -1288,9 +1298,14 @@ class _AssetFormModalState extends State<AssetFormModal> {
               selectedValue: selectedProjectName,
               searchController: _projectSearchController,
               onChanged: (val) {
-                if (val == null) { setState(() => _selectedProjectCode = null); return; }
+                if (val == null) {
+                  setState(() => _selectedProjectCode = null);
+                  _projectSearchController.clear();
+                  return;
+                }
                 final matches = _projects.where((p) => p.name == val).toList();
                 setState(() => _selectedProjectCode = matches.isEmpty ? null : matches.first.code);
+                _projectSearchController.clear();
               },
             ),
             const SizedBox(height: 16),
@@ -1307,9 +1322,14 @@ class _AssetFormModalState extends State<AssetFormModal> {
               selectedValue: selectedCustodianName,
               searchController: _custodianSearchController,
               onChanged: (val) {
-                if (val == null) { setState(() => _selectedCustodianId = null); return; }
-                final matches = _employees.where((e) => e.employeeFullName == val).toList();
+                if (val == null) {
+                  setState(() => _selectedCustodianId = null);
+                  _custodianSearchController.clear();
+                  return;
+                }
+                final matches = _employees.where((e) => "${e.employeeFullName} (${e.employeeId})" == val).toList();
                 setState(() => _selectedCustodianId = matches.isEmpty ? null : matches.first.employeeId);
+                _custodianSearchController.clear();
               },
             ),
             const SizedBox(height: 16),
@@ -1430,7 +1450,14 @@ class _AssetFormModalState extends State<AssetFormModal> {
 
   Widget _buildDateField(BuildContext context, String fieldName, String fieldKey, bool isRequired) {
     final controller = _dateControllers.putIfAbsent(fieldKey, () => TextEditingController());
-    return GestureDetector(
+
+    return CustomTextFormField(
+      controller: controller,
+      label: fieldName,
+      hint: 'Select date',
+      isReadOnly: true,
+      isRequired: isRequired,
+      suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
       onTap: () async {
         final picked = await showDatePicker(
           context: context,
@@ -1445,18 +1472,9 @@ class _AssetFormModalState extends State<AssetFormModal> {
           });
         }
       },
-      child: AbsorbPointer(
-        child: CustomTextFormField(
-          controller: controller,
-          label: fieldName,
-          hint: 'Select date',
-          isRequired: isRequired,
-          suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
-          validator: isRequired && _dateValues[fieldKey] == null
-              ? (v) => '$fieldName is required'
-              : null,
-        ),
-      ),
+      validator: isRequired && _dateValues[fieldKey] == null
+          ? (v) => '$fieldName is required'
+          : null,
     );
   }
 

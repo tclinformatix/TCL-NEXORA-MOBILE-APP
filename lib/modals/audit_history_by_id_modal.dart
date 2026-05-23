@@ -148,7 +148,8 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
           color: Colors.blueGrey,
           expandedColor: accent,
           backgroundColor: Theme.of(context).bottomSheetTheme.modalBackgroundColor,
-          title: Row(
+          title: Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               ActionBadge(type: actionType),
               if (timeLabel != null) ...[

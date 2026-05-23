@@ -61,6 +61,7 @@ class ActionBadge extends StatelessWidget {
         shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
       ),
       child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
           Icon(iconData, size: 16, color: foregroundColor),
 

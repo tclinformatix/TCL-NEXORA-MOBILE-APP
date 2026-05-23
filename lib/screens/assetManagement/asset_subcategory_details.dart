@@ -195,23 +195,21 @@ class _SubCategoryDetailsTab extends StatelessWidget {
                 ),
               ),
 
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16),
-                child: Divider(height: 32),
-              ),
 
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 12,
-                  children: [
+              if (details.description.isNotEmpty)...[
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 12,
+                    children: [
+                      const Divider(height: 32),
 
-                    if (details.description.isNotEmpty)
                       Text(details.description, style: Theme.of(context).textTheme.bodySmall),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
+              ],
 
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 16),
