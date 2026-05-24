@@ -711,7 +711,7 @@ class _AssetSubCategoryFormModalState extends State<AssetSubCategoryFormModal> {
     final isEdit = widget.type == AssetSubCategoryFormModalType.edit;
     final categoryValues = widget.categories.map((e) => e.name).toList();
     final selectedCategoryName = widget.categories
-        .where((c) => c.id == _selectedCategoryId)
+        .where((c) => c.id.toString() == _selectedCategoryId)
         .map((c) => c.name)
         .firstOrNull;
 

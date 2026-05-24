@@ -294,7 +294,6 @@ class _AssetDetailsScreenState extends State<AssetDetailsScreen> {
         color: AppTheme.primaryColor,
         tooltip: 'Change Status',
         onPressed: () {
-          log(provider.assetDetails!.status, name: 'Asset Status');
           _openChangeStatusDialog(context, provider.assetDetails!.status);
         },
       ));

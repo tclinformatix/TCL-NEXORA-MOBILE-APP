@@ -22,6 +22,8 @@ import 'package:nexora/screens/not_found_screen.dart';
 
 import '../screens/accounting/voucher_details.dart';
 import '../screens/assetManagement/asset_category_screen.dart';
+import '../screens/assetManagement/asset_fuel_log_screen.dart';
+import '../screens/assetManagement/asset_meter_reading_screen.dart';
 import '../screens/assetManagement/asset_subcategory_screen.dart';
 import '../screens/assetManagement/asset_screen.dart';
 import '../screens/projectManagement/boq_header_line_items_screen.dart';
@@ -78,6 +80,8 @@ class AppRoutes {
   static const String assetSubCategory = '/asset-management/asset-sub-category';
   static const String assetSubCategorySignatory = '/asset-management/asset-sub-category-signatory';
   static const String asset = '/asset-management/asset';
+  static const String assetMeterReading = '/asset-management/asset-meter-reading';
+  static const String assetFuelLog = '/asset-management/asset-fuel-log';
   static const String assetRequests = '/asset-management/asset-requests';
 
   // General
@@ -167,6 +171,8 @@ class AppRoutes {
         'asset-sub-category' => AppRoutes.assetSubCategory,
         'asset-sub-category-signatory' => AppRoutes.assetSubCategorySignatory,
         'asset' => AppRoutes.asset,
+        'asset-meter-reading' => AppRoutes.assetMeterReading,
+        'asset-fuel-log' => AppRoutes.assetFuelLog,
         'asset-requests' => AppRoutes.assetRequests,
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
       };
@@ -238,6 +244,8 @@ class AppRoutes {
     assetSubCategory: (context) => const AssetSubCategoryScreen(),
     // assetSubCategorySignatory: (context) => const AssetSubCategorySignatoryScreen(),
     asset: (context) => const AssetScreen(),
+    assetMeterReading: (context) => const AssetMeterReadingScreen(),
+    assetFuelLog: (context) => const AssetFuelLogScreen(),
     // assetRequests: (context) => const AssetRequestsScreen(),
 
     settings: (context) => const SettingsScreen(),

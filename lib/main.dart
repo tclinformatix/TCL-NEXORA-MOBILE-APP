@@ -7,7 +7,11 @@ import 'package:nexora/providers/assetManagementProviders/asset_category_provide
 import 'package:nexora/providers/assetManagementProviders/asset_subcategory_details_provider.dart';
 import 'package:nexora/providers/assetManagementProviders/asset_subcategory_provider.dart';
 import 'package:nexora/providers/assetManagementProviders/asset_details_provider.dart';
+import 'package:nexora/providers/assetManagementProviders/asset_meter_reading_provider.dart';
 import 'package:nexora/providers/assetManagementProviders/asset_provider.dart';
+import 'package:nexora/providers/assetManagementProviders/asset_fuel_log_provider.dart';
+import 'package:nexora/repositories/assetManagementRepositories/asset_fuel_log_repository.dart';
+import 'package:nexora/repositories/assetManagementRepositories/asset_meter_reading_repository.dart';
 import 'package:nexora/repositories/assetManagementRepositories/asset_repository.dart';
 import 'package:nexora/providers/permissions_provider.dart';
 import 'package:nexora/providers/attendanceProviders/attendance_record_provider.dart';
@@ -290,6 +294,26 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => AssetDetailsProvider(
             repository: context.read<AssetRepository>(),
+          ),
+        ),
+        Provider(
+          create: (context) => AssetMeterReadingRepository(
+            apiService: context.read<ApiService>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => AssetMeterReadingProvider(
+            repository: context.read<AssetMeterReadingRepository>(),
+          ),
+        ),
+        Provider(
+          create: (context) => AssetFuelLogRepository(
+            apiService: context.read<ApiService>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => AssetFuelLogProvider(
+            repository: context.read<AssetFuelLogRepository>(),
           ),
         ),
       ],

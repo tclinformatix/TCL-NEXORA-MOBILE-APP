@@ -346,6 +346,27 @@ class ApiEndpoints {
   static String assetHistoryById(String pk) => '$assetBaseUrl/$pk/get-asset-history/';
   static const String assetUtils = '$assetManagementUtilsBaseUrl/asset/utils/';
 
+  // Asset Fuel Log
+  static const String assetFuelLogBaseUrl = '$assetManagementBaseUrl/asset-fuel-log';
+  static const String assetFuelLogUtils = '$assetManagementUtilsBaseUrl/asset-fuel-log/utils/';
+  static const String assetFuelLogFetch = '$assetFuelLogBaseUrl/list/';
+  static String assetFuelLogFetchById(String pk) => '$assetFuelLogBaseUrl/$pk/details/';
+  static const String assetFuelLogCreate = '$assetFuelLogBaseUrl/create/';
+  static String assetFuelLogUpdate(String pk) => '$assetFuelLogBaseUrl/$pk/update/';
+  static String assetFuelLogDelete(String pk) => '$assetFuelLogBaseUrl/$pk/delete/';
+  static String assetFuelLogHistoryById(String pk) => '$assetFuelLogBaseUrl/$pk/get-asset-fuel-history/';
+  static const String assetFuelLogModelHistory = '$assetFuelLogBaseUrl/get-asset-fuel-model-history/';
+
+  // Asset Meter Reading
+  static const String assetMeterReadingBaseUrl = '$assetManagementBaseUrl/asset-meter-log';
+  static const String assetMeterReadingUtils = '$assetManagementUtilsBaseUrl/asset-meter-log/utils/';
+  static const String assetMeterReadingFetch = '$assetMeterReadingBaseUrl/list/';
+  static String assetMeterReadingFetchById(String pk) => '$assetMeterReadingBaseUrl/$pk/details/';
+  static const String assetMeterReadingCreate = '$assetMeterReadingBaseUrl/create/';
+  static String assetMeterReadingUpdate(String pk) => '$assetMeterReadingBaseUrl/$pk/update/';
+  static String assetMeterReadingDelete(String pk) => '$assetMeterReadingBaseUrl/$pk/delete/';
+  static String assetMeterReadingHistoryById(String pk) => '$assetMeterReadingBaseUrl/$pk/get-asset-meter-history/';
+  static const String assetMeterReadingModelHistory = '$assetMeterReadingBaseUrl/get-asset-meter-model-history/';
 
 
   // System Manager
