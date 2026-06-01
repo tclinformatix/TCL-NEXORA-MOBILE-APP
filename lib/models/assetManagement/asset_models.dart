@@ -336,7 +336,7 @@ class AssetModelAssetDepreciationModel {
 class AssetCustodianHistoryModel {
   final int assetId;
   final String custodianId;
-  final CustodianHistoryCustodianInfoModel custodianInformation;
+  final UtilsEmployeeModel custodianInformation;
   final DateTime? assignedFrom;
   final DateTime? assignedTo;
 
@@ -352,41 +352,9 @@ class AssetCustodianHistoryModel {
     return AssetCustodianHistoryModel(
       assetId: json['asset'],
       custodianId: json['custodian'],
-      custodianInformation: CustodianHistoryCustodianInfoModel.fromJson(json['custodian_information']),
+      custodianInformation: UtilsEmployeeModel.fromJson(json['custodian_information']),
       assignedFrom: json['assigned_from'] != null ? DateTime.parse(json['assigned_from']).toLocal() : null,
       assignedTo: json['assigned_to'] != null ? DateTime.parse(json['assigned_to']).toLocal() : null,
-    );
-  }
-}
-
-class CustodianHistoryCustodianInfoModel {
-  final String employeeId;
-  final String employeeFullName;
-  final String employeeFirstName;
-  final String employeeLastName;
-  final String companyName;
-  final String employeeDepartmentName;
-  final String employeeDesignationTitle;
-
-  CustodianHistoryCustodianInfoModel({
-    required this.employeeId,
-    required this.employeeFullName,
-    required this.employeeFirstName,
-    required this.employeeLastName,
-    required this.companyName,
-    required this.employeeDepartmentName,
-    required this.employeeDesignationTitle,
-  });
-
-  factory CustodianHistoryCustodianInfoModel.fromJson(Map<String, dynamic> json) {
-    return CustodianHistoryCustodianInfoModel(
-      employeeId: json['employee_id'],
-      employeeFullName: json['employee_full_name'],
-      employeeFirstName: json['employee_first_name'],
-      employeeLastName: json['employee_last_name'],
-      companyName: json['company_name'],
-      employeeDepartmentName: json['employee_department_name'],
-      employeeDesignationTitle: json['employee_designation_title'],
     );
   }
 }

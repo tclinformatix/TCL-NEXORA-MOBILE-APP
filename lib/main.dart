@@ -10,7 +10,9 @@ import 'package:nexora/providers/assetManagementProviders/asset_details_provider
 import 'package:nexora/providers/assetManagementProviders/asset_meter_reading_provider.dart';
 import 'package:nexora/providers/assetManagementProviders/asset_provider.dart';
 import 'package:nexora/providers/assetManagementProviders/asset_fuel_log_provider.dart';
+import 'package:nexora/providers/assetManagementProviders/asset_work_log_provider.dart';
 import 'package:nexora/repositories/assetManagementRepositories/asset_fuel_log_repository.dart';
+import 'package:nexora/repositories/assetManagementRepositories/asset_work_log_repository.dart';
 import 'package:nexora/repositories/assetManagementRepositories/asset_meter_reading_repository.dart';
 import 'package:nexora/repositories/assetManagementRepositories/asset_repository.dart';
 import 'package:nexora/providers/permissions_provider.dart';
@@ -314,6 +316,16 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => AssetFuelLogProvider(
             repository: context.read<AssetFuelLogRepository>(),
+          ),
+        ),
+        Provider(
+          create: (context) => AssetWorkLogRepository(
+            apiService: context.read<ApiService>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => AssetWorkLogProvider(
+            repository: context.read<AssetWorkLogRepository>(),
           ),
         ),
       ],

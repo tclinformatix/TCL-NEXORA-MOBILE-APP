@@ -24,6 +24,7 @@ import '../screens/accounting/voucher_details.dart';
 import '../screens/assetManagement/asset_category_screen.dart';
 import '../screens/assetManagement/asset_fuel_log_screen.dart';
 import '../screens/assetManagement/asset_meter_reading_screen.dart';
+import '../screens/assetManagement/asset_work_log_screen.dart';
 import '../screens/assetManagement/asset_subcategory_screen.dart';
 import '../screens/assetManagement/asset_screen.dart';
 import '../screens/projectManagement/boq_header_line_items_screen.dart';
@@ -82,6 +83,7 @@ class AppRoutes {
   static const String asset = '/asset-management/asset';
   static const String assetMeterReading = '/asset-management/asset-meter-reading';
   static const String assetFuelLog = '/asset-management/asset-fuel-log';
+  static const String assetWorkLog = '/asset-management/asset-work-log';
   static const String assetRequests = '/asset-management/asset-requests';
 
   // General
@@ -173,6 +175,7 @@ class AppRoutes {
         'asset' => AppRoutes.asset,
         'asset-meter-reading' => AppRoutes.assetMeterReading,
         'asset-fuel-log' => AppRoutes.assetFuelLog,
+        'asset-work-log' => AppRoutes.assetWorkLog,
         'asset-requests' => AppRoutes.assetRequests,
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
       };
@@ -246,6 +249,7 @@ class AppRoutes {
     asset: (context) => const AssetScreen(),
     assetMeterReading: (context) => const AssetMeterReadingScreen(),
     assetFuelLog: (context) => const AssetFuelLogScreen(),
+    assetWorkLog: (context) => const AssetWorkLogScreen(),
     // assetRequests: (context) => const AssetRequestsScreen(),
 
     settings: (context) => const SettingsScreen(),

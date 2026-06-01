@@ -176,16 +176,8 @@ class CustomTextFormField extends StatelessWidget {
               tooltip: obscureText ? 'Show password' : 'Hide password',
               onPressed: onToggleVisibility,
             )
-                : suffixIcon != null && suffix == null ?
-            Padding(
-              padding: EdgeInsetsDirectional.only(end: suffixIcon is IconButton ? 0 : 8),
-              child: suffixIcon,
-            )
-                : suffix != null && suffixIcon == null ?
-            Padding(
-              padding: EdgeInsetsDirectional.only(end: suffix is IconButton ? 0 : 8),
-              child: suffix,
-            )
+                : suffixIcon != null && suffix == null ? suffixIcon
+                : suffix != null && suffixIcon == null ? suffix
                 : suffix != null && suffixIcon != null ?
             Row(
               mainAxisSize: MainAxisSize.min,
@@ -197,7 +189,7 @@ class CustomTextFormField extends StatelessWidget {
                 ),
                 // if (suffix != null && suffixIcon != null) const SizedBox(width: 2),
                 Padding(
-                  padding: EdgeInsetsDirectional.only(end: suffixIcon is IconButton ? 0 : 8),
+                  padding: EdgeInsetsDirectional.only(end: suffixIcon is IconButton ? 0 : 15),
                   child: suffixIcon,
                 ),
               ],

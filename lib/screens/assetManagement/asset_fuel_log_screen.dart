@@ -11,6 +11,7 @@ import 'package:nexora/widgets/filters/search_filter_dropdown.dart';
 import 'package:nexora/widgets/general/chips.dart';
 import 'package:nexora/widgets/general/custom_sliver_app_bar.dart';
 import 'package:nexora/widgets/general/expandable_fab.dart';
+import 'package:nexora/widgets/general/kpi_tiles.dart';
 import 'package:nexora/widgets/general/modal_header_sliver_app_bar.dart';
 import 'package:nexora/widgets/general/no_permission.dart';
 import 'package:nexora/widgets/general/pagination_navigation_widget.dart';
@@ -373,8 +374,7 @@ class _AssetFuelLogScreenState extends State<AssetFuelLogScreen> {
       child: Row(
         children: [
           Expanded(
-            child: _kpiTile(
-              context,
+            child: TotalsHeaderKpiTiles(
               label: 'Grand Total Cost',
               value: fmt.format(provider.grandTotalCost),
               color: AppTheme.primaryColor,
@@ -383,63 +383,12 @@ class _AssetFuelLogScreenState extends State<AssetFuelLogScreen> {
           ),
           const SizedBox(width: 8),
           Expanded(
-            child: _kpiTile(
-              context,
+            child: TotalsHeaderKpiTiles(
               label: 'Filtered Total Cost',
               value: fmt.format(provider.filteredTotalCost),
               color: Colors.teal,
               icon: Icons.payments_outlined,
             )
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _kpiTile(BuildContext context,
-      {required String label, required String value, required IconData icon, required Color color}) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-      decoration: ShapeDecoration(
-        shape: RoundedSuperellipseBorder(
-          borderRadius: BorderRadius.circular(10),
-          side: BorderSide(color: color.withAlpha(60)),
-        ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: color.withAlpha(30),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              icon,
-              color: color,
-              size: 24,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                label,
-                style: Theme.of(context).textTheme.labelLarge,
-              ),
-              const SizedBox(height: 2),
-              Text(
-                value,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: isDark ? Colors.grey.shade300 : Colors.grey.shade700,
-                ),
-              ),
-            ],
           ),
         ],
       ),
@@ -781,7 +730,6 @@ class AssetFuelLogListCard extends StatelessWidget {
     final canShowMenu = (hasDeletePermission && item.canDelete && onDelete != null) ||
         (hasAuditViewPermission && onViewHistory != null);
     final fmt = NumberFormat.currency(decimalDigits: 3, symbol: "");
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return InkWell(
       onTap: onTap,
@@ -1250,16 +1198,11 @@ class _AssetFuelLogModalState extends State<AssetFuelLogModal> {
                 _detailRow(
                   context,
                   label: 'Asset',
-                  value: Wrap(
-                    spacing: 6,
-                    children: [
-                      GenericChip(
-                        label: detail.assetCode,
-                        color: isDark
-                            ? AppTheme.secondaryColor.toMaterialColor.shade700
-                            : AppTheme.secondaryColor,
-                      ),
-                    ],
+                  value: GenericChip(
+                    label: detail.assetCode,
+                    color: isDark
+                        ? AppTheme.secondaryColor.toMaterialColor.shade700
+                        : AppTheme.secondaryColor,
                   ),
                 ),
                 _detailRow(

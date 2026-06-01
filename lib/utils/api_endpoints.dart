@@ -368,6 +368,17 @@ class ApiEndpoints {
   static String assetMeterReadingHistoryById(String pk) => '$assetMeterReadingBaseUrl/$pk/get-asset-meter-history/';
   static const String assetMeterReadingModelHistory = '$assetMeterReadingBaseUrl/get-asset-meter-model-history/';
 
+  // Asset Work Log
+  static const String assetWorkLogBaseUrl = '$assetManagementBaseUrl/asset-work-log';
+  static const String assetWorkLogUtils = '$assetManagementUtilsBaseUrl/asset-work-log/utils/';
+  static const String assetWorkLogFetch = '$assetWorkLogBaseUrl/list/';
+  static String assetWorkLogFetchById(String pk) => '$assetWorkLogBaseUrl/$pk/details/';
+  static const String assetWorkLogCreate = '$assetWorkLogBaseUrl/create/';
+  static String assetWorkLogUpdate(String pk) => '$assetWorkLogBaseUrl/$pk/update/';
+  static String assetWorkLogDelete(String pk) => '$assetWorkLogBaseUrl/$pk/delete/';
+  static String assetWorkLogHistoryById(String pk) => '$assetWorkLogBaseUrl/$pk/get-asset-work-log-history/';
+  static const String assetWorkLogModelHistory = '$assetWorkLogBaseUrl/get-asset-work-log-model-history/';
+
 
   // System Manager
   static const String systemManagerBaseUrl = '/system-manager';

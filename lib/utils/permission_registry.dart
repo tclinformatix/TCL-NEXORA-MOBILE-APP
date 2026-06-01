@@ -113,6 +113,7 @@ class PermissionFeature {
   static const asset = "asset";
   static const assetMeterReading = "asset-meter-reading";
   static const assetFuelLog = "asset-fuel-log";
+  static const assetWorkLog = "asset-work-log";
   static const employeeLoanRequest = "employee-loan-request";
   static const employeeSalaryAdvanceRequest = "employee-salary-advance-request";
   static const salaryAdvance = "salary-advance";

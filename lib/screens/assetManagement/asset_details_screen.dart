@@ -621,14 +621,21 @@ class _CustodianHistoryModal extends StatelessWidget {
                             "${info.employeeFullName} (${info.employeeId})",
                             style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
                           ),
-                          Text(
-                            info.employeeDesignationTitle,
-                            style: Theme.of(context).textTheme.labelLarge,
-                          ),
-                          Text(
-                            info.employeeDepartmentName,
-                            style: Theme.of(context).textTheme.labelLarge,
-                          ),
+
+                          if (info.designationTitle != null)...[
+                            Text(
+                              info.designationTitle!,
+                              style: Theme.of(context).textTheme.labelLarge,
+                            ),
+                          ],
+
+                          if (info.designationTitle == null)...[
+                            Text(
+                              info.designationTitle!,
+                              style: Theme.of(context).textTheme.labelLarge,
+                            ),
+                          ],
+
                           const SizedBox(height: 2),
                           TitleValueText(
                             title: 'Assigned:',
