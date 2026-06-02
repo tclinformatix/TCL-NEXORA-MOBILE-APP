@@ -18,6 +18,7 @@ import 'package:nexora/widgets/general/chips.dart';
 import 'package:nexora/widgets/general/custom_sliver_app_bar.dart';
 import 'package:nexora/widgets/general/expandable_fab.dart';
 import 'package:nexora/widgets/general/modal_header_sliver_app_bar.dart';
+import 'package:nexora/widgets/general/custom_time_picker.dart';
 import 'package:nexora/widgets/general/no_permission.dart';
 import 'package:nexora/widgets/general/pagination_navigation_widget.dart';
 import 'package:nexora/widgets/general/show_toast_message.dart';
@@ -832,12 +833,12 @@ class AssetWorkLogListCard extends StatelessWidget {
                 children: [
                   TitleValueText(
                     title: 'Start',
-                    value: item.startTime,
+                    value: DateFormat('hh:mm:ss a').format(DateFormat('HH:mm:ss').parse(item.startTime)),
                     style: Theme.of(context).textTheme.labelLarge,
                   ),
                   TitleValueText(
                     title: 'End',
-                    value: item.endTime,
+                    value: DateFormat('hh:mm:ss a').format(DateFormat('HH:mm:ss').parse(item.endTime)),
                     style: Theme.of(context).textTheme.labelLarge,
                   ),
                   TitleValueText(
@@ -1095,10 +1096,11 @@ class _AssetWorkLogModalState extends State<AssetWorkLogModal> {
 
   String _formatDurationDisplay(Duration? d) {
     if (d == null) return '';
-    final h = d.inHours.toString().padLeft(2, '0');
+    final period = d.inHours >= 12 ? 'PM' : 'AM';
+    final h = d.inHours >= 12 ? d.inHours - 12 : d.inHours.toString().padLeft(2, '0');
     final m = (d.inMinutes % 60).toString().padLeft(2, '0');
     final s = (d.inSeconds % 60).toString().padLeft(2, '0');
-    return '$h:$m:$s';
+    return '$h:$m:$s $period';
   }
 
   String _formatDurationParam(Duration d) {
@@ -1282,37 +1284,6 @@ class _AssetWorkLogModalState extends State<AssetWorkLogModal> {
     );
   }
 
-  Widget _sectionCard(BuildContext context, {required String title, Widget? trailing, required List<Widget> rows}) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    title,
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
-                  ),
-                ),
-                if (trailing != null) trailing,
-              ],
-            ),
-            const SizedBox(height: 8),
-            const Divider(height: 1),
-            const SizedBox(height: 8),
-            ...rows,
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _buildDetailView(BuildContext context) {
     final detail = _detail;
     if (detail == null) {
@@ -1368,13 +1339,13 @@ class _AssetWorkLogModalState extends State<AssetWorkLogModal> {
                 _detailRow(
                   context,
                   label: 'Start Time',
-                  value: Text(detail.startTime, style: labelStyle),
+                  value: Text(DateFormat('hh:mm:ss a').format(DateFormat('HH:mm:ss').parse(detail.startTime)), style: labelStyle),
                 ),
 
                 _detailRow(
                   context,
                   label: 'End Time',
-                  value: Text(detail.endTime, style: labelStyle),
+                  value: Text(DateFormat('hh:mm:ss a').format(DateFormat('HH:mm:ss').parse(detail.endTime)), style: labelStyle),
                 ),
 
                 _detailRow(
@@ -1746,47 +1717,21 @@ class _AssetWorkLogModalState extends State<AssetWorkLogModal> {
           CustomTextFormField(
             controller: _startTimeController,
             label: 'Start Time',
-            hint: 'HH:mm:ss',
+            hint: '--:--:-- --',
             isRequired: true,
             isReadOnly: true,
             suffix: const Icon(Icons.access_time_outlined, size: 18),
             onTap: () async {
-              Duration picked = _selectedStartTime ?? Duration.zero;
-              final result = await showCupertinoModalPopup<Duration>(
+              final picked = await showCustomTimePicker(
                 context: context,
-                builder: (ctx) => Container(
-                  height: 300,
-                  color: CupertinoColors.systemBackground.resolveFrom(ctx),
-                  child: Column(
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          CupertinoButton(
-                            child: const Text('Cancel'),
-                            onPressed: () => Navigator.pop(ctx),
-                          ),
-                          CupertinoButton(
-                            child: const Text('Done'),
-                            onPressed: () => Navigator.pop(ctx, picked),
-                          ),
-                        ],
-                      ),
-                      Expanded(
-                        child: CupertinoTimerPicker(
-                          mode: CupertinoTimerPickerMode.hms,
-                          initialTimerDuration: _selectedStartTime ?? Duration.zero,
-                          onTimerDurationChanged: (d) => picked = d,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                initialTime: _selectedStartTime,
+                wheelHeightFactor: 4,
+                title: 'Select Start Time',
               );
-              if (result != null && context.mounted) {
+              if (picked != null && context.mounted) {
                 setState(() {
-                  _selectedStartTime = result;
-                  _startTimeController.text = _formatDurationDisplay(result);
+                  _selectedStartTime = picked;
+                  _startTimeController.text = _formatDurationDisplay(picked);
                 });
               }
             },
@@ -1799,47 +1744,21 @@ class _AssetWorkLogModalState extends State<AssetWorkLogModal> {
           CustomTextFormField(
             controller: _endTimeController,
             label: 'End Time',
-            hint: 'HH:mm:ss',
+            hint: '--:--:-- --',
             isRequired: true,
             isReadOnly: true,
             suffix: const Icon(Icons.access_time_outlined, size: 18),
             onTap: () async {
-              Duration picked = _selectedEndTime ?? Duration.zero;
-              final result = await showCupertinoModalPopup<Duration>(
+              final picked = await showCustomTimePicker(
                 context: context,
-                builder: (ctx) => Container(
-                  height: 300,
-                  color: CupertinoColors.systemBackground.resolveFrom(ctx),
-                  child: Column(
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          CupertinoButton(
-                            child: const Text('Cancel'),
-                            onPressed: () => Navigator.pop(ctx),
-                          ),
-                          CupertinoButton(
-                            child: const Text('Done'),
-                            onPressed: () => Navigator.pop(ctx, picked),
-                          ),
-                        ],
-                      ),
-                      Expanded(
-                        child: CupertinoTimerPicker(
-                          mode: CupertinoTimerPickerMode.hms,
-                          initialTimerDuration: _selectedEndTime ?? Duration.zero,
-                          onTimerDurationChanged: (d) => picked = d,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                initialTime: _selectedEndTime,
+                wheelHeightFactor: 5,
+                title: 'Select End Time',
               );
-              if (result != null && context.mounted) {
+              if (picked != null && context.mounted) {
                 setState(() {
-                  _selectedEndTime = result;
-                  _endTimeController.text = _formatDurationDisplay(result);
+                  _selectedEndTime = picked;
+                  _endTimeController.text = _formatDurationDisplay(picked);
                 });
               }
             },
