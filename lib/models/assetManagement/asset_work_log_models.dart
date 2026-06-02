@@ -1,3 +1,5 @@
+import 'package:nexora/models/assetManagement/asset_fuel_log_models.dart';
+import 'package:nexora/models/assetManagement/asset_meter_reading_models.dart';
 import 'package:nexora/models/assetManagement/asset_models.dart';
 
 class AssetWorkLogUtils {
@@ -6,6 +8,8 @@ class AssetWorkLogUtils {
   final List<AssetWorkLogUtilsProject> projects;
   final List<AssetWorkLogUtilsCostCenter> costCenters;
   final List<UtilsEmployeeModel> operators;
+  final List<AssetMeterReadingListItem> meterReadings;
+  final List<AssetFuelLogListItem> fuelLogs;
 
   AssetWorkLogUtils({
     required this.companies,
@@ -13,6 +17,8 @@ class AssetWorkLogUtils {
     this.projects = const [],
     this.costCenters = const [],
     this.operators = const [],
+    this.meterReadings = const [],
+    this.fuelLogs = const [],
   });
 
   factory AssetWorkLogUtils.fromJson(Map<String, dynamic> json) {
@@ -43,6 +49,18 @@ class AssetWorkLogUtils {
           ? (json['operators'] as List)
               .whereType<Map<String, dynamic>>()
               .map(UtilsEmployeeModel.fromJson)
+              .toList(growable: false)
+          : const [],
+      meterReadings: json['asset_meter_reading'] != null
+          ? (json['asset_meter_reading'] as List)
+              .whereType<Map<String, dynamic>>()
+              .map(AssetMeterReadingListItem.fromJson)
+              .toList(growable: false)
+          : const [],
+      fuelLogs: json['asset_fuel_log'] != null
+          ? (json['asset_fuel_log'] as List)
+              .whereType<Map<String, dynamic>>()
+              .map(AssetFuelLogListItem.fromJson)
               .toList(growable: false)
           : const [],
     );

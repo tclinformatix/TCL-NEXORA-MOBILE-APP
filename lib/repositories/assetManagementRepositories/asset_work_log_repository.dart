@@ -13,9 +13,10 @@ class AssetWorkLogRepository {
     this.backend = BackendSource.erp,
   }) : _apiService = apiService;
 
-  Future<AssetWorkLogUtils> fetchUtils({String? companyId}) async {
+  Future<AssetWorkLogUtils> fetchUtils({String? companyId, int? assetId}) async {
     final params = <String, dynamic>{};
     if (companyId != null) params['company_id'] = companyId;
+    if (assetId != null) params['asset_id'] = assetId;
 
     final response = await _apiService.get(
       ApiEndpoints.assetWorkLogUtils,

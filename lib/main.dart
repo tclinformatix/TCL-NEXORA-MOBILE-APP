@@ -326,6 +326,8 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => AssetWorkLogProvider(
             repository: context.read<AssetWorkLogRepository>(),
+            meterReadingRepository: context.read<AssetMeterReadingRepository>(),
+            fuelLogRepository: context.read<AssetFuelLogRepository>(),
           ),
         ),
       ],

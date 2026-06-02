@@ -1,9 +1,13 @@
 import 'dart:developer';
 
 import 'package:flutter/material.dart';
+import 'package:nexora/models/assetManagement/asset_fuel_log_models.dart';
+import 'package:nexora/models/assetManagement/asset_meter_reading_models.dart';
 import 'package:nexora/models/assetManagement/asset_work_log_models.dart';
 import 'package:nexora/models/audit_history_models.dart';
 import 'package:nexora/models/permission_models.dart';
+import 'package:nexora/repositories/assetManagementRepositories/asset_fuel_log_repository.dart';
+import 'package:nexora/repositories/assetManagementRepositories/asset_meter_reading_repository.dart';
 import 'package:nexora/repositories/assetManagementRepositories/asset_work_log_repository.dart';
 import 'package:nexora/utils/api_exception.dart';
 import 'package:nexora/utils/common_primitives.dart';
@@ -17,9 +21,11 @@ import '../permissions_provider.dart';
 
 class AssetWorkLogProvider extends ChangeNotifier {
   final AssetWorkLogRepository _repository;
+  final AssetMeterReadingRepository _meterReadingRepository;
+  final AssetFuelLogRepository _fuelLogRepository;
 
-  AssetWorkLogProvider({required AssetWorkLogRepository repository})
-      : _repository = repository;
+  AssetWorkLogProvider({required AssetWorkLogRepository repository, required AssetMeterReadingRepository meterReadingRepository, required AssetFuelLogRepository fuelLogRepository})
+      : _meterReadingRepository = meterReadingRepository, _fuelLogRepository = fuelLogRepository, _repository = repository;
 
   // Permissions
   bool _hasViewPermission = false;
@@ -84,6 +90,7 @@ class AssetWorkLogProvider extends ChangeNotifier {
   List<AssetWorkLogUtilsProject> _projects = const [];
   List<AssetWorkLogUtilsCostCenter> _costCenters = const [];
   List<UtilsEmployeeModel> _operators = const [];
+
 
   DataUiStatus get utilsStatus => _utilsStatus;
   String? get utilsError => _utilsError;
@@ -193,12 +200,20 @@ class AssetWorkLogProvider extends ChangeNotifier {
     }
   }
 
-  Future<AssetWorkLogUtils> fetchUtilsForModal(String? companyId) {
-    return _repository.fetchUtils(companyId: companyId);
+  Future<AssetWorkLogUtils> fetchUtilsForModal({String? companyId, int? assetId}) {
+    return _repository.fetchUtils(companyId: companyId, assetId: assetId);
   }
 
   Future<AssetWorkLogDetail> fetchDetailById(int pk) {
     return _repository.fetchById(pk.toString());
+  }
+
+  Future<AssetMeterReadingDetail> fetchMeterReadingDetailById(String pk) {
+    return _meterReadingRepository.fetchById(pk);
+  }
+
+  Future<AssetFuelLogDetail> fetchFuelLogDetailById(String pk) {
+    return _fuelLogRepository.fetchById(pk);
   }
 
   // Filter selections

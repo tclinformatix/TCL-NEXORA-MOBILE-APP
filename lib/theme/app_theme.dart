@@ -459,8 +459,11 @@ class AppTheme {
 
   static DatePickerThemeData defaultDatePickerTheme = DatePickerThemeData(
     confirmButtonStyle: defaultPrimaryButtonStyle.copyWith(
-      padding: WidgetStateProperty.all(const EdgeInsets.all(16)),
+      padding: WidgetStateProperty.all(const EdgeInsets.symmetric(horizontal: 24, vertical: 16)),
     ),
+    cancelButtonStyle: defaultTextButtonTheme.style?.copyWith(
+      padding: WidgetStateProperty.all(const EdgeInsets.symmetric(horizontal: 24, vertical: 16)),
+    )
   );
 
   static PopupMenuThemeData defaultPopupMenuTheme = PopupMenuThemeData(

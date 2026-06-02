@@ -124,8 +124,6 @@ class _AssetWorkLogScreenState extends State<AssetWorkLogScreen> {
 
   void _openViewModal(BuildContext context, int id) {
     final provider = context.read<AssetWorkLogProvider>();
-    final meterReadingProvider = context.read<AssetMeterReadingProvider>();
-    final fuelLogProvider = context.read<AssetFuelLogProvider>();
     showModalBottomSheet(
       context: context,
       useSafeArea: true,
@@ -136,8 +134,8 @@ class _AssetWorkLogScreenState extends State<AssetWorkLogScreen> {
         fetchUtils: provider.fetchUtilsForModal,
         initialCompanyId: provider.selectedCompanyId,
         fetchById: (pk) => provider.fetchDetailById(pk),
-        fetchMeterReadingById: (pk) => meterReadingProvider.fetchDetailById(pk.toString()),
-        fetchFuelLogById: (pk) => fuelLogProvider.fetchDetailById(pk.toString()),
+        fetchMeterReadingById: (pk) => provider.fetchMeterReadingDetailById(pk.toString()),
+        fetchFuelLogById: (pk) => provider.fetchFuelLogDetailById(pk.toString()),
         canEdit: provider.hasEditPermission,
         onUpdate: (pk, data) async {
           await provider.updateLog(pk.toString(), data);
@@ -895,7 +893,7 @@ class AssetWorkLogModal extends StatefulWidget {
   final Future<AssetMeterReadingDetail> Function(int id)? fetchMeterReadingById;
   final Future<AssetFuelLogDetail> Function(int id)? fetchFuelLogById;
   final bool canEdit;
-  final Future<AssetWorkLogUtils> Function(String? companyId) fetchUtils;
+  final Future<AssetWorkLogUtils> Function({String? companyId, int? assetId}) fetchUtils;
   final Future<void> Function(Map<String, dynamic> data)? onCreate;
   final Future<void> Function(int id, Map<String, dynamic> data)? onUpdate;
 
@@ -928,6 +926,8 @@ class _AssetWorkLogModalState extends State<AssetWorkLogModal> {
   final _workDescriptionController = TextEditingController();
   final _remarksController = TextEditingController();
   final _assetSearchController = TextEditingController();
+  final _meterReadingSearchController = TextEditingController();
+  final _fuelLogSearchController = TextEditingController();
   final _assetDisplayController = TextEditingController();
   final _projectSearchController = TextEditingController();
   final _costCenterSearchController = TextEditingController();
@@ -946,6 +946,8 @@ class _AssetWorkLogModalState extends State<AssetWorkLogModal> {
 
   String? _selectedCompanyId;
   int? _selectedAssetId;
+  int? _selectedMeterReadingId;
+  int? _selectedFuelLogId;
   String? _selectedProjectCode;
   String? _selectedCostCenterId;
   String? _selectedOperatorId;
@@ -957,6 +959,8 @@ class _AssetWorkLogModalState extends State<AssetWorkLogModal> {
   bool get _isViewOnly => widget.mode == AssetWorkLogModalMode.view && !_isEditMode;
 
   List<AssetWorkLogUtilsAsset> get _assets => _utils?.assets ?? [];
+  List<AssetMeterReadingListItem> get _meterReadings => _utils?.meterReadings ?? [];
+  List<AssetFuelLogListItem> get _fuelLogs => _utils?.fuelLogs ?? [];
   List<AssetWorkLogUtilsProject> get _projects => _utils?.projects ?? [];
   List<AssetWorkLogUtilsCostCenter> get _costCenters => _utils?.costCenters ?? [];
   List<UtilsEmployeeModel> get _operators => _utils?.operators ?? [];
@@ -978,6 +982,8 @@ class _AssetWorkLogModalState extends State<AssetWorkLogModal> {
     _workDescriptionController.dispose();
     _remarksController.dispose();
     _assetSearchController.dispose();
+    _meterReadingSearchController.dispose();
+    _fuelLogSearchController.dispose();
     _assetDisplayController.dispose();
     _projectSearchController.dispose();
     _costCenterSearchController.dispose();
@@ -994,7 +1000,7 @@ class _AssetWorkLogModalState extends State<AssetWorkLogModal> {
     });
 
     try {
-      final utils = await widget.fetchUtils(_selectedCompanyId);
+      final utils = await widget.fetchUtils(companyId: _selectedCompanyId);
       if (!mounted) return;
 
       setState(() {
@@ -1005,6 +1011,7 @@ class _AssetWorkLogModalState extends State<AssetWorkLogModal> {
         if (widget.initialAssetId != null) {
           _selectedAssetId = widget.initialAssetId;
         }
+
         _loadingUtils = false;
       });
 
@@ -1027,6 +1034,26 @@ class _AssetWorkLogModalState extends State<AssetWorkLogModal> {
       setState(() {
         _loadingUtils = false;
         _loadingDetail = false;
+        _loadError = 'Failed to load data. Please try again.';
+      });
+    }
+  }
+
+  Future<void> _fetchMeterAndFuelReadings() async {
+    if (!mounted) return;
+    setState(() => _loadingUtils = true);
+
+    try {
+      final utils = await widget.fetchUtils(companyId: _selectedCompanyId, assetId: _selectedAssetId);
+      if (!mounted) return;
+      setState(() {
+        _utils = utils;
+        _loadingUtils = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loadingUtils = false;
         _loadError = 'Failed to load data. Please try again.';
       });
     }
@@ -1116,6 +1143,8 @@ class _AssetWorkLogModalState extends State<AssetWorkLogModal> {
   Map<String, dynamic> _buildCreatePayload() {
     return {
       'asset': _selectedAssetId,
+      'asset_meter_reading': _selectedMeterReadingId,
+      'asset_fuel_reading': _selectedFuelLogId,
       'work_date': _formatDateParam(_selectedWorkDate!),
       'start_time': _formatDurationParam(_selectedStartTime!),
       'end_time': _formatDurationParam(_selectedEndTime!),
@@ -1156,6 +1185,14 @@ class _AssetWorkLogModalState extends State<AssetWorkLogModal> {
 
     if (_isCreate && _selectedAssetId == null) {
       CustomToast.showToast('Please select an asset', type: ToastType.warning);
+      return;
+    }
+    if (_isCreate && _selectedMeterReadingId == null) {
+      CustomToast.showToast('Please select a meter reading', type: ToastType.warning);
+      return;
+    }
+    if (_isCreate && _selectedFuelLogId == null) {
+      CustomToast.showToast('Please select a fuel log', type: ToastType.warning);
       return;
     }
     if (_selectedWorkDate == null) {
@@ -1630,7 +1667,19 @@ class _AssetWorkLogModalState extends State<AssetWorkLogModal> {
 
   Widget _buildFormBody(BuildContext context) {
     final assetValues = _assets.map((a) => a.displayLabel).toList();
+    List<String> meterReadingValues = _meterReadings.map((r) {
+      return '${r.readingValue.toStringAsFixed(3)} (${r.meterType}) - ${DateFormat('dd MMM yyyy').format(r.readingAt)}';
+    }).toList();
+    List<String> fuelLogValues = _fuelLogs.map((l) {
+      return '${l.quantity.toStringAsFixed(3)} (${l.unit}) - ${DateFormat('dd MMM yyyy').format(l.fuelDate)}';
+    }).toList();
     final selectedAssetLabel = _assets.where((a) => a.id == _selectedAssetId).map((a) => a.displayLabel).firstOrNull;
+    final selectedAssetMeterReadingLabel = _meterReadings.where((r) => r.id == _selectedMeterReadingId).map((r) {
+      return '${r.readingValue.toStringAsFixed(3)} (${r.meterType}) - ${DateFormat('dd MMM yyyy').format(r.readingAt)}';
+    }).firstOrNull;
+    final selectedAssetFuelLogLabel = _fuelLogs.where((l) => l.id == _selectedFuelLogId).map((l) {
+      return '${l.quantity.toStringAsFixed(3)} (${l.unit}) - ${DateFormat('dd MMM yyyy').format(l.fuelDate)}';
+    }).firstOrNull;
     final projectValues = _projects.map((p) => p.displayLabel).toList();
     final selectedProjectLabel =
         _projects.where((p) => p.projectCode == _selectedProjectCode).map((p) => p.displayLabel).firstOrNull;
@@ -1658,18 +1707,90 @@ class _AssetWorkLogModalState extends State<AssetWorkLogModal> {
               defaultValue: assetValues.isEmpty ? 'No assets available' : 'Select Asset',
               selectedValue: selectedAssetLabel,
               searchController: _assetSearchController,
-              onChanged: (val) {
+              onChanged: (val) async {
                 if (val == null) {
-                  setState(() => _selectedAssetId = null);
+                  setState(() {
+                    _selectedAssetId = null;
+                    _selectedMeterReadingId = null;
+                    _selectedFuelLogId = null;
+
+                    meterReadingValues = [];
+                    fuelLogValues = [];
+                  });
                   _assetSearchController.clear();
+                  _meterReadingSearchController.clear();
+                  _fuelLogSearchController.clear();
                   return;
                 }
                 final match = _assets.where((a) => a.displayLabel == val).firstOrNull;
-                setState(() => _selectedAssetId = match?.id);
+                setState(() {
+                  _selectedAssetId = match?.id;
+                  _selectedMeterReadingId = null;
+                  _selectedFuelLogId = null;
+                });
+
+                await _fetchMeterAndFuelReadings();
+
                 _assetSearchController.clear();
               },
             ),
+
             const SizedBox(height: 16),
+
+            SearchFilterDropdown(
+              isDense: false,
+              isRequired: true,
+              enabled: !_loadingUtils,
+              isLoading: _loadingUtils,
+              label: 'Asset Meter Reading',
+              icon: Icons.speed_rounded,
+              values: meterReadingValues,
+              defaultValue: 'Select Asset Meter Reading',
+              selectedValue: selectedAssetMeterReadingLabel,
+              searchController: _meterReadingSearchController,
+              onChanged: (val) {
+                if (val == null) {
+                  setState(() => _selectedMeterReadingId = null);
+                  _meterReadingSearchController.clear();
+                  return;
+                }
+                final match = _meterReadings.where((r) {
+                  return "${r.readingValue.toStringAsFixed(3)} (${r.meterType}) - ${DateFormat('dd MMM yyyy').format(r.readingAt)}" == val;
+                }).firstOrNull;
+                setState(() => _selectedMeterReadingId = match?.id);
+                _meterReadingSearchController.clear();
+              },
+            ),
+
+            const SizedBox(height: 16),
+
+            SearchFilterDropdown(
+              isDense: false,
+              isRequired: true,
+              enabled: !_loadingUtils,
+              isLoading: _loadingUtils,
+              label: 'Asset Fuel Reading',
+              icon: Icons.local_gas_station_outlined,
+              values: fuelLogValues,
+              defaultValue: 'Select Asset Fuel Reading',
+              selectedValue: selectedAssetFuelLogLabel,
+              searchController: _fuelLogSearchController,
+              onChanged: (val) {
+                if (val == null) {
+                  setState(() => _selectedFuelLogId = null);
+                  _fuelLogSearchController.clear();
+                  return;
+                }
+                final match = _fuelLogs.where((l) {
+                  return "${l.quantity.toStringAsFixed(3)} (${l.unit}) - ${DateFormat('dd MMM yyyy').format(l.fuelDate)}" == val;
+                }).firstOrNull;
+                setState(() => _selectedFuelLogId = match?.id);
+                _fuelLogSearchController.clear();
+              },
+            ),
+
+            const SizedBox(height: 16),
+
           ] else if (_isEditMode) ...[
             CustomTextFormField(
               controller: _assetDisplayController,
