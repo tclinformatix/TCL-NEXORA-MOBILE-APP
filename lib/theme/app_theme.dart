@@ -458,10 +458,13 @@ class AppTheme {
   );
 
   static DatePickerThemeData defaultDatePickerTheme = DatePickerThemeData(
-    confirmButtonStyle: defaultPrimaryButtonStyle.copyWith(
+    headerBackgroundColor: primaryColor,
+    confirmButtonStyle: defaultTextButtonTheme.style?.copyWith(
+      visualDensity: VisualDensity.comfortable,
       padding: WidgetStateProperty.all(const EdgeInsets.symmetric(horizontal: 24, vertical: 16)),
     ),
     cancelButtonStyle: defaultTextButtonTheme.style?.copyWith(
+      visualDensity: VisualDensity.comfortable,
       padding: WidgetStateProperty.all(const EdgeInsets.symmetric(horizontal: 24, vertical: 16)),
     )
   );

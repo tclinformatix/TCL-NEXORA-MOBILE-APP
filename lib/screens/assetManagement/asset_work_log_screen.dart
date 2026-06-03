@@ -1841,7 +1841,15 @@ class _AssetWorkLogModalState extends State<AssetWorkLogModal> {
             hint: '--:--:-- --',
             isRequired: true,
             isReadOnly: true,
-            suffix: const Icon(Icons.access_time_outlined, size: 18),
+            suffix: _selectedStartTime != null ?
+              IconButton(
+                icon: const Icon(Icons.close_rounded, size: 18),
+                onPressed: () {
+                  _startTimeController.clear();
+                  setState(() => _selectedStartTime = null);
+                },
+              ) : null,
+            suffixIcon: const Icon(Icons.access_time_outlined, size: 18),
             onTap: () async {
               final picked = await showCustomTimePicker(
                 context: context,
@@ -1868,7 +1876,15 @@ class _AssetWorkLogModalState extends State<AssetWorkLogModal> {
             hint: '--:--:-- --',
             isRequired: true,
             isReadOnly: true,
-            suffix: const Icon(Icons.access_time_outlined, size: 18),
+            suffix: _selectedEndTime != null ?
+              IconButton(
+                icon: const Icon(Icons.close_rounded, size: 18),
+                onPressed: () {
+                  _endTimeController.clear();
+                  setState(() => _selectedEndTime = null);
+                },
+              ) : null,
+            suffixIcon: const Icon(Icons.access_time_outlined, size: 18),
             onTap: () async {
               final picked = await showCustomTimePicker(
                 context: context,
@@ -1892,7 +1908,8 @@ class _AssetWorkLogModalState extends State<AssetWorkLogModal> {
           CustomTextFormField(
             controller: _startMeterController,
             label: 'Start Meter',
-            hint: 'e.g: 12.000 (optional)',
+            hint: 'e.g: 12.000',
+            isRequired: true,
             textInputType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*'))],
             validator: (v) {
@@ -1908,7 +1925,8 @@ class _AssetWorkLogModalState extends State<AssetWorkLogModal> {
           CustomTextFormField(
             controller: _endMeterController,
             label: 'End Meter',
-            hint: 'e.g: 50.000 (optional)',
+            hint: 'e.g: 50.000',
+            isRequired: true,
             textInputType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*'))],
             validator: (v) {
@@ -1926,7 +1944,7 @@ class _AssetWorkLogModalState extends State<AssetWorkLogModal> {
               label: 'Project',
               icon: Icons.folder_outlined,
               values: projectValues,
-              defaultValue: 'Select Project (optional)',
+              defaultValue: 'Select Project...',
               selectedValue: selectedProjectLabel,
               searchController: _projectSearchController,
               onChanged: (val) {
@@ -1948,7 +1966,7 @@ class _AssetWorkLogModalState extends State<AssetWorkLogModal> {
               label: 'Cost Center',
               icon: Icons.business_center_outlined,
               values: costCenterValues,
-              defaultValue: 'Select Cost Center (optional)',
+              defaultValue: 'Select Cost Center...',
               selectedValue: selectedCostCenterName,
               searchController: _costCenterSearchController,
               onChanged: (val) {
@@ -1971,7 +1989,7 @@ class _AssetWorkLogModalState extends State<AssetWorkLogModal> {
               label: 'Operator',
               icon: Icons.person_outlined,
               values: operatorValues,
-              defaultValue: 'Select Operator (optional)',
+              defaultValue: 'Select Operator...',
               selectedValue: selectedOperatorName,
               searchController: _operatorSearchController,
               onChanged: (val) {
@@ -1991,9 +2009,11 @@ class _AssetWorkLogModalState extends State<AssetWorkLogModal> {
           // Work Description
           CustomTextFormField(
             controller: _workDescriptionController,
+            isRequired: true,
             label: 'Work Description',
-            hint: 'Optional work description...',
+            hint: 'Enter work description...',
             maxLines: 3,
+            validator: (v) => (v == null || v.isEmpty) ? 'Work description is required' : null,
           ),
           const SizedBox(height: 16),
 
@@ -2001,7 +2021,7 @@ class _AssetWorkLogModalState extends State<AssetWorkLogModal> {
           CustomTextFormField(
             controller: _remarksController,
             label: 'Remarks',
-            hint: 'Optional remarks...',
+            hint: 'Enter remarks...',
             maxLines: 2,
           ),
           const SizedBox(height: 24),
