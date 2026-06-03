@@ -63,6 +63,7 @@ class _CurrencyState extends State<Currency> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => const AccountingConfigCurrencyFormModal(
         mode: AccountingConfigurationCurrencyFormMode.create,
       ),
@@ -89,6 +90,7 @@ class _CurrencyState extends State<Currency> {
                       context: context,
                       useSafeArea: true,
                       isScrollControlled: true,
+                      requestFocus: false,
                       builder: (context) => Consumer<AccountingConfigurationProvider>(
                         builder: (context, provider, _) {
                           return AuditHistoryModal(
@@ -270,6 +272,7 @@ class CurrencyListTile extends StatelessWidget {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => AccountingConfigCurrencyFormModal(
         mode: AccountingConfigurationCurrencyFormMode.edit,
         initialCurrency: existing,
@@ -285,6 +288,7 @@ class CurrencyListTile extends StatelessWidget {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => AccountingConfigCurrencyFormModal(
         mode: AccountingConfigurationCurrencyFormMode.view,
         initialCurrency: existing,
@@ -332,6 +336,7 @@ class CurrencyListTile extends StatelessWidget {
                     context: context,
                     useSafeArea: true,
                     isScrollControlled: true,
+                    requestFocus: false,
                     builder: (context) {
 
                       return Consumer<AccountingConfigurationProvider>(

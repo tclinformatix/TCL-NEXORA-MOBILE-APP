@@ -103,6 +103,7 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => Consumer<ProjectWorksProvider>(
         builder: (context, provider, _) {
           return AuditHistoryModal(
@@ -121,6 +122,7 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => Consumer<ProjectWorksProvider>(
         builder: (context, provider, child) {
           return AuditHistoryByIdModal(
@@ -173,6 +175,7 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
         context: context,
         useSafeArea: true,
         isScrollControlled: true,
+        requestFocus: false,
         builder: (context) => _ProjectWorkFormModal(
           mode: _WorkFormMode.create,
           projectCode: projectCode,
@@ -186,6 +189,7 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
         context: context,
         useSafeArea: true,
         isScrollControlled: true,
+        requestFocus: false,
         builder: (context) => _ProjectWorkFormModal(
           mode: _WorkFormMode.edit,
           projectCode: projectCode,
@@ -225,6 +229,7 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => ProjectFormModal(
         mode: ProjectFormMode.edit,
         companies: const [],
@@ -250,6 +255,7 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+        requestFocus: false,
       builder: (context) => BoqFormModal(
         mode: BoqFormMode.createFromWorkItem,
         selectedCompanyId: provider.companyId!,

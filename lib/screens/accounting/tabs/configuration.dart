@@ -51,6 +51,7 @@ class _ConfigurationState extends State<Configuration> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => AccountingConfigurationFormModal(
         mode: AccountingConfigurationFormMode.create,
         initialConfig: AccountingConfig.fromDefault(
@@ -71,6 +72,7 @@ class _ConfigurationState extends State<Configuration> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => AccountingConfigurationFormModal(
         mode: AccountingConfigurationFormMode.edit,
         initialConfig: existing,
@@ -128,6 +130,7 @@ class _ConfigurationState extends State<Configuration> {
                               context: context,
                               useSafeArea: true,
                               isScrollControlled: true,
+                              requestFocus: false,
                               builder: (context) => Consumer<AccountingConfigurationProvider>(
                                 builder: (context, provider, _) {
                                   return AuditHistoryModal(

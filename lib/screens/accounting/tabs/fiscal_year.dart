@@ -92,6 +92,7 @@ class _FiscalYearState extends State<FiscalYear> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => AccountingConfigurationFiscalYearFormModal(
         mode: AccountingConfigurationFiscalYearFormMode.create,
         companyUuid: companyUuid,
@@ -116,6 +117,7 @@ class _FiscalYearState extends State<FiscalYear> {
                             context: context,
                             useSafeArea: true,
                             isScrollControlled: true,
+                            requestFocus: false,
                             builder: (context) => Consumer<AccountingConfigurationProvider>(
                               builder: (context, provider, _) {
                                 return AuditHistoryModal(
@@ -333,6 +335,7 @@ class FiscalYearListTile extends StatelessWidget {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => AccountingConfigurationFiscalYearFormModal(
         mode: AccountingConfigurationFiscalYearFormMode.edit,
         companyUuid: companyUuid,
@@ -350,6 +353,7 @@ class FiscalYearListTile extends StatelessWidget {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => AccountingConfigurationFiscalYearFormModal(
         mode: AccountingConfigurationFiscalYearFormMode.view,
         companyUuid: companyUuid,
@@ -461,6 +465,7 @@ class FiscalYearListTile extends StatelessWidget {
                       context: context,
                       useSafeArea: true,
                       isScrollControlled: true,
+                      requestFocus: false,
                       builder: (context) => Consumer<AccountingConfigurationProvider>(
                         builder: (context, provider, _) {
                           return AuditHistoryByIdModal(

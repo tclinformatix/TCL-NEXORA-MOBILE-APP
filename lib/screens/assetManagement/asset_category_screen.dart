@@ -63,6 +63,7 @@ class _AssetCategoryScreenState extends State<AssetCategoryScreen> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => Consumer<AssetCategoryProvider>(
           builder: (context, provider, _) {
             return AuditHistoryModal(
@@ -115,6 +116,7 @@ class _AssetCategoryScreenState extends State<AssetCategoryScreen> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => AssetCategoryFormModal(
         companyId: provider.selectedCompanyId.toString(),
         type: AssetCategoryFormModalType.create,
@@ -435,6 +437,7 @@ class _AssetCategoryCard extends StatelessWidget {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => Consumer<AssetCategoryProvider>(
           builder: (context, provider, _) {
             return AuditHistoryByIdModal(

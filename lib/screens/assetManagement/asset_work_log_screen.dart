@@ -94,6 +94,7 @@ class _AssetWorkLogScreenState extends State<AssetWorkLogScreen> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => Consumer<AssetWorkLogProvider>(
         builder: (context, provider, _) => AuditHistoryModal(
           fetchHistory: () => provider.fetchModelHistory(),
@@ -111,6 +112,7 @@ class _AssetWorkLogScreenState extends State<AssetWorkLogScreen> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (_) => AssetWorkLogModal(
         mode: AssetWorkLogModalMode.create,
         initialCompanyId: provider.selectedCompanyId,
@@ -128,6 +130,7 @@ class _AssetWorkLogScreenState extends State<AssetWorkLogScreen> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (_) => AssetWorkLogModal(
         mode: AssetWorkLogModalMode.view,
         itemId: id,
@@ -150,6 +153,7 @@ class _AssetWorkLogScreenState extends State<AssetWorkLogScreen> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => Consumer<AssetWorkLogProvider>(
         builder: (context, p, _) => AuditHistoryByIdModal(
           fetchAuditHistory: () => provider.fetchHistoryById(id: id.toString(), force: true),

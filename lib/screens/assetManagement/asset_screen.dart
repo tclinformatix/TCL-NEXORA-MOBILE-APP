@@ -72,6 +72,7 @@ class _AssetScreenState extends State<AssetScreen> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => Consumer<AssetProvider>(
         builder: (context, provider, _) {
           return AuditHistoryModal(
@@ -147,6 +148,7 @@ class _AssetScreenState extends State<AssetScreen> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => AssetFormModal(
         mode: AssetFormMode.create,
         companyId: provider.selectedCompanyId ?? '',
@@ -652,6 +654,7 @@ class _AssetListCard extends StatelessWidget {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => Consumer<AssetProvider>(
         builder: (context, provider, _) {
           return AuditHistoryByIdModal(

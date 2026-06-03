@@ -183,6 +183,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                                 isScrollControlled: true,
                                 useSafeArea: true,
                                 context: context,
+                                requestFocus: false,
                                 builder: (context) {
                                   return const EmployeeListAnalyticsModal();
                                 },
@@ -218,6 +219,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                                         isScrollControlled: true,
                                         useSafeArea: true,
                                         context: context,
+                                        requestFocus: false,
                                         builder: (context) {
                                           return const EmployeeExportDataModal();
                                         },
@@ -243,6 +245,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                                               isScrollControlled: true,
                                               useSafeArea: true,
                                               context: context,
+                                              requestFocus: false,
                                               builder: (context) {
                                                 return const BulkAddEmployeesModal();
                                               },
@@ -258,6 +261,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                                               isScrollControlled: true,
                                               useSafeArea: true,
                                               context: context,
+                                              requestFocus: false,
                                               builder: (context) {
                                                 return const BulkAddPersonalInformationModal();
                                               },
@@ -273,6 +277,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                                               isScrollControlled: true,
                                               useSafeArea: true,
                                               context: context,
+                                              requestFocus: false,
                                               builder: (context) {
                                                 return const BulkAddContactInformationModal();
                                               },
@@ -288,6 +293,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                                               isScrollControlled: true,
                                               useSafeArea: true,
                                               context: context,
+                                              requestFocus: false,
                                               builder: (context) {
                                                 return const BulkAddBankInformationModal();
                                               },

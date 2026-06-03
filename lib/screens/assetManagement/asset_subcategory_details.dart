@@ -116,6 +116,7 @@ class _SubCategoryDetailsTab extends StatelessWidget {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => AssetSubCategoryFormModal(
         companyId: provider.companyId ?? '',
         categories: const [],
@@ -451,6 +452,7 @@ class _SubCategoryFieldRequirementCard extends StatelessWidget {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => Consumer<AssetSubCategoryDetailsProvider>(
         builder: (context, provider, _) {
           return AuditHistoryByIdModal(

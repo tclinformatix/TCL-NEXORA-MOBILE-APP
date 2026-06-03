@@ -85,6 +85,7 @@ class _AssetFuelLogScreenState extends State<AssetFuelLogScreen> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => Consumer<AssetFuelLogProvider>(
         builder: (context, provider, _) => AuditHistoryModal(
           fetchHistory: () => provider.fetchModelHistory(),
@@ -102,6 +103,7 @@ class _AssetFuelLogScreenState extends State<AssetFuelLogScreen> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (_) => AssetFuelLogModal(
         mode: AssetFuelLogModalMode.create,
         initialCompanyId: provider.selectedCompanyId,
@@ -119,6 +121,7 @@ class _AssetFuelLogScreenState extends State<AssetFuelLogScreen> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (_) => AssetFuelLogModal(
         mode: AssetFuelLogModalMode.view,
         itemId: id,
@@ -141,6 +144,7 @@ class _AssetFuelLogScreenState extends State<AssetFuelLogScreen> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => Consumer<AssetFuelLogProvider>(
         builder: (context, p, _) => AuditHistoryByIdModal(
           fetchAuditHistory: () => provider.fetchHistoryById(id: id.toString(), force: true),

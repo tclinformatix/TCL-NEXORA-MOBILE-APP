@@ -106,6 +106,7 @@ class _FiscalPeriodState extends State<FiscalPeriod> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => AccountingConfigurationFiscalPeriodFormModal(
         mode: AccountingConfigurationFiscalPeriodFormMode.create,
         companyUuid: companyUuid,
@@ -130,6 +131,7 @@ class _FiscalPeriodState extends State<FiscalPeriod> {
                             context: context,
                             useSafeArea: true,
                             isScrollControlled: true,
+                            requestFocus: false,
                             builder: (context) => Consumer<AccountingConfigurationProvider>(
                               builder: (context, provider, _) {
                                 return AuditHistoryModal(
@@ -359,6 +361,7 @@ class FiscalPeriodListTile extends StatelessWidget {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => AccountingConfigurationFiscalPeriodFormModal(
         mode: AccountingConfigurationFiscalPeriodFormMode.edit,
         companyUuid: companyUuid,
@@ -376,6 +379,7 @@ class FiscalPeriodListTile extends StatelessWidget {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => AccountingConfigurationFiscalPeriodFormModal(
         mode: AccountingConfigurationFiscalPeriodFormMode.view,
         companyUuid: companyUuid,
@@ -511,6 +515,7 @@ class FiscalPeriodListTile extends StatelessWidget {
                       context: context,
                       useSafeArea: true,
                       isScrollControlled: true,
+                      requestFocus: false,
                       builder: (context) => Consumer<AccountingConfigurationProvider>(
                         builder: (context, provider, _) {
                           return AuditHistoryByIdModal(

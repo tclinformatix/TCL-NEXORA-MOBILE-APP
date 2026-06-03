@@ -61,6 +61,7 @@ class _AssetSubCategoryScreenState extends State<AssetSubCategoryScreen> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => Consumer<AssetSubCategoryProvider>(
         builder: (context, provider, _) {
           return AuditHistoryModal(
@@ -126,6 +127,7 @@ class _AssetSubCategoryScreenState extends State<AssetSubCategoryScreen> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => AssetSubCategoryFormModal(
         companyId: provider.selectedCompanyId ?? '',
         categories: provider.filterCategories,
@@ -462,6 +464,7 @@ class _AssetSubCategoryCard extends StatelessWidget {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => Consumer<AssetSubCategoryProvider>(
         builder: (context, provider, _) {
           return AuditHistoryByIdModal(

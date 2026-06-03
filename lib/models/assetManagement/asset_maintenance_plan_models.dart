@@ -124,17 +124,6 @@ class AssetMaintenancePlanListItem {
           : null,
     );
   }
-
-  // String get statusKey {
-  //   if (!active) return 'INACTIVE';
-  //   if (nextDueDate == null) return 'ON_TRACK';
-  //   final today = DateTime.now();
-  //   final todayOnly = DateTime(today.year, today.month, today.day);
-  //   final dueOnly = DateTime(nextDueDate!.year, nextDueDate!.month, nextDueDate!.day);
-  //   if (dueOnly.isBefore(todayOnly)) return 'OVERDUE';
-  //   if (dueOnly.isAtSameMomentAs(todayOnly)) return 'DUE';
-  //   return 'ON_TRACK';
-  // }
 }
 
 class AssetMaintenancePlanListResponse {

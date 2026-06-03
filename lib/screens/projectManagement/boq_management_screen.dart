@@ -71,6 +71,7 @@ class _BoqManagementScreenState extends State<BoqManagementScreen> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => BoqFormModal(
         mode: mode,
         // companies: provider.companies,
@@ -102,6 +103,7 @@ class _BoqManagementScreenState extends State<BoqManagementScreen> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => Consumer<BoqManagementProvider>(
         builder: (context, provider, _) {
           return AuditHistoryModal(
@@ -120,6 +122,7 @@ class _BoqManagementScreenState extends State<BoqManagementScreen> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => Consumer<BoqManagementProvider>(
         builder: (context, provider, _) {
           return AuditHistoryByIdModal(

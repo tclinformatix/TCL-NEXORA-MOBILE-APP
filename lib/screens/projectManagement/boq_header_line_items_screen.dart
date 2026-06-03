@@ -122,6 +122,7 @@ class _BoqHeaderLineItemsScreenState extends State<BoqHeaderLineItemsScreen>
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => Consumer<BoqHeaderLineItemsProvider>(
         builder: (context, provider, child) {
           return AuditHistoryModal(
@@ -140,6 +141,7 @@ class _BoqHeaderLineItemsScreenState extends State<BoqHeaderLineItemsScreen>
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => Consumer<BoqHeaderLineItemsProvider>(
         builder: (context, provider, child) {
           return AuditHistoryByIdModal(
@@ -209,6 +211,7 @@ class _BoqHeaderLineItemsScreenState extends State<BoqHeaderLineItemsScreen>
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => BoqFormModal(
         mode: BoqFormMode.edit,
         // companies: const [],
@@ -237,6 +240,7 @@ class _BoqHeaderLineItemsScreenState extends State<BoqHeaderLineItemsScreen>
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => _BoqLineItemFormModal(
         mode: mode,
         boqHeaderId: provider.selectedBoqHeaderId,

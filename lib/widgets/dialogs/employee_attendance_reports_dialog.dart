@@ -45,6 +45,7 @@ class EmployeeAttendanceReportsDialog extends StatelessWidget {
                       // useSafeArea: true,
                       isScrollControlled: true,
                       context: context,
+                      requestFocus: false,
                       builder: (context) => AttendanceTypeMenu(employee: employee,),
                     );
                   },

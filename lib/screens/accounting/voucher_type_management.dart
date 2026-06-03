@@ -37,6 +37,7 @@ class _VoucherTypeManagementState extends State<VoucherTypeManagement> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => const VoucherTypeFormModal(mode: VoucherTypeFormMode.create),
     );
 
@@ -49,6 +50,7 @@ class _VoucherTypeManagementState extends State<VoucherTypeManagement> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => VoucherTypeFormModal(mode: VoucherTypeFormMode.edit, initialVoucher: existing),
     );
 
@@ -61,6 +63,7 @@ class _VoucherTypeManagementState extends State<VoucherTypeManagement> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => VoucherTypeFormModal(mode: VoucherTypeFormMode.view, initialVoucher: existing),
     );
   }
@@ -70,6 +73,7 @@ class _VoucherTypeManagementState extends State<VoucherTypeManagement> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => Consumer<AccountingVoucherTypeProvider>(
         builder: (context, provider, _) {
           return AuditHistoryModal(
@@ -88,6 +92,7 @@ class _VoucherTypeManagementState extends State<VoucherTypeManagement> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => Consumer<AccountingVoucherTypeProvider>(
         builder: (context, provider, _) {
           return AuditHistoryByIdModal(

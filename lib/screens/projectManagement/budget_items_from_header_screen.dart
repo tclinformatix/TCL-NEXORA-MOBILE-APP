@@ -59,6 +59,7 @@ class _BudgetItemsFromHeaderScreenState extends State<BudgetItemsFromHeaderScree
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => Consumer<BudgetItemsFromHeaderProvider>(
         builder: (context, provider, _) {
           return AuditHistoryModal(
@@ -141,6 +142,7 @@ class _BudgetItemsFromHeaderScreenState extends State<BudgetItemsFromHeaderScree
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => _BudgetItemFromHeaderFormModal(mode: mode, existingItem: existing),
     );
 
@@ -360,6 +362,7 @@ class _BudgetItemsFromHeaderScreenState extends State<BudgetItemsFromHeaderScree
                             context: context,
                             useSafeArea: true,
                             isScrollControlled: true,
+                            requestFocus: false,
                             builder: (ctx) => Consumer<BudgetItemsFromHeaderProvider>(
                                 builder: (context, provider, _) {
                                   return AuditHistoryByIdModal(

@@ -64,6 +64,7 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => BudgetHeaderFormModal(
         mode: mode,
         existingItem: existing,
@@ -84,6 +85,7 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => Consumer<BudgetManagementProvider>(
         builder: (context, provider, _) {
           return AuditHistoryModal(
@@ -583,6 +585,7 @@ class _BudgetListTile extends StatelessWidget {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => Consumer<BudgetManagementProvider>(
         builder: (context, provider, _) {
           return AuditHistoryByIdModal(

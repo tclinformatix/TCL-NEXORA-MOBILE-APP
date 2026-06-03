@@ -109,6 +109,7 @@ class _AssetDetailsScreenState extends State<AssetDetailsScreen> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => Consumer<AssetDetailsProvider>(
         builder: (context, p, _) => AuditHistoryByIdModal(
           fetchAuditHistory: () => p.fetchHistoryById(id: widget.assetId, force: true),
@@ -128,6 +129,7 @@ class _AssetDetailsScreenState extends State<AssetDetailsScreen> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => _CustodianHistoryModal(
         assetName: details?.name,
         assetCode: details?.assetCode,
@@ -142,6 +144,7 @@ class _AssetDetailsScreenState extends State<AssetDetailsScreen> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => _StatusHistoryModal(
         assetName: details?.name,
         assetCode: details?.assetCode,
@@ -156,6 +159,7 @@ class _AssetDetailsScreenState extends State<AssetDetailsScreen> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => _AssignmentHistoryModal(
         assetName: details?.name,
         assetCode: details?.assetCode,
@@ -196,6 +200,7 @@ class _AssetDetailsScreenState extends State<AssetDetailsScreen> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => AssetFormModal(
         mode: AssetFormMode.edit,
         companyId: widget.companyId,

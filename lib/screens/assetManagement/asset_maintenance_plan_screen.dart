@@ -84,6 +84,7 @@ class _AssetMaintenancePlanScreenState
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => Consumer<AssetMaintenancePlanProvider>(
         builder: (context, provider, _) => AuditHistoryModal(
           fetchHistory: () => provider.fetchModelHistory(),
@@ -101,6 +102,7 @@ class _AssetMaintenancePlanScreenState
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (_) => AssetMaintenancePlanModal(
         mode: AssetMaintenancePlanModalMode.create,
         initialCompanyId: provider.selectedCompanyId,
@@ -118,6 +120,7 @@ class _AssetMaintenancePlanScreenState
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (_) => AssetMaintenancePlanModal(
         mode: AssetMaintenancePlanModalMode.view,
         itemId: id,
@@ -138,6 +141,7 @@ class _AssetMaintenancePlanScreenState
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => Consumer<AssetMaintenancePlanProvider>(
         builder: (context, p, _) => AuditHistoryByIdModal(
           fetchAuditHistory: () =>
@@ -378,6 +382,7 @@ class _AssetMaintenancePlanScreenState
       AssetMaintenancePlanProvider provider) {
     showDialog(
       context: context,
+      requestFocus: false,
       builder: (context) => DeleteDialog(
         title: 'Delete Maintenance Plan',
         subtitle: 'Are you sure you want to delete this maintenance plan?',

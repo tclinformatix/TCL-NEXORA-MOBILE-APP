@@ -95,6 +95,7 @@ class _FxRatesState extends State<FxRates> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => AccountingConfigurationFxRateFormModal(
         mode: AccountingConfigurationFxRateFormMode.create,
         companyUuid:
@@ -130,6 +131,7 @@ class _FxRatesState extends State<FxRates> {
                             context: context,
                             useSafeArea: true,
                             isScrollControlled: true,
+                            requestFocus: false,
                             builder: (context) => Consumer<AccountingConfigurationProvider>(
                               builder: (context, provider, _) {
                                 return AuditHistoryModal(
@@ -412,6 +414,7 @@ class FxRateListTile extends StatelessWidget {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => AccountingConfigurationFxRateFormModal(
         mode: AccountingConfigurationFxRateFormMode.edit,
         companyUuid: existing.companyUuid,
@@ -437,6 +440,7 @@ class FxRateListTile extends StatelessWidget {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => AccountingConfigurationFxRateFormModal(
         mode: AccountingConfigurationFxRateFormMode.view,
         companyUuid: existing.companyUuid,
@@ -490,6 +494,7 @@ class FxRateListTile extends StatelessWidget {
                     context: context,
                     useSafeArea: true,
                     isScrollControlled: true,
+                    requestFocus: false,
                     builder: (context) => Consumer<AccountingConfigurationProvider>(
                       builder: (context, provider, _) {
                         return AuditHistoryByIdModal(

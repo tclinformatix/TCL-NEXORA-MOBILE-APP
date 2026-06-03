@@ -84,6 +84,7 @@ class _AssetMeterReadingScreenState extends State<AssetMeterReadingScreen> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => Consumer<AssetMeterReadingProvider>(
         builder: (context, provider, _) => AuditHistoryModal(
           fetchHistory: () => provider.fetchModelHistory(),
@@ -101,6 +102,7 @@ class _AssetMeterReadingScreenState extends State<AssetMeterReadingScreen> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (_) => AssetMeterReadingModal(
         mode: AssetMeterReadingModalMode.create,
         initialCompanyId: provider.selectedCompanyId,
@@ -118,6 +120,7 @@ class _AssetMeterReadingScreenState extends State<AssetMeterReadingScreen> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (_) => AssetMeterReadingModal(
         mode: AssetMeterReadingModalMode.view,
         itemId: id,
@@ -138,6 +141,7 @@ class _AssetMeterReadingScreenState extends State<AssetMeterReadingScreen> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => Consumer<AssetMeterReadingProvider>(
         builder: (context, p, _) => AuditHistoryByIdModal(
           fetchAuditHistory: () => provider.fetchHistoryById(id: id.toString(), force: true),

@@ -57,6 +57,7 @@ class _ProjectTypesScreenState extends State<ProjectTypesScreen> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => ProjectTypeFormModal(
         mode: mode,
         companies: provider.companies,
@@ -86,6 +87,7 @@ class _ProjectTypesScreenState extends State<ProjectTypesScreen> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => Consumer<ProjectTypesProvider>(
         builder: (context, provider, _) {
           return AuditHistoryModal(
@@ -104,6 +106,7 @@ class _ProjectTypesScreenState extends State<ProjectTypesScreen> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => Consumer<ProjectTypesProvider>(
         builder: (context, provider, _) {
           return AuditHistoryByIdModal(

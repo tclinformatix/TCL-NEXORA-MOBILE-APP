@@ -75,6 +75,7 @@ class _BudgetItemsScreenState extends State<BudgetItemsScreen> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => BudgetItemFormModal(mode: mode, existingItem: existing),
     );
 
@@ -92,6 +93,7 @@ class _BudgetItemsScreenState extends State<BudgetItemsScreen> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => Consumer<BudgetItemsProvider>(
         builder: (context, provider, _) {
           return AuditHistoryModal(
@@ -278,6 +280,7 @@ class _BudgetItemsScreenState extends State<BudgetItemsScreen> {
                               context: context,
                               useSafeArea: true,
                               isScrollControlled: true,
+                              requestFocus: false,
                               builder: (ctx) => Consumer<BudgetItemsProvider>(
                                 builder: (context, provider, _) {
                                   return AuditHistoryByIdModal(

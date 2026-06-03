@@ -484,7 +484,6 @@ class AppTheme {
     overlayColor: WidgetStateProperty.all(Colors.transparent),
   );
 
-
   /// The light theme properties for this app.
   static final ThemeData lightTheme = ThemeData(
     useMaterial3: true,
@@ -534,7 +533,7 @@ class AppTheme {
     datePickerTheme: defaultDatePickerTheme,
     popupMenuTheme: defaultPopupMenuTheme,
 
-    tabBarTheme: defaultTabBarTheme
+    tabBarTheme: defaultTabBarTheme,
   );
 
   /// The dark theme properties for this app.

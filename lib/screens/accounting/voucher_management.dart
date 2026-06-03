@@ -513,6 +513,7 @@ class _VoucherManagementState extends State<VoucherManagement> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => const VoucherEntryFormModal(mode: VoucherEntryFormMode.create),
     );
 
@@ -525,6 +526,7 @@ class _VoucherManagementState extends State<VoucherManagement> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => VoucherEntryFormModal(mode: VoucherEntryFormMode.edit, initialVoucher: existing),
     );
 
@@ -626,6 +628,7 @@ class _VoucherManagementState extends State<VoucherManagement> {
                   context: context,
                   useSafeArea: true,
                   isScrollControlled: true,
+                  requestFocus: false,
                   builder: (context) => Consumer<AccountingVoucherManagementProvider>(
                     builder: (context, provider, _) {
                       return AuditHistoryModal(
@@ -1129,6 +1132,7 @@ class VoucherCard extends StatelessWidget {
               context: context,
               useSafeArea: true,
               isScrollControlled: true,
+              requestFocus: false,
               builder: (context) => Consumer<AccountingVoucherManagementProvider>(
                 builder: (context, provider, _) {
                   return AuditHistoryByIdModal(

@@ -277,6 +277,7 @@ class _SignatoryDetailsSectionState extends State<SignatoryDetailsSection> {
                                 context: context,
                                 useSafeArea: true,
                                 isScrollControlled: true,
+                                requestFocus: false,
                                 builder: (context) => Consumer<SignatoryDetailsProvider>(
                                     builder: (context, provider, _) {
                                       return AuditHistoryByIdModal(
