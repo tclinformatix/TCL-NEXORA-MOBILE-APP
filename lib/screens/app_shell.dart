@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import 'package:minimize_flutter_app/minimize_flutter_app.dart';
 import 'package:nexora/providers/permissions_provider.dart';
 import 'package:nexora/widgets/loaders/skeleton/app_shell_drawer_skeleton_loader.dart';
 import 'package:provider/provider.dart';
@@ -193,152 +194,186 @@ class _AppShellState extends State<AppShell> {
     //   Future.microtask(() => permissionsProvider.ensureLoaded(userId: userId, isSuperUser: isSuperUser));
     // }
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        if (permissionsProvider.featureDataUiStatus == DataUiStatus.error) {
-          return Scaffold(
-            onDrawerChanged: (isOpened) {
-              if (isOpened) {
-                FocusManager.instance.primaryFocus?.unfocus();
-              }
-            },
-            onEndDrawerChanged: (isOpened) {
-              if (isOpened) {
-                FocusManager.instance.primaryFocus?.unfocus();
-              }
-            },
-            body: RefreshIndicator(
-              onRefresh: () async {
-                final authProvider = context.read<AuthProvider>();
-                final userId = authProvider.currentUser?.username;
-                final isSuperUser = authProvider.currentUser?.isSuperUser ?? false;
-                if (userId != null && userId.isNotEmpty) {
-                  await permissionsProvider.ensureLoaded(userId: userId, isSuperUser: isSuperUser);
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        final textButtonStyle = TextButton.styleFrom(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        );
+        showDialog(
+          context: context,
+          builder: (context) {
+            return AlertDialog(
+              title: const Text('Are you sure you want to exit?'),
+              actions: [
+                TextButton(
+                  style: textButtonStyle,
+                  onPressed: () {
+                    Navigator.pop(context);
+                  },
+                  child: const Text('No'),
+                ),
+                TextButton(
+                  style: textButtonStyle,
+                  onPressed: () async {
+                    Navigator.pop(context);
+                    await MinimizeFlutterApp.minimizeApp();
+                  },
+                  child: const Text('Yes'),
+                ),
+              ],
+            );
+          },
+        );
+
+      },
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (permissionsProvider.featureDataUiStatus == DataUiStatus.error) {
+            return Scaffold(
+              onDrawerChanged: (isOpened) {
+                if (isOpened) {
+                  FocusManager.instance.primaryFocus?.unfocus();
                 }
               },
-              child: Center(
+              onEndDrawerChanged: (isOpened) {
+                if (isOpened) {
+                  FocusManager.instance.primaryFocus?.unfocus();
+                }
+              },
+              body: RefreshIndicator(
+                onRefresh: () async {
+                  final authProvider = context.read<AuthProvider>();
+                  final userId = authProvider.currentUser?.username;
+                  final isSuperUser = authProvider.currentUser?.isSuperUser ?? false;
+                  if (userId != null && userId.isNotEmpty) {
+                    await permissionsProvider.ensureLoaded(userId: userId, isSuperUser: isSuperUser);
+                  }
+                },
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      spacing: 16,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          permissionsProvider.featurePermissionsErrorMessage ?? 'Failed to load permissions',
+                          textAlign: TextAlign.center,
+                        ),
+
+                        ElevatedButton(
+                          onPressed: () async {
+                            final authProvider = context.read<AuthProvider>();
+                            final userId = authProvider.currentUser?.username;
+                            final isSuperUser = authProvider.currentUser?.isSuperUser ?? false;
+                            if (userId != null && userId.isNotEmpty) {
+                              await permissionsProvider.ensureLoaded(userId: userId, isSuperUser: isSuperUser);
+                            }
+                          },
+                          child: const Text('Refresh')
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }
+          else if (permissionsProvider.featureDataUiStatus == DataUiStatus.initial || permissionsProvider.featureDataUiStatus == DataUiStatus.loading) {
+            return Scaffold(
+              onDrawerChanged: (isOpened) {
+                if (isOpened) {
+                  FocusManager.instance.primaryFocus?.unfocus();
+                }
+              },
+              onEndDrawerChanged: (isOpened) {
+                if (isOpened) {
+                  FocusManager.instance.primaryFocus?.unfocus();
+                }
+              },
+              body: Center(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(
-                    spacing: 16,
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Text(
-                        permissionsProvider.featurePermissionsErrorMessage ?? 'Failed to load permissions',
-                        textAlign: TextAlign.center,
+                      CircularProgressIndicator(
+                        color: Theme.of(context).colorScheme.primary,
                       ),
-                      
-                      ElevatedButton(
-                        onPressed: () async {
-                          final authProvider = context.read<AuthProvider>();
-                          final userId = authProvider.currentUser?.username;
-                          final isSuperUser = authProvider.currentUser?.isSuperUser ?? false;
-                          if (userId != null && userId.isNotEmpty) {
-                            await permissionsProvider.ensureLoaded(userId: userId, isSuperUser: isSuperUser);
-                          }
-                        },
-                        child: const Text('Refresh')
+                      const SizedBox(height: 16),
+                      const Text(
+                        'Loading permissions...',
                       ),
                     ],
                   ),
                 ),
               ),
-            ),
-          );
-        }
-        else if (permissionsProvider.featureDataUiStatus == DataUiStatus.initial || permissionsProvider.featureDataUiStatus == DataUiStatus.loading) {
-          return Scaffold(
-            onDrawerChanged: (isOpened) {
-              if (isOpened) {
-                FocusManager.instance.primaryFocus?.unfocus();
-              }
-            },
-            onEndDrawerChanged: (isOpened) {
-              if (isOpened) {
-                FocusManager.instance.primaryFocus?.unfocus();
-              }
-            },
-            body: Center(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
+            );
+          }
+          else if (permissionsProvider.featureDataUiStatus == DataUiStatus.loaded) {
+            return Scaffold(
+              onDrawerChanged: (isOpened) {
+                if (isOpened) {
+                  FocusManager.instance.primaryFocus?.unfocus();
+                }
+              },
+              onEndDrawerChanged: (isOpened) {
+                if (isOpened) {
+                  FocusManager.instance.primaryFocus?.unfocus();
+                }
+              },
+              // appBar: AppBar(
+              //   title: Text(
+              //     title,
+              //     style: title.length > 15
+              //         ? Theme.of(context).textTheme.titleSmall
+              //         : title.length > 10 && title.length <= 15
+              //         ? Theme.of(context).textTheme.titleMedium
+              //         : Theme.of(context).textTheme.titleLarge,
+              //   ),
+              //   titleSpacing: 0,
+              //   actionsIconTheme: Theme.of(context).iconTheme.copyWith(size: 24),
+              //   actions: actions,
+              // ),
+              drawer: AppDrawer(currentRoute: widget.currentRoute),
+              endDrawer: _buildEndDrawer(context),
+              floatingActionButton: widget.floatingActionButton,
+              body: SafeArea(
+                child: Row(
                   children: [
-                    CircularProgressIndicator(
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                    const SizedBox(height: 16),
-                    const Text(
-                      'Loading permissions...',
+                    // if (isWide) _buildRail(context),
+                    Expanded(
+                        child: widget.child
                     ),
                   ],
                 ),
               ),
-            ),
-          );
-        }
-        else if (permissionsProvider.featureDataUiStatus == DataUiStatus.loaded) {
-          return Scaffold(
-            onDrawerChanged: (isOpened) {
-              if (isOpened) {
-                FocusManager.instance.primaryFocus?.unfocus();
-              }
-            },
-            onEndDrawerChanged: (isOpened) {
-              if (isOpened) {
-                FocusManager.instance.primaryFocus?.unfocus();
-              }
-            },
-            // appBar: AppBar(
-            //   title: Text(
-            //     title,
-            //     style: title.length > 15
-            //         ? Theme.of(context).textTheme.titleSmall
-            //         : title.length > 10 && title.length <= 15
-            //         ? Theme.of(context).textTheme.titleMedium
-            //         : Theme.of(context).textTheme.titleLarge,
-            //   ),
-            //   titleSpacing: 0,
-            //   actionsIconTheme: Theme.of(context).iconTheme.copyWith(size: 24),
-            //   actions: actions,
-            // ),
-            drawer: AppDrawer(currentRoute: widget.currentRoute),
-            endDrawer: _buildEndDrawer(context),
-            floatingActionButton: widget.floatingActionButton,
-            body: SafeArea(
-              child: Row(
-                children: [
-                  // if (isWide) _buildRail(context),
-                  Expanded(
-                      child: widget.child
-                  ),
-                ],
+              bottomNavigationBar: widget.bottomNavBar,
+            );
+          }
+          else {
+            return Scaffold(
+              onDrawerChanged: (isOpened) {
+                if (isOpened) {
+                  FocusManager.instance.primaryFocus?.unfocus();
+                }
+              },
+              onEndDrawerChanged: (isOpened) {
+                if (isOpened) {
+                  FocusManager.instance.primaryFocus?.unfocus();
+                }
+              },
+              body: Center(
+                child: Text(
+                  permissionsProvider.featurePermissionsErrorMessage ?? 'Failed to load permissions',
+                ),
               ),
-            ),
-            bottomNavigationBar: widget.bottomNavBar,
-          );
-        }
-        else {
-          return Scaffold(
-            onDrawerChanged: (isOpened) {
-              if (isOpened) {
-                FocusManager.instance.primaryFocus?.unfocus();
-              }
-            },
-            onEndDrawerChanged: (isOpened) {
-              if (isOpened) {
-                FocusManager.instance.primaryFocus?.unfocus();
-              }
-            },
-            body: Center(
-              child: Text(
-                permissionsProvider.featurePermissionsErrorMessage ?? 'Failed to load permissions',
-              ),
-            ),
-          );
-        }
+            );
+          }
 
-      },
+        },
+      ),
     );
   }
 }
