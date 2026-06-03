@@ -379,6 +379,17 @@ class ApiEndpoints {
   static String assetWorkLogHistoryById(String pk) => '$assetWorkLogBaseUrl/$pk/get-asset-work-log-history/';
   static const String assetWorkLogModelHistory = '$assetWorkLogBaseUrl/get-asset-work-log-model-history/';
 
+  // Asset Maintenance Plan
+  static const String assetMaintenancePlanBaseUrl = '$assetManagementBaseUrl/asset-maintainance-plan';
+  static const String assetMaintenancePlanUtils = '$assetManagementUtilsBaseUrl/asset-maintainance-plan/utils/';
+  static const String assetMaintenancePlanFetch = '$assetMaintenancePlanBaseUrl/list/';
+  static String assetMaintenancePlanFetchById(String pk) => '$assetMaintenancePlanBaseUrl/$pk/details/';
+  static const String assetMaintenancePlanCreate = '$assetMaintenancePlanBaseUrl/create/';
+  static String assetMaintenancePlanUpdate(String pk) => '$assetMaintenancePlanBaseUrl/$pk/update/';
+  static String assetMaintenancePlanDelete(String pk) => '$assetMaintenancePlanBaseUrl/$pk/delete/';
+  static String assetMaintenancePlanHistoryById(String pk) => '$assetMaintenancePlanBaseUrl/$pk/get-maintenance-plan-history/';
+  static const String assetMaintenancePlanModelHistory = '$assetMaintenancePlanBaseUrl/get-maintenance-plan-model-history/';
+
 
   // System Manager
   static const String systemManagerBaseUrl = '/system-manager';

@@ -197,6 +197,16 @@ class _AppShellState extends State<AppShell> {
       builder: (context, constraints) {
         if (permissionsProvider.featureDataUiStatus == DataUiStatus.error) {
           return Scaffold(
+            onDrawerChanged: (isOpened) {
+              if (isOpened) {
+                FocusManager.instance.primaryFocus?.unfocus();
+              }
+            },
+            onEndDrawerChanged: (isOpened) {
+              if (isOpened) {
+                FocusManager.instance.primaryFocus?.unfocus();
+              }
+            },
             body: RefreshIndicator(
               onRefresh: () async {
                 final authProvider = context.read<AuthProvider>();
@@ -238,6 +248,16 @@ class _AppShellState extends State<AppShell> {
         }
         else if (permissionsProvider.featureDataUiStatus == DataUiStatus.initial || permissionsProvider.featureDataUiStatus == DataUiStatus.loading) {
           return Scaffold(
+            onDrawerChanged: (isOpened) {
+              if (isOpened) {
+                FocusManager.instance.primaryFocus?.unfocus();
+              }
+            },
+            onEndDrawerChanged: (isOpened) {
+              if (isOpened) {
+                FocusManager.instance.primaryFocus?.unfocus();
+              }
+            },
             body: Center(
               child: Padding(
                 padding: const EdgeInsets.all(16),
@@ -259,6 +279,16 @@ class _AppShellState extends State<AppShell> {
         }
         else if (permissionsProvider.featureDataUiStatus == DataUiStatus.loaded) {
           return Scaffold(
+            onDrawerChanged: (isOpened) {
+              if (isOpened) {
+                FocusManager.instance.primaryFocus?.unfocus();
+              }
+            },
+            onEndDrawerChanged: (isOpened) {
+              if (isOpened) {
+                FocusManager.instance.primaryFocus?.unfocus();
+              }
+            },
             // appBar: AppBar(
             //   title: Text(
             //     title,
@@ -290,6 +320,16 @@ class _AppShellState extends State<AppShell> {
         }
         else {
           return Scaffold(
+            onDrawerChanged: (isOpened) {
+              if (isOpened) {
+                FocusManager.instance.primaryFocus?.unfocus();
+              }
+            },
+            onEndDrawerChanged: (isOpened) {
+              if (isOpened) {
+                FocusManager.instance.primaryFocus?.unfocus();
+              }
+            },
             body: Center(
               child: Text(
                 permissionsProvider.featurePermissionsErrorMessage ?? 'Failed to load permissions',
