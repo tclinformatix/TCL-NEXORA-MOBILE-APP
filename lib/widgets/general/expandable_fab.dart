@@ -76,7 +76,7 @@ class _ExpandableFabState extends State<ExpandableFab> with SingleTickerProvider
           if (_open)...[
             Positioned.fill(
               child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
+                behavior: HitTestBehavior.translucent,
                 onTap: _closeFab,
                 onPanDown: (_) => _closeFab(),
                 onHorizontalDragDown: (_) => _closeFab(),

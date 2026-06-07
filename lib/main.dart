@@ -155,6 +155,31 @@ Future<void> main() async {
             apiService: context.read<ApiService>(),
           ),
         ),
+        Provider(
+          create: (context) => AssetRepository(
+            apiService: context.read<ApiService>(),
+          ),
+        ),
+        Provider(
+          create: (context) => AssetMeterReadingRepository(
+            apiService: context.read<ApiService>(),
+          ),
+        ),
+        Provider(
+          create: (context) => AssetFuelLogRepository(
+            apiService: context.read<ApiService>(),
+          ),
+        ),
+        Provider(
+          create: (context) => AssetWorkLogRepository(
+            apiService: context.read<ApiService>(),
+          ),
+        ),
+        Provider(
+          create: (context) => AssetMaintenancePlanRepository(
+            apiService: context.read<ApiService>(),
+          ),
+        ),
         ChangeNotifierProvider(
           create: (context) => AuthProvider(
             authRepository: context.read<AuthRepository>(),
@@ -285,11 +310,6 @@ Future<void> main() async {
             repository: context.read<AssetSubCategoryRepository>(),
           ),
         ),
-        Provider(
-          create: (context) => AssetRepository(
-            apiService: context.read<ApiService>(),
-          ),
-        ),
         ChangeNotifierProvider(
           create: (context) => AssetProvider(
             repository: context.read<AssetRepository>(),
@@ -298,11 +318,10 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => AssetDetailsProvider(
             repository: context.read<AssetRepository>(),
-          ),
-        ),
-        Provider(
-          create: (context) => AssetMeterReadingRepository(
-            apiService: context.read<ApiService>(),
+            meterReadingRepository: context.read<AssetMeterReadingRepository>(),
+            fuelLogRepository: context.read<AssetFuelLogRepository>(),
+            workLogRepository: context.read<AssetWorkLogRepository>(),
+            maintenancePlanRepository: context.read<AssetMaintenancePlanRepository>(),
           ),
         ),
         ChangeNotifierProvider(
@@ -310,19 +329,9 @@ Future<void> main() async {
             repository: context.read<AssetMeterReadingRepository>(),
           ),
         ),
-        Provider(
-          create: (context) => AssetFuelLogRepository(
-            apiService: context.read<ApiService>(),
-          ),
-        ),
         ChangeNotifierProvider(
           create: (context) => AssetFuelLogProvider(
             repository: context.read<AssetFuelLogRepository>(),
-          ),
-        ),
-        Provider(
-          create: (context) => AssetWorkLogRepository(
-            apiService: context.read<ApiService>(),
           ),
         ),
         ChangeNotifierProvider(
@@ -330,11 +339,6 @@ Future<void> main() async {
             repository: context.read<AssetWorkLogRepository>(),
             meterReadingRepository: context.read<AssetMeterReadingRepository>(),
             fuelLogRepository: context.read<AssetFuelLogRepository>(),
-          ),
-        ),
-        Provider(
-          create: (context) => AssetMaintenancePlanRepository(
-            apiService: context.read<ApiService>(),
           ),
         ),
         ChangeNotifierProvider(

@@ -1,26 +1,37 @@
-import 'dart:developer';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:nexora/models/assetManagement/asset_maintenance_plan_models.dart';
+import 'package:nexora/models/assetManagement/asset_meter_reading_models.dart';
+import 'package:nexora/models/assetManagement/asset_fuel_log_models.dart';
+import 'package:nexora/models/assetManagement/asset_work_log_models.dart';
 import 'package:nexora/models/assetManagement/asset_models.dart';
 import 'package:nexora/providers/assetManagementProviders/asset_details_provider.dart';
 import 'package:nexora/utils/color_resolver.dart';
 import 'package:nexora/utils/common_primitives.dart';
 import 'package:nexora/widgets/filters/search_filter_dropdown.dart';
+import 'package:nexora/widgets/general/pagination_navigation_widget.dart';
 import 'package:nexora/widgets/general/show_toast_message.dart';
+import 'package:nexora/widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
 
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../routes/app_routes.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/color_utils.dart';
+import '../../widgets/dialogs/confirmation_dialogs.dart';
+import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/general/chips.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/text_item_display_widgets.dart';
-import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../../utils/string_transformations.dart';
 import 'asset_screen.dart';
+import 'asset_maintenance_plan_screen.dart';
+import 'asset_meter_reading_screen.dart';
+import 'asset_fuel_log_screen.dart';
+import 'asset_work_log_screen.dart';
 
 class AssetDetailsScreen extends StatefulWidget {
   final String assetId;
@@ -36,29 +47,130 @@ class AssetDetailsScreen extends StatefulWidget {
   State<AssetDetailsScreen> createState() => _AssetDetailsScreenState();
 }
 
-class _AssetDetailsScreenState extends State<AssetDetailsScreen> {
+class _AssetDetailsScreenState extends State<AssetDetailsScreen> with TickerProviderStateMixin {
   final statusChangeSearchController = TextEditingController();
+  late TabController _tabController;
+  List<_TabConfig> _tabs = [];
+
+  void _onTabChanged() => setState(() {});
 
   @override
   void initState() {
     super.initState();
+    _tabs = [_detailsTabConfig()];
+    _tabController = TabController(length: 1, vsync: this)
+      ..addListener(_onTabChanged);
+
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       final provider = context.read<AssetDetailsProvider>();
       provider.resetDataAndState(companyId: widget.companyId, assetId: widget.assetId);
       await provider.checkActionPermissions(context: context);
       if (!mounted || !provider.hasViewPermission) return;
-      await provider.fetchAssetDetails(id: widget.assetId);
+
+      // Fetch asset details and maintenance plans simultaneously
+      await Future.wait([
+        provider.fetchAssetDetails(id: widget.assetId),
+        if (provider.hasPlanViewPermission) provider.fetchMaintenancePlans(),
+      ]);
+
       if (!mounted) return;
       provider.fetchUtils();
+
+      // Based on asset details + permissions, fetch remaining lists simultaneously
+      final details = provider.assetDetails;
+      if (details != null) {
+        final tasks = <Future>[];
+        if (provider.hasMeterViewPermission && details.requiresMeterLog == true) {
+          tasks.add(provider.fetchMeterReadings());
+        }
+        if (provider.hasFuelViewPermission && details.requiresFuelLog == true) {
+          tasks.add(provider.fetchFuelLogs());
+        }
+        if (provider.hasWorkViewPermission && details.requiresWorkLog == true) {
+          tasks.add(provider.fetchWorkLogs());
+        }
+        if (tasks.isNotEmpty) await Future.wait(tasks);
+      }
+
+      if (!mounted) return;
+      _rebuildTabs(context.read<AssetDetailsProvider>());
     });
   }
 
   @override
   void dispose() {
-    super.dispose();
+    _tabController.removeListener(_onTabChanged);
+    _tabController.dispose();
     statusChangeSearchController.dispose();
+    super.dispose();
   }
+
+  _TabConfig _detailsTabConfig() => const _TabConfig(
+        id: 'details',
+        tab: TabHeader(title: 'Asset Details', icon: Icons.info_outline_rounded),
+        view: _AssetDetailsTab(),
+      );
+
+  void _rebuildTabs(AssetDetailsProvider provider) {
+    final details = provider.assetDetails;
+    final newTabs = <_TabConfig>[_detailsTabConfig()];
+
+    if (details != null) {
+      if (provider.hasMeterViewPermission && details.requiresMeterLog == true) {
+        newTabs.add(_TabConfig(
+          id: 'meter',
+          tab: const TabHeader(title: 'Meter Readings', icon: Icons.speed_outlined),
+          view: _MeterReadingsTab(assetId: widget.assetId, companyId: widget.companyId),
+        ));
+      }
+      if (provider.hasFuelViewPermission && details.requiresFuelLog == true) {
+        newTabs.add(_TabConfig(
+          id: 'fuel',
+          tab: const TabHeader(title: 'Fuel Logs', icon: Icons.local_gas_station_outlined),
+          view: _FuelLogsTab(assetId: widget.assetId, companyId: widget.companyId),
+        ));
+      }
+      if (provider.hasWorkViewPermission && details.requiresWorkLog == true) {
+        newTabs.add(_TabConfig(
+          id: 'work',
+          tab: const TabHeader(title: 'Work Logs', icon: Icons.work_history_outlined),
+          view: _WorkLogsTab(assetId: widget.assetId, companyId: widget.companyId),
+        ));
+      }
+    }
+
+    if (provider.hasPlanViewPermission) {
+      newTabs.add(_TabConfig(
+        id: 'plan',
+        tab: const TabHeader(title: 'Maintenance Plans', icon: Icons.build_circle_outlined),
+        view: _MaintenancePlansTab(assetId: widget.assetId, companyId: widget.companyId),
+      ));
+    }
+
+    if (newTabs.length == _tabs.length) {
+      setState(() => _tabs = newTabs);
+      return;
+    }
+
+    final oldIndex = _tabController.index;
+    _tabController.removeListener(_onTabChanged);
+    _tabController.dispose();
+    _tabController = TabController(
+      length: newTabs.length,
+      vsync: this,
+      initialIndex: oldIndex.clamp(0, newTabs.length - 1),
+    )..addListener(_onTabChanged);
+    setState(() => _tabs = newTabs);
+  }
+
+  String get _activeTabId {
+    final idx = _tabController.index;
+    if (idx < _tabs.length) return _tabs[idx].id;
+    return 'details';
+  }
+
+  // ── History dialogs ───────────────────────────────────────────────────────
 
   void _openHistoryTypeDialog(BuildContext context) {
     showDialog(
@@ -70,6 +182,7 @@ class _AssetDetailsScreenState extends State<AssetDetailsScreen> {
           children: [
             Expanded(child: Text('View History', style: Theme.of(ctx).textTheme.titleSmall)),
             IconButton(
+              tooltip: 'Close',
               onPressed: () => Navigator.pop(ctx),
               icon: const Icon(Icons.close_rounded),
             ),
@@ -272,60 +385,181 @@ class _AssetDetailsScreenState extends State<AssetDetailsScreen> {
     );
   }
 
-  Widget? _buildFab(BuildContext context, AssetDetailsProvider provider) {
-    if (provider.assetDetailsStatus != DataUiStatus.loaded || provider.assetDetails == null) {
-      return null;
-    }
+  // ── Sub-feature create modals ─────────────────────────────────────────────
 
-    final fabActions = <_FabAction>[];
-
-    if (provider.hasAuditViewPermission) {
-      fabActions.add(_FabAction(
-        icon: Icons.history_rounded,
-        color: AppTheme.secondaryColor,
-        tooltip: 'View History',
-        onPressed: () => _openHistoryTypeDialog(context),
-      ));
-    }
-    if (provider.hasEditPermission) {
-      fabActions.add(_FabAction(
-        icon: Icons.edit_outlined,
-        color: Colors.orangeAccent,
-        tooltip: 'Update Asset',
-        onPressed: () => _openUpdateModal(context),
-      ));
-      fabActions.add(_FabAction(
-        icon: Icons.flag_outlined,
-        color: AppTheme.primaryColor,
-        tooltip: 'Change Status',
-        onPressed: () {
-          _openChangeStatusDialog(context, provider.assetDetails!.status);
+  void _openCreateMeterReading(BuildContext context) {
+    final provider = context.read<AssetDetailsProvider>();
+    final assetId = int.tryParse(widget.assetId);
+    showModalBottomSheet(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      requestFocus: false,
+      builder: (_) => AssetMeterReadingModal(
+        mode: AssetMeterReadingModalMode.create,
+        initialCompanyId: widget.companyId,
+        initialAssetId: assetId,
+        fetchUtils: provider.fetchMeterUtilsForModal,
+        onCreate: (data) async {
+          await provider.createMeterReading(data);
         },
-      ));
-    }
+      ),
+    );
+  }
 
-    if (fabActions.isEmpty) return null;
+  void _openCreateFuelLog(BuildContext context) {
+    final provider = context.read<AssetDetailsProvider>();
+    final assetId = int.tryParse(widget.assetId);
+    showModalBottomSheet(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      requestFocus: false,
+      builder: (_) => AssetFuelLogModal(
+        mode: AssetFuelLogModalMode.create,
+        initialCompanyId: widget.companyId,
+        initialAssetId: assetId,
+        fetchUtils: provider.fetchFuelUtilsForModal,
+        onCreate: (data) async {
+          await provider.createFuelLog(data);
+        },
+      ),
+    );
+  }
 
-    if (fabActions.length == 1) {
-      return FloatingActionButton(
-        shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
-        onPressed: fabActions.first.onPressed,
-        tooltip: fabActions.first.tooltip,
-        child: Icon(fabActions.first.icon),
+  void _openCreateWorkLog(BuildContext context) {
+    final provider = context.read<AssetDetailsProvider>();
+    final assetId = int.tryParse(widget.assetId);
+    showModalBottomSheet(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      requestFocus: false,
+      builder: (_) => AssetWorkLogModal(
+        mode: AssetWorkLogModalMode.create,
+        initialCompanyId: widget.companyId,
+        initialAssetId: assetId,
+        fetchUtils: provider.fetchWorkUtilsForModal,
+        onCreate: (data) async {
+          await provider.createWorkLog(data);
+        },
+      ),
+    );
+  }
+
+  void _openCreateMaintenancePlan(BuildContext context) {
+    final provider = context.read<AssetDetailsProvider>();
+    showModalBottomSheet(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      requestFocus: false,
+      builder: (_) => AssetMaintenancePlanModal(
+        mode: AssetMaintenancePlanModalMode.create,
+        initialCompanyId: widget.companyId,
+        fetchUtils: provider.fetchPlanUtilsForModal,
+        onCreate: (data) async {
+          await provider.createMaintenancePlan(data);
+        },
+      ),
+    );
+  }
+
+  // ── FAB ───────────────────────────────────────────────────────────────────
+
+  Widget? _buildFab(BuildContext context, AssetDetailsProvider provider) {
+    final tabId = _activeTabId;
+
+    if (tabId == 'details') {
+      if (provider.assetDetailsStatus != DataUiStatus.loaded || provider.assetDetails == null) {
+        return null;
+      }
+
+      final fabActions = <_FabAction>[];
+
+      if (provider.hasAuditViewPermission) {
+        fabActions.add(_FabAction(
+          icon: Icons.history_rounded,
+          color: AppTheme.secondaryColor,
+          tooltip: 'View History',
+          onPressed: () => _openHistoryTypeDialog(context),
+        ));
+      }
+      if (provider.hasEditPermission) {
+        fabActions.add(_FabAction(
+          icon: Icons.edit_outlined,
+          color: Colors.orangeAccent,
+          tooltip: 'Update Asset',
+          onPressed: () => _openUpdateModal(context),
+        ));
+        fabActions.add(_FabAction(
+          icon: Icons.flag_outlined,
+          color: AppTheme.primaryColor,
+          tooltip: 'Change Status',
+          onPressed: () => _openChangeStatusDialog(context, provider.assetDetails!.status),
+        ));
+      }
+
+      if (fabActions.isEmpty) return null;
+      if (fabActions.length == 1) {
+        return FloatingActionButton(
+          shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
+          onPressed: fabActions.first.onPressed,
+          tooltip: fabActions.first.tooltip,
+          child: Icon(fabActions.first.icon),
+        );
+      }
+
+      return ExpandableFab(
+        distance: fabActions.length == 2 ? 70 : 112,
+        children: fabActions
+            .map((a) => ActionButton(
+                  onPressed: a.onPressed,
+                  icon: a.icon,
+                  color: a.color,
+                  tooltip: a.tooltip,
+                ))
+            .toList(),
       );
     }
 
-    return ExpandableFab(
-      distance: fabActions.length == 2 ? 70 : 112,
-      children: fabActions
-          .map((a) => ActionButton(
-                onPressed: a.onPressed,
-                icon: a.icon,
-                color: a.color,
-                tooltip: a.tooltip,
-              ))
-          .toList(),
-    );
+    if (tabId == 'meter' && provider.hasMeterCreatePermission) {
+      return FloatingActionButton(
+        shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
+        onPressed: () => _openCreateMeterReading(context),
+        tooltip: 'Create Meter Reading',
+        child: const Icon(Icons.add_rounded),
+      );
+    }
+
+    if (tabId == 'fuel' && provider.hasFuelCreatePermission) {
+      return FloatingActionButton(
+        shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
+        onPressed: () => _openCreateFuelLog(context),
+        tooltip: 'Create Fuel Log',
+        child: const Icon(Icons.add_rounded),
+      );
+    }
+
+    if (tabId == 'work' && provider.hasWorkCreatePermission) {
+      return FloatingActionButton(
+        shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
+        onPressed: () => _openCreateWorkLog(context),
+        tooltip: 'Create Work Log',
+        child: const Icon(Icons.add_rounded),
+      );
+    }
+
+    if (tabId == 'plan' && provider.hasPlanCreatePermission) {
+      return FloatingActionButton(
+        shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
+        onPressed: () => _openCreateMaintenancePlan(context),
+        tooltip: 'Create Maintenance Plan',
+        child: const Icon(Icons.add_rounded),
+      );
+    }
+
+    return null;
   }
 
   @override
@@ -334,38 +568,44 @@ class _AssetDetailsScreenState extends State<AssetDetailsScreen> {
 
     return Scaffold(
       floatingActionButton: _buildFab(context, provider),
-      body: DefaultTabController(
-        length: 1,
-        child: NestedScrollView(
-          headerSliverBuilder: (context, innerBoxIsScrolled) => [
-            CustomSliverAppBar(
-              floating: true,
-              pinned: true,
-              leading: IconButton(
-                icon: const Icon(Icons.arrow_back_ios_new_rounded),
-                onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
-              ),
-              title: 'Asset Details',
-              subtitle: provider.assetDetails?.name,
-              appBarBottomWidget: const PreferredSize(
-                preferredSize: Size.fromHeight(kToolbarHeight - 14),
-                child: TabBar(
-                  isScrollable: true,
-                  tabAlignment: TabAlignment.start,
-                  tabs: [
-                    TabHeader(title: 'Asset Details', icon: Icons.info_outline_rounded),
-                  ],
-                ),
+      body: NestedScrollView(
+        headerSliverBuilder: (context, innerBoxIsScrolled) => [
+          CustomSliverAppBar(
+            floating: true,
+            pinned: true,
+            leading: IconButton(
+              icon: const Icon(Icons.arrow_back_ios_new_rounded),
+              onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
+            ),
+            title: 'Asset Details',
+            subtitle: provider.assetDetails?.name,
+            appBarBottomWidget: PreferredSize(
+              preferredSize: const Size.fromHeight(kToolbarHeight - 14),
+              child: TabBar(
+                controller: _tabController,
+                isScrollable: true,
+                tabAlignment: TabAlignment.start,
+                tabs: _tabs.map((t) {
+                  return t.tab;
+                }).toList(),
               ),
             ),
-          ],
-          body: const TabBarView(
-            children: [_AssetDetailsTab()],
           ),
+        ],
+        body: TabBarView(
+          controller: _tabController,
+          children: _tabs.map((t) => t.view).toList(),
         ),
       ),
     );
   }
+}
+
+class _TabConfig {
+  final String id;
+  final Widget tab;
+  final Widget view;
+  const _TabConfig({required this.id, required this.tab, required this.view});
 }
 
 class _FabAction {
@@ -430,7 +670,6 @@ class _AssetDetailsTab extends StatelessWidget {
   }
 
   Widget _buildSection(BuildContext context, String title, List<_DetailRow> rows) {
-    // if (rows.isEmpty) return const SizedBox.shrink();
     return Card(
       margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       child: Padding(
@@ -440,17 +679,12 @@ class _AssetDetailsTab extends StatelessWidget {
           children: [
             Text(
               title,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
             ),
-
-            const SizedBox(height: 8,),
-
+            const SizedBox(height: 8),
             for (int i = 0; i < rows.length; i++) ...[
               _buildDetailRow(context, rows[i]),
-              if (i < rows.length - 1)
-                const Divider(height: 1,),
+              if (i < rows.length - 1) const Divider(height: 1),
             ],
           ],
         ),
@@ -477,14 +711,14 @@ class _AssetDetailsTab extends StatelessWidget {
           Expanded(
             flex: 4,
             child: row.statusKey != null
-              ? Align(
-                alignment: Alignment.centerLeft,
-                child: _StatusChip(display: row.value ?? row.statusKey!, statusKey: row.statusKey!)
-              )
-              : Text(
-                row.value?.isNotEmpty == true ? row.value! : '—',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500),
-              ),
+                ? Align(
+                    alignment: Alignment.centerLeft,
+                    child: _StatusChip(display: row.value ?? row.statusKey!, statusKey: row.statusKey!),
+                  )
+                : Text(
+                    row.value?.isNotEmpty == true ? row.value! : '—',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500),
+                  ),
           ),
         ],
       ),
@@ -512,7 +746,6 @@ class _AssetDetailsTab extends StatelessWidget {
       rows.add(_DetailRow(fieldReqTitle ?? entry.key, value ?? '—'));
     }
 
-    // if (rows.isEmpty) return const SizedBox.shrink();
     return _buildSection(context, 'Specification', rows);
   }
 
@@ -540,7 +773,7 @@ class _AssetDetailsTab extends StatelessWidget {
       'brand' => detail.brand,
       'model' => detail.model,
       'serial_no' => detail.serialNumber,
-      'year_of_manufacture' => detail.yearOfManufacture.toString(),
+      'year_of_manufacture' => detail.yearOfManufacture?.toString() ?? '—',
       'chassis_no' => detail.chassisNumber,
       'engine_no' => detail.engineNumber,
       'registration_no' => detail.registrationNumber,
@@ -580,6 +813,1068 @@ class _DetailRow {
   const _DetailRow(this.label, this.value, {this.statusKey});
 }
 
+// ── Meter Readings Tab ────────────────────────────────────────────────────────
+
+class _MeterReadingsTab extends StatefulWidget {
+  final String assetId;
+  final String companyId;
+  const _MeterReadingsTab({required this.assetId, required this.companyId});
+
+  @override
+  State<_MeterReadingsTab> createState() => _MeterReadingsTabState();
+}
+
+class _MeterReadingsTabState extends State<_MeterReadingsTab> {
+  final _searchController = TextEditingController();
+  final _jumpController = TextEditingController();
+  Timer? _debounce;
+  String? _lastSearch;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    _jumpController.dispose();
+    _debounce?.cancel();
+    super.dispose();
+  }
+
+  void _onSearchChanged(String value) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 800), () {
+      if (!mounted || value == _lastSearch) return;
+      _lastSearch = value;
+      context.read<AssetDetailsProvider>().fetchMeterReadings(search: value.isEmpty ? null : value);
+    });
+    setState(() {});
+  }
+
+  void _clearSearch() {
+    _searchController.clear();
+    _debounce?.cancel();
+    _lastSearch = null;
+    setState(() {});
+    context.read<AssetDetailsProvider>().fetchMeterReadings();
+  }
+
+  void _openViewModal(BuildContext context, int id) {
+    final provider = context.read<AssetDetailsProvider>();
+    showModalBottomSheet(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      requestFocus: false,
+      builder: (_) => AssetMeterReadingModal(
+        mode: AssetMeterReadingModalMode.view,
+        itemId: id,
+        fetchUtils: provider.fetchMeterUtilsForModal,
+        fetchById: (pk) => provider.fetchMeterDetailById(pk.toString()),
+        canEdit: provider.hasMeterEditPermission,
+        meterTypeMap: provider.meterTypes,
+        onUpdate: (pk, data) async {
+          await provider.updateMeterReading(pk, data);
+        },
+      ),
+    );
+  }
+
+  void _openHistoryModal(BuildContext context, int id) {
+    final provider = context.read<AssetDetailsProvider>();
+    provider.fetchMeterHistoryById(id: id.toString(), force: true);
+    showModalBottomSheet(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      requestFocus: false,
+      builder: (context) => Consumer<AssetDetailsProvider>(
+        builder: (context, p, _) => AuditHistoryByIdModal(
+          fetchAuditHistory: () => p.fetchMeterHistoryById(id: id.toString(), force: true),
+          title: 'Meter Reading History',
+          moduleHeaderWidget: _meterHistoryHeader(context, p.meterHistoryById?.moduleData),
+          data: p.meterHistoryById,
+          status: p.meterHistoryByIdStatus,
+          error: p.meterHistoryByIdError,
+        ),
+      ),
+    );
+  }
+
+  Widget _meterHistoryHeader(BuildContext context, AssetMeterReadingHistoryData? data) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      spacing: 4,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            if (data?.meterType != null)
+              GenericChip(
+                label: data!.meterType!,
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? AppTheme.secondaryColor.toMaterialColor.shade700
+                    : AppTheme.secondaryColor,
+              ),
+            if (data?.readingValue != null)
+              GenericChip(
+                label: 'Reading: ${data!.readingValue?.toStringAsFixed(3)}',
+                labelStyle: Theme.of(context).textTheme.bodySmall,
+                color: Colors.blueGrey,
+              ),
+          ],
+        ),
+        Text(
+          data?.assetName ?? 'N/A',
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+        ),
+      ],
+    );
+  }
+
+  void _confirmDelete(BuildContext context, AssetMeterReadingListItem item, AssetDetailsProvider provider) {
+    showDialog(
+      context: context,
+      builder: (context) => DeleteDialog(
+        title: 'Delete Meter Reading',
+        subtitle: 'Are you sure you want to delete this meter reading?',
+        content: Text(
+          '${provider.meterTypes[item.meterType] ?? item.meterType} Reading: ${item.readingValue} for ${item.assetName} (${item.assetCode})',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        isIrreversible: true,
+        onDelete: () {
+          provider.deleteMeterReading(item.id.toString());
+          if (!context.mounted) return;
+          Navigator.pop(context);
+        },
+      ),
+    );
+  }
+
+  void _openCreate(BuildContext context) {
+    final provider = context.read<AssetDetailsProvider>();
+    final assetId = int.tryParse(widget.assetId);
+    showModalBottomSheet(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      requestFocus: false,
+      builder: (_) => AssetMeterReadingModal(
+        mode: AssetMeterReadingModalMode.create,
+        initialCompanyId: widget.companyId,
+        initialAssetId: assetId,
+        fetchUtils: provider.fetchMeterUtilsForModal,
+        onCreate: (data) async {
+          await provider.createMeterReading(data);
+        },
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<AssetDetailsProvider>();
+    final isLoading = provider.meterListStatus == DataUiStatus.loading;
+    final hasItems = provider.meterItems.isNotEmpty;
+
+    return RefreshIndicator(
+      onRefresh: () => provider.fetchMeterReadings(),
+      child: CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              child: CustomTextFormField(
+                controller: _searchController,
+                hint: 'Search meter readings...',
+                prefixIcon: const Icon(Icons.search_rounded),
+                suffix: _searchController.text.isNotEmpty
+                    ? IconButton(onPressed: _clearSearch, icon: const Icon(Icons.close_rounded))
+                    : null,
+                onChanged: (v) => _onSearchChanged(v ?? ''),
+                maxLines: 1,
+              ),
+            ),
+          ),
+
+          if (isLoading && !hasItems) ...[
+            const SliverFillRemaining(child: GenericSkeletonLoader(itemCount: 5, itemHeight: 100)),
+          ] else if (provider.meterListStatus == DataUiStatus.error) ...[
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Center(child: Padding(padding: const EdgeInsets.all(16), child: Text(provider.meterListError ?? 'Failed to load meter readings', textAlign: TextAlign.center))),
+            ),
+          ] else if (provider.meterListStatus == DataUiStatus.empty) ...[
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.speed_outlined, size: 60),
+                      const SizedBox(height: 12),
+                      Text(
+                        _searchController.text.isNotEmpty ? 'No Results Found' : 'No Meter Readings',
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        _searchController.text.isNotEmpty ? 'Try adjusting your search.' : 'No meter readings recorded for this asset.',
+                        style: Theme.of(context).textTheme.bodySmall,
+                        textAlign: TextAlign.center,
+                      ),
+                      if (_searchController.text.isEmpty && provider.hasMeterCreatePermission) ...[
+                        const SizedBox(height: 16),
+                        ElevatedButton.icon(
+                          onPressed: () => _openCreate(context),
+                          icon: const Icon(Icons.add),
+                          label: const Text('Create Meter Reading'),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ] else if (hasItems) ...[
+            SliverList.builder(
+              itemCount: provider.meterItems.length,
+              itemBuilder: (context, index) {
+                final item = provider.meterItems[index];
+                return AssetMeterReadingListCard(
+                  item: item,
+                  meterTypeMap: provider.meterTypes,
+                  hasDeletePermission: provider.hasMeterDeletePermission,
+                  hasAuditViewPermission: provider.hasMeterAuditViewPermission,
+                  onTap: () => _openViewModal(context, item.id),
+                  onDelete: provider.hasMeterDeletePermission && item.canDelete
+                      ? () => _confirmDelete(context, item, provider)
+                      : null,
+                  onViewHistory: provider.hasMeterAuditViewPermission
+                      ? () => _openHistoryModal(context, item.id)
+                      : null,
+                );
+              },
+            ),
+            if (provider.meterCurrentPage != null && provider.meterTotalPages != null) ...[
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 88),
+                  child: PaginationNavigationWidget(
+                    currentPage: provider.meterCurrentPage!,
+                    totalPages: provider.meterTotalPages!,
+                    canGoPrevious: provider.meterCanGoPrevious,
+                    canGoNext: provider.meterCanGoNext,
+                    onPrevious: provider.goMeterPrevious,
+                    onNext: provider.goMeterNext,
+                    onFirst: provider.goMeterFirst,
+                    onLast: provider.goMeterLast,
+                    jumpToPage: provider.goMeterToPage,
+                    isLoading: isLoading,
+                    jumpController: _jumpController,
+                  ),
+                ),
+              ),
+            ] else ...[
+              const SliverToBoxAdapter(child: SizedBox(height: 88)),
+            ],
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+// ── Fuel Logs Tab ─────────────────────────────────────────────────────────────
+
+class _FuelLogsTab extends StatefulWidget {
+  final String assetId;
+  final String companyId;
+  const _FuelLogsTab({required this.assetId, required this.companyId});
+
+  @override
+  State<_FuelLogsTab> createState() => _FuelLogsTabState();
+}
+
+class _FuelLogsTabState extends State<_FuelLogsTab> {
+  final _searchController = TextEditingController();
+  final _jumpController = TextEditingController();
+  Timer? _debounce;
+  String? _lastSearch;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    _jumpController.dispose();
+    _debounce?.cancel();
+    super.dispose();
+  }
+
+  void _onSearchChanged(String value) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 800), () {
+      if (!mounted || value == _lastSearch) return;
+      _lastSearch = value;
+      context.read<AssetDetailsProvider>().fetchFuelLogs(search: value.isEmpty ? null : value);
+    });
+    setState(() {});
+  }
+
+  void _clearSearch() {
+    _searchController.clear();
+    _debounce?.cancel();
+    _lastSearch = null;
+    setState(() {});
+    context.read<AssetDetailsProvider>().fetchFuelLogs();
+  }
+
+  void _openViewModal(BuildContext context, int id) {
+    final provider = context.read<AssetDetailsProvider>();
+    showModalBottomSheet(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      requestFocus: false,
+      builder: (_) => AssetFuelLogModal(
+        mode: AssetFuelLogModalMode.view,
+        itemId: id,
+        initialCompanyId: widget.companyId,
+        fetchUtils: provider.fetchFuelUtilsForModal,
+        fetchById: (pk) => provider.fetchFuelDetailById(pk.toString()),
+        canEdit: provider.hasFuelEditPermission,
+        fuelTypeMap: provider.fuelTypes,
+        fuelUnitMap: provider.fuelUnits,
+        onUpdate: (pk, data) async {
+          await provider.updateFuelLog(pk, data);
+        },
+      ),
+    );
+  }
+
+  void _openHistoryModal(BuildContext context, int id) {
+    final provider = context.read<AssetDetailsProvider>();
+    provider.fetchFuelHistoryById(id: id.toString(), force: true);
+    showModalBottomSheet(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      requestFocus: false,
+      builder: (context) => Consumer<AssetDetailsProvider>(
+        builder: (context, p, _) => AuditHistoryByIdModal(
+          fetchAuditHistory: () => p.fetchFuelHistoryById(id: id.toString(), force: true),
+          title: 'Fuel Log History',
+          moduleHeaderWidget: _fuelHistoryHeader(context, p.fuelHistoryById?.moduleData),
+          data: p.fuelHistoryById,
+          status: p.fuelHistoryByIdStatus,
+          error: p.fuelHistoryByIdError,
+        ),
+      ),
+    );
+  }
+
+  Widget _fuelHistoryHeader(BuildContext context, AssetFuelLogHistoryData? data) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      spacing: 4,
+      children: [
+        if (data?.fuelType != null)
+          Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            children: [
+              GenericChip(label: 'Slip # ${data!.slipNo}', color: Colors.blueGrey),
+              GenericChip(
+                label: data.fuelType!,
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? AppTheme.secondaryColor.toMaterialColor.shade700
+                    : AppTheme.secondaryColor,
+              ),
+            ],
+          ),
+        Text(
+          data?.assetName ?? 'N/A',
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+        ),
+      ],
+    );
+  }
+
+  void _confirmDelete(BuildContext context, AssetFuelLogListItem item, AssetDetailsProvider provider) {
+    showDialog(
+      context: context,
+      builder: (context) => DeleteDialog(
+        title: 'Delete Fuel Log',
+        subtitle: 'Are you sure you want to delete this fuel log?',
+        content: Text(
+          'Fuel entry (Slip #${item.slipNo}) of value ${item.totalCost} for ${item.assetName} (${item.assetCode})',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        isIrreversible: true,
+        onDelete: () {
+          provider.deleteFuelLog(item.id.toString());
+          if (!context.mounted) return;
+          Navigator.pop(context);
+        },
+      ),
+    );
+  }
+
+  void _openCreate(BuildContext context) {
+    final provider = context.read<AssetDetailsProvider>();
+    final assetId = int.tryParse(widget.assetId);
+    showModalBottomSheet(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      requestFocus: false,
+      builder: (_) => AssetFuelLogModal(
+        mode: AssetFuelLogModalMode.create,
+        initialCompanyId: widget.companyId,
+        initialAssetId: assetId,
+        fetchUtils: provider.fetchFuelUtilsForModal,
+        onCreate: (data) async {
+          await provider.createFuelLog(data);
+        },
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<AssetDetailsProvider>();
+    final isLoading = provider.fuelListStatus == DataUiStatus.loading;
+    final hasItems = provider.fuelItems.isNotEmpty;
+
+    return RefreshIndicator(
+      onRefresh: () => provider.fetchFuelLogs(),
+      child: CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              child: CustomTextFormField(
+                controller: _searchController,
+                hint: 'Search fuel logs...',
+                prefixIcon: const Icon(Icons.search_rounded),
+                suffix: _searchController.text.isNotEmpty
+                    ? IconButton(onPressed: _clearSearch, icon: const Icon(Icons.close_rounded))
+                    : null,
+                onChanged: (v) => _onSearchChanged(v ?? ''),
+                maxLines: 1,
+              ),
+            ),
+          ),
+
+          if (isLoading && !hasItems) ...[
+            const SliverFillRemaining(child: GenericSkeletonLoader(itemCount: 5, itemHeight: 110)),
+          ] else if (provider.fuelListStatus == DataUiStatus.error) ...[
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Center(child: Padding(padding: const EdgeInsets.all(16), child: Text(provider.fuelListError ?? 'Failed to load fuel logs', textAlign: TextAlign.center))),
+            ),
+          ] else if (provider.fuelListStatus == DataUiStatus.empty) ...[
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.local_gas_station_outlined, size: 60),
+                      const SizedBox(height: 12),
+                      Text(
+                        _searchController.text.isNotEmpty ? 'No Results Found' : 'No Fuel Logs',
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        _searchController.text.isNotEmpty ? 'Try adjusting your search.' : 'No fuel logs recorded for this asset.',
+                        style: Theme.of(context).textTheme.bodySmall,
+                        textAlign: TextAlign.center,
+                      ),
+                      if (_searchController.text.isEmpty && provider.hasFuelCreatePermission) ...[
+                        const SizedBox(height: 16),
+                        ElevatedButton.icon(
+                          onPressed: () => _openCreate(context),
+                          icon: const Icon(Icons.add),
+                          label: const Text('Create Fuel Log'),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ] else if (hasItems) ...[
+            SliverList.builder(
+              itemCount: provider.fuelItems.length,
+              itemBuilder: (context, index) {
+                final item = provider.fuelItems[index];
+                return AssetFuelLogListCard(
+                  item: item,
+                  fuelTypeMap: provider.fuelTypes,
+                  fuelUnitMap: provider.fuelUnits,
+                  hasDeletePermission: provider.hasFuelDeletePermission,
+                  hasAuditViewPermission: provider.hasFuelAuditViewPermission,
+                  onTap: () => _openViewModal(context, item.id),
+                  onDelete: provider.hasFuelDeletePermission && item.canDelete
+                      ? () => _confirmDelete(context, item, provider)
+                      : null,
+                  onViewHistory: provider.hasFuelAuditViewPermission
+                      ? () => _openHistoryModal(context, item.id)
+                      : null,
+                );
+              },
+            ),
+            if (provider.fuelCurrentPage != null && provider.fuelTotalPages != null) ...[
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 88),
+                  child: PaginationNavigationWidget(
+                    currentPage: provider.fuelCurrentPage!,
+                    totalPages: provider.fuelTotalPages!,
+                    canGoPrevious: provider.fuelCanGoPrevious,
+                    canGoNext: provider.fuelCanGoNext,
+                    onPrevious: provider.goFuelPrevious,
+                    onNext: provider.goFuelNext,
+                    onFirst: provider.goFuelFirst,
+                    onLast: provider.goFuelLast,
+                    jumpToPage: provider.goFuelToPage,
+                    isLoading: isLoading,
+                    jumpController: _jumpController,
+                  ),
+                ),
+              ),
+            ] else ...[
+              const SliverToBoxAdapter(child: SizedBox(height: 88)),
+            ],
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+// ── Work Logs Tab ─────────────────────────────────────────────────────────────
+
+class _WorkLogsTab extends StatefulWidget {
+  final String assetId;
+  final String companyId;
+  const _WorkLogsTab({required this.assetId, required this.companyId});
+
+  @override
+  State<_WorkLogsTab> createState() => _WorkLogsTabState();
+}
+
+class _WorkLogsTabState extends State<_WorkLogsTab> {
+  final _searchController = TextEditingController();
+  final _jumpController = TextEditingController();
+  Timer? _debounce;
+  String? _lastSearch;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    _jumpController.dispose();
+    _debounce?.cancel();
+    super.dispose();
+  }
+
+  void _onSearchChanged(String value) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 800), () {
+      if (!mounted || value == _lastSearch) return;
+      _lastSearch = value;
+      context.read<AssetDetailsProvider>().fetchWorkLogs(search: value.isEmpty ? null : value);
+    });
+    setState(() {});
+  }
+
+  void _clearSearch() {
+    _searchController.clear();
+    _debounce?.cancel();
+    _lastSearch = null;
+    setState(() {});
+    context.read<AssetDetailsProvider>().fetchWorkLogs();
+  }
+
+  void _openViewModal(BuildContext context, int id) {
+    final provider = context.read<AssetDetailsProvider>();
+    showModalBottomSheet(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      requestFocus: false,
+      builder: (_) => AssetWorkLogModal(
+        mode: AssetWorkLogModalMode.view,
+        itemId: id,
+        initialCompanyId: widget.companyId,
+        fetchUtils: provider.fetchWorkUtilsForModal,
+        fetchById: (pk) => provider.fetchWorkDetailById(pk),
+        fetchMeterReadingById: (pk) => provider.fetchWorkRelatedMeterReading(pk),
+        fetchFuelLogById: (pk) => provider.fetchWorkRelatedFuelLog(pk),
+        canEdit: provider.hasWorkEditPermission,
+        onUpdate: (pk, data) async {
+          await provider.updateWorkLog(pk, data);
+        },
+      ),
+    );
+  }
+
+  void _openHistoryModal(BuildContext context, int id) {
+    final provider = context.read<AssetDetailsProvider>();
+    provider.fetchWorkHistoryById(id: id.toString(), force: true);
+    showModalBottomSheet(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      requestFocus: false,
+      builder: (context) => Consumer<AssetDetailsProvider>(
+        builder: (context, p, _) => AuditHistoryByIdModal(
+          fetchAuditHistory: () => p.fetchWorkHistoryById(id: id.toString(), force: true),
+          title: 'Work Log History',
+          moduleHeaderWidget: _workHistoryHeader(context, p.workHistoryById?.moduleData),
+          data: p.workHistoryById,
+          status: p.workHistoryByIdStatus,
+          error: p.workHistoryByIdError,
+        ),
+      ),
+    );
+  }
+
+  Widget _workHistoryHeader(BuildContext context, AssetWorkLogHistoryData? data) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      spacing: 4,
+      children: [
+        if (data?.workDate != null)
+          GenericChip(
+            label: data!.workDate!,
+            color: Theme.of(context).brightness == Brightness.dark
+                ? AppTheme.secondaryColor.toMaterialColor.shade700
+                : AppTheme.secondaryColor,
+          ),
+        Text(
+          data?.assetName ?? 'N/A',
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+        ),
+      ],
+    );
+  }
+
+  void _confirmDelete(BuildContext context, AssetWorkLogListItem item, AssetDetailsProvider provider) {
+    showDialog(
+      context: context,
+      builder: (context) => DeleteDialog(
+        title: 'Delete Work Log',
+        subtitle: 'Are you sure you want to delete this work log?',
+        content: Text(
+          'Work log on ${DateFormat('dd MMM yyyy').format(item.workDate)} for ${item.assetName} (${item.assetCode})',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        isIrreversible: true,
+        onDelete: () {
+          provider.deleteWorkLog(item.id.toString());
+          if (!context.mounted) return;
+          Navigator.pop(context);
+        },
+      ),
+    );
+  }
+
+  void _openCreate(BuildContext context) {
+    final provider = context.read<AssetDetailsProvider>();
+    final assetId = int.tryParse(widget.assetId);
+    showModalBottomSheet(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      requestFocus: false,
+      builder: (_) => AssetWorkLogModal(
+        mode: AssetWorkLogModalMode.create,
+        initialCompanyId: widget.companyId,
+        initialAssetId: assetId,
+        fetchUtils: provider.fetchWorkUtilsForModal,
+        onCreate: (data) async {
+          await provider.createWorkLog(data);
+        },
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<AssetDetailsProvider>();
+    final isLoading = provider.workListStatus == DataUiStatus.loading;
+    final hasItems = provider.workItems.isNotEmpty;
+
+    return RefreshIndicator(
+      onRefresh: () => provider.fetchWorkLogs(),
+      child: CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              child: CustomTextFormField(
+                controller: _searchController,
+                hint: 'Search work logs...',
+                prefixIcon: const Icon(Icons.search_rounded),
+                suffix: _searchController.text.isNotEmpty
+                    ? IconButton(onPressed: _clearSearch, icon: const Icon(Icons.close_rounded))
+                    : null,
+                onChanged: (v) => _onSearchChanged(v ?? ''),
+                maxLines: 1,
+              ),
+            ),
+          ),
+
+          if (isLoading && !hasItems) ...[
+            const SliverFillRemaining(child: GenericSkeletonLoader(itemCount: 5, itemHeight: 110)),
+          ] else if (provider.workListStatus == DataUiStatus.error) ...[
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Center(child: Padding(padding: const EdgeInsets.all(16), child: Text(provider.workListError ?? 'Failed to load work logs', textAlign: TextAlign.center))),
+            ),
+          ] else if (provider.workListStatus == DataUiStatus.empty) ...[
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.work_history_outlined, size: 60),
+                      const SizedBox(height: 12),
+                      Text(
+                        _searchController.text.isNotEmpty ? 'No Results Found' : 'No Work Logs',
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        _searchController.text.isNotEmpty ? 'Try adjusting your search.' : 'No work logs recorded for this asset.',
+                        style: Theme.of(context).textTheme.bodySmall,
+                        textAlign: TextAlign.center,
+                      ),
+                      if (_searchController.text.isEmpty && provider.hasWorkCreatePermission) ...[
+                        const SizedBox(height: 16),
+                        ElevatedButton.icon(
+                          onPressed: () => _openCreate(context),
+                          icon: const Icon(Icons.add),
+                          label: const Text('Create Work Log'),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ] else if (hasItems) ...[
+            SliverList.builder(
+              itemCount: provider.workItems.length,
+              itemBuilder: (context, index) {
+                final item = provider.workItems[index];
+                return AssetWorkLogListCard(
+                  item: item,
+                  hasDeletePermission: provider.hasWorkDeletePermission,
+                  hasAuditViewPermission: provider.hasWorkAuditViewPermission,
+                  onTap: () => _openViewModal(context, item.id),
+                  onDelete: provider.hasWorkDeletePermission
+                      ? () => _confirmDelete(context, item, provider)
+                      : null,
+                  onViewHistory: provider.hasWorkAuditViewPermission
+                      ? () => _openHistoryModal(context, item.id)
+                      : null,
+                );
+              },
+            ),
+            if (provider.workCurrentPage != null && provider.workTotalPages != null) ...[
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 88),
+                  child: PaginationNavigationWidget(
+                    currentPage: provider.workCurrentPage!,
+                    totalPages: provider.workTotalPages!,
+                    canGoPrevious: provider.workCanGoPrevious,
+                    canGoNext: provider.workCanGoNext,
+                    onPrevious: provider.goWorkPrevious,
+                    onNext: provider.goWorkNext,
+                    onFirst: provider.goWorkFirst,
+                    onLast: provider.goWorkLast,
+                    jumpToPage: provider.goWorkToPage,
+                    isLoading: isLoading,
+                    jumpController: _jumpController,
+                  ),
+                ),
+              ),
+            ] else ...[
+              const SliverToBoxAdapter(child: SizedBox(height: 88)),
+            ],
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+// ── Maintenance Plans Tab ─────────────────────────────────────────────────────
+
+class _MaintenancePlansTab extends StatefulWidget {
+  final String assetId;
+  final String companyId;
+  const _MaintenancePlansTab({required this.assetId, required this.companyId});
+
+  @override
+  State<_MaintenancePlansTab> createState() => _MaintenancePlansTabState();
+}
+
+class _MaintenancePlansTabState extends State<_MaintenancePlansTab> {
+  final _searchController = TextEditingController();
+  final _jumpController = TextEditingController();
+  Timer? _debounce;
+  String? _lastSearch;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    _jumpController.dispose();
+    _debounce?.cancel();
+    super.dispose();
+  }
+
+  void _onSearchChanged(String value) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 800), () {
+      if (!mounted || value == _lastSearch) return;
+      _lastSearch = value;
+      context.read<AssetDetailsProvider>().fetchMaintenancePlans(search: value.isEmpty ? null : value);
+    });
+    setState(() {});
+  }
+
+  void _clearSearch() {
+    _searchController.clear();
+    _debounce?.cancel();
+    _lastSearch = null;
+    setState(() {});
+    context.read<AssetDetailsProvider>().fetchMaintenancePlans();
+  }
+
+  void _openViewModal(BuildContext context, int id) {
+    final provider = context.read<AssetDetailsProvider>();
+    showModalBottomSheet(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      requestFocus: false,
+      builder: (_) => AssetMaintenancePlanModal(
+        mode: AssetMaintenancePlanModalMode.view,
+        itemId: id,
+        initialCompanyId: widget.companyId,
+        fetchUtils: provider.fetchPlanUtilsForModal,
+        fetchById: (pk) => provider.fetchPlanDetailById(pk),
+        canEdit: provider.hasPlanEditPermission,
+        onUpdate: (pk, data) async {
+          await provider.updateMaintenancePlan(pk, data);
+        },
+      ),
+    );
+  }
+
+  void _openHistoryModal(BuildContext context, int id) {
+    final provider = context.read<AssetDetailsProvider>();
+    provider.fetchPlanHistoryById(id: id.toString(), force: true);
+    showModalBottomSheet(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      requestFocus: false,
+      builder: (context) => Consumer<AssetDetailsProvider>(
+        builder: (context, p, _) => AuditHistoryByIdModal(
+          fetchAuditHistory: () => p.fetchPlanHistoryById(id: id.toString(), force: true),
+          title: 'Maintenance Plan History',
+          moduleHeaderWidget: _planHistoryHeader(context, p.planHistoryById?.moduleData),
+          data: p.planHistoryById,
+          status: p.planHistoryByIdStatus,
+          error: p.planHistoryByIdError,
+        ),
+      ),
+    );
+  }
+
+  Widget _planHistoryHeader(BuildContext context, AssetMaintenancePlanHistoryData? data) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      spacing: 4,
+      children: [
+        Text(
+          data?.planName ?? data?.assetName ?? 'N/A',
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+        ),
+      ],
+    );
+  }
+
+  void _confirmDelete(BuildContext context, AssetMaintenancePlanListItem item, AssetDetailsProvider provider) {
+    showDialog(
+      context: context,
+      builder: (context) => DeleteDialog(
+        title: 'Delete Maintenance Plan',
+        subtitle: 'Are you sure you want to delete this maintenance plan?',
+        content: Text(
+          '${item.name} for ${item.assetName} (${item.assetCode})',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        isIrreversible: true,
+        onDelete: () {
+          provider.deleteMaintenancePlan(item.id.toString());
+          if (!context.mounted) return;
+          Navigator.pop(context);
+        },
+      ),
+    );
+  }
+
+  void _openCreate(BuildContext context) {
+    final provider = context.read<AssetDetailsProvider>();
+    showModalBottomSheet(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      requestFocus: false,
+      builder: (_) => AssetMaintenancePlanModal(
+        mode: AssetMaintenancePlanModalMode.create,
+        initialCompanyId: widget.companyId,
+        fetchUtils: provider.fetchPlanUtilsForModal,
+        onCreate: (data) async {
+          await provider.createMaintenancePlan(data);
+        },
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<AssetDetailsProvider>();
+    final isLoading = provider.planListStatus == DataUiStatus.loading;
+    final hasItems = provider.planItems.isNotEmpty;
+
+    return RefreshIndicator(
+      onRefresh: () => provider.fetchMaintenancePlans(),
+      child: CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              child: CustomTextFormField(
+                controller: _searchController,
+                hint: 'Search maintenance plans...',
+                prefixIcon: const Icon(Icons.search_rounded),
+                suffix: _searchController.text.isNotEmpty
+                    ? IconButton(onPressed: _clearSearch, icon: const Icon(Icons.close_rounded))
+                    : null,
+                onChanged: (v) => _onSearchChanged(v ?? ''),
+                maxLines: 1,
+              ),
+            ),
+          ),
+
+          if (isLoading && !hasItems) ...[
+            const SliverFillRemaining(child: GenericSkeletonLoader(itemCount: 5, itemHeight: 110)),
+          ] else if (provider.planListStatus == DataUiStatus.error) ...[
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Center(child: Padding(padding: const EdgeInsets.all(16), child: Text(provider.planListError ?? 'Failed to load maintenance plans', textAlign: TextAlign.center))),
+            ),
+          ] else if (provider.planListStatus == DataUiStatus.empty) ...[
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.build_circle_outlined, size: 60),
+                      const SizedBox(height: 12),
+                      Text(
+                        _searchController.text.isNotEmpty ? 'No Results Found' : 'No Maintenance Plans',
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        _searchController.text.isNotEmpty ? 'Try adjusting your search.' : 'No maintenance plans for this asset.',
+                        style: Theme.of(context).textTheme.bodySmall,
+                        textAlign: TextAlign.center,
+                      ),
+                      if (_searchController.text.isEmpty && provider.hasPlanCreatePermission) ...[
+                        const SizedBox(height: 16),
+                        ElevatedButton.icon(
+                          onPressed: () => _openCreate(context),
+                          icon: const Icon(Icons.add),
+                          label: const Text('Create Maintenance Plan'),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ] else if (hasItems) ...[
+            SliverList.builder(
+              itemCount: provider.planItems.length,
+              itemBuilder: (context, index) {
+                final item = provider.planItems[index];
+                return AssetMaintenancePlanListCard(
+                  item: item,
+                  statusLabels: provider.planStatuses,
+                  hasDeletePermission: provider.hasPlanDeletePermission,
+                  hasAuditViewPermission: provider.hasPlanAuditViewPermission,
+                  onTap: () => _openViewModal(context, item.id),
+                  onDelete: provider.hasPlanDeletePermission
+                      ? () => _confirmDelete(context, item, provider)
+                      : null,
+                  onViewHistory: provider.hasPlanAuditViewPermission
+                      ? () => _openHistoryModal(context, item.id)
+                      : null,
+                );
+              },
+            ),
+            if (provider.planCurrentPage != null && provider.planTotalPages != null) ...[
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 88),
+                  child: PaginationNavigationWidget(
+                    currentPage: provider.planCurrentPage!,
+                    totalPages: provider.planTotalPages!,
+                    canGoPrevious: provider.planCanGoPrevious,
+                    canGoNext: provider.planCanGoNext,
+                    onPrevious: provider.goPlanPrevious,
+                    onNext: provider.goPlanNext,
+                    onFirst: provider.goPlanFirst,
+                    onLast: provider.goPlanLast,
+                    jumpToPage: provider.goPlanToPage,
+                    isLoading: isLoading,
+                    jumpController: _jumpController,
+                  ),
+                ),
+              ),
+            ] else ...[
+              const SliverToBoxAdapter(child: SizedBox(height: 88)),
+            ],
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 // ── Custodian History Modal ───────────────────────────────────────────────────
 
 class _CustodianHistoryModal extends StatelessWidget {
@@ -599,13 +1894,12 @@ class _CustodianHistoryModal extends StatelessWidget {
           children: [
             _HistoryModalHeader(title: 'Custodian History', assetName: assetName, assetCode: assetCode),
             const Divider(height: 16),
-            if (history.isEmpty)...[
+            if (history.isEmpty) ...[
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 24),
                 child: Center(child: Text('No custodian history available')),
               ),
-            ]
-            else...[
+            ] else ...[
               Flexible(
                 child: ListView.separated(
                   shrinkWrap: true,
@@ -623,28 +1917,16 @@ class _CustodianHistoryModal extends StatelessWidget {
                         spacing: 2,
                         children: [
                           Text(
-                            "${info.employeeFullName} (${info.employeeId})",
+                            '${info.employeeFullName} (${info.employeeId})',
                             style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
                           ),
-
-                          if (info.designationTitle != null)...[
-                            Text(
-                              info.designationTitle!,
-                              style: Theme.of(context).textTheme.labelLarge,
-                            ),
+                          if (info.designationTitle != null) ...[
+                            Text(info.designationTitle!, style: Theme.of(context).textTheme.labelLarge),
                           ],
-
-                          if (info.designationTitle == null)...[
-                            Text(
-                              info.designationTitle!,
-                              style: Theme.of(context).textTheme.labelLarge,
-                            ),
-                          ],
-
                           const SizedBox(height: 2),
                           TitleValueText(
                             title: 'Assigned:',
-                            value: "$from -→ $to",
+                            value: '$from -→ $to',
                             style: Theme.of(context).textTheme.labelLarge,
                           ),
                         ],
@@ -699,14 +1981,8 @@ class _StatusHistoryModal extends StatelessWidget {
                       child: Row(
                         spacing: 12,
                         children: [
-                          _StatusChip(
-                            display: item.currentStatus.capitalize(),
-                            statusKey: item.currentStatus,
-                          ),
-                          Text(
-                            date,
-                            style: Theme.of(context).textTheme.labelLarge,
-                          ),
+                          _StatusChip(display: item.currentStatus.capitalize(), statusKey: item.currentStatus),
+                          Text(date, style: Theme.of(context).textTheme.labelLarge),
                         ],
                       ),
                     );
@@ -760,19 +2036,13 @@ class _AssignmentHistoryModal extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         spacing: 4,
                         children: [
-                          _AssignmentRow('Assigned', "$from -→ $to"),
-                          if (item.location != null)
-                            _AssignmentRow('Location', item.location!),
-                          if (item.project != null)
-                            _AssignmentRow('Project', item.project!),
-                          if (item.operator != null)
-                            _AssignmentRow('Operator', item.operator!.isNotEmpty ? item.operator! : '—'),
-                          if (item.status != null)
-                            _AssignmentRow('Status', item.status!.isNotEmpty ? item.status!.capitalize() : '—'),
-                          if (item.condition != null)
-                            _AssignmentRow('Condition', item.condition!.isNotEmpty ? item.condition! : '—'),
-                          if (item.notes != null)
-                            _AssignmentRow('Notes', item.notes!.isNotEmpty ? item.notes! : '—'),
+                          _AssignmentRow('Assigned', '$from -→ $to'),
+                          if (item.location != null) _AssignmentRow('Location', item.location!),
+                          if (item.project != null) _AssignmentRow('Project', item.project!),
+                          if (item.operator != null) _AssignmentRow('Operator', item.operator!.isNotEmpty ? item.operator! : '—'),
+                          if (item.status != null) _AssignmentRow('Status', item.status!.isNotEmpty ? item.status!.capitalize() : '—'),
+                          if (item.condition != null) _AssignmentRow('Condition', item.condition!.isNotEmpty ? item.condition! : '—'),
+                          if (item.notes != null) _AssignmentRow('Notes', item.notes!.isNotEmpty ? item.notes! : '—'),
                         ],
                       ),
                     );
@@ -797,21 +2067,10 @@ class _AssignmentRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 8,
       children: [
-        Expanded(
-          flex: 1,
-          child: Text(
-            label,
-            style: Theme.of(context).textTheme.labelLarge,
-          ),
-        ),
+        Expanded(flex: 1, child: Text(label, style: Theme.of(context).textTheme.labelLarge)),
         Expanded(
           flex: 3,
-          child: Text(
-            value,
-            style: Theme.of(context).textTheme.labelLarge?.copyWith(
-              fontWeight: FontWeight.bold,
-            )
-          ),
+          child: Text(value, style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.bold)),
         ),
       ],
     );
@@ -835,10 +2094,8 @@ class _HistoryModalHeader extends StatelessWidget {
             Expanded(
               child: Text(
                 title,
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.bold
-                ),
-              )
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+              ),
             ),
             IconButton(
               onPressed: () => Navigator.pop(context),
@@ -846,32 +2103,22 @@ class _HistoryModalHeader extends StatelessWidget {
             ),
           ],
         ),
-
         Wrap(
           spacing: 8,
           runSpacing: 4,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            if (assetCode != null)...[
+            if (assetCode != null)
               GenericChip(
                 label: assetCode!,
                 color: Theme.of(context).brightness == Brightness.dark
                     ? AppTheme.secondaryColor.toMaterialColor.shade700
                     : AppTheme.secondaryColor,
               ),
-            ],
-
-            if (assetName != null)...[
-              Text(
-                assetName!,
-                style: Theme.of(context).textTheme.bodySmall,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
+            if (assetName != null)
+              Text(assetName!, style: Theme.of(context).textTheme.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis),
           ],
         ),
-
       ],
     );
   }
