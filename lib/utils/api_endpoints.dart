@@ -124,7 +124,7 @@ class ApiEndpoints {
 
   // Accounting Endpoints
   static const String accountingBaseUrl = '/accounting';
-  static const String accountingUtilsBaseUrl = '$accountingBaseUrl/accounting-utils/';
+  static const String accountingUtilsBaseUrl = '$accountingBaseUrl/accounting-utils';
   // Accounting Configuration
   static const String accountingConfigurationBaseUrl = '$accountingBaseUrl/configuration';
   static const String accountingConfigurationUtils = '$accountingUtilsBaseUrl/accounting-configuration/utils/';

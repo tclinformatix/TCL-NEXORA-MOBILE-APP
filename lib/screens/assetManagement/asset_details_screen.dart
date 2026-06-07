@@ -48,7 +48,6 @@ class AssetDetailsScreen extends StatefulWidget {
 }
 
 class _AssetDetailsScreenState extends State<AssetDetailsScreen> with TickerProviderStateMixin {
-  final statusChangeSearchController = TextEditingController();
   late TabController _tabController;
   List<_TabConfig> _tabs = [];
 
@@ -68,7 +67,6 @@ class _AssetDetailsScreenState extends State<AssetDetailsScreen> with TickerProv
       await provider.checkActionPermissions(context: context);
       if (!mounted || !provider.hasViewPermission) return;
 
-      // Fetch asset details and maintenance plans simultaneously
       await Future.wait([
         provider.fetchAssetDetails(id: widget.assetId),
         if (provider.hasPlanViewPermission) provider.fetchMaintenancePlans(),
@@ -77,7 +75,6 @@ class _AssetDetailsScreenState extends State<AssetDetailsScreen> with TickerProv
       if (!mounted) return;
       provider.fetchUtils();
 
-      // Based on asset details + permissions, fetch remaining lists simultaneously
       final details = provider.assetDetails;
       if (details != null) {
         final tasks = <Future>[];
@@ -102,14 +99,13 @@ class _AssetDetailsScreenState extends State<AssetDetailsScreen> with TickerProv
   void dispose() {
     _tabController.removeListener(_onTabChanged);
     _tabController.dispose();
-    statusChangeSearchController.dispose();
     super.dispose();
   }
 
-  _TabConfig _detailsTabConfig() => const _TabConfig(
+  _TabConfig _detailsTabConfig() => _TabConfig(
         id: 'details',
-        tab: TabHeader(title: 'Asset Details', icon: Icons.info_outline_rounded),
-        view: _AssetDetailsTab(),
+        tab: const TabHeader(title: 'Asset Details', icon: Icons.info_outline_rounded),
+        view: _AssetDetailsTab(assetId: widget.assetId, companyId: widget.companyId),
       );
 
   void _rebuildTabs(AssetDetailsProvider provider) {
@@ -164,10 +160,73 @@ class _AssetDetailsScreenState extends State<AssetDetailsScreen> with TickerProv
     setState(() => _tabs = newTabs);
   }
 
-  String get _activeTabId {
-    final idx = _tabController.index;
-    if (idx < _tabs.length) return _tabs[idx].id;
-    return 'details';
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: NestedScrollView(
+        headerSliverBuilder: (context, innerBoxIsScrolled) => [
+          CustomSliverAppBar(
+            floating: true,
+            pinned: true,
+            leading: IconButton(
+              icon: const Icon(Icons.arrow_back_ios_new_rounded),
+              onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
+            ),
+            title: 'Asset Details',
+            subtitle: context.watch<AssetDetailsProvider>().assetDetails?.name,
+            appBarBottomWidget: PreferredSize(
+              preferredSize: const Size.fromHeight(kToolbarHeight - 14),
+              child: TabBar(
+                controller: _tabController,
+                isScrollable: true,
+                tabAlignment: TabAlignment.start,
+                tabs: _tabs.map((t) => t.tab).toList(),
+              ),
+            ),
+          ),
+        ],
+        body: TabBarView(
+          controller: _tabController,
+          children: _tabs.map((t) => t.view).toList(),
+        ),
+      ),
+    );
+  }
+}
+
+class _TabConfig {
+  final String id;
+  final Widget tab;
+  final Widget view;
+  const _TabConfig({required this.id, required this.tab, required this.view});
+}
+
+class _FabAction {
+  final IconData icon;
+  final Color color;
+  final String tooltip;
+  final VoidCallback onPressed;
+  const _FabAction({required this.icon, required this.color, required this.tooltip, required this.onPressed});
+}
+
+// ── Asset Details Tab ─────────────────────────────────────────────────────────
+
+class _AssetDetailsTab extends StatefulWidget {
+  final String assetId;
+  final String companyId;
+  const _AssetDetailsTab({required this.assetId, required this.companyId});
+
+  @override
+  State<_AssetDetailsTab> createState() => _AssetDetailsTabState();
+}
+
+class _AssetDetailsTabState extends State<_AssetDetailsTab> {
+  final statusChangeSearchController = TextEditingController();
+
+  @override
+  void dispose() {
+    statusChangeSearchController.dispose();
+    super.dispose();
   }
 
   // ── History dialogs ───────────────────────────────────────────────────────
@@ -385,181 +444,57 @@ class _AssetDetailsScreenState extends State<AssetDetailsScreen> with TickerProv
     );
   }
 
-  // ── Sub-feature create modals ─────────────────────────────────────────────
-
-  void _openCreateMeterReading(BuildContext context) {
-    final provider = context.read<AssetDetailsProvider>();
-    final assetId = int.tryParse(widget.assetId);
-    showModalBottomSheet(
-      context: context,
-      useSafeArea: true,
-      isScrollControlled: true,
-      requestFocus: false,
-      builder: (_) => AssetMeterReadingModal(
-        mode: AssetMeterReadingModalMode.create,
-        initialCompanyId: widget.companyId,
-        initialAssetId: assetId,
-        fetchUtils: provider.fetchMeterUtilsForModal,
-        onCreate: (data) async {
-          await provider.createMeterReading(data);
-        },
-      ),
-    );
-  }
-
-  void _openCreateFuelLog(BuildContext context) {
-    final provider = context.read<AssetDetailsProvider>();
-    final assetId = int.tryParse(widget.assetId);
-    showModalBottomSheet(
-      context: context,
-      useSafeArea: true,
-      isScrollControlled: true,
-      requestFocus: false,
-      builder: (_) => AssetFuelLogModal(
-        mode: AssetFuelLogModalMode.create,
-        initialCompanyId: widget.companyId,
-        initialAssetId: assetId,
-        fetchUtils: provider.fetchFuelUtilsForModal,
-        onCreate: (data) async {
-          await provider.createFuelLog(data);
-        },
-      ),
-    );
-  }
-
-  void _openCreateWorkLog(BuildContext context) {
-    final provider = context.read<AssetDetailsProvider>();
-    final assetId = int.tryParse(widget.assetId);
-    showModalBottomSheet(
-      context: context,
-      useSafeArea: true,
-      isScrollControlled: true,
-      requestFocus: false,
-      builder: (_) => AssetWorkLogModal(
-        mode: AssetWorkLogModalMode.create,
-        initialCompanyId: widget.companyId,
-        initialAssetId: assetId,
-        fetchUtils: provider.fetchWorkUtilsForModal,
-        onCreate: (data) async {
-          await provider.createWorkLog(data);
-        },
-      ),
-    );
-  }
-
-  void _openCreateMaintenancePlan(BuildContext context) {
-    final provider = context.read<AssetDetailsProvider>();
-    showModalBottomSheet(
-      context: context,
-      useSafeArea: true,
-      isScrollControlled: true,
-      requestFocus: false,
-      builder: (_) => AssetMaintenancePlanModal(
-        mode: AssetMaintenancePlanModalMode.create,
-        initialCompanyId: widget.companyId,
-        fetchUtils: provider.fetchPlanUtilsForModal,
-        onCreate: (data) async {
-          await provider.createMaintenancePlan(data);
-        },
-      ),
-    );
-  }
-
-  // ── FAB ───────────────────────────────────────────────────────────────────
-
   Widget? _buildFab(BuildContext context, AssetDetailsProvider provider) {
-    final tabId = _activeTabId;
-
-    if (tabId == 'details') {
-      if (provider.assetDetailsStatus != DataUiStatus.loaded || provider.assetDetails == null) {
-        return null;
-      }
-
-      final fabActions = <_FabAction>[];
-
-      if (provider.hasAuditViewPermission) {
-        fabActions.add(_FabAction(
-          icon: Icons.history_rounded,
-          color: AppTheme.secondaryColor,
-          tooltip: 'View History',
-          onPressed: () => _openHistoryTypeDialog(context),
-        ));
-      }
-      if (provider.hasEditPermission) {
-        fabActions.add(_FabAction(
-          icon: Icons.edit_outlined,
-          color: Colors.orangeAccent,
-          tooltip: 'Update Asset',
-          onPressed: () => _openUpdateModal(context),
-        ));
-        fabActions.add(_FabAction(
-          icon: Icons.flag_outlined,
-          color: AppTheme.primaryColor,
-          tooltip: 'Change Status',
-          onPressed: () => _openChangeStatusDialog(context, provider.assetDetails!.status),
-        ));
-      }
-
-      if (fabActions.isEmpty) return null;
-      if (fabActions.length == 1) {
-        return FloatingActionButton(
-          shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
-          onPressed: fabActions.first.onPressed,
-          tooltip: fabActions.first.tooltip,
-          child: Icon(fabActions.first.icon),
-        );
-      }
-
-      return ExpandableFab(
-        distance: fabActions.length == 2 ? 70 : 112,
-        children: fabActions
-            .map((a) => ActionButton(
-                  onPressed: a.onPressed,
-                  icon: a.icon,
-                  color: a.color,
-                  tooltip: a.tooltip,
-                ))
-            .toList(),
-      );
+    if (provider.assetDetailsStatus != DataUiStatus.loaded || provider.assetDetails == null) {
+      return null;
     }
 
-    if (tabId == 'meter' && provider.hasMeterCreatePermission) {
+    final fabActions = <_FabAction>[];
+
+    if (provider.hasAuditViewPermission) {
+      fabActions.add(_FabAction(
+        icon: Icons.history_rounded,
+        color: AppTheme.secondaryColor,
+        tooltip: 'View History',
+        onPressed: () => _openHistoryTypeDialog(context),
+      ));
+    }
+    if (provider.hasEditPermission) {
+      fabActions.add(_FabAction(
+        icon: Icons.edit_outlined,
+        color: Colors.orangeAccent,
+        tooltip: 'Update Asset',
+        onPressed: () => _openUpdateModal(context),
+      ));
+      fabActions.add(_FabAction(
+        icon: Icons.flag_outlined,
+        color: AppTheme.primaryColor,
+        tooltip: 'Change Status',
+        onPressed: () => _openChangeStatusDialog(context, provider.assetDetails!.status),
+      ));
+    }
+
+    if (fabActions.isEmpty) return null;
+    if (fabActions.length == 1) {
       return FloatingActionButton(
         shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
-        onPressed: () => _openCreateMeterReading(context),
-        tooltip: 'Create Meter Reading',
-        child: const Icon(Icons.add_rounded),
+        onPressed: fabActions.first.onPressed,
+        tooltip: fabActions.first.tooltip,
+        child: Icon(fabActions.first.icon),
       );
     }
 
-    if (tabId == 'fuel' && provider.hasFuelCreatePermission) {
-      return FloatingActionButton(
-        shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
-        onPressed: () => _openCreateFuelLog(context),
-        tooltip: 'Create Fuel Log',
-        child: const Icon(Icons.add_rounded),
-      );
-    }
-
-    if (tabId == 'work' && provider.hasWorkCreatePermission) {
-      return FloatingActionButton(
-        shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
-        onPressed: () => _openCreateWorkLog(context),
-        tooltip: 'Create Work Log',
-        child: const Icon(Icons.add_rounded),
-      );
-    }
-
-    if (tabId == 'plan' && provider.hasPlanCreatePermission) {
-      return FloatingActionButton(
-        shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
-        onPressed: () => _openCreateMaintenancePlan(context),
-        tooltip: 'Create Maintenance Plan',
-        child: const Icon(Icons.add_rounded),
-      );
-    }
-
-    return null;
+    return ExpandableFab(
+      distance: fabActions.length == 2 ? 70 : 112,
+      children: fabActions
+          .map((a) => ActionButton(
+                onPressed: a.onPressed,
+                icon: a.icon,
+                color: a.color,
+                tooltip: a.tooltip,
+              ))
+          .toList(),
+    );
   }
 
   @override
@@ -567,67 +502,12 @@ class _AssetDetailsScreenState extends State<AssetDetailsScreen> with TickerProv
     final provider = context.watch<AssetDetailsProvider>();
 
     return Scaffold(
+      resizeToAvoidBottomInset: false,
       floatingActionButton: _buildFab(context, provider),
-      body: NestedScrollView(
-        headerSliverBuilder: (context, innerBoxIsScrolled) => [
-          CustomSliverAppBar(
-            floating: true,
-            pinned: true,
-            leading: IconButton(
-              icon: const Icon(Icons.arrow_back_ios_new_rounded),
-              onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
-            ),
-            title: 'Asset Details',
-            subtitle: provider.assetDetails?.name,
-            appBarBottomWidget: PreferredSize(
-              preferredSize: const Size.fromHeight(kToolbarHeight - 14),
-              child: TabBar(
-                controller: _tabController,
-                isScrollable: true,
-                tabAlignment: TabAlignment.start,
-                tabs: _tabs.map((t) {
-                  return t.tab;
-                }).toList(),
-              ),
-            ),
-          ),
-        ],
-        body: TabBarView(
-          controller: _tabController,
-          children: _tabs.map((t) => t.view).toList(),
-        ),
+      body: RefreshIndicator(
+        onRefresh: () => provider.fetchAssetDetails(id: provider.assetId ?? '', force: true),
+        child: _buildBody(context, provider),
       ),
-    );
-  }
-}
-
-class _TabConfig {
-  final String id;
-  final Widget tab;
-  final Widget view;
-  const _TabConfig({required this.id, required this.tab, required this.view});
-}
-
-class _FabAction {
-  final IconData icon;
-  final Color color;
-  final String tooltip;
-  final VoidCallback onPressed;
-  const _FabAction({required this.icon, required this.color, required this.tooltip, required this.onPressed});
-}
-
-// ── Asset Details Tab ─────────────────────────────────────────────────────────
-
-class _AssetDetailsTab extends StatelessWidget {
-  const _AssetDetailsTab();
-
-  @override
-  Widget build(BuildContext context) {
-    final provider = context.watch<AssetDetailsProvider>();
-
-    return RefreshIndicator(
-      onRefresh: () => provider.fetchAssetDetails(id: provider.assetId ?? '', force: true),
-      child: _buildBody(context, provider),
     );
   }
 
@@ -976,112 +856,118 @@ class _MeterReadingsTabState extends State<_MeterReadingsTab> {
     final provider = context.watch<AssetDetailsProvider>();
     final isLoading = provider.meterListStatus == DataUiStatus.loading;
     final hasItems = provider.meterItems.isNotEmpty;
+    final hasPagination = hasItems && provider.meterCurrentPage != null && provider.meterTotalPages != null;
 
-    return RefreshIndicator(
-      onRefresh: () => provider.fetchMeterReadings(),
-      child: CustomScrollView(
-        slivers: [
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-              child: CustomTextFormField(
-                controller: _searchController,
-                hint: 'Search meter readings...',
-                prefixIcon: const Icon(Icons.search_rounded),
-                suffix: _searchController.text.isNotEmpty
-                    ? IconButton(onPressed: _clearSearch, icon: const Icon(Icons.close_rounded))
-                    : null,
-                onChanged: (v) => _onSearchChanged(v ?? ''),
-                maxLines: 1,
+    return Scaffold(
+      resizeToAvoidBottomInset: false,
+      floatingActionButton: provider.hasMeterCreatePermission
+          ? FloatingActionButton(
+              shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
+              onPressed: () => _openCreate(context),
+              tooltip: 'Create Meter Reading',
+              child: const Icon(Icons.add_rounded),
+            )
+          : null,
+      bottomNavigationBar: hasPagination
+          ? PaginationNavigationWidget(
+              currentPage: provider.meterCurrentPage!,
+              totalPages: provider.meterTotalPages!,
+              canGoPrevious: provider.meterCanGoPrevious,
+              canGoNext: provider.meterCanGoNext,
+              onPrevious: provider.goMeterPrevious,
+              onNext: provider.goMeterNext,
+              onFirst: provider.goMeterFirst,
+              onLast: provider.goMeterLast,
+              jumpToPage: provider.goMeterToPage,
+              isLoading: isLoading,
+              jumpController: _jumpController,
+            )
+          : null,
+      body: RefreshIndicator(
+        onRefresh: () => provider.fetchMeterReadings(),
+        child: CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                child: CustomTextFormField(
+                  controller: _searchController,
+                  hint: 'Search meter readings...',
+                  prefixIcon: const Icon(Icons.search_rounded),
+                  suffix: _searchController.text.isNotEmpty
+                      ? IconButton(onPressed: _clearSearch, icon: const Icon(Icons.close_rounded))
+                      : null,
+                  onChanged: (v) => _onSearchChanged(v ?? ''),
+                  maxLines: 1,
+                ),
               ),
             ),
-          ),
 
-          if (isLoading && !hasItems) ...[
-            const SliverFillRemaining(child: GenericSkeletonLoader(itemCount: 5, itemHeight: 100)),
-          ] else if (provider.meterListStatus == DataUiStatus.error) ...[
-            SliverFillRemaining(
-              hasScrollBody: false,
-              child: Center(child: Padding(padding: const EdgeInsets.all(16), child: Text(provider.meterListError ?? 'Failed to load meter readings', textAlign: TextAlign.center))),
-            ),
-          ] else if (provider.meterListStatus == DataUiStatus.empty) ...[
-            SliverFillRemaining(
-              hasScrollBody: false,
-              child: Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.speed_outlined, size: 60),
-                      const SizedBox(height: 12),
-                      Text(
-                        _searchController.text.isNotEmpty ? 'No Results Found' : 'No Meter Readings',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        _searchController.text.isNotEmpty ? 'Try adjusting your search.' : 'No meter readings recorded for this asset.',
-                        style: Theme.of(context).textTheme.bodySmall,
-                        textAlign: TextAlign.center,
-                      ),
-                      if (_searchController.text.isEmpty && provider.hasMeterCreatePermission) ...[
-                        const SizedBox(height: 16),
-                        ElevatedButton.icon(
-                          onPressed: () => _openCreate(context),
-                          icon: const Icon(Icons.add),
-                          label: const Text('Create Meter Reading'),
+            if (isLoading && !hasItems) ...[
+              const SliverFillRemaining(child: GenericSkeletonLoader(itemCount: 5, itemHeight: 100)),
+            ] else if (provider.meterListStatus == DataUiStatus.error) ...[
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(child: Padding(padding: const EdgeInsets.all(16), child: Text(provider.meterListError ?? 'Failed to load meter readings', textAlign: TextAlign.center))),
+              ),
+            ] else if (provider.meterListStatus == DataUiStatus.empty) ...[
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.speed_outlined, size: 60),
+                        const SizedBox(height: 12),
+                        Text(
+                          _searchController.text.isNotEmpty ? 'No Results Found' : 'No Meter Readings',
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
                         ),
+                        const SizedBox(height: 8),
+                        Text(
+                          _searchController.text.isNotEmpty ? 'Try adjusting your search.' : 'No meter readings recorded for this asset.',
+                          style: Theme.of(context).textTheme.bodySmall,
+                          textAlign: TextAlign.center,
+                        ),
+                        if (_searchController.text.isEmpty && provider.hasMeterCreatePermission) ...[
+                          const SizedBox(height: 16),
+                          ElevatedButton.icon(
+                            onPressed: () => _openCreate(context),
+                            icon: const Icon(Icons.add),
+                            label: const Text('Create Meter Reading'),
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
               ),
-            ),
-          ] else if (hasItems) ...[
-            SliverList.builder(
-              itemCount: provider.meterItems.length,
-              itemBuilder: (context, index) {
-                final item = provider.meterItems[index];
-                return AssetMeterReadingListCard(
-                  item: item,
-                  meterTypeMap: provider.meterTypes,
-                  hasDeletePermission: provider.hasMeterDeletePermission,
-                  hasAuditViewPermission: provider.hasMeterAuditViewPermission,
-                  onTap: () => _openViewModal(context, item.id),
-                  onDelete: provider.hasMeterDeletePermission && item.canDelete
-                      ? () => _confirmDelete(context, item, provider)
-                      : null,
-                  onViewHistory: provider.hasMeterAuditViewPermission
-                      ? () => _openHistoryModal(context, item.id)
-                      : null,
-                );
-              },
-            ),
-            if (provider.meterCurrentPage != null && provider.meterTotalPages != null) ...[
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 88),
-                  child: PaginationNavigationWidget(
-                    currentPage: provider.meterCurrentPage!,
-                    totalPages: provider.meterTotalPages!,
-                    canGoPrevious: provider.meterCanGoPrevious,
-                    canGoNext: provider.meterCanGoNext,
-                    onPrevious: provider.goMeterPrevious,
-                    onNext: provider.goMeterNext,
-                    onFirst: provider.goMeterFirst,
-                    onLast: provider.goMeterLast,
-                    jumpToPage: provider.goMeterToPage,
-                    isLoading: isLoading,
-                    jumpController: _jumpController,
-                  ),
-                ),
+            ] else if (hasItems) ...[
+              SliverList.builder(
+                itemCount: provider.meterItems.length,
+                itemBuilder: (context, index) {
+                  final item = provider.meterItems[index];
+                  return AssetMeterReadingListCard(
+                    item: item,
+                    meterTypeMap: provider.meterTypes,
+                    hasDeletePermission: provider.hasMeterDeletePermission,
+                    hasAuditViewPermission: provider.hasMeterAuditViewPermission,
+                    onTap: () => _openViewModal(context, item.id),
+                    onDelete: provider.hasMeterDeletePermission && item.canDelete
+                        ? () => _confirmDelete(context, item, provider)
+                        : null,
+                    onViewHistory: provider.hasMeterAuditViewPermission
+                        ? () => _openHistoryModal(context, item.id)
+                        : null,
+                  );
+                },
               ),
-            ] else ...[
               const SliverToBoxAdapter(child: SizedBox(height: 88)),
             ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -1247,113 +1133,119 @@ class _FuelLogsTabState extends State<_FuelLogsTab> {
     final provider = context.watch<AssetDetailsProvider>();
     final isLoading = provider.fuelListStatus == DataUiStatus.loading;
     final hasItems = provider.fuelItems.isNotEmpty;
+    final hasPagination = hasItems && provider.fuelCurrentPage != null && provider.fuelTotalPages != null;
 
-    return RefreshIndicator(
-      onRefresh: () => provider.fetchFuelLogs(),
-      child: CustomScrollView(
-        slivers: [
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-              child: CustomTextFormField(
-                controller: _searchController,
-                hint: 'Search fuel logs...',
-                prefixIcon: const Icon(Icons.search_rounded),
-                suffix: _searchController.text.isNotEmpty
-                    ? IconButton(onPressed: _clearSearch, icon: const Icon(Icons.close_rounded))
-                    : null,
-                onChanged: (v) => _onSearchChanged(v ?? ''),
-                maxLines: 1,
+    return Scaffold(
+      resizeToAvoidBottomInset: false,
+      floatingActionButton: provider.hasFuelCreatePermission
+          ? FloatingActionButton(
+              shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
+              onPressed: () => _openCreate(context),
+              tooltip: 'Create Fuel Log',
+              child: const Icon(Icons.add_rounded),
+            )
+          : null,
+      bottomNavigationBar: hasPagination
+          ? PaginationNavigationWidget(
+              currentPage: provider.fuelCurrentPage!,
+              totalPages: provider.fuelTotalPages!,
+              canGoPrevious: provider.fuelCanGoPrevious,
+              canGoNext: provider.fuelCanGoNext,
+              onPrevious: provider.goFuelPrevious,
+              onNext: provider.goFuelNext,
+              onFirst: provider.goFuelFirst,
+              onLast: provider.goFuelLast,
+              jumpToPage: provider.goFuelToPage,
+              isLoading: isLoading,
+              jumpController: _jumpController,
+            )
+          : null,
+      body: RefreshIndicator(
+        onRefresh: () => provider.fetchFuelLogs(),
+        child: CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                child: CustomTextFormField(
+                  controller: _searchController,
+                  hint: 'Search fuel logs...',
+                  prefixIcon: const Icon(Icons.search_rounded),
+                  suffix: _searchController.text.isNotEmpty
+                      ? IconButton(onPressed: _clearSearch, icon: const Icon(Icons.close_rounded))
+                      : null,
+                  onChanged: (v) => _onSearchChanged(v ?? ''),
+                  maxLines: 1,
+                ),
               ),
             ),
-          ),
 
-          if (isLoading && !hasItems) ...[
-            const SliverFillRemaining(child: GenericSkeletonLoader(itemCount: 5, itemHeight: 110)),
-          ] else if (provider.fuelListStatus == DataUiStatus.error) ...[
-            SliverFillRemaining(
-              hasScrollBody: false,
-              child: Center(child: Padding(padding: const EdgeInsets.all(16), child: Text(provider.fuelListError ?? 'Failed to load fuel logs', textAlign: TextAlign.center))),
-            ),
-          ] else if (provider.fuelListStatus == DataUiStatus.empty) ...[
-            SliverFillRemaining(
-              hasScrollBody: false,
-              child: Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.local_gas_station_outlined, size: 60),
-                      const SizedBox(height: 12),
-                      Text(
-                        _searchController.text.isNotEmpty ? 'No Results Found' : 'No Fuel Logs',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        _searchController.text.isNotEmpty ? 'Try adjusting your search.' : 'No fuel logs recorded for this asset.',
-                        style: Theme.of(context).textTheme.bodySmall,
-                        textAlign: TextAlign.center,
-                      ),
-                      if (_searchController.text.isEmpty && provider.hasFuelCreatePermission) ...[
-                        const SizedBox(height: 16),
-                        ElevatedButton.icon(
-                          onPressed: () => _openCreate(context),
-                          icon: const Icon(Icons.add),
-                          label: const Text('Create Fuel Log'),
+            if (isLoading && !hasItems) ...[
+              const SliverFillRemaining(child: GenericSkeletonLoader(itemCount: 5, itemHeight: 110)),
+            ] else if (provider.fuelListStatus == DataUiStatus.error) ...[
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(child: Padding(padding: const EdgeInsets.all(16), child: Text(provider.fuelListError ?? 'Failed to load fuel logs', textAlign: TextAlign.center))),
+              ),
+            ] else if (provider.fuelListStatus == DataUiStatus.empty) ...[
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.local_gas_station_outlined, size: 60),
+                        const SizedBox(height: 12),
+                        Text(
+                          _searchController.text.isNotEmpty ? 'No Results Found' : 'No Fuel Logs',
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
                         ),
+                        const SizedBox(height: 8),
+                        Text(
+                          _searchController.text.isNotEmpty ? 'Try adjusting your search.' : 'No fuel logs recorded for this asset.',
+                          style: Theme.of(context).textTheme.bodySmall,
+                          textAlign: TextAlign.center,
+                        ),
+                        if (_searchController.text.isEmpty && provider.hasFuelCreatePermission) ...[
+                          const SizedBox(height: 16),
+                          ElevatedButton.icon(
+                            onPressed: () => _openCreate(context),
+                            icon: const Icon(Icons.add),
+                            label: const Text('Create Fuel Log'),
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
               ),
-            ),
-          ] else if (hasItems) ...[
-            SliverList.builder(
-              itemCount: provider.fuelItems.length,
-              itemBuilder: (context, index) {
-                final item = provider.fuelItems[index];
-                return AssetFuelLogListCard(
-                  item: item,
-                  fuelTypeMap: provider.fuelTypes,
-                  fuelUnitMap: provider.fuelUnits,
-                  hasDeletePermission: provider.hasFuelDeletePermission,
-                  hasAuditViewPermission: provider.hasFuelAuditViewPermission,
-                  onTap: () => _openViewModal(context, item.id),
-                  onDelete: provider.hasFuelDeletePermission && item.canDelete
-                      ? () => _confirmDelete(context, item, provider)
-                      : null,
-                  onViewHistory: provider.hasFuelAuditViewPermission
-                      ? () => _openHistoryModal(context, item.id)
-                      : null,
-                );
-              },
-            ),
-            if (provider.fuelCurrentPage != null && provider.fuelTotalPages != null) ...[
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 88),
-                  child: PaginationNavigationWidget(
-                    currentPage: provider.fuelCurrentPage!,
-                    totalPages: provider.fuelTotalPages!,
-                    canGoPrevious: provider.fuelCanGoPrevious,
-                    canGoNext: provider.fuelCanGoNext,
-                    onPrevious: provider.goFuelPrevious,
-                    onNext: provider.goFuelNext,
-                    onFirst: provider.goFuelFirst,
-                    onLast: provider.goFuelLast,
-                    jumpToPage: provider.goFuelToPage,
-                    isLoading: isLoading,
-                    jumpController: _jumpController,
-                  ),
-                ),
+            ] else if (hasItems) ...[
+              SliverList.builder(
+                itemCount: provider.fuelItems.length,
+                itemBuilder: (context, index) {
+                  final item = provider.fuelItems[index];
+                  return AssetFuelLogListCard(
+                    item: item,
+                    fuelTypeMap: provider.fuelTypes,
+                    fuelUnitMap: provider.fuelUnits,
+                    hasDeletePermission: provider.hasFuelDeletePermission,
+                    hasAuditViewPermission: provider.hasFuelAuditViewPermission,
+                    onTap: () => _openViewModal(context, item.id),
+                    onDelete: provider.hasFuelDeletePermission && item.canDelete
+                        ? () => _confirmDelete(context, item, provider)
+                        : null,
+                    onViewHistory: provider.hasFuelAuditViewPermission
+                        ? () => _openHistoryModal(context, item.id)
+                        : null,
+                  );
+                },
               ),
-            ] else ...[
               const SliverToBoxAdapter(child: SizedBox(height: 88)),
             ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -1512,111 +1404,117 @@ class _WorkLogsTabState extends State<_WorkLogsTab> {
     final provider = context.watch<AssetDetailsProvider>();
     final isLoading = provider.workListStatus == DataUiStatus.loading;
     final hasItems = provider.workItems.isNotEmpty;
+    final hasPagination = hasItems && provider.workCurrentPage != null && provider.workTotalPages != null;
 
-    return RefreshIndicator(
-      onRefresh: () => provider.fetchWorkLogs(),
-      child: CustomScrollView(
-        slivers: [
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-              child: CustomTextFormField(
-                controller: _searchController,
-                hint: 'Search work logs...',
-                prefixIcon: const Icon(Icons.search_rounded),
-                suffix: _searchController.text.isNotEmpty
-                    ? IconButton(onPressed: _clearSearch, icon: const Icon(Icons.close_rounded))
-                    : null,
-                onChanged: (v) => _onSearchChanged(v ?? ''),
-                maxLines: 1,
+    return Scaffold(
+      resizeToAvoidBottomInset: false,
+      floatingActionButton: provider.hasWorkCreatePermission
+          ? FloatingActionButton(
+              shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
+              onPressed: () => _openCreate(context),
+              tooltip: 'Create Work Log',
+              child: const Icon(Icons.add_rounded),
+            )
+          : null,
+      bottomNavigationBar: hasPagination
+          ? PaginationNavigationWidget(
+              currentPage: provider.workCurrentPage!,
+              totalPages: provider.workTotalPages!,
+              canGoPrevious: provider.workCanGoPrevious,
+              canGoNext: provider.workCanGoNext,
+              onPrevious: provider.goWorkPrevious,
+              onNext: provider.goWorkNext,
+              onFirst: provider.goWorkFirst,
+              onLast: provider.goWorkLast,
+              jumpToPage: provider.goWorkToPage,
+              isLoading: isLoading,
+              jumpController: _jumpController,
+            )
+          : null,
+      body: RefreshIndicator(
+        onRefresh: () => provider.fetchWorkLogs(),
+        child: CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                child: CustomTextFormField(
+                  controller: _searchController,
+                  hint: 'Search work logs...',
+                  prefixIcon: const Icon(Icons.search_rounded),
+                  suffix: _searchController.text.isNotEmpty
+                      ? IconButton(onPressed: _clearSearch, icon: const Icon(Icons.close_rounded))
+                      : null,
+                  onChanged: (v) => _onSearchChanged(v ?? ''),
+                  maxLines: 1,
+                ),
               ),
             ),
-          ),
 
-          if (isLoading && !hasItems) ...[
-            const SliverFillRemaining(child: GenericSkeletonLoader(itemCount: 5, itemHeight: 110)),
-          ] else if (provider.workListStatus == DataUiStatus.error) ...[
-            SliverFillRemaining(
-              hasScrollBody: false,
-              child: Center(child: Padding(padding: const EdgeInsets.all(16), child: Text(provider.workListError ?? 'Failed to load work logs', textAlign: TextAlign.center))),
-            ),
-          ] else if (provider.workListStatus == DataUiStatus.empty) ...[
-            SliverFillRemaining(
-              hasScrollBody: false,
-              child: Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.work_history_outlined, size: 60),
-                      const SizedBox(height: 12),
-                      Text(
-                        _searchController.text.isNotEmpty ? 'No Results Found' : 'No Work Logs',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        _searchController.text.isNotEmpty ? 'Try adjusting your search.' : 'No work logs recorded for this asset.',
-                        style: Theme.of(context).textTheme.bodySmall,
-                        textAlign: TextAlign.center,
-                      ),
-                      if (_searchController.text.isEmpty && provider.hasWorkCreatePermission) ...[
-                        const SizedBox(height: 16),
-                        ElevatedButton.icon(
-                          onPressed: () => _openCreate(context),
-                          icon: const Icon(Icons.add),
-                          label: const Text('Create Work Log'),
+            if (isLoading && !hasItems) ...[
+              const SliverFillRemaining(child: GenericSkeletonLoader(itemCount: 5, itemHeight: 110)),
+            ] else if (provider.workListStatus == DataUiStatus.error) ...[
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(child: Padding(padding: const EdgeInsets.all(16), child: Text(provider.workListError ?? 'Failed to load work logs', textAlign: TextAlign.center))),
+              ),
+            ] else if (provider.workListStatus == DataUiStatus.empty) ...[
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.work_history_outlined, size: 60),
+                        const SizedBox(height: 12),
+                        Text(
+                          _searchController.text.isNotEmpty ? 'No Results Found' : 'No Work Logs',
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
                         ),
+                        const SizedBox(height: 8),
+                        Text(
+                          _searchController.text.isNotEmpty ? 'Try adjusting your search.' : 'No work logs recorded for this asset.',
+                          style: Theme.of(context).textTheme.bodySmall,
+                          textAlign: TextAlign.center,
+                        ),
+                        if (_searchController.text.isEmpty && provider.hasWorkCreatePermission) ...[
+                          const SizedBox(height: 16),
+                          ElevatedButton.icon(
+                            onPressed: () => _openCreate(context),
+                            icon: const Icon(Icons.add),
+                            label: const Text('Create Work Log'),
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
               ),
-            ),
-          ] else if (hasItems) ...[
-            SliverList.builder(
-              itemCount: provider.workItems.length,
-              itemBuilder: (context, index) {
-                final item = provider.workItems[index];
-                return AssetWorkLogListCard(
-                  item: item,
-                  hasDeletePermission: provider.hasWorkDeletePermission,
-                  hasAuditViewPermission: provider.hasWorkAuditViewPermission,
-                  onTap: () => _openViewModal(context, item.id),
-                  onDelete: provider.hasWorkDeletePermission
-                      ? () => _confirmDelete(context, item, provider)
-                      : null,
-                  onViewHistory: provider.hasWorkAuditViewPermission
-                      ? () => _openHistoryModal(context, item.id)
-                      : null,
-                );
-              },
-            ),
-            if (provider.workCurrentPage != null && provider.workTotalPages != null) ...[
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 88),
-                  child: PaginationNavigationWidget(
-                    currentPage: provider.workCurrentPage!,
-                    totalPages: provider.workTotalPages!,
-                    canGoPrevious: provider.workCanGoPrevious,
-                    canGoNext: provider.workCanGoNext,
-                    onPrevious: provider.goWorkPrevious,
-                    onNext: provider.goWorkNext,
-                    onFirst: provider.goWorkFirst,
-                    onLast: provider.goWorkLast,
-                    jumpToPage: provider.goWorkToPage,
-                    isLoading: isLoading,
-                    jumpController: _jumpController,
-                  ),
-                ),
+            ] else if (hasItems) ...[
+              SliverList.builder(
+                itemCount: provider.workItems.length,
+                itemBuilder: (context, index) {
+                  final item = provider.workItems[index];
+                  return AssetWorkLogListCard(
+                    item: item,
+                    hasDeletePermission: provider.hasWorkDeletePermission,
+                    hasAuditViewPermission: provider.hasWorkAuditViewPermission,
+                    onTap: () => _openViewModal(context, item.id),
+                    onDelete: provider.hasWorkDeletePermission
+                        ? () => _confirmDelete(context, item, provider)
+                        : null,
+                    onViewHistory: provider.hasWorkAuditViewPermission
+                        ? () => _openHistoryModal(context, item.id)
+                        : null,
+                  );
+                },
               ),
-            ] else ...[
               const SliverToBoxAdapter(child: SizedBox(height: 88)),
             ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -1764,112 +1662,118 @@ class _MaintenancePlansTabState extends State<_MaintenancePlansTab> {
     final provider = context.watch<AssetDetailsProvider>();
     final isLoading = provider.planListStatus == DataUiStatus.loading;
     final hasItems = provider.planItems.isNotEmpty;
+    final hasPagination = hasItems && provider.planCurrentPage != null && provider.planTotalPages != null;
 
-    return RefreshIndicator(
-      onRefresh: () => provider.fetchMaintenancePlans(),
-      child: CustomScrollView(
-        slivers: [
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-              child: CustomTextFormField(
-                controller: _searchController,
-                hint: 'Search maintenance plans...',
-                prefixIcon: const Icon(Icons.search_rounded),
-                suffix: _searchController.text.isNotEmpty
-                    ? IconButton(onPressed: _clearSearch, icon: const Icon(Icons.close_rounded))
-                    : null,
-                onChanged: (v) => _onSearchChanged(v ?? ''),
-                maxLines: 1,
+    return Scaffold(
+      resizeToAvoidBottomInset: false,
+      floatingActionButton: provider.hasPlanCreatePermission
+          ? FloatingActionButton(
+              shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
+              onPressed: () => _openCreate(context),
+              tooltip: 'Create Maintenance Plan',
+              child: const Icon(Icons.add_rounded),
+            )
+          : null,
+      bottomNavigationBar: hasPagination
+          ? PaginationNavigationWidget(
+              currentPage: provider.planCurrentPage!,
+              totalPages: provider.planTotalPages!,
+              canGoPrevious: provider.planCanGoPrevious,
+              canGoNext: provider.planCanGoNext,
+              onPrevious: provider.goPlanPrevious,
+              onNext: provider.goPlanNext,
+              onFirst: provider.goPlanFirst,
+              onLast: provider.goPlanLast,
+              jumpToPage: provider.goPlanToPage,
+              isLoading: isLoading,
+              jumpController: _jumpController,
+            )
+          : null,
+      body: RefreshIndicator(
+        onRefresh: () => provider.fetchMaintenancePlans(),
+        child: CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                child: CustomTextFormField(
+                  controller: _searchController,
+                  hint: 'Search maintenance plans...',
+                  prefixIcon: const Icon(Icons.search_rounded),
+                  suffix: _searchController.text.isNotEmpty
+                      ? IconButton(onPressed: _clearSearch, icon: const Icon(Icons.close_rounded))
+                      : null,
+                  onChanged: (v) => _onSearchChanged(v ?? ''),
+                  maxLines: 1,
+                ),
               ),
             ),
-          ),
 
-          if (isLoading && !hasItems) ...[
-            const SliverFillRemaining(child: GenericSkeletonLoader(itemCount: 5, itemHeight: 110)),
-          ] else if (provider.planListStatus == DataUiStatus.error) ...[
-            SliverFillRemaining(
-              hasScrollBody: false,
-              child: Center(child: Padding(padding: const EdgeInsets.all(16), child: Text(provider.planListError ?? 'Failed to load maintenance plans', textAlign: TextAlign.center))),
-            ),
-          ] else if (provider.planListStatus == DataUiStatus.empty) ...[
-            SliverFillRemaining(
-              hasScrollBody: false,
-              child: Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.build_circle_outlined, size: 60),
-                      const SizedBox(height: 12),
-                      Text(
-                        _searchController.text.isNotEmpty ? 'No Results Found' : 'No Maintenance Plans',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        _searchController.text.isNotEmpty ? 'Try adjusting your search.' : 'No maintenance plans for this asset.',
-                        style: Theme.of(context).textTheme.bodySmall,
-                        textAlign: TextAlign.center,
-                      ),
-                      if (_searchController.text.isEmpty && provider.hasPlanCreatePermission) ...[
-                        const SizedBox(height: 16),
-                        ElevatedButton.icon(
-                          onPressed: () => _openCreate(context),
-                          icon: const Icon(Icons.add),
-                          label: const Text('Create Maintenance Plan'),
+            if (isLoading && !hasItems) ...[
+              const SliverFillRemaining(child: GenericSkeletonLoader(itemCount: 5, itemHeight: 110)),
+            ] else if (provider.planListStatus == DataUiStatus.error) ...[
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(child: Padding(padding: const EdgeInsets.all(16), child: Text(provider.planListError ?? 'Failed to load maintenance plans', textAlign: TextAlign.center))),
+              ),
+            ] else if (provider.planListStatus == DataUiStatus.empty) ...[
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.build_circle_outlined, size: 60),
+                        const SizedBox(height: 12),
+                        Text(
+                          _searchController.text.isNotEmpty ? 'No Results Found' : 'No Maintenance Plans',
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
                         ),
+                        const SizedBox(height: 8),
+                        Text(
+                          _searchController.text.isNotEmpty ? 'Try adjusting your search.' : 'No maintenance plans for this asset.',
+                          style: Theme.of(context).textTheme.bodySmall,
+                          textAlign: TextAlign.center,
+                        ),
+                        if (_searchController.text.isEmpty && provider.hasPlanCreatePermission) ...[
+                          const SizedBox(height: 16),
+                          ElevatedButton.icon(
+                            onPressed: () => _openCreate(context),
+                            icon: const Icon(Icons.add),
+                            label: const Text('Create Maintenance Plan'),
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
               ),
-            ),
-          ] else if (hasItems) ...[
-            SliverList.builder(
-              itemCount: provider.planItems.length,
-              itemBuilder: (context, index) {
-                final item = provider.planItems[index];
-                return AssetMaintenancePlanListCard(
-                  item: item,
-                  statusLabels: provider.planStatuses,
-                  hasDeletePermission: provider.hasPlanDeletePermission,
-                  hasAuditViewPermission: provider.hasPlanAuditViewPermission,
-                  onTap: () => _openViewModal(context, item.id),
-                  onDelete: provider.hasPlanDeletePermission
-                      ? () => _confirmDelete(context, item, provider)
-                      : null,
-                  onViewHistory: provider.hasPlanAuditViewPermission
-                      ? () => _openHistoryModal(context, item.id)
-                      : null,
-                );
-              },
-            ),
-            if (provider.planCurrentPage != null && provider.planTotalPages != null) ...[
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 88),
-                  child: PaginationNavigationWidget(
-                    currentPage: provider.planCurrentPage!,
-                    totalPages: provider.planTotalPages!,
-                    canGoPrevious: provider.planCanGoPrevious,
-                    canGoNext: provider.planCanGoNext,
-                    onPrevious: provider.goPlanPrevious,
-                    onNext: provider.goPlanNext,
-                    onFirst: provider.goPlanFirst,
-                    onLast: provider.goPlanLast,
-                    jumpToPage: provider.goPlanToPage,
-                    isLoading: isLoading,
-                    jumpController: _jumpController,
-                  ),
-                ),
+            ] else if (hasItems) ...[
+              SliverList.builder(
+                itemCount: provider.planItems.length,
+                itemBuilder: (context, index) {
+                  final item = provider.planItems[index];
+                  return AssetMaintenancePlanListCard(
+                    item: item,
+                    statusLabels: provider.planStatuses,
+                    hasDeletePermission: provider.hasPlanDeletePermission,
+                    hasAuditViewPermission: provider.hasPlanAuditViewPermission,
+                    onTap: () => _openViewModal(context, item.id),
+                    onDelete: provider.hasPlanDeletePermission
+                        ? () => _confirmDelete(context, item, provider)
+                        : null,
+                    onViewHistory: provider.hasPlanAuditViewPermission
+                        ? () => _openHistoryModal(context, item.id)
+                        : null,
+                  );
+                },
               ),
-            ] else ...[
               const SliverToBoxAdapter(child: SizedBox(height: 88)),
             ],
           ],
-        ],
+        ),
       ),
     );
   }

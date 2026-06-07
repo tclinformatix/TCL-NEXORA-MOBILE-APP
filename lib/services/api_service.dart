@@ -17,18 +17,18 @@ enum BackendSource {
   erp,
 }
 
+const releaseHost = 'http://103.23.42.186';
+const debugHost = 'http://10.0.2.2';
+
 class BackendConfig {
   static String apiBaseUrl(BackendSource source) {
-    if (kReleaseMode) {
-      return ApiService.baseUrl;
-    }
-
     final int port = switch (source) {
       BackendSource.hrm => 8000,
       BackendSource.erp => 4000,
     };
 
-    final host = Platform.isAndroid ? 'http://10.0.2.2:$port' : 'http://127.0.0.1:$port';
+    final host = kReleaseMode ? '$releaseHost:$port'
+        : Platform.isAndroid ? '$releaseHost:$port' : 'http://127.0.0.1:$port';
     return '$host/api';
   }
 
@@ -42,8 +42,8 @@ class BackendConfig {
 
 /// ApiService class for making HTTP requests to the API.
 class ApiService {
-  static final String baseUrl = kReleaseMode ? 'https://api.example.com/api' :
-  Platform.isAndroid ? 'http://10.0.2.2:8000/api' : 'http://127.0.0.1:8000/api'; // Replace with actual base URL
+  static final String baseUrl = kReleaseMode ? '$releaseHost:8000/api' :
+  Platform.isAndroid ? '$releaseHost:8000/api' : 'http://127.0.0.1:8000/api'; // Replace with actual base URL
 
   final Dio _dio;
   final AuthStorage _authStorage;

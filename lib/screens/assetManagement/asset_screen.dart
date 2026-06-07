@@ -1041,7 +1041,7 @@ class _AssetFormModalState extends State<AssetFormModal> {
       'brand': item.brand,
       'model': item.model,
       'serial_no': item.serialNumber,
-      'year_of_manufacture': item.yearOfManufacture.toString(),
+      'year_of_manufacture': item.yearOfManufacture?.toString() ?? "",
       'chassis_no': item.chassisNumber,
       'engine_no': item.engineNumber,
       'registration_no': item.registrationNumber,
