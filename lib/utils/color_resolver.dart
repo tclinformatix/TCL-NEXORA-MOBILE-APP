@@ -16,4 +16,25 @@ class ColorResolver {
       _ => Colors.grey,
     };
   }
+
+  static Color requisitionStatusColor(String status) {
+    return switch (status.toUpperCase()) {
+      'DRAFT' => Colors.grey,
+      'SUBMITTED' => AppTheme.primaryColor,
+      'REJECTED' => AppTheme.dangerColor,
+      'APPROVED' => Colors.green,
+      'RECIEVED' => Colors.teal,
+      _ => Colors.grey,
+    };
+  }
+
+  static Color requisitionPriorityColor(String priority) {
+    return switch (priority.toUpperCase()) {
+      'LOW' => Colors.teal,
+      'MEDIUM' => Colors.amber.shade700,
+      'HIGH' => Colors.orange,
+      'URGENT' => AppTheme.dangerColor,
+      _ => Colors.grey,
+    };
+  }
 }

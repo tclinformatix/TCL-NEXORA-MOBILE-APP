@@ -559,8 +559,27 @@ const Map<String, dynamic> featurePriorities = {
       },
     },
   },
-  'asset-management': {
+  'requisition-management': {
     'priority': 15,
+    'icon': Icons.request_page_outlined,
+    'label': 'Requisition Management',
+    'children': {
+      'requisition-list': {
+        'priority': 1,
+        'label': 'Requisition List',
+      },
+      'approved-requisitions': {
+        'priority': 2,
+        'label': 'Approved Requisitions',
+      },
+      'requisition-summarizer': {
+        'priority': 3,
+        'label': 'Requisition Summarizer',
+      },
+    },
+  },
+  'asset-management': {
+    'priority': 16,
     'icon': Icons.inventory_2_outlined,
     'label': 'Asset Management',
     'children': {
@@ -595,7 +614,7 @@ const Map<String, dynamic> featurePriorities = {
     },
   },
   'erp-signatory': {
-    'priority': 16,
+    'priority': 17,
     'icon': Icons.admin_panel_settings_outlined,
     'label': 'ERP Signatory',
     'children': {
@@ -610,7 +629,7 @@ const Map<String, dynamic> featurePriorities = {
     },
   },
   'permissions': {
-    'priority': 17,
+    'priority': 18,
     'icon': Icons.lock_outline_rounded,
     'label': 'Permissions',
     'children': {

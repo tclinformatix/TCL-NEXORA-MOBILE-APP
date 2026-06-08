@@ -28,6 +28,7 @@ import '../screens/assetManagement/asset_work_log_screen.dart';
 import '../screens/assetManagement/asset_maintenance_plan_screen.dart';
 import '../screens/assetManagement/asset_subcategory_screen.dart';
 import '../screens/assetManagement/asset_screen.dart';
+import '../screens/requisitionManagement/requisition_list_screen.dart';
 import '../screens/projectManagement/boq_header_line_items_screen.dart';
 import '../screens/projectManagement/boq_management_screen.dart';
 import '../screens/projectManagement/project_works_screen.dart';
@@ -76,6 +77,9 @@ class AppRoutes {
   static const String boqItems = 'project-management/boq-items';
   static const String budgetManagement = 'project-management/budget-management';
   static const String budgetItems = 'project-management/budget-items';
+
+  // Requisition Management Routes
+  static const String requisitionList = '/requisition-management/requisition-list';
 
   // Asset Management Routes
   static const String assetCategory = '/asset-management/asset-category';
@@ -169,6 +173,12 @@ class AppRoutes {
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
       };
     }
+    if (groupKey == 'requisition-management') {
+      return switch (featureName) {
+        'requisition-list' => AppRoutes.requisitionList,
+        _ => featureRoute(groupKey: groupKey, featureName: featureName),
+      };
+    }
     if (groupKey == 'asset-management') {
       return switch (featureName) {
         'asset-category' => AppRoutes.assetCategory,
@@ -256,6 +266,8 @@ class AppRoutes {
     assetMaintenancePlan: (context) =>
         const AssetMaintenancePlanScreen(),
     // assetRequests: (context) => const AssetRequestsScreen(),
+
+    requisitionList: (context) => const RequisitionListScreen(),
 
     settings: (context) => const SettingsScreen(),
   };

@@ -391,6 +391,29 @@ class ApiEndpoints {
   static const String assetMaintenancePlanModelHistory = '$assetMaintenancePlanBaseUrl/get-maintenance-plan-model-history/';
 
 
+  // Requisition Management Endpoints
+  static const String requisitionManagementBaseUrl = '/requisition-management';
+  static const String requisitionUtilsBaseUrl = '$requisitionManagementBaseUrl/requisition-management-utils';
+
+  static const String requisitionInfoUtils = '$requisitionUtilsBaseUrl/informations/utils/';
+  static const String requisitionProjectsUtils = '$requisitionUtilsBaseUrl/projects/';
+  static const String requisitionEmployeesUtils = '$requisitionUtilsBaseUrl/employees/';
+  static const String requisitionCostCentersUtils = '$requisitionUtilsBaseUrl/cost-centers/';
+
+
+  static const String requisitionsFetch = '$requisitionManagementBaseUrl/requisitions/fetch-requisitions/';
+  static const String requisitionsCreate = '$requisitionManagementBaseUrl/requisitions/create-requisition/';
+  static String requisitionFetchById(String pk) => '$requisitionManagementBaseUrl/requisitions/$pk/get-requisition/';
+  static String requisitionUpdate(String pk) => '$requisitionManagementBaseUrl/requisitions/$pk/update-requisition/';
+  static String requisitionDelete(String pk) => '$requisitionManagementBaseUrl/requisitions/$pk/delete-requisition/';
+  static String requisitionHistoryById(String pk) => '$requisitionManagementBaseUrl/requisitions/$pk/get-history/';
+  static const String requisitionModelHistory = '$requisitionManagementBaseUrl/requisitions/get-model-history/';
+
+
+  // Inventory Management
+  static const String inventoryManagementBaseUrl = '/inventory-management';
+  static const String utilsWarehousesFetch = '$inventoryManagementBaseUrl/warehouses/fetch-warehouses/';
+
   // System Manager
   static const String systemManagerBaseUrl = '/system-manager';
 

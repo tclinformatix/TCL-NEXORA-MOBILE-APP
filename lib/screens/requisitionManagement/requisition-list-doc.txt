@@ -1,0 +1,450 @@
+Requisition list screen:
+
+Instructions:
+Implement requisition list screen following the design patterns of asset screen @lib/screens/assetManagement/asset_screen.dart . The necessary api endpoints and relevant information are given below in this file.
+Create all the new models in @lib/models/requisitionManagement/requisition_list_models.dart , the repository in @lib/repositories/requisitionManagementRepositories/requisition_list_repository.dart , the provider in @lib/providers/requisitionManagementProviders/requisition_list_provider.dart , and the screen in @lib/screens/requisitionManagement/requisition_list_screen.dart . Some models are already created, you can use them or change them before using if necessary.
+Permissions needed for the screen: view, create, update, delete, audit-view, audit-view-model.
+The page should have the filters: Company (auto select first one from information utils, and fetch list using that company id), Project (from projects utils), Status (from information utils), Priority (from information utils), Created By (from employees utils), Date from, Date To.
+The information, projects, and employees utils should be called simultaneously on mount to load the filter options. And similarly for the create modal, call these again as well as the warehouses utils api, and when a project is selected, call the cost centers utils api using the selected project's code. Ensure all dropdowns have search functionality.
+The requisition cards in the list should show requisition number, priority, status, project (in format projectName(projectCode)), line item count, creator, total amount, created on (in format: MMM dd, yyyy), and required by (in format: MMM dd, yyyy).
+Each card can have the actions: delete and view audit history. Note that delete action is only allowed for requisitions that are in draft status.
+
+
+Api endpoints:
+
+Fetch misc information utils:
+
+endpoint: $baseUrl/api/requisition-management/requisition-management-utils/informations/utils/
+method: GET
+sample response:
+{
+    "requisition_status": {
+        "DRAFT": "Draft",
+        "SUBMITTED": "Submitted",
+        "REJECTED": "Rejected",
+        "APPROVED": "Approved",
+        "RECIEVED": "Recieved"
+    },
+    "requisition_priority": {
+        "LOW": "Low",
+        "MEDIUM": "Medium",
+        "HIGH": "High",
+        "URGENT": "Urgent"
+    },
+    "companies": [
+        {
+            "id": "9dbef4fc-f248-4a40-bfe6-a1454436b893",
+            "reference_id": "1",
+            "company_name": "Tanvir Constructions Limited"
+        }
+    ]
+}
+
+
+Fetch projects utils:
+
+endpoint: $baseUrl/api/requisition-management/requisition-management-utils/projects/
+method: GET
+sample response:
+[
+    {
+        "project_code": "323-48A-1",
+        "project_name": "323",
+        "short_name": null
+    },
+    {
+        "project_code": "NEW0170",
+        "project_name": "5/7 New Project",
+        "short_name": "5/7NEW"
+    }
+]
+
+
+Fetch employees utils:
+
+endpoint: $baseUrl/api/requisition-management/requisition-management-utils/employees/
+method: GET
+sample response:
+[
+    {
+        "employee_id": "TCL16011",
+        "employee_full_name": "Abrar Hossain",
+        "employee_designation_title": "Site Supervisor",
+        "employee_department_name": "Project Admin"
+    },
+    {
+        "employee_id": "TCL4030",
+        "employee_full_name": "Abu Bokkar",
+        "employee_designation_title": "Operator (Payloader)",
+        "employee_department_name": "Driver & Operator"
+    }
+]
+
+
+Fetch cost centers utils:
+
+endpoint: $baseUrl/api/requisition-management/requisition-management-utils/cost-centers/
+method: GET
+query param: project
+sample response:
+[
+    {
+        "id": "c5da54d8-1e09-4ac7-ba23-298ce8332b99",
+        "cost_center_name": "5/7 New Project",
+        "short_name": "5/7NEW"
+    }
+]
+
+
+Fetch requisition list:
+
+endpoint: $baseUrl/api/requisition-management/requisitions/fetch-requisitions/
+method: GET
+query params: company, project, status, priority, created_by, date_from, date_to, search, page_size
+sample response:
+{
+    "pagination": {
+        "current_page": 1,
+        "total_pages": 1146,
+        "page_size": 10,
+        "total_count": 11451,
+        "has_next": true,
+        "has_previous": false,
+        "next_page": 2,
+        "previous_page": null
+    },
+    "results": [
+        {
+            "id": "d30fb47e-8cdf-40a7-8167-8ff7b25bfe1b",
+            "requisition_no": "FKGECOM-REQ-260604-8",
+            "description": "",
+            "project": "ALP0165",
+            "project_code": "ALP0165",
+            "project_name": "Alpha 1 Project_Test",
+            "project_short_name": "FKGECOM",
+            "cost_center": null,
+            "cost_center_name": null,
+            "from_store": "cdc4aeb4-6bca-496f-b1f7-89c6e57c73bb",
+            "from_store_name": "Dhaka 01",
+            "to_store": "cdc4aeb4-6bca-496f-b1f7-89c6e57c73bb",
+            "to_store_name": "Dhaka 01",
+            "priority": "MEDIUM",
+            "priority_display": "Medium",
+            "requisition_status": "DRAFT",
+            "status_display": "Draft",
+            "required_by_date": null,
+            "expected_delivery_date": null,
+            "requested_by": "TCL16011",
+            "requested_by_name": "Abrar Hossain",
+            "created_by": "TCL10125",
+            "created_by_name": "Ahsanul Amin Shanto",
+            "created_at": "2026-06-04T17:26:24.153922+06:00",
+            "total_amount": "0.0000",
+            "raised_for_purchase_order": false,
+            "purchase_order_no": null,
+            "line_item_count": 0
+        },
+        {
+            "id": "7946d14f-c4fe-4217-bb54-26f66ba82d48",
+            "requisition_no": "FAR-E35-REQ-260604-1",
+            "description": "",
+            "project": "FAR-E35",
+            "project_code": "FAR-E35",
+            "project_name": "Farhan Airport Runway",
+            "project_short_name": null,
+            "cost_center": null,
+            "cost_center_name": null,
+            "from_store": "4cf03917-8ea0-46e6-9d4e-ca2c6b16c2b3",
+            "from_store_name": "TCL Central Store",
+            "to_store": "6ce92733-76cc-409c-8eb8-6840087d86b6",
+            "to_store_name": "Dummy Project",
+            "priority": "LOW",
+            "priority_display": "Low",
+            "requisition_status": "SUBMITTED",
+            "status_display": "Submitted",
+            "required_by_date": null,
+            "expected_delivery_date": null,
+            "requested_by": "TCL10095",
+            "requested_by_name": "Farhan Ishrak Tahmid",
+            "created_by": "TCL99999",
+            "created_by_name": "TCL Informatix Admin",
+            "created_at": "2026-06-04T14:52:20.678201+06:00",
+            "total_amount": "6000.0000",
+            "raised_for_purchase_order": false,
+            "purchase_order_no": null,
+            "line_item_count": 1
+        }
+    ]
+}
+
+
+Fetch requisition detail by id:
+
+endpoint: $baseUrl/api/requisition-management/requisitions/$requisitionId/get-requisition/
+method: GET
+sample response:
+{
+    "id": "d30fb47e-8cdf-40a7-8167-8ff7b25bfe1b",
+    "requisition_no": "FKGECOM-REQ-260604-8",
+    "project": "ALP0165",
+    "project_code": "ALP0165",
+    "project_name": "Alpha 1 Project_Test",
+    "project_short_name": "FKGECOM",
+    "cost_center": null,
+    "cost_center_name": null,
+    "cost_center_short_name": null,
+    "from_store": "cdc4aeb4-6bca-496f-b1f7-89c6e57c73bb",
+    "from_store_code": "006",
+    "from_store_name": "Dhaka 01",
+    "from_store_type": "CENTRAL",
+    "to_store": "cdc4aeb4-6bca-496f-b1f7-89c6e57c73bb",
+    "to_store_code": "006",
+    "to_store_name": "Dhaka 01",
+    "to_store_type": "CENTRAL",
+    "priority": "MEDIUM",
+    "priority_display": "Medium",
+    "description": "",
+    "remarks": null,
+    "required_by_date": null,
+    "expected_delivery_date": null,
+    "requested_by": "TCL16011",
+    "requested_by_id": "TCL16011",
+    "requested_by_name": "Abrar Hossain",
+    "created_by": "TCL10125",
+    "created_by_id": "TCL10125",
+    "created_by_name": "Ahsanul Amin Shanto",
+    "created_at": "2026-06-04T17:26:24.153922+06:00",
+    "last_updated_by": null,
+    "last_updated_by_name": null,
+    "last_updated_at": "2026-06-04T17:26:24.153922+06:00",
+    "requisition_status": "DRAFT",
+    "status_display": "Draft",
+    "submitted_by": null,
+    "submitted_by_name": null,
+    "submitted_at": null,
+    "requisition_approval_date": null,
+    "raised_for_purchase_order": false,
+    "purchase_order_no": null,
+    "total_amount": "0.0000",
+    "line_item_count": 0,
+    "total_quantity": 0,
+    "can_edit": true,
+    "can_delete": true,
+    "can_submit": false,
+    "signatory_details": {},
+    "signatory_history": {
+        "count": 0,
+        "total_pages": 0,
+        "current_page": 1,
+        "page_size": 20,
+        "next": null,
+        "previous": null,
+        "results": []
+    },
+    "budget_summary": {
+        "requisition_id": "d30fb47e-8cdf-40a7-8167-8ff7b25bfe1b",
+        "requisition_no": "FKGECOM-REQ-260604-8",
+        "total_line_items": 0,
+        "items_with_budget": 0,
+        "items_without_budget": 0,
+        "over_budget_items_count": 0,
+        "total_requested_value": 0.0,
+        "total_budget_value": 0.0,
+        "has_budget_warnings": false,
+        "over_budget_items": [],
+        "items_without_budget_list": []
+    }
+}
+
+
+Create requisition:
+
+endpoint: $baseUrl/api/requisition-management/requisitions/create-requisition/
+method: POST
+request structure:
+{
+    "project": string, // project code
+    "cost_center": string, // cost center uuid
+    "from_store": string, // warehouse uuid
+    "to_store": string, // warehouse uuid
+    "priority": string, // from utils
+    "description": string, // user input
+    "remarks": string, // user input
+    "required_by_date": string, // user input with yyyy-mm-dd format
+    "expected_delivery_date": string, // user input with yyyy-mm-dd format
+}
+sample response: same structure as details by id api
+
+
+Update requisition:
+
+endpoint: $baseUrl/api/requisition-management/requisitions/$requisitionId/update-requisition/
+method: PATCH
+request structure (not necessary to include all fields):
+{
+    "cost_center": string, // cost center uuid
+    "from_store": string, // warehouse uuid
+    "to_store": string, // warehouse uuid
+    "description": string, // user input
+    "priority": string, // from utils
+    "remarks": string, // user input
+    "required_by_date": string, // user input with yyyy-mm-dd format
+    "expected_delivery_date": string, // user input with yyyy-mm-dd format
+}
+
+
+Delete requisition:
+
+endpoint: $baseUrl/api/requisition-management/requisitions/$requisitionId/delete-requisition/
+method: DELETE
+sample response:
+{
+    "message": "Requisition deleted successfully"
+}
+
+
+Fetch requisition audit history by id:
+
+endpoint: $baseUrl/api/requisition-management/requisitions/$requisitionId/get-history/
+method: GET
+sample response:
+{
+    "requisition_no": "FKGECOM-REQ-260604-8",
+    "requisition_status": "DRAFT",
+    "project_name": "Alpha 1 Project_Test",
+    "total_changes": 1,
+    "history": [
+        {
+            "id": "5425e159-4e1d-48e9-8445-97bca6adb67a",
+            "timestamp": "2026-06-04T11:26:24.178822+00:00",
+            "action": "CREATE",
+            "action_type": "Create",
+            "performed_by": "TCL10125 (TCL10125)",
+            "user_type": "HRM User",
+            "description": "Create",
+            "ip_address": "127.0.0.1",
+            "changes_made": [],
+            "changes_count": 0,
+            "summary": "Requisition created"
+        }
+    ],
+    "created_at": "2026-06-04T11:26:24.178822+00:00",
+    "created_by": "TCL10125 (TCL10125)"
+}
+
+
+Fetch requisition audit model history:
+
+endpoint: $baseUrl/api/requisition-management/requisitions/get-model-history/
+method: GET
+sample response:
+{
+    "model_name": "Requisition",
+    "model_type": "requisition",
+    "total_changes": 49,
+    "total_instances_affected": 28,
+    "history": {
+        "2026": {
+            "June": {
+                "04": [
+                    {
+                        "id": "5425e159-4e1d-48e9-8445-97bca6adb67a",
+                        "object_id": "d30fb47e-8cdf-40a7-8167-8ff7b25bfe1b",
+                        "object_display": "Requisition: FKGECOM-REQ-260604-8 | Project: Alpha 1 Project_Test | Status: Draft",
+                        "time": "17:26:24",
+                        "timestamp": "2026-06-04T17:26:24.178822+06:00",
+                        "action": "CREATE",
+                        "action_display": "Create",
+                        "performed_by": "TCL10125 (TCL10125)",
+                        "user_type": "HRM User",
+                        "ip_address": "127.0.0.1",
+                        "changes_made": [],
+                        "changes_count": 0,
+                        "operation": null,
+                        "summary": "Created Requisition: FKGECOM-REQ-260604-8 | Project: Alpha 1 Project_Test | Status: Draft"
+                    },
+                    {
+                        "id": "691337eb-a301-4387-847d-339da0bc3e34",
+                        "object_id": "7946d14f-c4fe-4217-bb54-26f66ba82d48",
+                        "object_display": "Requisition: FAR-E35-REQ-260604-1 | Project: Farhan Airport Runway | Status: Submitted",
+                        "time": "14:56:36",
+                        "timestamp": "2026-06-04T14:56:36.599884+06:00",
+                        "action": "UPDATE",
+                        "action_display": "Update",
+                        "performed_by": "TCL99999 (TCL99999)",
+                        "user_type": "HRM User",
+                        "ip_address": "127.0.0.1",
+                        "changes_made": [
+                            {
+                                "field": "can_edit",
+                                "field_name": "Can Edit",
+                                "old_value": "True",
+                                "new_value": "False",
+                                "display": "Changed Can Edit from True to False"
+                            },
+                            {
+                                "field": "can_delete",
+                                "field_name": "Can Delete",
+                                "old_value": "True",
+                                "new_value": "False",
+                                "display": "Changed Can Delete from True to False"
+                            }
+                        ],
+                        "changes_count": 12,
+                        "operation": "Requisition Submitted",
+                        "summary": "Updated 12 fields for Requisition: FAR-E35-REQ-260604-1 | Project: Farhan Airport Runway | Status: Submitted"
+                    },
+                    {
+                        "id": "a6aa4524-5ff0-4fd1-a446-7bf19d06a509",
+                        "object_id": "7946d14f-c4fe-4217-bb54-26f66ba82d48",
+                        "object_display": "Requisition: FAR-E35-REQ-260604-1 | Project: Farhan Airport Runway | Status: Draft",
+                        "time": "14:52:20",
+                        "timestamp": "2026-06-04T14:52:20.727717+06:00",
+                        "action": "CREATE",
+                        "action_display": "Create",
+                        "performed_by": "TCL99999 (TCL99999)",
+                        "user_type": "HRM User",
+                        "ip_address": "127.0.0.1",
+                        "changes_made": [],
+                        "changes_count": 0,
+                        "operation": null,
+                        "summary": "Created Requisition: FAR-E35-REQ-260604-1 | Project: Farhan Airport Runway | Status: Draft"
+                    },
+                    {
+                        "id": "328d558c-5c06-4c01-aa8c-61c53d465f2a",
+                        "object_id": "db103f4f-1089-47e8-942d-5c6c28894946",
+                        "object_display": "Requisition: SHA-5CB-REQ-260520-1 | Project: Shanto's Home | Status: Submitted",
+                        "time": "12:04:24",
+                        "timestamp": "2026-06-04T12:04:24.461873+06:00",
+                        "action": "UPDATE",
+                        "action_display": "Update",
+                        "performed_by": "TCL99999 (TCL99999)",
+                        "user_type": "HRM User",
+                        "ip_address": "127.0.0.1",
+                        "changes_made": [
+                            {
+                                "field": "can_edit",
+                                "field_name": "Can Edit",
+                                "old_value": "True",
+                                "new_value": "False",
+                                "display": "Changed Can Edit from True to False"
+                            },
+                            {
+                                "field": "can_delete",
+                                "field_name": "Can Delete",
+                                "old_value": "True",
+                                "new_value": "False",
+                                "display": "Changed Can Delete from True to False"
+                            }
+                        ],
+                        "changes_count": 12,
+                        "operation": "Requisition Submitted",
+                        "summary": "Updated 12 fields for Requisition: SHA-5CB-REQ-260520-1 | Project: Shanto's Home | Status: Submitted"
+                    }
+                ]
+            }
+        }
+    }
+}
+
+

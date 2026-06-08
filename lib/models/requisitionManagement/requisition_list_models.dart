@@ -1,0 +1,724 @@
+// ── Utils Models ──────────────────────────────────────────────────────────────
+
+class RequisitionCompanyModel {
+  final String id;
+  final String referenceId;
+  final String companyName;
+
+  RequisitionCompanyModel({
+    required this.id,
+    required this.referenceId,
+    required this.companyName,
+  });
+
+  factory RequisitionCompanyModel.fromJson(Map<String, dynamic> json) {
+    return RequisitionCompanyModel(
+      id: json['id'] as String,
+      referenceId: json['reference_id']?.toString() ?? '',
+      companyName: json['company_name'] as String? ?? '',
+    );
+  }
+}
+
+class RequisitionInfoUtils {
+  final Map<String, String> requisitionStatus;
+  final Map<String, String> requisitionPriority;
+  final List<RequisitionCompanyModel> companies;
+
+  RequisitionInfoUtils({
+    required this.requisitionStatus,
+    required this.requisitionPriority,
+    required this.companies,
+  });
+
+  factory RequisitionInfoUtils.fromJson(Map<String, dynamic> json) {
+    final statusRaw = json['requisition_status'] as Map<String, dynamic>? ?? {};
+    final priorityRaw = json['requisition_priority'] as Map<String, dynamic>? ?? {};
+    final companiesRaw = json['companies'] as List<dynamic>? ?? [];
+    return RequisitionInfoUtils(
+      requisitionStatus: statusRaw.map((k, v) => MapEntry(k, v.toString())),
+      requisitionPriority: priorityRaw.map((k, v) => MapEntry(k, v.toString())),
+      companies: companiesRaw
+          .whereType<Map<String, dynamic>>()
+          .map(RequisitionCompanyModel.fromJson)
+          .toList(growable: false),
+    );
+  }
+}
+
+class RequisitionProjectModel {
+  final String projectCode;
+  final String projectName;
+  final String? shortName;
+
+  RequisitionProjectModel({
+    required this.projectCode,
+    required this.projectName,
+    this.shortName,
+  });
+
+  factory RequisitionProjectModel.fromJson(Map<String, dynamic> json) {
+    return RequisitionProjectModel(
+      projectCode: json['project_code'] as String,
+      projectName: json['project_name'] as String,
+      shortName: json['short_name'] as String?,
+    );
+  }
+}
+
+class RequisitionEmployeeModel {
+  final String employeeId;
+  final String employeeFullName;
+  final String? employeeDesignationTitle;
+  final String? employeeDepartmentName;
+
+  RequisitionEmployeeModel({
+    required this.employeeId,
+    required this.employeeFullName,
+    this.employeeDesignationTitle,
+    this.employeeDepartmentName,
+  });
+
+  factory RequisitionEmployeeModel.fromJson(Map<String, dynamic> json) {
+    return RequisitionEmployeeModel(
+      employeeId: json['employee_id'] as String,
+      employeeFullName: json['employee_full_name'] as String,
+      employeeDesignationTitle: json['employee_designation_title'] as String?,
+      employeeDepartmentName: json['employee_department_name'] as String?,
+    );
+  }
+}
+
+class RequisitionCostCenterModel {
+  final String id;
+  final String costCenterName;
+  final String? shortName;
+
+  RequisitionCostCenterModel({
+    required this.id,
+    required this.costCenterName,
+    this.shortName,
+  });
+
+  factory RequisitionCostCenterModel.fromJson(Map<String, dynamic> json) {
+    return RequisitionCostCenterModel(
+      id: json['id'] as String,
+      costCenterName: json['cost_center_name'] as String,
+      shortName: json['short_name'] as String?,
+    );
+  }
+}
+
+class RequisitionWarehouseModel {
+  final String id;
+  final String code;
+  final String name;
+  final String warehouseType;
+  final String warehouseTypeDisplay;
+  final String? projectId;
+  final String? projectName;
+  final String? projectCode;
+  final bool isActive;
+
+  RequisitionWarehouseModel({
+    required this.id,
+    required this.code,
+    required this.name,
+    required this.warehouseType,
+    required this.warehouseTypeDisplay,
+    this.projectId,
+    this.projectName,
+    this.projectCode,
+    required this.isActive,
+  });
+
+  factory RequisitionWarehouseModel.fromJson(Map<String, dynamic> json) {
+    return RequisitionWarehouseModel(
+      id: json['id'] as String,
+      code: json['code'] as String,
+      name: json['name'] as String,
+      warehouseType: json['warehouse_type'] as String,
+      warehouseTypeDisplay: json['warehouse_type_display'] as String,
+      projectId: json['project_id'] as String?,
+      projectName: json['project_name'] as String?,
+      projectCode: json['project_code'] as String?,
+      isActive: json['is_active'] as bool,
+    );
+  }
+}
+
+class RequisitionModalUtils {
+  final RequisitionInfoUtils infoUtils;
+  final List<RequisitionProjectModel> projects;
+  final List<RequisitionEmployeeModel> employees;
+  final List<RequisitionWarehouseModel> warehouses;
+
+  RequisitionModalUtils({
+    required this.infoUtils,
+    required this.projects,
+    required this.employees,
+    required this.warehouses,
+  });
+}
+
+class RequisitionHistoryByIdData {
+  final String? requisitionNo;
+  final String? requisitionStatus;
+  final String? projectName;
+
+  RequisitionHistoryByIdData({
+    required this.requisitionNo,
+    required this.requisitionStatus,
+    required this.projectName,
+  });
+
+  factory RequisitionHistoryByIdData.fromJson(Map<String, dynamic> json) {
+    return RequisitionHistoryByIdData(
+      requisitionNo: json['requisition_no'] as String?,
+      requisitionStatus: json['requisition_status'] as String?,
+      projectName: json['project_name'] as String?,
+    );
+  }
+}
+
+// ── List Models ───────────────────────────────────────────────────────────────
+
+class RequisitionListItemModel {
+  final String id;
+  final String requisitionNumber;
+  final String description;
+  final String project;
+  final String projectCode;
+  final String projectName;
+  final String? projectShortName;
+  final String? costCenterId;
+  final String? costCenterName;
+  final String fromStoreId;
+  final String fromStoreName;
+  final String toStoreId;
+  final String toStoreName;
+  final String priority;
+  final String priorityDisplay;
+  final String requisitionStatus;
+  final String statusDisplay;
+  final String? requiredByDate;
+  final String? expectedDeliveryDate;
+  final String requestedBy;
+  final String requestedByName;
+  final String createdBy;
+  final String createdByName;
+  final String createdAt;
+  final String totalAmount;
+  final bool raisedForPurchaseOrder;
+  final String? purchaseOrderNo;
+  final int lineItemCount;
+
+  RequisitionListItemModel({
+    required this.id,
+    required this.requisitionNumber,
+    required this.description,
+    required this.project,
+    required this.projectCode,
+    required this.projectName,
+    required this.projectShortName,
+    required this.costCenterId,
+    required this.costCenterName,
+    required this.fromStoreId,
+    required this.fromStoreName,
+    required this.toStoreId,
+    required this.toStoreName,
+    required this.priority,
+    required this.priorityDisplay,
+    required this.requisitionStatus,
+    required this.statusDisplay,
+    required this.requiredByDate,
+    required this.expectedDeliveryDate,
+    required this.requestedBy,
+    required this.requestedByName,
+    required this.createdBy,
+    required this.createdByName,
+    required this.createdAt,
+    required this.totalAmount,
+    required this.raisedForPurchaseOrder,
+    required this.purchaseOrderNo,
+    required this.lineItemCount,
+  });
+
+  factory RequisitionListItemModel.fromJson(Map<String, dynamic> json) {
+    return RequisitionListItemModel(
+      id: json['id'] as String,
+      requisitionNumber: json['requisition_no'] as String,
+      description: json['description'] as String? ?? '',
+      project: json['project'] as String? ?? '',
+      projectCode: json['project_code'] as String? ?? '',
+      projectName: json['project_name'] as String? ?? '',
+      projectShortName: json['project_short_name'] as String?,
+      costCenterId: json['cost_center'] as String?,
+      costCenterName: json['cost_center_name'] as String?,
+      fromStoreId: json['from_store'] as String? ?? '',
+      fromStoreName: json['from_store_name'] as String? ?? '',
+      toStoreId: json['to_store'] as String? ?? '',
+      toStoreName: json['to_store_name'] as String? ?? '',
+      priority: json['priority'] as String? ?? '',
+      priorityDisplay: json['priority_display'] as String? ?? '',
+      requisitionStatus: json['requisition_status'] as String? ?? '',
+      statusDisplay: json['status_display'] as String? ?? '',
+      requiredByDate: json['required_by_date'] as String?,
+      expectedDeliveryDate: json['expected_delivery_date'] as String?,
+      requestedBy: json['requested_by'] as String? ?? '',
+      requestedByName: json['requested_by_name'] as String? ?? '',
+      createdBy: json['created_by'] as String? ?? '',
+      createdByName: json['created_by_name'] as String? ?? '',
+      createdAt: json['created_at'] as String? ?? '',
+      totalAmount: json['total_amount'] as String? ?? '0.0000',
+      raisedForPurchaseOrder: json['raised_for_purchase_order'] as bool? ?? false,
+      purchaseOrderNo: json['purchase_order_no'] as String?,
+      lineItemCount: json['line_item_count'] as int? ?? 0,
+    );
+  }
+}
+
+class StatusPriorityBreakdownModel {
+  final String key;
+  final String label;
+  final int count;
+  final double totalAmount;
+
+  StatusPriorityBreakdownModel({
+    required this.key,
+    required this.label,
+    required this.count,
+    required this.totalAmount,
+  });
+
+  factory StatusPriorityBreakdownModel.fromJson(Map<String, dynamic> json) {
+    return StatusPriorityBreakdownModel(
+      key: json['key'] as String,
+      label: json['label'] as String,
+      count: json['count'] as int,
+      totalAmount: (json['total_amount'] as num?)?.toDouble() ?? 0.0,
+    );
+  }
+}
+
+class PoStatsModel {
+  final String key;
+  final int count;
+  final double totalAmount;
+
+  PoStatsModel({
+    required this.key,
+    required this.count,
+    required this.totalAmount,
+  });
+
+  factory PoStatsModel.fromJson(Map<String, dynamic> json) {
+    return PoStatsModel(
+      key: json['key'] as String,
+      count: json['count'] as int,
+      totalAmount: (json['total_amount'] as num?)?.toDouble() ?? 0.0,
+    );
+  }
+}
+
+class ProjectBreakdownModel {
+  final String projectCode;
+  final String projectName;
+  final int count;
+  final double totalAmount;
+
+  ProjectBreakdownModel({
+    required this.projectCode,
+    required this.projectName,
+    required this.count,
+    required this.totalAmount,
+  });
+
+  factory ProjectBreakdownModel.fromJson(Map<String, dynamic> json) {
+    return ProjectBreakdownModel(
+      projectCode: json['project_code'] as String,
+      projectName: json['project_name'] as String,
+      count: json['count'] as int,
+      totalAmount: (json['total_amount'] as num?)?.toDouble() ?? 0.0,
+    );
+  }
+}
+
+class OverdueStatsModel {
+  final int count;
+  final double totalAmount;
+  final List<ProjectBreakdownModel> projectBreakdowns;
+
+  OverdueStatsModel({
+    required this.count,
+    required this.totalAmount,
+    required this.projectBreakdowns,
+  });
+
+  factory OverdueStatsModel.fromJson(Map<String, dynamic> json) {
+    return OverdueStatsModel(
+      count: json['count'] as int,
+      totalAmount: (json['total_amount'] as num?)?.toDouble() ?? 0.0,
+      projectBreakdowns: (json['project_breakdown'] as List<dynamic>? ?? [])
+          .map((e) => ProjectBreakdownModel.fromJson(e as Map<String, dynamic>))
+          .toList(growable: false),
+    );
+  }
+}
+
+class RequisitionStatisticsModel {
+  final int totalCount;
+  final double totalAmount;
+  final List<StatusPriorityBreakdownModel> statusBreakdown;
+  final List<StatusPriorityBreakdownModel> priorityBreakdown;
+  final List<PoStatsModel> poStats;
+  final List<ProjectBreakdownModel> projectBreakdowns;
+  final OverdueStatsModel overdueStats;
+
+  RequisitionStatisticsModel({
+    required this.totalCount,
+    required this.totalAmount,
+    required this.statusBreakdown,
+    required this.priorityBreakdown,
+    required this.poStats,
+    required this.projectBreakdowns,
+    required this.overdueStats,
+  });
+
+  factory RequisitionStatisticsModel.fromJson(Map<String, dynamic> json) {
+    return RequisitionStatisticsModel(
+      totalCount: json['total_count'] as int,
+      totalAmount: (json['total_amount'] as num?)?.toDouble() ?? 0.0,
+      statusBreakdown: (json['status_breakdown'] as Map<String, dynamic>).entries
+          .map((e) {
+            Map<String, dynamic> data = e.value as Map<String, dynamic>;
+            data['key'] = e.key;
+            return StatusPriorityBreakdownModel.fromJson(data);
+          })
+          .toList(growable: false),
+      priorityBreakdown: (json['priority_breakdown'] as Map<String, dynamic>).entries
+          .map((e) {
+            Map<String, dynamic> data = e.value as Map<String, dynamic>;
+            data['key'] = e.key;
+            return StatusPriorityBreakdownModel.fromJson(data);
+          })
+          .toList(growable: false),
+      poStats: (json['po_stats'] as Map<String, dynamic>).entries
+          .map((e) {
+            Map<String, dynamic> data = e.value as Map<String, dynamic>;
+            data['key'] = e.key;
+            return PoStatsModel.fromJson(data);
+          })
+          .toList(growable: false),
+      projectBreakdowns: (json['project_breakdown'] as List<dynamic>? ?? [])
+          .map((e) => ProjectBreakdownModel.fromJson(e as Map<String, dynamic>))
+          .toList(growable: false),
+      overdueStats: OverdueStatsModel.fromJson(json['overdue_stats'] as Map<String, dynamic>),
+    );
+  }
+}
+
+class ListPaginationModel {
+  final int currentPage;
+  final int totalPages;
+  final int pageSize;
+  final int totalCount;
+  final bool hasNext;
+  final bool hasPrevious;
+  final int? nextPage;
+  final int? previousPage;
+
+  ListPaginationModel({
+    required this.currentPage,
+    required this.totalPages,
+    required this.pageSize,
+    required this.totalCount,
+    required this.hasNext,
+    required this.hasPrevious,
+    required this.nextPage,
+    required this.previousPage,
+  });
+
+  factory ListPaginationModel.fromJson(Map<String, dynamic> json) {
+    return ListPaginationModel(
+      currentPage: json['current_page'] as int,
+      totalPages: json['total_pages'] as int,
+      pageSize: json['page_size'] as int,
+      totalCount: json['total_count'] as int,
+      hasNext: json['has_next'] as bool,
+      hasPrevious: json['has_previous'] as bool,
+      nextPage: json['next_page'] as int?,
+      previousPage: json['previous_page'] as int?,
+    );
+  }
+}
+
+class RequisitionListResponseModel {
+  final ListPaginationModel pagination;
+  final List<RequisitionListItemModel> results;
+  final RequisitionStatisticsModel statistics;
+
+  RequisitionListResponseModel({
+    required this.pagination,
+    required this.results,
+    required this.statistics,
+  });
+
+  factory RequisitionListResponseModel.fromJson(Map<String, dynamic> json) {
+    return RequisitionListResponseModel(
+      pagination: ListPaginationModel.fromJson(json['pagination'] as Map<String, dynamic>),
+      results: (json['results'] as List<dynamic>)
+          .map((e) => RequisitionListItemModel.fromJson(e as Map<String, dynamic>))
+          .toList(growable: false),
+      statistics: RequisitionStatisticsModel.fromJson(json['statistics'] as Map<String, dynamic>),
+    );
+  }
+}
+
+// ── Detail Model ──────────────────────────────────────────────────────────────
+
+class RequisitionDetailModel {
+  final String id;
+  final String requisitionNumber;
+  final String project;
+  final String projectCode;
+  final String projectName;
+  final String? projectShortName;
+  final String? costCenterId;
+  final String? costCenterName;
+  final String? costCenterShortName;
+  final String fromStoreId;
+  final String fromStoreCode;
+  final String fromStoreName;
+  final String fromStoreType;
+  final String toStoreId;
+  final String toStoreCode;
+  final String toStoreName;
+  final String toStoreType;
+  final String priority;
+  final String priorityDisplay;
+  final String? description;
+  final String? remarks;
+  final String? requiredByDate;
+  final String? expectedDeliveryDate;
+  final String requestedBy;
+  final String requestedById;
+  final String requestedByName;
+  final String createdBy;
+  final String createdById;
+  final String createdByName;
+  final String createdAt;
+  final String? lastUpdatedBy;
+  final String? lastUpdatedByName;
+  final String? lastUpdatedAt;
+  final String requisitionStatus;
+  final String statusDisplay;
+  final String? submittedBy;
+  final String? submittedByName;
+  final String? submittedAt;
+  final String? requisitionApprovalDate;
+  final bool raisedForPurchaseOrder;
+  final String? purchaseOrderNo;
+  final String totalAmount;
+  final int lineItemCount;
+  final int totalQuantity;
+  final bool canEdit;
+  final bool canDelete;
+  final bool canSubmit;
+  final Map<String, dynamic> signatoryDetails;
+  final Map<String, dynamic> signatoryHistory;
+  final BudgetSummaryModel budgetSummary;
+
+  RequisitionDetailModel({
+    required this.id,
+    required this.requisitionNumber,
+    required this.project,
+    required this.projectCode,
+    required this.projectName,
+    required this.projectShortName,
+    required this.costCenterId,
+    required this.costCenterName,
+    required this.costCenterShortName,
+    required this.fromStoreId,
+    required this.fromStoreCode,
+    required this.fromStoreName,
+    required this.fromStoreType,
+    required this.toStoreId,
+    required this.toStoreCode,
+    required this.toStoreName,
+    required this.toStoreType,
+    required this.priority,
+    required this.priorityDisplay,
+    required this.description,
+    required this.remarks,
+    required this.requiredByDate,
+    required this.expectedDeliveryDate,
+    required this.requestedBy,
+    required this.requestedById,
+    required this.requestedByName,
+    required this.createdBy,
+    required this.createdById,
+    required this.createdByName,
+    required this.createdAt,
+    required this.lastUpdatedBy,
+    required this.lastUpdatedByName,
+    required this.lastUpdatedAt,
+    required this.requisitionStatus,
+    required this.statusDisplay,
+    required this.submittedBy,
+    required this.submittedByName,
+    required this.submittedAt,
+    required this.requisitionApprovalDate,
+    required this.raisedForPurchaseOrder,
+    required this.purchaseOrderNo,
+    required this.totalAmount,
+    required this.lineItemCount,
+    required this.totalQuantity,
+    required this.canEdit,
+    required this.canDelete,
+    required this.canSubmit,
+    required this.signatoryDetails,
+    required this.signatoryHistory,
+    required this.budgetSummary,
+  });
+
+  factory RequisitionDetailModel.fromJson(Map<String, dynamic> json) {
+    return RequisitionDetailModel(
+      id: json['id'] as String,
+      requisitionNumber: json['requisition_no'] as String,
+      project: json['project'] as String? ?? '',
+      projectCode: json['project_code'] as String? ?? '',
+      projectName: json['project_name'] as String? ?? '',
+      projectShortName: json['project_short_name'] as String?,
+      costCenterId: json['cost_center'] as String?,
+      costCenterName: json['cost_center_name'] as String?,
+      costCenterShortName: json['cost_center_short_name'] as String?,
+      fromStoreId: json['from_store'] as String? ?? '',
+      fromStoreCode: json['from_store_code'] as String? ?? '',
+      fromStoreName: json['from_store_name'] as String? ?? '',
+      fromStoreType: json['from_store_type'] as String? ?? '',
+      toStoreId: json['to_store'] as String? ?? '',
+      toStoreCode: json['to_store_code'] as String? ?? '',
+      toStoreName: json['to_store_name'] as String? ?? '',
+      toStoreType: json['to_store_type'] as String? ?? '',
+      priority: json['priority'] as String? ?? '',
+      priorityDisplay: json['priority_display'] as String? ?? '',
+      description: json['description'] as String?,
+      remarks: json['remarks'] as String?,
+      requiredByDate: json['required_by_date'] as String?,
+      expectedDeliveryDate: json['expected_delivery_date'] as String?,
+      requestedBy: json['requested_by'] as String? ?? '',
+      requestedById: json['requested_by_id'] as String? ?? '',
+      requestedByName: json['requested_by_name'] as String? ?? '',
+      createdBy: json['created_by'] as String? ?? '',
+      createdById: json['created_by_id'] as String? ?? '',
+      createdByName: json['created_by_name'] as String? ?? '',
+      createdAt: json['created_at'] as String? ?? '',
+      lastUpdatedBy: json['last_updated_by'] as String?,
+      lastUpdatedByName: json['last_updated_by_name'] as String?,
+      lastUpdatedAt: json['last_updated_at'] as String?,
+      requisitionStatus: json['requisition_status'] as String? ?? '',
+      statusDisplay: json['status_display'] as String? ?? '',
+      submittedBy: json['submitted_by'] as String?,
+      submittedByName: json['submitted_by_name'] as String?,
+      submittedAt: json['submitted_at'] as String?,
+      requisitionApprovalDate: json['requisition_approval_date'] as String?,
+      raisedForPurchaseOrder: json['raised_for_purchase_order'] as bool? ?? false,
+      purchaseOrderNo: json['purchase_order_no'] as String?,
+      totalAmount: json['total_amount'] as String? ?? '0.0000',
+      lineItemCount: json['line_item_count'] as int? ?? 0,
+      totalQuantity: json['total_quantity'] as int? ?? 0,
+      canEdit: json['can_edit'] as bool? ?? false,
+      canDelete: json['can_delete'] as bool? ?? false,
+      canSubmit: json['can_submit'] as bool? ?? false,
+      signatoryDetails: json['signatory_details'] as Map<String, dynamic>? ?? {},
+      signatoryHistory: json['signatory_history'] as Map<String, dynamic>? ?? {},
+      budgetSummary: BudgetSummaryModel.fromJson(json['budget_summary'] as Map<String, dynamic>),
+    );
+  }
+}
+
+class BudgetSummaryModel {
+  final String requisitionId;
+  final String requisitionNo;
+  final int totalLineItems;
+  final int itemsWithBudget;
+  final int itemsWithoutBudget;
+  final int overBudgetItemsCount;
+  final double totalRequestedValue;
+  final double totalBudgetValue;
+  final bool hasBudgetWarnings;
+  final List<OverBudgetItemModel> overBudgetItems;
+  final List<OverBudgetItemModel> itemsWithoutBudgetList;
+
+  BudgetSummaryModel({
+    required this.requisitionId,
+    required this.requisitionNo,
+    required this.totalLineItems,
+    required this.itemsWithBudget,
+    required this.itemsWithoutBudget,
+    required this.overBudgetItemsCount,
+    required this.totalRequestedValue,
+    required this.totalBudgetValue,
+    required this.hasBudgetWarnings,
+    required this.overBudgetItems,
+    required this.itemsWithoutBudgetList,
+  });
+
+  factory BudgetSummaryModel.fromJson(Map<String, dynamic> json) {
+    return BudgetSummaryModel(
+      requisitionId: json['requisition_id'] as String? ?? '',
+      requisitionNo: json['requisition_no'] as String? ?? '',
+      totalLineItems: json['total_line_items'] as int? ?? 0,
+      itemsWithBudget: json['items_with_budget'] as int? ?? 0,
+      itemsWithoutBudget: json['items_without_budget'] as int? ?? 0,
+      overBudgetItemsCount: json['over_budget_items_count'] as int? ?? 0,
+      totalRequestedValue: (json['total_requested_value'] as num?)?.toDouble() ?? 0.0,
+      totalBudgetValue: (json['total_budget_value'] as num?)?.toDouble() ?? 0.0,
+      hasBudgetWarnings: json['has_budget_warnings'] as bool? ?? false,
+      overBudgetItems: (json['over_budget_items'] as List<dynamic>? ?? [])
+          .whereType<Map<String, dynamic>>()
+          .map(OverBudgetItemModel.fromJson)
+          .toList(growable: false),
+      itemsWithoutBudgetList: (json['items_without_budget_list'] as List<dynamic>? ?? [])
+          .whereType<Map<String, dynamic>>()
+          .map(OverBudgetItemModel.fromJson)
+          .toList(growable: false),
+    );
+  }
+}
+
+class OverBudgetItemModel {
+  final String lineNo;
+  final String itemId;
+  final String itemName;
+  final double requestedQuantity;
+  final String unit;
+  final double lineTotal;
+  final bool canAddToSummary;
+  final String warning;
+
+  OverBudgetItemModel({
+    required this.lineNo,
+    required this.itemId,
+    required this.itemName,
+    required this.requestedQuantity,
+    required this.unit,
+    required this.lineTotal,
+    required this.canAddToSummary,
+    required this.warning,
+  });
+
+  factory OverBudgetItemModel.fromJson(Map<String, dynamic> json) {
+    return OverBudgetItemModel(
+      lineNo: json['line_no'] as String? ?? '',
+      itemId: json['item_id'] as String? ?? '',
+      itemName: json['item_name'] as String? ?? '',
+      requestedQuantity: (json['requested_quantity'] as num?)?.toDouble() ?? 0.0,
+      unit: json['unit'] as String? ?? '',
+      lineTotal: (json['line_total'] as num?)?.toDouble() ?? 0.0,
+      canAddToSummary: json['can_add_to_summary'] as bool? ?? false,
+      warning: json['warning'] as String? ?? '',
+    );
+  }
+}
