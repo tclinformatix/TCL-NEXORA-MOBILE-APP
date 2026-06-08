@@ -6,11 +6,11 @@ import 'package:nexora/theme/app_theme.dart';
 import 'package:nexora/utils/permission_registry.dart';
 import 'package:nexora/widgets/general/expandable_fab.dart';
 import 'package:nexora/widgets/general/no_permission.dart';
-import 'package:nexora/widgets/loaders/skeleton/accounting_configuration_skeleton_loaders.dart';
+import 'package:nexora/widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
-import 'package:toastification/toastification.dart';
 import '../../../modals/audit_history_modal.dart';
 import '../../../modals/accounting/accounting_configuration_form_modal.dart';
+import '../../../utils/color_utils.dart';
 import '../../../utils/common_primitives.dart';
 
 class Configuration extends StatefulWidget {
@@ -51,6 +51,7 @@ class _ConfigurationState extends State<Configuration> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => AccountingConfigurationFormModal(
         mode: AccountingConfigurationFormMode.create,
         initialConfig: AccountingConfig.fromDefault(
@@ -71,6 +72,7 @@ class _ConfigurationState extends State<Configuration> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => AccountingConfigurationFormModal(
         mode: AccountingConfigurationFormMode.edit,
         initialConfig: existing,
@@ -128,6 +130,7 @@ class _ConfigurationState extends State<Configuration> {
                               context: context,
                               useSafeArea: true,
                               isScrollControlled: true,
+                              requestFocus: false,
                               builder: (context) => Consumer<AccountingConfigurationProvider>(
                                 builder: (context, provider, _) {
                                   return AuditHistoryModal(
@@ -180,7 +183,7 @@ class _ConfigurationState extends State<Configuration> {
         }
 
         if (provider.utilsStatus == DataUiStatus.loading) {
-          return const AccountingConfigSkeletonLoader(itemCount: 5, itemHeight: 150);
+          return const GenericSkeletonLoader(itemCount: 5, itemHeight: 150);
         }
 
         if (showNoCompanies) {
@@ -192,7 +195,7 @@ class _ConfigurationState extends State<Configuration> {
         }
 
         final body = switch (provider.configStatus) {
-          DataUiStatus.loading => const AccountingConfigSkeletonLoader(itemCount: 5, itemHeight: 150),
+          DataUiStatus.loading => const GenericSkeletonLoader(itemCount: 5, itemHeight: 150),
           DataUiStatus.error => Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [

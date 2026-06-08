@@ -16,15 +16,15 @@ import 'package:nexora/widgets/general/expandable_fab.dart';
 import 'package:nexora/widgets/general/no_permission.dart';
 import 'package:nexora/widgets/general/pagination_navigation_widget.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
-import 'package:nexora/widgets/forms/text_form_field.dart';
-import 'package:nexora/widgets/loaders/skeleton/accounting_configuration_skeleton_loaders.dart';
+import 'package:nexora/widgets/forms/custom_text_form_field.dart';
+import 'package:nexora/widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
-import 'package:toastification/toastification.dart';
 
 import '../../models/permission_models.dart';
 import '../../models/projectManagement/project/project_models.dart';
 import '../../models/projectManagement/project/project_works_models.dart';
 import '../../routes/app_routes.dart';
+import '../../utils/color_utils.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 
@@ -103,6 +103,7 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => Consumer<ProjectWorksProvider>(
         builder: (context, provider, _) {
           return AuditHistoryModal(
@@ -121,6 +122,7 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => Consumer<ProjectWorksProvider>(
         builder: (context, provider, child) {
           return AuditHistoryByIdModal(
@@ -173,6 +175,7 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
         context: context,
         useSafeArea: true,
         isScrollControlled: true,
+        requestFocus: false,
         builder: (context) => _ProjectWorkFormModal(
           mode: _WorkFormMode.create,
           projectCode: projectCode,
@@ -186,6 +189,7 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
         context: context,
         useSafeArea: true,
         isScrollControlled: true,
+        requestFocus: false,
         builder: (context) => _ProjectWorkFormModal(
           mode: _WorkFormMode.edit,
           projectCode: projectCode,
@@ -225,6 +229,7 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => ProjectFormModal(
         mode: ProjectFormMode.edit,
         companies: const [],
@@ -250,6 +255,7 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+        requestFocus: false,
       builder: (context) => BoqFormModal(
         mode: BoqFormMode.createFromWorkItem,
         selectedCompanyId: provider.companyId!,
@@ -381,8 +387,7 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: Column(
               children: [
-                textFormField(
-                  context: context,
+                CustomTextFormField(
                   controller: _searchController,
                   hint: 'Search works...',
                   prefixIcon: const Icon(Icons.search_rounded),
@@ -475,7 +480,7 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
 
     if (provider.worksStatus == DataUiStatus.loading ||
         provider.worksStatus == DataUiStatus.initial) {
-      return const AccountingConfigSkeletonLoader(itemCount: 6, itemHeight: 80);
+      return const GenericSkeletonLoader(itemCount: 6, itemHeight: 80);
     }
 
     if (provider.worksStatus == DataUiStatus.error) {
@@ -1203,8 +1208,7 @@ class _ProjectWorkFormModalState extends State<_ProjectWorkFormModal> {
 
                     const SizedBox(height: 16),
 
-                    textFormField(
-                      context: context,
+                    CustomTextFormField(
                       controller: _nameController,
                       label: 'Work Name',
                       isRequired: true,

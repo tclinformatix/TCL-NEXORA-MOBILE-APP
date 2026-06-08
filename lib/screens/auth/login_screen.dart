@@ -6,7 +6,7 @@ import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/theme/app_theme.dart';
 
 import '../../theme/theme_provider.dart';
-import '../../widgets/forms/text_form_field.dart';
+import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/general/show_toast_message.dart';
 
 /// The Sign-In screen.
@@ -118,8 +118,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                         const SizedBox(height: 40),
-                        textFormField(
-                          context: context,
+                        CustomTextFormField(
                           label: 'Employee ID or Email',
                           hint: 'Enter Employee ID or Email',
                           controller: _emailController,
@@ -136,8 +135,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           // ),
                         ),
                         const SizedBox(height: 20),
-                        textFormField(
-                          context: context,
+                        CustomTextFormField(
                           label: 'Password',
                           hint: 'Enter your password',
                           controller: _passwordController,

@@ -8,7 +8,7 @@ import '../../providers/businessCompanyProviders/business_company_provider.dart'
 import '../../utils/filter_util_methods.dart';
 import '../../widgets/cards/info_cards.dart';
 import '../../widgets/filters/search_filter_dropdown.dart';
-import '../../widgets/forms/text_form_field.dart';
+import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 
 class SalaryAdvanceSettings extends StatefulWidget {
@@ -59,8 +59,7 @@ class _SalaryAdvanceSettingsState extends State<SalaryAdvanceSettings> {
                     preferredSize: const Size.fromHeight(kToolbarHeight),
                     child: Padding(
                       padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8),
-                      child: textFormField(
-                        context: context,
+                      child: CustomTextFormField(
                         hint: "Search by Company or Policy...",
                         prefixIcon: const Icon(Icons.search),
                         controller: _searchController,

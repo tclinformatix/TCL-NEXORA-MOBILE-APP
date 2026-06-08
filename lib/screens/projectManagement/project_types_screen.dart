@@ -12,19 +12,19 @@ import 'package:nexora/widgets/general/no_permission.dart';
 import 'package:nexora/widgets/general/pagination_navigation_widget.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
-import 'package:toastification/toastification.dart';
 
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../modals/audit_history_modal.dart';
 import '../../models/permission_models.dart';
 import '../../models/projectManagement/project/project_types_models.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/color_utils.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/cards/info_cards.dart';
 import '../../widgets/cards/outlined_cards.dart';
-import '../../widgets/forms/text_form_field.dart';
-import '../../widgets/loaders/skeleton/accounting_configuration_skeleton_loaders.dart';
+import '../../widgets/forms/custom_text_form_field.dart';
+import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../../widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
 
 class ProjectTypesScreen extends StatefulWidget {
@@ -57,6 +57,7 @@ class _ProjectTypesScreenState extends State<ProjectTypesScreen> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => ProjectTypeFormModal(
         mode: mode,
         companies: provider.companies,
@@ -86,6 +87,7 @@ class _ProjectTypesScreenState extends State<ProjectTypesScreen> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => Consumer<ProjectTypesProvider>(
         builder: (context, provider, _) {
           return AuditHistoryModal(
@@ -104,6 +106,7 @@ class _ProjectTypesScreenState extends State<ProjectTypesScreen> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => Consumer<ProjectTypesProvider>(
         builder: (context, provider, _) {
           return AuditHistoryByIdModal(
@@ -227,8 +230,7 @@ class _ProjectTypesScreenState extends State<ProjectTypesScreen> {
                     preferredSize: const Size.fromHeight(kToolbarHeight + 4),
                     child: Padding(
                       padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8, top: 4),
-                      child: textFormField(
-                        context: context,
+                      child: CustomTextFormField(
                         controller: _searchController,
                         hint: "Search by name or company...",
                         prefixIcon: const Icon(Icons.search_rounded),
@@ -266,7 +268,7 @@ class _ProjectTypesScreenState extends State<ProjectTypesScreen> {
                   ),
                 ]
                 else if (provider.projectTypesStatus == DataUiStatus.loading || provider.utilsStatus == DataUiStatus.loading)...[
-                  const SliverFillRemaining(child: AccountingConfigSkeletonLoader(itemCount: 7, itemHeight: 80)),
+                  const SliverFillRemaining(child: GenericSkeletonLoader(itemCount: 7, itemHeight: 80)),
                 ]
                 else if (provider.projectTypesStatus == DataUiStatus.error)...[
                   SliverFillRemaining(
@@ -771,8 +773,7 @@ class _ProjectTypeFormModalState extends State<ProjectTypeFormModal> {
 
                     // Type Name
 
-                    textFormField(
-                      context: context,
+                    CustomTextFormField(
                       controller: _typeNameController,
                       label: 'Type Name',
                       enabled: !_isView,

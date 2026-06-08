@@ -3,7 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:nexora/providers/businessCompanyProviders/business_company_provider.dart';
 import 'package:nexora/providers/employeeProviders/employee_newcomer_termination_analytics_provider.dart';
 import 'package:nexora/utils/form_validators.dart';
-import 'package:nexora/widgets/forms/text_form_field.dart';
+import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:nexora/widgets/general/modal_header_sliver_app_bar.dart';
 import 'package:provider/provider.dart';
 
@@ -597,8 +597,7 @@ class _DateRangeRow extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: textFormField(
-            context: context,
+          child: CustomTextFormField(
             isDense: true,
             label: 'Start Date',
             hint: 'Start date',
@@ -611,8 +610,7 @@ class _DateRangeRow extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         Expanded(
-          child: textFormField(
-            context: context,
+          child: CustomTextFormField(
             isDense: true,
             label: 'End Date',
             hint: 'End date',
@@ -904,8 +902,7 @@ class _EmployeesSection extends StatelessWidget {
         ValueListenableBuilder<TextEditingValue>(
           valueListenable: searchController,
           builder: (context, value, _) {
-            return textFormField(
-              context: context,
+            return CustomTextFormField(
               hint: 'Search ${title.toLowerCase()}...',
               controller: searchController,
               onChanged: (v) => onSearchChanged(v ?? ''),

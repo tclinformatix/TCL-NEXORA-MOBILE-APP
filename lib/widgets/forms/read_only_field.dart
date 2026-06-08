@@ -3,8 +3,9 @@ import 'package:flutter/material.dart';
 class ReadOnlyField extends StatelessWidget {
   final String label;
   final String value;
+  final bool? isDense;
 
-  const ReadOnlyField({super.key, required this.label, required this.value});
+  const ReadOnlyField({super.key, required this.label, required this.value, this.isDense});
 
   @override
   Widget build(BuildContext context) {
@@ -14,7 +15,10 @@ class ReadOnlyField extends StatelessWidget {
         Text(label, style: Theme.of(context).textTheme.labelLarge),
         const SizedBox(height: 8),
         InputDecorator(
-          decoration: const InputDecoration(isDense: true, enabled: false),
+          decoration: InputDecoration(
+            isDense: isDense ?? false,
+            enabled: false,
+          ),
           child: Text(value, style: Theme.of(context).textTheme.bodySmall),
         ),
       ],

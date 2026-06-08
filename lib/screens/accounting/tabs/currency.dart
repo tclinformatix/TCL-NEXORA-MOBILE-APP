@@ -4,9 +4,9 @@ import 'package:nexora/modals/accounting/accounting_config_currency_form_modal.d
 import 'package:nexora/modals/audit_history_modal.dart';
 import 'package:nexora/modals/audit_history_by_id_modal.dart';
 import 'package:nexora/models/accounting/configuration/currency_model.dart';
-import 'package:nexora/widgets/forms/text_form_field.dart';
+import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:nexora/widgets/general/no_permission.dart';
-import 'package:nexora/widgets/loaders/skeleton/accounting_configuration_skeleton_loaders.dart';
+import 'package:nexora/widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
 
 import '../../../models/permission_models.dart';
@@ -63,6 +63,7 @@ class _CurrencyState extends State<Currency> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => const AccountingConfigCurrencyFormModal(
         mode: AccountingConfigurationCurrencyFormMode.create,
       ),
@@ -89,6 +90,7 @@ class _CurrencyState extends State<Currency> {
                       context: context,
                       useSafeArea: true,
                       isScrollControlled: true,
+                      requestFocus: false,
                       builder: (context) => Consumer<AccountingConfigurationProvider>(
                         builder: (context, provider, _) {
                           return AuditHistoryModal(
@@ -135,7 +137,7 @@ class _CurrencyState extends State<Currency> {
                 )
               ) :
             provider.currenciesStatus == DataUiStatus.loading ?
-            const AccountingConfigSkeletonLoader(itemCount: 7, itemHeight: 80) :
+            const GenericSkeletonLoader(itemCount: 7, itemHeight: 80) :
             provider.currenciesStatus == DataUiStatus.error ?
             Center(child: Text(provider.currenciesError ?? 'Failed to load currencies')) :
             provider.currenciesStatus == DataUiStatus.empty || provider.currencies.isEmpty ? _noConfigView() :
@@ -163,8 +165,7 @@ class _CurrencyState extends State<Currency> {
             sliver: SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6),
-                child: textFormField(
-                  context: context,
+                child: CustomTextFormField(
                   controller: _searchController,
                   hint: 'Search',
                   prefixIcon: const Icon(Icons.search_rounded),
@@ -271,6 +272,7 @@ class CurrencyListTile extends StatelessWidget {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => AccountingConfigCurrencyFormModal(
         mode: AccountingConfigurationCurrencyFormMode.edit,
         initialCurrency: existing,
@@ -286,6 +288,7 @@ class CurrencyListTile extends StatelessWidget {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => AccountingConfigCurrencyFormModal(
         mode: AccountingConfigurationCurrencyFormMode.view,
         initialCurrency: existing,
@@ -333,6 +336,7 @@ class CurrencyListTile extends StatelessWidget {
                     context: context,
                     useSafeArea: true,
                     isScrollControlled: true,
+                    requestFocus: false,
                     builder: (context) {
 
                       return Consumer<AccountingConfigurationProvider>(

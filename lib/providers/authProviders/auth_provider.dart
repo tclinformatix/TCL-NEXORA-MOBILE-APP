@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:developer';
 
 import 'package:flutter/material.dart';
 
@@ -138,7 +139,9 @@ class AuthProvider extends ChangeNotifier {
       _status = AuthStatus.unauthenticated;
       notifyListeners();
       return false;
-    } catch (_) {
+    }
+    catch (e) {
+      log(e.toString(), name: 'AuthProvider.signIn.Exception');
       _errorMessage = 'Network error. Please check your connection and try again.';
       _status = AuthStatus.unauthenticated;
       notifyListeners();

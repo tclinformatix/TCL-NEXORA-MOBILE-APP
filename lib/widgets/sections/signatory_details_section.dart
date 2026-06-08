@@ -3,7 +3,7 @@ import 'package:nexora/providers/signatory_details_provider.dart';
 import 'package:nexora/repositories/erpSignatoryRepositories/erp_signatory_approvals_repository.dart';
 import 'package:nexora/utils/common_primitives.dart';
 import 'package:nexora/widgets/dialogs/confirmation_dialogs.dart';
-import 'package:nexora/widgets/forms/text_form_field.dart';
+import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:provider/provider.dart';
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../models/signatory_details_model.dart';
@@ -76,8 +76,7 @@ class _SignatoryDetailsSectionState extends State<SignatoryDetailsSection> {
           primaryColor: actionType == ActionType.approve ? Colors.green : AppTheme.dangerColor,
           title: actionType == ActionType.approve ? 'Approve' : 'Reject',
           subtitle: 'Are you sure you want to ${actionType == ActionType.approve ? "approve" : "reject"} this signatory entry?',
-          content: textFormField(
-            context: context,
+          content: CustomTextFormField(
             controller: _commentsController,
             hint: actionType == ActionType.approve ? "Write comment (optional)" : "Comment is required *",
             validator: (value) {
@@ -120,8 +119,7 @@ class _SignatoryDetailsSectionState extends State<SignatoryDetailsSection> {
           primaryColor: overrideType == OverrideType.overrideApprove ? Colors.green : AppTheme.dangerColor,
           title: overrideType == OverrideType.overrideApprove ? 'Approve' : 'Reject',
           subtitle: 'Are you sure you want to override ${overrideType == OverrideType.overrideApprove ? "approve" : "reject"} this signatory entry?',
-          content: textFormField(
-            context: context,
+          content: CustomTextFormField(
             controller: _commentsController,
             hint: overrideType == OverrideType.overrideApprove ? "Write comment (optional)": "Comment is required *",
             validator: (value) {
@@ -279,6 +277,7 @@ class _SignatoryDetailsSectionState extends State<SignatoryDetailsSection> {
                                 context: context,
                                 useSafeArea: true,
                                 isScrollControlled: true,
+                                requestFocus: false,
                                 builder: (context) => Consumer<SignatoryDetailsProvider>(
                                     builder: (context, provider, _) {
                                       return AuditHistoryByIdModal(

@@ -6,8 +6,6 @@ import 'package:intl/intl.dart';
 import 'package:nexora/modals/audit_history_by_id_modal.dart';
 import 'package:nexora/modals/audit_history_modal.dart';
 import 'package:nexora/providers/projectManagementProviders/boq_header_line_items_provider.dart';
-// ignore: unused_import
-import 'package:nexora/repositories/projectManagementRepositories/boq_management_and_items_repository.dart';
 import 'package:nexora/screens/app_shell.dart';
 import 'package:nexora/screens/projectManagement/boq_management_screen.dart';
 import 'package:nexora/theme/app_theme.dart';
@@ -20,22 +18,21 @@ import 'package:nexora/widgets/general/modal_header_sliver_app_bar.dart';
 import 'package:nexora/widgets/general/no_permission.dart';
 import 'package:nexora/widgets/general/pagination_navigation_widget.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
-import 'package:nexora/widgets/forms/text_form_field.dart';
-import 'package:nexora/widgets/loaders/skeleton/accounting_configuration_skeleton_loaders.dart';
+import 'package:nexora/widgets/forms/custom_text_form_field.dart';
+import 'package:nexora/widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
-import 'package:toastification/toastification.dart';
 
 import '../../models/permission_models.dart';
 import '../../models/projectManagement/boq/boq_items_models.dart';
 import '../../models/projectManagement/boq/boq_management_and_items_models.dart';
 import '../../routes/app_routes.dart';
+import '../../utils/color_utils.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/cards/info_cards.dart';
 import '../../widgets/cards/outlined_cards.dart';
 import '../../widgets/forms/read_only_field.dart';
 import '../../widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
-
 
 
 class BoqHeaderLineItemsScreen extends StatefulWidget {
@@ -125,6 +122,7 @@ class _BoqHeaderLineItemsScreenState extends State<BoqHeaderLineItemsScreen>
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => Consumer<BoqHeaderLineItemsProvider>(
         builder: (context, provider, child) {
           return AuditHistoryModal(
@@ -143,6 +141,7 @@ class _BoqHeaderLineItemsScreenState extends State<BoqHeaderLineItemsScreen>
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => Consumer<BoqHeaderLineItemsProvider>(
         builder: (context, provider, child) {
           return AuditHistoryByIdModal(
@@ -212,6 +211,7 @@ class _BoqHeaderLineItemsScreenState extends State<BoqHeaderLineItemsScreen>
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => BoqFormModal(
         mode: BoqFormMode.edit,
         // companies: const [],
@@ -240,6 +240,7 @@ class _BoqHeaderLineItemsScreenState extends State<BoqHeaderLineItemsScreen>
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => _BoqLineItemFormModal(
         mode: mode,
         boqHeaderId: provider.selectedBoqHeaderId,
@@ -292,8 +293,7 @@ class _BoqHeaderLineItemsScreenState extends State<BoqHeaderLineItemsScreen>
             preferredSize: const Size.fromHeight(kToolbarHeight + 6),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-              child: textFormField(
-                context: context,
+              child: CustomTextFormField(
                 controller: _searchController,
                 hint: 'Search items...',
                 prefixIcon: const Icon(Icons.search_rounded),
@@ -728,7 +728,7 @@ class _BoqHeaderLineItemsScreenState extends State<BoqHeaderLineItemsScreen>
 
     if (provider.listStatus == DataUiStatus.loading ||
         provider.listStatus == DataUiStatus.initial) {
-      return const AccountingConfigSkeletonLoader(itemCount: 6, itemHeight: 80);
+      return const GenericSkeletonLoader(itemCount: 6, itemHeight: 80);
     }
 
     if (provider.listStatus == DataUiStatus.error) {
@@ -1607,8 +1607,7 @@ class _BoqLineItemFormModalState extends State<_BoqLineItemFormModal> {
                       const SizedBox(height: 16),
 
                       // Description
-                      textFormField(
-                        context: context,
+                      CustomTextFormField(
                         controller: _descriptionController,
                         label: 'Description',
                         enabled: !_isView,
@@ -1626,8 +1625,7 @@ class _BoqLineItemFormModalState extends State<_BoqLineItemFormModal> {
                       const SizedBox(height: 16),
 
                       // Quantity
-                      textFormField(
-                        context: context,
+                      CustomTextFormField(
                         controller: _quantityController,
                         label: 'Quantity',
                         enabled: !_isView,
@@ -1653,8 +1651,7 @@ class _BoqLineItemFormModalState extends State<_BoqLineItemFormModal> {
                       const SizedBox(height: 16),
 
                       // Rate
-                      textFormField(
-                        context: context,
+                      CustomTextFormField(
                         controller: _rateController,
                         label: 'Rate',
                         enabled: !_isView,
@@ -1680,8 +1677,7 @@ class _BoqLineItemFormModalState extends State<_BoqLineItemFormModal> {
                       const SizedBox(height: 16),
 
                       // Estimated Cost (read-only, auto-calculated)
-                      textFormField(
-                        context: context,
+                      CustomTextFormField(
                         controller: _estimatedCostController,
                         label: 'Estimated Cost',
                         enabled: false,
@@ -1691,8 +1687,7 @@ class _BoqLineItemFormModalState extends State<_BoqLineItemFormModal> {
                       const SizedBox(height: 16),
 
                       // Reference to Client BOQ
-                      textFormField(
-                        context: context,
+                      CustomTextFormField(
                         controller: _referenceController,
                         label: 'Reference to Client BOQ',
                         enabled: !_isView,

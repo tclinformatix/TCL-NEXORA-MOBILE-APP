@@ -6,7 +6,7 @@ import 'package:nexora/providers/employeeProviders/employee_export_data_provider
 import 'package:nexora/models/company_department_model.dart';
 import 'package:nexora/theme/app_theme.dart';
 import 'package:nexora/utils/string_transformations.dart';
-import 'package:nexora/widgets/forms/text_form_field.dart';
+import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:nexora/widgets/general/show_toast_message.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
@@ -209,8 +209,7 @@ class _EmployeeExportDataModalState extends State<EmployeeExportDataModal> {
 
               const SizedBox(height: 16),
 
-              textFormField(
-                context: context,
+              CustomTextFormField(
                 controller: _searchTermController,
                 label:"Search Term",
                 hint: "Search by ID, name, email...",
@@ -484,8 +483,7 @@ class _HireDateRangeRow extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: textFormField(
-            context: context,
+          child: CustomTextFormField(
             isDense: true,
             label: 'Hire Date From',
             hint: 'Hire Date From',
@@ -497,8 +495,7 @@ class _HireDateRangeRow extends StatelessWidget {
         ),
         const SizedBox(width: 10),
         Expanded(
-          child: textFormField(
-            context: context,
+          child: CustomTextFormField(
             isDense: true,
             label: 'Hire Date To',
             hint: 'Hire Date To',

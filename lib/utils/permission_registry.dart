@@ -108,6 +108,13 @@ class PermissionFeature {
   static const boqItems = "boq-items";
   static const budgetManagement = "budget-management";
   static const budgetItems = "budget-items";
+  static const assetCategory = "asset-category";
+  static const assetSubCategory = "asset-sub-category";
+  static const asset = "asset";
+  static const assetMeterReading = "asset-meter-reading";
+  static const assetFuelLog = "asset-fuel-log";
+  static const assetWorkLog = "asset-work-log";
+  static const assetMaintenancePlan = "asset-maintenance-plan";
   static const employeeLoanRequest = "employee-loan-request";
   static const employeeSalaryAdvanceRequest = "employee-salary-advance-request";
   static const salaryAdvance = "salary-advance";

@@ -36,6 +36,7 @@ dependencies:
   open_filex_plus: ^4.7.2
   path: ^1.9.1
   shimmer: ^3.0.0
+  minimize_flutter_app: ^0.0.1
 
 dev_dependencies:
   flutter_test:

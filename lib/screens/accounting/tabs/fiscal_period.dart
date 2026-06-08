@@ -7,11 +7,11 @@ import 'package:nexora/modals/accounting/accounting_configuration_fiscal_period_
 import 'package:nexora/providers/accounting/accounting_configuration_provider.dart';
 import 'package:nexora/theme/app_theme.dart';
 import 'package:nexora/widgets/filters/search_filter_dropdown.dart';
-import 'package:nexora/widgets/forms/text_form_field.dart';
+import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:nexora/widgets/general/chips.dart';
 import 'package:nexora/widgets/general/expandable_fab.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
-import 'package:nexora/widgets/loaders/skeleton/accounting_configuration_skeleton_loaders.dart';
+import 'package:nexora/widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
 
 import '../../../models/accounting/configuration/accounting_config_fiscal_models.dart';
@@ -106,6 +106,7 @@ class _FiscalPeriodState extends State<FiscalPeriod> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => AccountingConfigurationFiscalPeriodFormModal(
         mode: AccountingConfigurationFiscalPeriodFormMode.create,
         companyUuid: companyUuid,
@@ -130,6 +131,7 @@ class _FiscalPeriodState extends State<FiscalPeriod> {
                             context: context,
                             useSafeArea: true,
                             isScrollControlled: true,
+                            requestFocus: false,
                             builder: (context) => Consumer<AccountingConfigurationProvider>(
                               builder: (context, provider, _) {
                                 return AuditHistoryModal(
@@ -173,7 +175,7 @@ class _FiscalPeriodState extends State<FiscalPeriod> {
                   )
                 )
               : provider.fiscalPeriodsStatus == DataUiStatus.loading
-              ? const AccountingConfigSkeletonLoader(itemCount: 7, itemHeight: 130)
+              ? const GenericSkeletonLoader(itemCount: 7, itemHeight: 130)
               : provider.fiscalPeriodsStatus == DataUiStatus.error
                   ? Center(child: Text(provider.fiscalPeriodsError ?? 'Failed to load fiscal periods'))
                   : provider.fiscalPeriodsStatus == DataUiStatus.empty || provider.fiscalPeriodsByCompany.isEmpty
@@ -200,8 +202,7 @@ class _FiscalPeriodState extends State<FiscalPeriod> {
                 headerBuilder: (context, animation) {
                   return Padding(
                     padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: textFormField(
-                      context: context,
+                    child: CustomTextFormField(
                       controller: _searchController,
                       hint: 'Search by period name, fiscal year, or dates...',
                       prefixIcon: const Icon(Icons.search_rounded),
@@ -360,6 +361,7 @@ class FiscalPeriodListTile extends StatelessWidget {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => AccountingConfigurationFiscalPeriodFormModal(
         mode: AccountingConfigurationFiscalPeriodFormMode.edit,
         companyUuid: companyUuid,
@@ -377,6 +379,7 @@ class FiscalPeriodListTile extends StatelessWidget {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => AccountingConfigurationFiscalPeriodFormModal(
         mode: AccountingConfigurationFiscalPeriodFormMode.view,
         companyUuid: companyUuid,
@@ -512,6 +515,7 @@ class FiscalPeriodListTile extends StatelessWidget {
                       context: context,
                       useSafeArea: true,
                       isScrollControlled: true,
+                      requestFocus: false,
                       builder: (context) => Consumer<AccountingConfigurationProvider>(
                         builder: (context, provider, _) {
                           return AuditHistoryByIdModal(

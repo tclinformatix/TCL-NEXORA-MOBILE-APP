@@ -57,6 +57,15 @@ class _ExpandableFabState extends State<ExpandableFab> with SingleTickerProvider
     });
   }
 
+  void _closeFab() {
+    if (!_open) return;
+
+    setState(() {
+      _open = false;
+      _controller.reverse();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return SizedBox.expand(
@@ -64,9 +73,31 @@ class _ExpandableFabState extends State<ExpandableFab> with SingleTickerProvider
         alignment: Alignment.bottomRight,
         clipBehavior: Clip.none,
         children: [
-          _buildTapToCloseFab(),
+          if (_open)...[
+            Positioned.fill(
+              child: GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onTap: _closeFab,
+                onPanDown: (_) => _closeFab(),
+                onHorizontalDragDown: (_) => _closeFab(),
+                onVerticalDragDown: (_) => _closeFab(),
+                onScaleStart: (_) => _closeFab(),
+                onLongPressStart: (_) => _closeFab(),
+                onForcePressStart: (_) => _closeFab(),
+                child: const SizedBox(),
+              ),
+            ),
+          ],
+
           ..._buildExpandingActionButtons(),
-          _buildTapToOpenFab(),
+
+          if (_open)...[
+            _buildTapToCloseFab()
+          ]
+          else...[
+            _buildTapToOpenFab(),
+          ],
+
         ],
       ),
     );

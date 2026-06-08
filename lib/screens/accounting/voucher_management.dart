@@ -5,7 +5,7 @@ import 'package:nexora/providers/accounting/accounting_voucher_management_provid
 import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/screens/app_shell.dart';
 import 'package:nexora/widgets/dialogs/confirmation_dialogs.dart';
-import 'package:nexora/widgets/forms/text_form_field.dart';
+import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:nexora/widgets/general/chips.dart';
 import 'package:nexora/widgets/general/pagination_navigation_widget.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
@@ -27,7 +27,7 @@ import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/modal_header_sliver_app_bar.dart';
 import '../../widgets/general/no_permission.dart';
-import '../../widgets/loaders/skeleton/accounting_configuration_skeleton_loaders.dart';
+import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../../widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
 
 class VoucherManagement extends StatefulWidget {
@@ -376,8 +376,7 @@ class _VoucherEntryFormModalState extends State<VoucherEntryFormModal> {
                       ),
                     ],
                     const SizedBox(height: 16),
-                    textFormField(
-                      context: context,
+                    CustomTextFormField(
                       controller: _dateController,
                       label: 'Date',
                       isRequired: true,
@@ -431,8 +430,7 @@ class _VoucherEntryFormModalState extends State<VoucherEntryFormModal> {
                       style: Theme.of(context).textTheme.labelLarge,
                     ),
                     const SizedBox(height: 16),
-                    textFormField(
-                      context: context,
+                    CustomTextFormField(
                       controller: _referenceController,
                       label: 'Reference',
                       hint: 'e.g., INV-2024-001',
@@ -515,6 +513,7 @@ class _VoucherManagementState extends State<VoucherManagement> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => const VoucherEntryFormModal(mode: VoucherEntryFormMode.create),
     );
 
@@ -527,6 +526,7 @@ class _VoucherManagementState extends State<VoucherManagement> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => VoucherEntryFormModal(mode: VoucherEntryFormMode.edit, initialVoucher: existing),
     );
 
@@ -628,6 +628,7 @@ class _VoucherManagementState extends State<VoucherManagement> {
                   context: context,
                   useSafeArea: true,
                   isScrollControlled: true,
+                  requestFocus: false,
                   builder: (context) => Consumer<AccountingVoucherManagementProvider>(
                     builder: (context, provider, _) {
                       return AuditHistoryModal(
@@ -682,8 +683,7 @@ class _VoucherManagementState extends State<VoucherManagement> {
                   preferredSize: const Size.fromHeight(kToolbarHeight),
                   child: Padding(
                     padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8),
-                    child: textFormField(
-                      context: context,
+                    child: CustomTextFormField(
                       controller: _searchController,
                       hint: "Search Voucher No, Voucher type...",
                       prefixIcon: const Icon(Icons.search_rounded),
@@ -721,7 +721,7 @@ class _VoucherManagementState extends State<VoucherManagement> {
                 ),
               ) :
               provider.vouchersStatus == DataUiStatus.loading || provider.utilsStatus == DataUiStatus.loading
-              ? const SliverFillRemaining(child: AccountingConfigSkeletonLoader(itemCount: 7, itemHeight: 80))
+              ? const SliverFillRemaining(child: GenericSkeletonLoader(itemCount: 7, itemHeight: 80))
               : provider.vouchersStatus == DataUiStatus.error
               ? SliverFillRemaining(child: Center(child: Padding(
                 padding: const EdgeInsets.all(16),
@@ -924,8 +924,7 @@ class _VoucherManagementState extends State<VoucherManagement> {
 
                     const SizedBox(height: 16),
 
-                    textFormField(
-                      context: context,
+                    CustomTextFormField(
                       controller: _filterDateFromController,
                       label: 'Date From',
                       labelTrailing: provider.selectedDateFrom != null ? TextButton(
@@ -945,8 +944,7 @@ class _VoucherManagementState extends State<VoucherManagement> {
 
                     const SizedBox(height: 16),
 
-                    textFormField(
-                      context: context,
+                    CustomTextFormField(
                       controller: _filterDateToController,
                       label: 'Date To',
                       labelTrailing: provider.selectedDateTo != null ? TextButton(
@@ -1134,6 +1132,7 @@ class VoucherCard extends StatelessWidget {
               context: context,
               useSafeArea: true,
               isScrollControlled: true,
+              requestFocus: false,
               builder: (context) => Consumer<AccountingVoucherManagementProvider>(
                 builder: (context, provider, _) {
                   return AuditHistoryByIdModal(

@@ -124,7 +124,7 @@ class ApiEndpoints {
 
   // Accounting Endpoints
   static const String accountingBaseUrl = '/accounting';
-  static const String accountingUtilsBaseUrl = '$accountingBaseUrl/accounting-utils/';
+  static const String accountingUtilsBaseUrl = '$accountingBaseUrl/accounting-utils';
   // Accounting Configuration
   static const String accountingConfigurationBaseUrl = '$accountingBaseUrl/configuration';
   static const String accountingConfigurationUtils = '$accountingUtilsBaseUrl/accounting-configuration/utils/';
@@ -293,6 +293,102 @@ class ApiEndpoints {
 
   static const String budgetItemUtils = '$projectManagementUtilsBaseUrl/boq-budgeting-line/utils/';
 
+
+  // Asset Management Endpoints
+  static const String assetManagementBaseUrl = '/asset-management';
+  static const String assetManagementUtilsBaseUrl = '$assetManagementBaseUrl/utils';
+
+  // Asset Category
+  static const String assetCategoryBaseUrl = '$assetManagementBaseUrl/category';
+  static const String assetCategoryFetch = '$assetCategoryBaseUrl/list/';
+  static String assetCategoryFetchById(String pk) => '$assetCategoryBaseUrl/$pk/detail/';
+  static const String assetCategoryCreate = '$assetCategoryBaseUrl/create/';
+  static String assetCategoryUpdate(String pk) => '$assetCategoryBaseUrl/$pk/update/';
+  static String assetCategoryDelete(String pk) => '$assetCategoryBaseUrl/$pk/delete/';
+  static String setAssetCategoryFieldRequirement(String pk) => '$assetCategoryBaseUrl/$pk/field-requirement/set/';
+  static String updateAssetCategoryFieldRequirement(String categoryPk, String fieldPk) => '$assetCategoryBaseUrl/$categoryPk/field-requirement/$fieldPk/update/';
+  static String deleteAssetCategoryFieldRequirement(String categoryPk, String fieldPk) => '$assetCategoryBaseUrl/$categoryPk/field-requirement/$fieldPk/delete/';
+  static const String assetCategoryHistory = '$assetCategoryBaseUrl/get-asset-category-model-history/';
+  static String assetCategoryHistoryById(String pk) => '$assetCategoryBaseUrl/$pk/get-asset-category-history/';
+  static String assetCategoryFieldRequirementHistory(String categoryPk, String fieldPk) => '$assetCategoryBaseUrl/$categoryPk/field-requirement/$fieldPk/get-asset-field-requirement-history/';
+
+  static String assetCategorySubCategoryFetch(String pk) => '$assetCategoryBaseUrl/$pk/list-sub-categories/';
+  static String assetCategoryAssetFetch(String pk) => '$assetCategoryBaseUrl/$pk/list-asset/';
+
+  static const String assetCategoryUtils = '$assetManagementUtilsBaseUrl/category/utils/';
+
+  // Asset Subcategory
+  static const String assetSubCategoryBaseUrl = '$assetManagementBaseUrl/sub-category';
+  static const String assetSubCategoryFetch = '$assetSubCategoryBaseUrl/list/';
+  static String assetSubCategoryFetchById(String pk) => '$assetSubCategoryBaseUrl/$pk/detail/';
+  static const String assetSubCategoryCreate = '$assetSubCategoryBaseUrl/create/';
+  static String assetSubCategoryUpdate(String pk) => '$assetSubCategoryBaseUrl/$pk/update/';
+  static String assetSubCategoryDelete(String pk) => '$assetSubCategoryBaseUrl/$pk/delete/';
+  static String setAssetSubCategoryFieldRequirement(String pk) => '$assetSubCategoryBaseUrl/$pk/field-requirement/set/';
+  static String updateAssetSubCategoryFieldRequirement(String subcategoryPk, String fieldPk) => '$assetSubCategoryBaseUrl/$subcategoryPk/field-requirement/$fieldPk/update/';
+  static String deleteAssetSubCategoryFieldRequirement(String subcategoryPk, String fieldPk) => '$assetSubCategoryBaseUrl/$subcategoryPk/field-requirement/$fieldPk/delete/';
+  static const String assetSubCategoryHistory = '$assetSubCategoryBaseUrl/get-asset-sub-category-model-history/';
+  static String assetSubCategoryHistoryById(String pk) => '$assetSubCategoryBaseUrl/$pk/get-asset-sub-category-history/';
+  static String assetSubCategoryFieldRequirementHistory(String fieldPk) => '$assetSubCategoryBaseUrl/$fieldPk/get-asset-field-requirement-history/';
+
+  static const String assetSubCategoryUtils = '$assetManagementUtilsBaseUrl/sub-category/utils/';
+  static String assetSubCategoryAssetFetch(String pk) => '$assetSubCategoryBaseUrl/$pk/list-asset/';
+
+  // Assets
+  static const String assetBaseUrl = '$assetManagementBaseUrl/asset';
+  static String assetFetch(String companyId) => '$assetBaseUrl/$companyId/list/';
+  static String assetFetchById(String pk) => '$assetBaseUrl/$pk/detail/';
+  static const String assetCreate = '$assetBaseUrl/create/';
+  static String assetUpdate(String pk) => '$assetBaseUrl/$pk/update/';
+  static String assetChangeStatus(String pk) => '$assetBaseUrl/$pk/change-status/';
+  static String assetDelete(String pk) => '$assetBaseUrl/$pk/delete/';
+  static const String assetHistory = '$assetBaseUrl/get-asset-model-history/';
+  static String assetHistoryById(String pk) => '$assetBaseUrl/$pk/get-asset-history/';
+  static const String assetUtils = '$assetManagementUtilsBaseUrl/asset/utils/';
+
+  // Asset Fuel Log
+  static const String assetFuelLogBaseUrl = '$assetManagementBaseUrl/asset-fuel-log';
+  static const String assetFuelLogUtils = '$assetManagementUtilsBaseUrl/asset-fuel-log/utils/';
+  static const String assetFuelLogFetch = '$assetFuelLogBaseUrl/list/';
+  static String assetFuelLogFetchById(String pk) => '$assetFuelLogBaseUrl/$pk/details/';
+  static const String assetFuelLogCreate = '$assetFuelLogBaseUrl/create/';
+  static String assetFuelLogUpdate(String pk) => '$assetFuelLogBaseUrl/$pk/update/';
+  static String assetFuelLogDelete(String pk) => '$assetFuelLogBaseUrl/$pk/delete/';
+  static String assetFuelLogHistoryById(String pk) => '$assetFuelLogBaseUrl/$pk/get-asset-fuel-history/';
+  static const String assetFuelLogModelHistory = '$assetFuelLogBaseUrl/get-asset-fuel-model-history/';
+
+  // Asset Meter Reading
+  static const String assetMeterReadingBaseUrl = '$assetManagementBaseUrl/asset-meter-log';
+  static const String assetMeterReadingUtils = '$assetManagementUtilsBaseUrl/asset-meter-log/utils/';
+  static const String assetMeterReadingFetch = '$assetMeterReadingBaseUrl/list/';
+  static String assetMeterReadingFetchById(String pk) => '$assetMeterReadingBaseUrl/$pk/details/';
+  static const String assetMeterReadingCreate = '$assetMeterReadingBaseUrl/create/';
+  static String assetMeterReadingUpdate(String pk) => '$assetMeterReadingBaseUrl/$pk/update/';
+  static String assetMeterReadingDelete(String pk) => '$assetMeterReadingBaseUrl/$pk/delete/';
+  static String assetMeterReadingHistoryById(String pk) => '$assetMeterReadingBaseUrl/$pk/get-asset-meter-history/';
+  static const String assetMeterReadingModelHistory = '$assetMeterReadingBaseUrl/get-asset-meter-model-history/';
+
+  // Asset Work Log
+  static const String assetWorkLogBaseUrl = '$assetManagementBaseUrl/asset-work-log';
+  static const String assetWorkLogUtils = '$assetManagementUtilsBaseUrl/asset-work-log/utils/';
+  static const String assetWorkLogFetch = '$assetWorkLogBaseUrl/list/';
+  static String assetWorkLogFetchById(String pk) => '$assetWorkLogBaseUrl/$pk/details/';
+  static const String assetWorkLogCreate = '$assetWorkLogBaseUrl/create/';
+  static String assetWorkLogUpdate(String pk) => '$assetWorkLogBaseUrl/$pk/update/';
+  static String assetWorkLogDelete(String pk) => '$assetWorkLogBaseUrl/$pk/delete/';
+  static String assetWorkLogHistoryById(String pk) => '$assetWorkLogBaseUrl/$pk/get-asset-work-log-history/';
+  static const String assetWorkLogModelHistory = '$assetWorkLogBaseUrl/get-asset-work-log-model-history/';
+
+  // Asset Maintenance Plan
+  static const String assetMaintenancePlanBaseUrl = '$assetManagementBaseUrl/asset-maintainance-plan';
+  static const String assetMaintenancePlanUtils = '$assetManagementUtilsBaseUrl/asset-maintainance-plan/utils/';
+  static const String assetMaintenancePlanFetch = '$assetMaintenancePlanBaseUrl/list/';
+  static String assetMaintenancePlanFetchById(String pk) => '$assetMaintenancePlanBaseUrl/$pk/details/';
+  static const String assetMaintenancePlanCreate = '$assetMaintenancePlanBaseUrl/create/';
+  static String assetMaintenancePlanUpdate(String pk) => '$assetMaintenancePlanBaseUrl/$pk/update/';
+  static String assetMaintenancePlanDelete(String pk) => '$assetMaintenancePlanBaseUrl/$pk/delete/';
+  static String assetMaintenancePlanHistoryById(String pk) => '$assetMaintenancePlanBaseUrl/$pk/get-maintenance-plan-history/';
+  static const String assetMaintenancePlanModelHistory = '$assetMaintenancePlanBaseUrl/get-maintenance-plan-model-history/';
 
 
   // System Manager

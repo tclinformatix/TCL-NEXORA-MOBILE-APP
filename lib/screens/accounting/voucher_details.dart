@@ -6,7 +6,7 @@ import 'package:nexora/providers/accounting/accounting_voucher_details_provider.
 import 'package:nexora/models/accounting/accounting_voucher_management_models.dart';
 import 'package:nexora/widgets/dialogs/confirmation_dialogs.dart';
 import 'package:nexora/widgets/filters/search_filter_dropdown.dart';
-import 'package:nexora/widgets/forms/text_form_field.dart';
+import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:nexora/widgets/general/custom_sliver_app_bar.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:nexora/widgets/general/chips.dart';
@@ -18,7 +18,7 @@ import 'package:provider/provider.dart';
 import '../../models/accounting/accounting_voucher_type_models.dart';
 import '../../models/accounting/configuration/accounting_config_fiscal_models.dart';
 import '../../utils/common_primitives.dart';
-import '../../widgets/loaders/skeleton/accounting_configuration_skeleton_loaders.dart';
+import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 
 class VoucherDetails extends StatefulWidget {
   final String voucherUuid;
@@ -267,8 +267,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
         subtitle: 'Reverse Voucher "${voucher.voucherNumber}"? This will create a counter entry.',
         content: Form(
           key: reasonKey,
-          child: textFormField(
-            context: context,
+          child: CustomTextFormField(
             controller: _reverseReasonController,
             hint: 'Reason for Reversal',
             maxLines: 4,
@@ -483,8 +482,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
                     onChanged: (_) {},
                   ),
 
-                  textFormField(
-                    context: context,
+                  CustomTextFormField(
                     controller: _dateController,
                     label: 'Voucher Date',
                     isRequired: true,
@@ -535,15 +533,13 @@ class _VoucherDetailsState extends State<VoucherDetails> {
                     onChanged: (_) {},
                   ),
 
-                  textFormField(
-                    context: context,
+                  CustomTextFormField(
                     controller: _referenceController,
                     label: 'Reference',
                     hint: 'e.g., INV-2024-001',
                   ),
 
-                  textFormField(
-                    context: context,
+                  CustomTextFormField(
                     controller: _narrationController,
                     label: 'Narration',
                     hint: 'Description or notes..',
@@ -626,8 +622,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
         body: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            textFormField(
-              context: context,
+            CustomTextFormField(
               controller: _linesSearchController,
               hint: 'Account, cost centre, description',
               prefixIcon: const Icon(Icons.search_rounded),
@@ -708,8 +703,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
                 },
               ),
               const SizedBox(height: 12),
-              textFormField(
-                context: context,
+              CustomTextFormField(
                 label: 'Description',
                 hint: 'Description',
                 controller: _lineDescControllers[line.uuid]!,
@@ -720,8 +714,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
               Row(
                 children: [
                   Expanded(
-                    child: textFormField(
-                      context: context,
+                    child: CustomTextFormField(
                       controller: _lineDebitControllers[line.uuid]!,
                       label: 'Debit',
                       textInputType: TextInputType.number,
@@ -729,8 +722,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: textFormField(
-                      context: context,
+                    child: CustomTextFormField(
                       controller: _lineCreditControllers[line.uuid]!,
                       label: 'Credit',
                       textInputType: TextInputType.number,
@@ -927,8 +919,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
               ),
 
               const SizedBox(height: 12),
-              textFormField(
-                  context: context,
+              CustomTextFormField(
                   controller: _newLineDescriptionController,
                   label: 'Description',
                   hint: 'Description',
@@ -940,8 +931,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
               Row(
                 children: [
                   Expanded(
-                    child: textFormField(
-                      context: context,
+                    child: CustomTextFormField(
                       controller: _newLineDebitController,
                       label: 'Debit',
                       textInputType: TextInputType.number,
@@ -950,8 +940,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: textFormField(
-                      context: context,
+                    child: CustomTextFormField(
                       controller: _newLineCreditController,
                       label: 'Credit',
                       textInputType: TextInputType.number,
@@ -984,7 +973,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
   Widget _buildSignatoriesTab(AccountingVoucherDetailsProvider provider) {
     if (provider.voucherStatus == DataUiStatus.loading || provider.voucherStatus == DataUiStatus.initial) {
       return const Center(
-        child: AccountingConfigSkeletonLoader(itemCount: 3, itemHeight: 150)
+        child: GenericSkeletonLoader(itemCount: 3, itemHeight: 150)
       );
     }
     else if (provider.voucherStatus == DataUiStatus.error) {

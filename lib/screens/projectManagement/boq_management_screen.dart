@@ -16,7 +16,6 @@ import 'package:nexora/widgets/general/no_permission.dart';
 import 'package:nexora/widgets/general/pagination_navigation_widget.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
-import 'package:toastification/toastification.dart';
 
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../modals/audit_history_modal.dart';
@@ -24,12 +23,13 @@ import '../../models/permission_models.dart';
 import '../../models/projectManagement/boq/boq_management_and_items_models.dart';
 import '../../models/projectManagement/boq/boq_utils_models.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/color_utils.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/cards/info_cards.dart';
 import '../../widgets/cards/outlined_cards.dart';
-import '../../widgets/forms/text_form_field.dart';
-import '../../widgets/loaders/skeleton/accounting_configuration_skeleton_loaders.dart';
+import '../../widgets/forms/custom_text_form_field.dart';
+import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../../widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
 
 class BoqManagementScreen extends StatefulWidget {
@@ -71,6 +71,7 @@ class _BoqManagementScreenState extends State<BoqManagementScreen> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => BoqFormModal(
         mode: mode,
         // companies: provider.companies,
@@ -102,6 +103,7 @@ class _BoqManagementScreenState extends State<BoqManagementScreen> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => Consumer<BoqManagementProvider>(
         builder: (context, provider, _) {
           return AuditHistoryModal(
@@ -120,6 +122,7 @@ class _BoqManagementScreenState extends State<BoqManagementScreen> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => Consumer<BoqManagementProvider>(
         builder: (context, provider, _) {
           return AuditHistoryByIdModal(
@@ -264,8 +267,7 @@ class _BoqManagementScreenState extends State<BoqManagementScreen> {
                     preferredSize: const Size.fromHeight(kToolbarHeight + 6),
                     child: Padding(
                       padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8, top: 6),
-                      child: textFormField(
-                        context: context,
+                      child: CustomTextFormField(
                         controller: _searchController,
                         hint: 'Search BOQ headers...',
                         prefixIcon: const Icon(Icons.search_rounded),
@@ -300,7 +302,7 @@ class _BoqManagementScreenState extends State<BoqManagementScreen> {
                     ),
                   ),
                 ] else if (provider.listStatus == DataUiStatus.loading || provider.utilsStatus == DataUiStatus.loading) ...[
-                  const SliverFillRemaining(child: AccountingConfigSkeletonLoader(itemCount: 7, itemHeight: 100)),
+                  const SliverFillRemaining(child: GenericSkeletonLoader(itemCount: 7, itemHeight: 100)),
                 ] else if (provider.listStatus == DataUiStatus.error) ...[
                   SliverFillRemaining(
                     child: Center(
@@ -1179,8 +1181,7 @@ class _BoqFormModalState extends State<BoqFormModal> {
                     const SizedBox(height: 16),
 
                     // Title
-                    textFormField(
-                      context: context,
+                    CustomTextFormField(
                       controller: _titleController,
                       label: 'Title',
                       enabled: !_isView,
@@ -1196,8 +1197,7 @@ class _BoqFormModalState extends State<BoqFormModal> {
                     const SizedBox(height: 16),
 
                     // Version
-                    textFormField(
-                      context: context,
+                    CustomTextFormField(
                       controller: _versionController,
                       label: 'Version',
                       enabled: !_isView,

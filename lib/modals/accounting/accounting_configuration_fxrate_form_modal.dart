@@ -5,7 +5,7 @@ import 'package:nexora/models/accounting/configuration/accounting_config_fxrate_
 import 'package:nexora/models/accounting/configuration/currency_model.dart';
 import 'package:nexora/widgets/filters/search_filter_dropdown.dart';
 
-import '../../widgets/forms/text_form_field.dart';
+import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/general/bullet_list.dart';
 import '../../widgets/general/modal_header_sliver_app_bar.dart';
 
@@ -125,9 +125,8 @@ class _AccountingConfigurationFxRateFormModalState extends State<AccountingConfi
 
                     const SizedBox(height: 16),
 
-                    textFormField(
+                    CustomTextFormField(
                       autoValidateMode: AutovalidateMode.onUnfocus,
-                      context: context,
                       isRequired: true,
                       isReadOnly: widget.mode == AccountingConfigurationFxRateFormMode.view,
                       label: "Exchange Rate",

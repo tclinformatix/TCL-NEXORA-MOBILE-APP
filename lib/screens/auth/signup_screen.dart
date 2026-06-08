@@ -8,7 +8,7 @@ import 'package:nexora/theme/app_theme.dart';
 
 import '../../theme/theme_provider.dart';
 import '../../utils/form_validators.dart';
-import '../../widgets/forms/text_form_field.dart';
+import '../../widgets/forms/custom_text_form_field.dart';
 
 /// The Sign-Up screen.
 ///
@@ -148,8 +148,7 @@ class _SignupScreenState extends State<SignupScreen> {
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                         const SizedBox(height: 32),
-                        textFormField(
-                          context: context,
+                        CustomTextFormField(
                           label: 'Employee ID or Email',
                           hint: 'Enter Employee ID or Email',
                           controller: _emailController,
@@ -166,8 +165,7 @@ class _SignupScreenState extends State<SignupScreen> {
                           // ),
                         ),
                         const SizedBox(height: 20),
-                        textFormField(
-                          context: context,
+                        CustomTextFormField(
                           label: 'Password',
                           hint: 'Enter your password',
                           controller: _passwordController,
@@ -189,8 +187,7 @@ class _SignupScreenState extends State<SignupScreen> {
                           // ),
                         ),
                         const SizedBox(height: 20),
-                        textFormField(
-                          context: context,
+                        CustomTextFormField(
                           label: 'Confirm Password',
                           hint: 'Confirm your password',
                           controller: _confirmPasswordController,

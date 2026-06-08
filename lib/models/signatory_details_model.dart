@@ -42,7 +42,7 @@ class SignatoryDetailModel {
         canOverrideReject: json['can_override_reject'],
         sequenceApproverInformation: SequenceApproverInformation.fromJson(json['sequence_approver_informtion']),
         actionByInformation: ActionByInformation.fromJson(json['action_by_information']),
-        actionAt: json['action_at'],
+        actionAt: json['action_at'] ?? 'N/A',
         extraInformation: ExtraInformation.fromJson(json['extra_informations'])
     );
   }

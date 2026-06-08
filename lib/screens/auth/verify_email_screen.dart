@@ -6,7 +6,7 @@ import '../../providers/authProviders/auth_provider.dart';
 import '../../routes/app_routes.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/theme_provider.dart';
-import '../../widgets/forms/text_form_field.dart';
+import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/general/show_toast_message.dart';
 
 /// The email verification screen.
@@ -210,8 +210,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
               
                           const SizedBox(height: 40),
               
-                          textFormField(
-                            context: context,
+                          CustomTextFormField(
                             label: 'Verification Code',
                             hint: 'Enter 6-digit code',
                             controller: _codeController,

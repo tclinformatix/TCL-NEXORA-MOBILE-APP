@@ -6,7 +6,7 @@ import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/screens/app_shell.dart';
 import 'package:nexora/screens/projectManagement/budget_items_from_header_screen.dart';
 import 'package:nexora/widgets/forms/read_only_field.dart';
-import 'package:nexora/widgets/forms/text_form_field.dart';
+import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:nexora/widgets/general/custom_sliver_app_bar.dart';
 import 'package:nexora/widgets/general/modal_header_sliver_app_bar.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
@@ -28,7 +28,7 @@ import '../../widgets/general/chips.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
 import '../../widgets/general/pagination_navigation_widget.dart';
-import '../../widgets/loaders/skeleton/accounting_configuration_skeleton_loaders.dart';
+import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 
 class BudgetManagementScreen extends StatefulWidget {
   const BudgetManagementScreen({super.key});
@@ -64,6 +64,7 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => BudgetHeaderFormModal(
         mode: mode,
         existingItem: existing,
@@ -84,6 +85,7 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => Consumer<BudgetManagementProvider>(
         builder: (context, provider, _) {
           return AuditHistoryModal(
@@ -205,8 +207,7 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
                     preferredSize: const Size.fromHeight(kToolbarHeight + 6),
                     child: Padding(
                       padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8, top: 6),
-                      child: textFormField(
-                        context: context,
+                      child: CustomTextFormField(
                         controller: _searchController,
                         hint: 'Search Budget headers...',
                         prefixIcon: const Icon(Icons.search_rounded),
@@ -241,7 +242,7 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
                     ),
                   ),
                 ] else if (provider.headerListStatus == DataUiStatus.loading || provider.utilsStatus == DataUiStatus.loading)...[
-                  const SliverFillRemaining(child: AccountingConfigSkeletonLoader(itemCount: 7, itemHeight: 100)),
+                  const SliverFillRemaining(child: GenericSkeletonLoader(itemCount: 7, itemHeight: 100)),
                 ] else if (provider.headerListStatus == DataUiStatus.error)...[
                   SliverFillRemaining(
                     child: Center(
@@ -545,7 +546,7 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
                 const SizedBox(height: 16),
                 ElevatedButton.icon(
                   onPressed: () {
-                    // _openFormModal(context, mode: BoqFormMode.create);
+                    _openFormModal(context, mode: BudgetHeaderFormMode.create);
                   },
                   icon: const Icon(Icons.add),
                   label: const Text('Create BOQ Header'),
@@ -584,6 +585,7 @@ class _BudgetListTile extends StatelessWidget {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      requestFocus: false,
       builder: (context) => Consumer<BudgetManagementProvider>(
         builder: (context, provider, _) {
           return AuditHistoryByIdModal(
@@ -993,8 +995,7 @@ class _BudgetHeaderFormModalState extends State<BudgetHeaderFormModal> {
 
                     if (!_isView)...[
                       const SizedBox(height: 12),
-                      textFormField(
-                        context: context,
+                      CustomTextFormField(
                         autoValidateMode: AutovalidateMode.onUserInteraction,
                         controller: _titleController,
                         label: 'Title',

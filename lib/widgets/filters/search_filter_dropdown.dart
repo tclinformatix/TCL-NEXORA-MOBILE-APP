@@ -1,5 +1,6 @@
 import 'package:dropdown_button2/dropdown_button2.dart';
 import 'package:flutter/material.dart';
+import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:nexora/widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
 
 import '../../theme/app_theme.dart';
@@ -10,6 +11,8 @@ class SearchFilterDropdown extends StatelessWidget{
   final double width;
   final String defaultValue;
   final String? selectedValue;
+  final TextEditingController? searchController;
+  final String? searchHint;
   final bool enabled;
   final String? disabledHint;
   final bool isLoading;
@@ -28,6 +31,8 @@ class SearchFilterDropdown extends StatelessWidget{
     this.width = double.infinity,
     required this.defaultValue,
     this.selectedValue,
+    this.searchController,
+    this.searchHint,
     this.enabled = true,
     this.disabledHint,
     this.isLoading = false,
@@ -88,11 +93,34 @@ class SearchFilterDropdown extends StatelessWidget{
               children: [
                 Expanded(
                   child: DropdownButtonFormField2<String>(
+                    dropdownSearchData: searchController != null ? DropdownSearchData(
+                      searchController: searchController!,
+                      searchInnerWidget: Padding(
+                        padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+                        child: CustomTextFormField(
+                          controller: searchController!,
+                          hint: searchHint ?? 'Search',
+                          prefixIcon: const Icon(Icons.search_rounded),
+                          suffix: searchController!.text.isNotEmpty ? IconButton(
+                            onPressed: () => searchController!.clear(),
+                            icon: const Icon(Icons.close_rounded),
+                          ) : null,
+                          maxLines: 1,
+                        ),
+                      ),
+                      searchInnerWidgetHeight: 50,
+                    ) : null,
                     autovalidateMode: autoValidateMode ?? AutovalidateMode.disabled,
                     dropdownStyleData: const DropdownStyleData(maxHeight: 300),
                     isExpanded: true,
                     style: Theme.of(context).textTheme.bodySmall,
                     value: selectedValue ?? defaultValue,
+                    menuItemStyleData: MenuItemStyleData(
+                      selectedMenuItemBuilder: (context, item) => Container(
+                        color: AppTheme.primaryColor.withAlpha(50),
+                        child: item,
+                      )
+                    ),
                     selectedItemBuilder: ((context) {
                       return [
                         if(values == null || !values!.contains(defaultValue)) defaultValue,
@@ -115,7 +143,7 @@ class SearchFilterDropdown extends StatelessWidget{
                       enabled: enabled,
                       isDense: isDense,
                       visualDensity: isDense ? VisualDensity.compact : null,
-                      contentPadding: EdgeInsets.zero,
+                      contentPadding: !isDense ? EdgeInsets.zero : const EdgeInsets.fromLTRB(0, 10, 6, 10),
                       prefixIcon: icon != null ? Icon(icon) : null,
                       // error: errorText != null ? Padding(
                       //   padding: const EdgeInsets.only(left: 12),

@@ -2,6 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:nexora/providers/accounting/accounting_voucher_details_provider.dart';
 import 'package:nexora/providers/accounting/accounting_voucher_management_provider.dart';
 import 'package:nexora/providers/accounting/accounting_voucher_type_provider.dart';
+import 'package:nexora/providers/assetManagementProviders/asset_category_details_provider.dart';
+import 'package:nexora/providers/assetManagementProviders/asset_category_provider.dart';
+import 'package:nexora/providers/assetManagementProviders/asset_subcategory_details_provider.dart';
+import 'package:nexora/providers/assetManagementProviders/asset_subcategory_provider.dart';
+import 'package:nexora/providers/assetManagementProviders/asset_details_provider.dart';
+import 'package:nexora/providers/assetManagementProviders/asset_meter_reading_provider.dart';
+import 'package:nexora/providers/assetManagementProviders/asset_provider.dart';
+import 'package:nexora/providers/assetManagementProviders/asset_fuel_log_provider.dart';
+import 'package:nexora/providers/assetManagementProviders/asset_work_log_provider.dart';
+import 'package:nexora/providers/assetManagementProviders/asset_maintenance_plan_provider.dart';
+import 'package:nexora/repositories/assetManagementRepositories/asset_fuel_log_repository.dart';
+import 'package:nexora/repositories/assetManagementRepositories/asset_work_log_repository.dart';
+import 'package:nexora/repositories/assetManagementRepositories/asset_maintenance_plan_repository.dart';
+import 'package:nexora/repositories/assetManagementRepositories/asset_meter_reading_repository.dart';
+import 'package:nexora/repositories/assetManagementRepositories/asset_repository.dart';
 import 'package:nexora/providers/permissions_provider.dart';
 import 'package:nexora/providers/attendanceProviders/attendance_record_provider.dart';
 import 'package:nexora/providers/employeeProviders/employee_bulk_operations_provider.dart';
@@ -12,6 +27,8 @@ import 'package:nexora/providers/projectManagementProviders/budget_items_provide
 import 'package:nexora/providers/projectManagementProviders/budget_management_provider.dart';
 import 'package:nexora/providers/signatory_details_provider.dart';
 import 'package:nexora/repositories/accountingRepositories/accounting_voucher_repository.dart';
+import 'package:nexora/repositories/assetManagementRepositories/asset_category_repository.dart';
+import 'package:nexora/repositories/assetManagementRepositories/asset_subcategory_repository.dart';
 import 'package:nexora/repositories/attendanceRepositories/attendance_record_repository.dart';
 import 'package:nexora/repositories/erpSignatoryRepositories/erp_signatory_approvals_repository.dart';
 import 'package:nexora/repositories/permissions_repository.dart';
@@ -128,6 +145,41 @@ Future<void> main() async {
             apiService: context.read<ApiService>(),
           ),
         ),
+        Provider(
+          create: (context) => AssetCategoryRepository(
+            apiService: context.read<ApiService>(),
+          ),
+        ),
+        Provider(
+          create: (context) => AssetSubCategoryRepository(
+            apiService: context.read<ApiService>(),
+          ),
+        ),
+        Provider(
+          create: (context) => AssetRepository(
+            apiService: context.read<ApiService>(),
+          ),
+        ),
+        Provider(
+          create: (context) => AssetMeterReadingRepository(
+            apiService: context.read<ApiService>(),
+          ),
+        ),
+        Provider(
+          create: (context) => AssetFuelLogRepository(
+            apiService: context.read<ApiService>(),
+          ),
+        ),
+        Provider(
+          create: (context) => AssetWorkLogRepository(
+            apiService: context.read<ApiService>(),
+          ),
+        ),
+        Provider(
+          create: (context) => AssetMaintenancePlanRepository(
+            apiService: context.read<ApiService>(),
+          ),
+        ),
         ChangeNotifierProvider(
           create: (context) => AuthProvider(
             authRepository: context.read<AuthRepository>(),
@@ -236,6 +288,62 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => SignatoryDetailsProvider(
             repository: context.read<ErpSignatoryApprovalsRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => AssetCategoryProvider(
+            repository: context.read<AssetCategoryRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => AssetCategoryDetailsProvider(
+            repository: context.read<AssetCategoryRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => AssetSubCategoryProvider(
+            repository: context.read<AssetSubCategoryRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => AssetSubCategoryDetailsProvider(
+            repository: context.read<AssetSubCategoryRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => AssetProvider(
+            repository: context.read<AssetRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => AssetDetailsProvider(
+            repository: context.read<AssetRepository>(),
+            meterReadingRepository: context.read<AssetMeterReadingRepository>(),
+            fuelLogRepository: context.read<AssetFuelLogRepository>(),
+            workLogRepository: context.read<AssetWorkLogRepository>(),
+            maintenancePlanRepository: context.read<AssetMaintenancePlanRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => AssetMeterReadingProvider(
+            repository: context.read<AssetMeterReadingRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => AssetFuelLogProvider(
+            repository: context.read<AssetFuelLogRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => AssetWorkLogProvider(
+            repository: context.read<AssetWorkLogRepository>(),
+            meterReadingRepository: context.read<AssetMeterReadingRepository>(),
+            fuelLogRepository: context.read<AssetFuelLogRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => AssetMaintenancePlanProvider(
+            repository: context.read<AssetMaintenancePlanRepository>(),
           ),
         ),
       ],

@@ -21,6 +21,13 @@ import 'package:nexora/screens/employees/employee_list_screen.dart';
 import 'package:nexora/screens/not_found_screen.dart';
 
 import '../screens/accounting/voucher_details.dart';
+import '../screens/assetManagement/asset_category_screen.dart';
+import '../screens/assetManagement/asset_fuel_log_screen.dart';
+import '../screens/assetManagement/asset_meter_reading_screen.dart';
+import '../screens/assetManagement/asset_work_log_screen.dart';
+import '../screens/assetManagement/asset_maintenance_plan_screen.dart';
+import '../screens/assetManagement/asset_subcategory_screen.dart';
+import '../screens/assetManagement/asset_screen.dart';
 import '../screens/projectManagement/boq_header_line_items_screen.dart';
 import '../screens/projectManagement/boq_management_screen.dart';
 import '../screens/projectManagement/project_works_screen.dart';
@@ -69,6 +76,17 @@ class AppRoutes {
   static const String boqItems = 'project-management/boq-items';
   static const String budgetManagement = 'project-management/budget-management';
   static const String budgetItems = 'project-management/budget-items';
+
+  // Asset Management Routes
+  static const String assetCategory = '/asset-management/asset-category';
+  static const String assetSubCategory = '/asset-management/asset-sub-category';
+  static const String assetSubCategorySignatory = '/asset-management/asset-sub-category-signatory';
+  static const String asset = '/asset-management/asset';
+  static const String assetMeterReading = '/asset-management/asset-meter-reading';
+  static const String assetFuelLog = '/asset-management/asset-fuel-log';
+  static const String assetWorkLog = '/asset-management/asset-work-log';
+  static const String assetMaintenancePlan = '/asset-management/asset-maintenance-plan';
+  static const String assetRequests = '/asset-management/asset-requests';
 
   // General
   static const String settings = '/settings';
@@ -151,6 +169,20 @@ class AppRoutes {
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
       };
     }
+    if (groupKey == 'asset-management') {
+      return switch (featureName) {
+        'asset-category' => AppRoutes.assetCategory,
+        'asset-sub-category' => AppRoutes.assetSubCategory,
+        'asset-sub-category-signatory' => AppRoutes.assetSubCategorySignatory,
+        'asset' => AppRoutes.asset,
+        'asset-meter-reading' => AppRoutes.assetMeterReading,
+        'asset-fuel-log' => AppRoutes.assetFuelLog,
+        'asset-work-log' => AppRoutes.assetWorkLog,
+        'asset-maintenance-plan' => AppRoutes.assetMaintenancePlan,
+        'asset-requests' => AppRoutes.assetRequests,
+        _ => featureRoute(groupKey: groupKey, featureName: featureName),
+      };
+    }
 
     return featureRoute(groupKey: groupKey, featureName: featureName);
   }
@@ -213,6 +245,17 @@ class AppRoutes {
     boqItems: (context) => const BoqHeaderLineItemsScreen(),
     budgetManagement: (context) => const BudgetManagementScreen(),
     budgetItems: (context) => const BudgetItemsScreen(),
+
+    assetCategory: (context) => const AssetCategoryScreen(),
+    assetSubCategory: (context) => const AssetSubCategoryScreen(),
+    // assetSubCategorySignatory: (context) => const AssetSubCategorySignatoryScreen(),
+    asset: (context) => const AssetScreen(),
+    assetMeterReading: (context) => const AssetMeterReadingScreen(),
+    assetFuelLog: (context) => const AssetFuelLogScreen(),
+    assetWorkLog: (context) => const AssetWorkLogScreen(),
+    assetMaintenancePlan: (context) =>
+        const AssetMaintenancePlanScreen(),
+    // assetRequests: (context) => const AssetRequestsScreen(),
 
     settings: (context) => const SettingsScreen(),
   };
