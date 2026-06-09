@@ -233,6 +233,22 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
                     ),
                   ),
                   actions: [
+                    if (provider.statistics != null)...[
+                      IconButton(
+                        tooltip: 'View Analytics',
+                        onPressed: () {
+                          showModalBottomSheet(
+                            context: context,
+                            useSafeArea: true,
+                            // isScrollControlled: true,
+                            requestFocus: false,
+                            builder: (context) => RequisitionAnalyticsModal(statistics: provider.statistics!,),
+                          );
+                        },
+                        icon: const Icon(Icons.bar_chart_rounded),
+                      ),
+                    ],
+
                     IconButton(
                       tooltip: 'Requisition Filters',
                       onPressed: () => Scaffold.of(context).openEndDrawer(),
@@ -606,6 +622,506 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
     );
   }
 }
+
+// ── Requisition Analytics Modal ───────────────────────────────────────────────
+
+class RequisitionAnalyticsModal extends StatefulWidget {
+  final RequisitionStatisticsModel statistics;
+  const RequisitionAnalyticsModal({super.key, required this.statistics});
+
+  @override
+  State<RequisitionAnalyticsModal> createState() => _RequisitionAnalyticsModalState();
+}
+
+class _RequisitionAnalyticsModalState extends State<RequisitionAnalyticsModal> {
+  final HeroController _heroController = HeroController();
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+
+  @override
+  Widget build(BuildContext context) {
+    final fmt = NumberFormat.currency(decimalDigits: 3, symbol: "৳");
+
+    return ClipPath(
+      clipper: ShapeBorderClipper(shape: Theme.of(context).bottomSheetTheme.shape!),
+      child: Navigator(
+        key: _navigatorKey,
+        observers: [_heroController],
+        onGenerateRoute: (settings) => MaterialPageRoute(
+          builder: (context) => Scaffold(
+            appBar: AppBar(
+              title: Text(
+                'Requisition Analytics Summary',
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+              ),
+              actions: [
+                IconButton(
+                  onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
+                  icon: const Icon(Icons.close_rounded),
+                ),
+              ],
+            ),
+            body: SafeArea(
+              child: CustomScrollView(
+                slivers: [
+                  SliverList.list(
+                    children: [
+                      AnalyticsSummaryListCard(
+                        heroTag: 'total-requisitions',
+                        title: 'Total Requisitions',
+                        value: widget.statistics.totalCount.toString(),
+                        subtitle: 'All matching requisitions',
+                        navigatorKey: _navigatorKey,
+                        isInListView: true,
+                        listSectionWidget: AnalyticsDetailListSection(
+                          statistics: widget.statistics,
+                          heroTag: 'total-requisitions',
+                          numberFormat: fmt,
+                        ),
+                      ),
+                      AnalyticsSummaryListCard(
+                        heroTag: 'total-value',
+                        title: 'Total Value',
+                        value: fmt.format(widget.statistics.totalAmount),
+                        subtitle: 'Cumulative requested funds',
+                        navigatorKey: _navigatorKey,
+                        isInListView: true,
+                        listSectionWidget: AnalyticsDetailListSection(
+                          statistics: widget.statistics,
+                          heroTag: 'total-value',
+                          numberFormat: fmt,
+                        ),
+                      ),
+                      AnalyticsSummaryListCard(
+                        heroTag: 'overdue-deliveries',
+                        title: 'Overdue Deliveries',
+                        value: widget.statistics.overdueStats.count.toString(),
+                        subtitle: 'Requires attention',
+                        navigatorKey: _navigatorKey,
+                        isInListView: true,
+                        listSectionWidget: AnalyticsDetailListSection(
+                          statistics: widget.statistics,
+                          heroTag: 'overdue-deliveries',
+                          numberFormat: fmt,
+                        ),
+                      ),
+                      AnalyticsSummaryListCard(
+                        heroTag: 'priority-scale',
+                        title: 'Priority Scale',
+                        value: '${widget.statistics.priorityBreakdown.length} Tiers',
+                        subtitle: 'Distribution of active requisitions',
+                        navigatorKey: _navigatorKey,
+                        isInListView: true,
+                        listSectionWidget: AnalyticsDetailListSection(
+                          statistics: widget.statistics,
+                          heroTag: 'priority-scale',
+                          numberFormat: fmt,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          settings: settings,
+        ),
+      ),
+    );
+
+  }
+}
+
+class AnalyticsSummaryListCard extends StatelessWidget {
+  final String heroTag;
+  final String title;
+  final String value;
+  final String subtitle;
+  final GlobalKey<NavigatorState> navigatorKey;
+  final bool isInListView;
+  final Widget listSectionWidget;
+
+  const AnalyticsSummaryListCard({super.key, required this.heroTag, required this.title, required this.value, required this.subtitle, required this.navigatorKey, required this.isInListView, required this.listSectionWidget});
+
+  MaterialColor resolveColor(String key) {
+    return switch (key) {
+      'total-requisitions' => AppTheme.primaryColor.toMaterialColor,
+      'total-value' => Colors.green,
+      'overdue-deliveries' => AppTheme.dangerColor.toMaterialColor,
+      'priority-scale' => Colors.orange,
+      _ => Colors.grey
+    };
+  }
+
+  IconData resolveAnalyticIcon(String key) {
+    return switch (key) {
+      'total-requisitions' => Icons.receipt_long_rounded,
+      'total-value' => Icons.money,
+      'overdue-deliveries' => Icons.access_alarm_rounded,
+      'priority-scale' => Icons.priority_high_rounded,
+      _ => Icons.receipt_long_rounded
+    };
+  }
+
+  Widget headerLeading(IconData icon) {
+    return AspectRatio(
+      aspectRatio: 1,
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: ShapeDecoration(
+            color: resolveColor(heroTag).withAlpha(40),
+            shape: RoundedSuperellipseBorder(
+              borderRadius: BorderRadius.circular(12),
+            )
+        ),
+        child: Icon(icon, color: resolveColor(heroTag),),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Hero(
+      tag: heroTag,
+      child: Card(
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+        margin: const EdgeInsets.only(left: 12, right: 12, bottom: 8),
+        child: InkWell(
+          customBorder: Theme.of(context).cardTheme.shape,
+          onTap: !isInListView ? null : () {
+            navigatorKey.currentState?.push(
+              MaterialPageRoute(
+                builder: (context) => AnalyticsDetailView(
+                  detailCard: AnalyticsSummaryListCard(
+                    heroTag: heroTag,
+                    title: title,
+                    value: value,
+                    subtitle: subtitle,
+                    navigatorKey: navigatorKey,
+                    isInListView: false,
+                    listSectionWidget: listSectionWidget,
+                  ),
+                )
+              ),
+            );
+          },
+          child: ClipPath(
+            clipper: ShapeBorderClipper(shape: Theme.of(context).cardTheme.shape!),
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                  border: Border(left: BorderSide(color: resolveColor(heroTag), width: 4))
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          spacing: 12,
+                          children: [
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 60),
+                              child: headerLeading(resolveAnalyticIcon(heroTag)),
+                            ),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    title,
+                                    style: Theme.of(context).textTheme.bodySmall,
+                                  ),
+                                  Text(
+                                    value,
+                                    style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                                  ),
+                                  Text(
+                                    subtitle,
+                                    style: Theme.of(context).textTheme.labelLarge,
+                                  ),
+                                ],
+                              ),
+                            ),
+
+                          ],
+                        )
+                      ),
+                      if (isInListView)...[
+                        const Icon(Icons.arrow_forward_ios_rounded),
+                      ],
+
+                    ],
+                  ),
+
+                  if (!isInListView)...[
+                    const Divider(height: 16),
+
+                    Expanded(child: listSectionWidget),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class AnalyticsDetailView extends StatelessWidget {
+  final Widget detailCard;
+
+  const AnalyticsDetailView({super.key, required this.detailCard});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          'Requisition Analytics Summary',
+          style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+        ),
+        actions: [
+          IconButton(
+            onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
+            icon: const Icon(Icons.close_rounded),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: detailCard,
+      ),
+    );
+  }
+}
+
+class AnalyticsDetailListSection extends StatelessWidget {
+  final String heroTag;
+  final RequisitionStatisticsModel statistics;
+  final NumberFormat numberFormat;
+
+  const AnalyticsDetailListSection({super.key, required this.statistics, required this.heroTag, required this.numberFormat});
+
+
+  Widget listHeader(BuildContext context, IconData icon, String title, String chipLabel, MaterialColor color) {
+    return Row(
+      spacing: 4,
+      children: [
+        Icon(icon, color: color),
+        Expanded(
+          child: Text(
+              title,
+              style: Theme.of(context).textTheme.bodySmall
+          ),
+        ),
+        SolidColorChip(label: chipLabel, color: color)
+      ],
+    );
+  }
+
+  Widget getListSectionTitleRow(BuildContext context, String key) {
+    return switch (key) {
+      'total-requisitions' =>
+          listHeader(context, Icons.rule_folder_outlined, 'Project Allocation',
+              "${statistics.projectBreakdowns.length} Projects",
+              AppTheme.primaryColor.toMaterialColor),
+      'total-value' =>
+          listHeader(context, Icons.money, 'Status Distribution',
+              'Status Breakdown',
+              Colors.green),
+      'overdue-deliveries' =>
+          listHeader(context, Icons.access_alarm_rounded, 'Overdue Project Breakdown',
+              "${statistics.overdueStats.projectBreakdowns.length} Affected",
+              AppTheme.dangerColor.toMaterialColor),
+      'priority-scale' =>
+          listHeader(context, Icons.priority_high_rounded, 'Priority Distribution',
+              'Urgency Breakdown',
+              Colors.orange),
+      _ => listHeader(context, Icons.receipt_long_rounded, 'Project Allocation',
+          "${statistics.projectBreakdowns.length} Projects",
+          AppTheme.primaryColor.toMaterialColor),
+    };
+  }
+
+
+
+  // Widget buildListItem(BuildContext context, String key) {
+  //   return switch (key) {
+  //     'total-requisitions' => AnalyticsDetailListItem(
+  //       header: resolveListHeader(context, key),
+  //       numberFormat: numberFormat,
+  //       amount: statistics.totalCount,
+  //       ratio: 1,
+  //       color: AppTheme.primaryColor.toMaterialColor,
+  //     ),
+  //     _ => AnalyticsDetailListItem(),
+  //   };
+  // }
+
+  Widget listHeaderForProjectBreakdown(BuildContext context, ProjectBreakdownModel projectBreakdown) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          projectBreakdown.projectName,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
+        ),
+        Text(
+          projectBreakdown.projectCode,
+          style: Theme.of(context).textTheme.labelLarge,
+        )
+      ],
+    );
+  }
+
+  Widget listHeaderForStatusPriorityBreakdown(BuildContext context, String label, int count) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        spacing: 12,
+        children: [
+          SolidColorChip(
+            label: label,
+            labelStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+            ),
+            color: heroTag == 'total-value'
+                ? ColorResolver.requisitionStatusColor(label)
+                : ColorResolver.requisitionPriorityColor(label)
+          ),
+          Text(
+            "($count)",
+            style: Theme.of(context).textTheme.labelLarge,
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    int itemCount = 0;
+
+    if (heroTag == 'total-requisitions') {
+      itemCount = statistics.projectBreakdowns.length;
+    } else if (heroTag == 'overdue-deliveries') {
+      itemCount = statistics.overdueStats.projectBreakdowns.length;
+    } else if (heroTag == 'priority-scale') {
+      itemCount = statistics.priorityBreakdown.length;
+    } else {
+      itemCount = statistics.statusBreakdown.length;
+    }
+
+    return Column(
+      children: [
+        getListSectionTitleRow(context, heroTag),
+
+        const SizedBox(height: 24),
+
+        Expanded(
+          child: ListView.separated(
+            itemCount: itemCount,
+            separatorBuilder: (context, index) => const Divider(height: 16),
+            itemBuilder: (context, index) {
+              return switch (heroTag) {
+                'total-requisitions' => AnalyticsDetailListItem(
+                  header: listHeaderForProjectBreakdown(context, statistics.projectBreakdowns[index]),
+                  numberFormat: numberFormat,
+                  amount: statistics.projectBreakdowns[index].totalAmount,
+                  ratio: statistics.projectBreakdowns[index].totalAmount / statistics.totalAmount,
+                  color: AppTheme.primaryColor.toMaterialColor,
+                ),
+                'overdue-deliveries' => AnalyticsDetailListItem(
+                  header: listHeaderForProjectBreakdown(context, statistics.overdueStats.projectBreakdowns[index]),
+                  numberFormat: numberFormat,
+                  amount: statistics.overdueStats.projectBreakdowns[index].totalAmount,
+                  ratio: statistics.overdueStats.projectBreakdowns[index].totalAmount / statistics.overdueStats.totalAmount,
+                  color: AppTheme.dangerColor.toMaterialColor,
+                ),
+                'priority-scale' => AnalyticsDetailListItem(
+                  header: listHeaderForStatusPriorityBreakdown(context, statistics.priorityBreakdown[index].label, statistics.priorityBreakdown[index].count),
+                  numberFormat: numberFormat,
+                  amount: statistics.priorityBreakdown[index].totalAmount,
+                  ratio: statistics.priorityBreakdown[index].count / statistics.totalCount,
+                  color: ColorResolver.requisitionPriorityColor(statistics.priorityBreakdown[index].label),
+                ),
+                _ => AnalyticsDetailListItem(
+                  header: listHeaderForStatusPriorityBreakdown(context, statistics.statusBreakdown[index].label, statistics.statusBreakdown[index].count),
+                  numberFormat: numberFormat,
+                  amount: statistics.statusBreakdown[index].totalAmount,
+                  ratio: statistics.statusBreakdown[index].count / statistics.totalCount,
+                  color: ColorResolver.requisitionStatusColor(statistics.statusBreakdown[index].label),
+                ),
+              };
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+
+class AnalyticsDetailListItem extends StatelessWidget {
+  final Widget header;
+  final NumberFormat numberFormat;
+  final double amount;
+  final double ratio;
+  final Color color;
+
+  const AnalyticsDetailListItem({super.key, required this.header, required this.numberFormat, required this.amount, required this.ratio, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        spacing: 8,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 12,
+            children: [
+              Expanded(child: header),
+              Text(
+                numberFormat.format(amount),
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.bold),
+              ),
+            ],
+          ),
+          Row(
+            spacing: 12,
+            children: [
+              Expanded(
+                child: LinearProgressIndicator(
+                  minHeight: 8,
+                  borderRadius: BorderRadius.circular(16),
+                  value: ratio,
+                  backgroundColor: Colors.grey.withAlpha(120),
+                  color: color,
+                ),
+              ),
+              Text(
+                '${(ratio * 100).toStringAsFixed(0)}%',
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 
 // ── Requisition List Card ─────────────────────────────────────────────────────
 

@@ -19,7 +19,7 @@ class ColorResolver {
 
   static Color requisitionStatusColor(String status) {
     return switch (status.toUpperCase()) {
-      'DRAFT' => Colors.grey,
+      'DRAFT' => Colors.grey.shade600,
       'SUBMITTED' => AppTheme.primaryColor,
       'REJECTED' => AppTheme.dangerColor,
       'APPROVED' => Colors.green,
@@ -30,8 +30,8 @@ class ColorResolver {
 
   static Color requisitionPriorityColor(String priority) {
     return switch (priority.toUpperCase()) {
-      'LOW' => Colors.teal,
-      'MEDIUM' => Colors.amber.shade700,
+      'LOW' => Colors.grey.shade600,
+      'MEDIUM' => Colors.teal,
       'HIGH' => Colors.orange,
       'URGENT' => AppTheme.dangerColor,
       _ => Colors.grey,

@@ -148,6 +148,9 @@ class RequisitionListProvider extends ChangeNotifier {
   List<RequisitionListItemModel> _requisitions = const [];
   List<RequisitionListItemModel> get requisitions => _requisitions;
 
+  RequisitionStatisticsModel? _statistics;
+  RequisitionStatisticsModel? get statistics => _statistics;
+
   int? _currentPage;
   int? _totalPages;
   int? get currentPage => _currentPage;
@@ -357,6 +360,7 @@ class RequisitionListProvider extends ChangeNotifier {
         page: page,
       );
       _requisitions = response.results;
+      _statistics = response.statistics;
       _currentPage = response.pagination.currentPage;
       _totalPages = response.pagination.totalPages;
       _listStatus = response.results.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
@@ -481,6 +485,7 @@ class RequisitionListProvider extends ChangeNotifier {
 
   void resetDataAndState() {
     _requisitions = const [];
+    _statistics = null;
     _listStatus = DataUiStatus.initial;
     _listError = null;
     _currentPage = null;
