@@ -653,6 +653,7 @@ class _RequisitionAnalyticsModalState extends State<RequisitionAnalyticsModal> {
                 'Requisition Analytics Summary',
                 style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
               ),
+              titleSpacing: 0,
               actions: [
                 IconButton(
                   onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
@@ -886,6 +887,7 @@ class AnalyticsDetailView extends StatelessWidget {
           'Requisition Analytics Summary',
           style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
         ),
+        titleSpacing: 0,
         actions: [
           IconButton(
             onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
@@ -947,21 +949,6 @@ class AnalyticsDetailListSection extends StatelessWidget {
           AppTheme.primaryColor.toMaterialColor),
     };
   }
-
-
-
-  // Widget buildListItem(BuildContext context, String key) {
-  //   return switch (key) {
-  //     'total-requisitions' => AnalyticsDetailListItem(
-  //       header: resolveListHeader(context, key),
-  //       numberFormat: numberFormat,
-  //       amount: statistics.totalCount,
-  //       ratio: 1,
-  //       color: AppTheme.primaryColor.toMaterialColor,
-  //     ),
-  //     _ => AnalyticsDetailListItem(),
-  //   };
-  // }
 
   Widget listHeaderForProjectBreakdown(BuildContext context, ProjectBreakdownModel projectBreakdown) {
     return Column(
