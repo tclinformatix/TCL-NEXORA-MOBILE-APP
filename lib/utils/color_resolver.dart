@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import 'color_utils.dart';
 
 class ColorResolver {
   static Color assetStatusColor(String status) {
@@ -35,6 +36,16 @@ class ColorResolver {
       'HIGH' => Colors.orange,
       'URGENT' => AppTheme.dangerColor,
       _ => Colors.grey,
+    };
+  }
+
+  static Color requisitionStatsColor(String key) {
+    return switch (key) {
+      'total-requisitions' => AppTheme.primaryColor.toMaterialColor,
+      'total-value' => Colors.green,
+      'overdue-deliveries' => AppTheme.dangerColor.toMaterialColor,
+      'priority-scale' => Colors.orange,
+      _ => Colors.grey
     };
   }
 }
