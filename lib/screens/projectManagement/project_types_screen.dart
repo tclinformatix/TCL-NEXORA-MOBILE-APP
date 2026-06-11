@@ -642,6 +642,8 @@ class _ProjectTypeFormModalState extends State<ProjectTypeFormModal> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   final TextEditingController _typeNameController = TextEditingController();
 
+  final TextEditingController _companySearchController = TextEditingController();
+
   ProjectTypeUtilsCompanyModel? _selectedCompany;
   ProjectTypeDetail? _detail;
   bool _loadingDetail = false;
@@ -692,6 +694,7 @@ class _ProjectTypeFormModalState extends State<ProjectTypeFormModal> {
   @override
   void dispose() {
     _typeNameController.dispose();
+    _companySearchController.dispose();
     super.dispose();
   }
 
@@ -723,7 +726,10 @@ class _ProjectTypeFormModalState extends State<ProjectTypeFormModal> {
 
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsetsGeometry.symmetric(horizontal: 16, vertical: 8),
+        padding: EdgeInsetsGeometry.only(
+          left: 16, right: 16, top: 8,
+          bottom: MediaQuery.of(context).viewInsets.bottom + 16,
+        ),
         child: Form(
           key: _formKey,
           child: CustomScrollView(
@@ -741,10 +747,11 @@ class _ProjectTypeFormModalState extends State<ProjectTypeFormModal> {
                     SearchFilterDropdown(
                       isDense: false,
                       enabled: _isCreate,
+                      searchController: _companySearchController,
                       label: 'Company',
                       isRequired: !_isView,
                       icon: Icons.apartment_rounded,
-                      defaultValue: _selectedCompany?.name ?? 'Select Company',
+                      defaultValue: 'Select Company',
                       selectedValue: _isCreate ? _selectedCompany?.name : null,
                       values: _isCreate ? companyLabels : const [],
                       validator: _isView
@@ -752,11 +759,18 @@ class _ProjectTypeFormModalState extends State<ProjectTypeFormModal> {
                           : (value) => _selectedCompany == null ? 'This field is required' : null,
                       onChanged: (value) {
                         if (!_isCreate) return;
-                        if (value == null || value.isEmpty) return;
+                        if (value == null || value.isEmpty) {
+                          setState(() {
+                            _selectedCompany = null;
+                            _companySearchController.clear();
+                          });
+                          return;
+                        }
                         final matches = widget.companies.where((c) => c.name == value).toList();
                         if (matches.isEmpty) return;
                         setState(() {
                           _selectedCompany = matches.first;
+                          _companySearchController.clear();
                         });
                       },
                     ),
@@ -797,68 +811,99 @@ class _ProjectTypeFormModalState extends State<ProjectTypeFormModal> {
                     // View mode: Assigned Projects
                     if (_isView) ...[
                       const SizedBox(height: 24),
-                      RichText(
-                        text: TextSpan(
-                            children: [
-                              TextSpan(
-                                text: 'Assigned Projects',
-                                style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+                      Row(
+                        spacing: 16,
+                        children: [
+                          Expanded(
+                            child: RichText(
+                              text: TextSpan(
+                                  children: [
+                                    TextSpan(
+                                      text: 'Assigned Projects',
+                                      style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+                                    ),
+                                    if (_detail != null && _detail!.projects.isNotEmpty)...[
+                                      WidgetSpan(
+                                          alignment: PlaceholderAlignment.middle,
+                                          child: Padding(
+                                            padding: const EdgeInsets.only(left: 8),
+                                            child: GenericChip(label: _detail!.projects.length.toString(), color: AppTheme.primaryColor.toMaterialColor.shade700),
+                                          )
+                                      )
+                                    ]
+                                  ]
                               ),
-                              if (_detail != null && _detail!.projects.isNotEmpty)...[
-                                WidgetSpan(
-                                    alignment: PlaceholderAlignment.middle,
-                                    child: Padding(
-                                      padding: const EdgeInsets.only(left: 8),
-                                      child: GenericChip(label: _detail!.projects.length.toString(), color: AppTheme.primaryColor.toMaterialColor.shade700),
-                                    )
-                                )
-                              ]
-                            ]
-                        ),
+                            ),
+                          ),
+
+                          TextButton(
+                            onPressed: () {
+                              Navigator.pop(context);
+                              Navigator.pushReplacementNamed(context, AppRoutes.project, arguments: {
+                                'projectTypeId': _detail?.id,
+                              });
+                            },
+                            child: const Text('View All'),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 8),
-                      if (_loadingDetail)
+                      if (_loadingDetail)...[
                         const Center(child: Padding(
                           padding: EdgeInsets.all(16),
                           child: CircularProgressIndicator(),
                         ))
-                      else if (_detail != null && _detail!.projects.isNotEmpty)
-                        ..._detail!.projects.map((project) => Card(
-                          elevation: 0,
-                          shape: RoundedSuperellipseBorder(
-                              borderRadius: BorderRadius.circular(12),
-                              side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant)
-                          ),
-                          margin: const EdgeInsets.only(bottom: 8),
-                          child: Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                TitleValueText(
-                                  title: 'Code:',
-                                  value: project.projectCode,
-                                  style: Theme.of(context).textTheme.bodySmall,
-                                ),
-                                const SizedBox(height: 4),
-                                TitleValueText(
-                                  title: 'Name:',
-                                  value: project.projectName,
-                                  style: Theme.of(context).textTheme.bodySmall,
-                                ),
-                                if (project.projectValue != null) ...[
-                                  const SizedBox(height: 4),
-                                  TitleValueText(
-                                    title: 'Value:',
-                                    value: project.projectValue!,
-                                    style: Theme.of(context).textTheme.bodySmall,
-                                  ),
-                                ],
-                              ],
+                      ]
+                      else if (_detail != null && _detail!.projects.isNotEmpty)...[
+                        ..._detail!.projects.map((project) {
+                          return Card(
+                            elevation: 0,
+                            shape: RoundedSuperellipseBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant)
                             ),
-                          ),
-                        ))
-                      else
+                            margin: const EdgeInsets.only(bottom: 8),
+                            child: InkWell(
+                              onTap: () {
+                                Navigator.pop(context);
+                                Navigator.pushReplacementNamed(context, AppRoutes.project, arguments: {
+                                  'actions' : {
+                                    'open-view-modal': project.projectCode
+                                  },
+                                });
+                              },
+                              child: Padding(
+                                padding: const EdgeInsets.all(12),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    TitleValueText(
+                                      title: 'Code:',
+                                      value: project.projectCode,
+                                      style: Theme.of(context).textTheme.bodySmall,
+                                    ),
+                                    const SizedBox(height: 4),
+                                    TitleValueText(
+                                      title: 'Name:',
+                                      value: project.projectName,
+                                      style: Theme.of(context).textTheme.bodySmall,
+                                    ),
+                                    if (project.projectValue != null) ...[
+                                      const SizedBox(height: 4),
+                                      TitleValueText(
+                                        title: 'Value:',
+                                        value: project.projectValue!,
+                                        style: Theme.of(context).textTheme.bodySmall,
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        })
+                      ]
+                      else...[
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
                           decoration: ShapeDecoration(
@@ -879,6 +924,7 @@ class _ProjectTypeFormModalState extends State<ProjectTypeFormModal> {
                             ],
                           ),
                         ),
+                      ],
                     ],
                   ],
                 ),

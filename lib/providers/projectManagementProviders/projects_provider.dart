@@ -286,6 +286,10 @@ class ProjectsProvider extends ChangeNotifier {
   }
 
   // Select project type filter
+  setSelectedProjectTypeId(String? id) {
+    _selectedProjectTypeId = id;
+    notifyListeners();
+  }
   Future<void> selectProjectType(String? id) async {
     _selectedProjectTypeId = id;
     _clearSearch();

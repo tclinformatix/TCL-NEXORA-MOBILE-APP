@@ -42,8 +42,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
   final TextEditingController _searchController = TextEditingController();
   Timer? _searchDebounce;
 
-  Future<void> _refresh() async {
-    final provider = context.read<ProjectsProvider>();
+  Future<void> _refresh(ProjectsProvider provider) async {
     await provider.checkActionPermissions(context: context, forceRefresh: true);
     if (!mounted) return;
     if (!provider.hasViewPermission) return;
@@ -60,6 +59,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
     BuildContext context, {
     required ProjectFormMode mode,
     ProjectListItem? existing,
+    String? projectCode,
   }) async {
     final provider = context.read<ProjectsProvider>();
 
@@ -74,8 +74,8 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
         existingItem: existing,
         selectedCompanyId: provider.selectedCompanyId,
         initialProjectTypes: provider.filterProjectTypes,
-        fetchDetail: mode == ProjectFormMode.view && existing != null
-            ? () => provider.fetchProjectById(projectCode: existing.projectCode)
+        fetchDetail: mode == ProjectFormMode.view && projectCode != null
+            ? () => provider.fetchProjectById(projectCode: projectCode)
             : null,
         fetchProjectTypesForCompany: provider.fetchProjectTypesForCompany,
       ),
@@ -181,7 +181,27 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _refresh();
+      final provider = context.read<ProjectsProvider>();
+      final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
+      if (args != null) {
+        if (args.containsKey('projectTypeId')) {
+          provider.setSelectedProjectTypeId(args['projectTypeId'] as String);
+        }
+        if (args.containsKey('actions')) {
+          final actions = args['actions'] as Map<String, dynamic>;
+          for (var entry in actions.entries) {
+            switch (entry.key) {
+              case 'open-create-modal':
+                _openFormModal(context, mode: ProjectFormMode.create);
+                break;
+              case 'open-view-modal':
+                _openFormModal(context, mode: ProjectFormMode.view, projectCode: entry.value);
+                break;
+            }
+          }
+        }
+      }
+      _refresh(provider);
     });
   }
 
@@ -251,7 +271,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
       child: Builder(
         builder: (context) {
           return RefreshIndicator(
-            onRefresh: () => _refresh(),
+            onRefresh: () => _refresh(provider),
             child: CustomScrollView(
               slivers: [
                 CustomSliverAppBar(
@@ -402,7 +422,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                 'companyId': context.read<ProjectsProvider>().selectedCompanyId ?? '',
               },
             ),
-            onView: () => _openFormModal(context, mode: ProjectFormMode.view, existing: item),
+            onView: () => _openFormModal(context, mode: ProjectFormMode.view, projectCode: item.projectCode),
             onEdit: () => _openFormModal(context, mode: ProjectFormMode.edit, existing: item),
             onDelete: () {
               showDialog(
