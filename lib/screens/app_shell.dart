@@ -349,7 +349,12 @@ class _AppShellState extends State<AppShell> {
                   ],
                 ),
               ),
-              bottomNavigationBar: widget.bottomNavBar,
+              bottomNavigationBar: widget.bottomNavBar != null ? Padding(
+                padding: EdgeInsets.only(
+                  bottom: MediaQuery.of(context).viewInsets.bottom
+                ),
+                child: widget.bottomNavBar,
+              ) : null,
             );
           }
           else {

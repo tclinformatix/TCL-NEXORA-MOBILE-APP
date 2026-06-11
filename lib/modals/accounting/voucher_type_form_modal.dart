@@ -46,6 +46,8 @@ class _VoucherTypeFormModalState extends State<VoucherTypeFormModal> {
 
   bool get _isView => widget.mode == VoucherTypeFormMode.view;
 
+  bool _isLoading = false;
+
   @override
   void initState() {
     super.initState();
@@ -62,6 +64,10 @@ class _VoucherTypeFormModalState extends State<VoucherTypeFormModal> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
 
+      setState(() {
+        _isLoading = true;
+      });
+
       final provider = context.read<AccountingVoucherTypeProvider>();
 
       if (widget.mode == VoucherTypeFormMode.edit) {
@@ -72,8 +78,22 @@ class _VoucherTypeFormModalState extends State<VoucherTypeFormModal> {
           } catch (_) {}
         }
       }
+      else if (widget.mode == VoucherTypeFormMode.create) {
+        try {
+          _utils = await provider.fetchUtilsForActionModal();
+          _selectedCompany = _utils?.companies.firstOrNull;
+
+          if (_selectedCompany != null) {
+            _utils = await provider.fetchUtilsForActionModal(companyUuid: _selectedCompany!.id);
+          }
+        } catch (_) {}
+      }
 
       _hydrateInitialSelections(provider);
+
+      setState(() {
+        _isLoading = false;
+      });
     });
   }
 
@@ -168,15 +188,21 @@ class _VoucherTypeFormModalState extends State<VoucherTypeFormModal> {
     setState(() {
       _selectedCompany = company;
       _selectedCurrency = null;
+      _isLoading = true;
     });
 
-    if (widget.mode == VoucherTypeFormMode.create && company?.id != null) {
-      try {
-        _utils = await context.read<AccountingVoucherTypeProvider>()
-            .fetchUtilsForActionModal(companyUuid: company!.id);
-      } catch (_) {}
+    if (widget.mode == VoucherTypeFormMode.create) {
+      if (company?.id != null) {
+        try {
+          _utils = await context.read<AccountingVoucherTypeProvider>()
+              .fetchUtilsForActionModal(companyUuid: company!.id);
+        } catch (_) {}
+      }
+
       if (!mounted) return;
-      setState(() {});
+      setState(() {
+        _isLoading = false;
+      });
     }
   }
 
@@ -306,7 +332,10 @@ class _VoucherTypeFormModalState extends State<VoucherTypeFormModal> {
 
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsetsGeometry.symmetric(horizontal: 16, vertical: 8),
+        padding: EdgeInsetsGeometry.only(
+          left: 16, right: 16, top: 8,
+          bottom: MediaQuery.of(context).viewInsets.bottom,
+        ),
         child: Form(
           key: _formKey,
           child: CustomScrollView(
@@ -331,6 +360,7 @@ class _VoucherTypeFormModalState extends State<VoucherTypeFormModal> {
                       enabled: widget.mode == VoucherTypeFormMode.create && !_isView,
                       label: 'Company',
                       isRequired: true,
+                      isLoading: _isLoading && _selectedCompany == null,
                       icon: Icons.apartment_rounded,
                       defaultValue: initialCompanyLabel,
                       selectedValue: selectedCompanyLabel,
@@ -374,6 +404,7 @@ class _VoucherTypeFormModalState extends State<VoucherTypeFormModal> {
 
                     SearchFilterDropdown(
                       isDense: false,
+                      isRequired: true,
                       enabled: !_isView,
                       label: 'Type',
                       defaultValue: widget.mode == VoucherTypeFormMode.create ? 'General' : initialTypeLabel,
@@ -394,6 +425,8 @@ class _VoucherTypeFormModalState extends State<VoucherTypeFormModal> {
 
                     SearchFilterDropdown(
                       isDense: false,
+                      isLoading: _isLoading && _selectedCurrency == null,
+                      isRequired: true,
                       enabled: !_isView && _selectedCompany != null,
                       label: 'Default Currency',
                       defaultValue: currencyDefaultValue,
