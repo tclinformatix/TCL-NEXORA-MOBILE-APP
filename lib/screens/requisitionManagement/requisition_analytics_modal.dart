@@ -260,25 +260,30 @@ class AnalyticsSummaryDetailHeroCard extends StatelessWidget {
             decoration: BoxDecoration(
                 border: Border(left: BorderSide(color: ColorResolver.requisitionStatsColor(stat.key), width: 4))
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SummaryCardHeader(
-                  heroTag: stat.key,
-                  title: stat.title,
-                  value: stat.value,
-                  subtitle: stat.subtitle,
-                ),
-
-                const Divider(height: 16),
-
-                Expanded(
-                  child: AnalyticsDetailListSection(
-                    statistics: stat.statistics!,
-                    heroTag: stat.key,
-                  ),
-                ),
-              ],
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final showDetail = constraints.maxHeight > 150;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SummaryCardHeader(
+                      heroTag: stat.key,
+                      title: stat.title,
+                      value: stat.value,
+                      subtitle: stat.subtitle,
+                    ),
+                    if (showDetail) ...[
+                      const Divider(height: 16),
+                      Expanded(
+                        child: AnalyticsDetailListSection(
+                          statistics: stat.statistics!,
+                          heroTag: stat.key,
+                        ),
+                      ),
+                    ],
+                  ],
+                );
+              },
             ),
           ),
         ),
