@@ -92,11 +92,16 @@ class _VoucherDetailsState extends State<VoucherDetails> {
   _refresh() async {
     await context.read<AccountingVoucherDetailsProvider>().checkActionPermissions(context: context);
     if (!mounted) return;
-    await context.read<AccountingVoucherDetailsProvider>().fetchVoucherEntryById(voucherUuid: widget.voucherUuid);
-    if (!mounted) return;
-    await context.read<AccountingVoucherDetailsProvider>().fetchUtils();
-    if (!mounted) return;
-    await context.read<AccountingVoucherDetailsProvider>().fetchCanResubmit(voucherUuid: widget.voucherUuid);
+    await Future.wait([
+      context.read<AccountingVoucherDetailsProvider>().fetchVoucherEntryById(voucherUuid: widget.voucherUuid),
+      context.read<AccountingVoucherDetailsProvider>().fetchUtils(),
+      context.read<AccountingVoucherDetailsProvider>().fetchCanResubmit(voucherUuid: widget.voucherUuid)
+    ]);
+    // await context.read<AccountingVoucherDetailsProvider>().fetchVoucherEntryById(voucherUuid: widget.voucherUuid);
+    // if (!mounted) return;
+    // await context.read<AccountingVoucherDetailsProvider>().fetchUtils();
+    // if (!mounted) return;
+    // await context.read<AccountingVoucherDetailsProvider>().fetchCanResubmit(voucherUuid: widget.voucherUuid);
   }
 
   void _hydrateVoucherInfoForm() {
@@ -572,7 +577,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
             )
           ],
 
-          if (!_isEditingVoucherInfo && provider.hasEditPermission && details.status == 'DRAFT')...[ 
+          if (!_isEditingVoucherInfo && provider.hasEditPermission && details.status == 'DRAFT')...[
             const SizedBox(height: 16),
             ElevatedButton.icon(
               onPressed: () {
@@ -592,34 +597,48 @@ class _VoucherDetailsState extends State<VoucherDetails> {
 
   Widget _buildVoucherLinesTab(AccountingVoucherDetailsProvider provider) {
     final details = provider.voucherDetails;
-    if (provider.voucherStatus == DataUiStatus.loading) {
-      return const Center(child: CircularProgressIndicator());
-    }
-    if (details == null) {
-      return const Center(
-        child: Text('Error loading Voucher Details'),
-      );
-    }
     final lines = provider.filteredVoucherLines;
 
-    if (lines.isEmpty) {
-      return const Center(
-        child: Text('No Voucher Lines found'),
-      );
-    }
-
-    return RefreshIndicator(
-      onRefresh: () async {
-        await _refresh();
-      },
-      child: Scaffold(
-        floatingActionButton: provider.hasCreatePermission && details.status == 'DRAFT' ?
-          FloatingActionButton(
-            tooltip: "Add New Voucher Line",
-            onPressed: () => _openAddNewLineDialog(),
-            child: const Icon(Icons.add_rounded),
-          ) : null,
-        body: ListView(
+    return Scaffold(
+      floatingActionButton: provider.hasCreatePermission && details != null && details.status == 'DRAFT' ?
+        FloatingActionButton(
+          tooltip: "Add New Voucher Line",
+          onPressed: () => _openAddNewLineDialog(),
+          child: const Icon(Icons.add_rounded),
+        ) : null,
+      body: RefreshIndicator(
+        onRefresh: () async {
+          await _refresh();
+        },
+        child: provider.voucherStatus == DataUiStatus.loading ?
+        const GenericSkeletonLoader(itemCount: 3, itemHeight: 60)
+            : details == null ?
+        const Center(
+          child: Text('Error loading Voucher Details'),
+        )
+            : lines.isEmpty ?
+        Stack(
+          children: [
+            ListView(),
+            Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                spacing: 12,
+                children: [
+                  const Icon(Icons.playlist_remove_rounded, size: 64),
+                  const Text('No Voucher Lines found'),
+                  ElevatedButton.icon(
+                    onPressed: () => _openAddNewLineDialog(),
+                    icon: const Icon(Icons.add_rounded),
+                    label: const Text('Add New Line'),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        )
+            :
+        ListView(
           padding: const EdgeInsets.all(16),
           children: [
             CustomTextFormField(
@@ -649,6 +668,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
           ],
         ),
       ),
+
     );
   }
 
@@ -866,6 +886,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
     await showDialog(
       context: context,
       builder: (context) => AlertDialog(
+        constraints: BoxConstraints(minWidth: MediaQuery.of(context).size.width * 0.8),
         shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
         contentPadding: const EdgeInsets.all(16),
         actionsPadding: const EdgeInsets.all(16),
