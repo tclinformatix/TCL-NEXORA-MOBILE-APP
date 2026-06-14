@@ -339,7 +339,6 @@ class ProjectsProvider extends ChangeNotifier {
     final local = _projects.where((p) =>
       p.projectName.toLowerCase().contains(lower) ||
       p.projectCode.toLowerCase().contains(lower) ||
-      p.companyName.toLowerCase().contains(lower) ||
       p.projectTypeName.toLowerCase().contains(lower) ||
       (p.locationName?.toLowerCase().contains(lower) ?? false) ||
       (p.managerName?.toLowerCase().contains(lower) ?? false) ||

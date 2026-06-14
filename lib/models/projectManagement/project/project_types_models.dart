@@ -129,7 +129,7 @@ class ProjectTypeProject {
     return ProjectTypeProject(
       projectCode: json['project_code'] ?? '',
       projectName: json['project_name'] ?? '',
-      projectValue: json['project_value']?.toString(),
+      projectValue: json['project_value']?.toString() ?? 'N/A',
     );
   }
 }

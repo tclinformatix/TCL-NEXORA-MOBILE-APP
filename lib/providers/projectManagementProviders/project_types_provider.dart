@@ -69,6 +69,8 @@ class ProjectTypesProvider extends ChangeNotifier {
   // Data
   List<ProjectTypeUtilsCompanyModel> _companies = const [];
   List<ProjectTypeListItem> _projectTypes = const [];
+  List<ProjectTypeListItem>? _localSearchResults;
+  String? _currentSearchQuery;
   String? _selectedCompanyId;
 
   AuditHistoryResponse? _modelHistory;
@@ -76,7 +78,9 @@ class ProjectTypesProvider extends ChangeNotifier {
   String? _lastHistoryByIdId;
 
   List<ProjectTypeUtilsCompanyModel> get companies => _companies;
-  List<ProjectTypeListItem> get projectTypes => _projectTypes;
+  List<ProjectTypeListItem> get projectTypes => _localSearchResults ?? _projectTypes;
+  bool get isLocalSearch => _localSearchResults != null;
+  String? get currentSearchQuery => _currentSearchQuery;
   String? get selectedCompanyId => _selectedCompanyId;
 
   ProjectTypeUtilsCompanyModel? get selectedCompany {
@@ -168,6 +172,7 @@ class ProjectTypesProvider extends ChangeNotifier {
   // Select company
   Future<void> selectCompany(String? id) async {
     _selectedCompanyId = id;
+    _clearSearch();
     notifyListeners();
 
     if (id == null) {
@@ -180,8 +185,48 @@ class ProjectTypesProvider extends ChangeNotifier {
     await fetchProjectTypes();
   }
 
+  void _clearSearch() {
+    _localSearchResults = null;
+    _currentSearchQuery = null;
+  }
+
+  // Search: match locally first, fallback to API
+  Future<void> handleSearch(String query) async {
+    if (query.isEmpty) {
+      _clearSearch();
+      notifyListeners();
+      await fetchProjectTypes();
+      return;
+    }
+
+    final lower = query.toLowerCase();
+    final local = _projectTypes.where((item) =>
+        item.typeName.toLowerCase().contains(lower) ||
+            item.companyName.toLowerCase().contains(lower)
+    ).toList();
+
+    if (local.isNotEmpty) {
+      _localSearchResults = local;
+      _currentSearchQuery = query;
+      notifyListeners();
+      return;
+    }
+
+    // No local match — fetch from API with search param
+    _localSearchResults = null;
+    _currentSearchQuery = query;
+    notifyListeners();
+    await fetchProjectTypes(searchQuery: query);
+  }
+
+  void clearSearch() {
+    _clearSearch();
+    notifyListeners();
+    fetchProjectTypes();
+  }
+
   // Fetch list
-  Future<void> fetchProjectTypes({int? page}) async {
+  Future<void> fetchProjectTypes({int? page, String? searchQuery}) async {
     if (_projectTypesStatus == DataUiStatus.loading) return;
 
     _projectTypesStatus = DataUiStatus.loading;
@@ -191,7 +236,8 @@ class ProjectTypesProvider extends ChangeNotifier {
     try {
       final response = await _repository.fetchProjectTypes(
         companyId: _selectedCompanyId ?? '',
-        page: page
+        page: page,
+        search: searchQuery,
       );
       _projectTypes = response.results;
       _currentPage = response.currentPage;

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:nexora/providers/projectManagementProviders/project_types_provider.dart';
 import 'package:nexora/routes/app_routes.dart';
@@ -38,6 +40,7 @@ class _ProjectTypesScreenState extends State<ProjectTypesScreen> {
 
   final TextEditingController _jumpController = TextEditingController();
   final TextEditingController _searchController = TextEditingController();
+  Timer? _searchDebounce;
 
   Future<void> _refresh() async {
     final provider = context.read<ProjectTypesProvider>();
@@ -139,6 +142,22 @@ class _ProjectTypesScreenState extends State<ProjectTypesScreen> {
     );
   }
 
+  void _onSearchChanged(String value) {
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 800), () {
+      if (!mounted) return;
+      context.read<ProjectTypesProvider>().handleSearch(value);
+    });
+    setState(() {});
+  }
+
+  void _clearSearch() {
+    _searchController.clear();
+    _searchDebounce?.cancel();
+    setState(() {});
+    context.read<ProjectTypesProvider>().clearSearch();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -151,18 +170,13 @@ class _ProjectTypesScreenState extends State<ProjectTypesScreen> {
   void dispose() {
     _jumpController.dispose();
     _searchController.dispose();
+    _searchDebounce?.cancel();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<ProjectTypesProvider>();
-
-    final searchQuery = _searchController.text.toLowerCase();
-    final filteredProjectTypes = provider.projectTypes.where((item) {
-      return item.typeName.toLowerCase().contains(searchQuery) ||
-             item.companyName.toLowerCase().contains(searchQuery);
-    }).toList();
 
     return AppShell(
       currentRoute: AppRoutes.projectTypes,
@@ -235,15 +249,10 @@ class _ProjectTypesScreenState extends State<ProjectTypesScreen> {
                         hint: "Search by name or company...",
                         prefixIcon: const Icon(Icons.search_rounded),
                         suffix: _searchController.text.isNotEmpty ? IconButton(
-                          onPressed: () {
-                            _searchController.clear();
-                            setState(() {});
-                          },
+                          onPressed: _clearSearch,
                           icon: const Icon(Icons.close_rounded),
                         ) : null,
-                        onChanged: (value) {
-                          setState(() {});
-                        },
+                        onChanged: (value) => _onSearchChanged(value ?? ''),
                         maxLines: 1
                       ),
                     ),
@@ -289,11 +298,8 @@ class _ProjectTypesScreenState extends State<ProjectTypesScreen> {
                 else if (provider.projectTypesStatus == DataUiStatus.initial)...[
                   const SizedBox.shrink(),
                 ]
-                else if (filteredProjectTypes.isEmpty)...[
-                  _noSearchResultsView(),
-                ]
                 else...[
-                  _buildListView(filteredProjectTypes),
+                  _buildListView(provider.projectTypes),
                 ],
 
               ],
@@ -320,36 +326,10 @@ class _ProjectTypesScreenState extends State<ProjectTypesScreen> {
     );
   }
 
-  Widget _noSearchResultsView() {
-    return SliverFillRemaining(
-      hasScrollBody: false,
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.search_off_rounded, size: 60),
-              const SizedBox(height: 12),
-              Text(
-                'No results found for "${_searchController.text}"',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Try adjusting your search terms.',
-                style: Theme.of(context).textTheme.bodySmall,
-                textAlign: TextAlign.center,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _noProjectTypesView() {
+    final provider = context.read<ProjectTypesProvider>();
+    final isFiltered = _searchController.text.isNotEmpty;
+
     return SliverFillRemaining(
       hasScrollBody: false,
       child: Center(
@@ -358,21 +338,23 @@ class _ProjectTypesScreenState extends State<ProjectTypesScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.category_rounded, size: 60),
+              Icon(isFiltered ? Icons.search_off_rounded : Icons.category_rounded, size: 60),
               const SizedBox(height: 12),
               Text(
-                'No Project Types Found',
+                isFiltered ? 'No Results Found' : 'No Project Types Found',
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 8),
               Text(
-                'No types found for the selected company. Create the first one.',
+                isFiltered
+                    ? 'Try adjusting your search terms.'
+                    : 'No types found for the selected company. Create the first one.',
                 style: Theme.of(context).textTheme.bodySmall,
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 16),
-              if (context.read<ProjectTypesProvider>().hasCreatePermission)
+              if (!isFiltered && provider.hasCreatePermission)
                 ElevatedButton.icon(
                   onPressed: () => _openFormModal(context, mode: ProjectTypeFormMode.create),
                   icon: const Icon(Icons.add),

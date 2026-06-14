@@ -609,8 +609,8 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
     final total = stats.totalWorks;
     final breakdown = stats.statusBreakdown;
 
-    final totalCompleted = breakdown['completed'] ?? 0;
-    final overallRatio = total > 0 ? totalCompleted / total : 0.0;
+    final totalCompletedOrClosed = (breakdown['completed'] ?? 0) + (breakdown['closed'] ?? 0);
+    final overallRatio = total > 0 ? totalCompletedOrClosed / total : 0.0;
 
     return RefreshIndicator(
       onRefresh: _refresh,
@@ -638,12 +638,12 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
                 physics: const NeverScrollableScrollPhysics(),
                 childAspectRatio: aspectRatio,
                 children: [
-                  _statsKpiTile('Total', total),
-                  _statsKpiTile('Planned', breakdown['planned'] ?? 0),
-                  _statsKpiTile('In Progress', breakdown['in_progress'] ?? 0),
-                  _statsKpiTile('Delayed', breakdown['delayed'] ?? 0),
-                  _statsKpiTile('Cancelled', breakdown['cancelled'] ?? 0),
-                  _statsKpiTile('Completed', breakdown['completed'] ?? 0),
+                  _statsKpiTile('Total', 'total', total),
+                  _statsKpiTile('Pending', 'pending', breakdown['pending'] ?? 0),
+                  _statsKpiTile('In Progress', 'in_progress', breakdown['in_progress'] ?? 0),
+                  _statsKpiTile('Delayed', 'delayed', breakdown['delayed'] ?? 0),
+                  _statsKpiTile('Completed', 'completed', breakdown['completed'] ?? 0),
+                  _statsKpiTile('Cancelled', 'cancelled', breakdown['cancelled'] ?? 0),
                 ],
               );
             }
@@ -728,7 +728,7 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
               ),
               const SizedBox(width: 8),
               Text(
-                '${total - totalCompleted} Remaining',
+                '${total - totalCompletedOrClosed} Remaining',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ],
@@ -739,7 +739,7 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
     );
   }
 
-  Widget _statsKpiTile(String title, int value) {
+  Widget _statsKpiTile(String title, String statusKey, int value) {
     return Container(
       constraints: const BoxConstraints(minHeight: 90),
       padding: const EdgeInsets.all(12),
@@ -762,7 +762,7 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
             Text(
               value.toString(),
               style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                color: _workStatusColor(title.toLowerCase()),
+                color: _workStatusColor(statusKey),
                 fontWeight: FontWeight.bold
               ),
             ),
@@ -772,8 +772,9 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
     );
   }
 
-  Color _workStatusColor(String status) {
-    return switch (status.toLowerCase()) {
+  Color _workStatusColor(String statusKey) {
+    return switch (statusKey) {
+      'total' => Colors.blue,
       'completed' || 'closed' => Colors.green,
       'in_progress' => AppTheme.primaryColor.toMaterialColor.shade700,
       'delayed' => AppTheme.secondaryColor.toMaterialColor.shade700,
