@@ -89,16 +89,16 @@ class ProjectsUtilsModel {
     return ProjectsUtilsModel(
       companies: (json['companies'] as List? ?? [])
           .map((e) => ProjectTypeUtilsCompanyModel.fromJson(e as Map<String, dynamic>))
-          .toList(),
+          .toList(growable: false),
       projectTypes: (json['project_types'] as List? ?? [])
           .map((e) => ProjectUtilsProjectType.fromJson(e as Map<String, dynamic>))
-          .toList(),
+          .toList(growable: false),
       locations: (json['location'] as List? ?? [])
           .map((e) => ProjectUtilsLocation.fromJson(e as Map<String, dynamic>))
-          .toList(),
+          .toList(growable: false),
       employees: (json['employees'] as List? ?? [])
           .map((e) => ProjectUtilsEmployee.fromJson(e as Map<String, dynamic>))
-          .toList(),
+          .toList(growable: false),
     );
   }
 }
@@ -224,12 +224,9 @@ class ProjectDetail {
   final String projectCode;
   final String projectName;
   final String? shortName;
-  final String? projectTypeId;
-  final String? projectTypeName;
-  final String? projectTypeCompanyName;
-  final String? projectLocationName;
-  final String? managerEmployeeId;
-  final String? managerName;
+  final ProjectDetailProjectTypeModel projectType;
+  final ProjectDetailsLocationModel? projectLocation;
+  final ProjectDetailManagerModel? manager;
   final String? projectValue;
   final List<ProjectDetailWork> works;
   final ProjectStatistics? statistics;
@@ -240,12 +237,9 @@ class ProjectDetail {
     required this.projectCode,
     required this.projectName,
     this.shortName,
-    this.projectTypeId,
-    this.projectTypeName,
-    this.projectTypeCompanyName,
-    this.projectLocationName,
-    this.managerEmployeeId,
-    this.managerName,
+    required this.projectType,
+    this.projectLocation,
+    this.manager,
     this.projectValue,
     required this.works,
     this.statistics,
@@ -254,29 +248,94 @@ class ProjectDetail {
   });
 
   factory ProjectDetail.fromJson(Map<String, dynamic> json) {
-    final projectType = json['project_type'] as Map<String, dynamic>?;
-    final company = projectType?['company'] as Map<String, dynamic>?;
-    final location = json['project_location'] as Map<String, dynamic>?;
-    final manager = json['manager'] as Map<String, dynamic>?;
     return ProjectDetail(
       projectCode: json['project_code'] ?? '',
       projectName: json['project_name'] ?? '',
       shortName: json['short_name']?.toString(),
-      projectTypeId: projectType?['id']?.toString(),
-      projectTypeName: projectType?['type_name']?.toString(),
-      projectTypeCompanyName: company?['company_name']?.toString(),
-      projectLocationName: location?['location_name']?.toString(),
-      managerEmployeeId: manager?['employee_id']?.toString(),
-      managerName: manager?['employee_full_name']?.toString(),
+      projectType: ProjectDetailProjectTypeModel.fromJson(json['project_type'] as Map<String, dynamic>),
+      projectLocation: ProjectDetailsLocationModel.fromJson(json['project_location'] as Map<String, dynamic>),
+      manager: ProjectDetailManagerModel.fromJson(json['manager'] as Map<String, dynamic>),
       projectValue: json['project_value']?.toString(),
       works: (json['works'] as List? ?? [])
           .map((e) => ProjectDetailWork.fromJson(e as Map<String, dynamic>))
-          .toList(),
+          .toList(growable: false),
       statistics: json['statistics'] != null
           ? ProjectStatistics.fromJson(json['statistics'] as Map<String, dynamic>)
           : null,
       createdAt: json['created_at']?.toString(),
       updatedAt: json['updated_at']?.toString(),
+    );
+  }
+}
+
+class ProjectDetailProjectTypeModel {
+  final String id;
+  final String typeName;
+  final ProjectTypeUtilsCompanyModel company;
+
+  ProjectDetailProjectTypeModel({
+    required this.id,
+    required this.typeName,
+    required this.company,
+  });
+
+  factory ProjectDetailProjectTypeModel.fromJson(Map<String, dynamic> json) {
+    return ProjectDetailProjectTypeModel(
+      id: json['id'] ?? '',
+      typeName: json['type_name'] ?? '',
+      company: ProjectTypeUtilsCompanyModel.fromJson(json['company'] as Map<String, dynamic>),
+    );
+  }
+}
+
+class ProjectDetailManagerModel {
+  final String employeeId;
+  final String employeeFullName;
+  final String employeeStatus;
+  final String health;
+
+  ProjectDetailManagerModel({
+    required this.employeeId,
+    required this.employeeFullName,
+    required this.employeeStatus,
+    required this.health,
+  });
+
+  factory ProjectDetailManagerModel.fromJson(Map<String, dynamic> json) {
+    return ProjectDetailManagerModel(
+      employeeId: json['employee_id'] ?? '',
+      employeeFullName: json['employee_full_name'] ?? '',
+      employeeStatus: json['employee_status'] ?? '',
+      health: json['health'] ?? '',
+    );
+  }
+}
+
+class ProjectDetailsLocationModel {
+  final String id;
+  final String referenceId;
+  final String locationName;
+  final String locationCode;
+  final String city;
+  final String country;
+
+  ProjectDetailsLocationModel({
+    required this.id,
+    required this.referenceId,
+    required this.locationName,
+    required this.locationCode,
+    required this.city,
+    required this.country,
+  });
+
+  factory ProjectDetailsLocationModel.fromJson(Map<String, dynamic> json) {
+    return ProjectDetailsLocationModel(
+      id: json['id'] ?? '',
+      referenceId: (json['reference_id'] ?? '').toString(),
+      locationName: json['location_name'] ?? '',
+      locationCode: json['location_code'] ?? '',
+      city: json['city'] ?? '',
+      country: json['country'] ?? '',
     );
   }
 }

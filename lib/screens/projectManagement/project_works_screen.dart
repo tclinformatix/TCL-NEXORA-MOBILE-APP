@@ -216,10 +216,10 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
       projectCode: detail.projectCode,
       projectName: detail.projectName,
       shortName: detail.shortName,
-      projectTypeName: detail.projectTypeName ?? '',
-      companyName: detail.projectTypeCompanyName ?? '',
-      locationName: detail.projectLocationName,
-      managerName: detail.managerName,
+      projectTypeName: detail.projectType.typeName,
+      companyName: detail.projectType.company.name,
+      locationName: detail.projectLocation?.locationName ?? '',
+      managerName: detail.manager?.employeeFullName ?? '',
       projectValue: detail.projectValue,
       worksCount: detail.statistics?.totalWorks ?? 0,
       createdAt: detail.createdAt ?? '',
@@ -232,11 +232,10 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
       requestFocus: false,
       builder: (context) => ProjectFormModal(
         mode: ProjectFormMode.edit,
-        companies: const [],
+        companies: provider.companies,
         existingItem: existingListItem,
-        selectedCompanyId: null,
-        initialProjectTypes: const [],
-        fetchProjectTypesForCompany: (_) async => const [],
+        selectedCompanyId: detail.projectType.company.id,
+        fetchUtilsForCompanyAndLocation: provider.fetchUtilsForCompanyAndLocation,
       ),
     );
 
@@ -880,13 +879,13 @@ class ProjectDetailsDialog extends StatelessWidget {
 
                 TitleValueText(title: 'Short Name:', value: detail.shortName ?? 'N/A',),
 
-                TitleValueText(title: 'Type:', value: detail.projectTypeName,),
+                TitleValueText(title: 'Type:', value: detail.projectType.typeName,),
 
-                TitleValueText(title: 'Company:', value: detail.projectTypeCompanyName,),
+                TitleValueText(title: 'Company:', value: detail.projectType.company.name,),
 
-                TitleValueText(title: 'Location:', value: detail.projectLocationName ?? 'N/A',),
+                TitleValueText(title: 'Location:', value: detail.projectLocation?.locationName ?? 'N/A',),
 
-                TitleValueText(title: 'Manager:', value: detail.managerName ?? 'N/A',),
+                TitleValueText(title: 'Manager:', value: detail.manager?.employeeFullName ?? 'N/A',),
 
                 TitleValueText(title: 'Value:', value: detail.projectValue ?? 'N/A',),
 
@@ -909,7 +908,10 @@ class ProjectDetailsDialog extends StatelessWidget {
                     width: double.infinity,
                     padding: const EdgeInsets.only(top: 16),
                     child: ElevatedButton.icon(
-                      onPressed: () => onOpenEditModal,
+                      onPressed: () {
+                        Navigator.pop(context);
+                        onOpenEditModal();
+                      },
                       icon: const Icon(Icons.edit_outlined),
                       label: const Text('Edit Project'),
                     ),
@@ -993,20 +995,20 @@ class _WorkListTile extends StatelessWidget {
                 ),
                 color: Colors.blueGrey.withAlpha(40)
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: Wrap(
+                crossAxisAlignment: WrapCrossAlignment.start,
+                spacing: 24,
+                runSpacing: 4,
                 children: [
-                  const SizedBox(height: 4),
                   TitleValueText(
                     title: 'Due: ',
                     value: item.expectedDeliveryDate ?? 'N/A',
-                    style: Theme.of(context).textTheme.bodySmall,
+                    style: Theme.of(context).textTheme.labelLarge,
                   ),
-                  const SizedBox(height: 2),
                   TitleValueText(
                     title: 'Created: ',
                     value: item.createdAt,
-                    style: Theme.of(context).textTheme.bodySmall,
+                    style: Theme.of(context).textTheme.labelLarge,
                   ),
                 ],
               ),

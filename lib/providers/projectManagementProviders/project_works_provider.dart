@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../models/audit_history_models.dart';
 import '../../models/permission_models.dart';
 import '../../models/projectManagement/project/project_models.dart';
+import '../../models/projectManagement/project/project_types_models.dart';
 import '../../models/projectManagement/project/project_works_models.dart';
 import '../../repositories/projectManagementRepositories/project_types_and_works_repository.dart';
 import '../../utils/api_exception.dart';
@@ -195,6 +196,53 @@ class ProjectWorksProvider extends ChangeNotifier {
       }
     }
     notifyListeners();
+  }
+
+  DataUiStatus _utilsStatus = DataUiStatus.initial;
+  String? _utilsError;
+
+  DataUiStatus get utilsStatus => _utilsStatus;
+  String? get utilsError => _utilsError;
+
+
+  List<ProjectTypeUtilsCompanyModel> _companies = const [];
+  List<ProjectTypeUtilsCompanyModel> get companies => _companies;
+
+  Future<void> fetchUtils({bool force = false}) async {
+    if (!force && (_utilsStatus == DataUiStatus.loading || _utilsStatus == DataUiStatus.loaded)) {
+      return;
+    }
+
+    _utilsStatus = DataUiStatus.loading;
+    _utilsError = null;
+    notifyListeners();
+
+    try {
+      final utils = await _repository.fetchProjectsUtils();
+      _companies = utils.companies;
+      _utilsStatus = DataUiStatus.loaded;
+      notifyListeners();
+    } on ApiException catch (e) {
+      log(e.message ?? 'Failed to load utils', name: 'ProjectsProvider.fetchUtils.ApiException');
+      _utilsStatus = DataUiStatus.error;
+      _utilsError = e.message ?? 'Failed to load companies';
+      notifyListeners();
+    } catch (e) {
+      log(e.toString(), name: 'ProjectsProvider.fetchUtils.Exception');
+      _utilsStatus = DataUiStatus.error;
+      _utilsError = 'Network error. Please check your connection and try again.';
+      notifyListeners();
+    }
+  }
+
+  Future<ProjectsUtilsModel?> fetchUtilsForCompanyAndLocation(
+      {required String companyId, String? locationId}) async {
+    try {
+      final utils = await _repository.fetchProjectsUtils(companyId: companyId, locationId: locationId);
+      return utils;
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<void> fetchProjectDetail() async {

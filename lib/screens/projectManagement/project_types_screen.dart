@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:developer';
 
 import 'package:flutter/material.dart';
 import 'package:nexora/providers/projectManagementProviders/project_types_provider.dart';
@@ -797,35 +798,90 @@ class _ProjectTypeFormModalState extends State<ProjectTypeFormModal> {
                         spacing: 16,
                         children: [
                           Expanded(
-                            child: RichText(
-                              text: TextSpan(
-                                  children: [
-                                    TextSpan(
-                                      text: 'Assigned Projects',
-                                      style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
-                                    ),
-                                    if (_detail != null && _detail!.projects.isNotEmpty)...[
-                                      WidgetSpan(
-                                          alignment: PlaceholderAlignment.middle,
-                                          child: Padding(
-                                            padding: const EdgeInsets.only(left: 8),
-                                            child: GenericChip(label: _detail!.projects.length.toString(), color: AppTheme.primaryColor.toMaterialColor.shade700),
+                            child: Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                RichText(
+                                  text: TextSpan(
+                                      children: [
+                                        TextSpan(
+                                          text: 'Assigned Projects',
+                                          style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+                                        ),
+                                        if (_detail != null && _detail!.projects.isNotEmpty)...[
+                                          WidgetSpan(
+                                              alignment: PlaceholderAlignment.middle,
+                                              child: Padding(
+                                                padding: const EdgeInsets.only(left: 8),
+                                                child: GenericChip(label: _detail!.projects.length.toString(), color: AppTheme.primaryColor.toMaterialColor.shade700),
+                                              )
                                           )
-                                      )
-                                    ]
-                                  ]
-                              ),
+                                        ]
+                                      ]
+                                  ),
+                                ),
+
+                                IconButton(
+                                  visualDensity: VisualDensity.compact,
+                                  onPressed: () {
+                                    Navigator.pop(context);
+                                    Navigator.pushReplacementNamed(context, AppRoutes.project, arguments: {
+                                      'projectTypeId': _detail?.id,
+                                    });
+                                  },
+                                  icon: const Icon(Icons.open_in_new_rounded),
+                                ),
+
+                                // InkWell(
+                                //   borderRadius: BorderRadius.circular(16),
+                                //   onTap: () {
+                                //     if (_detail != null) {
+                                //       Navigator.pop(context);
+                                //       Navigator.pushNamed(context, AppRoutes.project, arguments: {
+                                //         'actions': {
+                                //           'create': _detail?.id
+                                //         }
+                                //       });
+                                //     }
+                                //   },
+                                //   child: Container(
+                                //     padding: const EdgeInsets.all(1),
+                                //     decoration: BoxDecoration(
+                                //       borderRadius: BorderRadius.circular(16),
+                                //       border: Border.all(color: AppTheme.primaryColor)
+                                //     ),
+                                //     child: Row(
+                                //       mainAxisSize: MainAxisSize.min,
+                                //       spacing: 4,
+                                //       children: [
+                                //         const Icon(Icons.add_rounded, color: AppTheme.primaryColor,),
+                                //         Text(
+                                //           'Add Project',
+                                //           style: Theme.of(context).textTheme.labelLarge?.copyWith(color: AppTheme.primaryColor),
+                                //         ),
+                                //         const SizedBox(width: 1),
+                                //       ],
+                                //     )
+                                //   ),
+                                // ),
+                              ],
                             ),
                           ),
 
                           TextButton(
                             onPressed: () {
-                              Navigator.pop(context);
-                              Navigator.pushReplacementNamed(context, AppRoutes.project, arguments: {
-                                'projectTypeId': _detail?.id,
-                              });
+                              if (_detail != null) {
+                                Navigator.pop(context);
+                                Navigator.pushNamed(context, AppRoutes.project, arguments: {
+                                  'actions': {
+                                    'create': _detail?.id
+                                  }
+                                });
+                              }
                             },
-                            child: const Text('View All'),
+                            child: const Text('Add New'),
                           ),
                         ],
                       ),
@@ -847,12 +903,14 @@ class _ProjectTypeFormModalState extends State<ProjectTypeFormModal> {
                             margin: const EdgeInsets.only(bottom: 8),
                             child: InkWell(
                               onTap: () {
-                                Navigator.pop(context);
-                                Navigator.pushReplacementNamed(context, AppRoutes.project, arguments: {
-                                  'actions' : {
-                                    'open-view-modal': project.projectCode
-                                  },
-                                });
+                                // Navigator.pop(context);
+                                AppRoutes.navigatorKey.currentState?.pushNamed(
+                                  AppRoutes.projectWorks,
+                                  arguments: {
+                                    'projectCode': project.projectCode,
+                                    'companyId': _detail?.company?.id
+                                  }
+                                );
                               },
                               child: Padding(
                                 padding: const EdgeInsets.all(12),
