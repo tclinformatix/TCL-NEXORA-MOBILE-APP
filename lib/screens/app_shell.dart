@@ -10,6 +10,32 @@ import '../routes/app_routes.dart';
 import '../theme/theme_provider.dart';
 import '../utils/common_primitives.dart';
 
+const _hrmSectionKeys = {
+  'dashboards',
+  'business-company',
+  'core-hr',
+  'employees',
+  'attendance',
+  'leave-management',
+  'payroll',
+  'salary',
+  'salary-appraisal',
+  'salary-advance',
+  'investment',
+  'loan'
+};
+
+const _erpSectionKeys = {
+  'accounting',
+  'project-management',
+  'asset-management',
+  'erp-signatory',
+};
+
+const _systemSectionKeys = {
+  'permissions',
+};
+
 class AppShell extends StatefulWidget {
   final String currentRoute;
   final Widget child;
@@ -400,6 +426,104 @@ class _AppDrawerState extends State<AppDrawer> {
 
   final Map<String, GlobalKey> _childItemKeys = {};
 
+  Widget _buildSectionHeader(BuildContext context, String label) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical:  12),
+      color: Colors.blueGrey.withAlpha(30),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+          fontWeight: FontWeight.bold,
+          letterSpacing: 1.5,
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _buildSectionedItems(
+    BuildContext context,
+    List<PrimaryFeatureModel> features,
+    String currentRoute,
+  ) {
+    final items = <Widget>[];
+    String? lastSection;
+
+    String sectionOf(String key) {
+      if (_hrmSectionKeys.contains(key)) return 'HRM';
+      if (_systemSectionKeys.contains(key)) return 'System';
+      if (_erpSectionKeys.contains(key)) return 'ERP';
+      return 'HRM';
+    }
+
+    for (final primary in features) {
+      if (primary.hasPermission != true) continue;
+
+      final groupKey = primary.key ?? '';
+      final section = sectionOf(groupKey);
+
+      if (section != lastSection) {
+        items.add(_buildSectionHeader(context, section));
+        lastSection = section;
+      }
+
+      final children = primary.children ?? const <SecondaryFeatureModel>[];
+      final routes = children.map((c) => AppRoutes.resolveRoute(groupKey, c.name ?? '')).toList();
+
+      items.add(ExpansionTile(
+        dense: true,
+        key: ValueKey('${primary.key}_${features.length}'),
+        visualDensity: VisualDensity.compact,
+        shape: Border.symmetric(
+          horizontal: BorderSide(
+            color: Theme.of(context).dividerColor.withAlpha(80)
+          ),
+        ),
+        initiallyExpanded: routes.contains(currentRoute),
+        title: Text(
+          primary.label ?? groupKey,
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
+        leading: Icon(primary.icon, size: 20),
+        children: children.map((childFeature) {
+          if (childFeature.hasPermission != true) return const SizedBox.shrink();
+          final route = AppRoutes.resolveRoute(groupKey, childFeature.name ?? '');
+          final key = _childItemKeys.putIfAbsent(route, () => GlobalKey());
+          return ListTile(
+            dense: true,
+            key: key,
+            visualDensity: VisualDensity.compact,
+            titleTextStyle: Theme.of(context).textTheme.bodySmall,
+            title: Text(childFeature.label ?? (childFeature.name ?? 'Feature')),
+            leading: const SizedBox(width: 16),
+            onTap: () {
+              final args = {'title': childFeature.label};
+              if (AppRoutes.isUnknownRoute(route)) {
+                Navigator.pushReplacementNamed(context, route, arguments: args);
+                return;
+              }
+              _navigate(context, route);
+            },
+            selected: currentRoute == route,
+          );
+        }).toList(),
+      ));
+    }
+
+    // Settings always appears under System
+    if (lastSection != 'System') {
+      items.add(_buildSectionHeader(context, 'System'));
+    }
+    items.add(ListTile(
+      dense: true,
+      visualDensity: VisualDensity.compact,
+      title: Text('Settings', style: Theme.of(context).textTheme.bodyMedium),
+      leading: const Icon(Icons.settings_rounded, size: 20),
+      onTap: () => _navigate(context, AppRoutes.settings),
+    ));
+
+    return items;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -425,6 +549,7 @@ class _AppDrawerState extends State<AppDrawer> {
         builder: (context, permissionsProvider, _) {
           final features = permissionsProvider.features;
           return Drawer(
+            width: MediaQuery.of(context).size.width * 0.7,
             child: SafeArea(
               child: ListView(
                 padding: EdgeInsets.zero,
@@ -479,67 +604,7 @@ class _AppDrawerState extends State<AppDrawer> {
                       ),
                     ),
 
-                  ...features.map((primary) {
-                    if(primary.hasPermission != null && primary.hasPermission!) {
-                      final groupKey = primary.key ?? '';
-                      final children = primary.children ?? const <SecondaryFeatureModel>[];
-                      final routes = children.map((c) => AppRoutes.resolveRoute(groupKey, c.name ?? '')).toList();
-
-                      final groupItemKey = ValueKey('${primary.key}_${features.length}');
-                      return ExpansionTile(
-                        dense: true,
-                        key: groupItemKey,
-                        visualDensity: VisualDensity.compact,
-                        initiallyExpanded: routes.contains(currentRoute),
-                        title: Text(
-                          primary.label ?? groupKey,
-                          style: Theme.of(context).textTheme.bodyMedium,
-                        ),
-                        leading: Icon(primary.icon, size: 20,),
-                        children: children.map((childFeature) {
-                          if (childFeature.hasPermission != null && childFeature.hasPermission!) {
-                            final route = AppRoutes.resolveRoute(groupKey, childFeature.name ?? '');
-                            // final childItemKey = ValueKey(childFeature.id);
-                            final key = _childItemKeys.putIfAbsent(
-                              route,
-                                  () => GlobalKey(),
-                            );
-                            return ListTile(
-                              dense: true,
-                              key: key,
-                              visualDensity: VisualDensity.compact,
-                              titleTextStyle: Theme.of(context).textTheme.bodySmall,
-                              title: Text(childFeature.label ?? (childFeature.name ?? 'Feature')),
-                              leading: const SizedBox(width: 16),
-                              onTap: () {
-                                final args = {
-                                  'title': childFeature.label,
-                                };
-                                if (AppRoutes.isUnknownRoute(route)) {
-                                  Navigator.pushReplacementNamed(context, route, arguments: args);
-                                  return;
-                                }
-                                _navigate(context, route);
-                              },
-                              selected: currentRoute == route,
-                            );
-                          }
-                          return const SizedBox.shrink();
-                        }).toList(),
-                      );
-                    }
-                    return const SizedBox.shrink();
-                  }),
-                  ListTile(
-                    dense: true,
-                    visualDensity: VisualDensity.compact,
-                    // titleTextStyle: Theme.of(context).textTheme.bodyMedium,
-                    title: Text('Settings', style: Theme.of(context).textTheme.bodyMedium,),
-                    leading: const Icon(Icons.settings_rounded, size: 20,),
-                    onTap: () {
-                      _navigate(context, AppRoutes.settings);
-                    },
-                  ),
+                  ..._buildSectionedItems(context, features, currentRoute),
                 ],
               ),
             ),
