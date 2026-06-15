@@ -29,7 +29,6 @@ import '../../widgets/cards/info_cards.dart';
 import '../../widgets/cards/outlined_cards.dart';
 import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
-import '../../widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
 
 class ProjectsScreen extends StatefulWidget {
   const ProjectsScreen({super.key});
@@ -649,7 +648,7 @@ class _ProjectListTile extends StatelessWidget {
       child: Card(
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         child: ListTile(
-          contentPadding: const EdgeInsets.fromLTRB(12, 8, 0, 8),
+          contentPadding: const EdgeInsets.fromLTRB(10, 4, 0, 4),
           title: Wrap(
             crossAxisAlignment: WrapCrossAlignment.start,
             spacing: 12,
@@ -819,7 +818,8 @@ class _ProjectFormModalState extends State<ProjectFormModal> {
       _projectNameController.text = detail.projectName;
       _shortNameController.text = detail.shortName ?? '';
       _projectValueController.text = detail.projectValue ?? '';
-      _selectedCompany = widget.companies.where((c) => c.id == detail.projectType.company.id).firstOrNull;
+      // _selectedCompany = widget.companies.where((c) => c.id == detail.projectType.company.id).firstOrNull;
+      _selectedCompany = detail.projectType.company;
 
       WidgetsBinding.instance.addPostFrameCallback((_) async {
         if (!mounted) return;
