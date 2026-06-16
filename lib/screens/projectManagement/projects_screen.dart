@@ -515,7 +515,11 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                       selectedValue: provider.selectedCompany?.name,
                       values: companyValues,
                       onChanged: (value) {
-                        if (value == null) return;
+                        if (value == null) {
+                          provider.selectCompany(null);
+                          _companyFilterSearchController.clear();
+                          return;
+                        }
                         final matches = provider.companies.where((c) => c.name == value).toList(growable: false);
                         provider.selectCompany(matches.isEmpty ? null : matches.first.id);
                         _companyFilterSearchController.clear();

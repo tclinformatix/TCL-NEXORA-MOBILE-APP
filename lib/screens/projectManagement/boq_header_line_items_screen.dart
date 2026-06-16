@@ -265,133 +265,142 @@ class _BoqHeaderLineItemsScreenState extends State<BoqHeaderLineItemsScreen>
 
   @override
   Widget build(BuildContext context) {
+    final provider = context.watch<BoqHeaderLineItemsProvider>();
+    final displayedItems = provider.items;
+
+    final bottomNavBar = displayedItems.isNotEmpty
+        ? PaginationNavigationWidget(
+            currentPage: provider.currentPage ?? 1,
+            totalPages: provider.totalPages ?? 1,
+            canGoPrevious: provider.canGoPrevious,
+            canGoNext: provider.canGoNext,
+            onPrevious: provider.goToPreviousPage,
+            onNext: provider.goToNextPage,
+            onFirst: provider.goToFirstPage,
+            onLast: provider.goToLastPage,
+            jumpToPage: provider.jumpToPage,
+            isLoading: provider.listStatus == DataUiStatus.loading,
+            jumpController: _jumpController,
+          )
+        : null;
+
+    final fab = provider.listStatus == DataUiStatus.loading
+        ? null
+        : displayedItems.isNotEmpty && provider.listStatus == DataUiStatus.loaded
+            ? provider.hasCreatePermission || provider.hasAuditViewModelPermission
+                ? ExpandableFab(
+                    distance: 112,
+                    children: [
+                      if (provider.hasAuditViewModelPermission)
+                        ActionButton(
+                          onPressed: () => _openModelHistoryModal(context),
+                          icon: Icons.history_rounded,
+                          color: AppTheme.secondaryColor,
+                          tooltip: 'View Items History',
+                        ),
+                      if (provider.hasCreatePermission)
+                        ActionButton(
+                          onPressed: () => _openLineItemFormModal(context),
+                          icon: Icons.add_rounded,
+                          color: AppTheme.primaryColor,
+                          tooltip: 'Create BOQ Item',
+                        ),
+                    ],
+                  )
+                : null
+            : provider.hasCreatePermission
+                ? FloatingActionButton(
+                    shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
+                    onPressed: () => _openLineItemFormModal(context),
+                    tooltip: 'Create BOQ Item',
+                    child: const Icon(Icons.add_rounded),
+                  )
+                : null;
+
     if (_isCompanyItemsPage) {
       return AppShell(
         currentRoute: AppRoutes.boqItems,
         endDrawer: _buildCompanyItemsFilters(),
-        child: _buildMainWidget()
+        bottomNavBar: bottomNavBar,
+        floatingActionButton: fab,
+        child: _buildScrollContent(provider, displayedItems),
       );
     }
     else {
-      return _buildMainWidget();
+      return Scaffold(
+        bottomNavigationBar: bottomNavBar,
+        floatingActionButton: fab,
+        body: _buildScrollContent(provider, displayedItems),
+      );
     }
   }
 
-  Widget _buildMainWidget() {
-    final provider = context.watch<BoqHeaderLineItemsProvider>();
-
-    return NestedScrollView(
-      headerSliverBuilder: (context, innerBoxIsScrolled) => [
-        CustomSliverAppBar(
-          floating: true,
-          pinned: true,
-          leading: !_isCompanyItemsPage ? IconButton(
-            icon: const Icon(Icons.arrow_back_ios_new_rounded),
-            onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
-          ) : null,
-          title: 'BOQ Items',
-          subtitle: !_isCompanyItemsPage ? provider.headerDetail?.code != null ? "Header: ${provider.headerDetail?.code}" : null : provider.selectedCompany?.companyName,
-          appBarBottomWidget: PreferredSize(
-            preferredSize: const Size.fromHeight(kToolbarHeight + 6),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-              child: CustomTextFormField(
-                controller: _searchController,
-                hint: 'Search items...',
-                prefixIcon: const Icon(Icons.search_rounded),
-                suffix: _searchController.text.isNotEmpty
-                    ? IconButton(
-                  onPressed: _clearSearch,
-                  icon: const Icon(Icons.close_rounded),
-                )
-                    : null,
-                onChanged: (v) => _onSearchChanged(v ?? ''),
-                maxLines: 1,
+  Widget _buildScrollContent(BoqHeaderLineItemsProvider provider, List<BoqLineItemListItem> displayedItems) {
+    return RefreshIndicator(
+      onRefresh: _refresh,
+      child: CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          CustomSliverAppBar(
+            floating: true,
+            pinned: true,
+            leading: !_isCompanyItemsPage ? IconButton(
+              icon: const Icon(Icons.arrow_back_ios_new_rounded),
+              onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
+            ) : null,
+            title: 'BOQ Items',
+            subtitle: !_isCompanyItemsPage ? provider.headerDetail?.code != null ? "Header: ${provider.headerDetail?.code}" : null : provider.selectedCompany?.companyName,
+            appBarBottomWidget: PreferredSize(
+              preferredSize: const Size.fromHeight(kToolbarHeight + 6),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                child: CustomTextFormField(
+                  controller: _searchController,
+                  hint: 'Search items...',
+                  prefixIcon: const Icon(Icons.search_rounded),
+                  suffix: _searchController.text.isNotEmpty
+                      ? IconButton(
+                    onPressed: _clearSearch,
+                    icon: const Icon(Icons.close_rounded),
+                  )
+                      : null,
+                  onChanged: (v) => _onSearchChanged(v ?? ''),
+                  maxLines: 1,
+                ),
               ),
             ),
-          ),
-          actions: [
-            if (!_isCompanyItemsPage) ...[
-              IconButton(
-                tooltip: 'View Header Details',
-                onPressed: () {
-                  showDialog(
-                      context: context,
-                      builder: (context) {
-                        return HeaderDetailsDialog(
-                          onOpenEditModal: () => _openHeaderEditModal(context),
-                        );
-                        // return _buildHeaderDetailsDialog(provider);
-                      }
-                  );
-                },
-                icon: const Icon(Icons.info_outline_rounded),
-              ),
-            ],
+            actions: [
+              if (!_isCompanyItemsPage) ...[
+                IconButton(
+                  tooltip: 'View Header Details',
+                  onPressed: () {
+                    showDialog(
+                        context: context,
+                        builder: (context) {
+                          return HeaderDetailsDialog(
+                            onOpenEditModal: () => _openHeaderEditModal(context),
+                          );
+                          // return _buildHeaderDetailsDialog(provider);
+                        }
+                    );
+                  },
+                  icon: const Icon(Icons.info_outline_rounded),
+                ),
+              ],
 
-            if (_isCompanyItemsPage)...[
-              IconButton(
-                onPressed: () => Scaffold.of(context).openEndDrawer(),
-                icon: const Icon(Icons.filter_alt_rounded),
-              ),
+              if (_isCompanyItemsPage)...[
+                Builder(
+                  builder: (context) => IconButton(
+                    onPressed: () => Scaffold.of(context).openEndDrawer(),
+                    icon: const Icon(Icons.filter_alt_rounded),
+                  ),
+                ),
+              ],
             ],
-          ],
-        ),
-      ],
-      body: Builder(
-          builder: (context) {
-            final displayedItems = provider.items;
-            return Scaffold(
-              bottomNavigationBar: displayedItems.isNotEmpty
-                  ? PaginationNavigationWidget(
-                currentPage: provider.currentPage ?? 1,
-                totalPages: provider.totalPages ?? 1,
-                canGoPrevious: provider.canGoPrevious,
-                canGoNext: provider.canGoNext,
-                onPrevious: provider.goToPreviousPage,
-                onNext: provider.goToNextPage,
-                onFirst: provider.goToFirstPage,
-                onLast: provider.goToLastPage,
-                jumpToPage: provider.jumpToPage,
-                isLoading: provider.listStatus == DataUiStatus.loading,
-                jumpController: _jumpController,
-              )
-                  : null,
-              floatingActionButton: provider.listStatus == DataUiStatus.loading
-                  ? null
-                  : displayedItems.isNotEmpty && provider.listStatus == DataUiStatus.loaded
-                  ? provider.hasCreatePermission || provider.hasAuditViewModelPermission
-                  ? ExpandableFab(
-                distance: 112,
-                children: [
-                  if (provider.hasAuditViewModelPermission)
-                    ActionButton(
-                      onPressed: () => _openModelHistoryModal(context),
-                      icon: Icons.history_rounded,
-                      color: AppTheme.secondaryColor,
-                      tooltip: 'View Items History',
-                    ),
-                  if (provider.hasCreatePermission)
-                    ActionButton(
-                      onPressed: () => _openLineItemFormModal(context),
-                      icon: Icons.add_rounded,
-                      color: AppTheme.primaryColor,
-                      tooltip: 'Create BOQ Item',
-                    ),
-                ],
-              )
-                  : null
-                  : provider.hasCreatePermission
-                  ? FloatingActionButton(
-                shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
-                onPressed: () => _openLineItemFormModal(context),
-                tooltip: 'Create BOQ Item',
-                child: const Icon(Icons.add_rounded),
-              )
-                  : null,
-              body: _buildItemsList(provider, displayedItems),
-            );
-          }
+          ),
+
+          ..._buildItemsSlivers(provider, displayedItems),
+        ],
       ),
     );
   }
@@ -590,137 +599,154 @@ class _BoqHeaderLineItemsScreenState extends State<BoqHeaderLineItemsScreen>
       });
   }
 
-  Widget _buildItemsList(BoqHeaderLineItemsProvider provider, List<BoqLineItemListItem> items,) {
+  List<Widget> _buildItemsSlivers(BoqHeaderLineItemsProvider provider, List<BoqLineItemListItem> items,) {
     if (!provider.hasViewPermission && provider.listStatus != DataUiStatus.loading && provider.listStatus != DataUiStatus.initial) {
-      return NoPermissionDialog(
-        requiredPermission: PermissionCheckRequest(
-          PermissionFeature.boqItems,
-          PermissionAction.view,
+      return [
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: NoPermissionDialog(
+            requiredPermission: PermissionCheckRequest(
+              PermissionFeature.boqItems,
+              PermissionAction.view,
+            ),
+          ),
         ),
-      );
+      ];
     }
 
     if (provider.listStatus == DataUiStatus.loading ||
         provider.listStatus == DataUiStatus.initial) {
-      return const GenericSkeletonLoader(itemCount: 6, itemHeight: 80);
+      return [
+        const SliverFillRemaining(child: GenericSkeletonLoader(itemCount: 6, itemHeight: 80)),
+      ];
     }
 
     if (provider.listStatus == DataUiStatus.error) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Text(provider.listError ?? 'Failed to load BOQ items'),
+      return [
+        SliverFillRemaining(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(provider.listError ?? 'Failed to load BOQ items'),
+            ),
+          ),
         ),
-      );
+      ];
     }
 
     if (items.isEmpty) {
       final isFiltered = _searchController.text.isNotEmpty || provider.selectedProjectCode != null || (provider.selectedBoqHeaderId != null && _isCompanyItemsPage) || provider.selectedWorkBreakdownId != null;
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                isFiltered ? Icons.search_off_rounded : Icons.list_alt_outlined,
-                size: 60,
-              ),
-              const SizedBox(height: 12),
-              Text(
-                isFiltered ? 'No Results Found' : 'No BOQ Items Found',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 8),
-              if (_isCompanyItemsPage)...[
-                Text(
-                  isFiltered
-                      ? 'Try adjusting your search.'
-                      : provider.selectedCompany == null
-                      ? 'Please select a company first' : 'No items exist for this company.',
-                  style: Theme.of(context).textTheme.bodySmall,
-                  textAlign: TextAlign.center,
-                ),
-              ]
-              else...[
-                Text(
-                  isFiltered
-                      ? 'Try adjusting your search.'
-                      : 'No items added to this BOQ header yet.',
-                  style: Theme.of(context).textTheme.bodySmall,
-                  textAlign: TextAlign.center,
-                ),
-              ],
+      return [
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    isFiltered ? Icons.search_off_rounded : Icons.list_alt_outlined,
+                    size: 60,
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    isFiltered ? 'No Results Found' : 'No BOQ Items Found',
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 8),
+                  if (_isCompanyItemsPage)...[
+                    Text(
+                      isFiltered
+                          ? 'Try adjusting your search.'
+                          : provider.selectedCompany == null
+                          ? 'Please select a company first' : 'No items exist for this company.',
+                      style: Theme.of(context).textTheme.bodySmall,
+                      textAlign: TextAlign.center,
+                    ),
+                  ]
+                  else...[
+                    Text(
+                      isFiltered
+                          ? 'Try adjusting your search.'
+                          : 'No items added to this BOQ header yet.',
+                      style: Theme.of(context).textTheme.bodySmall,
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
 
-              if (!isFiltered && provider.hasCreatePermission && (!_isCompanyItemsPage || provider.selectedCompanyId != null)) ...[
-                const SizedBox(height: 16),
-                ElevatedButton.icon(
-                  onPressed: () => _openLineItemFormModal(context),
-                  icon: const Icon(Icons.add),
-                  label: const Text('Create BOQ Item'),
-                ),
-              ],
-            ],
+                  if (!isFiltered && provider.hasCreatePermission && (!_isCompanyItemsPage || provider.selectedCompanyId != null)) ...[
+                    const SizedBox(height: 16),
+                    ElevatedButton.icon(
+                      onPressed: () => _openLineItemFormModal(context),
+                      icon: const Icon(Icons.add),
+                      label: const Text('Create BOQ Item'),
+                    ),
+                  ],
+                ],
+              ),
+            ),
           ),
         ),
-      );
+      ];
     }
 
-    return RefreshIndicator(
-      onRefresh: _refresh,
-      child: ListView.builder(
+    return [
+      SliverPadding(
         padding: const EdgeInsetsGeometry.only(bottom: 80),
-        itemCount: items.length,
-        itemBuilder: (context, index) {
-          final item = items[index];
-          return BoqLineItemTile(
-            item: item,
-            onViewBudgetItems: provider.hasBudgetLineViewPermission && item.boqBudgetingHeaderPk != null
-            ? () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => BudgetItemsFromHeaderScreen(
-                  budgetHeaderPk: item.boqBudgetingHeaderPk!,
-                  companyId: _companyId ?? provider.selectedCompanyId!,
-                ))
-            ) : null,
-            onCreateBudget: provider.hasBudgetHeaderCreatePermission
-                ? () => _openBudgetCreateFormModal(context, item) : null,
-            onView: provider.hasViewPermission
-                ? () => _openLineItemFormModal(context, mode: _LineItemFormMode.view, existing: item)
-                : null,
-            onEdit: provider.hasEditPermission
-                ? () => _openLineItemFormModal(context, mode: _LineItemFormMode.edit, existing: item)
-                : null,
-            onDelete: provider.hasDeletePermission
-                ? () => showDialog(
-                      context: context,
-                      builder: (context) => DeleteDialog(
-                        title: 'Delete BOQ Item',
-                        subtitle: 'Are you sure you want to delete this BOQ item?',
-                        content: Text(
-                          '${item.workBreakdownName} (${item.workBreakdownCode})',
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodyMedium
-                              ?.copyWith(fontWeight: FontWeight.bold),
+        sliver: SliverList.builder(
+          itemCount: items.length,
+          itemBuilder: (context, index) {
+            final item = items[index];
+            return BoqLineItemTile(
+              item: item,
+              onViewBudgetItems: provider.hasBudgetLineViewPermission && item.boqBudgetingHeaderPk != null
+              ? () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => BudgetItemsFromHeaderScreen(
+                    budgetHeaderPk: item.boqBudgetingHeaderPk!,
+                    companyId: _companyId ?? provider.selectedCompanyId!,
+                  ))
+              ) : null,
+              onCreateBudget: provider.hasBudgetHeaderCreatePermission
+                  ? () => _openBudgetCreateFormModal(context, item) : null,
+              onView: provider.hasViewPermission
+                  ? () => _openLineItemFormModal(context, mode: _LineItemFormMode.view, existing: item)
+                  : null,
+              onEdit: provider.hasEditPermission
+                  ? () => _openLineItemFormModal(context, mode: _LineItemFormMode.edit, existing: item)
+                  : null,
+              onDelete: provider.hasDeletePermission
+                  ? () => showDialog(
+                        context: context,
+                        builder: (context) => DeleteDialog(
+                          title: 'Delete BOQ Item',
+                          subtitle: 'Are you sure you want to delete this BOQ item?',
+                          content: Text(
+                            '${item.workBreakdownName} (${item.workBreakdownCode})',
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodyMedium
+                                ?.copyWith(fontWeight: FontWeight.bold),
+                          ),
+                          isIrreversible: true,
+                          onDelete: () {
+                            context.read<BoqHeaderLineItemsProvider>().deleteLineItem(item.id);
+                            if (!context.mounted) return;
+                            Navigator.pop(context);
+                          },
                         ),
-                        isIrreversible: true,
-                        onDelete: () {
-                          context.read<BoqHeaderLineItemsProvider>().deleteLineItem(item.id);
-                          if (!context.mounted) return;
-                          Navigator.pop(context);
-                        },
-                      ),
-                    )
-                : null,
-            onAuditHistory: provider.hasAuditViewPermission
-                ? () => _openHistoryByIdModal(context, id: item.id.toString())
-                : null,
-          );
-        },
+                      )
+                  : null,
+              onAuditHistory: provider.hasAuditViewPermission
+                  ? () => _openHistoryByIdModal(context, id: item.id.toString())
+                  : null,
+            );
+          },
+        ),
       ),
-    );
+    ];
   }
 }
 
