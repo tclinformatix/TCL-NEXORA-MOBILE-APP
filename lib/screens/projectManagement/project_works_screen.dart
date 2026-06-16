@@ -1070,7 +1070,7 @@ class _WorkListTile extends StatelessWidget {
                         child: const Text('BOQ Items'),
                       ));
                   }
-                  else {
+                  else if (onCreateBoq != null) {
                     menuItems.add(
                       PopupMenuItem(
                         onTap: () => WidgetsBinding.instance.addPostFrameCallback((_) {

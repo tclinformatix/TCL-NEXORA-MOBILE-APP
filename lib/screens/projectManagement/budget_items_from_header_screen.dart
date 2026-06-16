@@ -163,7 +163,7 @@ class _BudgetItemsFromHeaderScreenState extends State<BudgetItemsFromHeaderScree
     await showDialog(
       context: context,
       builder: (context) => ActionConfirmationDialog(
-        icon: Icons.check_circle_outline_rounded,
+        icon: Icons.send,
         primaryColor: Colors.green,
         title: 'Confirm Submit',
         subtitle: 'Submit "${header.title}" for approval?',
@@ -184,7 +184,7 @@ class _BudgetItemsFromHeaderScreenState extends State<BudgetItemsFromHeaderScree
     await showDialog(
       context: context,
       builder: (context) => ActionConfirmationDialog(
-        icon: Icons.check_circle_outline_rounded,
+        icon: Icons.send,
         primaryColor: Colors.orange,
         title: 'Confirm Resubmit',
         subtitle: 'Resubmit "${header.title}" for re-approval?',
@@ -562,7 +562,7 @@ class _BudgetItemsFromHeaderScreenState extends State<BudgetItemsFromHeaderScree
                               child: const CircularProgressIndicator(strokeWidth: 3,)
                             )
                           : Icon(
-                              Icons.check_circle_outline_rounded,
+                              Icons.send,
                               color: provider.canResubmit ? Colors.orange : Colors.green,
                             )
                     ),
@@ -787,13 +787,14 @@ class _HeaderInfoDialogState extends State<HeaderInfoDialog> {
   }
 
   Color _statusColor(String status) {
-    switch (status.toUpperCase()) {
-      case 'DRAFT': return Colors.orange;
-      case 'SUBMITTED': return Colors.blue;
-      case 'APPROVED': return Colors.green;
-      case 'REJECTED': return Colors.red;
-      default: return AppTheme.secondaryColor;
-    }
+    return switch (status.toLowerCase()) {
+      'approved' => Colors.green,
+      'submitted' => Colors.orange,
+      'rejected' => AppTheme.dangerColor,
+      'draft' => AppTheme.primaryColor,
+      'deleted' => Colors.grey.shade700,
+      _ => Colors.blueGrey,
+    };
   }
 }
 

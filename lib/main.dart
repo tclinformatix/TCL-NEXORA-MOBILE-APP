@@ -268,6 +268,7 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => BoqHeaderLineItemsProvider(
             repository: context.read<BoqManagementRepository>(),
+            budgetRepository: context.read<BudgetRepository>(),
           ),
         ),
         ChangeNotifierProvider(
