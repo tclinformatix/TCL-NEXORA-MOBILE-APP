@@ -64,13 +64,9 @@ class BudgetItemsFromHeaderProvider extends ChangeNotifier {
 
   // ─── SUBMIT / RESUBMIT ───────────────────────────────────────────────────────
   DataUiStatus _submitStatus = DataUiStatus.initial;
-  bool _canResubmit = false;
   String? _submitError;
-  bool _canResubmitLoading = false;
-  bool get canResubmitLoading => _canResubmitLoading;
 
   DataUiStatus get submitStatus => _submitStatus;
-  bool get canResubmit => _canResubmit;
   String? get submitError => _submitError;
 
   // ─── DATA ────────────────────────────────────────────────────────────────────
@@ -583,21 +579,6 @@ class BudgetItemsFromHeaderProvider extends ChangeNotifier {
   }
 
   // ─── SUBMIT / RESUBMIT METHODS ───────────────────────────────────────────────
-  Future<void> fetchCanResubmit() async {
-    if (_budgetHeaderPk == null) return;
-    _canResubmitLoading = true;
-    notifyListeners();
-    try {
-      _canResubmit = await _repository.canResubmitBudgetHeader(id: _budgetHeaderPk!);
-      _canResubmitLoading = false;
-      notifyListeners();
-    } catch (_) {
-      _canResubmit = false;
-      _canResubmitLoading = false;
-      notifyListeners();
-    }
-  }
-
   Future<void> submitBudgetHeader() async {
     if (_budgetHeaderPk == null) return;
     _submitStatus = DataUiStatus.loading;
@@ -608,7 +589,6 @@ class BudgetItemsFromHeaderProvider extends ChangeNotifier {
       CustomToast.showToast('Budget submitted successfully', type: ToastType.success);
       _submitStatus = DataUiStatus.loaded;
       await fetchBudgetHeader();
-      await fetchCanResubmit();
     } on ApiException catch (e) {
       _submitStatus = DataUiStatus.error;
       _submitError = e.message ?? 'Failed to submit budget';
@@ -632,7 +612,6 @@ class BudgetItemsFromHeaderProvider extends ChangeNotifier {
       CustomToast.showToast('Budget resubmitted successfully', type: ToastType.success);
       _submitStatus = DataUiStatus.loaded;
       await fetchBudgetHeader();
-      await fetchCanResubmit();
     } on ApiException catch (e) {
       _submitStatus = DataUiStatus.error;
       _submitError = e.message ?? 'Failed to resubmit budget';
@@ -692,7 +671,6 @@ class BudgetItemsFromHeaderProvider extends ChangeNotifier {
     _hasResubmitPermission = false;
 
     _submitStatus = DataUiStatus.initial;
-    _canResubmit = false;
     _submitError = null;
 
     _modalUtilsStatus = DataUiStatus.initial;

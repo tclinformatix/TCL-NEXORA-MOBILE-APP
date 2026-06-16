@@ -28,7 +28,7 @@ class BackendConfig {
     };
 
     final host = kReleaseMode ? '$releaseHost:$port'
-        : Platform.isAndroid ? '$releaseHost:$port' : 'http://127.0.0.1:$port';
+        : Platform.isAndroid ? '$debugHost:$port' : 'http://127.0.0.1:$port';
     return '$host/api';
   }
 
@@ -43,7 +43,7 @@ class BackendConfig {
 /// ApiService class for making HTTP requests to the API.
 class ApiService {
   static final String baseUrl = kReleaseMode ? '$releaseHost:8000/api' :
-  Platform.isAndroid ? '$releaseHost:8000/api' : 'http://127.0.0.1:8000/api'; // Replace with actual base URL
+  Platform.isAndroid ? '$debugHost:8000/api' : 'http://127.0.0.1:8000/api'; // Replace with actual base URL
 
   final Dio _dio;
   final AuthStorage _authStorage;

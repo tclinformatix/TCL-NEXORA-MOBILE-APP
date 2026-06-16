@@ -809,7 +809,6 @@ class BoqFormModal extends StatefulWidget {
 class _BoqFormModalState extends State<BoqFormModal> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   final TextEditingController _titleController = TextEditingController();
-  final TextEditingController _versionController = TextEditingController();
 
   // BoqCompany? _selectedCompany;
   BoqUtilsProjectModel? _selectedProject;
@@ -836,11 +835,8 @@ class _BoqFormModalState extends State<BoqFormModal> {
   void initState() {
     super.initState();
 
-    _versionController.text = '1';
-
     if (widget.existingItem != null) {
       _titleController.text = widget.existingItem!.title;
-      _versionController.text = widget.existingItem!.version.toString();
       _selectedStatus = widget.existingItem!.status;
     }
 
@@ -908,7 +904,6 @@ class _BoqFormModalState extends State<BoqFormModal> {
   @override
   void dispose() {
     _titleController.dispose();
-    _versionController.dispose();
     super.dispose();
   }
 
@@ -967,7 +962,6 @@ class _BoqFormModalState extends State<BoqFormModal> {
           ? widget.projectWorkFromWorkItem?.split('(').last.replaceAll(')', '')
           : _selectedProjectWork!.projectWorkId,
       'title': _titleController.text.trim(),
-      'version': int.tryParse(_versionController.text) ?? 1,
     });
     if (!mounted) return;
     setState(() {
@@ -996,10 +990,9 @@ class _BoqFormModalState extends State<BoqFormModal> {
           // _selectedCompany != null &&
           _selectedProject != null &&
           _selectedProjectWork != null &&
-          _titleController.text.trim().isNotEmpty &&
-          _versionController.text.trim().isNotEmpty;
+          _titleController.text.trim().isNotEmpty;
     }
-    if (_isEdit || widget.mode == BoqFormMode.createFromWorkItem) return _titleController.text.trim().isNotEmpty && _versionController.text.trim().isNotEmpty;
+    if (_isEdit || widget.mode == BoqFormMode.createFromWorkItem) return _titleController.text.trim().isNotEmpty;
     return false;
   }
 
@@ -1089,6 +1082,7 @@ class _BoqFormModalState extends State<BoqFormModal> {
                     else ...[
                       SearchFilterDropdown(
                         isDense: false,
+                        autoValidateMode: AutovalidateMode.onUserInteractionIfError,
                         // enabled: _selectedCompany != null,
                         isLoading: _loadingProjects,
                         label: 'Project',
@@ -1151,6 +1145,7 @@ class _BoqFormModalState extends State<BoqFormModal> {
                     else ...[
                       SearchFilterDropdown(
                         isDense: false,
+                        autoValidateMode: AutovalidateMode.onUserInteractionIfError,
                         isLoading: _loadingProjectWorks,
                         enabled: _selectedProject != null,
                         disabledHint: 'Select a project first',
@@ -1190,24 +1185,6 @@ class _BoqFormModalState extends State<BoqFormModal> {
                       onChanged: (_) => setState(() {}),
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) return 'This field is required';
-                        return null;
-                      },
-                    ),
-
-                    const SizedBox(height: 16),
-
-                    // Version
-                    CustomTextFormField(
-                      controller: _versionController,
-                      label: 'Version',
-                      enabled: !_isView,
-                      isRequired: !_isView,
-                      hint: 'e.g. 1',
-                      textInputType: TextInputType.number,
-                      onChanged: (_) => setState(() {}),
-                      validator: (value) {
-                        if (value == null || value.trim().isEmpty) return 'This field is required';
-                        if (int.tryParse(value.trim()) == null) return 'Must be a whole number';
                         return null;
                       },
                     ),
@@ -1323,7 +1300,10 @@ class _BoqFormModalState extends State<BoqFormModal> {
                       const SizedBox(height: 16),
                       OutlinedButton(
                         onPressed: () {
-                          _fetchPreviewCode();
+                          if (_formKey.currentState?.validate() == true) {
+                            _fetchPreviewCode();
+                          }
+
                         },
                         child: const Text('Preview Code'),
                       ),
@@ -1378,7 +1358,6 @@ class _BoqFormModalState extends State<BoqFormModal> {
                                   if (_isCreate) 'project_work': _selectedProjectWork!.projectWorkId,
                                   if (widget.mode == BoqFormMode.createFromWorkItem) 'project_work': widget.projectWorkFromWorkItem?.split('(').last.replaceAll(')', ''),
                                   'title': _titleController.text.trim(),
-                                  'version': int.tryParse(_versionController.text.trim()) ?? 1,
                                   if (_isEdit && _selectedStatus != null) 'status': _selectedStatus,
                                 };
                                 Navigator.pop(context, payload);

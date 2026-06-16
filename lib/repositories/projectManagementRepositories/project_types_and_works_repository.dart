@@ -38,10 +38,14 @@ class ProjectTypesAndWorksRepository {
     );
   }
 
-  Future<FetchProjectTypesResponse> fetchProjectTypes({required String companyId, int? page}) async {
+  Future<FetchProjectTypesResponse> fetchProjectTypes({required String companyId, String? search, int? page}) async {
     final response = await _apiService.get(
       ApiEndpoints.projectTypesFetch,
-      queryParams: {'company_id': companyId, 'page': page ?? 1},
+      queryParams: {
+        'company_id': companyId,
+        if (search != null && search.isNotEmpty) 'search': search,
+        'page': page ?? 1
+      },
       requiresAuth: true,
       backend: backend,
     );

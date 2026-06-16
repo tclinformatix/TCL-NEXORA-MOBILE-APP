@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:developer';
+
 import 'package:flutter/material.dart';
 import 'package:nexora/providers/projectManagementProviders/project_types_provider.dart';
 import 'package:nexora/routes/app_routes.dart';
@@ -38,6 +41,7 @@ class _ProjectTypesScreenState extends State<ProjectTypesScreen> {
 
   final TextEditingController _jumpController = TextEditingController();
   final TextEditingController _searchController = TextEditingController();
+  Timer? _searchDebounce;
 
   Future<void> _refresh() async {
     final provider = context.read<ProjectTypesProvider>();
@@ -139,6 +143,22 @@ class _ProjectTypesScreenState extends State<ProjectTypesScreen> {
     );
   }
 
+  void _onSearchChanged(String value) {
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 800), () {
+      if (!mounted) return;
+      context.read<ProjectTypesProvider>().handleSearch(value);
+    });
+    setState(() {});
+  }
+
+  void _clearSearch() {
+    _searchController.clear();
+    _searchDebounce?.cancel();
+    setState(() {});
+    context.read<ProjectTypesProvider>().clearSearch();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -151,18 +171,13 @@ class _ProjectTypesScreenState extends State<ProjectTypesScreen> {
   void dispose() {
     _jumpController.dispose();
     _searchController.dispose();
+    _searchDebounce?.cancel();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<ProjectTypesProvider>();
-
-    final searchQuery = _searchController.text.toLowerCase();
-    final filteredProjectTypes = provider.projectTypes.where((item) {
-      return item.typeName.toLowerCase().contains(searchQuery) ||
-             item.companyName.toLowerCase().contains(searchQuery);
-    }).toList();
 
     return AppShell(
       currentRoute: AppRoutes.projectTypes,
@@ -235,15 +250,10 @@ class _ProjectTypesScreenState extends State<ProjectTypesScreen> {
                         hint: "Search by name or company...",
                         prefixIcon: const Icon(Icons.search_rounded),
                         suffix: _searchController.text.isNotEmpty ? IconButton(
-                          onPressed: () {
-                            _searchController.clear();
-                            setState(() {});
-                          },
+                          onPressed: _clearSearch,
                           icon: const Icon(Icons.close_rounded),
                         ) : null,
-                        onChanged: (value) {
-                          setState(() {});
-                        },
+                        onChanged: (value) => _onSearchChanged(value ?? ''),
                         maxLines: 1
                       ),
                     ),
@@ -289,11 +299,8 @@ class _ProjectTypesScreenState extends State<ProjectTypesScreen> {
                 else if (provider.projectTypesStatus == DataUiStatus.initial)...[
                   const SizedBox.shrink(),
                 ]
-                else if (filteredProjectTypes.isEmpty)...[
-                  _noSearchResultsView(),
-                ]
                 else...[
-                  _buildListView(filteredProjectTypes),
+                  _buildListView(provider.projectTypes),
                 ],
 
               ],
@@ -320,36 +327,10 @@ class _ProjectTypesScreenState extends State<ProjectTypesScreen> {
     );
   }
 
-  Widget _noSearchResultsView() {
-    return SliverFillRemaining(
-      hasScrollBody: false,
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.search_off_rounded, size: 60),
-              const SizedBox(height: 12),
-              Text(
-                'No results found for "${_searchController.text}"',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Try adjusting your search terms.',
-                style: Theme.of(context).textTheme.bodySmall,
-                textAlign: TextAlign.center,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _noProjectTypesView() {
+    final provider = context.read<ProjectTypesProvider>();
+    final isFiltered = _searchController.text.isNotEmpty;
+
     return SliverFillRemaining(
       hasScrollBody: false,
       child: Center(
@@ -358,21 +339,23 @@ class _ProjectTypesScreenState extends State<ProjectTypesScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.category_rounded, size: 60),
+              Icon(isFiltered ? Icons.search_off_rounded : Icons.category_rounded, size: 60),
               const SizedBox(height: 12),
               Text(
-                'No Project Types Found',
+                isFiltered ? 'No Results Found' : 'No Project Types Found',
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 8),
               Text(
-                'No types found for the selected company. Create the first one.',
+                isFiltered
+                    ? 'Try adjusting your search terms.'
+                    : 'No types found for the selected company. Create the first one.',
                 style: Theme.of(context).textTheme.bodySmall,
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 16),
-              if (context.read<ProjectTypesProvider>().hasCreatePermission)
+              if (!isFiltered && provider.hasCreatePermission)
                 ElevatedButton.icon(
                   onPressed: () => _openFormModal(context, mode: ProjectTypeFormMode.create),
                   icon: const Icon(Icons.add),
@@ -642,6 +625,8 @@ class _ProjectTypeFormModalState extends State<ProjectTypeFormModal> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   final TextEditingController _typeNameController = TextEditingController();
 
+  final TextEditingController _companySearchController = TextEditingController();
+
   ProjectTypeUtilsCompanyModel? _selectedCompany;
   ProjectTypeDetail? _detail;
   bool _loadingDetail = false;
@@ -692,6 +677,7 @@ class _ProjectTypeFormModalState extends State<ProjectTypeFormModal> {
   @override
   void dispose() {
     _typeNameController.dispose();
+    _companySearchController.dispose();
     super.dispose();
   }
 
@@ -723,7 +709,10 @@ class _ProjectTypeFormModalState extends State<ProjectTypeFormModal> {
 
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsetsGeometry.symmetric(horizontal: 16, vertical: 8),
+        padding: EdgeInsetsGeometry.only(
+          left: 16, right: 16, top: 8,
+          bottom: MediaQuery.of(context).viewInsets.bottom + 16,
+        ),
         child: Form(
           key: _formKey,
           child: CustomScrollView(
@@ -741,10 +730,11 @@ class _ProjectTypeFormModalState extends State<ProjectTypeFormModal> {
                     SearchFilterDropdown(
                       isDense: false,
                       enabled: _isCreate,
+                      searchController: _companySearchController,
                       label: 'Company',
                       isRequired: !_isView,
                       icon: Icons.apartment_rounded,
-                      defaultValue: _selectedCompany?.name ?? 'Select Company',
+                      defaultValue: 'Select Company',
                       selectedValue: _isCreate ? _selectedCompany?.name : null,
                       values: _isCreate ? companyLabels : const [],
                       validator: _isView
@@ -752,11 +742,18 @@ class _ProjectTypeFormModalState extends State<ProjectTypeFormModal> {
                           : (value) => _selectedCompany == null ? 'This field is required' : null,
                       onChanged: (value) {
                         if (!_isCreate) return;
-                        if (value == null || value.isEmpty) return;
+                        if (value == null || value.isEmpty) {
+                          setState(() {
+                            _selectedCompany = null;
+                            _companySearchController.clear();
+                          });
+                          return;
+                        }
                         final matches = widget.companies.where((c) => c.name == value).toList();
                         if (matches.isEmpty) return;
                         setState(() {
                           _selectedCompany = matches.first;
+                          _companySearchController.clear();
                         });
                       },
                     ),
@@ -797,68 +794,156 @@ class _ProjectTypeFormModalState extends State<ProjectTypeFormModal> {
                     // View mode: Assigned Projects
                     if (_isView) ...[
                       const SizedBox(height: 24),
-                      RichText(
-                        text: TextSpan(
-                            children: [
-                              TextSpan(
-                                text: 'Assigned Projects',
-                                style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
-                              ),
-                              if (_detail != null && _detail!.projects.isNotEmpty)...[
-                                WidgetSpan(
-                                    alignment: PlaceholderAlignment.middle,
-                                    child: Padding(
-                                      padding: const EdgeInsets.only(left: 8),
-                                      child: GenericChip(label: _detail!.projects.length.toString(), color: AppTheme.primaryColor.toMaterialColor.shade700),
-                                    )
-                                )
-                              ]
-                            ]
-                        ),
+                      Row(
+                        spacing: 16,
+                        children: [
+                          Expanded(
+                            child: Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                RichText(
+                                  text: TextSpan(
+                                      children: [
+                                        TextSpan(
+                                          text: 'Assigned Projects',
+                                          style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+                                        ),
+                                        if (_detail != null && _detail!.projects.isNotEmpty)...[
+                                          WidgetSpan(
+                                              alignment: PlaceholderAlignment.middle,
+                                              child: Padding(
+                                                padding: const EdgeInsets.only(left: 8),
+                                                child: GenericChip(label: _detail!.projects.length.toString(), color: AppTheme.primaryColor.toMaterialColor.shade700),
+                                              )
+                                          )
+                                        ]
+                                      ]
+                                  ),
+                                ),
+
+                                IconButton(
+                                  visualDensity: VisualDensity.compact,
+                                  onPressed: () {
+                                    Navigator.pop(context);
+                                    Navigator.pushReplacementNamed(context, AppRoutes.project, arguments: {
+                                      'projectTypeId': _detail?.id,
+                                    });
+                                  },
+                                  icon: const Icon(Icons.open_in_new_rounded),
+                                ),
+
+                                // InkWell(
+                                //   borderRadius: BorderRadius.circular(16),
+                                //   onTap: () {
+                                //     if (_detail != null) {
+                                //       Navigator.pop(context);
+                                //       Navigator.pushNamed(context, AppRoutes.project, arguments: {
+                                //         'actions': {
+                                //           'create': _detail?.id
+                                //         }
+                                //       });
+                                //     }
+                                //   },
+                                //   child: Container(
+                                //     padding: const EdgeInsets.all(1),
+                                //     decoration: BoxDecoration(
+                                //       borderRadius: BorderRadius.circular(16),
+                                //       border: Border.all(color: AppTheme.primaryColor)
+                                //     ),
+                                //     child: Row(
+                                //       mainAxisSize: MainAxisSize.min,
+                                //       spacing: 4,
+                                //       children: [
+                                //         const Icon(Icons.add_rounded, color: AppTheme.primaryColor,),
+                                //         Text(
+                                //           'Add Project',
+                                //           style: Theme.of(context).textTheme.labelLarge?.copyWith(color: AppTheme.primaryColor),
+                                //         ),
+                                //         const SizedBox(width: 1),
+                                //       ],
+                                //     )
+                                //   ),
+                                // ),
+                              ],
+                            ),
+                          ),
+
+                          TextButton(
+                            onPressed: () {
+                              if (_detail != null) {
+                                Navigator.pop(context);
+                                Navigator.pushNamed(context, AppRoutes.project, arguments: {
+                                  'actions': {
+                                    'create': _detail?.id
+                                  }
+                                });
+                              }
+                            },
+                            child: const Text('Add New'),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 8),
-                      if (_loadingDetail)
+                      if (_loadingDetail)...[
                         const Center(child: Padding(
                           padding: EdgeInsets.all(16),
                           child: CircularProgressIndicator(),
                         ))
-                      else if (_detail != null && _detail!.projects.isNotEmpty)
-                        ..._detail!.projects.map((project) => Card(
-                          elevation: 0,
-                          shape: RoundedSuperellipseBorder(
-                              borderRadius: BorderRadius.circular(12),
-                              side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant)
-                          ),
-                          margin: const EdgeInsets.only(bottom: 8),
-                          child: Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                TitleValueText(
-                                  title: 'Code:',
-                                  value: project.projectCode,
-                                  style: Theme.of(context).textTheme.bodySmall,
-                                ),
-                                const SizedBox(height: 4),
-                                TitleValueText(
-                                  title: 'Name:',
-                                  value: project.projectName,
-                                  style: Theme.of(context).textTheme.bodySmall,
-                                ),
-                                if (project.projectValue != null) ...[
-                                  const SizedBox(height: 4),
-                                  TitleValueText(
-                                    title: 'Value:',
-                                    value: project.projectValue!,
-                                    style: Theme.of(context).textTheme.bodySmall,
-                                  ),
-                                ],
-                              ],
+                      ]
+                      else if (_detail != null && _detail!.projects.isNotEmpty)...[
+                        ..._detail!.projects.map((project) {
+                          return Card(
+                            elevation: 0,
+                            shape: RoundedSuperellipseBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant)
                             ),
-                          ),
-                        ))
-                      else
+                            margin: const EdgeInsets.only(bottom: 8),
+                            child: InkWell(
+                              onTap: () {
+                                // Navigator.pop(context);
+                                AppRoutes.navigatorKey.currentState?.pushNamed(
+                                  AppRoutes.projectWorks,
+                                  arguments: {
+                                    'projectCode': project.projectCode,
+                                    'companyId': _detail?.company?.id
+                                  }
+                                );
+                              },
+                              child: Padding(
+                                padding: const EdgeInsets.all(12),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    TitleValueText(
+                                      title: 'Code:',
+                                      value: project.projectCode,
+                                      style: Theme.of(context).textTheme.bodySmall,
+                                    ),
+                                    const SizedBox(height: 4),
+                                    TitleValueText(
+                                      title: 'Name:',
+                                      value: project.projectName,
+                                      style: Theme.of(context).textTheme.bodySmall,
+                                    ),
+                                    if (project.projectValue != null) ...[
+                                      const SizedBox(height: 4),
+                                      TitleValueText(
+                                        title: 'Value:',
+                                        value: project.projectValue!,
+                                        style: Theme.of(context).textTheme.bodySmall,
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        })
+                      ]
+                      else...[
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
                           decoration: ShapeDecoration(
@@ -879,6 +964,7 @@ class _ProjectTypeFormModalState extends State<ProjectTypeFormModal> {
                             ],
                           ),
                         ),
+                      ],
                     ],
                   ],
                 ),

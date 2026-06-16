@@ -97,7 +97,7 @@ class _VoucherTypeManagementState extends State<VoucherTypeManagement> {
         builder: (context, provider, _) {
           return AuditHistoryByIdModal(
             fetchAuditHistory: () => provider.fetchVoucherTypeHistoryById(voucherTypeUuid: voucher.id!, force: true),
-            title: 'Voucher Type History',
+            title: 'Voucher Types History',
             moduleHeaderWidget: _voucherTypeHeader(voucher),
             data: provider.voucherTypeHistoryById,
             status: provider.voucherTypeHistoryByIdStatus,
@@ -172,7 +172,7 @@ class _VoucherTypeManagementState extends State<VoucherTypeManagement> {
                     },
                     icon: Icons.history_rounded,
                     color: AppTheme.secondaryColor,
-                    tooltip: 'View Voucher Type History',
+                    tooltip: 'View Voucher Types History',
                   ),
                 ],
 
@@ -208,10 +208,10 @@ class _VoucherTypeManagementState extends State<VoucherTypeManagement> {
                 CustomSliverAppBar(
                   floating: true,
                   pinned: true,
-                  title: 'Voucher Type Management',
+                  title: 'Voucher Types',
                   actions: [
                     IconButton(
-                      tooltip: 'Voucher Type Filters',
+                      tooltip: 'Voucher Types Filters',
                       onPressed: () {
                         Scaffold.of(context).openEndDrawer();
                       },

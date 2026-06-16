@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
+import 'package:nexora/utils/color_utils.dart';
+import 'package:nexora/widgets/cards/outlined_cards.dart';
 import 'package:nexora/widgets/general/expandable_fab.dart';
 import 'package:nexora/modals/audit_history_by_id_modal.dart';
 import 'package:nexora/modals/audit_history_modal.dart';
@@ -86,7 +88,6 @@ class _BudgetItemsFromHeaderScreenState extends State<BudgetItemsFromHeaderScree
       if (!mounted) return;
       await Future.wait([
         provider.fetchBudgetHeader(),
-        provider.fetchCanResubmit(),
       ]);
       if (!mounted) return;
       provider.selectFilterVersion(provider.selectedBudgetHeader?.latestVersionPk);
@@ -111,7 +112,6 @@ class _BudgetItemsFromHeaderScreenState extends State<BudgetItemsFromHeaderScree
     if (!mounted) return;
     await Future.wait([
       provider.fetchBudgetHeader(),
-      provider.fetchCanResubmit(),
     ]);
     if (!mounted) return;
     await provider.fetchItems();
@@ -163,7 +163,7 @@ class _BudgetItemsFromHeaderScreenState extends State<BudgetItemsFromHeaderScree
     await showDialog(
       context: context,
       builder: (context) => ActionConfirmationDialog(
-        icon: Icons.check_circle_outline_rounded,
+        icon: Icons.send,
         primaryColor: Colors.green,
         title: 'Confirm Submit',
         subtitle: 'Submit "${header.title}" for approval?',
@@ -184,7 +184,7 @@ class _BudgetItemsFromHeaderScreenState extends State<BudgetItemsFromHeaderScree
     await showDialog(
       context: context,
       builder: (context) => ActionConfirmationDialog(
-        icon: Icons.check_circle_outline_rounded,
+        icon: Icons.send,
         primaryColor: Colors.orange,
         title: 'Confirm Resubmit',
         subtitle: 'Resubmit "${header.title}" for re-approval?',
@@ -514,8 +514,8 @@ class _BudgetItemsFromHeaderScreenState extends State<BudgetItemsFromHeaderScree
     final header = provider.selectedBudgetHeader;
     final hasSignatories = header != null && header.signatoryDetails.isNotEmpty;
     final tabCount = hasSignatories ? 2 : 1;
-    final showSubmitButton = (provider.canResubmit && provider.hasResubmitPermission)
-      || (!provider.canResubmit && provider.hasSubmitPermission && header?.statusDisplay.toLowerCase() == 'draft');
+    final showSubmitButton = (header?.canResubmit == true && provider.hasResubmitPermission)
+      || (header?.canSubmit == true && provider.hasSubmitPermission);
 
     return Scaffold(
       body: DefaultTabController(
@@ -534,6 +534,18 @@ class _BudgetItemsFromHeaderScreenState extends State<BudgetItemsFromHeaderScree
               actions: [
                 if (header != null) ...[
                   IconButton(
+                    tooltip: 'View Estimated Cost Summary',
+                    onPressed: () {
+                      showDialog(
+                        context: context,
+                        builder: (context) => HeaderEstimatedCostSummaryDialog(
+                          onRefresh: _refresh
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.calculate_outlined),
+                  ),
+                  IconButton(
                     tooltip: 'View Header details',
                     onPressed: () {
                       showDialog(
@@ -546,25 +558,16 @@ class _BudgetItemsFromHeaderScreenState extends State<BudgetItemsFromHeaderScree
 
                   if (showSubmitButton)...[
                     IconButton(
-                      tooltip: provider.canResubmitLoading? null
-                          : provider.canResubmit ? "Resubmit for Approval"
+                      tooltip: header.canResubmit ? "Resubmit for Approval"
+                          : header.canSubmit ? "Submit for Approval"
                           : "Submit for Approval",
-                      onPressed: provider.canResubmitLoading ? null
-                          : provider.canResubmit ? _openConfirmResubmitDialog
+                      onPressed: header.canResubmit ? _openConfirmResubmitDialog
+                          : header.canSubmit ? _openConfirmSubmitDialog
                           : _openConfirmSubmitDialog,
-                      icon: provider.canResubmitLoading
-                          ? Container(
-                              constraints: const BoxConstraints(
-                                maxWidth: 20,
-                                maxHeight: 20,
-                              ),
-                              margin: const EdgeInsets.symmetric(horizontal: 6),
-                              child: const CircularProgressIndicator(strokeWidth: 3,)
-                            )
-                          : Icon(
-                              Icons.check_circle_outline_rounded,
-                              color: provider.canResubmit ? Colors.orange : Colors.green,
-                            )
+                      icon: Icon(
+                          Icons.send,
+                          color: header.canResubmit ? Colors.orange : header.canSubmit ? Colors.green : Colors.green,
+                        )
                     ),
                   ],
 
@@ -595,6 +598,184 @@ class _BudgetItemsFromHeaderScreenState extends State<BudgetItemsFromHeaderScree
     );
   }
 }
+
+class HeaderEstimatedCostSummaryDialog extends StatefulWidget {
+  final VoidCallback onRefresh;
+  const HeaderEstimatedCostSummaryDialog({super.key, required this.onRefresh});
+
+  @override
+  State<HeaderEstimatedCostSummaryDialog> createState() => _HeaderEstimatedCostSummaryDialogState();
+}
+
+class _HeaderEstimatedCostSummaryDialogState extends State<HeaderEstimatedCostSummaryDialog> {
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<BudgetItemsFromHeaderProvider>();
+    final header = provider.selectedBudgetHeader;
+    final results = provider.items?.grandTotal;
+    final numberFormat = NumberFormat.currency(decimalDigits: 3, symbol: "");
+
+    final totalEstimatedCost = header?.estimatedCost ?? 0;
+    final allocatedBudget = results?.totalCost ?? 0;
+    final allocatedQuantity = results?.totalQuantity ?? 0;
+    final remainingBalance = totalEstimatedCost - allocatedBudget;
+
+    final labelStyle = Theme.of(context).textTheme.bodySmall?.copyWith(
+      letterSpacing: 1.3
+    );
+
+    if (header == null) return const SizedBox.shrink();
+    return Dialog(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 6, 12, 24),
+        child: CustomScrollView(
+          shrinkWrap: true,
+          slivers: [
+            SliverAppBar(
+              automaticallyImplyLeading: false,
+              titleSpacing: 0,
+              actionsPadding: EdgeInsets.zero,
+              pinned: true,
+              backgroundColor: Theme.of(context).dialogTheme.backgroundColor,
+              title: const Text(
+                'Estimated Cost Summary',
+                maxLines: 3,
+              ),
+              titleTextStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.bold
+              ),
+              actions: [
+                IconButton(
+                  tooltip: 'Refresh',
+                  onPressed: () {
+                    widget.onRefresh();
+                    setState(() {});
+                  },
+                  icon: const Icon(Icons.refresh_rounded),
+                ),
+
+                IconButton(
+                  tooltip: 'Close',
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(Icons.close_rounded),
+                ),
+              ],
+            ),
+
+            const SliverToBoxAdapter(
+              child: SizedBox(height: 4),
+            ),
+
+            SliverPadding(
+              padding: const EdgeInsets.only(right: 12),
+              sliver: SliverList.list(
+                children: [
+                  if (provider.budgetHeaderStatus == DataUiStatus.error || provider.itemsStatus == DataUiStatus.error)...[
+                    Center(child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (provider.budgetHeaderStatus == DataUiStatus.error)...[
+                          Text(provider.budgetHeaderError ?? 'Failed to load budget header'),
+                        ],
+                        if (provider.itemsStatus == DataUiStatus.error)...[
+                          Text(provider.itemsError ?? 'Failed to load budget items'),
+                        ],
+                      ],
+                    ))
+                  ]
+                  else if (provider.budgetHeaderStatus == DataUiStatus.loading || provider.itemsStatus == DataUiStatus.loading)...[
+                    const Center(child: CircularProgressIndicator())
+                  ]
+                  else...[
+                    if (remainingBalance < 0) ...[
+                      OutlinedErrorCard(
+                        icon: Icons.warning_amber_rounded,
+                        child: TitleValueText(
+                          title: 'Warning:',
+                          value: 'The allocated budget (Grand Total) exceeds the BOQ Estimated Cost.',
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            color: AppTheme.dangerColorActive,
+                            fontWeight: FontWeight.bold,
+                          ),
+                          valueStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            color: AppTheme.dangerColor,
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 16),
+                    ],
+
+                    LabelValueText(
+                      label: 'TOTAL BOQ ESTIMATED COST',
+                      textStyle: labelStyle,
+                      value: numberFormat.format(totalEstimatedCost),
+                      valueStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    LabelValueText(
+                      label: 'TOTAL ALLOCATED BUDGET',
+                      textStyle: labelStyle,
+                      value: numberFormat.format(allocatedBudget),
+                      valueStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: AppTheme.primaryColor,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    LabelValueText(
+                      label: 'TOTAL ALLOCATED QUANTITY',
+                      textStyle: labelStyle,
+                      value: numberFormat.format(allocatedQuantity),
+                      valueStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    LabelValueText(
+                      label: 'REMAINING BALANCE',
+                      textStyle: labelStyle,
+                      widgetValue: Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Wrap(
+                          spacing: 12,
+                          runSpacing: 4,
+                          alignment: WrapAlignment.start,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(
+                              numberFormat.format(remainingBalance),
+                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                color: AppTheme.dangerColor,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+
+                            if (remainingBalance < 0) ...[
+                              const GenericChip(
+                                label: 'Over Budget',
+                                color: AppTheme.dangerColor
+                              ),
+                            ]
+                          ],
+                        ),
+                      ),
+                    ),
+
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+
 
 class HeaderInfoDialog extends StatefulWidget {
   final VoidCallback onRefresh;
@@ -787,13 +968,14 @@ class _HeaderInfoDialogState extends State<HeaderInfoDialog> {
   }
 
   Color _statusColor(String status) {
-    switch (status.toUpperCase()) {
-      case 'DRAFT': return Colors.orange;
-      case 'SUBMITTED': return Colors.blue;
-      case 'APPROVED': return Colors.green;
-      case 'REJECTED': return Colors.red;
-      default: return AppTheme.secondaryColor;
-    }
+    return switch (status.toLowerCase()) {
+      'approved' => Colors.green,
+      'submitted' => Colors.orange,
+      'rejected' => AppTheme.dangerColor,
+      'draft' => AppTheme.primaryColor,
+      'deleted' => Colors.grey.shade700,
+      _ => Colors.blueGrey,
+    };
   }
 }
 
