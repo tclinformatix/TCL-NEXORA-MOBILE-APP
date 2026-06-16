@@ -40,6 +40,11 @@ class BudgetManagementScreen extends StatefulWidget {
 class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
   final TextEditingController _jumpController = TextEditingController();
   final TextEditingController _searchController = TextEditingController();
+
+  final TextEditingController _filterCompanyController = TextEditingController();
+  final TextEditingController _filterProjectController = TextEditingController();
+  final TextEditingController _filterBoqHeaderController = TextEditingController();
+
   Timer? _searchDebounce;
 
   Future<void> _refresh() async {
@@ -134,6 +139,9 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
     super.dispose();
     _jumpController.dispose();
     _searchController.dispose();
+    _filterCompanyController.dispose();
+    _filterProjectController.dispose();
+    _filterBoqHeaderController.dispose();
     _searchDebounce?.cancel();
   }
 
@@ -384,6 +392,7 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
                   else ...[
                     SearchFilterDropdown(
                       isDense: false,
+                      searchController: _filterCompanyController,
                       isLoading: provider.utilsStatus == DataUiStatus.loading && provider.filterCompanies.isEmpty,
                       label: 'Company',
                       icon: Icons.apartment_rounded,
@@ -392,6 +401,7 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
                       selectedValue: provider.selectedCompany?.companyName,
                       values: companyValues,
                       onChanged: (value) {
+                        _filterCompanyController.clear();
                         if (value == null) {
                           provider.selectCompany(null);
                           return;
@@ -405,6 +415,7 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
 
                     SearchFilterDropdown(
                       isDense: false,
+                      searchController: _filterProjectController,
                       enabled: provider.selectedCompanyId != null,
                       isLoading: provider.utilsStatus == DataUiStatus.loading && (provider.filterProjects == null || provider.filterProjects!.isEmpty),
                       label: 'Project',
@@ -416,6 +427,7 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
                           : null,
                       values: projectValues,
                       onChanged: (value) {
+                        _filterProjectController.clear();
                         if (value == null) {
                           provider.selectProject(null);
                           return;
@@ -431,6 +443,7 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
 
                     SearchFilterDropdown(
                       isDense: false,
+                      searchController: _filterBoqHeaderController,
                       enabled: provider.selectedProject != null,
                       isLoading: provider.utilsStatus == DataUiStatus.loading && (provider.filterBoqHeaders == null || provider.filterBoqHeaders!.isEmpty),
                       label: 'BOQ Header',
@@ -442,6 +455,7 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
                           : null,
                       values: boqHeaderValues,
                       onChanged: (value) {
+                        _filterBoqHeaderController.clear();
                         if (value == null) {
                           provider.selectBoqHeader(null);
                           return;

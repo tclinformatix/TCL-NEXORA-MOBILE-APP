@@ -144,17 +144,18 @@ class BudgetManagementProvider extends ChangeNotifier {
     }
   }
 
-  _clearFilters() {
+  _clearFilters() async {
     _selectedProjectId = null;
     _selectedBoqHeaderCode = null;
     _selectedStatus = null;
     _filterProjects = null;
     _filterBoqHeaders = null;
+    await fetchUtils();
 
     notifyListeners();
   }
-  clearFilters() {
-    _clearFilters();
+  clearFilters() async {
+    await _clearFilters();
     fetchBudgetHeaders();
   }
 
