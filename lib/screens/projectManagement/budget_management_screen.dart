@@ -677,13 +677,6 @@ class _BudgetListTile extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   spacing: 4,
                   children: [
-                    Text(
-                      item.title,
-                      style: Theme.of(context).textTheme.bodyMedium,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-
                     SolidColorChip(
                       label: item.statusDisplay,
                       color: statusColor,
@@ -691,6 +684,13 @@ class _BudgetListTile extends StatelessWidget {
                         color: Colors.white,
                         fontWeight: FontWeight.bold,
                       ),
+                    ),
+
+                    Text(
+                      item.title,
+                      style: Theme.of(context).textTheme.bodyMedium,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),
@@ -747,18 +747,19 @@ class _BudgetListTile extends StatelessWidget {
               shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(8)),
               color: Colors.blueGrey.withAlpha(40),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 4,
+            child: Wrap(
+              spacing: 12,
+              runSpacing: 4,
               children: [
                 TitleValueText(
                   title: 'Project: ',
-                  style: Theme.of(context).textTheme.bodySmall,
+                  style: Theme.of(context).textTheme.labelLarge,
                   value: item.boqHeaderProjectCode,
                 ),
+                Text('|', style: Theme.of(context).textTheme.labelLarge,),
                 TitleValueText(
                   title: 'Boq Header: ',
-                  style: Theme.of(context).textTheme.bodySmall,
+                  style: Theme.of(context).textTheme.labelLarge,
                   value: item.boqHeaderCode,
                 ),
               ],

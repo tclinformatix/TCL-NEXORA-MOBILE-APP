@@ -64,11 +64,13 @@ class OutlinedInfoCard extends StatelessWidget {
 
 
 class OutlinedErrorCard extends StatelessWidget {
+  final IconData? icon;
   final String? title;
   final String? message;
+  final Widget? child;
   final bool? isExpanded;
 
-  const OutlinedErrorCard({super.key, this.title, this.message, this.isExpanded});
+  const OutlinedErrorCard({super.key, this.icon, this.title, this.message, this.child, this.isExpanded});
 
   @override
   Widget build(BuildContext context) {
@@ -81,31 +83,41 @@ class OutlinedErrorCard extends StatelessWidget {
           side: const BorderSide(color: AppTheme.dangerColorActive),
           borderRadius: BorderRadius.circular(10),
         ),
-        color: AppTheme.dangerColor.withAlpha(60)
+        color: AppTheme.dangerColor.withAlpha(40)
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
-        mainAxisSize: MainAxisSize.min,
+      child: Row(
         children: [
-          if (title != null)...[
-            Text(
-              title!,
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                color: AppTheme.dangerColorActive,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 4),
+          if (icon != null)...[
+            Icon(icon, color: AppTheme.dangerColorActive),
+            const SizedBox(width: 12),
           ],
-          if (message != null)...[
-            Text(
-              message!,
-              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                color: AppTheme.dangerColorActive,
-              ),
+          Expanded(
+            child: child ?? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (title != null)...[
+                  Text(
+                    title!,
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      color: AppTheme.dangerColorActive,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                ],
+                if (message != null)...[
+                  Text(
+                    message!,
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: AppTheme.dangerColorActive,
+                    ),
+                  ),
+                ]
+              ],
             ),
-          ]
+          ),
         ],
       ),
     );
