@@ -9,6 +9,7 @@ import '../../models/projectManagement/boq/boq_items_models.dart';
 import '../../models/projectManagement/boq/boq_management_and_items_models.dart';
 import '../../models/projectManagement/boq/boq_utils_models.dart';
 import '../../repositories/projectManagementRepositories/boq_management_and_items_repository.dart';
+import '../../repositories/projectManagementRepositories/budget_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
@@ -18,9 +19,10 @@ import '../permissions_provider.dart';
 
 class BoqHeaderLineItemsProvider extends ChangeNotifier {
   final BoqManagementRepository _repository;
+  final BudgetRepository _budgetRepository;
 
-  BoqHeaderLineItemsProvider({required BoqManagementRepository repository})
-      : _repository = repository;
+  BoqHeaderLineItemsProvider({required BoqManagementRepository repository,  budgetRepository})
+      : _budgetRepository = budgetRepository, _repository = repository;
 
   // BOQ header context
   int? _selectedBoqHeaderId;
@@ -72,6 +74,10 @@ class BoqHeaderLineItemsProvider extends ChangeNotifier {
   bool _hasHeaderViewPermission = false;
   bool _hasHeaderEditPermission = false;
 
+  // Permissions (budget-management)
+  bool _hasBudgetLineViewPermission = false;
+  bool _hasBudgetHeaderCreatePermission = false;
+
   bool get hasViewPermission => _hasViewPermission;
   bool get hasCreatePermission => _hasCreatePermission;
   bool get hasEditPermission => _hasEditPermission;
@@ -80,6 +86,8 @@ class BoqHeaderLineItemsProvider extends ChangeNotifier {
   bool get hasAuditViewModelPermission => _hasAuditViewModelPermission;
   bool get hasHeaderViewPermission => _hasHeaderViewPermission;
   bool get hasHeaderEditPermission => _hasHeaderEditPermission;
+  bool get hasBudgetLineViewPermission => _hasBudgetLineViewPermission;
+  bool get hasBudgetHeaderCreatePermission => _hasBudgetHeaderCreatePermission;
 
   // Status
   DataUiStatus _utilsStatus = DataUiStatus.initial;
@@ -256,6 +264,8 @@ class BoqHeaderLineItemsProvider extends ChangeNotifier {
         PermissionCheckRequest(PermissionFeature.boqItems, PermissionAction.delete),
         PermissionCheckRequest(PermissionFeature.boqItems, PermissionAction.auditView),
         PermissionCheckRequest(PermissionFeature.boqItems, PermissionAction.auditViewModel),
+        PermissionCheckRequest(PermissionFeature.budgetItems, PermissionAction.view),
+        PermissionCheckRequest(PermissionFeature.budgetManagement, PermissionAction.create),
         if (!_isCompanyItemsPage)...[
           PermissionCheckRequest(PermissionFeature.boqManagement, PermissionAction.view),
           PermissionCheckRequest(PermissionFeature.boqManagement, PermissionAction.update),
@@ -289,9 +299,24 @@ class BoqHeaderLineItemsProvider extends ChangeNotifier {
             _hasHeaderEditPermission = result.allowed;
         }
       }
+      else if (result.feature == PermissionFeature.budgetItems) {
+        switch (result.action) {
+          case PermissionAction.view:
+            _hasBudgetLineViewPermission = result.allowed;
+        }
+      }
+      else if (result.feature == PermissionFeature.budgetManagement) {
+        switch (result.action) {
+          case PermissionAction.create:
+            _hasBudgetHeaderCreatePermission = result.allowed;
+        }
+      }
     }
     notifyListeners();
   }
+  // The purpose of the dropdowns in the create modal is to select the boq item for which the budget header will be created.
+  // When opening this modal from the BOQ items page by tapping on a boq item card, We already know which boq item is selected.
+  // Using this boq item's id,
 
   // ─── Header ────────────────────────────────────────────────────────────────
 
@@ -821,5 +846,77 @@ class BoqHeaderLineItemsProvider extends ChangeNotifier {
       _historyByIdError = 'Network error. Please check your connection and try again.';
       notifyListeners();
     }
+  }
+
+  Future<String?> createBudgetHeader({required String boqItemId, required String title}) async {
+    try {
+      final result = await _budgetRepository.createBudgetHeader(data: {
+        'boq_header_line': boqItemId,
+        'title': title,
+      });
+      CustomToast.showToast('Budget header created successfully', type: ToastType.success);
+      return result.uuid;
+    } on ApiException catch (e) {
+      CustomToast.showToast(e.message ?? 'Failed to create budget header', type: ToastType.error);
+      notifyListeners();
+      return null;
+    } catch (e) {
+      CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
+      notifyListeners();
+      return null;
+    }
+  }
+
+  void resetAllDataAndState() {
+    _items = const [];
+    _localSearchResults = null;
+    _currentSearchQuery = null;
+    _headerDetail = null;
+    _utilsStatus = DataUiStatus.initial;
+    _headerStatus = DataUiStatus.initial;
+    _selectedCompanyId = null;
+    _selectedBoqHeaderId = null;
+    _selectedProjectCode = null;
+    _selectedWorkBreakdownId = null;
+    _listStatus = DataUiStatus.initial;
+    _modelHistoryStatus = DataUiStatus.initial;
+    _historyByIdStatus = DataUiStatus.initial;
+    _hasViewPermission = false;
+    _hasCreatePermission = false;
+    _hasEditPermission = false;
+    _hasDeletePermission = false;
+    _hasAuditViewPermission = false;
+    _hasAuditViewModelPermission = false;
+    _hasHeaderViewPermission = false;
+    _hasHeaderEditPermission = false;
+    _hasBudgetLineViewPermission = false;
+    _hasBudgetHeaderCreatePermission = false;
+    _headerStatuses = const [];
+    _workBreakdowns = const [];
+    _workBreakdownsForModal = const [];
+    _units = const [];
+    _unitsForModal = const [];
+    _projects = const [];
+    _projectsForModal = const [];
+    _boqHeaders = const [];
+    _boqHeadersForModal = const [];
+    _currentPage = null;
+    _totalPages = null;
+    _selectedProjectCodeForModal = null;
+    _selectedBoqHeaderIdForModal = null;
+    _selectedWorkBreakdownIdForModal = null;
+    _selectedUnitIdForModal = null;
+    _modelHistory = null;
+    _historyById = null;
+    _lastHistoryByIdId = null;
+    _utilsError = null;
+    _headerError = null;
+    _listError = null;
+    _modelHistoryError = null;
+    _historyByIdError = null;
+    _isModalBoqHeadersLoading = false;
+    _modalUtilsError = null;
+
+    notifyListeners();
   }
 }

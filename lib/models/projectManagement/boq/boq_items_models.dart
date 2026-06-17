@@ -28,8 +28,8 @@ class BoqLineItemListItem {
   final double? quantity;
   final double? rate;
   final double? estimatedCost;
-  final String? itemName;
-  final String boqBudgetingHeaderPk;
+  final String itemName;
+  final String? boqBudgetingHeaderPk;
   final String? referenceToClientBoq;
   final String createdAt;
   final String updatedAt;
@@ -46,7 +46,7 @@ class BoqLineItemListItem {
     required this.quantity,
     required this.rate,
     required this.estimatedCost,
-    this.itemName,
+    required this.itemName,
     required this.boqBudgetingHeaderPk,
     this.referenceToClientBoq,
     required this.createdAt,
@@ -65,9 +65,9 @@ class BoqLineItemListItem {
     quantity: double.tryParse(json['quantity']),
     rate: double.tryParse(json['rate']),
     estimatedCost: double.tryParse(json['estimated_cost']),
-    itemName: json['item_name']?.toString(),
+    itemName: json['item_name']?.toString() ?? 'N/A',
     referenceToClientBoq: json['reference_to_client_BOQ']?.toString(),
-    boqBudgetingHeaderPk: json['boq_budgeting_header_pk'] ?? '',
+    boqBudgetingHeaderPk: json['boq_budgeting_header_pk'],
     createdAt: json['created_at'] ?? '',
     updatedAt: json['updated_at'] ?? '',
   );
@@ -86,7 +86,7 @@ class BoqLineItemDetail {
   final double? quantity;
   final double? rate;
   final double? estimatedCost;
-  final String? itemName;
+  final String itemName;
   final String? referenceToClientBoq;
   final String createdAt;
   final String updatedAt;
@@ -104,7 +104,7 @@ class BoqLineItemDetail {
     required this.quantity,
     required this.rate,
     required this.estimatedCost,
-    this.itemName,
+    required this.itemName,
     this.referenceToClientBoq,
     required this.createdAt,
     required this.updatedAt,
@@ -123,7 +123,7 @@ class BoqLineItemDetail {
     quantity: double.tryParse(json['quantity']),
     rate: double.tryParse(json['rate']),
     estimatedCost: double.tryParse(json['estimated_cost']),
-    itemName: json['item_name']?.toString(),
+    itemName: json['item_name'].toString(),
     referenceToClientBoq: json['reference_to_client_BOQ']?.toString(),
     createdAt: json['created_at'] ?? '',
     updatedAt: json['updated_at'] ?? '',

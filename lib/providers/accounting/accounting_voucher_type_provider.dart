@@ -265,7 +265,7 @@ class AccountingVoucherTypeProvider extends ChangeNotifier {
     }
   }
 
-  Future<AccountingVoucherUtilsModel?> fetchUtilsForActionModal({required String companyUuid}) async {
+  Future<AccountingVoucherUtilsModel?> fetchUtilsForActionModal({String? companyUuid}) async {
     final utils = await _repository.fetchUtils(companyUuid: companyUuid);
     return utils;
   }

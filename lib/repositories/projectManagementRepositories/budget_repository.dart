@@ -193,27 +193,6 @@ class BudgetRepository {
     );
   }
 
-  Future<bool> canResubmitBudgetHeader({required String id}) async {
-    final response = await _apiService.get(
-      ApiEndpoints.budgetHeaderCanResubmit(id),
-      requiresAuth: true,
-      backend: backend,
-    );
-
-    final decoded = _apiService.safeDecode(response.data);
-
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return decoded['can_resubmit'] == true;
-    }
-    else {
-      throw ApiException(
-        statusCode: response.statusCode,
-        message: _apiService.extractMessage(decoded) ?? 'Failed to check can resubmit',
-        details: decoded is Map<String, dynamic> ? decoded : null,
-      );
-    }
-  }
-
   Future<String?> resubmitBudgetHeader({required String id}) async {
     final response = await _apiService.post(
       ApiEndpoints.budgetHeaderResubmit(id),

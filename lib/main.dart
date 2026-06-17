@@ -63,6 +63,8 @@ import 'services/notification_service.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  await BackendConfig.initialize();
+
   final notificationService = NotificationService();
   await notificationService.initialize();
   await notificationService.requestPermissions();
@@ -275,6 +277,7 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => BoqHeaderLineItemsProvider(
             repository: context.read<BoqManagementRepository>(),
+            budgetRepository: context.read<BudgetRepository>(),
           ),
         ),
         ChangeNotifierProvider(
@@ -376,6 +379,7 @@ class MyApp extends StatelessWidget {
         title: 'Nexora',
         debugShowCheckedModeBanner: false,
         navigatorKey: AppRoutes.navigatorKey,
+        navigatorObservers: [ClearFocusObserver()],
         themeMode: themeProvider.themeMode,
         theme: AppTheme.lightTheme,
         darkTheme: AppTheme.darkTheme,
@@ -384,5 +388,30 @@ class MyApp extends StatelessWidget {
         onGenerateRoute: AppRoutes.onGenerateRoute,
       ),
     );
+  }
+}
+
+class ClearFocusObserver extends NavigatorObserver {
+  void _clearFocus() {
+    // Safely removes focus from any active TextField globally
+    FocusManager.instance.primaryFocus?.unfocus();
+  }
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    super.didPush(route, previousRoute);
+    _clearFocus();
+  }
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    super.didPop(route, previousRoute);
+    _clearFocus();
+  }
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    super.didReplace(newRoute: newRoute, oldRoute: oldRoute);
+    _clearFocus();
   }
 }

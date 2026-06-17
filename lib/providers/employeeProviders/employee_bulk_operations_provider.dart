@@ -76,7 +76,7 @@ class EmployeeBulkOperationsProvider extends ChangeNotifier {
 
     _errorMessage = null;
 
-    final res = await FilePicker.platform.pickFiles(
+    final res = await FilePicker.pickFiles(
       allowMultiple: false,
       withData: kIsWeb,
       type: FileType.custom,

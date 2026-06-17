@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:synchronized/synchronized.dart';
+import 'package:device_info_plus/device_info_plus.dart';
 
 import '../models/user_model.dart';
 import '../utils/api_endpoints.dart';
@@ -18,9 +19,23 @@ enum BackendSource {
 }
 
 const releaseHost = 'http://103.23.42.186';
-const debugHost = 'http://10.0.2.2';
 
 class BackendConfig {
+  static bool _isPhysicalDevice = false;
+
+  static Future<void> initialize() async {
+    final deviceInfo = DeviceInfoPlugin();
+    if (Platform.isAndroid) {
+      final androidInfo = await deviceInfo.androidInfo;
+      _isPhysicalDevice = androidInfo.isPhysicalDevice;
+    } else if (Platform.isIOS) {
+      final iosInfo = await deviceInfo.iosInfo;
+      _isPhysicalDevice = iosInfo.isPhysicalDevice;
+    }
+  }
+
+  static String get debugHost => _isPhysicalDevice ? 'http://192.168.11.63' : 'http://10.0.2.2';
+
   static String apiBaseUrl(BackendSource source) {
     final int port = switch (source) {
       BackendSource.hrm => 8000,
@@ -42,8 +57,7 @@ class BackendConfig {
 
 /// ApiService class for making HTTP requests to the API.
 class ApiService {
-  static final String baseUrl = kReleaseMode ? '$releaseHost:8000/api' :
-  Platform.isAndroid ? '$debugHost:8000/api' : 'http://127.0.0.1:8000/api'; // Replace with actual base URL
+  static String get baseUrl => BackendConfig.apiBaseUrl(BackendSource.hrm);
 
   final Dio _dio;
   final AuthStorage _authStorage;

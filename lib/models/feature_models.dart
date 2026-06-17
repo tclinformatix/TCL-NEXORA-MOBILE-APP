@@ -520,7 +520,7 @@ const Map<String, dynamic> featurePriorities = {
       },
       'voucher-type-management': {
         'priority': 3,
-        'label': 'Voucher Type Management'
+        'label': 'Voucher Types'
       },
       'voucher-management': {
         'priority': 4,

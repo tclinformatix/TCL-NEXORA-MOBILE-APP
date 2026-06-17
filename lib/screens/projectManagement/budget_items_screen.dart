@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 import 'package:nexora/modals/audit_history_by_id_modal.dart';
 import 'package:nexora/modals/audit_history_modal.dart';
 import 'package:nexora/providers/projectManagementProviders/budget_items_provider.dart';
@@ -28,6 +29,8 @@ import '../../models/projectManagement/budget/budget_items_models.dart';
 import '../../utils/color_utils.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
+
+final numberFormat = NumberFormat.decimalPatternDigits(decimalDigits: 3);
 
 class BudgetItemsScreen extends StatefulWidget {
   const BudgetItemsScreen({super.key});
@@ -706,8 +709,8 @@ class _ItemTypeSectionState extends State<ItemTypeSection> {
                       CategoryHeader(
                         name: category.name,
                         itemCount: category.budgetLines.length,
-                        totalQuantity: category.totalQuantity.toStringAsFixed(3),
-                        totalCost: category.totalCost.toStringAsFixed(3),
+                        totalQuantity: numberFormat.format(category.totalQuantity),
+                        totalCost: numberFormat.format(category.totalCost),
                       ),
                       const SizedBox(height: 8),
                       ListView.separated(
@@ -835,12 +838,12 @@ class ItemTypeHeader extends StatelessWidget {
                       children: [
                         TitleValueText(
                           title: 'Qty: ',
-                          value: totalQuantity.toStringAsFixed(3),
+                          value: numberFormat.format(totalQuantity),
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                         TitleValueText(
                           title: 'Cost: ',
-                          value: totalCost.toStringAsFixed(3),
+                          value: numberFormat.format(totalCost),
                           style: Theme.of(context).textTheme.bodySmall,
                           valueStyle: Theme.of(context).textTheme.bodySmall?.copyWith(
                             color: Theme.of(context).brightness == Brightness.dark
@@ -972,7 +975,7 @@ class BudgetLineCard extends StatelessWidget {
                         children: [
                           Text(
                             item.boqItem.name,
-                            style: textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+                            style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
                           ),
                           if (item.boqItem.sku.isNotEmpty)...[
 
@@ -989,7 +992,7 @@ class BudgetLineCard extends StatelessWidget {
                       TitleValueText(
                         title: 'Sub-Category:',
                         value: item.boqItemSubCategory.name,
-                        style: textTheme.bodySmall,
+                        style: textTheme.labelLarge,
                       ),
                     ],
                   ),
@@ -1022,19 +1025,19 @@ class BudgetLineCard extends StatelessWidget {
                 children: [
                   TitleValueText(
                     title: 'Qty:',
-                    value: item.plannedQuantity.toStringAsFixed(3),
-                    style: textTheme.bodySmall,
+                    value: numberFormat.format(item.plannedQuantity),
+                    style: textTheme.labelLarge,
                   ),
                   TitleValueText(
                     title: 'Rate:',
-                    value: item.plannedRate.toStringAsFixed(2),
-                    style: textTheme.bodySmall,
+                    value: numberFormat.format(item.plannedRate),
+                    style: textTheme.labelLarge,
                   ),
                   TitleValueText(
                     title: 'Cost:',
-                    value: item.plannedCost.toStringAsFixed(3),
-                    style: textTheme.bodySmall,
-                    valueStyle: textTheme.bodySmall?.copyWith(
+                    value: numberFormat.format(item.plannedCost),
+                    style: textTheme.labelLarge,
+                    valueStyle: textTheme.labelLarge?.copyWith(
                       color: Theme.of(context).brightness == Brightness.dark
                         ? AppTheme.secondaryColor.toMaterialColor.shade700
                         : AppTheme.secondaryColor,
@@ -1042,8 +1045,8 @@ class BudgetLineCard extends StatelessWidget {
                   ),
                   TitleValueText(
                     title: 'Consumption:',
-                    value: item.consumption.toStringAsFixed(3),
-                    style: textTheme.bodySmall,
+                    value: numberFormat.format(item.consumption),
+                    style: textTheme.labelLarge,
                   ),
                 ],
               ),
@@ -1057,12 +1060,12 @@ class BudgetLineCard extends StatelessWidget {
                 TitleValueText(
                   title: 'Base:',
                   value: '${item.boqItem.baseUomName} (${item.boqItem.baseUomSymbol})',
-                  style: textTheme.bodySmall,
+                  style: textTheme.labelLarge,
                 ),
                 TitleValueText(
                   title: 'Purchase:',
                   value: '${item.boqItem.purchaseUomName} (${item.boqItem.purchaseUomSymbol})',
-                  style: textTheme.bodySmall,
+                  style: textTheme.labelLarge,
                 ),
                 TitleValueText(
                   title: 'Sale:',
@@ -1104,7 +1107,7 @@ class TotalsRow extends StatelessWidget {
       children: [
         Text(
           label,
-          style: textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold, color: color),
+          style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold, color: color),
         ),
 
         Wrap(
@@ -1113,14 +1116,14 @@ class TotalsRow extends StatelessWidget {
           children: [
             LabelValueText(
               label: 'Quantity',
-              value: totalQuantity.toStringAsFixed(3),
-              textStyle: textTheme.bodyMedium,
+              value: numberFormat.format(totalQuantity),
+              textStyle: textTheme.bodySmall,
             ),
             LabelValueText(
               label: 'Cost',
-              value: totalCost.toStringAsFixed(3),
-              textStyle: textTheme.bodyMedium,
-              valueStyle: textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold, color: AppTheme.secondaryColor),
+              value: numberFormat.format(totalCost),
+              textStyle: textTheme.bodySmall,
+              valueStyle: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold, color: AppTheme.secondaryColor),
             ),
           ],
         ),
@@ -1187,8 +1190,8 @@ class _BudgetItemFormModalState extends State<BudgetItemFormModal> {
         provider.clearModalState();
       } else if (widget.existingItem != null) {
         final item = widget.existingItem!;
-        _plannedQtyController.text = item.plannedQuantity.toStringAsFixed(4);
-        _plannedRateController.text = item.plannedRate.toStringAsFixed(2);
+        _plannedQtyController.text = numberFormat.format(item.plannedQuantity);
+        _plannedRateController.text = numberFormat.format(item.plannedRate);
         _plannedCost = item.plannedCost;
         _selectedItemTypeKey = item.boqItemType;
         provider.initModalForEdit(item);
@@ -1236,7 +1239,7 @@ class _BudgetItemFormModalState extends State<BudgetItemFormModal> {
       'planned_quantity': double.tryParse(_plannedQtyController.text) ?? 0,
       'unit': unitId,
       'planned_rate': double.tryParse(_plannedRateController.text) ?? 0,
-      'planned_cost': _plannedCost.toStringAsFixed(2),
+      'planned_cost': numberFormat.format(_plannedCost),
       if (_isCreate) 'consumption': 0,
       if (_isCreate) 'boq_budgeting_header': provider.modalBudgetHeaderPk,
       if (_isCreate && provider.modalVersionPk != null) 'version_id': provider.modalVersionPk,
@@ -1415,22 +1418,22 @@ class _BudgetItemFormModalState extends State<BudgetItemFormModal> {
                       const SizedBox(height: 12),
                       ReadOnlyField(
                         label: 'Planned Quantity',
-                        value: widget.existingItem!.plannedQuantity.toStringAsFixed(4),
+                        value: numberFormat.format(widget.existingItem!.plannedQuantity),
                       ),
                       const SizedBox(height: 12),
                       ReadOnlyField(
                         label: 'Planned Rate',
-                        value: widget.existingItem!.plannedRate.toStringAsFixed(2),
+                        value: numberFormat.format(widget.existingItem!.plannedRate),
                       ),
                       const SizedBox(height: 12),
                       ReadOnlyField(
                         label: 'Planned Cost',
-                        value: widget.existingItem!.plannedCost.toStringAsFixed(2),
+                        value: numberFormat.format(widget.existingItem!.plannedCost),
                       ),
                       const SizedBox(height: 12),
                       ReadOnlyField(
                         label: 'Consumption',
-                        value: widget.existingItem!.consumption.toStringAsFixed(4),
+                        value: numberFormat.format(widget.existingItem!.consumption),
                       ),
                     ] else ...[
                       // Item Category
@@ -1601,7 +1604,7 @@ class _BudgetItemFormModalState extends State<BudgetItemFormModal> {
 
                       ReadOnlyField(
                         label: 'Planned Cost',
-                        value: _plannedCost.toStringAsFixed(2)
+                        value: numberFormat.format(_plannedCost)
                       ),
 
                       const SizedBox(height: 16),

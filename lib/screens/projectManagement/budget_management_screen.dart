@@ -40,6 +40,11 @@ class BudgetManagementScreen extends StatefulWidget {
 class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
   final TextEditingController _jumpController = TextEditingController();
   final TextEditingController _searchController = TextEditingController();
+
+  final TextEditingController _filterCompanyController = TextEditingController();
+  final TextEditingController _filterProjectController = TextEditingController();
+  final TextEditingController _filterBoqHeaderController = TextEditingController();
+
   Timer? _searchDebounce;
 
   Future<void> _refresh() async {
@@ -134,6 +139,9 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
     super.dispose();
     _jumpController.dispose();
     _searchController.dispose();
+    _filterCompanyController.dispose();
+    _filterProjectController.dispose();
+    _filterBoqHeaderController.dispose();
     _searchDebounce?.cancel();
   }
 
@@ -384,6 +392,7 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
                   else ...[
                     SearchFilterDropdown(
                       isDense: false,
+                      searchController: _filterCompanyController,
                       isLoading: provider.utilsStatus == DataUiStatus.loading && provider.filterCompanies.isEmpty,
                       label: 'Company',
                       icon: Icons.apartment_rounded,
@@ -392,6 +401,7 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
                       selectedValue: provider.selectedCompany?.companyName,
                       values: companyValues,
                       onChanged: (value) {
+                        _filterCompanyController.clear();
                         if (value == null) {
                           provider.selectCompany(null);
                           return;
@@ -405,6 +415,7 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
 
                     SearchFilterDropdown(
                       isDense: false,
+                      searchController: _filterProjectController,
                       enabled: provider.selectedCompanyId != null,
                       isLoading: provider.utilsStatus == DataUiStatus.loading && (provider.filterProjects == null || provider.filterProjects!.isEmpty),
                       label: 'Project',
@@ -416,6 +427,7 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
                           : null,
                       values: projectValues,
                       onChanged: (value) {
+                        _filterProjectController.clear();
                         if (value == null) {
                           provider.selectProject(null);
                           return;
@@ -431,6 +443,7 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
 
                     SearchFilterDropdown(
                       isDense: false,
+                      searchController: _filterBoqHeaderController,
                       enabled: provider.selectedProject != null,
                       isLoading: provider.utilsStatus == DataUiStatus.loading && (provider.filterBoqHeaders == null || provider.filterBoqHeaders!.isEmpty),
                       label: 'BOQ Header',
@@ -442,6 +455,7 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
                           : null,
                       values: boqHeaderValues,
                       onChanged: (value) {
+                        _filterBoqHeaderController.clear();
                         if (value == null) {
                           provider.selectBoqHeader(null);
                           return;
@@ -575,7 +589,7 @@ class _BudgetListTile extends StatelessWidget {
       'submitted' => Colors.orange,
       'rejected' => AppTheme.dangerColor,
       'draft' => AppTheme.primaryColor,
-      'deleted' => Colors.grey,
+      'deleted' => Colors.grey.shade700,
       _ => Colors.blueGrey,
     };
   }
@@ -653,32 +667,35 @@ class _BudgetListTile extends StatelessWidget {
       child: Card(
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         child: ListTile(
-          contentPadding: const EdgeInsets.fromLTRB(12, 0, 0, 6),
+          contentPadding: const EdgeInsets.fromLTRB(12, 0, 0, 4),
           title: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: 4,
-                  children: [
-                    Text(
-                      item.title,
-                      style: Theme.of(context).textTheme.bodyMedium,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-
-                    SolidColorChip(
-                      label: item.statusDisplay,
-                      color: statusColor,
-                      labelStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 4,
+                    children: [
+                      SolidColorChip(
+                        label: item.statusDisplay,
+                        color: statusColor,
+                        labelStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
-                    ),
-                  ],
+
+                      Text(
+                        item.title,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(width: 8,),
@@ -733,18 +750,19 @@ class _BudgetListTile extends StatelessWidget {
               shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(8)),
               color: Colors.blueGrey.withAlpha(40),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 4,
+            child: Wrap(
+              spacing: 12,
+              runSpacing: 4,
               children: [
                 TitleValueText(
                   title: 'Project: ',
-                  style: Theme.of(context).textTheme.bodySmall,
+                  style: Theme.of(context).textTheme.labelLarge,
                   value: item.boqHeaderProjectCode,
                 ),
+                Text('|', style: Theme.of(context).textTheme.labelLarge,),
                 TitleValueText(
                   title: 'Boq Header: ',
-                  style: Theme.of(context).textTheme.bodySmall,
+                  style: Theme.of(context).textTheme.labelLarge,
                   value: item.boqHeaderCode,
                 ),
               ],
@@ -1012,23 +1030,34 @@ class _BudgetHeaderFormModalState extends State<BudgetHeaderFormModal> {
                         ? 'The budgeting header code is auto-generated by the system.'
                         : 'The budgeting header code is auto-generated by the system. Project and BOQ header cannot be changed after creation.',
                       ),
+
                       const SizedBox(height: 12),
-                      ElevatedButton.icon(
-                        onPressed: _canSubmit ? () {
-                          if (!_formKey.currentState!.validate()) return;
-                          final payload = <String, dynamic>{
-                            if (_isCreate) 'boq_item_id': provider.selectedBoqItemForModal?.id,
-                            'title': _titleController.text.trim(),
-                          };
-                          Navigator.pop(context, payload);
-                        } : null,
-                        icon: const Icon(Icons.save_outlined),
-                        label: Text(_isEdit ? 'Save Changes' : 'Create Budget Header'),
-                      ),
                     ]
                   ],
                 ),
-              )
+              ),
+
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ElevatedButton.icon(
+                      onPressed: _canSubmit ? () {
+                        if (!_formKey.currentState!.validate()) return;
+                        final payload = <String, dynamic>{
+                          if (_isCreate) 'boq_item_id': provider.selectedBoqItemForModal?.id,
+                          'title': _titleController.text.trim(),
+                        };
+                        Navigator.pop(context, payload);
+                      } : null,
+                      icon: const Icon(Icons.save_outlined),
+                      label: Text(_isEdit ? 'Save Changes' : 'Create Budget Header'),
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
         ),

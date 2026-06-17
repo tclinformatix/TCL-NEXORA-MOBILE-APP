@@ -24,13 +24,16 @@ class BudgetHeaderDetail {
   final String boqHeaderProjectCode;
   final String boqHeaderProjectName;
   final String statusDisplay;
+  final bool canSubmit;
+  final bool canResubmit;
   final int latestVersionPk;
   final List<BudgetVersionDetail> boqBudgetVersions;
   final Map<int, List<SignatoryDetailModel>> signatoryDetails;
   final DateTime createdAt;
   final CreatedByDetail? createdBy;
+  final double estimatedCost;
 
-  BudgetHeaderDetail({required this.uuid, required this.title, required this.boqHeaderPk, required this.boqHeaderCode, required this.boqHeaderProjectCode, required this.boqHeaderProjectName, required this.statusDisplay, required this.latestVersionPk, required this.boqBudgetVersions, required this.signatoryDetails, required this.createdAt, required this.createdBy});
+  BudgetHeaderDetail({required this.uuid, required this.title, required this.boqHeaderPk, required this.boqHeaderCode, required this.boqHeaderProjectCode, required this.boqHeaderProjectName, required this.statusDisplay, required this.canSubmit, required this.canResubmit, required this.latestVersionPk, required this.boqBudgetVersions, required this.signatoryDetails, required this.createdAt, required this.createdBy, required this.estimatedCost});
 
   factory BudgetHeaderDetail.fromJson(Map<String, dynamic> json) => BudgetHeaderDetail(
     uuid: json['id'] ?? '',
@@ -40,6 +43,8 @@ class BudgetHeaderDetail {
     boqHeaderProjectCode: json['boq_header_project_code'] ?? '',
     boqHeaderProjectName: json['boq_header_project_name'] ?? '',
     statusDisplay: json['status_display'] ?? '',
+    canSubmit: json['can_submit'] ?? false,
+    canResubmit: json['can_resubmit'] ?? false,
     latestVersionPk: json['boq_budget_latest_version_pk'] ?? 1,
     boqBudgetVersions: (json['boq_budget_versions'] as List? ?? [])
         .map((e) => BudgetVersionDetail.fromJson(e as Map<String, dynamic>))
@@ -54,6 +59,7 @@ class BudgetHeaderDetail {
     }),
     createdAt: DateTime.parse(json['created_at']).toLocal(),
     createdBy: json['created_by'] != null ? CreatedByDetail.fromJson(json['created_by'] as Map<String, dynamic>) : null,
+    estimatedCost: json['boq_header_line_estimated_cost']?.toDouble() ?? 0.0,
   );
 }
 

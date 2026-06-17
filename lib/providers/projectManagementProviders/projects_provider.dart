@@ -221,42 +221,64 @@ class ProjectsProvider extends ChangeNotifier {
   }
 
   // Fetch filter data (project types & locations) for selected company
-  Future<void> fetchUtilsForCompany(String companyId) => _fetchUtilsForCompany(companyId);
+  Future<void> fetchFilterUtilsForCompany(String companyId) => _fetchUtilsForCompany(companyId);
 
   Future<void> _fetchUtilsForCompany(String companyId) async {
+    _utilsStatus = DataUiStatus.loading;
+    _utilsError = null;
+    notifyListeners();
+
     try {
       final utils = await _repository.fetchProjectsUtils(companyId: companyId);
       _filterProjectTypes = utils.projectTypes;
       _filterLocations = utils.locations;
       _filterEmployees = const [];
+      _utilsStatus = DataUiStatus.loaded;
       notifyListeners();
     } on ApiException catch (e) {
       log(e.message ?? 'Failed to load company filter data', name: 'ProjectsProvider._fetchUtilsForCompany');
+      _utilsStatus = DataUiStatus.error;
+      _utilsError = e.message ?? 'Failed to load company filter data';
+      notifyListeners();
     } catch (e) {
       log(e.toString(), name: 'ProjectsProvider._fetchUtilsForCompany.Exception');
+      _utilsStatus = DataUiStatus.error;
+      _utilsError = 'Network error. Please check your connection and try again.';
+      notifyListeners();
     }
   }
 
   // Fetch employees for selected location
   Future<void> _fetchUtilsForLocation(String companyId, String locationId) async {
+    _utilsStatus = DataUiStatus.loading;
+    _utilsError = null;
+    notifyListeners();
     try {
       final utils = await _repository.fetchProjectsUtils(companyId: companyId, locationId: locationId);
       _filterEmployees = utils.employees;
+      _utilsStatus = DataUiStatus.loaded;
       notifyListeners();
     } on ApiException catch (e) {
       log(e.message ?? 'Failed to load location filter data', name: 'ProjectsProvider._fetchUtilsForLocation');
+      _utilsStatus = DataUiStatus.error;
+      _utilsError = e.message ?? 'Failed to load location filter data';
+      notifyListeners();
     } catch (e) {
       log(e.toString(), name: 'ProjectsProvider._fetchUtilsForLocation.Exception');
+      _utilsStatus = DataUiStatus.error;
+      _utilsError = 'Network error. Please check your connection and try again.';
+      notifyListeners();
     }
   }
 
-  // Fetch project types for a company (used by create/edit form)
-  Future<List<ProjectUtilsProjectType>> fetchProjectTypesForCompany(String companyId) async {
+  // Fetch project types and location for a company (used by create/edit form)
+  Future<ProjectsUtilsModel?> fetchUtilsForCompanyAndLocation(
+      {required String companyId, String? locationId}) async {
     try {
-      final utils = await _repository.fetchProjectsUtils(companyId: companyId);
-      return utils.projectTypes;
+      final utils = await _repository.fetchProjectsUtils(companyId: companyId, locationId: locationId);
+      return utils;
     } catch (_) {
-      return const [];
+      return null;
     }
   }
 
@@ -286,6 +308,10 @@ class ProjectsProvider extends ChangeNotifier {
   }
 
   // Select project type filter
+  setSelectedProjectTypeId(String? id) {
+    _selectedProjectTypeId = id;
+    notifyListeners();
+  }
   Future<void> selectProjectType(String? id) async {
     _selectedProjectTypeId = id;
     _clearSearch();
@@ -335,7 +361,6 @@ class ProjectsProvider extends ChangeNotifier {
     final local = _projects.where((p) =>
       p.projectName.toLowerCase().contains(lower) ||
       p.projectCode.toLowerCase().contains(lower) ||
-      p.companyName.toLowerCase().contains(lower) ||
       p.projectTypeName.toLowerCase().contains(lower) ||
       (p.locationName?.toLowerCase().contains(lower) ?? false) ||
       (p.managerName?.toLowerCase().contains(lower) ?? false) ||
@@ -463,21 +488,15 @@ class ProjectsProvider extends ChangeNotifier {
   // Update
   Future<void> updateProject({
     required String projectCode,
-    required String projectName,
-    required String originalProjectName,
+    required Map<String, dynamic> data,
   }) async {
-    if (projectName == originalProjectName) {
-      CustomToast.showToast('No changes to update', type: ToastType.warning);
-      return;
-    }
-
     _projectsStatus = DataUiStatus.loading;
     notifyListeners();
 
     try {
       await _repository.updateProject(
         projectCode: projectCode,
-        data: {'project_name': projectName},
+        data: data,
       );
       CustomToast.showToast('Project updated successfully', type: ToastType.success);
       _projectsStatus = DataUiStatus.loaded;

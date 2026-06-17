@@ -14,7 +14,7 @@ class LabelValueText extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
-      // spacing: 2,
+      spacing: widgetValue == null ? 4 : 0,
       children: [
         Text(
           label,
