@@ -59,7 +59,7 @@ class BudgetHeaderDetail {
     }),
     createdAt: DateTime.parse(json['created_at']).toLocal(),
     createdBy: json['created_by'] != null ? CreatedByDetail.fromJson(json['created_by'] as Map<String, dynamic>) : null,
-    estimatedCost: json['estimated_cost']?.toDouble() ?? 0.0,
+    estimatedCost: json['boq_header_line_estimated_cost']?.toDouble() ?? 0.0,
   );
 }
 

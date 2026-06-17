@@ -664,7 +664,7 @@ class _ProjectListTile extends StatelessWidget {
 
               Text(
                 item.projectName,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
               ),
             ],
           ),
@@ -686,21 +686,21 @@ class _ProjectListTile extends StatelessWidget {
                     TitleValueText(
                       title: 'Type:',
                       value: item.projectTypeName,
-                      style: Theme.of(context).textTheme.bodySmall,
+                      style: Theme.of(context).textTheme.labelLarge,
                     ),
 
                     if (item.locationName != null)...[
                       TitleValueText(
                         title: 'Location:',
                         value: item.locationName,
-                        style: Theme.of(context).textTheme.bodySmall,
+                        style: Theme.of(context).textTheme.labelLarge,
                       ),
                     ],
                     if (item.managerName != null)...[
                       TitleValueText(
                         title: 'Manager:',
                         value: item.managerName,
-                        style: Theme.of(context).textTheme.bodySmall,
+                        style: Theme.of(context).textTheme.labelLarge,
                       ),
                     ],
                   ],

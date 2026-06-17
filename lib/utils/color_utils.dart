@@ -1,4 +1,3 @@
-import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 
 /// Utility class for color manipulation and conversion operations.
@@ -20,7 +19,7 @@ class ColorUtils {
     if (color is MaterialColor) return color;
 
     final findInMaterialColors = Colors.primaries
-        .firstWhereOrNull((element) => element.shade500 == color);
+        .where((element) => element.shade500 == color).firstOrNull;
 
     return findInMaterialColors ?? createMaterialColor(color);
   }

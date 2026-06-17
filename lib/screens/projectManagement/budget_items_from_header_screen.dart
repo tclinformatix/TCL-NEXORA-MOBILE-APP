@@ -748,7 +748,7 @@ class _HeaderEstimatedCostSummaryDialogState extends State<HeaderEstimatedCostSu
                             Text(
                               numberFormat.format(remainingBalance),
                               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                color: AppTheme.dangerColor,
+                                color: remainingBalance < 0 ? AppTheme.dangerColor : Colors.green,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),

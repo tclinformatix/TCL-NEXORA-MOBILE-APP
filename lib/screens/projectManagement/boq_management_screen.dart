@@ -633,7 +633,7 @@ class _BoqListTile extends StatelessWidget {
       child: Card(
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         child: ListTile(
-          contentPadding: const EdgeInsets.fromLTRB(12, 0, 0, 8),
+          contentPadding: const EdgeInsets.fromLTRB(10, 0, 0, 4),
           title: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -660,6 +660,10 @@ class _BoqListTile extends StatelessWidget {
                             fontWeight: FontWeight.bold,
                           ),
                         ),
+                        GenericChip(
+                          label: 'v${item.version}',
+                          color: Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black,
+                        ),
                       ],
                     ),
 
@@ -667,11 +671,7 @@ class _BoqListTile extends StatelessWidget {
 
                     Text(
                       item.title,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
-                    ),
-                    Text(
-                      'Version ${item.version}',
-                      style: Theme.of(context).textTheme.bodySmall,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
                     ),
                   ],
                 ),
@@ -728,7 +728,7 @@ class _BoqListTile extends StatelessWidget {
             ],
           ),
           subtitle: Padding(
-            padding: const EdgeInsets.only(right: 12),
+            padding: const EdgeInsets.only(right: 10),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -748,13 +748,13 @@ class _BoqListTile extends StatelessWidget {
                         title: 'Project:',
                         value: item.projectName,
                         // value: '${item.projectName} (${item.projectCode})',
-                        style: Theme.of(context).textTheme.bodySmall,
+                        style: Theme.of(context).textTheme.labelLarge,
                       ),
                       TitleValueText(
                         title: 'Work:',
                         value: item.projectWorkName,
                         // value: '${item.projectWorkName} (${item.projectWorkId})',
-                        style: Theme.of(context).textTheme.bodySmall,
+                        style: Theme.of(context).textTheme.labelLarge,
                       ),
                     ],
                   ),

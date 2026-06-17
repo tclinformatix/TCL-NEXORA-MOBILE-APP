@@ -61,6 +61,8 @@ import 'services/notification_service.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  await BackendConfig.initialize();
+
   final notificationService = NotificationService();
   await notificationService.initialize();
   await notificationService.requestPermissions();

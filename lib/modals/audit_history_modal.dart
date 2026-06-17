@@ -285,7 +285,9 @@ class _AuditHistoryModalState extends State<AuditHistoryModal> {
                         style: Theme.of(context).textTheme.bodyMedium,
                       ),
                       const SizedBox(height: 4),
-                      Row(
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
                         children: [
                           if (totalChanges != null)
                             _pill(
@@ -294,7 +296,6 @@ class _AuditHistoryModalState extends State<AuditHistoryModal> {
                               color: AppTheme.secondaryColor,
                             ),
                           if (totalInstancesAffected != null) ...[
-                            const SizedBox(width: 6),
                             _pill(
                               context,
                               label: '$totalInstancesAffected Instances Affected',
