@@ -28,6 +28,7 @@ const _hrmSectionKeys = {
 const _erpSectionKeys = {
   'accounting',
   'project-management',
+  'requisition-management',
   'asset-management',
   'erp-signatory',
 };

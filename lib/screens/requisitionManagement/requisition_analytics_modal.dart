@@ -14,25 +14,6 @@ import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 
 final fmt = NumberFormat.currency(decimalDigits: 3, symbol: "৳");
 
-final statTitleSubtitle = {
-  'total-requisitions': {
-    'title': 'Total Requisitions',
-    'subtitle': 'All matching requisitions',
-  },
-  'total-value': {
-    'title': 'Total Value',
-    'subtitle': 'Cumulative requested funds'
-  },
-  'overdue-deliveries': {
-    'title': 'Overdue Deliveries',
-    'subtitle': 'Requires attention'
-  },
-  'priority-scale': {
-    'title': 'Priority Scale',
-    'subtitle': 'Distribution of active requisitions'
-  },
-};
-
 class FilterRow extends StatelessWidget {
   const FilterRow({super.key});
 
@@ -128,6 +109,10 @@ class _RequisitionAnalyticsModalState extends State<RequisitionAnalyticsModal> {
 
             AnalyticsSummaryListHeroCard(
               stat: CategorizedStat(key: 'total-requisitions', statistics: stats),
+              navigatorKey: _navigatorKey,
+            ),
+            AnalyticsSummaryListHeroCard(
+              stat: CategorizedStat(key: 'po-fulfillment', statistics: stats),
               navigatorKey: _navigatorKey,
             ),
             AnalyticsSummaryListHeroCard(
@@ -303,6 +288,7 @@ class SummaryCardHeader extends StatelessWidget {
   IconData resolveAnalyticIcon(String key) {
     return switch (key) {
       'total-requisitions' => Icons.receipt_long_rounded,
+      'po-fulfillment' => Icons.shopping_cart_outlined,
       'total-value' => Icons.money,
       'overdue-deliveries' => Icons.access_alarm_rounded,
       'priority-scale' => Icons.priority_high_rounded,
@@ -432,14 +418,17 @@ class AnalyticsDetailListSection extends StatelessWidget {
               style: Theme.of(context).textTheme.bodySmall
           ),
         ),
-        SolidColorChip(
-          label: chipLabel,
-          color: color,
-          labelStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-          ),
-        )
+        if (chipLabel.isNotEmpty)...[
+          SolidColorChip(
+            label: chipLabel,
+            color: color,
+            labelStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+            ),
+          )
+        ],
+
       ],
     );
   }
@@ -450,6 +439,9 @@ class AnalyticsDetailListSection extends StatelessWidget {
           listHeader(context, Icons.rule_folder_outlined, 'Project Allocation',
               "${statistics.projectBreakdowns.length} Projects",
               AppTheme.primaryColor.toMaterialColor),
+      'po-fulfillment' =>
+          listHeader(context, Icons.shopping_cart_outlined, 'PO Fulfillment Breakdown', "",
+              AppTheme.secondaryColor.toMaterialColor),
       'total-value' =>
           listHeader(context, Icons.money, 'Status Distribution',
               'Status Breakdown',
@@ -510,12 +502,39 @@ class AnalyticsDetailListSection extends StatelessWidget {
     );
   }
 
+  Widget listHeaderForPoFulfillment(BuildContext context, String label, int count) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        spacing: 12,
+        children: [
+          SolidColorChip(
+              label: label,
+              labelStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+              ),
+              color: heroTag == 'total-value'
+                  ? ColorResolver.requisitionStatusColor(label)
+                  : ColorResolver.requisitionPriorityColor(label)
+          ),
+          Text(
+            "($count reqs)",
+            style: Theme.of(context).textTheme.labelLarge,
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     int itemCount = 0;
 
     if (heroTag == 'total-requisitions') {
       itemCount = statistics.projectBreakdowns.length;
+    } else if (heroTag == 'po-fulfillment') {
+      itemCount = 2;
     } else if (heroTag == 'overdue-deliveries') {
       itemCount = statistics.overdueStats.projectBreakdowns.length;
     } else if (heroTag == 'priority-scale') {
@@ -546,6 +565,16 @@ class AnalyticsDetailListSection extends StatelessWidget {
                     amount: statistics.projectBreakdowns[index].totalAmount,
                     ratio: statistics.projectBreakdowns[index].totalAmount / statistics.totalAmount,
                     color: AppTheme.primaryColor.toMaterialColor,
+                  ),
+                ),
+                'po-fulfillment' => InkWell(
+                  onTap: () {},
+                  child: AnalyticsDetailListItem(
+                    header: listHeaderForPoFulfillment(context, index == 0 ? 'PO RAISED' : 'PENDING PO', index == 0 ? statistics.poStats.raisedForPo.count : statistics.poStats.notRaisedForPo.count),
+                    numberFormat: fmt,
+                    amount: index == 0 ? statistics.poStats.raisedForPo.totalAmount : statistics.poStats.notRaisedForPo.totalAmount,
+                    ratio: (index == 0 ? statistics.poStats.raisedForPo.totalAmount : statistics.poStats.notRaisedForPo.totalAmount) / statistics.totalAmount,
+                    color: AppTheme.secondaryColor.toMaterialColor,
                   ),
                 ),
                 'overdue-deliveries' => InkWell(
@@ -648,6 +677,7 @@ class CategorizedStat {
 
   String get title => switch (key) {
     'total-requisitions' => 'Total Requisitions',
+    'po-fulfillment' => 'PO Fulfillment',
     'total-value' => 'Total Value',
     'overdue-deliveries' => 'Overdue Deliveries',
     'priority-scale' => 'Priority Scale',
@@ -656,14 +686,16 @@ class CategorizedStat {
 
   String get subtitle => switch (key) {
     'total-requisitions' => 'All matching requisitions',
+    'po-fulfillment' => '${statistics?.poStats.raisedForPo.count ?? 0} of ${statistics?.totalCount ?? 0} raised for PO',
     'total-value' => 'Cumulative requested funds',
-    'overdue-deliveries' => 'Requires attention',
+    'overdue-deliveries' => 'Requires attention · ${fmt.format(statistics?.overdueStats.totalAmount ?? 0)}',
     'priority-scale' => 'Distribution of active requisitions',
     _ => 'All matching requisitions'
   };
 
   IconData get icon => switch (key) {
     'total-requisitions' => Icons.receipt_long_rounded,
+    'po-fulfillment' => Icons.shopping_cart_outlined,
     'total-value' => Icons.money,
     'overdue-deliveries' => Icons.access_alarm_rounded,
     'priority-scale' => Icons.priority_high_rounded,
@@ -672,11 +704,17 @@ class CategorizedStat {
 
   Color get color => ColorResolver.requisitionStatsColor(key);
 
-  String get value => switch (key) {
+
+
+  String get value {
+    final poRatio = (statistics?.poStats.raisedForPo.count ?? 0)/(statistics?.totalCount ?? 0);
+    return switch (key) {
     'total-requisitions' => (statistics?.totalCount ?? 0).toString(),
+    'po-fulfillment' => '${(poRatio * 100).isNaN ? 0 : (poRatio * 100).toStringAsFixed(0)}%',
     'total-value' => fmt.format(statistics?.totalAmount ?? 0),
     'overdue-deliveries' => (statistics?.overdueStats.count ?? 0).toString(),
     'priority-scale' => '${statistics?.priorityBreakdown.length ?? 0} Tiers',
     _ => (statistics?.totalCount ?? 0).toString(),
   };
+  }
 }

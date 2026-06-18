@@ -242,6 +242,8 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
                             context: context,
                             useSafeArea: true,
                             requestFocus: false,
+                            enableDrag: false,
+                            scrollControlDisabledMaxHeightRatio: 0.6,
                             builder: (context) => const RequisitionAnalyticsModal(),
                           );
                         },
@@ -280,6 +282,8 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
                   ),
                 ] else if (provider.listStatus == DataUiStatus.empty) ...[
                   _noItemsView(),
+                ] else if (provider.selectedCompany == null) ...[
+                  _noCompanySelectedView(),
                 ] else if (provider.listStatus == DataUiStatus.initial) ...[
                   const SliverToBoxAdapter(child: SizedBox.shrink()),
                 ] else ...[
@@ -621,6 +625,22 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
       ),
     );
   }
+
+  Widget _noCompanySelectedView() {
+    return SliverFillRemaining(
+      hasScrollBody: false,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Text(
+            'No Company Selected.\nSelect a company from filters to load Requisitions.',
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+            textAlign: TextAlign.center,
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 // ── Requisition List Card ─────────────────────────────────────────────────────
@@ -695,7 +715,7 @@ class _RequisitionListCard extends StatelessWidget {
       child: Card(
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         child: ListTile(
-          contentPadding: const EdgeInsets.fromLTRB(12, 0, 0, 0),
+          contentPadding: const EdgeInsets.fromLTRB(10, 0, 0, 0),
           title: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -734,7 +754,7 @@ class _RequisitionListCard extends StatelessWidget {
                     ),
                     Text(
                       '${item.projectName} (${item.projectCode})',
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -780,7 +800,7 @@ class _RequisitionListCard extends StatelessWidget {
           subtitle: Padding(
             padding: const EdgeInsets.only(bottom: 4),
             child: Container(
-              margin: const EdgeInsets.only(top: 4, right: 12),
+              margin: const EdgeInsets.only(top: 4, right: 10),
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
               decoration: ShapeDecoration(
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -788,7 +808,7 @@ class _RequisitionListCard extends StatelessWidget {
               ),
               child: Wrap(
                 spacing: 24,
-                runSpacing: 4,
+                // runSpacing: 2,
                 children: [
                   TitleValueText(
                     title: 'Line Items:',
@@ -802,7 +822,8 @@ class _RequisitionListCard extends StatelessWidget {
                   ),
                   TitleValueText(
                     title: 'Total:',
-                    value: double.tryParse(item.totalAmount)?.toStringAsFixed(2) ?? item.totalAmount,
+                    value: NumberFormat.decimalPatternDigits(decimalDigits: 2)
+                        .format(double.tryParse(item.totalAmount) ?? 0),
                     style: Theme.of(context).textTheme.labelLarge,
                   ),
                   TitleValueText(

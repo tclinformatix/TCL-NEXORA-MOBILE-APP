@@ -302,19 +302,33 @@ class StatusPriorityBreakdownModel {
 }
 
 class PoStatsModel {
-  final String key;
-  final int count;
-  final double totalAmount;
+  final PoStatModel raisedForPo;
+  final PoStatModel notRaisedForPo;
 
   PoStatsModel({
-    required this.key,
-    required this.count,
-    required this.totalAmount,
+    required this.raisedForPo,
+    required this.notRaisedForPo,
   });
 
   factory PoStatsModel.fromJson(Map<String, dynamic> json) {
     return PoStatsModel(
-      key: json['key'] as String,
+      raisedForPo: PoStatModel.fromJson(json['raised_for_po'] as Map<String, dynamic>),
+      notRaisedForPo: PoStatModel.fromJson(json['not_raised_for_po'] as Map<String, dynamic>),
+    );
+  }
+}
+
+class PoStatModel {
+  final int count;
+  final double totalAmount;
+
+  PoStatModel({
+    required this.count,
+    required this.totalAmount,
+  });
+
+  factory PoStatModel.fromJson(Map<String, dynamic> json) {
+    return PoStatModel(
       count: json['count'] as int,
       totalAmount: (json['total_amount'] as num?)?.toDouble() ?? 0.0,
     );
@@ -371,7 +385,7 @@ class RequisitionStatisticsModel {
   final double totalAmount;
   final List<StatusPriorityBreakdownModel> statusBreakdown;
   final List<StatusPriorityBreakdownModel> priorityBreakdown;
-  final List<PoStatsModel> poStats;
+  final PoStatsModel poStats;
   final List<ProjectBreakdownModel> projectBreakdowns;
   final OverdueStatsModel overdueStats;
 
@@ -403,13 +417,7 @@ class RequisitionStatisticsModel {
             return StatusPriorityBreakdownModel.fromJson(data);
           })
           .toList(growable: false),
-      poStats: (json['po_stats'] as Map<String, dynamic>).entries
-          .map((e) {
-            Map<String, dynamic> data = e.value as Map<String, dynamic>;
-            data['key'] = e.key;
-            return PoStatsModel.fromJson(data);
-          })
-          .toList(growable: false),
+      poStats: PoStatsModel.fromJson(json['po_stats'] as Map<String, dynamic>),
       projectBreakdowns: (json['project_breakdown'] as List<dynamic>? ?? [])
           .map((e) => ProjectBreakdownModel.fromJson(e as Map<String, dynamic>))
           .toList(growable: false),
