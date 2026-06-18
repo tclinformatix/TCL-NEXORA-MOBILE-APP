@@ -28,6 +28,7 @@ import '../screens/assetManagement/asset_work_log_screen.dart';
 import '../screens/assetManagement/asset_maintenance_plan_screen.dart';
 import '../screens/assetManagement/asset_subcategory_screen.dart';
 import '../screens/assetManagement/asset_screen.dart';
+import '../screens/requisitionManagement/approved_requisition_list_screen.dart';
 import '../screens/requisitionManagement/requisition_list_screen.dart';
 import '../screens/projectManagement/boq_header_line_items_screen.dart';
 import '../screens/projectManagement/boq_management_screen.dart';
@@ -80,6 +81,7 @@ class AppRoutes {
 
   // Requisition Management Routes
   static const String requisitionList = '/requisition-management/requisition-list';
+  static const String approvedRequisitionList = '/requisition-management/approved-requisitions';
 
   // Asset Management Routes
   static const String assetCategory = '/asset-management/asset-category';
@@ -176,6 +178,7 @@ class AppRoutes {
     if (groupKey == 'requisition-management') {
       return switch (featureName) {
         'requisition-list' => AppRoutes.requisitionList,
+        'approved-requisitions' => AppRoutes.approvedRequisitionList,
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
       };
     }
@@ -268,6 +271,7 @@ class AppRoutes {
     // assetRequests: (context) => const AssetRequestsScreen(),
 
     requisitionList: (context) => const RequisitionListScreen(),
+    approvedRequisitionList: (context) => const ApprovedRequisitionListScreen(),
 
     settings: (context) => const SettingsScreen(),
   };

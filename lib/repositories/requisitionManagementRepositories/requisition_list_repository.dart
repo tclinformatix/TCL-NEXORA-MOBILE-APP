@@ -106,6 +106,9 @@ class RequisitionListRepository {
     String? createdBy,
     String? dateFrom,
     String? dateTo,
+    bool? raisedForPo,
+    String? approvalDateFrom,
+    String? approvalDateTo,
     String? search,
     int? page,
   }) async {
@@ -119,6 +122,9 @@ class RequisitionListRepository {
     if (createdBy != null) params['created_by'] = createdBy;
     if (dateFrom != null) params['date_from'] = dateFrom;
     if (dateTo != null) params['date_to'] = dateTo;
+    if (raisedForPo != null) params['raised_for_po'] = raisedForPo.toString();
+    if (approvalDateFrom != null) params['approval_date_from'] = approvalDateFrom;
+    if (approvalDateTo != null) params['approval_date_to'] = approvalDateTo;
     if (search != null) params['search'] = search;
     if (page != null) params['page'] = page;
 
