@@ -31,10 +31,10 @@ class ColorResolver {
 
   static Color requisitionPriorityColor(String priority) {
     return switch (priority.toUpperCase()) {
-      'LOW' => Colors.grey.shade600,
-      'MEDIUM' => Colors.teal,
-      'HIGH' => Colors.orange,
-      'URGENT' => AppTheme.dangerColor,
+      'LOW' => Colors.teal,
+      'MEDIUM' => Colors.orange,
+      'HIGH' => AppTheme.dangerColor,
+      'URGENT' => Colors.black,
       _ => Colors.grey,
     };
   }
@@ -42,6 +42,7 @@ class ColorResolver {
   static Color requisitionStatsColor(String key) {
     return switch (key) {
       'total-requisitions' => AppTheme.primaryColor.toMaterialColor,
+      'po-fulfillment' => AppTheme.secondaryColor.toMaterialColor,
       'total-value' => Colors.green,
       'overdue-deliveries' => AppTheme.dangerColor.toMaterialColor,
       'priority-scale' => Colors.orange,

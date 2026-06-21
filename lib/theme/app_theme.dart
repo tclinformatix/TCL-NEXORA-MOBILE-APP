@@ -342,6 +342,9 @@ class AppTheme {
   );
 
   static final CheckboxThemeData defaultCheckboxTheme = CheckboxThemeData(
+    shape: RoundedSuperellipseBorder(
+      borderRadius: BorderRadius.circular(4),
+    ),
     fillColor: WidgetStateProperty.resolveWith<Color>((Set<WidgetState> states) {
       if (states.contains(WidgetState.selected)) {
         return primaryColor;

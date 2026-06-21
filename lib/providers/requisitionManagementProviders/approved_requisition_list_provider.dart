@@ -11,6 +11,7 @@ import 'package:nexora/utils/common_primitives.dart';
 import 'package:nexora/utils/permission_registry.dart';
 import 'package:provider/provider.dart';
 
+import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 
@@ -29,10 +30,14 @@ class ApprovedRequisitionListProvider extends ChangeNotifier {
   bool _hasViewPermission = false;
   bool _hasAuditViewPermission = false;
   bool _hasAuditViewModelPermission = false;
+  bool _hasDeletePermission = false;
+  bool _hasRaiseRequisitionForPoPermission = false;
 
   bool get hasViewPermission => _hasViewPermission;
   bool get hasAuditViewPermission => _hasAuditViewPermission;
   bool get hasAuditViewModelPermission => _hasAuditViewModelPermission;
+  bool get hasDeletePermission => _hasDeletePermission;
+  bool get hasRaiseRequisitionForPoPermission => _hasRaiseRequisitionForPoPermission;
 
   Future<void> checkActionPermissions({bool? forceRefresh, required BuildContext context}) async {
     final permissionProvider = context.read<PermissionsProvider>();
@@ -41,24 +46,35 @@ class ApprovedRequisitionListProvider extends ChangeNotifier {
         PermissionCheckRequest(PermissionFeature.requisitionList, PermissionAction.view),
         PermissionCheckRequest(PermissionFeature.requisitionList, PermissionAction.auditView),
         PermissionCheckRequest(PermissionFeature.requisitionList, PermissionAction.auditViewModel),
+        PermissionCheckRequest(PermissionFeature.requisitionList, PermissionAction.delete),
+        PermissionCheckRequest(PermissionFeature.raisedRequisitionsForPurchase, PermissionAction.create),
       ],
       userId: permissionProvider.loadedUserId ?? context.read<AuthProvider>().currentUser!.username,
       forceRefresh: forceRefresh ?? false,
     );
 
     for (var result in results) {
-      switch (result.action) {
-        case PermissionAction.view:
-          _hasViewPermission = result.allowed;
-          break;
-        case PermissionAction.auditView:
-          _hasAuditViewPermission = result.allowed;
-          break;
-        case PermissionAction.auditViewModel:
-          _hasAuditViewModelPermission = result.allowed;
-          break;
-        default:
-          break;
+      if (result.feature == PermissionFeature.requisitionList) {
+        switch (result.action) {
+          case PermissionAction.view:
+            _hasViewPermission = result.allowed;
+            break;
+          case PermissionAction.auditView:
+            _hasAuditViewPermission = result.allowed;
+            break;
+          case PermissionAction.auditViewModel:
+            _hasAuditViewModelPermission = result.allowed;
+            break;
+          case PermissionAction.delete:
+            _hasDeletePermission = result.allowed;
+            break;
+
+          default:
+            break;
+        }
+      }
+      if (result.feature == PermissionFeature.raisedRequisitionsForPurchase) {
+        _hasRaiseRequisitionForPoPermission = result.allowed;
       }
     }
     notifyListeners();
@@ -330,6 +346,28 @@ class ApprovedRequisitionListProvider extends ChangeNotifier {
     }
   }
 
+  Future<void> deleteRequisition(String id) async {
+    _listStatus = DataUiStatus.loading;
+    notifyListeners();
+
+    try {
+      final message = await _repository.deleteRequisition(id);
+      CustomToast.showToast(message, type: ToastType.success);
+      _listStatus = DataUiStatus.loaded;
+      await fetchRequisitions();
+    } on ApiException catch (e) {
+      log(e.message ?? 'Failed to delete requisition', name: 'RequisitionListProvider.deleteRequisition');
+      _listStatus = DataUiStatus.loaded;
+      CustomToast.showToast(e.message ?? 'Failed to delete requisition', type: ToastType.error);
+      notifyListeners();
+    } catch (e) {
+      log(e.toString(), name: 'RequisitionListProvider.deleteRequisition');
+      _listStatus = DataUiStatus.loaded;
+      CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
+      notifyListeners();
+    }
+  }
+
   // ── History ───────────────────────────────────────────────────────────────
 
   Future<void> fetchModelHistory({bool force = false}) async {
@@ -418,6 +456,8 @@ class ApprovedRequisitionListProvider extends ChangeNotifier {
     _hasViewPermission = false;
     _hasAuditViewPermission = false;
     _hasAuditViewModelPermission = false;
+    _hasDeletePermission = false;
+    _hasRaiseRequisitionForPoPermission = false;
     notifyListeners();
   }
 }

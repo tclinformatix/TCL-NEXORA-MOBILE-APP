@@ -142,6 +142,43 @@ class RequisitionListRepository {
     }
   }
 
+  Future<RequisitionLinesByRequisitionResponse> fetchRequisitionLinesByRequisition(String pk) async {
+    final response = await _apiService.get(
+      ApiEndpoints.requisitionLinesFetchByRequisition(pk),
+      requiresAuth: true,
+      backend: backend,
+    );
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return RequisitionLinesByRequisitionResponse.fromJson(decoded);
+    } else {
+      throw ApiException(statusCode: response.statusCode, message: _apiService.extractMessage(decoded), details: decoded);
+    }
+  }
+
+  Future<RaisedForPoResponse> raiseRequisitionForPo({required String requisitionId, required List<String> lineItemIds, required bool raiseEntire, required String remarks}) async {
+    final data = {
+      'requisition_id': requisitionId,
+      'line_item_ids': lineItemIds,
+      'raise_entire': raiseEntire,
+      'remarks': remarks,
+    };
+    final response = await _apiService.post(
+      ApiEndpoints.requisitionRaiseForPo,
+      data,
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return RaisedForPoResponse.fromJson(decoded);
+    } else {
+      throw ApiException(statusCode: response.statusCode, message: _apiService.extractMessage(decoded), details: decoded);
+    }
+  }
+
   Future<RequisitionDetailModel> createRequisition(Map<String, dynamic> data) async {
     final response = await _apiService.post(
       ApiEndpoints.requisitionsCreate,

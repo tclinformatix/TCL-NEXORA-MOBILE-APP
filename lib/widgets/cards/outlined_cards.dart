@@ -74,6 +74,9 @@ class OutlinedErrorCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final borderColor = AppTheme.dangerColorActive;
+    final color = Theme.of(context).brightness == Brightness.dark ? AppTheme.dangerColor : borderColor;
+
     return Container(
       width: isExpanded == true ? double.infinity : null,
       margin: const EdgeInsetsGeometry.symmetric(vertical: 6),
@@ -83,12 +86,12 @@ class OutlinedErrorCard extends StatelessWidget {
           side: const BorderSide(color: AppTheme.dangerColorActive),
           borderRadius: BorderRadius.circular(10),
         ),
-        color: AppTheme.dangerColor.withAlpha(40)
+        color: color.withAlpha(40)
       ),
       child: Row(
         children: [
           if (icon != null)...[
-            Icon(icon, color: AppTheme.dangerColorActive),
+            Icon(icon, color: color),
             const SizedBox(width: 12),
           ],
           Expanded(
@@ -101,7 +104,7 @@ class OutlinedErrorCard extends StatelessWidget {
                   Text(
                     title!,
                     style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      color: AppTheme.dangerColorActive,
+                      color: color,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -111,7 +114,7 @@ class OutlinedErrorCard extends StatelessWidget {
                   Text(
                     message!,
                     style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      color: AppTheme.dangerColorActive,
+                      color: color,
                     ),
                   ),
                 ]

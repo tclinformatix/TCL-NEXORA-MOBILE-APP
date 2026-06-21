@@ -27,6 +27,7 @@ class RequisitionListProvider extends ChangeNotifier {
   bool _hasDeletePermission = false;
   bool _hasAuditViewPermission = false;
   bool _hasAuditViewModelPermission = false;
+  bool _hasRaiseRequisitionForPoPermission = false;
 
   bool get hasViewPermission => _hasViewPermission;
   bool get hasCreatePermission => _hasCreatePermission;
@@ -34,6 +35,7 @@ class RequisitionListProvider extends ChangeNotifier {
   bool get hasDeletePermission => _hasDeletePermission;
   bool get hasAuditViewPermission => _hasAuditViewPermission;
   bool get hasAuditViewModelPermission => _hasAuditViewModelPermission;
+  bool get hasRaiseRequisitionForPoPermission => _hasRaiseRequisitionForPoPermission;
 
   Future<void> checkActionPermissions({bool? forceRefresh, required BuildContext context}) async {
     final permissionProvider = context.read<PermissionsProvider>();
@@ -45,31 +47,37 @@ class RequisitionListProvider extends ChangeNotifier {
         PermissionCheckRequest(PermissionFeature.requisitionList, PermissionAction.delete),
         PermissionCheckRequest(PermissionFeature.requisitionList, PermissionAction.auditView),
         PermissionCheckRequest(PermissionFeature.requisitionList, PermissionAction.auditViewModel),
+        PermissionCheckRequest(PermissionFeature.raisedRequisitionsForPurchase, PermissionAction.create),
       ],
       userId: permissionProvider.loadedUserId ?? context.read<AuthProvider>().currentUser!.username,
       forceRefresh: forceRefresh ?? false,
     );
 
     for (var result in results) {
-      switch (result.action) {
-        case PermissionAction.view:
-          _hasViewPermission = result.allowed;
-          break;
-        case PermissionAction.create:
-          _hasCreatePermission = result.allowed;
-          break;
-        case PermissionAction.update:
-          _hasEditPermission = result.allowed;
-          break;
-        case PermissionAction.delete:
-          _hasDeletePermission = result.allowed;
-          break;
-        case PermissionAction.auditView:
-          _hasAuditViewPermission = result.allowed;
-          break;
-        case PermissionAction.auditViewModel:
-          _hasAuditViewModelPermission = result.allowed;
-          break;
+      if (result.feature == PermissionFeature.requisitionList) {
+        switch (result.action) {
+          case PermissionAction.view:
+            _hasViewPermission = result.allowed;
+            break;
+          case PermissionAction.create:
+            _hasCreatePermission = result.allowed;
+            break;
+          case PermissionAction.update:
+            _hasEditPermission = result.allowed;
+            break;
+          case PermissionAction.delete:
+            _hasDeletePermission = result.allowed;
+            break;
+          case PermissionAction.auditView:
+            _hasAuditViewPermission = result.allowed;
+            break;
+          case PermissionAction.auditViewModel:
+            _hasAuditViewModelPermission = result.allowed;
+            break;
+        }
+      }
+      if (result.feature == PermissionFeature.raisedRequisitionsForPurchase) {
+        _hasRaiseRequisitionForPoPermission = result.allowed;
       }
     }
     notifyListeners();
@@ -483,6 +491,24 @@ class RequisitionListProvider extends ChangeNotifier {
     }
   }
 
+  Future<RequisitionLinesByRequisitionResponse> fetchRequisitionLines(String id) {
+    return _repository.fetchRequisitionLinesByRequisition(id);
+  }
+
+  Future<RaisedForPoResponse> raiseRequisitionForPo({
+    required String requisitionId,
+    required List<String> lineItemIds,
+    required bool raiseEntire,
+    required String remarks,
+  }) {
+    return _repository.raiseRequisitionForPo(
+      requisitionId: requisitionId,
+      lineItemIds: lineItemIds,
+      raiseEntire: raiseEntire,
+      remarks: remarks,
+    );
+  }
+
   void resetDataAndState() {
     _requisitions = const [];
     _statistics = null;
@@ -518,6 +544,7 @@ class RequisitionListProvider extends ChangeNotifier {
     _hasDeletePermission = false;
     _hasAuditViewPermission = false;
     _hasAuditViewModelPermission = false;
+    _hasRaiseRequisitionForPoPermission = false;
     notifyListeners();
   }
 }

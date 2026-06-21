@@ -401,18 +401,25 @@ class ApiEndpoints {
   static const String requisitionCostCentersUtils = '$requisitionUtilsBaseUrl/cost-centers/';
 
 
-  static const String requisitionsFetch = '$requisitionManagementBaseUrl/requisitions/fetch-requisitions/';
-  static const String requisitionsCreate = '$requisitionManagementBaseUrl/requisitions/create-requisition/';
-  static String requisitionFetchById(String pk) => '$requisitionManagementBaseUrl/requisitions/$pk/get-requisition/';
-  static String requisitionUpdate(String pk) => '$requisitionManagementBaseUrl/requisitions/$pk/update-requisition/';
-  static String requisitionDelete(String pk) => '$requisitionManagementBaseUrl/requisitions/$pk/delete-requisition/';
-  static String requisitionHistoryById(String pk) => '$requisitionManagementBaseUrl/requisitions/$pk/get-history/';
-  static const String requisitionModelHistory = '$requisitionManagementBaseUrl/requisitions/get-model-history/';
+  static const String requisitionsListBaseUrl = '$requisitionManagementBaseUrl/requisitions';
+  static const String requisitionsFetch = '$requisitionsListBaseUrl/fetch-requisitions/';
+  static const String requisitionsCreate = '$requisitionsListBaseUrl/create-requisition/';
+  static String requisitionFetchById(String pk) => '$requisitionsListBaseUrl/$pk/get-requisition/';
+  static String requisitionUpdate(String pk) => '$requisitionsListBaseUrl/$pk/update-requisition/';
+  static String requisitionDelete(String pk) => '$requisitionsListBaseUrl/$pk/delete-requisition/';
+  static String requisitionHistoryById(String pk) => '$requisitionsListBaseUrl/$pk/get-history/';
+  static const String requisitionModelHistory = '$requisitionsListBaseUrl/get-model-history/';
 
+  static const String requisitionLinesBaseUrl = '$requisitionManagementBaseUrl/line-items';
+  static const String requisitionLinesFetch = '$requisitionLinesBaseUrl/fetch-line-items/';
+  static String requisitionLinesFetchByRequisition(String pk) => '$requisitionLinesBaseUrl/by-requisition/$pk/';
+
+  static const String procurementBaseUrl = '/procurement';
+  static const String requisitionRaiseForPo = '$procurementBaseUrl/purchase-order/raised-for-po/raise-for-po/';
 
   // Inventory Management
   static const String inventoryManagementBaseUrl = '/inventory-management';
-  static const String utilsWarehousesFetch = '$inventoryManagementBaseUrl/warehouses/fetch-warehouses/';
+  static const String utilsWarehousesFetch = '$inventoryManagementBaseUrl/warehouse/fetch-warehouses/';
 
   // System Manager
   static const String systemManagerBaseUrl = '/system-manager';

@@ -253,8 +253,8 @@ class ProjectDetail {
       projectName: json['project_name'] ?? '',
       shortName: json['short_name']?.toString(),
       projectType: ProjectDetailProjectTypeModel.fromJson(json['project_type'] as Map<String, dynamic>),
-      projectLocation: ProjectDetailsLocationModel.fromJson(json['project_location'] as Map<String, dynamic>),
-      manager: ProjectDetailManagerModel.fromJson(json['manager'] as Map<String, dynamic>),
+      projectLocation: json['project_location'] == null ? null : ProjectDetailsLocationModel.fromJson(json['project_location'] as Map<String, dynamic>),
+      manager: json['manager'] == null ? null : ProjectDetailManagerModel.fromJson(json['manager'] as Map<String, dynamic>),
       projectValue: json['project_value']?.toString(),
       works: (json['works'] as List? ?? [])
           .map((e) => ProjectDetailWork.fromJson(e as Map<String, dynamic>))

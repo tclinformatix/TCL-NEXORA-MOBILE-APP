@@ -6,6 +6,8 @@ import 'package:nexora/models/permission_models.dart';
 import 'package:nexora/models/requisitionManagement/requisition_list_models.dart';
 import 'package:nexora/providers/requisitionManagementProviders/approved_requisition_list_provider.dart';
 import 'package:nexora/screens/app_shell.dart';
+import 'package:nexora/screens/requisitionManagement/requisition_analytics_modal.dart';
+import 'package:nexora/screens/requisitionManagement/requisition_list_screen.dart';
 import 'package:nexora/utils/color_resolver.dart';
 import 'package:nexora/widgets/filters/search_filter_dropdown.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
@@ -68,12 +70,11 @@ class _ApprovedRequisitionListScreenState extends State<ApprovedRequisitionListS
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final provider = context.read<ApprovedRequisitionListProvider>();
+      provider.resetDataAndState();
 
-      final initialTo = DateTime.tryParse(provider.approvalDateTo);
-      if (initialTo != null) {
-        _filterApprovalDateTo = initialTo.toLocal();
-        _filterApprovalDateToController.text = _displayFmt.format(_filterApprovalDateTo!);
-      }
+      final initialTo = DateTime.now();
+      _filterApprovalDateTo = initialTo.toLocal();
+      _filterApprovalDateToController.text = _displayFmt.format(_filterApprovalDateTo!);
 
       await provider.checkActionPermissions(context: context, forceRefresh: true);
       if (!mounted) return;
@@ -244,6 +245,24 @@ class _ApprovedRequisitionListScreenState extends State<ApprovedRequisitionListS
                     ),
                   ),
                   actions: [
+                    if (provider.statistics != null) ...[
+                      IconButton(
+                        tooltip: 'View Analytics',
+                        onPressed: () {
+                          showModalBottomSheet(
+                            context: context,
+                            useSafeArea: true,
+                            requestFocus: false,
+                            enableDrag: false,
+                            scrollControlDisabledMaxHeightRatio: 0.6,
+                            builder: (context) => const RequisitionAnalyticsModal(
+                              analyticsContext: RequisitionAnalyticsContext.approvedList,
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.bar_chart_rounded),
+                      ),
+                    ],
                     IconButton(
                       tooltip: 'Filters',
                       onPressed: () => Scaffold.of(context).openEndDrawer(),
@@ -290,15 +309,67 @@ class _ApprovedRequisitionListScreenState extends State<ApprovedRequisitionListS
     );
   }
 
+  void _openHistoryModal(BuildContext context, String id) {
+    showModalBottomSheet(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      requestFocus: false,
+      builder: (context) => Consumer<ApprovedRequisitionListProvider>(
+        builder: (context, provider, _) {
+          return AuditHistoryByIdModal(
+            fetchAuditHistory: () => provider.fetchHistoryById(id: id, force: true),
+            title: 'Requisition History',
+            moduleHeaderWidget: _historyHeader(context, provider.historyById?.moduleData),
+            data: provider.historyById,
+            status: provider.historyByIdStatus,
+            error: provider.historyByIdError,
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _historyHeader(BuildContext context, RequisitionHistoryByIdData? data) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      spacing: 4,
+      children: [
+        if (data?.requisitionNo != null)
+          GenericChip(
+            label: data!.requisitionNo!,
+            color: Theme.of(context).brightness == Brightness.dark
+                ? AppTheme.secondaryColor.toMaterialColor.shade700
+                : AppTheme.secondaryColor,
+          ),
+        Text(
+          data?.projectName ?? 'N/A',
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ],
+    );
+  }
+
   Widget _buildListView(List<RequisitionListItemModel> items, ApprovedRequisitionListProvider provider) {
     return SliverPadding(
       padding: const EdgeInsets.only(bottom: 64),
       sliver: SliverList.builder(
         itemCount: items.length,
-        itemBuilder: (context, index) => _ApprovedRequisitionListCard(
+        itemBuilder: (context, index) => RequisitionListCard(
           item: items[index],
-          fetchHistory: () => provider.fetchHistoryById(id: items[index].id, force: true),
+          hasAuditViewPermission: provider.hasAuditViewModelPermission,
+          hasDeletePermission: provider.hasDeletePermission,
+          hasRaiseForPoPermission: provider.hasRaiseRequisitionForPoPermission,
+          openAuditHistoryModal: _openHistoryModal,
+          deleteItem: () => provider.deleteRequisition(items[index].id),
         ),
+        // itemBuilder: (context, index) => _ApprovedRequisitionListCard(
+        //   item: items[index],
+        //   fetchHistory: () => provider.fetchHistoryById(id: items[index].id, force: true),
+        // ),
       ),
     );
   }
@@ -566,178 +637,6 @@ class _ApprovedRequisitionListScreenState extends State<ApprovedRequisitionListS
             'No Company Selected.\nSelect a company from filters to load Requisitions.',
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
             textAlign: TextAlign.center,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// ── Approved Requisition List Card ────────────────────────────────────────────
-
-class _ApprovedRequisitionListCard extends StatelessWidget {
-  final RequisitionListItemModel item;
-  final VoidCallback? fetchHistory;
-
-  const _ApprovedRequisitionListCard({
-    required this.item,
-    this.fetchHistory,
-  });
-
-  void _openHistoryModal(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      useSafeArea: true,
-      isScrollControlled: true,
-      requestFocus: false,
-      builder: (context) => Consumer<ApprovedRequisitionListProvider>(
-        builder: (context, provider, _) {
-          return AuditHistoryByIdModal(
-            fetchAuditHistory: fetchHistory!,
-            title: 'Requisition History',
-            moduleHeaderWidget: _historyHeader(context, provider.historyById?.moduleData),
-            data: provider.historyById,
-            status: provider.historyByIdStatus,
-            error: provider.historyByIdError,
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _historyHeader(BuildContext context, RequisitionHistoryByIdData? data) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      spacing: 4,
-      children: [
-        if (data?.requisitionNo != null)
-          GenericChip(
-            label: data!.requisitionNo!,
-            color: Theme.of(context).brightness == Brightness.dark
-                ? AppTheme.secondaryColor.toMaterialColor.shade700
-                : AppTheme.secondaryColor,
-          ),
-        Text(
-          data?.projectName ?? 'N/A',
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-        ),
-      ],
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final provider = context.read<ApprovedRequisitionListProvider>();
-    final canViewHistory = provider.hasAuditViewPermission && fetchHistory != null;
-
-    return InkWell(
-      onTap: () {},
-      child: Card(
-        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        child: ListTile(
-          contentPadding: const EdgeInsets.fromLTRB(10, 0, 0, 0),
-          title: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: 4,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Wrap(
-                        spacing: 8,
-                        runSpacing: 4,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          GenericChip(
-                            label: item.requisitionNumber,
-                            color: Theme.of(context).brightness == Brightness.dark
-                                ? AppTheme.secondaryColor.toMaterialColor.shade700
-                                : AppTheme.secondaryColor,
-                          ),
-                          SolidColorChip(
-                            label: item.priorityDisplay,
-                            color: ColorResolver.requisitionPriorityColor(item.priority),
-                            fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
-                          ),
-                          if (item.raisedForPurchaseOrder)
-                            SolidColorChip(
-                              label: 'PO Raised',
-                              color: Colors.teal,
-                              fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
-                            ),
-                        ],
-                      ),
-                    ),
-                    Text(
-                      '${item.projectName} (${item.projectCode})',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
-              ),
-
-              if (canViewHistory)
-                PopupMenuButton(
-                  itemBuilder: (context) => [
-                    PopupMenuItem(
-                      onTap: () => _openHistoryModal(context),
-                      child: const Text('View History'),
-                    ),
-                  ],
-                ),
-            ],
-          ),
-          subtitle: Padding(
-            padding: const EdgeInsets.only(bottom: 4),
-            child: Container(
-              margin: const EdgeInsets.only(top: 4, right: 10),
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-              decoration: ShapeDecoration(
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                color: Theme.of(context).colorScheme.surfaceContainerHighest.withAlpha(120),
-              ),
-              child: Wrap(
-                spacing: 24,
-                children: [
-                  TitleValueText(
-                    title: 'Line Items:',
-                    value: item.lineItemCount.toString(),
-                    style: Theme.of(context).textTheme.labelLarge,
-                  ),
-                  TitleValueText(
-                    title: 'Creator:',
-                    value: item.createdByName,
-                    style: Theme.of(context).textTheme.labelLarge,
-                  ),
-                  TitleValueText(
-                    title: 'Total:',
-                    value: NumberFormat.decimalPatternDigits(decimalDigits: 2)
-                        .format(double.tryParse(item.totalAmount) ?? 0),
-                    style: Theme.of(context).textTheme.labelLarge,
-                  ),
-                  TitleValueText(
-                    title: 'Created:',
-                    value: _formatDate(item.createdAt),
-                    style: Theme.of(context).textTheme.labelLarge,
-                  ),
-                  TitleValueText(
-                    title: 'Required By:',
-                    value: _formatDate(item.requiredByDate),
-                    style: Theme.of(context).textTheme.labelLarge,
-                  ),
-                ],
-              ),
-            ),
           ),
         ),
       ),

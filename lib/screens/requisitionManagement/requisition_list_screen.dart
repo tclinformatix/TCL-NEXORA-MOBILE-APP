@@ -5,9 +5,11 @@ import 'package:intl/intl.dart';
 import 'package:nexora/models/permission_models.dart';
 import 'package:nexora/models/requisitionManagement/requisition_list_models.dart';
 import 'package:nexora/providers/requisitionManagementProviders/requisition_list_provider.dart';
+import 'package:nexora/repositories/requisitionManagementRepositories/requisition_list_repository.dart';
 import 'package:nexora/screens/app_shell.dart';
 import 'package:nexora/screens/requisitionManagement/requisition_analytics_modal.dart';
 import 'package:nexora/utils/color_resolver.dart';
+import 'package:nexora/utils/api_exception.dart';
 import 'package:nexora/widgets/filters/search_filter_dropdown.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
@@ -65,6 +67,7 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final provider = context.read<RequisitionListProvider>();
+      provider.resetDataAndState();
       await provider.checkActionPermissions(context: context, forceRefresh: true);
       if (!mounted) return;
       if (!provider.hasViewPermission) return;
@@ -244,7 +247,9 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
                             requestFocus: false,
                             enableDrag: false,
                             scrollControlDisabledMaxHeightRatio: 0.6,
-                            builder: (context) => const RequisitionAnalyticsModal(),
+                            builder: (context) => const RequisitionAnalyticsModal(
+                              analyticsContext: RequisitionAnalyticsContext.list,
+                            ),
                           );
                         },
                         icon: const Icon(Icons.bar_chart_rounded),
@@ -302,12 +307,60 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
       padding: const EdgeInsets.only(bottom: 64),
       sliver: SliverList.builder(
         itemCount: items.length,
-        itemBuilder: (context, index) => _RequisitionListCard(
+        itemBuilder: (context, index) => RequisitionListCard(
           item: items[index],
-          fetchHistory: () => provider.fetchHistoryById(id: items[index].id, force: true),
+          hasAuditViewPermission: provider.hasAuditViewPermission,
+          hasDeletePermission: provider.hasDeletePermission,
+          hasRaiseForPoPermission: provider.hasRaiseRequisitionForPoPermission,
+          openAuditHistoryModal: _openHistoryModal,
           deleteItem: () => provider.deleteRequisition(items[index].id),
+          onPoRaised: () => provider.fetchRequisitions(),
         ),
       ),
+    );
+  }
+
+  void _openHistoryModal(BuildContext context, String id) {
+    showModalBottomSheet(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      requestFocus: false,
+      builder: (context) => Consumer<RequisitionListProvider>(
+        builder: (context, provider, _) {
+          return AuditHistoryByIdModal(
+            fetchAuditHistory: () => provider.fetchHistoryById(id: id, force: true),
+            title: 'Requisition History',
+            moduleHeaderWidget: _historyHeader(context, provider.historyById?.moduleData),
+            data: provider.historyById,
+            status: provider.historyByIdStatus,
+            error: provider.historyByIdError,
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _historyHeader(BuildContext context, RequisitionHistoryByIdData? data) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      spacing: 4,
+      children: [
+        if (data?.requisitionNo != null)
+          GenericChip(
+            label: data!.requisitionNo!,
+            color: Theme.of(context).brightness == Brightness.dark
+                ? AppTheme.secondaryColor.toMaterialColor.shade700
+                : AppTheme.secondaryColor,
+          ),
+        Text(
+          data?.projectName ?? 'N/A',
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ],
     );
   }
 
@@ -645,68 +698,28 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
 
 // ── Requisition List Card ─────────────────────────────────────────────────────
 
-class _RequisitionListCard extends StatelessWidget {
+class RequisitionListCard extends StatelessWidget {
   final RequisitionListItemModel item;
-  final VoidCallback? fetchHistory;
+  final bool hasAuditViewPermission;
+  final bool hasDeletePermission;
+  final bool hasRaiseForPoPermission;
+  final void Function(BuildContext, String)? openAuditHistoryModal;
   final VoidCallback? deleteItem;
+  final VoidCallback? onPoRaised;
 
-  const _RequisitionListCard({
+  const RequisitionListCard({super.key,
     required this.item,
-    this.fetchHistory,
-    this.deleteItem,
+    this.openAuditHistoryModal,
+    this.deleteItem, required this.hasAuditViewPermission, required this.hasDeletePermission, required this.hasRaiseForPoPermission, this.onPoRaised,
   });
-
-  void _openHistoryModal(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      useSafeArea: true,
-      isScrollControlled: true,
-      requestFocus: false,
-      builder: (context) => Consumer<RequisitionListProvider>(
-        builder: (context, provider, _) {
-          return AuditHistoryByIdModal(
-            fetchAuditHistory: fetchHistory!,
-            title: 'Requisition History',
-            moduleHeaderWidget: _historyHeader(context, provider.historyById?.moduleData),
-            data: provider.historyById,
-            status: provider.historyByIdStatus,
-            error: provider.historyByIdError,
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _historyHeader(BuildContext context, RequisitionHistoryByIdData? data) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      spacing: 4,
-      children: [
-        if (data?.requisitionNo != null)
-          GenericChip(
-            label: data!.requisitionNo!,
-            color: Theme.of(context).brightness == Brightness.dark
-                ? AppTheme.secondaryColor.toMaterialColor.shade700
-                : AppTheme.secondaryColor,
-          ),
-        Text(
-          data?.projectName ?? 'N/A',
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-        ),
-      ],
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.read<RequisitionListProvider>();
     final isDraft = item.requisitionStatus.toUpperCase() == 'DRAFT';
-    final canDelete = provider.hasDeletePermission && isDraft && deleteItem != null;
-    final canViewHistory = provider.hasAuditViewPermission && fetchHistory != null;
-    final hasActions = canDelete || canViewHistory;
+    final canDelete = hasDeletePermission && isDraft && deleteItem != null;
+    final canViewHistory = hasAuditViewPermission && openAuditHistoryModal != null;
+    final canRaiseForPo = hasRaiseForPoPermission && item.requisitionStatus.toUpperCase() == 'APPROVED';
+    final hasActions = canDelete || canViewHistory || canRaiseForPo;
 
     return InkWell(
       onTap: () {
@@ -765,7 +778,24 @@ class _RequisitionListCard extends StatelessWidget {
               if (hasActions)
                 PopupMenuButton(
                   itemBuilder: (context) => [
-                    if (canDelete)
+                    if (canRaiseForPo)...[
+                      PopupMenuItem(
+                        onTap: () {
+                          showModalBottomSheet(
+                            context: context,
+                            useSafeArea: true,
+                            isScrollControlled: true,
+                            requestFocus: false,
+                            builder: (context) => RaiseRequisitionForPoModal(
+                              requisition: item,
+                              onSuccess: onPoRaised,
+                            ),
+                          );
+                        },
+                        child: const Text('Raise for PO'),
+                      ),
+                    ],
+                    if (canDelete)...[
                       PopupMenuItem(
                         onTap: () {
                           showDialog(
@@ -788,9 +818,10 @@ class _RequisitionListCard extends StatelessWidget {
                         },
                         child: const Text('Delete'),
                       ),
+                    ],
                     if (canViewHistory)
                       PopupMenuItem(
-                        onTap: () => _openHistoryModal(context),
+                        onTap: () => openAuditHistoryModal?.call(context, item.id),
                         child: const Text('View History'),
                       ),
                   ],
@@ -845,6 +876,397 @@ class _RequisitionListCard extends StatelessWidget {
     );
   }
 }
+
+class RaiseRequisitionForPoModal extends StatefulWidget {
+  final RequisitionListItemModel requisition;
+  final VoidCallback? onSuccess;
+  const RaiseRequisitionForPoModal({super.key, required this.requisition, this.onSuccess});
+
+  @override
+  State<RaiseRequisitionForPoModal> createState() => _RaiseRequisitionForPoModalState();
+}
+
+class _RaiseRequisitionForPoModalState extends State<RaiseRequisitionForPoModal> {
+  final TextEditingController _remarksController = TextEditingController();
+  bool _isLoading = false;
+  String? _error;
+
+  RequisitionLinesByRequisitionResponse? _linesData;
+  final Set<String> _selectedLineItemIds = {};
+  bool _isSubmitLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchLines();
+  }
+
+  @override
+  void dispose() {
+    _remarksController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _fetchLines() async {
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
+    try {
+      final repository = context.read<RequisitionListRepository>();
+      final data = await repository.fetchRequisitionLinesByRequisition(widget.requisition.id);
+      if (!mounted) return;
+      setState(() {
+        _linesData = data;
+        _isLoading = false;
+        // Initially select all items
+        _selectedLineItemIds.addAll(data.lineItems.map((e) => e.id));
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _error = e.message;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _error = 'An unexpected error occurred while fetching line items.';
+      });
+    }
+  }
+
+  double get _selectedTotal {
+    if (_linesData == null) return 0.0;
+    double total = 0.0;
+    for (var item in _linesData!.lineItems) {
+      if (_selectedLineItemIds.contains(item.id)) {
+        total += double.tryParse(item.lineTotal) ?? 0.0;
+      }
+    }
+    return total;
+  }
+
+  void _toggleSelectAll(bool? selected) {
+    if (_linesData == null) return;
+    setState(() {
+      if (selected != null) {
+        _selectedLineItemIds.addAll(_linesData!.lineItems.map((e) => e.id));
+      }
+      else {
+        _selectedLineItemIds.clear();
+      }
+    });
+  }
+
+  void _toggleItemSelection(String id) {
+    setState(() {
+      if (_selectedLineItemIds.contains(id)) {
+        _selectedLineItemIds.remove(id);
+      } else {
+        _selectedLineItemIds.add(id);
+      }
+    });
+  }
+
+  Future<void> _submit() async {
+    if (_linesData == null || _selectedLineItemIds.isEmpty) {
+      CustomToast.showToast('Please select at least one line item', type: ToastType.warning);
+      return;
+    }
+
+    setState(() {
+      _isSubmitLoading = true;
+      _error = null;
+    });
+
+    try {
+      final repository = context.read<RequisitionListRepository>();
+      final raiseEntire = _selectedLineItemIds.length == _linesData!.lineItems.length;
+      final lineIds = raiseEntire ? <String>[] : _selectedLineItemIds.toList();
+
+      await repository.raiseRequisitionForPo(
+        requisitionId: widget.requisition.id,
+        lineItemIds: lineIds,
+        raiseEntire: raiseEntire,
+        remarks: _remarksController.text.trim(),
+      );
+
+      if (!mounted) return;
+      CustomToast.showToast('Successfully raised for PO', type: ToastType.success);
+      Navigator.pop(context);
+      widget.onSuccess?.call();
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isSubmitLoading = false;
+        _error = e.message;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isSubmitLoading = false;
+        _error = 'An unexpected error occurred during submission.';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final currencyFormat = NumberFormat.simpleCurrency(name: '৳', decimalDigits: 2);
+
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.only(left: 16, right: 16, top: 8,
+            bottom: MediaQuery.of(context).viewInsets.bottom + 8,),
+        child: CustomScrollView(
+          slivers: [
+            ModalHeaderSliverAppBar(
+              icon: Icons.shopping_cart_outlined,
+              title: 'Raise Requisition for PO',
+              onClose: () => Navigator.pop(context),
+            ),
+            SliverList.list(
+              children: [
+                if (_error != null)
+                  OutlinedErrorCard(
+                    message: _error,
+                    isExpanded: true,
+                  ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Text(
+                    'You are raising the requisition for a Purchase Order. This action will initiate the procurement workflow for the items.',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+                _buildDetailsCard(currencyFormat),
+                const SizedBox(height: 12),
+                Text('Requisition Line Items', style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                _buildLineItemsSection(theme, currencyFormat),
+                const SizedBox(height: 12),
+                Text('Remarks', style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                CustomTextFormField(
+                  controller: _remarksController,
+                  hint: 'Enter Remarks...',
+                  minLines: 3,
+                  maxLines: 5,
+                ),
+                const SizedBox(height: 16),
+
+              ],
+            ),
+            SliverPadding(
+              padding: const EdgeInsets.only(bottom: 16),
+              sliver: SliverFillRemaining(
+                hasScrollBody: false,
+                child: Align(
+                  alignment: AlignmentGeometry.bottomCenter,
+                  child: ElevatedButton.icon(
+                    onPressed: _isSubmitLoading ? null : _submit,
+                    icon: _isSubmitLoading
+                        ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                        : const Icon(Icons.shopping_cart_checkout_rounded),
+                    label: const Text('Raise for PO'),
+                    style: ElevatedButton.styleFrom(
+                      minimumSize: const Size(double.infinity, 48),
+                    ),
+                  ),
+                ),
+              ),
+            )
+            // SliverToBoxAdapter(
+            //   child: Column(
+            //     crossAxisAlignment: CrossAxisAlignment.start,
+            //     children: [
+            //
+            //     ],
+            //   ),
+            // ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDetailsCard(NumberFormat currencyFormat) {
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: Colors.blueGrey.withAlpha(30),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        spacing: 2,
+        children: [
+          _detailRow('Requisition No:', widget.requisition.requisitionNumber),
+          _detailRow('Project Name:', widget.requisition.projectName),
+          _detailRow('Total Amount (Requisition):', currencyFormat.format(double.tryParse(widget.requisition.totalAmount) ?? 0)),
+          _detailRow('Total Amount (Selected Items):', currencyFormat.format(_selectedTotal), isBoldValue: true),
+        ],
+      ),
+    );
+  }
+
+  Widget _detailRow(String label, String value, {bool isBoldValue = false}) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          label,
+          style: Theme.of(context).textTheme.labelLarge,
+        ),
+        Expanded(
+          child: Text(
+            value,
+            textAlign: TextAlign.end,
+            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+              fontWeight: isBoldValue ? FontWeight.bold : FontWeight.normal,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildLineItemsSection(ThemeData theme, NumberFormat currencyFormat) {
+    if (_isLoading) {
+      return const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()));
+    }
+    if (_linesData == null || _linesData!.lineItems.isEmpty) {
+      return Container(
+        padding: const EdgeInsets.all(24),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: Colors.blueGrey.withAlpha(30),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Text(
+          'No items found for this requisition.',
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodySmall,
+        )
+      );
+    }
+
+    return Container(
+      decoration: BoxDecoration(
+        border: Border.all(color: theme.dividerColor),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        children: [
+          _buildTableHeader(),
+          const Divider(height: 1),
+          ListView.separated(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: _linesData!.lineItems.length,
+            separatorBuilder: (context, index) => const Divider(height: 1),
+            itemBuilder: (context, index) {
+              final item = _linesData!.lineItems[index];
+              final isSelected = _selectedLineItemIds.contains(item.id);
+              return _buildTableRow(item, isSelected, currencyFormat);
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTableHeader() {
+    bool? selectAllValue;
+    if (_linesData != null) {
+      if (_selectedLineItemIds.length == _linesData!.lineItems.length) {
+        selectAllValue = true;
+      } else if (_selectedLineItemIds.isEmpty) {
+        selectAllValue = false;
+      } else {
+        selectAllValue = null; // Tristate
+      }
+    } else {
+      selectAllValue = false;
+    }
+
+    return Container(
+      color: Colors.blueGrey.withAlpha(50),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 32,
+            height: 32,
+            child: Checkbox(
+              tristate: true,
+              value: selectAllValue,
+              onChanged: (val) {
+                // If it was null (some selected) or false (none selected), clicking it should select all (true)
+                // If it was true (all selected), clicking it should deselect all (false)
+                _toggleSelectAll(val);
+              },
+              visualDensity: VisualDensity.compact,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(flex: 3, child: Text('#  Item Name', style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.bold))),
+          Expanded(flex: 2, child: Text('Qty', textAlign: TextAlign.right, style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.bold))),
+          Expanded(flex: 2, child: Text('Total', textAlign: TextAlign.right, style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.bold))),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTableRow(RequisitionLineItemModel item, bool isSelected, NumberFormat currencyFormat) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 32,
+            height: 32,
+            child: Checkbox(
+              value: isSelected,
+              onChanged: (_) => _toggleItemSelection(item.id),
+              visualDensity: VisualDensity.compact,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            flex: 3,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('${item.lineNo}. ${item.itemName}', style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.bold)),
+                Text(item.itemSku, style: Theme.of(context).textTheme.labelMedium?.copyWith(color: Colors.grey)),
+              ],
+            ),
+          ),
+          Expanded(
+            flex: 2,
+            child: Text(
+              item.requisitionQuantity,
+              textAlign: TextAlign.right,
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
+          ),
+          Expanded(
+            flex: 2,
+            child: Text(
+              currencyFormat.format(double.tryParse(item.lineTotal) ?? 0),
+              textAlign: TextAlign.right,
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 
 // ── Requisition Form Modal ────────────────────────────────────────────────────
 

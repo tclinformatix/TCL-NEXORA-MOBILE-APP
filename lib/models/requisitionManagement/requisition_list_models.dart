@@ -210,6 +210,7 @@ class RequisitionListItemModel {
   final String createdAt;
   final String totalAmount;
   final bool raisedForPurchaseOrder;
+  final CanRaiseForPoModel canRaiseForPo;
   final String? purchaseOrderNo;
   final int lineItemCount;
 
@@ -240,6 +241,7 @@ class RequisitionListItemModel {
     required this.createdAt,
     required this.totalAmount,
     required this.raisedForPurchaseOrder,
+    required this.canRaiseForPo,
     required this.purchaseOrderNo,
     required this.lineItemCount,
   });
@@ -272,8 +274,26 @@ class RequisitionListItemModel {
       createdAt: json['created_at'] as String? ?? '',
       totalAmount: json['total_amount'] as String? ?? '0.0000',
       raisedForPurchaseOrder: json['raised_for_purchase_order'] as bool? ?? false,
+      canRaiseForPo: CanRaiseForPoModel.fromJson(json['can_raise_for_po'] as Map<String, dynamic>),
       purchaseOrderNo: json['purchase_order_no'] as String?,
       lineItemCount: json['line_item_count'] as int? ?? 0,
+    );
+  }
+}
+
+class CanRaiseForPoModel {
+  final bool canRaiseForPo;
+  final String? reason;
+
+  CanRaiseForPoModel({
+    required this.canRaiseForPo,
+    required this.reason,
+  });
+
+  factory CanRaiseForPoModel.fromJson(Map<String, dynamic> json) {
+    return CanRaiseForPoModel(
+      canRaiseForPo: json['can'] as bool,
+      reason: json['reason'] as String?,
     );
   }
 }
@@ -483,6 +503,34 @@ class RequisitionListResponseModel {
   }
 }
 
+class RequisitionLinesByRequisitionResponse {
+  final String requisitionId;
+  final String requisitionNumber;
+  final List<RequisitionLineItemModel> lineItems;
+  final int totalItems;
+  final double totalAmount;
+
+  RequisitionLinesByRequisitionResponse({
+    required this.requisitionId,
+    required this.requisitionNumber,
+    required this.lineItems,
+    required this.totalItems,
+    required this.totalAmount,
+  });
+
+  factory RequisitionLinesByRequisitionResponse.fromJson(Map<String, dynamic> json) {
+    return RequisitionLinesByRequisitionResponse(
+      requisitionId: json['requisition_id'] as String,
+      requisitionNumber: json['requisition_no'] as String,
+      lineItems: (json['line_items'] as List<dynamic>)
+        .map((e) => RequisitionLineItemModel.fromJson(e as Map<String, dynamic>))
+        .toList(growable: false),
+      totalItems: json['total_items'] as int,
+      totalAmount: (json['total_amount'] as num?)?.toDouble() ?? 0.0,
+    );
+  }
+}
+
 // ── Detail Model ──────────────────────────────────────────────────────────────
 
 class RequisitionDetailModel {
@@ -642,6 +690,310 @@ class RequisitionDetailModel {
       signatoryDetails: json['signatory_details'] as Map<String, dynamic>? ?? {},
       signatoryHistory: json['signatory_history'] as Map<String, dynamic>? ?? {},
       budgetSummary: BudgetSummaryModel.fromJson(json['budget_summary'] as Map<String, dynamic>),
+    );
+  }
+}
+
+class RequisitionLineItemModel {
+  final String id;
+  final int lineNo;
+  final String requisitionId;
+  final String requisitionNo;
+  final String requisitionItemId;
+  final String itemName;
+  final String itemSku;
+  final String itemId;
+  final String uomId;
+  final String itemCategory;
+  final String itemSubCategory;
+  final String requisitionItemType;
+  final String itemTypeDisplay;
+  final String projectWork;
+  final String projectWorkName;
+  final String requisitionQuantity;
+  final String unit;
+  final String unitName;
+  final String unitSymbol;
+  final String unitPrice;
+  final String lineTotal;
+  final String? totalCommittedQuantityOnRequisitionDate;
+  final String? remainingQuantityOnRequisitionDate;
+  final String orderedQuantity;
+  final String receivedQuantity;
+  final String orderStatus;
+  final String orderStatusDisplay;
+  final String receiveStatus;
+  final String receiveStatusDisplay;
+  final String requisitionRemarks;
+  final String specification;
+  final String createdAt;
+  final String updatedAt;
+  final bool canAddToSummary;
+
+  RequisitionLineItemModel({
+    required this.id,
+    required this.lineNo,
+    required this.requisitionId,
+    required this.requisitionNo,
+    required this.requisitionItemId,
+    required this.itemName,
+    required this.itemSku,
+    required this.itemId,
+    required this.uomId,
+    required this.itemCategory,
+    required this.itemSubCategory,
+    required this.requisitionItemType,
+    required this.itemTypeDisplay,
+    required this.projectWork,
+    required this.projectWorkName,
+    required this.requisitionQuantity,
+    required this.unit,
+    required this.unitName,
+    required this.unitSymbol,
+    required this.unitPrice,
+    required this.lineTotal,
+    required this.totalCommittedQuantityOnRequisitionDate,
+    required this.remainingQuantityOnRequisitionDate,
+    required this.orderedQuantity,
+    required this.receivedQuantity,
+    required this.orderStatus,
+    required this.orderStatusDisplay,
+    required this.receiveStatus,
+    required this.receiveStatusDisplay,
+    required this.requisitionRemarks,
+    required this.specification,
+    required this.createdAt,
+    required this.updatedAt,
+    required this.canAddToSummary,
+  });
+
+  factory RequisitionLineItemModel.fromJson(Map<String, dynamic> json) {
+    return RequisitionLineItemModel(
+      id: json['id'] as String,
+      lineNo: json['line_no'] as int,
+      requisitionId: json['requisition'] as String,
+      requisitionNo: json['requisition_no'] as String,
+      requisitionItemId: json['requisition_item'] as String,
+      itemName: json['item_name'] as String,
+      itemSku: json['item_sku'] as String,
+      itemId: json['item_id'] as String,
+      uomId: json['uom_id'] as String,
+      itemCategory: json['item_category'] as String,
+      itemSubCategory: json['item_sub_category'] as String,
+      requisitionItemType: json['requisition_item_type'] as String,
+      itemTypeDisplay: json['item_type_display'] as String,
+      projectWork: json['project_work'] as String,
+      projectWorkName: json['project_work_name'] as String,
+      requisitionQuantity: json['requisition_quantity'] as String,
+      unit: json['unit'] as String,
+      unitName: json['unit_name'] as String,
+      unitSymbol: json['unit_symbol'] as String,
+      unitPrice: json['unit_price'] as String,
+      lineTotal: json['line_total'] as String,
+      totalCommittedQuantityOnRequisitionDate: json['total_committed_quantity_on_requisition_date'] as String?,
+      remainingQuantityOnRequisitionDate: json['remaining_quantity_on_requisition_date'] as String?,
+      orderedQuantity: json['ordered_quantity'] as String,
+      receivedQuantity: json['received_quantity'] as String,
+      orderStatus: json['order_status'] as String,
+      orderStatusDisplay: json['order_status_display'] as String,
+      receiveStatus: json['receive_status'] as String,
+      receiveStatusDisplay: json['receive_status_display'] as String,
+      requisitionRemarks: json['requisition_remarks'] as String,
+      specification: json['specification'] as String,
+      createdAt: json['created_at'] as String,
+      updatedAt: json['updated_at'] as String,
+      canAddToSummary: json['can_add_to_summary'] as bool,
+    );
+  }
+}
+
+class RaisedForPoResponse {
+  final String id;
+  final String requisitionNo;
+  final String requisitionNoDisplay;
+  final String requisitionId;
+  final RequisitionInfoForPoRaiseResponse requisitionInfo;
+  final String status;
+  final String statusDisplay;
+  final String remarks;
+  final List<RequisitionLineItemForPoRaiseResponse> lineItems;
+  final String createdBy;
+  final String createdByName;
+  final String createdByEmployeeId;
+  final String createdAt;
+  final String lastUpdatedBy;
+  final String lastUpdatedByName;
+  final String lastUpdatedAt;
+  final bool canEdit;
+  final bool canDelete;
+  final bool canRaiseForRfq;
+
+  RaisedForPoResponse({
+    required this.id,
+    required this.requisitionNo,
+    required this.requisitionNoDisplay,
+    required this.requisitionId,
+    required this.requisitionInfo,
+    required this.status,
+    required this.statusDisplay,
+    required this.remarks,
+    required this.lineItems,
+    required this.createdBy,
+    required this.createdByName,
+    required this.createdByEmployeeId,
+    required this.createdAt,
+    required this.lastUpdatedBy,
+    required this.lastUpdatedByName,
+    required this.lastUpdatedAt,
+    required this.canEdit,
+    required this.canDelete,
+    required this.canRaiseForRfq,
+  });
+
+  factory RaisedForPoResponse.fromJson(Map<String, dynamic> json) {
+    return RaisedForPoResponse(
+      id: json['id'] as String,
+      requisitionNo: json['requisition_no'] as String,
+      requisitionNoDisplay: json['requisition_no_display'] as String,
+      requisitionId: json['requisition_id'] as String,
+      requisitionInfo: RequisitionInfoForPoRaiseResponse.fromJson(json['requisition_info'] as Map<String, dynamic>),
+      status: json['status'] as String,
+      statusDisplay: json['status_display'] as String,
+      remarks: json['remarks'] as String,
+      lineItems: (json['line_items'] as List<dynamic>? ?? [])
+        .map((e) => RequisitionLineItemForPoRaiseResponse.fromJson(e as Map<String, dynamic>))
+        .toList(growable: false),
+      createdBy: json['created_by'] as String,
+      createdByName: json['created_by_name'] as String,
+      createdByEmployeeId: json['created_by_employee_id'] as String,
+      createdAt: json['created_at'] as String,
+      lastUpdatedBy: json['last_updated_by'] as String,
+      lastUpdatedByName: json['last_updated_by_name'] as String,
+      lastUpdatedAt: json['last_updated_at'] as String,
+      canEdit: json['can_edit'] as bool,
+      canDelete: json['can_delete'] as bool,
+      canRaiseForRfq: json['can_raise_for_rfq'] as bool,
+    );
+  }
+}
+
+class RequisitionInfoForPoRaiseResponse {
+  final String id;
+  final String requisitionNo;
+  final String projectId;
+  final String projectCode;
+  final String projectName;
+  final String requisitionStatus;
+  final String statusDisplay;
+  final double totalAmount;
+  final DateTime? requiredByDate;
+  final bool raisedForPo;
+  final String requestedBy;
+  final String requestedByName;
+
+  RequisitionInfoForPoRaiseResponse({
+    required this.id,
+    required this.requisitionNo,
+    required this.projectId,
+    required this.projectCode,
+    required this.projectName,
+    required this.requisitionStatus,
+    required this.statusDisplay,
+    required this.totalAmount,
+    required this.requiredByDate,
+    required this.raisedForPo,
+    required this.requestedBy,
+    required this.requestedByName,
+  });
+
+  factory RequisitionInfoForPoRaiseResponse.fromJson(Map<String, dynamic> json) {
+    return RequisitionInfoForPoRaiseResponse(
+      id: json['id'] as String,
+      requisitionNo: json['requisition_no'] as String,
+      projectId: json['project'] as String,
+      projectCode: json['project_code'] as String,
+      projectName: json['project_name'] as String,
+      requisitionStatus: json['requisition_status'] as String,
+      statusDisplay: json['status_display'] as String,
+      totalAmount: (json['total_amount'] as num?)?.toDouble() ?? 0.0,
+      requiredByDate: DateTime.tryParse(json['required_by_date']),
+      raisedForPo: json['raised_for_purchase_order'] as bool,
+      requestedBy: json['requested_by'] as String,
+      requestedByName: json['requested_by_name'] as String,
+    );
+  }
+}
+
+class RequisitionLineItemForPoRaiseResponse {
+  final String id;
+  final int lineNo;
+  final String requisitionItemId;
+  final String itemName;
+  final String itemSku;
+  final String requisitionItemType;
+  final String itemTypeDisplay;
+  final String requisitionQuantity;
+  final String unit;
+  final String unitName;
+  final String unitSymbol;
+  final String unitPrice;
+  final String lineTotal;
+  final String orderedQuantity;
+  final String receivedQuantity;
+  final String orderStatus;
+  final String orderStatusDisplay;
+  final String receiveStatus;
+  final String receiveStatusDisplay;
+  final String requisitionRemarks;
+  final String specification;
+
+  RequisitionLineItemForPoRaiseResponse({
+    required this.id,
+    required this.lineNo,
+    required this.requisitionItemId,
+    required this.itemName,
+    required this.itemSku,
+    required this.requisitionItemType,
+    required this.itemTypeDisplay,
+    required this.requisitionQuantity,
+    required this.unit,
+    required this.unitName,
+    required this.unitSymbol,
+    required this.unitPrice,
+    required this.lineTotal,
+    required this.orderedQuantity,
+    required this.receivedQuantity,
+    required this.orderStatus,
+    required this.orderStatusDisplay,
+    required this.receiveStatus,
+    required this.receiveStatusDisplay,
+    required this.requisitionRemarks,
+    required this.specification
+  });
+
+  factory RequisitionLineItemForPoRaiseResponse.fromJson(Map<String, dynamic> json) {
+    return RequisitionLineItemForPoRaiseResponse(
+      id: json['id'] as String,
+      lineNo: json['line_no'] as int,
+      requisitionItemId: json['requisition_item'] as String,
+      itemName: json['item_name'] as String,
+      itemSku: json['item_sku'] as String,
+      requisitionItemType: json['requisition_item_type'] as String,
+      itemTypeDisplay: json['item_type_display'] as String,
+      requisitionQuantity: json['requisition_quantity'] as String,
+      unit: json['unit'] as String,
+      unitName: json['unit_name'] as String,
+      unitSymbol: json['unit_symbol'] as String,
+      unitPrice: json['unit_price'] as String,
+      lineTotal: json['line_total'] as String,
+      orderedQuantity: json['ordered_quantity'] as String,
+      receivedQuantity: json['received_quantity'] as String,
+      orderStatus: json['order_status'] as String,
+      orderStatusDisplay: json['order_status_display'] as String,
+      receiveStatus: json['receive_status'] as String,
+      receiveStatusDisplay: json['receive_status_display'] as String,
+      requisitionRemarks: json['requisition_remarks'] as String,
+      specification: json['specification'] as String,
     );
   }
 }

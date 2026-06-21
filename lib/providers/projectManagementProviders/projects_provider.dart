@@ -455,7 +455,8 @@ class ProjectsProvider extends ChangeNotifier {
       log(e.message ?? 'Failed to load project', name: 'ProjectsProvider.fetchProjectById.ApiException');
       CustomToast.showToast(e.message ?? 'Failed to load project details', type: ToastType.error);
       return null;
-    } catch (e) {
+    }
+    catch (e) {
       log(e.toString(), name: 'ProjectsProvider.fetchProjectById.Exception');
       CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
       return null;
