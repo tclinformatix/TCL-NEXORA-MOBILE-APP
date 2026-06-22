@@ -143,8 +143,7 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
       isScrollControlled: true,
       requestFocus: false,
       builder: (context) => RequisitionFormModal(
-        fetchUtils: provider.fetchUtilsForModal,
-        fetchCostCenters: provider.fetchCostCentersForModal,
+        fetchUtils: ({String? projectCode}) => provider.fetchUtilsForModal(companyId: provider.selectedCompany?.id, projectCode: projectCode),
       ),
     );
 
@@ -377,7 +376,7 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
             final statusValues = provider.statusMap.values.toList();
             final priorityValues = provider.priorityMap.values.toList();
             final createdByValues = provider.filterEmployees
-                .map((e) => '${e.employeeFullName} (${e.employeeId})')
+                .map((e) => '${e.employeeName} (${e.employeeId})')
                 .toList();
 
             final selectedCompanyName = provider.selectedCompany?.companyName;
@@ -395,7 +394,7 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
                 .firstOrNull;
             final selectedCreatedByDisplay = provider.filterEmployees
                 .where((e) => e.employeeId == provider.selectedCreatedById)
-                .map((e) => '${e.employeeFullName} (${e.employeeId})')
+                .map((e) => '${e.employeeName} (${e.employeeId})')
                 .firstOrNull;
 
             return ConstrainedBox(
@@ -515,7 +514,7 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
                               onChanged: (value) {
                                 if (value == null) { provider.selectCreatedBy(null); return; }
                                 final match = provider.filterEmployees
-                                    .where((e) => '${e.employeeFullName} (${e.employeeId})' == value)
+                                    .where((e) => '${e.employeeName} (${e.employeeId})' == value)
                                     .firstOrNull;
                                 provider.selectCreatedBy(match?.employeeId);
                               },
@@ -751,16 +750,17 @@ class RequisitionListCard extends StatelessWidget {
                             color: Theme.of(context).brightness == Brightness.dark
                                 ? AppTheme.secondaryColor.toMaterialColor.shade700
                                 : AppTheme.secondaryColor,
+                            fontSize: Theme.of(context).textTheme.labelMedium?.fontSize,
                           ),
                           SolidColorChip(
                             label: item.priorityDisplay,
                             color: ColorResolver.requisitionPriorityColor(item.priority),
-                            fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
+                            fontSize: Theme.of(context).textTheme.labelMedium?.fontSize,
                           ),
                           SolidColorChip(
                             label: item.statusDisplay,
                             color: ColorResolver.requisitionStatusColor(item.requisitionStatus),
-                            fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
+                            fontSize: Theme.of(context).textTheme.labelMedium?.fontSize,
                           ),
                         ],
                       ),
@@ -1196,6 +1196,7 @@ class _RaiseRequisitionForPoModalState extends State<RaiseRequisitionForPoModal>
       color: Colors.blueGrey.withAlpha(50),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       child: Row(
+        spacing: 8,
         children: [
           SizedBox(
             width: 32,
@@ -1211,7 +1212,6 @@ class _RaiseRequisitionForPoModalState extends State<RaiseRequisitionForPoModal>
               visualDensity: VisualDensity.compact,
             ),
           ),
-          const SizedBox(width: 8),
           Expanded(flex: 3, child: Text('#  Item Name', style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.bold))),
           Expanded(flex: 2, child: Text('Qty', textAlign: TextAlign.right, style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.bold))),
           Expanded(flex: 2, child: Text('Total', textAlign: TextAlign.right, style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.bold))),
@@ -1224,6 +1224,7 @@ class _RaiseRequisitionForPoModalState extends State<RaiseRequisitionForPoModal>
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       child: Row(
+        spacing: 8,
         children: [
           SizedBox(
             width: 32,
@@ -1234,7 +1235,6 @@ class _RaiseRequisitionForPoModalState extends State<RaiseRequisitionForPoModal>
               visualDensity: VisualDensity.compact,
             ),
           ),
-          const SizedBox(width: 8),
           Expanded(
             flex: 3,
             child: Column(
@@ -1271,13 +1271,11 @@ class _RaiseRequisitionForPoModalState extends State<RaiseRequisitionForPoModal>
 // ── Requisition Form Modal ────────────────────────────────────────────────────
 
 class RequisitionFormModal extends StatefulWidget {
-  final Future<RequisitionModalUtils> Function() fetchUtils;
-  final Future<List<RequisitionCostCenterModel>> Function(String projectCode) fetchCostCenters;
+  final Future<RequisitionInfoUtils> Function({String? projectCode}) fetchUtils;
 
   const RequisitionFormModal({
     super.key,
     required this.fetchUtils,
-    required this.fetchCostCenters,
   });
 
   @override
@@ -1293,18 +1291,19 @@ class _RequisitionFormModalState extends State<RequisitionFormModal> {
   final _expectedDeliveryDateController = TextEditingController();
 
   final _projectSearchController = TextEditingController();
+  final _requestedBySearchController = TextEditingController();
   final _costCenterSearchController = TextEditingController();
   final _fromStoreSearchController = TextEditingController();
   final _toStoreSearchController = TextEditingController();
 
-  RequisitionModalUtils? _utils;
+  RequisitionInfoUtils? _utils;
   bool _loadingUtils = false;
   String? _utilsError;
 
-  List<RequisitionCostCenterModel> _costCenters = [];
-  bool _loadingCostCenters = false;
+  bool _loadingProjectData = false;
 
   String? _selectedProjectCode;
+  String? _selectedRequestedById;
   String? _selectedCostCenterId;
   String? _selectedFromStoreId;
   String? _selectedToStoreId;
@@ -1325,6 +1324,7 @@ class _RequisitionFormModalState extends State<RequisitionFormModal> {
     _requiredByDateController.dispose();
     _expectedDeliveryDateController.dispose();
     _projectSearchController.dispose();
+    _requestedBySearchController.dispose();
     _costCenterSearchController.dispose();
     _fromStoreSearchController.dispose();
     _toStoreSearchController.dispose();
@@ -1359,29 +1359,42 @@ class _RequisitionFormModalState extends State<RequisitionFormModal> {
     setState(() {
       _selectedProjectCode = projectCode;
       _selectedCostCenterId = null;
-      _costCenters = [];
+      _selectedFromStoreId = null;
+      _selectedToStoreId = null;
     });
     _costCenterSearchController.clear();
+    _fromStoreSearchController.clear();
+    _toStoreSearchController.clear();
 
-    if (projectCode == null) return;
+    if (projectCode == null || _utils == null) return;
 
-    setState(() => _loadingCostCenters = true);
+    setState(() => _loadingProjectData = true);
     try {
-      final costCenters = await widget.fetchCostCenters(projectCode);
+      final updatedUtils = await widget.fetchUtils(projectCode: projectCode);
       if (!mounted) return;
       setState(() {
-        _costCenters = costCenters;
-        _loadingCostCenters = false;
+        _utils = RequisitionInfoUtils(
+          requisitionStatus: _utils!.requisitionStatus,
+          requisitionPriority: _utils!.requisitionPriority,
+          companies: _utils!.companies,
+          units: updatedUtils.units,
+          projects: _utils!.projects,
+          employees: _utils!.employees,
+          costCenters: updatedUtils.costCenters,
+          warehouses: updatedUtils.warehouses,
+        );
+        _loadingProjectData = false;
       });
     } catch (_) {
       if (!mounted) return;
-      setState(() => _loadingCostCenters = false);
+      setState(() => _loadingProjectData = false);
     }
   }
 
   Map<String, dynamic> _buildPayload() {
     final payload = <String, dynamic>{
       'project': _selectedProjectCode,
+      'requested_by': _selectedRequestedById,
       'from_store': _selectedFromStoreId,
       'to_store': _selectedToStoreId,
       'priority': _selectedPriority,
@@ -1445,18 +1458,24 @@ class _RequisitionFormModalState extends State<RequisitionFormModal> {
     final utils = _utils!;
     final projects = utils.projects;
     final warehouses = utils.warehouses;
-    final priorityMap = utils.infoUtils.requisitionPriority;
+    final employees = utils.employees;
+    final priorityMap = utils.requisitionPriority;
 
     final projectValues = projects.map((p) => '${p.projectName} (${p.projectCode})').toList();
+    final employeeValues = employees.map((e) => '${e.employeeName} (${e.employeeId})').toList();
     final warehouseValues = warehouses.map((w) => '${w.name} (${w.code})').toList();
     final priorityValues = priorityMap.values.toList();
-    final costCenterValues = _costCenters.map((c) => c.costCenterName).toList();
+    final costCenterValues = utils.costCenters.map((c) => c.costCenterName).toList();
 
     final selectedProjectDisplay = projects
         .where((p) => p.projectCode == _selectedProjectCode)
         .map((p) => '${p.projectName} (${p.projectCode})')
         .firstOrNull;
-    final selectedCostCenterName = _costCenters
+    final selectedRequestedByDisplay = employees
+        .where((e) => e.employeeId == _selectedRequestedById)
+        .map((e) => '${e.employeeName} (${e.employeeId})')
+        .firstOrNull;
+    final selectedCostCenterName = utils.costCenters
         .where((c) => c.id == _selectedCostCenterId)
         .map((c) => c.costCenterName)
         .firstOrNull;
@@ -1496,20 +1515,20 @@ class _RequisitionFormModalState extends State<RequisitionFormModal> {
 
           SearchFilterDropdown(
             isDense: false,
-            enabled: _selectedProjectCode != null && !_loadingCostCenters,
-            isLoading: _loadingCostCenters,
+            enabled: _selectedProjectCode != null && !_loadingProjectData,
+            isLoading: _loadingProjectData,
             label: 'Cost Center',
             values: costCenterValues,
             defaultValue: _selectedProjectCode == null
                 ? 'Select a project first'
-                : _costCenters.isEmpty && !_loadingCostCenters
+                : utils.costCenters.isEmpty && !_loadingProjectData
                     ? 'No cost centers available'
                     : 'Select Cost Center',
             selectedValue: selectedCostCenterName,
             searchController: _costCenterSearchController,
             onChanged: (val) {
               if (val == null) { setState(() => _selectedCostCenterId = null); return; }
-              final match = _costCenters.where((c) => c.costCenterName == val).firstOrNull;
+              final match = utils.costCenters.where((c) => c.costCenterName == val).firstOrNull;
               setState(() => _selectedCostCenterId = match?.id);
               _costCenterSearchController.clear();
             },
@@ -1519,9 +1538,15 @@ class _RequisitionFormModalState extends State<RequisitionFormModal> {
           SearchFilterDropdown(
             isDense: false,
             isRequired: true,
+            enabled: _selectedProjectCode != null && !_loadingProjectData,
+            isLoading: _loadingProjectData,
             label: 'From Store',
             values: warehouseValues,
-            defaultValue: 'Select From Store',
+            defaultValue: _selectedProjectCode == null
+                ? 'Select a project first'
+                : warehouses.isEmpty && !_loadingProjectData
+                    ? 'No stores available'
+                    : 'Select From Store',
             selectedValue: selectedFromStoreName,
             searchController: _fromStoreSearchController,
             onChanged: (val) {
@@ -1538,9 +1563,15 @@ class _RequisitionFormModalState extends State<RequisitionFormModal> {
           SearchFilterDropdown(
             isDense: false,
             isRequired: true,
+            enabled: _selectedProjectCode != null && !_loadingProjectData,
+            isLoading: _loadingProjectData,
             label: 'To Store',
             values: warehouseValues,
-            defaultValue: 'Select To Store',
+            defaultValue: _selectedProjectCode == null
+                ? 'Select a project first'
+                : warehouses.isEmpty && !_loadingProjectData
+                    ? 'No stores available'
+                    : 'Select To Store',
             selectedValue: selectedToStoreName,
             searchController: _toStoreSearchController,
             onChanged: (val) {
@@ -1565,6 +1596,23 @@ class _RequisitionFormModalState extends State<RequisitionFormModal> {
               if (val == null) { setState(() => _selectedPriority = null); return; }
               final match = priorityMap.entries.where((e) => e.value == val).firstOrNull;
               setState(() => _selectedPriority = match?.key);
+            },
+          ),
+          const SizedBox(height: 16),
+
+          SearchFilterDropdown(
+            isDense: false,
+            isRequired: true,
+            label: 'Requested By',
+            values: employeeValues,
+            defaultValue: 'Select Employee',
+            selectedValue: selectedRequestedByDisplay,
+            searchController: _requestedBySearchController,
+            onChanged: (val) {
+              if (val == null) { setState(() => _selectedRequestedById = null); return; }
+              final match = employees.where((e) => '${e.employeeName} (${e.employeeId})' == val).firstOrNull;
+              setState(() => _selectedRequestedById = match?.employeeId);
+              _requestedBySearchController.clear();
             },
           ),
           const SizedBox(height: 16),
@@ -1635,6 +1683,10 @@ class _RequisitionFormModalState extends State<RequisitionFormModal> {
             onPressed: () {
               if (_selectedProjectCode == null) {
                 CustomToast.showToast('Please select a project', type: ToastType.warning);
+                return;
+              }
+              if (_selectedRequestedById == null) {
+                CustomToast.showToast('Please select who requested this', type: ToastType.warning);
                 return;
               }
               if (_selectedFromStoreId == null) {

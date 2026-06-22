@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:nexora/utils/color_utils.dart';
 
 /// Contains the set of properties that define the app theme.
 class AppTheme {
@@ -462,6 +463,7 @@ class AppTheme {
 
   static DatePickerThemeData defaultDatePickerTheme = DatePickerThemeData(
     headerBackgroundColor: primaryColor,
+    headerForegroundColor: Colors.white,
     confirmButtonStyle: defaultTextButtonTheme.style?.copyWith(
       visualDensity: VisualDensity.comfortable,
       padding: WidgetStateProperty.all(const EdgeInsets.symmetric(horizontal: 24, vertical: 16)),

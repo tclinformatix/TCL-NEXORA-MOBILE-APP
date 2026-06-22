@@ -1,5 +1,7 @@
 // ── Utils Models ──────────────────────────────────────────────────────────────
 
+import 'package:nexora/models/signatory_details_model.dart';
+
 class RequisitionCompanyModel {
   final String id;
   final String referenceId;
@@ -20,21 +22,60 @@ class RequisitionCompanyModel {
   }
 }
 
+class RequisitionUnitModel {
+  final String id;
+  final String name;
+  final String symbol;
+
+  RequisitionUnitModel({
+    required this.id,
+    required this.name,
+    required this.symbol,
+  });
+
+  factory RequisitionUnitModel.fromJson(Map<String, dynamic> json) {
+    return RequisitionUnitModel(
+      id: json['id'] as String,
+      name: json['name'] as String,
+      symbol: json['symbol'] as String,
+    );
+  }
+}
+
 class RequisitionInfoUtils {
   final Map<String, String> requisitionStatus;
   final Map<String, String> requisitionPriority;
   final List<RequisitionCompanyModel> companies;
+  final List<RequisitionUnitModel> units;
+  final List<RequisitionProjectModel> projects;
+  final List<RequisitionUtilsEmployeeModel> employees;
+  final List<RequisitionCostCenterModel> costCenters;
+  final List<RequisitionWarehouseModel> warehouses;
+  final List<RequisitionUtilsProjectWorkModel> projectWorks;
 
   RequisitionInfoUtils({
     required this.requisitionStatus,
     required this.requisitionPriority,
     required this.companies,
+    this.units = const [],
+    this.projects = const [],
+    this.employees = const [],
+    this.costCenters = const [],
+    this.warehouses = const [],
+    this.projectWorks = const [],
   });
 
   factory RequisitionInfoUtils.fromJson(Map<String, dynamic> json) {
     final statusRaw = json['requisition_status'] as Map<String, dynamic>? ?? {};
     final priorityRaw = json['requisition_priority'] as Map<String, dynamic>? ?? {};
     final companiesRaw = json['companies'] as List<dynamic>? ?? [];
+    final unitsRaw = json['unit'] as List<dynamic>? ?? [];
+    final projectsRaw = json['projects'] as List<dynamic>? ?? [];
+    final employeesRaw = json['employees'] as List<dynamic>? ?? [];
+    final costCentersRaw = json['cost_center'] as List<dynamic>? ?? [];
+    final warehousesRaw = json['warehouse'] as List<dynamic>? ?? [];
+    final projectWorksRaw = json['project_work'] as List<dynamic>? ?? [];
+
     return RequisitionInfoUtils(
       requisitionStatus: statusRaw.map((k, v) => MapEntry(k, v.toString())),
       requisitionPriority: priorityRaw.map((k, v) => MapEntry(k, v.toString())),
@@ -42,6 +83,47 @@ class RequisitionInfoUtils {
           .whereType<Map<String, dynamic>>()
           .map(RequisitionCompanyModel.fromJson)
           .toList(growable: false),
+      units: unitsRaw
+          .whereType<Map<String, dynamic>>()
+          .map(RequisitionUnitModel.fromJson)
+          .toList(growable: false),
+      projects: projectsRaw
+          .whereType<Map<String, dynamic>>()
+          .map(RequisitionProjectModel.fromJson)
+          .toList(growable: false),
+      employees: employeesRaw
+          .whereType<Map<String, dynamic>>()
+          .map(RequisitionUtilsEmployeeModel.fromJson)
+          .toList(growable: false),
+      costCenters: costCentersRaw
+          .whereType<Map<String, dynamic>>()
+          .map(RequisitionCostCenterModel.fromJson)
+          .toList(growable: false),
+      warehouses: warehousesRaw
+          .whereType<Map<String, dynamic>>()
+          .map(RequisitionWarehouseModel.fromJson)
+          .toList(growable: false),
+      projectWorks: projectWorksRaw
+          .whereType<Map<String, dynamic>>()
+          .map(RequisitionUtilsProjectWorkModel.fromJson)
+          .toList(growable: false),
+    );
+  }
+}
+
+class RequisitionUtilsProjectWorkModel {
+  final String id;
+  final String name;
+
+  RequisitionUtilsProjectWorkModel({
+    required this.id,
+    required this.name,
+  });
+
+  factory RequisitionUtilsProjectWorkModel.fromJson(Map<String, dynamic> json) {
+    return RequisitionUtilsProjectWorkModel(
+      id: json['project_work_id'] as String,
+      name: json['project_work_name'] as String,
     );
   }
 }
@@ -66,26 +148,53 @@ class RequisitionProjectModel {
   }
 }
 
-class RequisitionEmployeeModel {
+class RequisitionUtilsEmployeeModel {
   final String employeeId;
   final String employeeFullName;
+  final String? employeeFirstName;
+  final String? employeeLastName;
+  final String companyName;
   final String? employeeDesignationTitle;
   final String? employeeDepartmentName;
 
-  RequisitionEmployeeModel({
+  RequisitionUtilsEmployeeModel({
     required this.employeeId,
     required this.employeeFullName,
+    required this.employeeFirstName,
+    required this.employeeLastName,
+    required this.companyName,
     this.employeeDesignationTitle,
     this.employeeDepartmentName,
   });
 
-  factory RequisitionEmployeeModel.fromJson(Map<String, dynamic> json) {
-    return RequisitionEmployeeModel(
+  factory RequisitionUtilsEmployeeModel.fromJson(Map<String, dynamic> json) {
+    return RequisitionUtilsEmployeeModel(
       employeeId: json['employee_id'] as String,
       employeeFullName: json['employee_full_name'] as String,
+      employeeFirstName: json['employee_first_name'] as String?,
+      employeeLastName: json['employee_last_name'] as String?,
+      companyName: json['company_name'] as String,
       employeeDesignationTitle: json['employee_designation_title'] as String?,
       employeeDepartmentName: json['employee_department_name'] as String?,
     );
+  }
+
+  String get employeeName {
+    if (employeeFullName.isNotEmpty && employeeFullName.split(' ').length > 1) {
+      return employeeFullName;
+    }
+    else if (employeeFirstName != null && employeeFirstName!.isNotEmpty && employeeLastName != null && employeeLastName!.isNotEmpty) {
+      return '$employeeFirstName $employeeLastName';
+    }
+    else if (employeeFullName.isNotEmpty) {
+      return employeeFullName;
+    }
+    else if (employeeFirstName != null && employeeFirstName!.isNotEmpty){
+      return employeeFirstName!;
+    }
+    else {
+      return employeeLastName ?? 'N/A';
+    }
   }
 }
 
@@ -113,23 +222,11 @@ class RequisitionWarehouseModel {
   final String id;
   final String code;
   final String name;
-  final String warehouseType;
-  final String warehouseTypeDisplay;
-  final String? projectId;
-  final String? projectName;
-  final String? projectCode;
-  final bool isActive;
 
   RequisitionWarehouseModel({
     required this.id,
     required this.code,
     required this.name,
-    required this.warehouseType,
-    required this.warehouseTypeDisplay,
-    this.projectId,
-    this.projectName,
-    this.projectCode,
-    required this.isActive,
   });
 
   factory RequisitionWarehouseModel.fromJson(Map<String, dynamic> json) {
@@ -137,28 +234,8 @@ class RequisitionWarehouseModel {
       id: json['id'] as String,
       code: json['code'] as String,
       name: json['name'] as String,
-      warehouseType: json['warehouse_type'] as String,
-      warehouseTypeDisplay: json['warehouse_type_display'] as String,
-      projectId: json['project_id'] as String?,
-      projectName: json['project_name'] as String?,
-      projectCode: json['project_code'] as String?,
-      isActive: json['is_active'] as bool,
     );
   }
-}
-
-class RequisitionModalUtils {
-  final RequisitionInfoUtils infoUtils;
-  final List<RequisitionProjectModel> projects;
-  final List<RequisitionEmployeeModel> employees;
-  final List<RequisitionWarehouseModel> warehouses;
-
-  RequisitionModalUtils({
-    required this.infoUtils,
-    required this.projects,
-    required this.employees,
-    required this.warehouses,
-  });
 }
 
 class RequisitionHistoryByIdData {
@@ -535,6 +612,7 @@ class RequisitionLinesByRequisitionResponse {
 
 class RequisitionDetailModel {
   final String id;
+  final String companyId;
   final String requisitionNumber;
   final String project;
   final String projectCode;
@@ -581,12 +659,14 @@ class RequisitionDetailModel {
   final bool canEdit;
   final bool canDelete;
   final bool canSubmit;
-  final Map<String, dynamic> signatoryDetails;
+  final Map<int, List<SignatoryDetailModel>> signatoryDetails;
   final Map<String, dynamic> signatoryHistory;
+  final CanRaiseForPoModel canRaiseForPo;
   final BudgetSummaryModel budgetSummary;
 
   RequisitionDetailModel({
     required this.id,
+    required this.companyId,
     required this.requisitionNumber,
     required this.project,
     required this.projectCode,
@@ -635,12 +715,14 @@ class RequisitionDetailModel {
     required this.canSubmit,
     required this.signatoryDetails,
     required this.signatoryHistory,
+    required this.canRaiseForPo,
     required this.budgetSummary,
   });
 
   factory RequisitionDetailModel.fromJson(Map<String, dynamic> json) {
     return RequisitionDetailModel(
       id: json['id'] as String,
+      companyId: json['company_id'] as String,
       requisitionNumber: json['requisition_no'] as String,
       project: json['project'] as String? ?? '',
       projectCode: json['project_code'] as String? ?? '',
@@ -687,8 +769,16 @@ class RequisitionDetailModel {
       canEdit: json['can_edit'] as bool? ?? false,
       canDelete: json['can_delete'] as bool? ?? false,
       canSubmit: json['can_submit'] as bool? ?? false,
-      signatoryDetails: json['signatory_details'] as Map<String, dynamic>? ?? {},
+      signatoryDetails: (json['signatory_details'] as Map).map((key, value) {
+        return MapEntry(
+            int.parse(key),
+            (value as List).map((x) {
+              return SignatoryDetailModel.fromJson(x);
+            }).toList()
+        );
+      }),
       signatoryHistory: json['signatory_history'] as Map<String, dynamic>? ?? {},
+      canRaiseForPo: CanRaiseForPoModel.fromJson(json['can_raise_for_po'] as Map<String, dynamic>),
       budgetSummary: BudgetSummaryModel.fromJson(json['budget_summary'] as Map<String, dynamic>),
     );
   }

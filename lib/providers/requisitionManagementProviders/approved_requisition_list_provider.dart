@@ -176,16 +176,12 @@ class ApprovedRequisitionListProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final results = await Future.wait([
-        _repository.fetchInformationUtils(),
-        _repository.fetchProjectsUtils(),
-      ]);
+      final infoUtils = await _repository.fetchInformationUtils(companyId: _selectedCompanyId);
 
-      final infoUtils = results[0] as RequisitionInfoUtils;
       _infoUtils = infoUtils;
       _filterCompanies = infoUtils.companies;
       _priorityMap = infoUtils.requisitionPriority;
-      _filterProjects = results[1] as List<RequisitionProjectModel>;
+      _filterProjects = infoUtils.projects;
 
       if (_selectedCompanyId == null && _filterCompanies.isNotEmpty) {
         _selectedCompanyId = _filterCompanies.first.id;

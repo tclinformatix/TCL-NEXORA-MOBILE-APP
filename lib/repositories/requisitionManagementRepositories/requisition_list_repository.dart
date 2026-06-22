@@ -1,5 +1,3 @@
-import 'dart:developer';
-
 import 'package:nexora/models/audit_history_models.dart';
 import 'package:nexora/models/requisitionManagement/requisition_list_models.dart';
 import 'package:nexora/services/api_service.dart';
@@ -15,84 +13,20 @@ class RequisitionListRepository {
     this.backend = BackendSource.erp,
   }) : _apiService = apiService;
 
-  Future<RequisitionInfoUtils> fetchInformationUtils() async {
+  Future<RequisitionInfoUtils> fetchInformationUtils({String? companyId, String? projectCode}) async {
+    final params = <String, dynamic>{};
+    if (companyId != null) params['company_id'] = companyId;
+    if (projectCode != null) params['project_code'] = projectCode;
+
     final response = await _apiService.get(
       ApiEndpoints.requisitionInfoUtils,
+      queryParams: params,
       requiresAuth: true,
       backend: backend,
     );
     final decoded = _apiService.safeDecode(response.data);
     if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
       return RequisitionInfoUtils.fromJson(decoded);
-    } else {
-      throw ApiException(statusCode: response.statusCode, message: _apiService.extractMessage(decoded), details: decoded);
-    }
-  }
-
-  Future<List<RequisitionProjectModel>> fetchProjectsUtils() async {
-    final response = await _apiService.get(
-      ApiEndpoints.requisitionProjectsUtils,
-      requiresAuth: true,
-      backend: backend,
-    );
-    final decoded = _apiService.safeDecode(response.data);
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return (decoded as List<dynamic>)
-          .whereType<Map<String, dynamic>>()
-          .map(RequisitionProjectModel.fromJson)
-          .toList(growable: false);
-    } else {
-      throw ApiException(statusCode: response.statusCode, message: _apiService.extractMessage(decoded), details: decoded);
-    }
-  }
-
-  Future<List<RequisitionEmployeeModel>> fetchEmployeesUtils() async {
-    final response = await _apiService.get(
-      ApiEndpoints.requisitionEmployeesUtils,
-      requiresAuth: true,
-      backend: backend,
-    );
-    final decoded = _apiService.safeDecode(response.data);
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return (decoded as List<dynamic>)
-          .whereType<Map<String, dynamic>>()
-          .map(RequisitionEmployeeModel.fromJson)
-          .toList(growable: false);
-    } else {
-      throw ApiException(statusCode: response.statusCode, message: _apiService.extractMessage(decoded), details: decoded);
-    }
-  }
-
-  Future<List<RequisitionCostCenterModel>> fetchCostCentersUtils({required String projectCode}) async {
-    final response = await _apiService.get(
-      ApiEndpoints.requisitionCostCentersUtils,
-      queryParams: {'project': projectCode},
-      requiresAuth: true,
-      backend: backend,
-    );
-    final decoded = _apiService.safeDecode(response.data);
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return (decoded as List<dynamic>)
-          .whereType<Map<String, dynamic>>()
-          .map(RequisitionCostCenterModel.fromJson)
-          .toList(growable: false);
-    } else {
-      throw ApiException(statusCode: response.statusCode, message: _apiService.extractMessage(decoded), details: decoded);
-    }
-  }
-
-  Future<List<RequisitionWarehouseModel>> fetchWarehousesUtils() async {
-    final response = await _apiService.get(
-      ApiEndpoints.utilsWarehousesFetch,
-      requiresAuth: true,
-      backend: backend,
-    );
-    final decoded = _apiService.safeDecode(response.data);
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return (decoded as List<dynamic>)
-          .whereType<Map<String, dynamic>>()
-          .map(RequisitionWarehouseModel.fromJson)
-          .toList(growable: false);
     } else {
       throw ApiException(statusCode: response.statusCode, message: _apiService.extractMessage(decoded), details: decoded);
     }
@@ -174,6 +108,22 @@ class RequisitionListRepository {
     final decoded = _apiService.safeDecode(response.data);
     if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
       return RaisedForPoResponse.fromJson(decoded);
+    } else {
+      throw ApiException(statusCode: response.statusCode, message: _apiService.extractMessage(decoded), details: decoded);
+    }
+  }
+
+  Future<RequisitionDetailModel> fetchRequisitionById(String pk) async {
+    final response = await _apiService.get(
+      ApiEndpoints.requisitionFetchById(pk),
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return RequisitionDetailModel.fromJson(decoded);
     } else {
       throw ApiException(statusCode: response.statusCode, message: _apiService.extractMessage(decoded), details: decoded);
     }

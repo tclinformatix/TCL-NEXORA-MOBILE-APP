@@ -114,14 +114,14 @@ class RequisitionListProvider extends ChangeNotifier {
   Map<String, String> _statusMap = {};
   Map<String, String> _priorityMap = {};
   List<RequisitionProjectModel> _filterProjects = const [];
-  List<RequisitionEmployeeModel> _filterEmployees = const [];
+  List<RequisitionUtilsEmployeeModel> _filterEmployees = const [];
 
   RequisitionInfoUtils? get infoUtils => _infoUtils;
   List<RequisitionCompanyModel> get filterCompanies => _filterCompanies;
   Map<String, String> get statusMap => _statusMap;
   Map<String, String> get priorityMap => _priorityMap;
   List<RequisitionProjectModel> get filterProjects => _filterProjects;
-  List<RequisitionEmployeeModel> get filterEmployees => _filterEmployees;
+  List<RequisitionUtilsEmployeeModel> get filterEmployees => _filterEmployees;
 
   // ── Filter selections ─────────────────────────────────────────────────────
 
@@ -185,22 +185,23 @@ class RequisitionListProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final results = await Future.wait([
-        _repository.fetchInformationUtils(),
-        _repository.fetchProjectsUtils(),
-        _repository.fetchEmployeesUtils(),
-      ]);
+      RequisitionInfoUtils infoUtils = await _repository.fetchInformationUtils(companyId: _selectedCompanyId);
 
-      final infoUtils = results[0] as RequisitionInfoUtils;
       _infoUtils = infoUtils;
       _filterCompanies = infoUtils.companies;
       _statusMap = infoUtils.requisitionStatus;
       _priorityMap = infoUtils.requisitionPriority;
-      _filterProjects = results[1] as List<RequisitionProjectModel>;
-      _filterEmployees = results[2] as List<RequisitionEmployeeModel>;
+      _filterProjects = infoUtils.projects;
+      _filterEmployees = infoUtils.employees;
 
       if (_selectedCompanyId == null && _filterCompanies.isNotEmpty) {
         _selectedCompanyId = _filterCompanies.first.id;
+        infoUtils = await _repository.fetchInformationUtils(companyId: _selectedCompanyId);
+        _filterCompanies = infoUtils.companies;
+        _statusMap = infoUtils.requisitionStatus;
+        _priorityMap = infoUtils.requisitionPriority;
+        _filterProjects = infoUtils.projects;
+        _filterEmployees = infoUtils.employees;
       }
 
       _utilsStatus = DataUiStatus.loaded;
@@ -210,7 +211,8 @@ class RequisitionListProvider extends ChangeNotifier {
       _utilsStatus = DataUiStatus.error;
       _utilsError = e.message ?? 'Failed to load filter data';
       notifyListeners();
-    } catch (e) {
+    }
+    catch (e) {
       log(e.toString(), name: 'RequisitionListProvider.fetchUtils');
       _utilsStatus = DataUiStatus.error;
       _utilsError = 'Network error. Please check your connection and try again.';
@@ -218,24 +220,8 @@ class RequisitionListProvider extends ChangeNotifier {
     }
   }
 
-  Future<RequisitionModalUtils> fetchUtilsForModal() async {
-    final results = await Future.wait([
-      _repository.fetchInformationUtils(),
-      _repository.fetchProjectsUtils(),
-      _repository.fetchEmployeesUtils(),
-      _repository.fetchWarehousesUtils(),
-    ]);
-
-    return RequisitionModalUtils(
-      infoUtils: results[0] as RequisitionInfoUtils,
-      projects: results[1] as List<RequisitionProjectModel>,
-      employees: results[2] as List<RequisitionEmployeeModel>,
-      warehouses: results[3] as List<RequisitionWarehouseModel>,
-    );
-  }
-
-  Future<List<RequisitionCostCenterModel>> fetchCostCentersForModal(String projectCode) {
-    return _repository.fetchCostCentersUtils(projectCode: projectCode);
+  Future<RequisitionInfoUtils> fetchUtilsForModal({String? companyId, String? projectCode}) async {
+    return _repository.fetchInformationUtils(companyId: companyId, projectCode: projectCode);
   }
 
   // ── Filter selection methods ───────────────────────────────────────────────

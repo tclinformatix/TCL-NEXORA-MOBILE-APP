@@ -25,7 +25,7 @@ class PaginationNavigationWidget extends StatelessWidget {
 
     return SafeArea(
       child: Container(
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+        padding: const EdgeInsets.fromLTRB(8, 10, 8, 8),
         decoration: BoxDecoration(
           color: Theme.of(context).scaffoldBackgroundColor,
           border: Border(
@@ -38,9 +38,11 @@ class PaginationNavigationWidget extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Row(
+              spacing: 4,
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
-
                 IconButton(
+                  visualDensity: VisualDensity.compact,
                   tooltip: 'Go to first page',
                   onPressed: currentPage == 1
                       ? null
@@ -51,9 +53,10 @@ class PaginationNavigationWidget extends StatelessWidget {
                   icon: const Icon(Icons.keyboard_double_arrow_left_rounded),
                 ),
 
-                const SizedBox(width: 4),
+                // const SizedBox(width: 4),
 
                 IconButton.filled(
+                  visualDensity: VisualDensity.compact,
                   tooltip: 'Go to previous page',
                   onPressed: !canGoPrevious
                       ? null
@@ -69,40 +72,40 @@ class PaginationNavigationWidget extends StatelessWidget {
                   ),
                 ),
 
-                const SizedBox(width: 12),
-
-                const Text("Page"),
-
                 const SizedBox(width: 8),
 
+                Text("Page", style: Theme.of(context).textTheme.bodySmall,),
+
                 Expanded(
-                  child: CustomTextFormField(
-                    onFieldSubmitted: isLoading
-                        ? null
-                        : (value) {
-                      if (value == null || value.isEmpty) return;
-                      final page = int.tryParse(value.trim());
-                      if (page == null) return;
-                      jumpToPage(page);
-                    },
-                    enabled: !isLoading,
-                    controller: jumpController,
-                    textStyle: Theme.of(context).textTheme.bodyMedium,
-                    textInputType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    hint: 'Jump',
-                    isDense: true,
-                    maxLines: 1,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: CustomTextFormField(
+                      onFieldSubmitted: isLoading
+                          ? null
+                          : (value) {
+                        if (value == null || value.isEmpty) return;
+                        final page = int.tryParse(value.trim());
+                        if (page == null) return;
+                        jumpToPage(page);
+                      },
+                      enabled: !isLoading,
+                      controller: jumpController,
+                      textStyle: Theme.of(context).textTheme.bodyMedium,
+                      textInputType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      hint: 'Jump',
+                      isDense: true,
+                      maxLines: 1,
+                    ),
                   ),
                 ),
 
+                Text("of $totalPages", style: Theme.of(context).textTheme.bodySmall,),
+
                 const SizedBox(width: 8),
 
-                Text("of $totalPages"),
-
-                const SizedBox(width: 12),
-
                 IconButton.filled(
+                  visualDensity: VisualDensity.compact,
                   tooltip: 'Go to next page',
                   onPressed: !canGoNext
                       ? null
@@ -118,9 +121,10 @@ class PaginationNavigationWidget extends StatelessWidget {
                   ),
                 ),
 
-                const SizedBox(width: 4),
+                // const SizedBox(width: 4),
 
                 IconButton(
+                  visualDensity: VisualDensity.compact,
                   tooltip: 'Go to last page',
                   onPressed: currentPage == totalPages
                       ? null
