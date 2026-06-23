@@ -6,11 +6,14 @@ class LabelValueText extends StatelessWidget {
   final Widget? widgetValue;
   final TextStyle? textStyle;
   final TextStyle? valueStyle;
+  final double? fontSize;
+  final double? labelFontSize;
 
-  const LabelValueText({super.key, required this.label, this.value, this.widgetValue, this.textStyle, this.valueStyle});
+  const LabelValueText({super.key, required this.label, this.value, this.widgetValue, this.textStyle, this.valueStyle, this.fontSize, this.labelFontSize});
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -18,14 +21,16 @@ class LabelValueText extends StatelessWidget {
       children: [
         Text(
           label,
-          style: textStyle?.copyWith(
-            fontSize: textStyle!.fontSize! - 2,
-          ) ?? Theme.of(context).textTheme.labelLarge,
+          style: (textStyle ?? textTheme.labelLarge)?.copyWith(
+            fontSize: labelFontSize ?? (fontSize != null ? fontSize! - 2 : textStyle != null ? textStyle!.fontSize! - 2 : textTheme.labelLarge?.fontSize),
+          ),
         ),
         if (value != null)...[
           Text(
             value!,
-            style: valueStyle ?? textStyle ?? Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
+            style: (valueStyle ?? textStyle ?? textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold))?.copyWith(
+              fontSize: fontSize ?? textStyle?.fontSize,
+            ),
           ),
         ],
         if (widgetValue != null)...[
@@ -95,7 +100,7 @@ class IconLeadingRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      // crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(icon, size: iconSize ?? 16),

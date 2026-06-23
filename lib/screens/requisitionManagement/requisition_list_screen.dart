@@ -722,7 +722,10 @@ class RequisitionListCard extends StatelessWidget {
 
     return InkWell(
       onTap: () {
-
+        AppRoutes.navigatorKey.currentState?.pushNamed(
+          AppRoutes.requisitionDetails,
+          arguments: item.id,
+        );
       },
       child: Card(
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -1272,10 +1275,14 @@ class _RaiseRequisitionForPoModalState extends State<RaiseRequisitionForPoModal>
 
 class RequisitionFormModal extends StatefulWidget {
   final Future<RequisitionInfoUtils> Function({String? projectCode}) fetchUtils;
+  final bool isEdit;
+  final RequisitionDetailModel? initialData;
 
   const RequisitionFormModal({
     super.key,
     required this.fetchUtils,
+    this.isEdit = false,
+    this.initialData,
   });
 
   @override
@@ -1314,6 +1321,29 @@ class _RequisitionFormModalState extends State<RequisitionFormModal> {
   @override
   void initState() {
     super.initState();
+    if (widget.isEdit && widget.initialData != null) {
+      final d = widget.initialData!;
+      _selectedProjectCode = d.projectCode;
+      _selectedRequestedById = d.requestedById;
+      _selectedCostCenterId = d.costCenterId;
+      _selectedFromStoreId = d.fromStoreId;
+      _selectedToStoreId = d.toStoreId;
+      _selectedPriority = d.priority;
+      _descriptionController.text = d.description ?? '';
+      _remarksController.text = d.remarks ?? '';
+      if (d.requiredByDate != null) {
+        _requiredByDate = DateTime.tryParse(d.requiredByDate!);
+        if (_requiredByDate != null) {
+          _requiredByDateController.text = DateFormat('yyyy-MM-dd').format(_requiredByDate!);
+        }
+      }
+      if (d.expectedDeliveryDate != null) {
+        _expectedDeliveryDate = DateTime.tryParse(d.expectedDeliveryDate!);
+        if (_expectedDeliveryDate != null) {
+          _expectedDeliveryDateController.text = DateFormat('yyyy-MM-dd').format(_expectedDeliveryDate!);
+        }
+      }
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) => _loadInitialData());
   }
 
@@ -1338,7 +1368,7 @@ class _RequisitionFormModalState extends State<RequisitionFormModal> {
       _utilsError = null;
     });
     try {
-      final utils = await widget.fetchUtils();
+      final utils = await widget.fetchUtils(projectCode: _selectedProjectCode);
       if (!mounted) return;
       setState(() {
         _utils = utils;
@@ -1417,8 +1447,8 @@ class _RequisitionFormModalState extends State<RequisitionFormModal> {
           child: CustomScrollView(
             slivers: [
               ModalHeaderSliverAppBar(
-                icon: Icons.add_circle_outline_rounded,
-                title: 'Create Requisition',
+                icon: widget.isEdit ? Icons.edit_note_rounded : Icons.add_circle_outline_rounded,
+                title: widget.isEdit ? 'Edit Requisition' : 'Create Requisition',
                 onClose: () => Navigator.pop(context),
               ),
 
@@ -1499,6 +1529,7 @@ class _RequisitionFormModalState extends State<RequisitionFormModal> {
           SearchFilterDropdown(
             isDense: false,
             isRequired: true,
+            enabled: !widget.isEdit,
             label: 'Project',
             values: projectValues,
             defaultValue: 'Select Project',
@@ -1703,8 +1734,8 @@ class _RequisitionFormModalState extends State<RequisitionFormModal> {
               }
               Navigator.pop(context, _buildPayload());
             },
-            icon: const Icon(Icons.save_rounded),
-            label: const Text('Create Requisition'),
+            icon: Icon(widget.isEdit ? Icons.check_circle_outline_rounded : Icons.save_rounded),
+            label: Text(widget.isEdit ? 'Update Requisition' : 'Create Requisition'),
           ),
         ],
       ),

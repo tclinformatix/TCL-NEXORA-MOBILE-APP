@@ -4,6 +4,7 @@ import 'package:nexora/repositories/erpSignatoryRepositories/erp_signatory_appro
 import 'package:nexora/utils/common_primitives.dart';
 import 'package:nexora/widgets/dialogs/confirmation_dialogs.dart';
 import 'package:nexora/widgets/forms/custom_text_form_field.dart';
+import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../models/signatory_details_model.dart';
@@ -12,7 +13,7 @@ import '../general/chips.dart';
 
 enum ActionType {approve, reject}
 enum OverrideType {overrideApprove, overrideReject}
-enum SignatoryTaskType {journalentry, boqbudgetingheader, boqbudgetingversion}
+enum SignatoryTaskType {journalentry, boqbudgetingheader, boqbudgetingversion, requisition}
 
 class SignatoryDetailsSection extends StatefulWidget {
   final SignatoryTaskType taskType;
@@ -161,7 +162,7 @@ class _SignatoryDetailsSectionState extends State<SignatoryDetailsSection> {
         Row(
           children: [
             Expanded(
-              child: Text(widget.title, style: Theme.of(context).textTheme.titleSmall),
+              child: Text(widget.title, style: Theme.of(context).textTheme.bodyMedium),
             ),
             Text('${layers.length}/${layers.length} layers', style: Theme.of(context).textTheme.labelLarge),
           ],
@@ -182,20 +183,19 @@ class _SignatoryDetailsSectionState extends State<SignatoryDetailsSection> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     decoration: ShapeDecoration(
                         shape: const RoundedSuperellipseBorder(
                           borderRadius: BorderRadius.only(topLeft: Radius.circular(12), topRight: Radius.circular(12)),
                         ),
-                        color: Theme.of(context).brightness == Brightness.dark
-                            ? Theme.of(context).colorScheme.surfaceContainerHighest.withAlpha(127)
-                            : AppTheme.primaryColor.withAlpha(30)
+                        color: statusColorAndIcons(layerStatus)['color'].withAlpha(40)
                     ),
                     child: Row(
                       children: [
                         Expanded(
                           child: Text(
                             'Layer $layerNo  ·  ${entries.length} approvers',
+                            style: Theme.of(context).textTheme.bodySmall
                           ),
                         ),
                         if (layerStatus.isNotEmpty) _statusChip(layerStatus),
@@ -216,7 +216,7 @@ class _SignatoryDetailsSectionState extends State<SignatoryDetailsSection> {
                           title: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(approver.fullName, style: Theme.of(context).textTheme.bodyMedium),
+                              Text(approver.fullName, style: Theme.of(context).textTheme.bodySmall),
                               Text('ID: ${approver.id}', style: Theme.of(context).textTheme.labelLarge),
                             ],
                           ),
@@ -224,9 +224,19 @@ class _SignatoryDetailsSectionState extends State<SignatoryDetailsSection> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               if (approver.comments.isNotEmpty)...[
-                                Text(
-                                    'Comment: ${approver.comments}',
-                                    style: Theme.of(context).textTheme.labelLarge
+                                Container(
+                                  padding: const EdgeInsets.all(4),
+                                  decoration: BoxDecoration(
+                                    color: Colors.blueGrey.withAlpha(30),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: IconLeadingRow(
+                                    icon: signatoryDetailsEntryStatus == 'Rejected' ? Icons.info_outline_rounded : Icons.comment,
+                                    child: Text(
+                                      approver.comments,
+                                      style: Theme.of(context).textTheme.labelMedium
+                                    ),
+                                  ),
                                 ),
                               ],
 
@@ -302,7 +312,7 @@ class _SignatoryDetailsSectionState extends State<SignatoryDetailsSection> {
                     const Divider(height: 1, thickness: 2,),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      child: Text(entries.first.actionAt, style: Theme.of(context).textTheme.labelLarge),
+                      child: Text(entries.first.actionAt, style: Theme.of(context).textTheme.labelMedium),
                     ),
                   ]
                 ],
@@ -384,8 +394,9 @@ class _SignatoryDetailsSectionState extends State<SignatoryDetailsSection> {
   }
 
   Widget _statusChip(String status) {
-    return GenericChip(
+    return SolidColorChip(
       label: status,
+      fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
       color: statusColorAndIcons(status)['color'],
     );
   }

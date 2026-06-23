@@ -144,6 +144,21 @@ class RequisitionListRepository {
     }
   }
 
+  Future<RequisitionDetailModel> updateRequisition(String pk, Map<String, dynamic> data) async {
+    final response = await _apiService.put(
+      ApiEndpoints.requisitionUpdate(pk),
+      data,
+      requiresAuth: true,
+      backend: backend,
+    );
+    final decoded = _apiService.safeDecode(response.data);
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return RequisitionDetailModel.fromJson(decoded);
+    } else {
+      throw ApiException(statusCode: response.statusCode, message: _apiService.extractMessage(decoded), details: decoded);
+    }
+  }
+
   Future<String> deleteRequisition(String pk) async {
     final response = await _apiService.delete(
       ApiEndpoints.requisitionDelete(pk),
@@ -175,6 +190,24 @@ class RequisitionListRepository {
     }
   }
 
+  Future<AuditHistoryByIdResponse<RequisitionLineHistoryByIdData>> fetchRequisitionLineHistoryById(String pk) async {
+    final response = await _apiService.get(
+      ApiEndpoints.requisitionLineItemHistoryById(pk),
+      requiresAuth: true,
+      backend: backend,
+    );
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return AuditHistoryByIdResponse.fromJson(
+        json: decoded,
+        moduleDataParser: RequisitionLineHistoryByIdData.fromJson,
+      );
+    } else {
+      throw ApiException(statusCode: response.statusCode, message: _apiService.extractMessage(decoded), details: decoded);
+    }
+  }
+
   Future<AuditHistoryResponse> fetchRequisitionModelHistory() async {
     final response = await _apiService.get(
       ApiEndpoints.requisitionModelHistory,
@@ -187,5 +220,72 @@ class RequisitionListRepository {
     } else {
       throw ApiException(statusCode: response.statusCode, message: _apiService.extractMessage(decoded), details: decoded);
     }
+  }
+
+  Future<String> deleteRequisitionLineItem(String pk) async {
+    final response = await _apiService.delete(
+      ApiEndpoints.requisitionLineItemDelete(pk),
+      requiresAuth: true,
+      backend: backend,
+    );
+    final decoded = _apiService.safeDecode(response.data);
+    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
+      return _apiService.extractMessage(decoded) ?? 'Line item deleted successfully';
+    } else {
+      throw ApiException(statusCode: response.statusCode, message: _apiService.extractMessage(decoded), details: decoded);
+    }
+  }
+
+  Future<List<dynamic>> fetchBoqHeaders({required String projectWorkId, required String companyId}) async {
+    final response = await _apiService.get(
+      ApiEndpoints.requisitionBoqHeaders,
+      queryParams: {'project_work_id': projectWorkId, 'company_id': companyId},
+      requiresAuth: true,
+      backend: backend,
+    );
+    return _apiService.safeDecode(response.data) as List<dynamic>;
+  }
+
+  Future<List<dynamic>> fetchBoqLineItems({required String boqHeaderId, required String companyId}) async {
+    final response = await _apiService.get(
+      ApiEndpoints.requisitionBoqHeaderLineItems,
+      queryParams: {'boq_header_id': boqHeaderId, 'company_id': companyId},
+      requiresAuth: true,
+      backend: backend,
+    );
+    return _apiService.safeDecode(response.data) as List<dynamic>;
+  }
+
+  Future<List<dynamic>> fetchItemsByType({required String itemType, required String projectCode, required String boqHeaderLineItem, required String companyId}) async {
+    final response = await _apiService.get(
+      ApiEndpoints.requisitionItemsByType,
+      queryParams: {
+        'item_type': itemType,
+        'project_code': projectCode,
+        'boq_header_line_item': boqHeaderLineItem,
+        'company_id': companyId,
+      },
+      requiresAuth: true,
+      backend: backend,
+    );
+    return _apiService.safeDecode(response.data) as List<dynamic>;
+  }
+
+  Future<void> addRequisitionLineItem(String requisitionId, Map<String, dynamic> data) async {
+    await _apiService.post(
+      ApiEndpoints.requisitionLineItemCreate,
+      {...data, 'requisition': requisitionId},
+      requiresAuth: true,
+      backend: backend,
+    );
+  }
+
+  Future<void> updateRequisitionLineItem(String pk, Map<String, dynamic> data) async {
+    await _apiService.put(
+      ApiEndpoints.requisitionLineItemUpdate(pk),
+      data,
+      requiresAuth: true,
+      backend: backend,
+    );
   }
 }

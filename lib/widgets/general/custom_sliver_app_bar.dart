@@ -57,7 +57,7 @@ class CustomSliverAppBar extends StatelessWidget {
               opacity: subtitle != null ? 1 : 0,
               child: subtitle != null ? Text(
                 subtitle!,
-                style: Theme.of(context).textTheme.bodySmall,
+                style: Theme.of(context).textTheme.labelLarge,
                 maxLines: 2,
               ) : null,
             ),

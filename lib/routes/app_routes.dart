@@ -33,6 +33,7 @@ import '../screens/requisitionManagement/requisition_list_screen.dart';
 import '../screens/projectManagement/boq_header_line_items_screen.dart';
 import '../screens/projectManagement/boq_management_screen.dart';
 import '../screens/projectManagement/project_works_screen.dart';
+import '../screens/requisitionManagement/requisition_details_screen.dart';
 import '../screens/salaryAdvance/salary_advance_approval.dart';
 import '../screens/salaryAdvance/salary_advance_management.dart';
 
@@ -81,6 +82,7 @@ class AppRoutes {
 
   // Requisition Management Routes
   static const String requisitionList = '/requisition-management/requisition-list';
+  static const String requisitionDetails = '/requisition-management/requisition-details';
   static const String approvedRequisitionList = '/requisition-management/approved-requisitions';
 
   // Asset Management Routes
@@ -271,6 +273,10 @@ class AppRoutes {
     // assetRequests: (context) => const AssetRequestsScreen(),
 
     requisitionList: (context) => const RequisitionListScreen(),
+    requisitionDetails: (context) {
+      String args = ModalRoute.of(context)?.settings.arguments as String;
+      return RequisitionDetailsScreen(requisitionId: args);
+    },
     approvedRequisitionList: (context) => const ApprovedRequisitionListScreen(),
 
     settings: (context) => const SettingsScreen(),

@@ -400,6 +400,10 @@ class ApiEndpoints {
   static const String requisitionEmployeesUtils = '$requisitionUtilsBaseUrl/employees/';
   static const String requisitionCostCentersUtils = '$requisitionUtilsBaseUrl/cost-centers/';
 
+  static const String requisitionBoqHeaders = '$requisitionUtilsBaseUrl/boq-headers/';
+  static const String requisitionBoqHeaderLineItems = '$requisitionUtilsBaseUrl/boq-header-line-items/';
+  static const String requisitionItemsByType = '$requisitionUtilsBaseUrl/items-by-type/';
+
 
   static const String requisitionsListBaseUrl = '$requisitionManagementBaseUrl/requisitions';
   static const String requisitionsFetch = '$requisitionsListBaseUrl/fetch-requisitions/';
@@ -412,7 +416,11 @@ class ApiEndpoints {
 
   static const String requisitionLinesBaseUrl = '$requisitionManagementBaseUrl/line-items';
   static const String requisitionLinesFetch = '$requisitionLinesBaseUrl/fetch-line-items/';
+  static const String requisitionLineItemCreate = '$requisitionLinesBaseUrl/create-line-item/';
   static String requisitionLinesFetchByRequisition(String pk) => '$requisitionLinesBaseUrl/by-requisition/$pk/';
+  static String requisitionLineItemUpdate(String pk) => '$requisitionLinesBaseUrl/$pk/update-line-item/';
+  static String requisitionLineItemDelete(String pk) => '$requisitionLinesBaseUrl/$pk/delete-line-item/';
+  static String requisitionLineItemHistoryById(String pk) => '$requisitionLinesBaseUrl/$pk/get-line-item-history/';
 
   static const String procurementBaseUrl = '/procurement';
   static const String requisitionRaiseForPo = '$procurementBaseUrl/purchase-order/raised-for-po/raise-for-po/';

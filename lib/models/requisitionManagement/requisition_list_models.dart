@@ -258,6 +258,29 @@ class RequisitionHistoryByIdData {
   }
 }
 
+class RequisitionLineHistoryByIdData {
+  final String id;
+  final String itemName;
+  final int lineNo;
+  final String requisitionNo;
+
+  RequisitionLineHistoryByIdData({
+    required this.id,
+    required this.itemName,
+    required this.lineNo,
+    required this.requisitionNo,
+  });
+
+  factory RequisitionLineHistoryByIdData.fromJson(Map<String, dynamic> json) {
+    return RequisitionLineHistoryByIdData(
+      id: json['line_item_id'] as String,
+      itemName: json['item_name'] as String,
+      lineNo: json['line_no'] as int,
+      requisitionNo: json['requisition_no'] as String,
+    );
+  }
+}
+
 // ── List Models ───────────────────────────────────────────────────────────────
 
 class RequisitionListItemModel {
@@ -655,7 +678,7 @@ class RequisitionDetailModel {
   final String? purchaseOrderNo;
   final String totalAmount;
   final int lineItemCount;
-  final int totalQuantity;
+  final double totalQuantity;
   final bool canEdit;
   final bool canDelete;
   final bool canSubmit;
@@ -765,7 +788,7 @@ class RequisitionDetailModel {
       purchaseOrderNo: json['purchase_order_no'] as String?,
       totalAmount: json['total_amount'] as String? ?? '0.0000',
       lineItemCount: json['line_item_count'] as int? ?? 0,
-      totalQuantity: json['total_quantity'] as int? ?? 0,
+      totalQuantity: json['total_quantity'] as double? ?? 0,
       canEdit: json['can_edit'] as bool? ?? false,
       canDelete: json['can_delete'] as bool? ?? false,
       canSubmit: json['can_submit'] as bool? ?? false,
@@ -1139,7 +1162,7 @@ class BudgetSummaryModel {
 }
 
 class OverBudgetItemModel {
-  final String lineNo;
+  final int lineNo;
   final String itemId;
   final String itemName;
   final double requestedQuantity;
@@ -1161,7 +1184,7 @@ class OverBudgetItemModel {
 
   factory OverBudgetItemModel.fromJson(Map<String, dynamic> json) {
     return OverBudgetItemModel(
-      lineNo: json['line_no'] as String? ?? '',
+      lineNo: json['line_no'] as int,
       itemId: json['item_id'] as String? ?? '',
       itemName: json['item_name'] as String? ?? '',
       requestedQuantity: (json['requested_quantity'] as num?)?.toDouble() ?? 0.0,
