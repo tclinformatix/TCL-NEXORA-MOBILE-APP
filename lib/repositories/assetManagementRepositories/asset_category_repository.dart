@@ -7,20 +7,6 @@ import '../../models/assetManagement/asset_subcategory_models.dart';
 import '../../services/api_service.dart';
 import '../../utils/api_endpoints.dart';
 
-class AssetUtilsCompanyModel {
-  final String id;
-  final String referenceId;
-  final String companyName;
-
-  AssetUtilsCompanyModel({required this.id, required this.referenceId, required this.companyName});
-
-  factory AssetUtilsCompanyModel.fromJson(Map<String, dynamic> json) => AssetUtilsCompanyModel(
-    id: json['id'] ?? '',
-    referenceId: (json['reference_id'] ?? '').toString(),
-    companyName: json['company_name'] ?? '',
-  );
-}
-
 class AssetCategoryRepository {
   final ApiService _apiService;
   final BackendSource backend;

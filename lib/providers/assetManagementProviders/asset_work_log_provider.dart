@@ -16,6 +16,7 @@ import 'package:nexora/widgets/general/show_toast_message.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/assetManagement/asset_models.dart';
+import '../../models/utils_company_model.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 
@@ -85,7 +86,7 @@ class AssetWorkLogProvider extends ChangeNotifier {
   // Utils state
   DataUiStatus _utilsStatus = DataUiStatus.initial;
   String? _utilsError;
-  List<AssetWorkLogUtilsCompany> _companies = const [];
+  List<UtilsCompanyModel> _companies = const [];
   List<AssetWorkLogUtilsAsset> _assets = const [];
   List<AssetWorkLogUtilsProject> _projects = const [];
   List<AssetWorkLogUtilsCostCenter> _costCenters = const [];
@@ -94,7 +95,7 @@ class AssetWorkLogProvider extends ChangeNotifier {
 
   DataUiStatus get utilsStatus => _utilsStatus;
   String? get utilsError => _utilsError;
-  List<AssetWorkLogUtilsCompany> get companies => _companies;
+  List<UtilsCompanyModel> get companies => _companies;
   List<AssetWorkLogUtilsAsset> get assets => _assets;
   List<AssetWorkLogUtilsProject> get projects => _projects;
   List<AssetWorkLogUtilsCostCenter> get costCenters => _costCenters;
@@ -115,7 +116,7 @@ class AssetWorkLogProvider extends ChangeNotifier {
   DateTime? get dateFrom => _dateFrom;
   DateTime? get dateTo => _dateTo;
 
-  AssetWorkLogUtilsCompany? get selectedCompany {
+  UtilsCompanyModel? get selectedCompany {
     final id = _selectedCompanyId;
     if (id == null) return null;
     try {

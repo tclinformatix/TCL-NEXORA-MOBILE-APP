@@ -1,16 +1,4 @@
-class BoqUtilsCompanyModel {
-  final String id;
-  final String referenceId;
-  final String companyName;
-
-  BoqUtilsCompanyModel({required this.id, required this.referenceId, required this.companyName});
-
-  factory BoqUtilsCompanyModel.fromJson(Map<String, dynamic> json) => BoqUtilsCompanyModel(
-    id: json['id'] ?? '',
-    referenceId: (json['reference_id'] ?? '').toString(),
-    companyName: json['company_name'] ?? '',
-  );
-}
+import '../../utils_company_model.dart';
 
 class BoqUtilsProjectModel {
   final String projectCode;
@@ -70,7 +58,7 @@ class BoqUtilsProjectWorkModel {
 }
 
 class BoqHeaderUtilsModel {
-  final List<BoqUtilsCompanyModel> companies;
+  final List<UtilsCompanyModel> companies;
   final List<String> statuses;
   final List<BoqUtilsProjectModel> projects;
   final List<BoqUtilsProjectWorkModel> projectWorks;
@@ -84,7 +72,7 @@ class BoqHeaderUtilsModel {
 
   factory BoqHeaderUtilsModel.fromJson(Map<String, dynamic> json) => BoqHeaderUtilsModel(
     companies: (json['companies'] as List? ?? [])
-        .map((e) => BoqUtilsCompanyModel.fromJson(e as Map<String, dynamic>))
+        .map((e) => UtilsCompanyModel.fromJson(e as Map<String, dynamic>))
         .toList(growable: false),
     statuses: (json['boq_header_statuses'] as List? ?? [])
         .map((e) => e.toString())

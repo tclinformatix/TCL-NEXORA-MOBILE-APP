@@ -11,6 +11,7 @@ import 'package:nexora/utils/permission_registry.dart';
 import 'package:nexora/widgets/general/show_toast_message.dart';
 import 'package:provider/provider.dart';
 
+import '../../models/utils_company_model.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 
@@ -78,14 +79,14 @@ class AssetFuelLogProvider extends ChangeNotifier {
   // Utils state
   DataUiStatus _utilsStatus = DataUiStatus.initial;
   String? _utilsError;
-  List<AssetFuelLogUtilsCompany> _companies = const [];
+  List<UtilsCompanyModel> _companies = const [];
   List<AssetFuelLogUtilsAsset> _assets = const [];
   Map<String, String> _fuelTypes = const {};
   Map<String, String> _fuelUnits = const {};
 
   DataUiStatus get utilsStatus => _utilsStatus;
   String? get utilsError => _utilsError;
-  List<AssetFuelLogUtilsCompany> get companies => _companies;
+  List<UtilsCompanyModel> get companies => _companies;
   List<AssetFuelLogUtilsAsset> get assets => _assets;
   Map<String, String> get fuelTypes => _fuelTypes;
   Map<String, String> get fuelUnits => _fuelUnits;
@@ -103,7 +104,7 @@ class AssetFuelLogProvider extends ChangeNotifier {
   DateTime? get dateFrom => _dateFrom;
   DateTime? get dateTo => _dateTo;
 
-  AssetFuelLogUtilsCompany? get selectedCompany {
+  UtilsCompanyModel? get selectedCompany {
     final id = _selectedCompanyId;
     if (id == null) return null;
     try {

@@ -5,6 +5,8 @@ import 'package:nexora/models/assetManagement/asset_category_models.dart';
 import 'package:nexora/models/assetManagement/asset_subcategory_models.dart';
 import 'package:nexora/repositories/assetManagementRepositories/asset_category_repository.dart';
 
+import '../utils_company_model.dart';
+
 class AssetListItem {
   final int id;
   final String assetCode;
@@ -419,7 +421,7 @@ class AssetAssignmentHistoryModel {
 }
 
 class AssetUtilsResponse {
-  final List<AssetUtilsCompanyModel> companies;
+  final List<UtilsCompanyModel> companies;
   final Map<String, dynamic> landAreaUnitsMap;
   final Map<String, dynamic> assetStatusMap;
   final Map<String, dynamic>? meterTypeMap;
@@ -443,8 +445,8 @@ class AssetUtilsResponse {
 
   factory AssetUtilsResponse.fromJson(Map<String, dynamic> json) {
     final List<dynamic> companiesJson = json['companies'];
-    final List<AssetUtilsCompanyModel> companies = companiesJson
-        .map((json) => AssetUtilsCompanyModel.fromJson(json))
+    final List<UtilsCompanyModel> companies = companiesJson
+        .map((json) => UtilsCompanyModel.fromJson(json))
         .toList(growable: false);
 
     final Map<String, dynamic> landAreaUnitsMap = json['land_area_units'];

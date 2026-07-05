@@ -214,7 +214,7 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
                 CustomSliverAppBar(
                   floating: true,
                   pinned: true,
-                  title: 'Requisitions',
+                  title: 'Requisition List',
                   subtitle: provider.selectedCompany?.companyName,
                   appBarBottomWidget: PreferredSize(
                     preferredSize: const Size.fromHeight(kToolbarHeight + 6),
@@ -436,7 +436,7 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
                             ),
                           ] else ...[
                             SearchFilterDropdown(
-                              isDense: false,
+                              isDense: true,
                               label: 'Company',
                               icon: Icons.apartment_rounded,
                               width: filterWidth,
@@ -452,7 +452,7 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
 
                             const SizedBox(height: 12),
                             SearchFilterDropdown(
-                              isDense: false,
+                              isDense: true,
                               label: 'Project',
                               icon: Icons.work_outline_rounded,
                               width: filterWidth,
@@ -471,7 +471,7 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
 
                             const SizedBox(height: 12),
                             SearchFilterDropdown(
-                              isDense: false,
+                              isDense: true,
                               label: 'Status',
                               icon: Icons.flag_outlined,
                               width: filterWidth,
@@ -487,7 +487,7 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
 
                             const SizedBox(height: 12),
                             SearchFilterDropdown(
-                              isDense: false,
+                              isDense: true,
                               label: 'Priority',
                               icon: Icons.priority_high_rounded,
                               width: filterWidth,
@@ -503,7 +503,7 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
 
                             const SizedBox(height: 12),
                             SearchFilterDropdown(
-                              isDense: false,
+                              isDense: true,
                               label: 'Created By',
                               icon: Icons.person_outline_rounded,
                               width: filterWidth,
@@ -522,6 +522,7 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
 
                             const SizedBox(height: 12),
                             CustomTextFormField(
+                              isDense: true,
                               controller: _filterDateFromController,
                               label: 'Date From',
                               hint: 'Select date',
@@ -560,6 +561,7 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
 
                             const SizedBox(height: 12),
                             CustomTextFormField(
+                              isDense: true,
                               controller: _filterDateToController,
                               label: 'Date To',
                               hint: 'Select date',
@@ -717,8 +719,6 @@ class RequisitionListCard extends StatelessWidget {
     final isDraft = item.requisitionStatus.toUpperCase() == 'DRAFT';
     final canDelete = hasDeletePermission && isDraft && deleteItem != null;
     final canViewHistory = hasAuditViewPermission && openAuditHistoryModal != null;
-    final canRaiseForPo = hasRaiseForPoPermission && item.requisitionStatus.toUpperCase() == 'APPROVED';
-    final hasActions = canDelete || canViewHistory || canRaiseForPo;
 
     return InkWell(
       onTap: () {
@@ -778,12 +778,12 @@ class RequisitionListCard extends StatelessWidget {
                 ),
               ),
 
-              if (hasActions)
-                PopupMenuButton(
-                  itemBuilder: (context) => [
-                    if (canRaiseForPo)...[
-                      PopupMenuItem(
-                        onTap: () {
+              PopupMenuButton(
+                itemBuilder: (context) => [
+                  if (hasRaiseForPoPermission)...[
+                    PopupMenuItem(
+                      onTap: () {
+                        if (item.canRaiseForPo.canRaiseForPo) {
                           showModalBottomSheet(
                             context: context,
                             useSafeArea: true,
@@ -794,41 +794,45 @@ class RequisitionListCard extends StatelessWidget {
                               onSuccess: onPoRaised,
                             ),
                           );
-                        },
-                        child: const Text('Raise for PO'),
-                      ),
-                    ],
-                    if (canDelete)...[
-                      PopupMenuItem(
-                        onTap: () {
-                          showDialog(
-                            context: context,
-                            builder: (context) => DeleteDialog(
-                              title: 'Delete Requisition',
-                              subtitle: 'Are you sure you want to delete this requisition?',
-                              content: Text(
-                                item.requisitionNumber,
-                                style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
-                              ),
-                              isIrreversible: true,
-                              onDelete: () {
-                                deleteItem!();
-                                if (!context.mounted) return;
-                                Navigator.pop(context);
-                              },
-                            ),
-                          );
-                        },
-                        child: const Text('Delete'),
-                      ),
-                    ],
-                    if (canViewHistory)
-                      PopupMenuItem(
-                        onTap: () => openAuditHistoryModal?.call(context, item.id),
-                        child: const Text('View History'),
-                      ),
+                        }
+                        else if (item.canRaiseForPo.reason != null) {
+                          CustomToast.showToast(item.canRaiseForPo.reason!, type: ToastType.warning);
+                        }
+                      },
+                      child: const Text('Raise for PO'),
+                    ),
                   ],
-                ),
+                  if (canDelete)...[
+                    PopupMenuItem(
+                      onTap: () {
+                        showDialog(
+                          context: context,
+                          builder: (context) => DeleteDialog(
+                            title: 'Delete Requisition',
+                            subtitle: 'Are you sure you want to delete this requisition?',
+                            content: Text(
+                              item.requisitionNumber,
+                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+                            ),
+                            isIrreversible: true,
+                            onDelete: () {
+                              deleteItem!();
+                              if (!context.mounted) return;
+                              Navigator.pop(context);
+                            },
+                          ),
+                        );
+                      },
+                      child: const Text('Delete'),
+                    ),
+                  ],
+                  if (canViewHistory)
+                    PopupMenuItem(
+                      onTap: () => openAuditHistoryModal?.call(context, item.id),
+                      child: const Text('View History'),
+                    ),
+                ],
+              ),
             ],
           ),
           subtitle: Padding(

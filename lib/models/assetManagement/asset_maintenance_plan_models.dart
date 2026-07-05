@@ -1,6 +1,8 @@
+import '../utils_company_model.dart';
+
 class AssetMaintenancePlanUtils {
   final Map<String, String> statuses;
-  final List<AssetMaintenancePlanUtilsCompany> companies;
+  final List<UtilsCompanyModel> companies;
   final List<AssetMaintenancePlanUtilsAsset> assets;
 
   AssetMaintenancePlanUtils({
@@ -15,7 +17,7 @@ class AssetMaintenancePlanUtils {
       statuses: statusesRaw.map((k, v) => MapEntry(k, v.toString())),
       companies: (json['companies'] as List? ?? [])
           .whereType<Map<String, dynamic>>()
-          .map(AssetMaintenancePlanUtilsCompany.fromJson)
+          .map(UtilsCompanyModel.fromJson)
           .toList(growable: false),
       assets: json['assets'] != null
           ? (json['assets'] as List)
@@ -23,26 +25,6 @@ class AssetMaintenancePlanUtils {
               .map(AssetMaintenancePlanUtilsAsset.fromJson)
               .toList(growable: false)
           : const [],
-    );
-  }
-}
-
-class AssetMaintenancePlanUtilsCompany {
-  final String id;
-  final String referenceId;
-  final String companyName;
-
-  AssetMaintenancePlanUtilsCompany({
-    required this.id,
-    required this.referenceId,
-    required this.companyName,
-  });
-
-  factory AssetMaintenancePlanUtilsCompany.fromJson(Map<String, dynamic> json) {
-    return AssetMaintenancePlanUtilsCompany(
-      id: json['id'].toString(),
-      referenceId: json['reference_id'].toString(),
-      companyName: json['company_name'].toString(),
     );
   }
 }

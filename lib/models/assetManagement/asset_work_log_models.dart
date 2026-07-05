@@ -2,8 +2,10 @@ import 'package:nexora/models/assetManagement/asset_fuel_log_models.dart';
 import 'package:nexora/models/assetManagement/asset_meter_reading_models.dart';
 import 'package:nexora/models/assetManagement/asset_models.dart';
 
+import '../utils_company_model.dart';
+
 class AssetWorkLogUtils {
-  final List<AssetWorkLogUtilsCompany> companies;
+  final List<UtilsCompanyModel> companies;
   final List<AssetWorkLogUtilsAsset> assets;
   final List<AssetWorkLogUtilsProject> projects;
   final List<AssetWorkLogUtilsCostCenter> costCenters;
@@ -25,7 +27,7 @@ class AssetWorkLogUtils {
     return AssetWorkLogUtils(
       companies: (json['companies'] as List? ?? [])
           .whereType<Map<String, dynamic>>()
-          .map(AssetWorkLogUtilsCompany.fromJson)
+          .map(UtilsCompanyModel.fromJson)
           .toList(growable: false),
       assets: json['assets'] != null
           ? (json['assets'] as List)
@@ -63,26 +65,6 @@ class AssetWorkLogUtils {
               .map(AssetFuelLogListItem.fromJson)
               .toList(growable: false)
           : const [],
-    );
-  }
-}
-
-class AssetWorkLogUtilsCompany {
-  final String id;
-  final String referenceId;
-  final String companyName;
-
-  AssetWorkLogUtilsCompany({
-    required this.id,
-    required this.referenceId,
-    required this.companyName,
-  });
-
-  factory AssetWorkLogUtilsCompany.fromJson(Map<String, dynamic> json) {
-    return AssetWorkLogUtilsCompany(
-      id: json['id'].toString(),
-      referenceId: json['reference_id'].toString(),
-      companyName: json['company_name'].toString(),
     );
   }
 }

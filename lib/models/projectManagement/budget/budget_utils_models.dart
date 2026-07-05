@@ -1,24 +1,11 @@
+import '../../utils_company_model.dart';
 import '../boq/boq_items_models.dart';
 import '../boq/boq_management_and_items_models.dart';
 import '../project/project_models.dart';
 import 'budget_items_models.dart';
 
-class BudgetUtilsCompanyModel {
-  final String id;
-  final String referenceId;
-  final String companyName;
-
-  BudgetUtilsCompanyModel({required this.id, required this.referenceId, required this.companyName});
-
-  factory BudgetUtilsCompanyModel.fromJson(Map<String, dynamic> json) => BudgetUtilsCompanyModel(
-    id: json['id'] ?? '',
-    referenceId: (json['reference_id'] ?? '').toString(),
-    companyName: json['company_name'] ?? '',
-  );
-}
-
 class BudgetHeaderUtilsResponse {
-  final List<BudgetUtilsCompanyModel> companies;
+  final List<UtilsCompanyModel> companies;
   final List<ProjectListItem>? projects;
   final List<BoqHeaderListItem>? boqHeaders;
   final List<BoqLineItemListItem>? boqItems;
@@ -27,7 +14,7 @@ class BudgetHeaderUtilsResponse {
 
   factory BudgetHeaderUtilsResponse.fromJson(Map<String, dynamic> json) => BudgetHeaderUtilsResponse(
     companies: (json['companies'] as List? ?? [])
-        .map((e) => BudgetUtilsCompanyModel.fromJson(e as Map<String, dynamic>))
+        .map((e) => UtilsCompanyModel.fromJson(e as Map<String, dynamic>))
         .toList(growable: false),
     projects: (json['projects'] as List? ?? [])
         .map((e) => ProjectListItem.fromJson(e as Map<String, dynamic>))
@@ -52,7 +39,7 @@ class BudgetLineUtilsResponse {
   final List<BudgetLineUtilsLineItem>? boqItems;
   final List<BudgetLineUtilsBudgetHeader>? budgetHeaders;
   final List<BudgetLineUtilsBudgetVersion>? budgetVersions;
-  final List<BudgetLineUtilsCompany> companies;
+  final List<UtilsCompanyModel> companies;
 
   BudgetLineUtilsResponse({
     required this.boqItemTypes,
@@ -100,7 +87,7 @@ class BudgetLineUtilsResponse {
         .map((e) => BudgetLineUtilsBudgetVersion.fromJson(e as Map<String, dynamic>))
         .toList(growable: false),
     companies: (json['companies'] as List? ?? [])
-        .map((e) => BudgetLineUtilsCompany.fromJson(e as Map<String, dynamic>))
+        .map((e) => UtilsCompanyModel.fromJson(e as Map<String, dynamic>))
         .toList(growable: false),
   );
 }
@@ -282,23 +269,5 @@ class BudgetLineUtilsBudgetVersion {
   factory BudgetLineUtilsBudgetVersion.fromJson(Map<String, dynamic> json) => BudgetLineUtilsBudgetVersion(
     pk: json['boq_budget_version_pk'],
     versionNo: json['version_no'],
-  );
-}
-
-class BudgetLineUtilsCompany {
-  final String id;
-  final String referenceId;
-  final String companyName;
-
-  BudgetLineUtilsCompany({
-    required this.id,
-    required this.referenceId,
-    required this.companyName,
-  });
-
-  factory BudgetLineUtilsCompany.fromJson(Map<String, dynamic> json) => BudgetLineUtilsCompany(
-    id: json['id'] ?? '',
-    referenceId: (json['reference_id'] ?? '').toString(),
-    companyName: json['company_name'] ?? '',
   );
 }

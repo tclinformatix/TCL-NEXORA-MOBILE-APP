@@ -2,25 +2,7 @@
 
 import 'package:nexora/models/signatory_details_model.dart';
 
-class RequisitionCompanyModel {
-  final String id;
-  final String referenceId;
-  final String companyName;
-
-  RequisitionCompanyModel({
-    required this.id,
-    required this.referenceId,
-    required this.companyName,
-  });
-
-  factory RequisitionCompanyModel.fromJson(Map<String, dynamic> json) {
-    return RequisitionCompanyModel(
-      id: json['id'] as String,
-      referenceId: json['reference_id']?.toString() ?? '',
-      companyName: json['company_name'] as String? ?? '',
-    );
-  }
-}
+import '../utils_company_model.dart';
 
 class RequisitionUnitModel {
   final String id;
@@ -45,7 +27,7 @@ class RequisitionUnitModel {
 class RequisitionInfoUtils {
   final Map<String, String> requisitionStatus;
   final Map<String, String> requisitionPriority;
-  final List<RequisitionCompanyModel> companies;
+  final List<UtilsCompanyModel> companies;
   final List<RequisitionUnitModel> units;
   final List<RequisitionProjectModel> projects;
   final List<RequisitionUtilsEmployeeModel> employees;
@@ -74,14 +56,14 @@ class RequisitionInfoUtils {
     final employeesRaw = json['employees'] as List<dynamic>? ?? [];
     final costCentersRaw = json['cost_center'] as List<dynamic>? ?? [];
     final warehousesRaw = json['warehouse'] as List<dynamic>? ?? [];
-    final projectWorksRaw = json['project_work'] as List<dynamic>? ?? [];
+    final projectWorksRaw = json['project_works'] as List<dynamic>? ?? [];
 
     return RequisitionInfoUtils(
       requisitionStatus: statusRaw.map((k, v) => MapEntry(k, v.toString())),
       requisitionPriority: priorityRaw.map((k, v) => MapEntry(k, v.toString())),
       companies: companiesRaw
           .whereType<Map<String, dynamic>>()
-          .map(RequisitionCompanyModel.fromJson)
+          .map(UtilsCompanyModel.fromJson)
           .toList(growable: false),
       units: unitsRaw
           .whereType<Map<String, dynamic>>()

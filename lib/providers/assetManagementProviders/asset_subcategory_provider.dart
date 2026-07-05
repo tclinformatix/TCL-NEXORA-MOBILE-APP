@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 
 import '../../models/audit_history_models.dart';
 import '../../models/permission_models.dart';
+import '../../models/utils_company_model.dart';
 import '../../repositories/assetManagementRepositories/asset_category_repository.dart';
 import '../../repositories/assetManagementRepositories/asset_subcategory_repository.dart';
 import '../../utils/api_exception.dart';
@@ -99,17 +100,17 @@ class AssetSubCategoryProvider extends ChangeNotifier {
   String? get historyByIdError => _historyByIdError;
 
   // Filters
-  List<AssetUtilsCompanyModel> _filterCompanies = const [];
+  List<UtilsCompanyModel> _filterCompanies = const [];
   List<AssetSubcategoryUtilsCategory> _filterCategories = const [];
   String? _selectedCompanyId;
   String? _selectedCategoryId;
 
-  List<AssetUtilsCompanyModel> get filterCompanies => _filterCompanies;
+  List<UtilsCompanyModel> get filterCompanies => _filterCompanies;
   List<AssetSubcategoryUtilsCategory> get filterCategories => _filterCategories;
   String? get selectedCompanyId => _selectedCompanyId;
   String? get selectedCategoryId => _selectedCategoryId;
 
-  AssetUtilsCompanyModel? get selectedCompany {
+  UtilsCompanyModel? get selectedCompany {
     final id = _selectedCompanyId;
     if (id == null) return null;
     try {

@@ -1,7 +1,9 @@
+import '../utils_company_model.dart';
+
 class AssetFuelLogUtils {
   final Map<String, String> fuelTypes;
   final Map<String, String> fuelUnits;
-  final List<AssetFuelLogUtilsCompany> companies;
+  final List<UtilsCompanyModel> companies;
   final List<AssetFuelLogUtilsAsset>? assets;
   final List<AssetFuelLogUtilsSupplier>? suppliers;
 
@@ -25,7 +27,7 @@ class AssetFuelLogUtils {
       fuelUnits: parseStringMap(json['fuel_unit']),
       companies: (json['companies'] as List? ?? [])
           .whereType<Map<String, dynamic>>()
-          .map(AssetFuelLogUtilsCompany.fromJson)
+          .map(UtilsCompanyModel.fromJson)
           .toList(growable: false),
       assets: json['assets'] != null
           ? (json['assets'] as List)
@@ -39,26 +41,6 @@ class AssetFuelLogUtils {
               .map(AssetFuelLogUtilsSupplier.fromJson)
               .toList(growable: false)
           : null,
-    );
-  }
-}
-
-class AssetFuelLogUtilsCompany {
-  final String id;
-  final String referenceId;
-  final String companyName;
-
-  AssetFuelLogUtilsCompany({
-    required this.id,
-    required this.referenceId,
-    required this.companyName,
-  });
-
-  factory AssetFuelLogUtilsCompany.fromJson(Map<String, dynamic> json) {
-    return AssetFuelLogUtilsCompany(
-      id: json['id'].toString(),
-      referenceId: json['reference_id'].toString(),
-      companyName: json['company_name'].toString(),
     );
   }
 }

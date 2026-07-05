@@ -1,6 +1,8 @@
+import '../utils_company_model.dart';
+
 class AssetMeterReadingUtils {
   final Map<String, String> meterTypes;
-  final List<AssetMeterReadingUtilsCompany> companies;
+  final List<UtilsCompanyModel> companies;
   final List<AssetMeterReadingUtilsAsset>? assets;
 
   AssetMeterReadingUtils({
@@ -19,7 +21,7 @@ class AssetMeterReadingUtils {
       meterTypes: meterTypes,
       companies: (json['companies'] as List? ?? [])
           .whereType<Map<String, dynamic>>()
-          .map(AssetMeterReadingUtilsCompany.fromJson)
+          .map(UtilsCompanyModel.fromJson)
           .toList(growable: false),
       assets: json['assets'] != null
           ? (json['assets'] as List)
@@ -27,26 +29,6 @@ class AssetMeterReadingUtils {
               .map(AssetMeterReadingUtilsAsset.fromJson)
               .toList(growable: false)
           : null,
-    );
-  }
-}
-
-class AssetMeterReadingUtilsCompany {
-  final String id;
-  final String referenceId;
-  final String companyName;
-
-  AssetMeterReadingUtilsCompany({
-    required this.id,
-    required this.referenceId,
-    required this.companyName,
-  });
-
-  factory AssetMeterReadingUtilsCompany.fromJson(Map<String, dynamic> json) {
-    return AssetMeterReadingUtilsCompany(
-      id: json['id'].toString(),
-      referenceId: json['reference_id'].toString(),
-      companyName: json['company_name'].toString(),
     );
   }
 }

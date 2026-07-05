@@ -1,4 +1,5 @@
 import '../../repositories/assetManagementRepositories/asset_category_repository.dart';
+import '../utils_company_model.dart';
 
 class AssetCategoryListItem {
   final sample = {
@@ -196,7 +197,7 @@ class AssetCategoryFieldRequirement {
 }
 
 class AssetCategoryUtilsResponse {
-  final List<AssetUtilsCompanyModel> companies;
+  final List<UtilsCompanyModel> companies;
   final Map<String, dynamic> assetFieldChoices;
   final Map<String, dynamic> assetFieldRequirementLevel;
   final Map<String, dynamic> assetDepreciationMethod;
@@ -212,8 +213,8 @@ class AssetCategoryUtilsResponse {
 
   factory AssetCategoryUtilsResponse.fromJson(Map<String, dynamic> json) {
     final List<dynamic> companiesJson = json['companies'];
-    final List<AssetUtilsCompanyModel> companies = companiesJson
-        .map((json) => AssetUtilsCompanyModel.fromJson(json))
+    final List<UtilsCompanyModel> companies = companiesJson
+        .map((json) => UtilsCompanyModel.fromJson(json))
         .toList(growable: false);
 
     return AssetCategoryUtilsResponse(

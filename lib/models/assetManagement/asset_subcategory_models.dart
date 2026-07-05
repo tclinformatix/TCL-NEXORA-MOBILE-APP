@@ -1,5 +1,6 @@
 import 'package:nexora/repositories/assetManagementRepositories/asset_category_repository.dart';
 
+import '../utils_company_model.dart';
 import 'asset_category_models.dart';
 
 class AssetSubCategoryListItem {
@@ -170,7 +171,7 @@ class AssetSubCategoryHistoryByIdData {
 }
 
 class AssetSubcategoryUtilsResponse {
-  final List<AssetUtilsCompanyModel> companies;
+  final List<UtilsCompanyModel> companies;
   final Map<String, dynamic> assetFieldChoices;
   final Map<String, dynamic> assetFieldRequirementLevel;
   final List<AssetSubcategoryUtilsCategory>? categories;
@@ -184,8 +185,8 @@ class AssetSubcategoryUtilsResponse {
 
   factory AssetSubcategoryUtilsResponse.fromJson(Map<String, dynamic> json) {
     final List<dynamic> companiesJson = json['companies'];
-    final List<AssetUtilsCompanyModel> companies = companiesJson
-        .map((json) => AssetUtilsCompanyModel.fromJson(json))
+    final List<UtilsCompanyModel> companies = companiesJson
+        .map((json) => UtilsCompanyModel.fromJson(json))
         .toList(growable: false);
 
     final Map<String, dynamic> assetFieldChoices = json['asset_field_choices'];

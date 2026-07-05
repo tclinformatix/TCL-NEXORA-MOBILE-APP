@@ -9,8 +9,8 @@ import '../../models/permission_models.dart';
 import '../../models/projectManagement/boq/boq_items_models.dart';
 import '../../models/projectManagement/boq/boq_management_and_items_models.dart';
 import '../../models/projectManagement/budget/budget_management_models.dart';
-import '../../models/projectManagement/budget/budget_utils_models.dart';
 import '../../models/projectManagement/project/project_models.dart';
+import '../../models/utils_company_model.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
@@ -40,7 +40,7 @@ class BudgetManagementProvider extends ChangeNotifier {
   bool get hasAuditViewModelPermission => _hasAuditViewModelPermission;
 
   // Filters
-  List<BudgetUtilsCompanyModel> _filterCompanies = const [];
+  List<UtilsCompanyModel> _filterCompanies = const [];
   List<ProjectListItem>? _filterProjects = const [];
   List<BoqHeaderListItem>? _filterBoqHeaders = const [];
 
@@ -49,7 +49,7 @@ class BudgetManagementProvider extends ChangeNotifier {
   List<BoqLineItemListItem>? _filterBoqItemsForModal = const [];
   final List<String> _filterStatuses = const ['Draft', 'Submitted', 'Approved', 'Rejected', 'Deleted'];
 
-  List<BudgetUtilsCompanyModel> get filterCompanies => _filterCompanies;
+  List<UtilsCompanyModel> get filterCompanies => _filterCompanies;
   List<ProjectListItem>? get filterProjects => _filterProjects;
   List<BoqHeaderListItem>? get filterBoqHeaders => _filterBoqHeaders;
 
@@ -61,7 +61,7 @@ class BudgetManagementProvider extends ChangeNotifier {
 
   String? _selectedCompanyId;
   String? get selectedCompanyId => _selectedCompanyId;
-  BudgetUtilsCompanyModel? get selectedCompany {
+  UtilsCompanyModel? get selectedCompany {
     final id = _selectedCompanyId;
     if (id == null) return null;
     try {

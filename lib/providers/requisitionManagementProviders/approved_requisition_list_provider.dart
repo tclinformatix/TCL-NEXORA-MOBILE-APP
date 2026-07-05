@@ -11,6 +11,7 @@ import 'package:nexora/utils/common_primitives.dart';
 import 'package:nexora/utils/permission_registry.dart';
 import 'package:provider/provider.dart';
 
+import '../../models/utils_company_model.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
@@ -107,12 +108,12 @@ class ApprovedRequisitionListProvider extends ChangeNotifier {
   // ── Utils data ────────────────────────────────────────────────────────────
 
   RequisitionInfoUtils? _infoUtils;
-  List<RequisitionCompanyModel> _filterCompanies = const [];
+  List<UtilsCompanyModel> _filterCompanies = const [];
   Map<String, String> _priorityMap = {};
   List<RequisitionProjectModel> _filterProjects = const [];
 
   RequisitionInfoUtils? get infoUtils => _infoUtils;
-  List<RequisitionCompanyModel> get filterCompanies => _filterCompanies;
+  List<UtilsCompanyModel> get filterCompanies => _filterCompanies;
   Map<String, String> get priorityMap => _priorityMap;
   List<RequisitionProjectModel> get filterProjects => _filterProjects;
 
@@ -132,7 +133,7 @@ class ApprovedRequisitionListProvider extends ChangeNotifier {
   String? get approvalDateFrom => _approvalDateFrom;
   String get approvalDateTo => _approvalDateTo;
 
-  RequisitionCompanyModel? get selectedCompany {
+  UtilsCompanyModel? get selectedCompany {
     final id = _selectedCompanyId;
     if (id == null) return null;
     try {

@@ -14,6 +14,7 @@ import 'package:nexora/utils/permission_registry.dart';
 import 'package:nexora/widgets/general/show_toast_message.dart';
 import 'package:provider/provider.dart';
 
+import '../../models/utils_company_model.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 
@@ -101,7 +102,7 @@ class AssetProvider extends ChangeNotifier {
 
   // Utils data
   AssetUtilsResponse? _utils;
-  List<AssetUtilsCompanyModel> _filterCompanies = const [];
+  List<UtilsCompanyModel> _filterCompanies = const [];
   List<AssetCategoryListItem> _filterCategories = const [];
   List<UtilsCompanyLocationModel> _filterLocations = const [];
   List<UtilsProjectModel> _filterProjects = const [];
@@ -111,7 +112,7 @@ class AssetProvider extends ChangeNotifier {
   Map<String, dynamic> _landAreaUnitsMap = {};
 
   AssetUtilsResponse? get utils => _utils;
-  List<AssetUtilsCompanyModel> get filterCompanies => _filterCompanies;
+  List<UtilsCompanyModel> get filterCompanies => _filterCompanies;
   List<AssetCategoryListItem> get filterCategories => _filterCategories;
   List<UtilsCompanyLocationModel> get filterLocations => _filterLocations;
   List<UtilsProjectModel> get filterProjects => _filterProjects;
@@ -137,7 +138,7 @@ class AssetProvider extends ChangeNotifier {
   String? get selectedCustodianId => _selectedCustodianId;
   String? get selectedStatus => _selectedStatus;
 
-  AssetUtilsCompanyModel? get selectedCompany {
+  UtilsCompanyModel? get selectedCompany {
     final id = _selectedCompanyId;
     if (id == null) return null;
     try {

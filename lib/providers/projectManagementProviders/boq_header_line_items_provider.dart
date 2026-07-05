@@ -8,6 +8,7 @@ import '../../models/permission_models.dart';
 import '../../models/projectManagement/boq/boq_items_models.dart';
 import '../../models/projectManagement/boq/boq_management_and_items_models.dart';
 import '../../models/projectManagement/boq/boq_utils_models.dart';
+import '../../models/utils_company_model.dart';
 import '../../repositories/projectManagementRepositories/boq_management_and_items_repository.dart';
 import '../../repositories/projectManagementRepositories/budget_repository.dart';
 import '../../utils/api_exception.dart';
@@ -29,8 +30,8 @@ class BoqHeaderLineItemsProvider extends ChangeNotifier {
   int? _selectedBoqHeaderIdForModal;
   String? _selectedCompanyId;
 
-  List<BoqUtilsCompanyModel> _companies = const [];
-  List<BoqUtilsCompanyModel> get companies => _companies;
+  List<UtilsCompanyModel> _companies = const [];
+  List<UtilsCompanyModel> get companies => _companies;
 
   int? get selectedBoqHeaderId => _selectedBoqHeaderId;
   int? get selectedBoqHeaderIdForModal => _selectedBoqHeaderIdForModal;
@@ -49,7 +50,7 @@ class BoqHeaderLineItemsProvider extends ChangeNotifier {
   }
 
   String? get selectedCompanyId => _selectedCompanyId;
-  BoqUtilsCompanyModel? get selectedCompany {
+  UtilsCompanyModel? get selectedCompany {
     final id = _selectedCompanyId;
     if (id == null) return null;
     try {

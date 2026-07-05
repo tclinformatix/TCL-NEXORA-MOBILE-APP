@@ -7,6 +7,7 @@ import '../../models/audit_history_models.dart';
 import '../../models/permission_models.dart';
 import '../../models/projectManagement/boq/boq_management_and_items_models.dart';
 import '../../models/projectManagement/boq/boq_utils_models.dart';
+import '../../models/utils_company_model.dart';
 import '../../repositories/projectManagementRepositories/boq_management_and_items_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
@@ -69,12 +70,12 @@ class BoqManagementProvider extends ChangeNotifier {
   String? get historyByIdError => _historyByIdError;
 
   // Utils / filter data
-  List<BoqUtilsCompanyModel> _companies = const [];
+  List<UtilsCompanyModel> _companies = const [];
   List<String> _statuses = const [];
   List<BoqUtilsProjectModel> _filterProjects = const [];
   List<BoqUtilsProjectWorkModel> _filterProjectWorks = const [];
 
-  List<BoqUtilsCompanyModel> get companies => _companies;
+  List<UtilsCompanyModel> get companies => _companies;
   List<String> get statuses => _statuses;
   List<BoqUtilsProjectModel> get filterProjects => _filterProjects;
   List<BoqUtilsProjectWorkModel> get filterProjectWorks => _filterProjectWorks;
@@ -90,7 +91,7 @@ class BoqManagementProvider extends ChangeNotifier {
   String? get selectedProjectWorkId => _selectedProjectWorkId;
   String? get selectedStatus => _selectedStatus;
 
-  BoqUtilsCompanyModel? get selectedCompany {
+  UtilsCompanyModel? get selectedCompany {
     final id = _selectedCompanyId;
     if (id == null) return null;
     try {

@@ -1,3 +1,4 @@
+import '../../utils_company_model.dart';
 import 'boq_utils_models.dart';
 
 class BoqLineItemWorkBreakdown {
@@ -200,7 +201,7 @@ class BoqLineItemBoqHeader {
 }
 
 class BoqLineItemUtils {
-  final List<BoqUtilsCompanyModel> companies;
+  final List<UtilsCompanyModel> companies;
   final List<BoqWorkBreakdownUtilsModel> workBreakdown;
   final List<BoqLineItemUnit> units;
   final List<BoqLineItemProject>? projects;
@@ -210,7 +211,7 @@ class BoqLineItemUtils {
 
   factory BoqLineItemUtils.fromJson(Map<String, dynamic> json) => BoqLineItemUtils(
     companies: (json['companies'] as List? ?? [])
-        .map((e) => BoqUtilsCompanyModel.fromJson(e as Map<String, dynamic>))
+        .map((e) => UtilsCompanyModel.fromJson(e as Map<String, dynamic>))
         .toList(growable: false),
     workBreakdown: (json['work_breakdown'] as List? ?? [])
         .map((e) => BoqWorkBreakdownUtilsModel.fromJson(e as Map<String, dynamic>))

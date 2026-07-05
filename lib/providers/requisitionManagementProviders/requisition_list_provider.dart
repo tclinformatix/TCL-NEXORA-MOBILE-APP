@@ -11,6 +11,7 @@ import 'package:nexora/utils/permission_registry.dart';
 import 'package:nexora/widgets/general/show_toast_message.dart';
 import 'package:provider/provider.dart';
 
+import '../../models/utils_company_model.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 
@@ -110,14 +111,14 @@ class RequisitionListProvider extends ChangeNotifier {
   // ── Utils data ────────────────────────────────────────────────────────────
 
   RequisitionInfoUtils? _infoUtils;
-  List<RequisitionCompanyModel> _filterCompanies = const [];
+  List<UtilsCompanyModel> _filterCompanies = const [];
   Map<String, String> _statusMap = {};
   Map<String, String> _priorityMap = {};
   List<RequisitionProjectModel> _filterProjects = const [];
   List<RequisitionUtilsEmployeeModel> _filterEmployees = const [];
 
   RequisitionInfoUtils? get infoUtils => _infoUtils;
-  List<RequisitionCompanyModel> get filterCompanies => _filterCompanies;
+  List<UtilsCompanyModel> get filterCompanies => _filterCompanies;
   Map<String, String> get statusMap => _statusMap;
   Map<String, String> get priorityMap => _priorityMap;
   List<RequisitionProjectModel> get filterProjects => _filterProjects;
@@ -141,7 +142,7 @@ class RequisitionListProvider extends ChangeNotifier {
   String? get dateFrom => _dateFrom;
   String? get dateTo => _dateTo;
 
-  RequisitionCompanyModel? get selectedCompany {
+  UtilsCompanyModel? get selectedCompany {
     final id = _selectedCompanyId;
     if (id == null) return null;
     try {

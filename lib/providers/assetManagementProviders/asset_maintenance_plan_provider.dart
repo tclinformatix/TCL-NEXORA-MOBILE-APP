@@ -11,6 +11,7 @@ import 'package:nexora/utils/permission_registry.dart';
 import 'package:nexora/widgets/general/show_toast_message.dart';
 import 'package:provider/provider.dart';
 
+import '../../models/utils_company_model.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 
@@ -87,13 +88,13 @@ class AssetMaintenancePlanProvider extends ChangeNotifier {
   DataUiStatus _utilsStatus = DataUiStatus.initial;
   String? _utilsError;
   Map<String, String> _statuses = const {};
-  List<AssetMaintenancePlanUtilsCompany> _companies = const [];
+  List<UtilsCompanyModel> _companies = const [];
   List<AssetMaintenancePlanUtilsAsset> _assets = const [];
 
   DataUiStatus get utilsStatus => _utilsStatus;
   String? get utilsError => _utilsError;
   Map<String, String> get statuses => _statuses;
-  List<AssetMaintenancePlanUtilsCompany> get companies => _companies;
+  List<UtilsCompanyModel> get companies => _companies;
   List<AssetMaintenancePlanUtilsAsset> get assets => _assets;
 
   // Filter selections
@@ -107,7 +108,7 @@ class AssetMaintenancePlanProvider extends ChangeNotifier {
   String? get selectedStatus => _selectedStatus;
   bool? get selectedActive => _selectedActive;
 
-  AssetMaintenancePlanUtilsCompany? get selectedCompany {
+  UtilsCompanyModel? get selectedCompany {
     final id = _selectedCompanyId;
     if (id == null) return null;
     try {

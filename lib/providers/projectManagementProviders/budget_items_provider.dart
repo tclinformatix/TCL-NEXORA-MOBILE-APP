@@ -8,6 +8,7 @@ import '../../models/audit_history_models.dart';
 import '../../models/permission_models.dart';
 import '../../models/projectManagement/budget/budget_items_models.dart';
 import '../../models/projectManagement/budget/budget_utils_models.dart';
+import '../../models/utils_company_model.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
@@ -36,14 +37,14 @@ class BudgetItemsProvider extends ChangeNotifier {
   bool get hasAuditViewModelPermission => _hasAuditViewModelPermission;
 
   // ─── FILTER STATE ────────────────────────────────────────────────────────────
-  List<BudgetLineUtilsCompany> _filterCompanies = const [];
+  List<UtilsCompanyModel> _filterCompanies = const [];
   List<BudgetLineUtilsProject>? _filterProjects;
   List<BudgetLineUtilsBoqHeaders>? _filterBoqHeaders;
   List<BudgetLineUtilsLineItem>? _filterBoqItems;
   List<BudgetLineUtilsBudgetHeader>? _filterBudgetHeaders;
   List<BudgetLineUtilsBudgetVersion>? _filterVersions;
 
-  List<BudgetLineUtilsCompany> get filterCompanies => _filterCompanies;
+  List<UtilsCompanyModel> get filterCompanies => _filterCompanies;
   List<BudgetLineUtilsProject>? get filterProjects => _filterProjects;
   List<BudgetLineUtilsBoqHeaders>? get filterBoqHeaders => _filterBoqHeaders;
   List<BudgetLineUtilsLineItem>? get filterBoqItems => _filterBoqItems;
@@ -52,7 +53,7 @@ class BudgetItemsProvider extends ChangeNotifier {
 
   String? _selectedCompanyId;
   String? get selectedCompanyId => _selectedCompanyId;
-  BudgetLineUtilsCompany? get selectedCompany {
+  UtilsCompanyModel? get selectedCompany {
     final id = _selectedCompanyId;
     if (id == null) return null;
     try { return _filterCompanies.firstWhere((c) => c.id == id); } catch (_) { return null; }
