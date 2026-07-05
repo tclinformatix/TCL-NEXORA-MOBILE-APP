@@ -902,6 +902,18 @@ class RequisitionLineItemModel {
   }
 }
 
+class RequisitionLinesUtilsModel {
+  final Map<String, dynamic> headerTypes;
+
+  RequisitionLinesUtilsModel({required this.headerTypes});
+
+  factory RequisitionLinesUtilsModel.fromJson(Map<String, dynamic> json) {
+    return RequisitionLinesUtilsModel(
+      headerTypes: json['header_type'] as Map<String, dynamic>,
+    );
+  }
+}
+
 class RaisedForPoResponse {
   final String id;
   final String requisitionNo;

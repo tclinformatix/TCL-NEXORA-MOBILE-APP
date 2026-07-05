@@ -414,6 +414,12 @@ class ApiEndpoints {
   static String requisitionHistoryById(String pk) => '$requisitionsListBaseUrl/$pk/get-history/';
   static const String requisitionModelHistory = '$requisitionsListBaseUrl/get-model-history/';
 
+  static String requisitionSubmit(String pk) => '$requisitionsListBaseUrl/$pk/submit-requisition/';
+  static const String requisitionExportPdf = '$requisitionManagementBaseUrl/requisitions-export/pdf/';
+  static const String requisitionExportExcel = '$requisitionManagementBaseUrl/requisitions-export/excel/';
+
+  static const String requisitionLinesUtils = '$requisitionUtilsBaseUrl/lines/informations/utils/';
+
   static const String requisitionLinesBaseUrl = '$requisitionManagementBaseUrl/line-items';
   static const String requisitionLinesFetch = '$requisitionLinesBaseUrl/fetch-line-items/';
   static const String requisitionLineItemCreate = '$requisitionLinesBaseUrl/create-line-item/';

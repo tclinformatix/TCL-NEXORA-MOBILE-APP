@@ -708,10 +708,15 @@ class RequisitionListCard extends StatelessWidget {
   final VoidCallback? deleteItem;
   final VoidCallback? onPoRaised;
 
-  const RequisitionListCard({super.key,
+  const RequisitionListCard({
+    super.key,
     required this.item,
     this.openAuditHistoryModal,
-    this.deleteItem, required this.hasAuditViewPermission, required this.hasDeletePermission, required this.hasRaiseForPoPermission, this.onPoRaised,
+    this.deleteItem,
+    required this.hasAuditViewPermission,
+    required this.hasDeletePermission,
+    required this.hasRaiseForPoPermission,
+    this.onPoRaised,
   });
 
   @override

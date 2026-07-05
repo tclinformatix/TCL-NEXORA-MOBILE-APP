@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:nexora/providers/requisitionManagementProviders/requisition_details_provider.dart';
 import 'package:nexora/providers/requisitionManagementProviders/requisition_list_provider.dart';
-import 'package:nexora/providers/signatory_details_provider.dart';
 import 'package:nexora/screens/requisitionManagement/requisition_list_screen.dart';
 import 'package:nexora/theme/app_theme.dart';
 import 'package:nexora/utils/color_resolver.dart';
@@ -31,11 +30,13 @@ class RequisitionDetailsScreen extends StatefulWidget {
   const RequisitionDetailsScreen({super.key, required this.requisitionId});
 
   @override
-  State<RequisitionDetailsScreen> createState() => _RequisitionDetailsScreenState();
+  State<RequisitionDetailsScreen> createState() =>
+      _RequisitionDetailsScreenState();
 }
 
 class _RequisitionDetailsScreenState extends State<RequisitionDetailsScreen> {
-  final TextEditingController _lineItemsSearchController = TextEditingController();
+  final TextEditingController _lineItemsSearchController =
+      TextEditingController();
 
   @override
   void initState() {
@@ -71,7 +72,6 @@ class _RequisitionDetailsScreenState extends State<RequisitionDetailsScreen> {
   }
 
   void _openAuditHistoryModal(BuildContext context) {
-    final provider = context.read<RequisitionDetailsProvider>();
     showModalBottomSheet(
       context: context,
       useSafeArea: true,
@@ -80,9 +80,13 @@ class _RequisitionDetailsScreenState extends State<RequisitionDetailsScreen> {
       builder: (context) => Consumer<RequisitionDetailsProvider>(
         builder: (context, provider, _) {
           return AuditHistoryByIdModal(
-            fetchAuditHistory: () => provider.fetchAuditHistory(widget.requisitionId),
+            fetchAuditHistory: () =>
+                provider.fetchAuditHistory(widget.requisitionId),
             title: 'Requisition History',
-            moduleHeaderWidget: _historyHeader(context, provider.historyData?.moduleData),
+            moduleHeaderWidget: _historyHeader(
+              context,
+              provider.historyData?.moduleData,
+            ),
             data: provider.historyData,
             status: provider.historyStatus,
             error: provider.historyError,
@@ -92,7 +96,10 @@ class _RequisitionDetailsScreenState extends State<RequisitionDetailsScreen> {
     );
   }
 
-  Widget _historyHeader(BuildContext context, RequisitionHistoryByIdData? data) {
+  Widget _historyHeader(
+    BuildContext context,
+    RequisitionHistoryByIdData? data,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -107,7 +114,9 @@ class _RequisitionDetailsScreenState extends State<RequisitionDetailsScreen> {
           ),
         Text(
           data?.projectName ?? 'N/A',
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+          style: Theme.of(
+            context,
+          ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
         ),
@@ -115,7 +124,10 @@ class _RequisitionDetailsScreenState extends State<RequisitionDetailsScreen> {
     );
   }
 
-  void _openEditModal(BuildContext context, RequisitionDetailModel details) async {
+  void _openEditModal(
+    BuildContext context,
+    RequisitionDetailModel details,
+  ) async {
     final provider = context.read<RequisitionDetailsProvider>();
     final listProvider = context.read<RequisitionListProvider>();
 
@@ -138,15 +150,26 @@ class _RequisitionDetailsScreenState extends State<RequisitionDetailsScreen> {
     await provider.updateRequisition(details.id, result);
     if (!context.mounted) return;
     if (provider.actionStatus == DataUiStatus.loaded) {
-      CustomToast.showToast('Requisition updated successfully', type: ToastType.success);
+      CustomToast.showToast(
+        'Requisition updated successfully',
+        type: ToastType.success,
+      );
       _refresh();
     } else if (provider.actionStatus == DataUiStatus.error) {
-      CustomToast.showToast(provider.actionError ?? 'Failed to update requisition', type: ToastType.error);
+      CustomToast.showToast(
+        provider.actionError ?? 'Failed to update requisition',
+        type: ToastType.error,
+      );
     }
   }
 
-  void _openLineItemModal(BuildContext context, {RequisitionLineItemModel? item}) async {
-    final details = context.read<RequisitionDetailsProvider>().requisitionDetails;
+  void _openLineItemModal(
+    BuildContext context, {
+    RequisitionLineItemModel? item,
+  }) async {
+    final details = context
+        .read<RequisitionDetailsProvider>()
+        .requisitionDetails;
     if (details == null) return;
 
     await showModalBottomSheet(
@@ -164,50 +187,242 @@ class _RequisitionDetailsScreenState extends State<RequisitionDetailsScreen> {
     _refresh();
   }
 
+  Future<void> _deleteRequisition(
+    BuildContext dialogContext,
+    RequisitionDetailModel details,
+  ) async {
+    Navigator.pop(dialogContext);
+    final provider = context.read<RequisitionDetailsProvider>();
+    await provider.deleteRequisition(details.id);
+    if (!mounted || provider.actionStatus != DataUiStatus.loaded) return;
+    await context.read<RequisitionListProvider>().fetchRequisitions();
+    if (!mounted) return;
+    AppRoutes.navigatorKey.currentState?.pop();
+  }
+
+  Future<void> _submitRequisition(
+    BuildContext dialogContext,
+    RequisitionDetailModel details,
+  ) async {
+    Navigator.pop(dialogContext);
+    final provider = context.read<RequisitionDetailsProvider>();
+    await provider.submitRequisition(details.id);
+    if (!mounted || provider.actionStatus != DataUiStatus.loaded) return;
+    await _refresh();
+  }
+
+  void _openExportOptionsModal(BuildContext context) {
+    final provider = context.read<RequisitionDetailsProvider>();
+    final details = provider.requisitionDetails;
+    if (details == null) return;
+
+    Widget exportButton({required String title, required IconData icon, required Function()? onPressed}) {
+      return Container(
+        decoration: ShapeDecoration(
+          shape: RoundedSuperellipseBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          color: Colors.blueGrey.withAlpha(60)
+        ),
+        child: InkWell(
+          onTap: onPressed,
+          customBorder: RoundedSuperellipseBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
+                Icon(icon, size: 32,),
+                const SizedBox(height: 8),
+                Text(
+                  title,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    showModalBottomSheet(
+      context: context,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (modalContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Export Requisition',
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+              const SizedBox(height: 8),
+              Row(
+                spacing: 12,
+                children: [
+                  if (provider.hasExportPermission)...[
+                    Expanded(
+                      child: exportButton(
+                        title: 'PDF',
+                        icon: Icons.picture_as_pdf_rounded,
+                        onPressed: () {
+                          Navigator.pop(modalContext);
+                          _exportRequisitionPdf(details);
+                        },
+                      ),
+                    ),
+                  ],
+
+                  if (provider.hasExcelExportPermission)...[
+                    Expanded(
+                      child: exportButton(
+                        title: 'Excel',
+                        icon: Icons.table_chart_rounded,
+                        onPressed: () {
+                          Navigator.pop(modalContext);
+                          _exportRequisitionExcel(details);
+                        },
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _exportRequisitionPdf(RequisitionDetailModel details) async {
+    final result = await context
+        .read<RequisitionDetailsProvider>()
+        .exportRequisitionPdf(
+          requisitionId: details.id,
+          requisitionNumber: details.requisitionNumber,
+        );
+    if (result != null) {
+      CustomToast.showToast(
+        'Exported: ${result.fileName}',
+        type: ToastType.success,
+      );
+    }
+  }
+
+  Future<void> _exportRequisitionExcel(RequisitionDetailModel details) async {
+    final result = await context
+        .read<RequisitionDetailsProvider>()
+        .exportRequisitionExcel(
+          requisitionId: details.id,
+          requisitionNumber: details.requisitionNumber,
+        );
+    if (result != null) {
+      CustomToast.showToast(
+        'Exported: ${result.fileName}',
+        type: ToastType.success,
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<RequisitionDetailsProvider>();
     final details = provider.requisitionDetails;
-    final hasSignatories = details != null && details.signatoryDetails.isNotEmpty;
+    final hasSignatories =
+        details != null && details.signatoryDetails.isNotEmpty;
 
-    return Scaffold(
-      body: DefaultTabController(
-        length: hasSignatories ? 3 : 2,
-        child: NestedScrollView(
-          headerSliverBuilder: (context, innerBoxIsScrolled) => [
-            CustomSliverAppBar(
-              floating: true,
-              pinned: true,
-              leading: IconButton(
-                icon: const Icon(Icons.arrow_back_ios_new_rounded),
-                onPressed: () {
-                  AppRoutes.navigatorKey.currentState?.pop();
-                },
-              ),
-              title: 'Requisition Details',
-              subtitle: details?.requisitionNumber,
-              appBarBottomWidget: PreferredSize(
-                preferredSize: const Size.fromHeight(kToolbarHeight - 14),
-                child: TabBar(
-                  isScrollable: true,
-                  tabAlignment: TabAlignment.start,
-                  tabs: [
-                    const TabHeader(title: "Requisition Details", icon: Icons.info_outline_rounded),
-                    const TabHeader(title: "Line Items", icon: Icons.list_rounded),
-                    if (hasSignatories)
-                      const TabHeader(title: "Signatories", icon: Icons.groups_rounded),
-                  ],
+    return PopScope(
+      child: Scaffold(
+        body: DefaultTabController(
+          length: hasSignatories ? 3 : 2,
+          child: NestedScrollView(
+            headerSliverBuilder: (context, innerBoxIsScrolled) => [
+              CustomSliverAppBar(
+                floating: true,
+                pinned: true,
+                leading: IconButton(
+                  icon: const Icon(Icons.arrow_back_ios_new_rounded),
+                  onPressed: () {
+                    AppRoutes.navigatorKey.currentState?.pop();
+                  },
                 ),
+                title: 'Requisition Details',
+                subtitle: details?.requisitionNumber,
+                appBarBottomWidget: PreferredSize(
+                  preferredSize: const Size.fromHeight(kToolbarHeight - 14),
+                  child: TabBar(
+                    isScrollable: true,
+                    tabAlignment: TabAlignment.start,
+                    tabs: [
+                      const TabHeader(
+                        title: "Requisition Details",
+                        icon: Icons.info_outline_rounded,
+                      ),
+                      const TabHeader(
+                        title: "Line Items",
+                        icon: Icons.list_rounded,
+                      ),
+                      if (hasSignatories)
+                        const TabHeader(
+                          title: "Signatories",
+                          icon: Icons.groups_rounded,
+                        ),
+                    ],
+                  ),
+                ),
+                actions: [
+                  if (provider.hasExportPermission ||
+                      provider.hasExcelExportPermission) ...[
+                    IconButton(
+                      tooltip: 'Export',
+                      icon: const Icon(Icons.file_download_rounded),
+                      onPressed: () => _openExportOptionsModal(context),
+                    ),
+                  ],
+
+                  if (provider.hasSubmitPermission &&
+                      details?.canSubmit == true) ...[
+                    IconButton(
+                      tooltip: 'Submit Requisition',
+                      icon: const Icon(Icons.send_rounded),
+                      color: Colors.green,
+                      onPressed: () => showDialog(
+                        context: context,
+                        builder: (context) => ActionConfirmationDialog(
+                          icon: Icons.check_circle_outline_rounded,
+                          primaryColor: Colors.green,
+                          title: 'Submit Requisition',
+                          subtitle:
+                              'Are you sure you want to submit this requisition?',
+                          content: Text(
+                            details?.requisitionNumber ?? 'N/A',
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(fontWeight: FontWeight.bold),
+                          ),
+                          isContentBoxed: true,
+                          isIrreversible: true,
+                          onConfirm: details == null
+                              ? null
+                              : () => _submitRequisition(context, details),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
               ),
-            ),
-          ],
-          body: TabBarView(
-            children: [
-              _buildDetailsTab(provider),
-              _buildLineItemsTab(provider),
-              if (hasSignatories)
-                _buildSignatoriesTab(provider),
             ],
+            body: TabBarView(
+              children: [
+                _buildDetailsTab(provider),
+                _buildLineItemsTab(provider),
+                if (hasSignatories) _buildSignatoriesTab(provider),
+              ],
+            ),
           ),
         ),
       ),
@@ -219,7 +434,9 @@ class _RequisitionDetailsScreenState extends State<RequisitionDetailsScreen> {
       return const GenericSkeletonLoader(itemCount: 5, itemHeight: 100);
     }
     if (provider.detailsStatus == DataUiStatus.error) {
-      return Center(child: Text(provider.detailsError ?? 'Failed to load details'));
+      return Center(
+        child: Text(provider.detailsError ?? 'Failed to load details'),
+      );
     }
     final details = provider.requisitionDetails;
     if (details == null) return const Center(child: Text('No details found'));
@@ -230,20 +447,44 @@ class _RequisitionDetailsScreenState extends State<RequisitionDetailsScreen> {
       floatingActionButton: ExpandableFab(
         distance: 112,
         children: [
-          if (provider.hasAuditViewPermission)
+          if (provider.hasAuditViewPermission) ...[
             ActionButton(
               onPressed: () => _openAuditHistoryModal(context),
               icon: Icons.history_rounded,
               color: AppTheme.secondaryColor,
               tooltip: 'Audit History',
             ),
-          if (provider.hasEditPermission && details.canEdit)
+          ],
+
+          if (provider.hasDeletePermission && details.canDelete) ...[
+            ActionButton(
+              tooltip: 'Delete Requisition',
+              icon: Icons.delete_rounded,
+              color: AppTheme.dangerColor,
+              onPressed: () => showDialog(
+                context: context,
+                builder: (context) => DeleteDialog(
+                  title: 'Delete Requisition',
+                  subtitle: 'Are you sure you want to delete this requisition?',
+                  content: Text(
+                    details.requisitionNumber,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  isIrreversible: true,
+                  onDelete: () => _deleteRequisition(context, details),
+                ),
+              ),
+            ),
+          ],
+
+          if (provider.hasEditPermission && details.canEdit) ...[
             ActionButton(
               onPressed: () => _openEditModal(context, details),
               icon: Icons.edit_rounded,
               color: AppTheme.primaryColor,
               tooltip: 'Edit Requisition',
             ),
+          ],
         ],
       ),
       body: Padding(
@@ -254,38 +495,87 @@ class _RequisitionDetailsScreenState extends State<RequisitionDetailsScreen> {
               children: [
                 _buildInfoCard(context, [
                   _infoRow('Requisition No:', details.requisitionNumber),
-                  _infoRowWidget('Status:', SolidColorChip(
-                    label: details.statusDisplay,
-                    fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
-                    color: ColorResolver.requisitionStatusColor(details.requisitionStatus),
-                  )),
-                  _infoRowWidget('Priority:', SolidColorChip(
-                    label: details.priorityDisplay,
-                    fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
-                    color: ColorResolver.requisitionPriorityColor(details.priority),
-                  )),
-                  _infoRow('Total Amount:', '৳ ${currencyFormat.format(double.tryParse(details.totalAmount) ?? 0)}'),
-                  _infoRow('Number of Items:', details.lineItemCount.toString()),
+                  _infoRowWidget(
+                    'Status:',
+                    SolidColorChip(
+                      label: details.statusDisplay,
+                      fontSize: Theme.of(
+                        context,
+                      ).textTheme.labelLarge?.fontSize,
+                      color: ColorResolver.requisitionStatusColor(
+                        details.requisitionStatus,
+                      ),
+                    ),
+                  ),
+                  _infoRowWidget(
+                    'Priority:',
+                    SolidColorChip(
+                      label: details.priorityDisplay,
+                      fontSize: Theme.of(
+                        context,
+                      ).textTheme.labelLarge?.fontSize,
+                      color: ColorResolver.requisitionPriorityColor(
+                        details.priority,
+                      ),
+                    ),
+                  ),
+                  _infoRow(
+                    'Total Amount:',
+                    '৳ ${currencyFormat.format(double.tryParse(details.totalAmount) ?? 0)}',
+                  ),
+                  _infoRow(
+                    'Number of Items:',
+                    details.lineItemCount.toString(),
+                  ),
                   _infoRow('Total Quantity:', details.totalQuantity.toString()),
                 ]),
                 const SizedBox(height: 12),
                 _buildInfoCard(context, [
-                  _infoRow('Project:', '${details.projectName} (${details.projectCode})'),
+                  _infoRow(
+                    'Project:',
+                    '${details.projectName} (${details.projectCode})',
+                  ),
                   _infoRow('Cost Center:', details.costCenterName ?? 'N/A'),
-                  _infoRow('From Store:', '${details.fromStoreName} (${details.fromStoreCode})'),
-                  _infoRow('To Store:', '${details.toStoreName} (${details.toStoreCode})'),
+                  _infoRow(
+                    'From Store:',
+                    '${details.fromStoreName} (${details.fromStoreCode})',
+                  ),
+                  _infoRow(
+                    'To Store:',
+                    '${details.toStoreName} (${details.toStoreCode})',
+                  ),
                 ]),
                 const SizedBox(height: 12),
                 _buildInfoCard(context, [
-                  _infoRow('Requested By:', details.requestedByName),
+                  _infoRow(
+                    'Requested By:',
+                    "${details.requestedByName} (${details.requestedById})",
+                  ),
                   _infoRow('Required By:', _formatDate(details.requiredByDate)),
-                  _infoRow('Expected Delivery:', _formatDate(details.expectedDeliveryDate)),
+                  _infoRow(
+                    'Expected Delivery:',
+                    _formatDate(details.expectedDeliveryDate),
+                  ),
                 ]),
                 const SizedBox(height: 12),
                 _buildInfoCard(context, [
-                  _infoRow('Created By:', details.createdByName),
-                  _infoRow('Submitted By:', details.submittedByName ?? 'N/A'),
-                  _infoRow('Last Updated By:', details.lastUpdatedByName ?? 'N/A'),
+                  _infoRow(
+                    'Created By:',
+                    "${details.createdByName} (${details.createdById})",
+                  ),
+                  if (details.submittedByName != null) ...[
+                    _infoRow(
+                      'Submitted By:',
+                      "${details.submittedByName} (${details.submittedBy ?? 'N/A'})",
+                    ),
+                  ],
+
+                  if (details.lastUpdatedByName != null) ...[
+                    _infoRow(
+                      'Last Updated By:',
+                      "${details.lastUpdatedByName} (${details.lastUpdatedBy ?? 'N/A'})",
+                    ),
+                  ],
                 ]),
                 const SizedBox(height: 12),
                 _buildInfoCard(context, [
@@ -339,7 +629,9 @@ class _RequisitionDetailsScreenState extends State<RequisitionDetailsScreen> {
       return const GenericSkeletonLoader(itemCount: 5, itemHeight: 80);
     }
     if (provider.linesStatus == DataUiStatus.error) {
-      return Center(child: Text(provider.linesError ?? 'Failed to load line items'));
+      return Center(
+        child: Text(provider.linesError ?? 'Failed to load line items'),
+      );
     }
     final lineItemsData = provider.lineItemsData;
     if (lineItemsData == null || lineItemsData.lineItems.isEmpty) {
@@ -354,10 +646,13 @@ class _RequisitionDetailsScreenState extends State<RequisitionDetailsScreen> {
     }).toList();
 
     return Scaffold(
-      floatingActionButton: provider.hasEditPermission && (details?.canEdit ?? false) ? FloatingActionButton(
-        onPressed: () => _openLineItemModal(context),
-        child: const Icon(Icons.add_rounded),
-      ) : null,
+      floatingActionButton:
+          provider.hasEditPermission && (details?.canEdit ?? false)
+          ? FloatingActionButton(
+              onPressed: () => _openLineItemModal(context),
+              child: const Icon(Icons.add_rounded),
+            )
+          : null,
       body: CustomScrollView(
         slivers: [
           SliverPadding(
@@ -381,7 +676,8 @@ class _RequisitionDetailsScreenState extends State<RequisitionDetailsScreen> {
                 hasAuditViewPermission: provider.hasAuditViewPermission,
                 // openEditModal: () => _openEditModal(context, details!),
                 openDeleteModal: () => _openDeleteModal(context, item),
-                openAuditHistoryModal: () => _openLineAuditHistoryModal(context, item.id),
+                openAuditHistoryModal: () =>
+                    _openLineAuditHistoryModal(context, item.id),
                 item: item,
               );
             },
@@ -398,19 +694,20 @@ class _RequisitionDetailsScreenState extends State<RequisitionDetailsScreen> {
       context: context,
       builder: (context) => DeleteDialog(
         title: 'Remove Line Item',
-        subtitle: 'Are you sure you want to remove this line item from the requisition?',
+        subtitle:
+            'Are you sure you want to remove this line item from the requisition?',
         content: Text(
           item.itemName,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            fontWeight: FontWeight.bold
-          ),
+          style: Theme.of(
+            context,
+          ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
         ),
         isIrreversible: true,
         onDelete: () {
           provider.deleteLineItem(item.id, item.requisitionId);
           if (context.mounted) Navigator.pop(context);
         },
-      )
+      ),
     );
   }
 
@@ -425,7 +722,10 @@ class _RequisitionDetailsScreenState extends State<RequisitionDetailsScreen> {
           return AuditHistoryByIdModal(
             fetchAuditHistory: () => provider.fetchLineAuditHistory(lineId),
             title: 'Requisition History',
-            moduleHeaderWidget: _lineHistoryHeader(context, provider.lineHistoryData?.moduleData),
+            moduleHeaderWidget: _lineHistoryHeader(
+              context,
+              provider.lineHistoryData?.moduleData,
+            ),
             data: provider.lineHistoryData,
             status: provider.lineHistoryStatus,
             error: provider.lineHistoryError,
@@ -435,17 +735,20 @@ class _RequisitionDetailsScreenState extends State<RequisitionDetailsScreen> {
     );
   }
 
-  Widget _lineHistoryHeader(BuildContext context, RequisitionLineHistoryByIdData? data) {
+  Widget _lineHistoryHeader(
+    BuildContext context,
+    RequisitionLineHistoryByIdData? data,
+  ) {
     return Wrap(
       spacing: 8,
       runSpacing: 4,
       children: [
-        if (data != null)...[
+        if (data != null) ...[
           GenericChip(label: data.requisitionNo, color: Colors.grey),
           Text(
             data.itemName,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).textTheme.bodyMedium?.color
+              color: Theme.of(context).textTheme.bodyMedium?.color,
             ),
           ),
         ],
@@ -489,11 +792,12 @@ class RequisitionLineItemCard extends StatefulWidget {
     this.openEditModal,
     this.openDeleteModal,
     this.openAuditHistoryModal,
-    required this.item
+    required this.item,
   });
 
   @override
-  State<RequisitionLineItemCard> createState() => _RequisitionLineItemCardState();
+  State<RequisitionLineItemCard> createState() =>
+      _RequisitionLineItemCardState();
 }
 
 class _RequisitionLineItemCardState extends State<RequisitionLineItemCard> {
@@ -501,8 +805,10 @@ class _RequisitionLineItemCardState extends State<RequisitionLineItemCard> {
   Widget build(BuildContext context) {
     final item = widget.item;
     final canEdit = widget.hasEditPermission && widget.openEditModal != null;
-    final canDelete = widget.hasDeletePermission && widget.openDeleteModal != null;
-    final canViewAudit = widget.hasAuditViewPermission && widget.openAuditHistoryModal != null;
+    final canDelete =
+        widget.hasDeletePermission && widget.openDeleteModal != null;
+    final canViewAudit =
+        widget.hasAuditViewPermission && widget.openAuditHistoryModal != null;
 
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -524,12 +830,18 @@ class _RequisitionLineItemCardState extends State<RequisitionLineItemCard> {
                           spacing: 8,
                           runSpacing: 4,
                           children: [
-                            GenericChip(label: item.itemTypeDisplay, color: Colors.grey),
+                            GenericChip(
+                              label: item.itemTypeDisplay,
+                              color: Colors.grey,
+                            ),
                             Text(
                               item.itemName,
-                              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                color: Theme.of(context).textTheme.bodyMedium?.color
-                              ),
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(
+                                    color: Theme.of(
+                                      context,
+                                    ).textTheme.bodyMedium?.color,
+                                  ),
                             ),
                           ],
                         ),
@@ -543,23 +855,23 @@ class _RequisitionLineItemCardState extends State<RequisitionLineItemCard> {
                   ),
                 ),
 
-                if (canEdit || canDelete || canViewAudit)...[
+                if (canEdit || canDelete || canViewAudit) ...[
                   PopupMenuButton(
                     padding: EdgeInsets.zero,
                     itemBuilder: (context) => [
-                      if (canEdit)...[
+                      if (canEdit) ...[
                         PopupMenuItem(
                           onTap: widget.openEditModal,
                           child: const Text('Edit'),
                         ),
                       ],
-                      if (canDelete)...[
+                      if (canDelete) ...[
                         PopupMenuItem(
                           onTap: widget.openDeleteModal,
                           child: const Text('Delete'),
                         ),
                       ],
-                      if (canViewAudit)...[
+                      if (canViewAudit) ...[
                         PopupMenuItem(
                           onTap: widget.openAuditHistoryModal,
                           child: const Text('Audit History'),
@@ -575,7 +887,9 @@ class _RequisitionLineItemCardState extends State<RequisitionLineItemCard> {
               margin: const EdgeInsets.only(right: 8),
               padding: const EdgeInsets.all(8),
               decoration: ShapeDecoration(
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
                 color: Colors.blueGrey.withAlpha(30),
               ),
               child: Column(
@@ -589,36 +903,34 @@ class _RequisitionLineItemCardState extends State<RequisitionLineItemCard> {
                       TitleValueText(
                         title: 'Req. Qty:',
                         value: item.requisitionQuantity,
-                        style: Theme.of(context).textTheme.labelLarge
+                        style: Theme.of(context).textTheme.labelLarge,
                       ),
                       TitleValueText(
                         title: 'Unit:',
                         value: '${item.unitName} (${item.unitSymbol})',
-                        style: Theme.of(context).textTheme.labelLarge
+                        style: Theme.of(context).textTheme.labelLarge,
                       ),
                       TitleValueText(
-                          title: 'Unit Price:',
-                          value: item.unitPrice,
-                          style: Theme.of(context).textTheme.labelLarge
+                        title: 'Unit Price:',
+                        value: item.unitPrice,
+                        style: Theme.of(context).textTheme.labelLarge,
                       ),
                       TitleValueText(
-                          title: 'Total:',
-                          value: item.lineTotal,
-                          style: Theme.of(context).textTheme.labelLarge
+                        title: 'Total:',
+                        value: item.lineTotal,
+                        style: Theme.of(context).textTheme.labelLarge,
                       ),
                     ],
                   ),
                 ],
               ),
             ),
-
           ],
         ),
-      )
+      ),
     );
   }
 }
-
 
 class RequisitionLineItemModal extends StatefulWidget {
   final String requisitionId;
@@ -635,7 +947,8 @@ class RequisitionLineItemModal extends StatefulWidget {
   });
 
   @override
-  State<RequisitionLineItemModal> createState() => _RequisitionLineItemModalState();
+  State<RequisitionLineItemModal> createState() =>
+      _RequisitionLineItemModalState();
 }
 
 class _RequisitionLineItemModalState extends State<RequisitionLineItemModal> {
@@ -680,7 +993,10 @@ class _RequisitionLineItemModalState extends State<RequisitionLineItemModal> {
     setState(() => _loadingUtils = true);
     try {
       final listProvider = context.read<RequisitionListProvider>();
-      _utils = await listProvider.fetchUtilsForModal(companyId: widget.companyId, projectCode: widget.projectCode);
+      _utils = await listProvider.fetchUtilsForModal(
+        companyId: widget.companyId,
+        projectCode: widget.projectCode,
+      );
       if (widget.initialItem != null) {
         await _onProjectWorkChanged(_selectedProjectWorkId);
       }
@@ -697,7 +1013,10 @@ class _RequisitionLineItemModalState extends State<RequisitionLineItemModal> {
       _selectedItemId = null;
     });
     if (val != null) {
-      await context.read<RequisitionDetailsProvider>().fetchBoqHeaders(projectWorkId: val, companyId: widget.companyId);
+      await context.read<RequisitionDetailsProvider>().fetchBoqHeaders(
+        projectWorkId: val,
+        companyId: widget.companyId,
+      );
     }
   }
 
@@ -708,7 +1027,10 @@ class _RequisitionLineItemModalState extends State<RequisitionLineItemModal> {
       _selectedItemId = null;
     });
     if (val != null) {
-      await context.read<RequisitionDetailsProvider>().fetchBoqLineItems(boqHeaderId: val, companyId: widget.companyId);
+      await context.read<RequisitionDetailsProvider>().fetchBoqLineItems(
+        boqHeaderId: val,
+        companyId: widget.companyId,
+      );
     }
   }
 
@@ -763,7 +1085,11 @@ class _RequisitionLineItemModalState extends State<RequisitionLineItemModal> {
 
     final provider = context.read<RequisitionDetailsProvider>();
     if (widget.initialItem != null) {
-      await provider.updateLineItem(widget.initialItem!.id, widget.requisitionId, payload);
+      await provider.updateLineItem(
+        widget.initialItem!.id,
+        widget.requisitionId,
+        payload,
+      );
     } else {
       await provider.addLineItem(widget.requisitionId, payload);
     }
@@ -783,14 +1109,23 @@ class _RequisitionLineItemModalState extends State<RequisitionLineItemModal> {
 
     return SafeArea(
       child: Padding(
-        padding: EdgeInsets.only(left: 16, right: 16, top: 8, bottom: MediaQuery.of(context).viewInsets.bottom + 8),
+        padding: EdgeInsets.only(
+          left: 16,
+          right: 16,
+          top: 8,
+          bottom: MediaQuery.of(context).viewInsets.bottom + 8,
+        ),
         child: Form(
           key: _formKey,
           child: CustomScrollView(
             slivers: [
               ModalHeaderSliverAppBar(
-                icon: widget.initialItem != null ? Icons.edit_note_rounded : Icons.add_circle_outline_rounded,
-                title: widget.initialItem != null ? 'Edit Line Item' : 'Add Line Item',
+                icon: widget.initialItem != null
+                    ? Icons.edit_note_rounded
+                    : Icons.add_circle_outline_rounded,
+                title: widget.initialItem != null
+                    ? 'Edit Line Item'
+                    : 'Add Line Item',
                 onClose: () => Navigator.pop(context),
               ),
               SliverPadding(
@@ -803,10 +1138,15 @@ class _RequisitionLineItemModalState extends State<RequisitionLineItemModal> {
                       isLoading: _loadingUtils,
                       values: projectWorks.map((e) => e.name).toList(),
                       defaultValue: 'Select Project Work',
-                      selectedValue: projectWorks.where((e) => e.id == _selectedProjectWorkId).map((e) => e.name).firstOrNull,
+                      selectedValue: projectWorks
+                          .where((e) => e.id == _selectedProjectWorkId)
+                          .map((e) => e.name)
+                          .firstOrNull,
                       searchController: _projectWorkSearchController,
                       onChanged: (val) {
-                        final match = projectWorks.where((e) => e.name == val).firstOrNull;
+                        final match = projectWorks
+                            .where((e) => e.name == val)
+                            .firstOrNull;
                         _onProjectWorkChanged(match?.id);
                       },
                     ),
@@ -814,13 +1154,23 @@ class _RequisitionLineItemModalState extends State<RequisitionLineItemModal> {
                     SearchFilterDropdown(
                       label: 'BOQ Header',
                       enabled: _selectedProjectWorkId != null,
-                      isLoading: provider.boqHeadersStatus == DataUiStatus.loading,
-                      values: boqHeaders.map((e) => e['title'].toString()).toList(),
+                      isLoading:
+                          provider.boqHeadersStatus == DataUiStatus.loading,
+                      values: boqHeaders
+                          .map((e) => e['title'].toString())
+                          .toList(),
                       defaultValue: 'Select BOQ Header',
-                      selectedValue: boqHeaders.where((e) => e['id'].toString() == _selectedBoqHeaderId).map((e) => e['title'].toString()).firstOrNull,
+                      selectedValue: boqHeaders
+                          .where(
+                            (e) => e['id'].toString() == _selectedBoqHeaderId,
+                          )
+                          .map((e) => e['title'].toString())
+                          .firstOrNull,
                       searchController: _boqHeaderSearchController,
                       onChanged: (val) {
-                        final match = boqHeaders.where((e) => e['title'] == val).firstOrNull;
+                        final match = boqHeaders
+                            .where((e) => e['title'] == val)
+                            .firstOrNull;
                         _onBoqHeaderChanged(match?['id']?.toString());
                       },
                     ),
@@ -828,13 +1178,23 @@ class _RequisitionLineItemModalState extends State<RequisitionLineItemModal> {
                     SearchFilterDropdown(
                       label: 'BOQ Line Item',
                       enabled: _selectedBoqHeaderId != null,
-                      isLoading: provider.boqLineItemsStatus == DataUiStatus.loading,
-                      values: boqLines.map((e) => e['item_name'].toString()).toList(),
+                      isLoading:
+                          provider.boqLineItemsStatus == DataUiStatus.loading,
+                      values: boqLines
+                          .map((e) => e['item_name'].toString())
+                          .toList(),
                       defaultValue: 'Select BOQ Line Item',
-                      selectedValue: boqLines.where((e) => e['id'].toString() == _selectedBoqLineId).map((e) => e['item_name'].toString()).firstOrNull,
+                      selectedValue: boqLines
+                          .where(
+                            (e) => e['id'].toString() == _selectedBoqLineId,
+                          )
+                          .map((e) => e['item_name'].toString())
+                          .firstOrNull,
                       searchController: _boqLineSearchController,
                       onChanged: (val) {
-                        final match = boqLines.where((e) => e['item_name'] == val).firstOrNull;
+                        final match = boqLines
+                            .where((e) => e['item_name'] == val)
+                            .firstOrNull;
                         _onBoqLineChanged(match?['id']?.toString());
                       },
                     ),
@@ -851,15 +1211,27 @@ class _RequisitionLineItemModalState extends State<RequisitionLineItemModal> {
                     SearchFilterDropdown(
                       label: 'Item',
                       isRequired: true,
-                      enabled: _selectedBoqLineId != null && _selectedItemType != null,
-                      isLoading: provider.itemsByTypeStatus == DataUiStatus.loading,
-                      values: items.map((e) => '${e['name']} (${e['sku']})').toList(),
+                      enabled:
+                          _selectedBoqLineId != null &&
+                          _selectedItemType != null,
+                      isLoading:
+                          provider.itemsByTypeStatus == DataUiStatus.loading,
+                      values: items
+                          .map((e) => '${e['name']} (${e['sku']})')
+                          .toList(),
                       defaultValue: 'Select Item',
-                      selectedValue: items.where((e) => e['id'].toString() == _selectedItemId).map((e) => '${e['name']} (${e['sku']})').firstOrNull,
+                      selectedValue: items
+                          .where((e) => e['id'].toString() == _selectedItemId)
+                          .map((e) => '${e['name']} (${e['sku']})')
+                          .firstOrNull,
                       searchController: _itemSearchController,
                       onChanged: (val) {
-                        final match = items.where((e) => '${e['name']} (${e['sku']})' == val).firstOrNull;
-                        setState(() => _selectedItemId = match?['id']?.toString());
+                        final match = items
+                            .where((e) => '${e['name']} (${e['sku']})' == val)
+                            .firstOrNull;
+                        setState(
+                          () => _selectedItemId = match?['id']?.toString(),
+                        );
                       },
                     ),
                     const SizedBox(height: 16),
@@ -898,11 +1270,23 @@ class _RequisitionLineItemModalState extends State<RequisitionLineItemModal> {
                     ),
                     const SizedBox(height: 24),
                     ElevatedButton.icon(
-                      onPressed: provider.actionStatus == DataUiStatus.loading ? null : _save,
+                      onPressed: provider.actionStatus == DataUiStatus.loading
+                          ? null
+                          : _save,
                       icon: provider.actionStatus == DataUiStatus.loading
-                          ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                          : Icon(widget.initialItem != null ? Icons.check_circle_outline_rounded : Icons.save_rounded),
-                      label: Text(widget.initialItem != null ? 'Update Item' : 'Add Item'),
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Icon(
+                              widget.initialItem != null
+                                  ? Icons.check_circle_outline_rounded
+                                  : Icons.save_rounded,
+                            ),
+                      label: Text(
+                        widget.initialItem != null ? 'Update Item' : 'Add Item',
+                      ),
                     ),
                   ],
                 ),

@@ -39,6 +39,9 @@ class RequisitionListProvider extends ChangeNotifier {
   bool get hasRaiseRequisitionForPoPermission => _hasRaiseRequisitionForPoPermission;
 
   Future<void> checkActionPermissions({bool? forceRefresh, required BuildContext context}) async {
+    _listStatus = DataUiStatus.loading;
+    notifyListeners();
+
     final permissionProvider = context.read<PermissionsProvider>();
     final results = await permissionProvider.bulkCheckPermissions(
       requests: [
@@ -81,6 +84,8 @@ class RequisitionListProvider extends ChangeNotifier {
         _hasRaiseRequisitionForPoPermission = result.allowed;
       }
     }
+
+    _listStatus = DataUiStatus.loaded;
     notifyListeners();
   }
 

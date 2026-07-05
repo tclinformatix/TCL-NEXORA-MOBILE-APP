@@ -133,6 +133,7 @@ class TabHeader extends StatelessWidget {
           const SizedBox(width: 6),
           Text(
             title,
+            style: TextStyle(fontSize: Theme.of(context).textTheme.bodySmall?.fontSize),
           ),
         ],
       ),
