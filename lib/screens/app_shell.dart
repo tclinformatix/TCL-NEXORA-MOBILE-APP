@@ -268,6 +268,8 @@ class _AppShellState extends State<AppShell> {
                   FocusManager.instance.primaryFocus?.unfocus();
                 }
               },
+              appBar: AppBar(),
+              drawer: AppDrawer(currentRoute: widget.currentRoute),
               body: RefreshIndicator(
                 onRefresh: () async {
                   final authProvider = context.read<AuthProvider>();
@@ -386,6 +388,7 @@ class _AppShellState extends State<AppShell> {
           }
           else {
             return Scaffold(
+              drawer: AppDrawer(currentRoute: widget.currentRoute),
               onDrawerChanged: (isOpened) {
                 if (isOpened) {
                   FocusManager.instance.primaryFocus?.unfocus();
