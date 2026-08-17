@@ -308,6 +308,115 @@ class AuditHistoryChange {
   }
 }
 
+/// Level-based cascading audit history response (year -> month -> date -> entries).
+///
+/// A single endpoint returns a different shape depending on which of
+/// `year`/`month`/`date` were passed as query params; this model covers all
+/// four shapes since only the fields relevant to the requested level are populated.
+class AuditHistoryMonthOption {
+  final int month;
+  final String monthName;
+
+  const AuditHistoryMonthOption({
+    required this.month,
+    required this.monthName,
+  });
+
+  factory AuditHistoryMonthOption.fromJson(Map<String, dynamic> json) {
+    return AuditHistoryMonthOption(
+      month: AuditHistoryResponse.asInt(json['month']) ?? 0,
+      monthName: json['month_name']?.toString() ?? '',
+    );
+  }
+}
+
+class AuditHistoryLevelResponse {
+  final String? modelName;
+  final String? modelType;
+  final String? level;
+  final List<String> years;
+  final String? year;
+  final List<AuditHistoryMonthOption> months;
+  final String? month;
+  final String? monthName;
+  final List<String> dates;
+  final String? date;
+  final int? totalChanges;
+  final int? totalInstancesAffected;
+  final List<AuditHistoryEntry> history;
+
+  const AuditHistoryLevelResponse({
+    required this.modelName,
+    required this.modelType,
+    required this.level,
+    required this.years,
+    required this.year,
+    required this.months,
+    required this.month,
+    required this.monthName,
+    required this.dates,
+    required this.date,
+    required this.totalChanges,
+    required this.totalInstancesAffected,
+    required this.history,
+  });
+
+  factory AuditHistoryLevelResponse.fromJson(dynamic json) {
+    if (json is! Map<String, dynamic>) {
+      return const AuditHistoryLevelResponse(
+        modelName: null,
+        modelType: null,
+        level: null,
+        years: [],
+        year: null,
+        months: [],
+        month: null,
+        monthName: null,
+        dates: [],
+        date: null,
+        totalChanges: null,
+        totalInstancesAffected: null,
+        history: [],
+      );
+    }
+
+    final yearsRaw = json['years'];
+    final monthsRaw = json['months'];
+    final datesRaw = json['dates'];
+    final historyRaw = json['history'];
+
+    return AuditHistoryLevelResponse(
+      modelName: json['model_name']?.toString(),
+      modelType: json['model_type']?.toString(),
+      level: json['level']?.toString(),
+      years: yearsRaw is List
+          ? yearsRaw.map((e) => e.toString()).toList(growable: false)
+          : const [],
+      year: json['year']?.toString(),
+      months: monthsRaw is List
+          ? monthsRaw
+              .whereType<Map<String, dynamic>>()
+              .map(AuditHistoryMonthOption.fromJson)
+              .toList(growable: false)
+          : const [],
+      month: json['month']?.toString(),
+      monthName: json['month_name']?.toString(),
+      dates: datesRaw is List
+          ? datesRaw.map((e) => e.toString()).toList(growable: false)
+          : const [],
+      date: json['date']?.toString(),
+      totalChanges: AuditHistoryResponse.asInt(json['total_changes']),
+      totalInstancesAffected: AuditHistoryResponse.asInt(json['total_instances_affected']),
+      history: historyRaw is List
+          ? historyRaw
+              .whereType<Map<String, dynamic>>()
+              .map(AuditHistoryEntry.fromJson)
+              .toList(growable: false)
+          : const [],
+    );
+  }
+}
+
 class AuditHistoryByIdResponse<T> {
   final T? moduleData;
   final int? totalChanges;

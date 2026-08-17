@@ -63,13 +63,13 @@ class ActionBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(iconData, size: 16, color: foregroundColor),
+          Icon(iconData, size: 14, color: foregroundColor),
 
           const SizedBox(width: 4),
 
           Text(
             type.name.capitalize(),
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+            style: Theme.of(context).textTheme.labelLarge?.copyWith(
               color: foregroundColor
             )
           ),
@@ -94,7 +94,7 @@ class CountBadge extends StatelessWidget {
       ),
       child: Text(
         type == CountType.record ? '$count records' : '$count fields',
-        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+        style: Theme.of(context).textTheme.labelLarge?.copyWith(
           color: Colors.white
         ),
       ),

@@ -803,8 +803,8 @@ class RequisitionLineItemModel {
   final String itemSubCategory;
   final String requisitionItemType;
   final String itemTypeDisplay;
-  final String projectWork;
-  final String projectWorkName;
+  final String? projectWork;
+  final String? projectWorkName;
   final String requisitionQuantity;
   final String unit;
   final String unitName;
@@ -813,12 +813,24 @@ class RequisitionLineItemModel {
   final String lineTotal;
   final String? totalCommittedQuantityOnRequisitionDate;
   final String? remainingQuantityOnRequisitionDate;
+  final String? boqPlannedQuantity;
+  final String? boqItemName;
+  final bool isOverBudget;
+  final String? overBudgetBy;
   final String orderedQuantity;
   final String receivedQuantity;
   final String orderStatus;
   final String orderStatusDisplay;
   final String receiveStatus;
   final String receiveStatusDisplay;
+  final String? issuedQuantity;
+  final String issueStatus;
+  final String issueStatusDisplay;
+  final double? pendingIssueQuantity;
+  final String? transferredQuantity;
+  final String transferStatus;
+  final String transferStatusDisplay;
+  final double? pendingTransferQuantity;
   final String requisitionRemarks;
   final String specification;
   final String createdAt;
@@ -849,12 +861,24 @@ class RequisitionLineItemModel {
     required this.lineTotal,
     required this.totalCommittedQuantityOnRequisitionDate,
     required this.remainingQuantityOnRequisitionDate,
+    required this.boqPlannedQuantity,
+    required this.boqItemName,
+    required this.isOverBudget,
+    required this.overBudgetBy,
     required this.orderedQuantity,
     required this.receivedQuantity,
     required this.orderStatus,
     required this.orderStatusDisplay,
     required this.receiveStatus,
     required this.receiveStatusDisplay,
+    required this.issuedQuantity,
+    required this.issueStatus,
+    required this.issueStatusDisplay,
+    required this.pendingIssueQuantity,
+    required this.transferredQuantity,
+    required this.transferStatus,
+    required this.transferStatusDisplay,
+    required this.pendingTransferQuantity,
     required this.requisitionRemarks,
     required this.specification,
     required this.createdAt,
@@ -877,8 +901,8 @@ class RequisitionLineItemModel {
       itemSubCategory: json['item_sub_category'] as String,
       requisitionItemType: json['requisition_item_type'] as String,
       itemTypeDisplay: json['item_type_display'] as String,
-      projectWork: json['project_work'] as String,
-      projectWorkName: json['project_work_name'] as String,
+      projectWork: json['project_work'] as String?,
+      projectWorkName: json['project_work_name'] as String?,
       requisitionQuantity: json['requisition_quantity'] as String,
       unit: json['unit'] as String,
       unitName: json['unit_name'] as String,
@@ -887,12 +911,24 @@ class RequisitionLineItemModel {
       lineTotal: json['line_total'] as String,
       totalCommittedQuantityOnRequisitionDate: json['total_committed_quantity_on_requisition_date'] as String?,
       remainingQuantityOnRequisitionDate: json['remaining_quantity_on_requisition_date'] as String?,
+      boqPlannedQuantity: json['boq_planned_quantity'] as String?,
+      boqItemName: json['boq_item_name'] as String?,
+      isOverBudget: json['is_over_budget'] as bool,
+      overBudgetBy: json['over_budget_by'] as String?,
       orderedQuantity: json['ordered_quantity'] as String,
       receivedQuantity: json['received_quantity'] as String,
       orderStatus: json['order_status'] as String,
       orderStatusDisplay: json['order_status_display'] as String,
       receiveStatus: json['receive_status'] as String,
       receiveStatusDisplay: json['receive_status_display'] as String,
+      issuedQuantity: json['issued_quantity'] as String?,
+      issueStatus: json['issue_status'] as String,
+      issueStatusDisplay: json['issue_status_display'] as String,
+      pendingIssueQuantity: json['pending_issue_quantity'] as double?,
+      transferredQuantity: json['transferred_quantity'] as String?,
+      transferStatus: json['transfer_status'] as String,
+      transferStatusDisplay: json['transfer_status_display'] as String,
+      pendingTransferQuantity: json['pending_transfer_quantity'] as double?,
       requisitionRemarks: json['requisition_remarks'] as String,
       specification: json['specification'] as String,
       createdAt: json['created_at'] as String,

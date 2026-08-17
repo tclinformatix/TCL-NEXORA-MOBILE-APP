@@ -9,6 +9,7 @@ import 'package:nexora/repositories/requisitionManagementRepositories/requisitio
 import 'package:nexora/screens/app_shell.dart';
 import 'package:nexora/screens/requisitionManagement/requisition_analytics_modal.dart';
 import 'package:nexora/utils/color_resolver.dart';
+import 'package:nexora/utils/api_endpoints.dart';
 import 'package:nexora/utils/api_exception.dart';
 import 'package:nexora/widgets/filters/search_filter_dropdown.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
@@ -121,15 +122,9 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
       useSafeArea: true,
       isScrollControlled: true,
       requestFocus: false,
-      builder: (context) => Consumer<RequisitionListProvider>(
-        builder: (context, provider, _) {
-          return AuditHistoryModal(
-            fetchHistory: () => provider.fetchModelHistory(),
-            modelHistory: provider.modelHistory,
-            status: provider.modelHistoryStatus,
-            error: provider.modelHistoryError,
-          );
-        },
+      builder: (context) => const AuditHistoryModal.endpoint(
+        baseEndpoint: ApiEndpoints.requisitionModelHistory,
+        fallbackModelName: 'Requisition',
       ),
     );
   }
