@@ -1,0 +1,222 @@
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
+import '../../models/audit_history_models.dart';
+import '../../theme/app_theme.dart';
+import 'action_log_widgets.dart';
+import 'text_item_display_widgets.dart';
+import 'timeline_entry.dart';
+
+/// Normalized view-model for a single audit history entry, so
+/// [AuditHistoryTimelineList] can render both the cascading-endpoint
+/// (`AuditHistoryEntry`) and per-record (`AuditHistoryByIdEntry`) API shapes
+/// through one shared design.
+class AuditHistoryTimelineItem {
+  final ActionType actionType;
+  final String? timeLabel;
+  final String? performedBy;
+  final String? ipAddress;
+  final String? summary;
+  final List<AuditHistoryChange> changesMade;
+  final int changesCount;
+
+  const AuditHistoryTimelineItem({
+    required this.actionType,
+    required this.timeLabel,
+    required this.performedBy,
+    required this.ipAddress,
+    required this.summary,
+    required this.changesMade,
+    required this.changesCount,
+  });
+
+  factory AuditHistoryTimelineItem.fromEntry(AuditHistoryEntry e) {
+    final parsedTime = DateFormat('HH:mm:ss').tryParse(e.time ?? '');
+    return AuditHistoryTimelineItem(
+      actionType: resolveActionType(e.actionType ?? e.action ?? ''),
+      timeLabel: parsedTime != null ? DateFormat('h:mm:ss a').format(parsedTime) : null,
+      performedBy: e.performedBy,
+      ipAddress: e.ipAddress,
+      summary: e.summary,
+      changesMade: e.changesMade,
+      changesCount: e.changesCount ?? e.changesMade.length,
+    );
+  }
+
+  factory AuditHistoryTimelineItem.fromByIdEntry(AuditHistoryByIdEntry e) {
+    return AuditHistoryTimelineItem(
+      actionType: resolveActionType(e.actionType ?? e.action ?? ''),
+      timeLabel: e.timestamp != null ? DateFormat('dd MMM yyyy, h:mm:ss a').format(e.timestamp!) : null,
+      performedBy: e.performedBy,
+      ipAddress: e.ipAddress,
+      summary: (e.summary?.isNotEmpty ?? false) ? e.summary : e.description,
+      changesMade: e.changesMade,
+      changesCount: e.changesCount ?? e.changesMade.length,
+    );
+  }
+}
+
+/// Shared list rendering for audit history entries, used by both
+/// [AuditHistoryModal] (cascading endpoint convention) and
+/// [AuditHistoryByIdModal] (per-record). Tweak the entry design here once
+/// for both modals.
+class AuditHistoryTimelineList extends StatelessWidget {
+  final List<AuditHistoryTimelineItem> items;
+  final EdgeInsetsGeometry padding;
+  final ScrollPhysics? physics;
+
+  const AuditHistoryTimelineList({
+    super.key,
+    required this.items,
+    this.padding = EdgeInsets.zero,
+    this.physics,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView.builder(
+      physics: physics,
+      padding: padding,
+      itemCount: items.length,
+      itemBuilder: (context, i) => _AuditHistoryTimelineTile(
+        item: items[i],
+        isLast: i == items.length - 1,
+      ),
+    );
+  }
+}
+
+class _AuditHistoryTimelineTile extends StatelessWidget {
+  final AuditHistoryTimelineItem item;
+  final bool isLast;
+
+  const _AuditHistoryTimelineTile({required this.item, required this.isLast});
+
+  Widget _changeItem(BuildContext context, AuditHistoryChange c) {
+    final labelStyle = Theme.of(context).textTheme.labelLarge;
+    final valueStyle = Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.bold);
+    final fieldName = c.fieldName ?? c.field ?? 'N/A';
+    final oldValue = c.oldValue != null && c.oldValue?.isNotEmpty == true ? c.oldValue! : 'N/A';
+    final newValue = c.newValue != null && c.newValue?.isNotEmpty == true ? c.newValue! : 'N/A';
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TitleValueText(
+            title: 'Field: ',
+            value: fieldName,
+            style: labelStyle,
+            valueStyle: valueStyle,
+          ),
+          const SizedBox(width: 10),
+          TitleValueText(
+            title: 'Old Value: ',
+            value: oldValue,
+            style: labelStyle,
+            valueStyle: valueStyle?.copyWith(color: AppTheme.dangerColor),
+          ),
+          const SizedBox(width: 10),
+          TitleValueText(
+            title: 'New Value: ',
+            value: newValue,
+            style: labelStyle,
+            valueStyle: valueStyle?.copyWith(color: Colors.green),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _changesTable(BuildContext context, List<AuditHistoryChange> changes) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 4),
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      decoration: ShapeDecoration(
+        color: Colors.grey.withAlpha(Theme.of(context).brightness == Brightness.dark ? 30 : 60),
+        shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
+      ),
+      child: changes.isEmpty
+          ? Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Text('No field-level changes', style: Theme.of(context).textTheme.labelLarge),
+            )
+          : ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: changes.length,
+              itemBuilder: (context, index) => _changeItem(context, changes[index]),
+              separatorBuilder: (context, index) => const Divider(height: 16),
+            ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = resolveActionColor(item.actionType);
+    return TimelineEntry(
+      nodeSize: 18,
+      connectorThickness: 2,
+      isLastEntry: isLast,
+      color: Colors.blueGrey,
+      expandedColor: accent,
+      backgroundColor: Theme.of(context).bottomSheetTheme.modalBackgroundColor,
+      title: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          ActionBadge(type: item.actionType),
+          if (item.timeLabel != null) ...[
+            const SizedBox(width: 6),
+            Text(item.timeLabel!, style: Theme.of(context).textTheme.labelLarge),
+          ],
+        ],
+      ),
+      subtitle: item.performedBy != null || item.ipAddress != null
+          ? Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                if (item.performedBy != null) ...[
+                  IconLeadingRow(
+                    icon: Icons.person,
+                    iconSize: Theme.of(context).textTheme.bodySmall?.fontSize,
+                    child: TitleValueText(
+                      title: 'Performed by: ',
+                      value: item.performedBy,
+                      style: Theme.of(context).textTheme.labelLarge,
+                    ),
+                  ),
+                ],
+                if (item.ipAddress != null) ...[
+                  IconLeadingRow(
+                    icon: Icons.language,
+                    iconSize: Theme.of(context).textTheme.bodySmall?.fontSize,
+                    child: TitleValueText(
+                      title: 'IP Address: ',
+                      value: item.ipAddress,
+                      style: Theme.of(context).textTheme.labelLarge,
+                    ),
+                  ),
+                ],
+              ],
+            )
+          : null,
+      titleTrailing: CountBadge(type: CountType.field, count: item.changesCount),
+      body: Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if ((item.summary ?? '').isNotEmpty) ...[
+              Text(item.summary!, style: Theme.of(context).textTheme.labelLarge),
+              const SizedBox(height: 6),
+            ],
+            _changesTable(context, item.changesMade),
+          ],
+        ),
+      ),
+    );
+  }
+}

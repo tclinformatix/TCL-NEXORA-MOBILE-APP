@@ -28,6 +28,7 @@ import 'package:provider/provider.dart';
 import '../../models/permission_models.dart';
 import '../../models/projectManagement/budget/budget_items_models.dart';
 import '../../models/projectManagement/budget/budget_management_models.dart';
+import '../../utils/api_endpoints.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/general/no_permission.dart';
@@ -62,15 +63,9 @@ class _BudgetItemsFromHeaderScreenState extends State<BudgetItemsFromHeaderScree
       useSafeArea: true,
       isScrollControlled: true,
       requestFocus: false,
-      builder: (context) => Consumer<BudgetItemsFromHeaderProvider>(
-        builder: (context, provider, _) {
-          return AuditHistoryModal(
-            fetchHistory: () => provider.fetchModelHistory(force: true),
-            modelHistory: provider.modelHistory,
-            status: provider.modelHistoryStatus,
-            error: provider.modelHistoryError,
-          );
-        }
+      builder: (context) => const AuditHistoryModal(
+        baseEndpoint: ApiEndpoints.budgetItemModelHistory,
+        fallbackModelName: 'Budget Line',
       ),
     );
   }

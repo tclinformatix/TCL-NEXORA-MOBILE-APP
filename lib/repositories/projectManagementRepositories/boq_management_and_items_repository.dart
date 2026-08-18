@@ -206,26 +206,6 @@ class BoqManagementRepository {
     );
   }
 
-  Future<AuditHistoryResponse> fetchBoqHeaderModelHistory() async {
-    final response = await _apiService.get(
-      ApiEndpoints.boqHeaderModelHistory,
-      requiresAuth: true,
-      backend: backend,
-    );
-
-    final decoded = _apiService.safeDecode(response.data);
-
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return AuditHistoryResponse.fromJson(decoded);
-    }
-
-    throw ApiException(
-      statusCode: response.statusCode,
-      message: _apiService.extractMessage(decoded) ?? 'Failed to fetch BOQ model history',
-      details: decoded is Map<String, dynamic> ? decoded : null,
-    );
-  }
-
   Future<AuditHistoryByIdResponse<BoqHeaderHistoryByIdData>> fetchBoqHeaderHistoryById(int id) async {
     final response = await _apiService.get(
       ApiEndpoints.boqHeaderHistoryById(id.toString()),
@@ -382,26 +362,6 @@ class BoqManagementRepository {
     throw ApiException(
       statusCode: response.statusCode,
       message: _apiService.extractMessage(decoded) ?? 'Failed to delete BOQ line item',
-      details: decoded is Map<String, dynamic> ? decoded : null,
-    );
-  }
-
-  Future<AuditHistoryResponse> fetchBoqLineItemModelHistory() async {
-    final response = await _apiService.get(
-      ApiEndpoints.boqLineModelHistory,
-      requiresAuth: true,
-      backend: backend,
-    );
-
-    final decoded = _apiService.safeDecode(response.data);
-
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return AuditHistoryResponse.fromJson(decoded);
-    }
-
-    throw ApiException(
-      statusCode: response.statusCode,
-      message: _apiService.extractMessage(decoded) ?? 'Failed to fetch BOQ line item model history',
       details: decoded is Map<String, dynamic> ? decoded : null,
     );
   }

@@ -25,6 +25,7 @@ import '../../modals/audit_history_modal.dart';
 import '../../models/permission_models.dart';
 import '../../routes/app_routes.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/api_endpoints.dart';
 import '../../utils/color_utils.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/cards/outlined_cards.dart';
@@ -85,13 +86,9 @@ class _AssetMeterReadingScreenState extends State<AssetMeterReadingScreen> {
       useSafeArea: true,
       isScrollControlled: true,
       requestFocus: false,
-      builder: (context) => Consumer<AssetMeterReadingProvider>(
-        builder: (context, provider, _) => AuditHistoryModal(
-          fetchHistory: () => provider.fetchModelHistory(),
-          modelHistory: provider.modelHistory,
-          status: provider.modelHistoryStatus,
-          error: provider.modelHistoryError,
-        ),
+      builder: (context) => const AuditHistoryModal(
+        baseEndpoint: ApiEndpoints.assetMeterReadingModelHistory,
+        fallbackModelName: 'Asset Meter Reading',
       ),
     );
   }

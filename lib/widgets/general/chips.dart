@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:nexora/utils/color_utils.dart';
 
 import '../../theme/app_theme.dart';
 
@@ -58,6 +59,42 @@ class GenericChip extends StatelessWidget {
       decoration: ShapeDecoration(
         shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(8)),
         color: color.withAlpha(40),
+      ),
+      child: Text(
+        label,
+        style: (labelStyle ?? Theme.of(context).textTheme.labelLarge?.copyWith(
+          color: color,
+          fontWeight: FontWeight.bold,
+        ))?.copyWith(
+          fontSize: fontSize,
+        ),
+      ),
+    );
+  }
+}
+
+class OutlinedChip extends StatelessWidget {
+  final String label;
+  final double? fontSize;
+  final TextStyle? labelStyle;
+  final Color color;
+  final EdgeInsets? padding;
+  final double? borderRadius;
+  const OutlinedChip({super.key, required this.label, required this.color, this.fontSize, this.labelStyle, this.padding, this.borderRadius});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).brightness == Brightness.dark
+        ? this.color.toMaterialColor.shade200
+        : this.color.toMaterialColor.shade700;
+    return Container(
+      padding: padding ?? const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: ShapeDecoration(
+        shape: RoundedSuperellipseBorder(
+          side: BorderSide(color: color.withAlpha(100)),
+          borderRadius: BorderRadius.circular(borderRadius ?? 8)
+        ),
+        color: color.withAlpha(10),
       ),
       child: Text(
         label,

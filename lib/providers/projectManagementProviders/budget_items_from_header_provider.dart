@@ -99,22 +99,18 @@ class BudgetItemsFromHeaderProvider extends ChangeNotifier {
   // ─── STATUS ──────────────────────────────────────────────────────────────────
   DataUiStatus _budgetHeaderStatus = DataUiStatus.initial;
   DataUiStatus _itemsStatus = DataUiStatus.initial;
-  DataUiStatus _modelHistoryStatus = DataUiStatus.initial;
   DataUiStatus _historyByIdStatus = DataUiStatus.initial;
 
   DataUiStatus get budgetHeaderStatus => _budgetHeaderStatus;
   DataUiStatus get itemsStatus => _itemsStatus;
-  DataUiStatus get modelHistoryStatus => _modelHistoryStatus;
   DataUiStatus get historyByIdStatus => _historyByIdStatus;
 
   String? _budgetHeaderError;
   String? _itemsError;
-  String? _modelHistoryError;
   String? _historyByIdError;
 
   String? get budgetHeaderError => _budgetHeaderError;
   String? get itemsError => _itemsError;
-  String? get modelHistoryError => _modelHistoryError;
   String? get historyByIdError => _historyByIdError;
 
   // ─── PAGINATION ──────────────────────────────────────────────────────────────
@@ -141,11 +137,9 @@ class BudgetItemsFromHeaderProvider extends ChangeNotifier {
   }
 
   // ─── HISTORY ─────────────────────────────────────────────────────────────────
-  AuditHistoryResponse? _modelHistory;
   AuditHistoryByIdResponse<BudgetLineHistoryByIdData>? _historyById;
   String? _lastHistoryByIdId;
 
-  AuditHistoryResponse? get modelHistory => _modelHistory;
   AuditHistoryByIdResponse<BudgetLineHistoryByIdData>? get historyById => _historyById;
 
   // ─── MODAL STATE ─────────────────────────────────────────────────────────────
@@ -514,31 +508,6 @@ class BudgetItemsFromHeaderProvider extends ChangeNotifier {
   }
 
   // ─── HISTORY ─────────────────────────────────────────────────────────────────
-  Future<void> fetchModelHistory({bool force = false}) async {
-    if (!force && _modelHistoryStatus == DataUiStatus.loading) return;
-
-    _modelHistoryStatus = DataUiStatus.loading;
-    _modelHistoryError = null;
-    notifyListeners();
-
-    try {
-      final history = await _repository.fetchBudgetLineModelHistory();
-      _modelHistory = history;
-      _modelHistoryStatus = history.history.isNotEmpty ? DataUiStatus.loaded : DataUiStatus.empty;
-      notifyListeners();
-    } on ApiException catch (e) {
-      _modelHistory = null;
-      _modelHistoryStatus = DataUiStatus.error;
-      _modelHistoryError = e.message ?? 'Failed to load history';
-      notifyListeners();
-    } catch (_) {
-      _modelHistory = null;
-      _modelHistoryStatus = DataUiStatus.error;
-      _modelHistoryError = 'Network error. Please check your connection and try again.';
-      notifyListeners();
-    }
-  }
-
   Future<void> fetchHistoryById({required String id, bool force = false}) async {
     if (!force && (_historyByIdStatus == DataUiStatus.loading ||
         (_historyByIdStatus == DataUiStatus.loaded && _lastHistoryByIdId == id))) {
@@ -633,11 +602,9 @@ class BudgetItemsFromHeaderProvider extends ChangeNotifier {
     _selectedBudgetHeader = null;
 
     _itemsStatus = DataUiStatus.initial;
-    _modelHistoryStatus = DataUiStatus.initial;
     _historyByIdStatus = DataUiStatus.initial;
 
     _itemsError = null;
-    _modelHistoryError = null;
 
     _currentPage = null;
     _totalPages = null;
@@ -654,7 +621,6 @@ class BudgetItemsFromHeaderProvider extends ChangeNotifier {
 
     _items = null;
 
-    _modelHistory = null;
     _historyById = null;
     _lastHistoryByIdId = null;
 

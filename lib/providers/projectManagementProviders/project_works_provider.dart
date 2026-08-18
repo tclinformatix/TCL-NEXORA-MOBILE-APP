@@ -83,15 +83,6 @@ class ProjectWorksProvider extends ChangeNotifier {
   bool get canGoNext =>
       _currentPage != null && _totalPages != null && _currentPage! < _totalPages!;
 
-  // Model history
-  AuditHistoryResponse? _modelHistory;
-  DataUiStatus _modelHistoryStatus = DataUiStatus.initial;
-  String? _modelHistoryError;
-
-  AuditHistoryResponse? get modelHistory => _modelHistory;
-  DataUiStatus get modelHistoryStatus => _modelHistoryStatus;
-  String? get modelHistoryError => _modelHistoryError;
-
   // History by id
   AuditHistoryByIdResponse<ProjectWorkHistoryByIdData>? _historyById;
   DataUiStatus _historyByIdStatus = DataUiStatus.initial;
@@ -116,8 +107,6 @@ class ProjectWorksProvider extends ChangeNotifier {
     _projectDetail = null;
     _projectDetailStatus = DataUiStatus.initial;
     _worksStatus = DataUiStatus.initial;
-    _modelHistory = null;
-    _modelHistoryStatus = DataUiStatus.initial;
     _historyById = null;
     _historyByIdStatus = DataUiStatus.initial;
     notifyListeners();
@@ -485,35 +474,6 @@ class ProjectWorksProvider extends ChangeNotifier {
       log(e.toString(), name: 'ProjectWorksProvider.deleteWork.Exception');
       CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
       _worksStatus = DataUiStatus.loaded;
-      notifyListeners();
-    }
-  }
-
-  // Model history
-
-  Future<void> fetchModelHistory({bool force = false}) async {
-    if (!force && (_modelHistoryStatus == DataUiStatus.loading)) {
-      return;
-    }
-
-    _modelHistoryStatus = DataUiStatus.loading;
-    _modelHistoryError = null;
-    notifyListeners();
-
-    try {
-      final history = await _repository.fetchProjectWorksModelHistory();
-      _modelHistory = history;
-      _modelHistoryStatus = history.history.isNotEmpty ? DataUiStatus.loaded : DataUiStatus.empty;
-      notifyListeners();
-    } on ApiException catch (e) {
-      _modelHistory = null;
-      _modelHistoryStatus = DataUiStatus.error;
-      _modelHistoryError = e.message ?? 'Failed to load history';
-      notifyListeners();
-    } catch (_) {
-      _modelHistory = null;
-      _modelHistoryStatus = DataUiStatus.error;
-      _modelHistoryError = 'Network error. Please check your connection and try again.';
       notifyListeners();
     }
   }

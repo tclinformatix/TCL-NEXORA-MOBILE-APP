@@ -16,6 +16,7 @@ import '../../modals/audit_history_modal.dart';
 import '../../models/permission_models.dart';
 import '../../routes/app_routes.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/api_endpoints.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/cards/outlined_cards.dart';
@@ -62,15 +63,9 @@ class _AssetSubCategoryScreenState extends State<AssetSubCategoryScreen> {
       useSafeArea: true,
       isScrollControlled: true,
       requestFocus: false,
-      builder: (context) => Consumer<AssetSubCategoryProvider>(
-        builder: (context, provider, _) {
-          return AuditHistoryModal(
-            fetchHistory: () => provider.fetchModelHistory(),
-            modelHistory: provider.modelHistory,
-            status: provider.modelHistoryStatus,
-            error: provider.modelHistoryError,
-          );
-        },
+      builder: (context) => const AuditHistoryModal(
+        baseEndpoint: ApiEndpoints.assetSubCategoryHistory,
+        fallbackModelName: 'Asset Subcategory',
       ),
     );
   }

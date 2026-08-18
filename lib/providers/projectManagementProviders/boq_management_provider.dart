@@ -40,12 +40,10 @@ class BoqManagementProvider extends ChangeNotifier {
   // Status
   DataUiStatus _utilsStatus = DataUiStatus.initial;
   DataUiStatus _listStatus = DataUiStatus.initial;
-  DataUiStatus _modelHistoryStatus = DataUiStatus.initial;
   DataUiStatus _historyByIdStatus = DataUiStatus.initial;
 
   DataUiStatus get utilsStatus => _utilsStatus;
   DataUiStatus get listStatus => _listStatus;
-  DataUiStatus get modelHistoryStatus => _modelHistoryStatus;
   DataUiStatus get historyByIdStatus => _historyByIdStatus;
 
   // Pagination
@@ -61,12 +59,10 @@ class BoqManagementProvider extends ChangeNotifier {
   // Errors
   String? _utilsError;
   String? _listError;
-  String? _modelHistoryError;
   String? _historyByIdError;
 
   String? get utilsError => _utilsError;
   String? get listError => _listError;
-  String? get modelHistoryError => _modelHistoryError;
   String? get historyByIdError => _historyByIdError;
 
   // Utils / filter data
@@ -130,11 +126,9 @@ class BoqManagementProvider extends ChangeNotifier {
   String? get currentSearchQuery => _currentSearchQuery;
 
   // History
-  AuditHistoryResponse? _modelHistory;
   AuditHistoryByIdResponse<BoqHeaderHistoryByIdData>? _historyById;
   String? _lastHistoryByIdId;
 
-  AuditHistoryResponse? get modelHistory => _modelHistory;
   AuditHistoryByIdResponse<BoqHeaderHistoryByIdData>? get historyById => _historyById;
 
   // ─── Permissions ───────────────────────────────────────────────────────────
@@ -513,35 +507,6 @@ class BoqManagementProvider extends ChangeNotifier {
       log(e.toString(), name: 'BoqManagementProvider.deleteBoqHeader.Exception');
       CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
       _listStatus = DataUiStatus.loaded;
-      notifyListeners();
-    }
-  }
-
-  // ─── Model History ─────────────────────────────────────────────────────────
-
-  Future<void> fetchModelHistory({bool force = false}) async {
-    if (!force && (_modelHistoryStatus == DataUiStatus.loading)) {
-      return;
-    }
-
-    _modelHistoryStatus = DataUiStatus.loading;
-    _modelHistoryError = null;
-    notifyListeners();
-
-    try {
-      final history = await _repository.fetchBoqHeaderModelHistory();
-      _modelHistory = history;
-      _modelHistoryStatus = history.history.isNotEmpty ? DataUiStatus.loaded : DataUiStatus.empty;
-      notifyListeners();
-    } on ApiException catch (e) {
-      _modelHistory = null;
-      _modelHistoryStatus = DataUiStatus.error;
-      _modelHistoryError = e.message ?? 'Failed to load history';
-      notifyListeners();
-    } catch (_) {
-      _modelHistory = null;
-      _modelHistoryStatus = DataUiStatus.error;
-      _modelHistoryError = 'Network error. Please check your connection and try again.';
       notifyListeners();
     }
   }

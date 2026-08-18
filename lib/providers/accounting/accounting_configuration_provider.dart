@@ -27,11 +27,6 @@ class AccountingConfigurationProvider extends ChangeNotifier {
   DataUiStatus _fxRatesStatus = DataUiStatus.initial;
   DataUiStatus _fiscalYearsStatus = DataUiStatus.initial;
   DataUiStatus _fiscalPeriodsStatus = DataUiStatus.initial;
-  DataUiStatus _configHistoryStatus = DataUiStatus.initial;
-  DataUiStatus _currencyHistoryStatus = DataUiStatus.initial;
-  DataUiStatus _fxRateHistoryStatus = DataUiStatus.initial;
-  DataUiStatus _fiscalYearHistoryStatus = DataUiStatus.initial;
-  DataUiStatus _fiscalPeriodHistoryStatus = DataUiStatus.initial;
 
   DataUiStatus _currencyHistoryByIdStatus = DataUiStatus.initial;
   DataUiStatus _fxRateHistoryByIdStatus = DataUiStatus.initial;
@@ -44,11 +39,6 @@ class AccountingConfigurationProvider extends ChangeNotifier {
   String? _fxRatesError;
   String? _fiscalYearsError;
   String? _fiscalPeriodsError;
-  String? _configHistoryError;
-  String? _currencyHistoryError;
-  String? _fxRateHistoryError;
-  String? _fiscalYearHistoryError;
-  String? _fiscalPeriodHistoryError;
 
   String? _currencyHistoryByIdError;
   String? _fxRateHistoryByIdError;
@@ -67,12 +57,6 @@ class AccountingConfigurationProvider extends ChangeNotifier {
   List<FxRateModel> _fxRates = const [];
   List<FiscalYearModel> _fiscalYears = const [];
   List<FiscalPeriodModel> _fiscalPeriods = const [];
-
-  AuditHistoryResponse? _configHistory;
-  AuditHistoryResponse? _currencyHistory;
-  AuditHistoryResponse? _fxRateHistory;
-  AuditHistoryResponse? _fiscalYearHistory;
-  AuditHistoryResponse? _fiscalPeriodHistory;
 
   AuditHistoryByIdResponse<CurrencyHistoryByIdResponse>? _currencyHistoryById;
   AuditHistoryByIdResponse<FxRateHistoryByIdResponse>? _fxRateHistoryById;
@@ -154,11 +138,6 @@ class AccountingConfigurationProvider extends ChangeNotifier {
   DataUiStatus get fxRatesStatus => _fxRatesStatus;
   DataUiStatus get fiscalYearsStatus => _fiscalYearsStatus;
   DataUiStatus get fiscalPeriodsStatus => _fiscalPeriodsStatus;
-  DataUiStatus get configHistoryStatus => _configHistoryStatus;
-  DataUiStatus get currencyHistoryStatus => _currencyHistoryStatus;
-  DataUiStatus get fxRateHistoryStatus => _fxRateHistoryStatus;
-  DataUiStatus get fiscalYearHistoryStatus => _fiscalYearHistoryStatus;
-  DataUiStatus get fiscalPeriodHistoryStatus => _fiscalPeriodHistoryStatus;
 
   DataUiStatus get currencyHistoryByIdStatus => _currencyHistoryByIdStatus;
   DataUiStatus get fxRateHistoryByIdStatus => _fxRateHistoryByIdStatus;
@@ -171,11 +150,6 @@ class AccountingConfigurationProvider extends ChangeNotifier {
   String? get fxRatesError => _fxRatesError;
   String? get fiscalYearsError => _fiscalYearsError;
   String? get fiscalPeriodsError => _fiscalPeriodsError;
-  String? get configHistoryError => _configHistoryError;
-  String? get currencyHistoryError => _currencyHistoryError;
-  String? get fxRateHistoryError => _fxRateHistoryError;
-  String? get fiscalYearHistoryError => _fiscalYearHistoryError;
-  String? get fiscalPeriodHistoryError => _fiscalPeriodHistoryError;
 
   String? get currencyHistoryByIdError => _currencyHistoryByIdError;
   String? get fxRateHistoryByIdError => _fxRateHistoryByIdError;
@@ -205,204 +179,12 @@ class AccountingConfigurationProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> fetchCurrencyHistory({bool force = false}) async {
-    if (!force && (_currencyHistoryStatus == DataUiStatus.loading || _currencyHistoryStatus == DataUiStatus.loaded)) {
-      return;
-    }
-
-    _currencyHistoryStatus = DataUiStatus.loading;
-    _currencyHistoryError = null;
-    notifyListeners();
-
-    try {
-      final companyUuid = _selectedCompanyUuid;
-      if (companyUuid == null) {
-        _currencyHistory = null;
-        _currencyHistoryStatus = DataUiStatus.error;
-        _currencyHistoryError = 'No company selected';
-        notifyListeners();
-        return;
-      }
-
-      final history = await _repository.fetchCurrencyModelHistory(companyUuid: companyUuid);
-      _currencyHistory = history;
-      final hasAny = history.history.isNotEmpty;
-      _currencyHistoryStatus = hasAny ? DataUiStatus.loaded : DataUiStatus.empty;
-      notifyListeners();
-    } on ApiException catch (e) {
-      _currencyHistory = null;
-      _currencyHistoryStatus = DataUiStatus.error;
-      _currencyHistoryError = e.message ?? 'Failed to load currency history';
-      notifyListeners();
-    } catch (_) {
-      _currencyHistory = null;
-      _currencyHistoryStatus = DataUiStatus.error;
-      _currencyHistoryError = 'Network error. Please check your connection and try again.';
-      notifyListeners();
-    }
-  }
-
-  Future<void> fetchFxRateHistory({bool force = false}) async {
-    if (!force && (_fxRateHistoryStatus == DataUiStatus.loading || _fxRateHistoryStatus == DataUiStatus.loaded)) {
-      return;
-    }
-
-    _fxRateHistoryStatus = DataUiStatus.loading;
-    _fxRateHistoryError = null;
-    notifyListeners();
-
-    try {
-      final companyUuid = _selectedCompanyUuid;
-      if (companyUuid == null) {
-        _fxRateHistory = null;
-        _fxRateHistoryStatus = DataUiStatus.error;
-        _fxRateHistoryError = 'No company selected';
-        notifyListeners();
-        return;
-      }
-
-      final history = await _repository.fetchFxRateModelHistory(companyUuid: companyUuid);
-      _fxRateHistory = history;
-      final hasAny = history.history.isNotEmpty;
-      _fxRateHistoryStatus = hasAny ? DataUiStatus.loaded : DataUiStatus.empty;
-      notifyListeners();
-    } on ApiException catch (e) {
-      _fxRateHistory = null;
-      _fxRateHistoryStatus = DataUiStatus.error;
-      _fxRateHistoryError = e.message ?? 'Failed to load fx rate history';
-      notifyListeners();
-    } catch (_) {
-      _fxRateHistory = null;
-      _fxRateHistoryStatus = DataUiStatus.error;
-      _fxRateHistoryError = 'Network error. Please check your connection and try again.';
-      notifyListeners();
-    }
-  }
-
-  Future<void> fetchFiscalYearHistory({bool force = false}) async {
-    if (!force && (_fiscalYearHistoryStatus == DataUiStatus.loading || _fiscalYearHistoryStatus == DataUiStatus.loaded)) {
-      return;
-    }
-
-    _fiscalYearHistoryStatus = DataUiStatus.loading;
-    _fiscalYearHistoryError = null;
-    notifyListeners();
-
-    try {
-      final companyUuid = _selectedCompanyUuid;
-      if (companyUuid == null) {
-        _fiscalYearHistory = null;
-        _fiscalYearHistoryStatus = DataUiStatus.error;
-        _fiscalYearHistoryError = 'No company selected';
-        notifyListeners();
-        return;
-      }
-
-      final history = await _repository.fetchFiscalYearModelHistory(companyUuid: companyUuid);
-      _fiscalYearHistory = history;
-      final hasAny = history.history.isNotEmpty;
-      _fiscalYearHistoryStatus = hasAny ? DataUiStatus.loaded : DataUiStatus.empty;
-      notifyListeners();
-    } on ApiException catch (e) {
-      _fiscalYearHistory = null;
-      _fiscalYearHistoryStatus = DataUiStatus.error;
-      _fiscalYearHistoryError = e.message ?? 'Failed to load fiscal year history';
-      notifyListeners();
-    } catch (_) {
-      _fiscalYearHistory = null;
-      _fiscalYearHistoryStatus = DataUiStatus.error;
-      _fiscalYearHistoryError = 'Network error. Please check your connection and try again.';
-      notifyListeners();
-    }
-  }
-
-  Future<void> fetchFiscalPeriodHistory({bool force = false}) async {
-    if (!force && (_fiscalPeriodHistoryStatus == DataUiStatus.loading || _fiscalPeriodHistoryStatus == DataUiStatus.loaded)) {
-      return;
-    }
-
-    _fiscalPeriodHistoryStatus = DataUiStatus.loading;
-    _fiscalPeriodHistoryError = null;
-    notifyListeners();
-
-    try {
-      final companyUuid = _selectedCompanyUuid;
-      if (companyUuid == null) {
-        _fiscalPeriodHistory = null;
-        _fiscalPeriodHistoryStatus = DataUiStatus.error;
-        _fiscalPeriodHistoryError = 'No company selected';
-        notifyListeners();
-        return;
-      }
-
-      final history = await _repository.fetchFiscalPeriodModelHistory(companyUuid: companyUuid);
-      _fiscalPeriodHistory = history;
-      final hasAny = history.history.isNotEmpty;
-      _fiscalPeriodHistoryStatus = hasAny ? DataUiStatus.loaded : DataUiStatus.empty;
-      notifyListeners();
-    } on ApiException catch (e) {
-      _fiscalPeriodHistory = null;
-      _fiscalPeriodHistoryStatus = DataUiStatus.error;
-      _fiscalPeriodHistoryError = e.message ?? 'Failed to load fiscal period history';
-      notifyListeners();
-    } catch (_) {
-      _fiscalPeriodHistory = null;
-      _fiscalPeriodHistoryStatus = DataUiStatus.error;
-      _fiscalPeriodHistoryError = 'Network error. Please check your connection and try again.';
-      notifyListeners();
-    }
-  }
-
-  Future<void> fetchConfigHistory({bool force = false}) async {
-    if (!force && (_configHistoryStatus == DataUiStatus.loading || _configHistoryStatus == DataUiStatus.loaded)) {
-      return;
-    }
-
-    _configHistoryStatus = DataUiStatus.loading;
-    _configHistoryError = null;
-    notifyListeners();
-
-    try {
-      final companyUuid = _selectedCompanyUuid;
-      if (companyUuid == null) {
-        _configHistory = null;
-        _configHistoryStatus = DataUiStatus.error;
-        _configHistoryError = 'No company selected';
-        notifyListeners();
-        return;
-      }
-
-      final history = await _repository.fetchCompanyAccountingConfigModelHistory(companyUuid: companyUuid);
-      _configHistory = history;
-
-      final hasAny = history.history.isNotEmpty;
-      _configHistoryStatus = hasAny ? DataUiStatus.loaded : DataUiStatus.empty;
-      notifyListeners();
-    } on ApiException catch (e) {
-      _configHistory = null;
-      _configHistoryStatus = DataUiStatus.error;
-      _configHistoryError = e.message ?? 'Failed to load configuration history';
-      notifyListeners();
-    } catch (_) {
-      _configHistory = null;
-      _configHistoryStatus = DataUiStatus.error;
-      _configHistoryError = 'Network error. Please check your connection and try again.';
-      notifyListeners();
-    }
-  }
-
   CurrencyModel? get selectedCurrencyFilter => _selectedCurrencyFilter;
 
   List<CurrencyModel> get currencies => _currencies;
   List<FxRateModel> get fxRates => _fxRates;
   List<FiscalYearModel> get fiscalYearsByCompany => _fiscalYears;
   List<FiscalPeriodModel> get fiscalPeriodsByCompany => _fiscalPeriods;
-
-  AuditHistoryResponse? get configHistory => _configHistory;
-  AuditHistoryResponse? get currencyHistory => _currencyHistory;
-  AuditHistoryResponse? get fxRateHistory => _fxRateHistory;
-  AuditHistoryResponse? get fiscalYearHistory => _fiscalYearHistory;
-  AuditHistoryResponse? get fiscalPeriodHistory => _fiscalPeriodHistory;
 
   AuditHistoryByIdResponse<CurrencyHistoryByIdResponse>? get currencyHistoryById => _currencyHistoryById;
   AuditHistoryByIdResponse<FxRateHistoryByIdResponse>? get fxRateHistoryById => _fxRateHistoryById;
@@ -810,9 +592,6 @@ class AccountingConfigurationProvider extends ChangeNotifier {
       _fiscalYearsStatus = DataUiStatus.initial;
       _fiscalPeriodsStatus = DataUiStatus.initial;
       _fiscalYearsError = null;
-      _configHistory = null;
-      _configHistoryStatus = DataUiStatus.initial;
-      _configHistoryError = null;
       notifyListeners();
       return;
     }
@@ -821,7 +600,6 @@ class AccountingConfigurationProvider extends ChangeNotifier {
     await fetchCurrencies();
     await fetchFiscalYears();
     await fetchFiscalPeriods();
-    await fetchConfigHistory(force: true);
   }
 
   Future<void> fetchFiscalYears() async {

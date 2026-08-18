@@ -136,17 +136,11 @@ class AssetFuelLogProvider extends ChangeNotifier {
   bool get canGoNext => _currentPage != null && _totalPages != null && _currentPage! < _totalPages!;
 
   // History state
-  DataUiStatus _modelHistoryStatus = DataUiStatus.initial;
-  String? _modelHistoryError;
-  AuditHistoryResponse? _modelHistory;
   DataUiStatus _historyByIdStatus = DataUiStatus.initial;
   String? _historyByIdError;
   AuditHistoryByIdResponse<AssetFuelLogHistoryData>? _historyById;
   String? _lastHistoryByIdId;
 
-  DataUiStatus get modelHistoryStatus => _modelHistoryStatus;
-  String? get modelHistoryError => _modelHistoryError;
-  AuditHistoryResponse? get modelHistory => _modelHistory;
   DataUiStatus get historyByIdStatus => _historyByIdStatus;
   String? get historyByIdError => _historyByIdError;
   AuditHistoryByIdResponse<AssetFuelLogHistoryData>? get historyById => _historyById;
@@ -407,33 +401,6 @@ class AssetFuelLogProvider extends ChangeNotifier {
     }
   }
 
-  // History
-  Future<void> fetchModelHistory({bool force = false}) async {
-    if (!force && _modelHistoryStatus == DataUiStatus.loading) return;
-    _modelHistoryStatus = DataUiStatus.loading;
-    _modelHistoryError = null;
-    notifyListeners();
-
-    try {
-      final history = await _repository.fetchModelHistory();
-      _modelHistory = history;
-      _modelHistoryStatus = history.history.isNotEmpty ? DataUiStatus.loaded : DataUiStatus.empty;
-      notifyListeners();
-    } on ApiException catch (e) {
-      log(e.message ?? 'Failed to load history', name: 'AssetFuelLogProvider.fetchModelHistory.ApiException');
-      _modelHistory = null;
-      _modelHistoryStatus = DataUiStatus.error;
-      _modelHistoryError = e.message ?? 'Failed to load history';
-      notifyListeners();
-    } catch (e) {
-      log(e.toString(), name: 'AssetFuelLogProvider.fetchModelHistory.Exception');
-      _modelHistory = null;
-      _modelHistoryStatus = DataUiStatus.error;
-      _modelHistoryError = 'Network error. Please check your connection and try again.';
-      notifyListeners();
-    }
-  }
-
   Future<void> fetchHistoryById({required String id, bool force = false}) async {
     if (!force &&
         (_historyByIdStatus == DataUiStatus.loading ||
@@ -490,9 +457,6 @@ class AssetFuelLogProvider extends ChangeNotifier {
     _totalPages = null;
     _grandTotalCost = 0.0;
     _filteredTotalCost = 0.0;
-    _modelHistoryStatus = DataUiStatus.initial;
-    _modelHistoryError = null;
-    _modelHistory = null;
     _historyByIdStatus = DataUiStatus.initial;
     _historyByIdError = null;
     _historyById = null;

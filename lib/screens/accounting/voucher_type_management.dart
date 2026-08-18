@@ -11,6 +11,7 @@ import 'package:provider/provider.dart';
 import '../../models/accounting/accounting_voucher_type_models.dart';
 import '../../models/permission_models.dart';
 import '../../routes/app_routes.dart';
+import '../../utils/api_endpoints.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
@@ -74,15 +75,9 @@ class _VoucherTypeManagementState extends State<VoucherTypeManagement> {
       useSafeArea: true,
       isScrollControlled: true,
       requestFocus: false,
-      builder: (context) => Consumer<AccountingVoucherTypeProvider>(
-        builder: (context, provider, _) {
-          return AuditHistoryModal(
-            fetchHistory: () => provider.fetchVoucherTypesModelHistory(force: true),
-            modelHistory: provider.voucherTypesModelHistory,
-            status: provider.voucherTypeHistoryStatus,
-            error: provider.voucherTypeHistoryError,
-          );
-        }
+      builder: (context) => const AuditHistoryModal(
+        baseEndpoint: ApiEndpoints.accountingJournalTypeHistory,
+        fallbackModelName: 'Voucher Type',
       ),
     );
   }

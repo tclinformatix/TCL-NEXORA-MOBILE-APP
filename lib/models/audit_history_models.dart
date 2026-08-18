@@ -175,12 +175,15 @@ class HistoryDate {
 class AuditHistoryEntry {
   final String? id;
   final String? objectId;
+  final String? recordId;
   final String? objectDisplay;
   final String? time;
   final DateTime? timestamp;
   final String? action;
   final String? actionDisplay;
+  final String? actionType;
   final String? performedBy;
+  final String? description;
   final String? userType;
   final String? ipAddress;
   final List<AuditHistoryChange> changesMade;
@@ -191,12 +194,15 @@ class AuditHistoryEntry {
   const AuditHistoryEntry({
     required this.id,
     required this.objectId,
+    required this.recordId,
     required this.objectDisplay,
     required this.time,
     required this.timestamp,
     required this.action,
     required this.actionDisplay,
+    required this.actionType,
     required this.performedBy,
+    required this.description,
     required this.userType,
     required this.ipAddress,
     required this.changesMade,
@@ -211,12 +217,15 @@ class AuditHistoryEntry {
     return AuditHistoryEntry(
       id: json['id']?.toString(),
       objectId: json['object_id']?.toString(),
+      recordId: json['record_id']?.toString(),
       objectDisplay: json['object_display']?.toString(),
       time: json['time']?.toString(),
       timestamp: DateTime.tryParse(json['timestamp']?.toString() ?? ''),
       action: json['action']?.toString(),
       actionDisplay: json['action_display']?.toString(),
+      actionType: json['action_type']?.toString(),
       performedBy: json['performed_by']?.toString(),
+      description: json['description']?.toString(),
       userType: json['user_type']?.toString(),
       ipAddress: json['ip_address']?.toString(),
       changesMade: changesRaw is List

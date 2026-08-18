@@ -272,26 +272,22 @@ class BudgetManagementProvider extends ChangeNotifier {
   DataUiStatus _utilsStatus = DataUiStatus.initial;
   DataUiStatus _utilsStatusForModal = DataUiStatus.initial;
   DataUiStatus _headerListStatus = DataUiStatus.initial;
-  DataUiStatus _modelHistoryStatus = DataUiStatus.initial;
   DataUiStatus _historyByIdStatus = DataUiStatus.initial;
 
   DataUiStatus get utilsStatus => _utilsStatus;
   DataUiStatus get utilsStatusForModal => _utilsStatusForModal;
   DataUiStatus get headerListStatus => _headerListStatus;
-  DataUiStatus get modelHistoryStatus => _modelHistoryStatus;
   DataUiStatus get historyByIdStatus => _historyByIdStatus;
 
   // Errors
   String? _utilsError;
   String? _utilsErrorForModal;
   String? _headerListError;
-  String? _modelHistoryError;
   String? _historyByIdError;
 
   String? get utilsError => _utilsError;
   String? get utilsErrorForModal => _utilsErrorForModal;
   String? get headerListError => _headerListError;
-  String? get modelHistoryError => _modelHistoryError;
   String? get historyByIdError => _historyByIdError;
 
 
@@ -307,11 +303,9 @@ class BudgetManagementProvider extends ChangeNotifier {
       _currentPage != null && _totalPages != null && _currentPage! < _totalPages!;
 
   // History
-  AuditHistoryResponse? _modelHistory;
   AuditHistoryByIdResponse<BudgetHeaderHistoryByIdData>? _historyById;
   String? _lastHistoryByIdId;
 
-  AuditHistoryResponse? get modelHistory => _modelHistory;
   AuditHistoryByIdResponse<BudgetHeaderHistoryByIdData>? get historyById => _historyById;
 
   Future<void> checkActionPermissions({bool? forceRefresh, required BuildContext context}) async {
@@ -591,34 +585,6 @@ class BudgetManagementProvider extends ChangeNotifier {
       log(e.toString(), name: 'BudgetManagementProvider.fetchUtilsForModal.Exception');
       _utilsStatusForModal = DataUiStatus.error;
       _utilsErrorForModal = 'Network error. Please check your connection and try again.';
-      notifyListeners();
-    }
-  }
-
-  // Model history
-  Future<void> fetchModelHistory({bool force = false}) async {
-    if (!force && (_modelHistoryStatus == DataUiStatus.loading)) {
-      return;
-    }
-
-    _modelHistoryStatus = DataUiStatus.loading;
-    _modelHistoryError = null;
-    notifyListeners();
-
-    try {
-      final history = await _repository.fetchBudgetHeaderModelHistory();
-      _modelHistory = history;
-      _modelHistoryStatus = history.history.isNotEmpty ? DataUiStatus.loaded : DataUiStatus.empty;
-      notifyListeners();
-    } on ApiException catch (e) {
-      _modelHistory = null;
-      _modelHistoryStatus = DataUiStatus.error;
-      _modelHistoryError = e.message ?? 'Failed to load history';
-      notifyListeners();
-    } catch (_) {
-      _modelHistory = null;
-      _modelHistoryStatus = DataUiStatus.error;
-      _modelHistoryError = 'Network error. Please check your connection and try again.';
       notifyListeners();
     }
   }

@@ -85,24 +85,20 @@ class ApprovedRequisitionListProvider extends ChangeNotifier {
 
   DataUiStatus _utilsStatus = DataUiStatus.initial;
   DataUiStatus _listStatus = DataUiStatus.initial;
-  DataUiStatus _modelHistoryStatus = DataUiStatus.initial;
   DataUiStatus _historyByIdStatus = DataUiStatus.initial;
 
   DataUiStatus get utilsStatus => _utilsStatus;
   DataUiStatus get listStatus => _listStatus;
-  DataUiStatus get modelHistoryStatus => _modelHistoryStatus;
   DataUiStatus get historyByIdStatus => _historyByIdStatus;
 
   // ── Errors ────────────────────────────────────────────────────────────────
 
   String? _utilsError;
   String? _listError;
-  String? _modelHistoryError;
   String? _historyByIdError;
 
   String? get utilsError => _utilsError;
   String? get listError => _listError;
-  String? get modelHistoryError => _modelHistoryError;
   String? get historyByIdError => _historyByIdError;
 
   // ── Utils data ────────────────────────────────────────────────────────────
@@ -161,11 +157,9 @@ class ApprovedRequisitionListProvider extends ChangeNotifier {
 
   // ── History ───────────────────────────────────────────────────────────────
 
-  AuditHistoryResponse? _modelHistory;
   AuditHistoryByIdResponse<RequisitionHistoryByIdData>? _historyById;
   String? _lastHistoryByIdId;
 
-  AuditHistoryResponse? get modelHistory => _modelHistory;
   AuditHistoryByIdResponse<RequisitionHistoryByIdData>? get historyById => _historyById;
 
   // ── Utils ─────────────────────────────────────────────────────────────────
@@ -367,32 +361,6 @@ class ApprovedRequisitionListProvider extends ChangeNotifier {
 
   // ── History ───────────────────────────────────────────────────────────────
 
-  Future<void> fetchModelHistory({bool force = false}) async {
-    if (!force && _modelHistoryStatus == DataUiStatus.loading) return;
-    _modelHistoryStatus = DataUiStatus.loading;
-    _modelHistoryError = null;
-    notifyListeners();
-
-    try {
-      final history = await _repository.fetchRequisitionModelHistory();
-      _modelHistory = history;
-      _modelHistoryStatus = history.history.isNotEmpty ? DataUiStatus.loaded : DataUiStatus.empty;
-      notifyListeners();
-    } on ApiException catch (e) {
-      log(e.message ?? 'Failed to load history', name: 'ApprovedRequisitionListProvider.fetchModelHistory');
-      _modelHistory = null;
-      _modelHistoryStatus = DataUiStatus.error;
-      _modelHistoryError = e.message ?? 'Failed to load history';
-      notifyListeners();
-    } catch (e) {
-      log(e.toString(), name: 'ApprovedRequisitionListProvider.fetchModelHistory');
-      _modelHistory = null;
-      _modelHistoryStatus = DataUiStatus.error;
-      _modelHistoryError = 'Network error. Please check your connection and try again.';
-      notifyListeners();
-    }
-  }
-
   Future<void> fetchHistoryById({required String id, bool force = false}) async {
     if (!force && (_historyByIdStatus == DataUiStatus.loading ||
         (_historyByIdStatus == DataUiStatus.loaded && _lastHistoryByIdId == id))) {
@@ -443,9 +411,6 @@ class ApprovedRequisitionListProvider extends ChangeNotifier {
     _infoUtils = null;
     _utilsStatus = DataUiStatus.initial;
     _utilsError = null;
-    _modelHistory = null;
-    _modelHistoryStatus = DataUiStatus.initial;
-    _modelHistoryError = null;
     _historyById = null;
     _historyByIdStatus = DataUiStatus.initial;
     _historyByIdError = null;

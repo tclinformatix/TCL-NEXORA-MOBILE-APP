@@ -25,6 +25,7 @@ import '../../models/permission_models.dart';
 import '../../models/projectManagement/project/project_models.dart';
 import '../../models/projectManagement/project/project_works_models.dart';
 import '../../routes/app_routes.dart';
+import '../../utils/api_endpoints.dart';
 import '../../utils/color_utils.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
@@ -105,15 +106,9 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
       useSafeArea: true,
       isScrollControlled: true,
       requestFocus: false,
-      builder: (context) => Consumer<ProjectWorksProvider>(
-        builder: (context, provider, _) {
-          return AuditHistoryModal(
-            fetchHistory: () => provider.fetchModelHistory(),
-            modelHistory: provider.modelHistory,
-            status: provider.modelHistoryStatus,
-            error: provider.modelHistoryError,
-          );
-        }
+      builder: (context) => const AuditHistoryModal(
+        baseEndpoint: ApiEndpoints.projectWorksModelHistory,
+        fallbackModelName: 'Project Work',
       ),
     );
   }

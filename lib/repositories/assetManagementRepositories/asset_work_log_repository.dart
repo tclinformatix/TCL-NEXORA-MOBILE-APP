@@ -141,17 +141,4 @@ class AssetWorkLogRepository {
     }
   }
 
-  Future<AuditHistoryResponse> fetchModelHistory() async {
-    final response = await _apiService.get(
-      ApiEndpoints.assetWorkLogModelHistory,
-      requiresAuth: true,
-      backend: backend,
-    );
-    final decoded = _apiService.safeDecode(response.data);
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return AuditHistoryResponse.fromJson(decoded);
-    } else {
-      throw ApiException(statusCode: response.statusCode, message: _apiService.extractMessage(decoded), details: decoded);
-    }
-  }
 }

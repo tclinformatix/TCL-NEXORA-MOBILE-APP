@@ -80,23 +80,19 @@ class AssetSubCategoryProvider extends ChangeNotifier {
   // Statuses
   DataUiStatus _utilsStatus = DataUiStatus.initial;
   DataUiStatus _subCategoryListStatus = DataUiStatus.initial;
-  DataUiStatus _modelHistoryStatus = DataUiStatus.initial;
   DataUiStatus _historyByIdStatus = DataUiStatus.initial;
 
   DataUiStatus get utilsStatus => _utilsStatus;
   DataUiStatus get subCategoryListStatus => _subCategoryListStatus;
-  DataUiStatus get modelHistoryStatus => _modelHistoryStatus;
   DataUiStatus get historyByIdStatus => _historyByIdStatus;
 
   // Errors
   String? _utilsError;
   String? _subCategoryListError;
-  String? _modelHistoryError;
   String? _historyByIdError;
 
   String? get utilsError => _utilsError;
   String? get subCategoryListError => _subCategoryListError;
-  String? get modelHistoryError => _modelHistoryError;
   String? get historyByIdError => _historyByIdError;
 
   // Filters
@@ -218,11 +214,9 @@ class AssetSubCategoryProvider extends ChangeNotifier {
   }
 
   // History
-  AuditHistoryResponse? _modelHistory;
   AuditHistoryByIdResponse<AssetSubCategoryHistoryByIdData>? _historyById;
   String? _lastHistoryByIdId;
 
-  AuditHistoryResponse? get modelHistory => _modelHistory;
   AuditHistoryByIdResponse<AssetSubCategoryHistoryByIdData>? get historyById => _historyById;
 
   // Filter selection
@@ -368,33 +362,6 @@ class AssetSubCategoryProvider extends ChangeNotifier {
     }
   }
 
-  // History
-  Future<void> fetchModelHistory({bool force = false}) async {
-    if (!force && _modelHistoryStatus == DataUiStatus.loading) return;
-
-    _modelHistoryStatus = DataUiStatus.loading;
-    _modelHistoryError = null;
-    notifyListeners();
-
-    try {
-      final history = await _repository.fetchAssetSubCategoryHistory();
-      _modelHistory = history;
-      _modelHistoryStatus = history.history.isNotEmpty ? DataUiStatus.loaded : DataUiStatus.empty;
-      notifyListeners();
-    } on ApiException catch (e) {
-      log(e.message ?? 'Failed to load history', name: 'AssetSubCategoryProvider.fetchModelHistory.ApiException');
-      _modelHistory = null;
-      _modelHistoryStatus = DataUiStatus.error;
-      _modelHistoryError = e.message ?? 'Failed to load history';
-      notifyListeners();
-    } catch (e) {
-      log(e.toString(), name: 'AssetSubCategoryProvider.fetchModelHistory.Exception');
-      _modelHistory = null;
-      _modelHistoryStatus = DataUiStatus.error;
-      _modelHistoryError = 'Network error. Please check your connection and try again.';
-      notifyListeners();
-    }
-  }
 
   Future<void> fetchHistoryById({required String id, bool force = false}) async {
     if (!force && (_historyByIdStatus == DataUiStatus.loading ||
@@ -440,9 +407,6 @@ class AssetSubCategoryProvider extends ChangeNotifier {
     _utilsStatus = DataUiStatus.initial;
     _utilsError = null;
     _utils = null;
-    _modelHistory = null;
-    _modelHistoryStatus = DataUiStatus.initial;
-    _modelHistoryError = null;
     _historyById = null;
     _historyByIdStatus = DataUiStatus.initial;
     _historyByIdError = null;

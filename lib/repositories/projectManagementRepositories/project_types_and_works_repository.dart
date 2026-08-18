@@ -148,26 +148,6 @@ class ProjectTypesAndWorksRepository {
     );
   }
 
-  Future<AuditHistoryResponse> fetchProjectTypeModelHistory() async {
-    final response = await _apiService.get(
-      ApiEndpoints.projectTypesHistory,
-      requiresAuth: true,
-      backend: backend,
-    );
-
-    final decoded = _apiService.safeDecode(response.data);
-
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return AuditHistoryResponse.fromJson(decoded);
-    }
-
-    throw ApiException(
-      statusCode: response.statusCode,
-      message: _apiService.extractMessage(decoded) ?? 'Failed to fetch model history',
-      details: decoded is Map<String, dynamic> ? decoded : null,
-    );
-  }
-
   Future<AuditHistoryByIdResponse<ProjectTypeHistoryByIdData>> fetchProjectTypeHistoryById({
     required String projectTypeId,
   }) async {
@@ -342,26 +322,6 @@ class ProjectTypesAndWorksRepository {
     );
   }
 
-  Future<AuditHistoryResponse> fetchProjectModelHistory() async {
-    final response = await _apiService.get(
-      ApiEndpoints.projectsModelHistory,
-      requiresAuth: true,
-      backend: backend,
-    );
-
-    final decoded = _apiService.safeDecode(response.data);
-
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return AuditHistoryResponse.fromJson(decoded);
-    }
-
-    throw ApiException(
-      statusCode: response.statusCode,
-      message: _apiService.extractMessage(decoded) ?? 'Failed to fetch model history',
-      details: decoded is Map<String, dynamic> ? decoded : null,
-    );
-  }
-
   Future<AuditHistoryByIdResponse<ProjectHistoryByIdData>> fetchProjectHistoryById({
     required String projectCode,
   }) async {
@@ -505,26 +465,6 @@ class ProjectTypesAndWorksRepository {
     throw ApiException(
       statusCode: response.statusCode,
       message: _apiService.extractMessage(decoded) ?? 'Failed to delete project work',
-      details: decoded is Map<String, dynamic> ? decoded : null,
-    );
-  }
-
-  Future<AuditHistoryResponse> fetchProjectWorksModelHistory() async {
-    final response = await _apiService.get(
-      ApiEndpoints.projectWorksModelHistory,
-      requiresAuth: true,
-      backend: backend,
-    );
-
-    final decoded = _apiService.safeDecode(response.data);
-
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return AuditHistoryResponse.fromJson(decoded);
-    }
-
-    throw ApiException(
-      statusCode: response.statusCode,
-      message: _apiService.extractMessage(decoded) ?? 'Failed to fetch model history',
       details: decoded is Map<String, dynamic> ? decoded : null,
     );
   }

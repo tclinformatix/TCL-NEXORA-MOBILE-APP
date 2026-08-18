@@ -19,6 +19,7 @@ import '../../models/accounting/configuration/accounting_config_company_model.da
 import '../../models/accounting/configuration/currency_model.dart';
 import '../../models/permission_models.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/api_endpoints.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/cards/outlined_cards.dart';
@@ -629,15 +630,9 @@ class _VoucherManagementState extends State<VoucherManagement> {
                   useSafeArea: true,
                   isScrollControlled: true,
                   requestFocus: false,
-                  builder: (context) => Consumer<AccountingVoucherManagementProvider>(
-                    builder: (context, provider, _) {
-                      return AuditHistoryModal(
-                        fetchHistory: () => provider.fetchVouchersModelHistory(force: true),
-                        modelHistory: provider.vouchersModelHistory,
-                        status: provider.vouchersHistoryStatus,
-                        error: provider.vouchersHistoryError,
-                      );
-                    }
+                  builder: (context) => const AuditHistoryModal(
+                    baseEndpoint: ApiEndpoints.accountingJournalEntriesHistory,
+                    fallbackModelName: 'Voucher',
                   ),
                 );
               },

@@ -38,12 +38,10 @@ class ProjectTypesProvider extends ChangeNotifier {
   // Status
   DataUiStatus _utilsStatus = DataUiStatus.initial;
   DataUiStatus _projectTypesStatus = DataUiStatus.initial;
-  DataUiStatus _modelHistoryStatus = DataUiStatus.initial;
   DataUiStatus _historyByIdStatus = DataUiStatus.initial;
 
   DataUiStatus get utilsStatus => _utilsStatus;
   DataUiStatus get projectTypesStatus => _projectTypesStatus;
-  DataUiStatus get modelHistoryStatus => _modelHistoryStatus;
   DataUiStatus get historyByIdStatus => _historyByIdStatus;
 
   int? _currentPage;
@@ -58,12 +56,10 @@ class ProjectTypesProvider extends ChangeNotifier {
 
   String? _utilsError;
   String? _listError;
-  String? _modelHistoryError;
   String? _historyByIdError;
 
   String? get utilsError => _utilsError;
   String? get listError => _listError;
-  String? get modelHistoryError => _modelHistoryError;
   String? get historyByIdError => _historyByIdError;
 
   // Data
@@ -73,7 +69,6 @@ class ProjectTypesProvider extends ChangeNotifier {
   String? _currentSearchQuery;
   String? _selectedCompanyId;
 
-  AuditHistoryResponse? _modelHistory;
   AuditHistoryByIdResponse<ProjectTypeHistoryByIdData>? _historyById;
   String? _lastHistoryByIdId;
 
@@ -93,7 +88,6 @@ class ProjectTypesProvider extends ChangeNotifier {
     }
   }
 
-  AuditHistoryResponse? get modelHistory => _modelHistory;
   AuditHistoryByIdResponse<ProjectTypeHistoryByIdData>? get historyById => _historyById;
 
   // Permissions
@@ -365,34 +359,6 @@ class ProjectTypesProvider extends ChangeNotifier {
       CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
     } finally {
       _projectTypesStatus = DataUiStatus.loaded;
-      notifyListeners();
-    }
-  }
-
-  // Model history
-  Future<void> fetchModelHistory({bool force = false}) async {
-    if (!force && (_modelHistoryStatus == DataUiStatus.loading)) {
-      return;
-    }
-
-    _modelHistoryStatus = DataUiStatus.loading;
-    _modelHistoryError = null;
-    notifyListeners();
-
-    try {
-      final history = await _repository.fetchProjectTypeModelHistory();
-      _modelHistory = history;
-      _modelHistoryStatus = history.history.isNotEmpty ? DataUiStatus.loaded : DataUiStatus.empty;
-      notifyListeners();
-    } on ApiException catch (e) {
-      _modelHistory = null;
-      _modelHistoryStatus = DataUiStatus.error;
-      _modelHistoryError = e.message ?? 'Failed to load history';
-      notifyListeners();
-    } catch (_) {
-      _modelHistory = null;
-      _modelHistoryStatus = DataUiStatus.error;
-      _modelHistoryError = 'Network error. Please check your connection and try again.';
       notifyListeners();
     }
   }

@@ -33,7 +33,6 @@ class AccountingVoucherTypeProvider extends ChangeNotifier {
 
   DataUiStatus _utilsStatus = DataUiStatus.initial;
   DataUiStatus _voucherTypesStatus = DataUiStatus.initial;
-  DataUiStatus _voucherTypeHistoryStatus = DataUiStatus.initial;
 
   DataUiStatus _voucherTypeHistoryByIdStatus = DataUiStatus.initial;
 
@@ -42,11 +41,7 @@ class AccountingVoucherTypeProvider extends ChangeNotifier {
 
   List<VoucherTypeModel> _voucherTypes = const [];
 
-  String? _voucherTypeHistoryError;
-
   String? _voucherTypeHistoryByIdError;
-
-  AuditHistoryResponse? _voucherTypesModelHistory;
 
   AuditHistoryByIdResponse<VoucherTypeHistoryByIdResponse>? _voucherTypeHistoryById;
 
@@ -82,10 +77,6 @@ class AccountingVoucherTypeProvider extends ChangeNotifier {
       return null;
     }
   }
-
-  DataUiStatus get voucherTypeHistoryStatus => _voucherTypeHistoryStatus;
-  String? get voucherTypeHistoryError => _voucherTypeHistoryError;
-  AuditHistoryResponse? get voucherTypesModelHistory => _voucherTypesModelHistory;
 
   DataUiStatus get voucherTypeHistoryByIdStatus => _voucherTypeHistoryByIdStatus;
   String? get voucherTypeHistoryByIdError => _voucherTypeHistoryByIdError;
@@ -276,8 +267,6 @@ class AccountingVoucherTypeProvider extends ChangeNotifier {
 
     if (uuid == null) {
       _voucherTypes = const [];
-      _voucherTypesModelHistory = null;
-      _voucherTypeHistoryStatus = DataUiStatus.empty;
       notifyListeners();
       return;
     }
@@ -414,42 +403,6 @@ class AccountingVoucherTypeProvider extends ChangeNotifier {
     finally {
       _voucherTypesStatus = DataUiStatus.loaded;
       notifyListeners();
-    }
-  }
-
-  Future<void> fetchVoucherTypesModelHistory({bool force = false}) async {
-    if (!force && (_voucherTypeHistoryStatus == DataUiStatus.loading || _voucherTypeHistoryStatus == DataUiStatus.loaded)) {
-      return;
-    }
-
-    _voucherTypeHistoryStatus = DataUiStatus.loading;
-    _voucherTypeHistoryError = null;
-    notifyListeners();
-
-    try {
-      final companyUuid = _selectedCompanyUuid;
-      if (companyUuid == null) {
-        _voucherTypesModelHistory = null;
-        _voucherTypeHistoryStatus = DataUiStatus.error;
-        _voucherTypeHistoryError = 'No company selected';
-        notifyListeners();
-        return;
-      }
-
-      final history = await _repository.fetchVoucherTypesModelHistory(companyUuid: companyUuid);
-      _voucherTypesModelHistory = history;
-      final hasAny = history.history.isNotEmpty;
-      _voucherTypeHistoryStatus = hasAny ? DataUiStatus.loaded : DataUiStatus.empty;
-      notifyListeners();
-    } on ApiException catch (e) {
-      _voucherTypesModelHistory = null;
-      _voucherTypeHistoryStatus = DataUiStatus.error;
-      _voucherTypeHistoryError = e.message ?? 'Failed to load history';
-      notifyListeners();
-    } catch (_) {
-      _voucherTypesModelHistory = null;
-      _voucherTypeHistoryStatus = DataUiStatus.error;
-      _voucherTypeHistoryError = 'Network error. Please check your connection and try again.';
     }
   }
 

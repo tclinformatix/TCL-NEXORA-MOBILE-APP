@@ -129,26 +129,6 @@ class BudgetRepository {
     );
   }
 
-  Future<AuditHistoryResponse> fetchBudgetHeaderModelHistory() async {
-    final response = await _apiService.get(
-      ApiEndpoints.budgetHeaderModelHistory,
-      requiresAuth: true,
-      backend: backend,
-    );
-
-    final decoded = _apiService.safeDecode(response.data);
-
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return AuditHistoryResponse.fromJson(decoded);
-    }
-
-    throw ApiException(
-      statusCode: response.statusCode,
-      message: _apiService.extractMessage(decoded) ?? 'Failed to fetch budget header model history',
-      details: decoded is Map<String, dynamic> ? decoded : null,
-    );
-  }
-
   Future<AuditHistoryByIdResponse<BudgetHeaderHistoryByIdData>> fetchBudgetHeaderHistoryById(String id) async {
     final response = await _apiService.get(
       ApiEndpoints.budgetHeaderHistoryById(id),
@@ -385,27 +365,6 @@ class BudgetRepository {
       throw ApiException(
         statusCode: response.statusCode,
         message: _apiService.extractMessage(decoded) ?? 'Failed to delete budget line',
-        details: decoded is Map<String, dynamic> ? decoded : null,
-      );
-    }
-  }
-
-  Future<AuditHistoryResponse> fetchBudgetLineModelHistory() async {
-    final response = await _apiService.get(
-      ApiEndpoints.budgetItemModelHistory,
-      requiresAuth: true,
-      backend: backend,
-    );
-
-    final decoded = _apiService.safeDecode(response.data);
-
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return AuditHistoryResponse.fromJson(decoded);
-    }
-    else {
-      throw ApiException(
-        statusCode: response.statusCode,
-        message: _apiService.extractMessage(decoded) ?? 'Failed to fetch budget line model history',
         details: decoded is Map<String, dynamic> ? decoded : null,
       );
     }

@@ -12,6 +12,7 @@ import 'package:provider/provider.dart';
 import '../../../models/permission_models.dart';
 import '../../../providers/accounting/accounting_configuration_provider.dart';
 import '../../../theme/app_theme.dart';
+import '../../../utils/api_endpoints.dart';
 import '../../../utils/common_primitives.dart';
 import '../../../utils/permission_registry.dart';
 import '../../../widgets/general/chips.dart';
@@ -91,16 +92,10 @@ class _CurrencyState extends State<Currency> {
                       useSafeArea: true,
                       isScrollControlled: true,
                       requestFocus: false,
-                      builder: (context) => Consumer<AccountingConfigurationProvider>(
-                        builder: (context, provider, _) {
-                          return AuditHistoryModal(
-                            fetchHistory: () => provider.fetchCurrencyHistory(force: true),
-                            modelHistory: provider.currencyHistory,
-                            status: provider.currencyHistoryStatus,
-                            error: provider.currencyHistoryError,
-                            // historyType: AccountingHistoryType.currency,
-                          );
-                        }
+                      builder: (context) => AuditHistoryModal(
+                        baseEndpoint: ApiEndpoints.accountingCurrenciesHistory,
+                        fallbackModelName: 'Currency',
+                        extraQueryParams: {'company_uuid': provider.selectedCompanyUuid ?? ''},
                       ),
                     );
                   },

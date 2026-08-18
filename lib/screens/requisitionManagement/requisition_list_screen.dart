@@ -122,7 +122,7 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
       useSafeArea: true,
       isScrollControlled: true,
       requestFocus: false,
-      builder: (context) => const AuditHistoryModal.endpoint(
+      builder: (context) => const AuditHistoryModal(
         baseEndpoint: ApiEndpoints.requisitionModelHistory,
         fallbackModelName: 'Requisition',
       ),

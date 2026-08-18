@@ -10,6 +10,7 @@ import 'package:nexora/widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
 import '../../../modals/audit_history_modal.dart';
 import '../../../modals/accounting/accounting_configuration_form_modal.dart';
+import '../../../utils/api_endpoints.dart';
 import '../../../utils/color_utils.dart';
 import '../../../utils/common_primitives.dart';
 
@@ -131,15 +132,10 @@ class _ConfigurationState extends State<Configuration> {
                               useSafeArea: true,
                               isScrollControlled: true,
                               requestFocus: false,
-                              builder: (context) => Consumer<AccountingConfigurationProvider>(
-                                builder: (context, provider, _) {
-                                  return AuditHistoryModal(
-                                    fetchHistory: () => provider.fetchConfigHistory(force: true),
-                                    modelHistory: provider.configHistory,
-                                    status: provider.configHistoryStatus,
-                                    error: provider.configHistoryError,
-                                  );
-                                }
+                              builder: (context) => AuditHistoryModal(
+                                baseEndpoint: ApiEndpoints.accountingConfigurationHistory,
+                                fallbackModelName: 'Accounting Configuration',
+                                extraQueryParams: {'company_uuid': selectedUuid},
                               ),
                             );
                           },

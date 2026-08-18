@@ -13,6 +13,7 @@ import '../../../models/accounting/configuration/currency_model.dart';
 import '../../../models/permission_models.dart';
 import '../../../providers/accounting/accounting_configuration_provider.dart';
 import '../../../theme/app_theme.dart';
+import '../../../utils/api_endpoints.dart';
 import '../../../utils/common_primitives.dart';
 import '../../../utils/permission_registry.dart';
 import '../../../widgets/filters/search_filter_dropdown.dart';
@@ -132,15 +133,10 @@ class _FxRatesState extends State<FxRates> {
                             useSafeArea: true,
                             isScrollControlled: true,
                             requestFocus: false,
-                            builder: (context) => Consumer<AccountingConfigurationProvider>(
-                              builder: (context, provider, _) {
-                                return AuditHistoryModal(
-                                  fetchHistory: () => provider.fetchFxRateHistory(force: true),
-                                  modelHistory: provider.fxRateHistory,
-                                  status: provider.fxRateHistoryStatus,
-                                  error: provider.fxRateHistoryError,
-                                );
-                              }
+                            builder: (context) => AuditHistoryModal(
+                              baseEndpoint: ApiEndpoints.accountingFxRatesHistory,
+                              fallbackModelName: 'FX Rate',
+                              extraQueryParams: {'company_uuid': provider.selectedCompanyUuid ?? ''},
                             ),
                           );
                         },

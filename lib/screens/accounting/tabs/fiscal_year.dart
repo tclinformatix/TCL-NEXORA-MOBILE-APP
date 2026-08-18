@@ -16,6 +16,7 @@ import 'package:provider/provider.dart';
 
 import '../../../models/accounting/configuration/accounting_config_fiscal_models.dart';
 import '../../../models/permission_models.dart';
+import '../../../utils/api_endpoints.dart';
 import '../../../utils/common_primitives.dart';
 import '../../../utils/permission_registry.dart';
 
@@ -118,16 +119,10 @@ class _FiscalYearState extends State<FiscalYear> {
                             useSafeArea: true,
                             isScrollControlled: true,
                             requestFocus: false,
-                            builder: (context) => Consumer<AccountingConfigurationProvider>(
-                              builder: (context, provider, _) {
-                                return AuditHistoryModal(
-                                  fetchHistory: () => provider.fetchFiscalYearHistory(force: true),
-                                  modelHistory: provider.fiscalYearHistory,
-                                  status: provider.fiscalYearHistoryStatus,
-                                  error: provider.fiscalYearHistoryError,
-                                  // historyType: AccountingHistoryType.fiscalYear,
-                                );
-                              }
+                            builder: (context) => AuditHistoryModal(
+                              baseEndpoint: ApiEndpoints.accountingFiscalYearHistory,
+                              fallbackModelName: 'Fiscal Year',
+                              extraQueryParams: {'company_uuid': provider.selectedCompanyUuid ?? ''},
                             ),
                           );
                         },

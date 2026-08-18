@@ -23,6 +23,7 @@ import '../../models/permission_models.dart';
 import '../../models/projectManagement/boq/boq_management_and_items_models.dart';
 import '../../models/projectManagement/boq/boq_utils_models.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/api_endpoints.dart';
 import '../../utils/color_utils.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
@@ -104,15 +105,9 @@ class _BoqManagementScreenState extends State<BoqManagementScreen> {
       useSafeArea: true,
       isScrollControlled: true,
       requestFocus: false,
-      builder: (context) => Consumer<BoqManagementProvider>(
-        builder: (context, provider, _) {
-          return AuditHistoryModal(
-            fetchHistory: () => provider.fetchModelHistory(force: true),
-            modelHistory: provider.modelHistory,
-            status: provider.modelHistoryStatus,
-            error: provider.modelHistoryError,
-          );
-        }
+      builder: (context) => const AuditHistoryModal(
+        baseEndpoint: ApiEndpoints.boqHeaderModelHistory,
+        fallbackModelName: 'BOQ Header',
       ),
     );
   }

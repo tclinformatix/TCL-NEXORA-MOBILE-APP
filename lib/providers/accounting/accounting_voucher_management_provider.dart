@@ -51,7 +51,6 @@ class AccountingVoucherManagementProvider extends ChangeNotifier {
   List<CurrencyModel> _companyCurrenciesFromUtils = const [];
   List<String> _companyVoucherStatuses = const [];
 
-  DataUiStatus _vouchersHistoryStatus = DataUiStatus.initial;
   DataUiStatus _voucherTypeHistoryByIdStatus = DataUiStatus.initial;
 
   String? _selectedCompanyUuid;
@@ -67,12 +66,10 @@ class AccountingVoucherManagementProvider extends ChangeNotifier {
 
   List<VoucherModelBasic> _vouchers = const [];
 
-  AuditHistoryResponse? _vouchersModelHistory;
   AuditHistoryByIdResponse<VoucherHistoryByIdResponse>? _voucherHistoryById;
   String? _lastVoucherHistoryById;
 
   String? _vouchersError;
-  String? _vouchersHistoryError;
   String? _voucherTypeHistoryByIdError;
 
   bool get hasViewPermission => _hasViewPermission;
@@ -90,11 +87,9 @@ class AccountingVoucherManagementProvider extends ChangeNotifier {
 
   DataUiStatus get utilsStatus => _utilsStatus;
   DataUiStatus get vouchersStatus => _vouchersStatus;
-  DataUiStatus get vouchersHistoryStatus => _vouchersHistoryStatus;
   DataUiStatus get voucherHistoryByIdStatus => _voucherTypeHistoryByIdStatus;
   String? get voucherHistoryByIdError => _voucherTypeHistoryByIdError;
   String? get vouchersError => _vouchersError;
-  String? get vouchersHistoryError => _vouchersHistoryError;
 
   List<AccountingConfigCompanyModel> get companies => _companiesFromUtils;
   List<VoucherTypeModel> get companyVoucherTypes => _companyVouchersFromUtils;
@@ -143,7 +138,6 @@ class AccountingVoucherManagementProvider extends ChangeNotifier {
 
   List<VoucherModelBasic> get vouchers => _vouchers;
 
-  AuditHistoryResponse? get vouchersModelHistory => _vouchersModelHistory;
   AuditHistoryByIdResponse<VoucherHistoryByIdResponse>? get voucherHistoryById => _voucherHistoryById;
 
   Future<void> checkActionPermissions({bool? forceRefresh, required BuildContext context}) async {
@@ -407,12 +401,8 @@ class AccountingVoucherManagementProvider extends ChangeNotifier {
 
     if (uuid == null) {
       _vouchers = const [];
-      // _vouchersModelHistory = null;
       _vouchersStatus = DataUiStatus.empty;
 
-      // _journals = const [];
-      // _journalsModelHistory = null;
-      _vouchersHistoryStatus = DataUiStatus.empty;
       notifyListeners();
       return;
     }
@@ -648,42 +638,6 @@ class AccountingVoucherManagementProvider extends ChangeNotifier {
       CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
     } finally {
       notifyListeners();
-    }
-  }
-
-  Future<void> fetchVouchersModelHistory({bool force = false}) async {
-    if (!force && (_vouchersHistoryStatus == DataUiStatus.loading || _vouchersHistoryStatus == DataUiStatus.loaded)) {
-      return;
-    }
-
-    _vouchersHistoryStatus = DataUiStatus.loading;
-    _vouchersHistoryError = null;
-    notifyListeners();
-
-    try {
-      final companyUuid = _selectedCompanyUuid;
-      if (companyUuid == null) {
-        _vouchersModelHistory = null;
-        _vouchersHistoryStatus = DataUiStatus.error;
-        _vouchersHistoryError = 'No company selected';
-        notifyListeners();
-        return;
-      }
-
-      final history = await _repository.fetchVouchersModelHistory();
-      _vouchersModelHistory = history;
-      final hasAny = history.history.isNotEmpty;
-      _vouchersHistoryStatus = hasAny ? DataUiStatus.loaded : DataUiStatus.empty;
-      notifyListeners();
-    } on ApiException catch (e) {
-      _vouchersModelHistory = null;
-      _vouchersHistoryStatus = DataUiStatus.error;
-      _vouchersHistoryError = e.message ?? 'Failed to load history';
-      notifyListeners();
-    } catch (_) {
-      _vouchersModelHistory = null;
-      _vouchersHistoryStatus = DataUiStatus.error;
-      _vouchersHistoryError = 'Network error. Please check your connection and try again.';
     }
   }
 

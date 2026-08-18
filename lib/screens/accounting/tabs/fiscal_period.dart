@@ -16,6 +16,7 @@ import 'package:provider/provider.dart';
 
 import '../../../models/accounting/configuration/accounting_config_fiscal_models.dart';
 import '../../../models/permission_models.dart';
+import '../../../utils/api_endpoints.dart';
 import '../../../utils/common_primitives.dart';
 import '../../../utils/permission_registry.dart';
 import '../../../widgets/general/no_permission.dart';
@@ -132,15 +133,10 @@ class _FiscalPeriodState extends State<FiscalPeriod> {
                             useSafeArea: true,
                             isScrollControlled: true,
                             requestFocus: false,
-                            builder: (context) => Consumer<AccountingConfigurationProvider>(
-                              builder: (context, provider, _) {
-                                return AuditHistoryModal(
-                                  fetchHistory: () => provider.fetchFiscalPeriodHistory(force: true),
-                                  modelHistory: provider.fiscalPeriodHistory,
-                                  status: provider.fiscalPeriodHistoryStatus,
-                                  error: provider.fiscalPeriodHistoryError
-                                );
-                              }
+                            builder: (context) => AuditHistoryModal(
+                              baseEndpoint: ApiEndpoints.accountingFiscalPeriodHistory,
+                              fallbackModelName: 'Fiscal Period',
+                              extraQueryParams: {'company_uuid': provider.selectedCompanyUuid ?? ''},
                             ),
                           );
                         },
@@ -527,8 +523,8 @@ class FiscalPeriodListTile extends StatelessWidget {
                               fiscalPeriod.endDate,
                             ),
                             data: provider.fiscalPeriodHistoryById!,
-                            status: provider.fiscalPeriodHistoryStatus,
-                            error: provider.fiscalPeriodHistoryError,
+                            status: provider.fiscalPeriodHistoryByIdStatus,
+                            error: provider.fiscalPeriodHistoryByIdError,
                           );
                         }
                       ),

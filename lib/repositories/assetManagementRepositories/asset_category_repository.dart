@@ -238,26 +238,6 @@ class AssetCategoryRepository {
     }
   }
 
-  Future<AuditHistoryResponse> fetchAssetCategoryHistory() async {
-    final response = await _apiService.get(
-      ApiEndpoints.assetCategoryHistory,
-      requiresAuth: true,
-      backend: backend,
-    );
-
-    final decoded = _apiService.safeDecode(response.data);
-
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return AuditHistoryResponse.fromJson(decoded);
-    } else {
-      throw ApiException(
-        statusCode: response.statusCode,
-        message: _apiService.extractMessage(decoded),
-        details: decoded,
-      );
-    }
-  }
-
   Future<AuditHistoryByIdResponse<AssetCategoryFieldRequirementHistoryData>> fetchAssetCategoryFieldRequirementHistoryById(String categoryId, String pk) async {
     final response = await _apiService.get(
       ApiEndpoints.assetCategoryFieldRequirementHistory(categoryId, pk),

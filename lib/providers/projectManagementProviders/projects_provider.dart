@@ -39,12 +39,10 @@ class ProjectsProvider extends ChangeNotifier {
   // Status
   DataUiStatus _utilsStatus = DataUiStatus.initial;
   DataUiStatus _projectsStatus = DataUiStatus.initial;
-  DataUiStatus _modelHistoryStatus = DataUiStatus.initial;
   DataUiStatus _historyByIdStatus = DataUiStatus.initial;
 
   DataUiStatus get utilsStatus => _utilsStatus;
   DataUiStatus get projectsStatus => _projectsStatus;
-  DataUiStatus get modelHistoryStatus => _modelHistoryStatus;
   DataUiStatus get historyByIdStatus => _historyByIdStatus;
 
   // Pagination
@@ -60,12 +58,10 @@ class ProjectsProvider extends ChangeNotifier {
   // Errors
   String? _utilsError;
   String? _listError;
-  String? _modelHistoryError;
   String? _historyByIdError;
 
   String? get utilsError => _utilsError;
   String? get listError => _listError;
-  String? get modelHistoryError => _modelHistoryError;
   String? get historyByIdError => _historyByIdError;
 
   // Filter/utils data
@@ -140,11 +136,9 @@ class ProjectsProvider extends ChangeNotifier {
   String? get currentSearchQuery => _currentSearchQuery;
 
   // History
-  AuditHistoryResponse? _modelHistory;
   AuditHistoryByIdResponse<ProjectHistoryByIdData>? _historyById;
   String? _lastHistoryByIdId;
 
-  AuditHistoryResponse? get modelHistory => _modelHistory;
   AuditHistoryByIdResponse<ProjectHistoryByIdData>? get historyById => _historyById;
 
   // Permissions
@@ -546,34 +540,6 @@ class ProjectsProvider extends ChangeNotifier {
     _filterEmployees = const [];
     _clearSearch();
     await fetchProjects();
-  }
-
-  // Model history
-  Future<void> fetchModelHistory({bool force = false}) async {
-    if (!force && (_modelHistoryStatus == DataUiStatus.loading)) {
-      return;
-    }
-
-    _modelHistoryStatus = DataUiStatus.loading;
-    _modelHistoryError = null;
-    notifyListeners();
-
-    try {
-      final history = await _repository.fetchProjectModelHistory();
-      _modelHistory = history;
-      _modelHistoryStatus = history.history.isNotEmpty ? DataUiStatus.loaded : DataUiStatus.empty;
-      notifyListeners();
-    } on ApiException catch (e) {
-      _modelHistory = null;
-      _modelHistoryStatus = DataUiStatus.error;
-      _modelHistoryError = e.message ?? 'Failed to load history';
-      notifyListeners();
-    } catch (_) {
-      _modelHistory = null;
-      _modelHistoryStatus = DataUiStatus.error;
-      _modelHistoryError = 'Network error. Please check your connection and try again.';
-      notifyListeners();
-    }
   }
 
   // History by ID

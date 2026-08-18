@@ -17,6 +17,7 @@ import '../../modals/audit_history_modal.dart';
 import '../../models/permission_models.dart';
 import '../../models/projectManagement/budget/budget_management_models.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/api_endpoints.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../../utils/string_transformations.dart';
@@ -91,15 +92,9 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
       useSafeArea: true,
       isScrollControlled: true,
       requestFocus: false,
-      builder: (context) => Consumer<BudgetManagementProvider>(
-        builder: (context, provider, _) {
-          return AuditHistoryModal(
-            fetchHistory: () => provider.fetchModelHistory(),
-            modelHistory: provider.modelHistory,
-            status: provider.modelHistoryStatus,
-            error: provider.modelHistoryError,
-          );
-        }
+      builder: (context) => const AuditHistoryModal(
+        baseEndpoint: ApiEndpoints.budgetHeaderModelHistory,
+        fallbackModelName: 'Budget Header',
       ),
     );
   }

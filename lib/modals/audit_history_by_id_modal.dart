@@ -1,14 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:nexora/theme/app_theme.dart';
-import 'package:nexora/widgets/general/action_log_widgets.dart';
-import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 
 import '../models/audit_history_models.dart';
 import '../utils/color_utils.dart';
 import '../utils/common_primitives.dart';
+import '../widgets/general/audit_history_timeline_list.dart';
 import '../widgets/general/modal_header_sliver_app_bar.dart';
-import '../widgets/general/timeline_entry.dart';
 
 class AuditHistoryByIdModal extends StatefulWidget {
 
@@ -61,136 +58,13 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
     );
   }
 
-  Widget _changeItem(BuildContext context, AuditHistoryChange c) {
-    final labelStyle = Theme.of(context).textTheme.labelLarge;
-    final valueStyle = Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.bold);
-    final fieldName = c.fieldName ?? c.field ?? 'N/A';
-    final oldValue = c.oldValue != null && c.oldValue?.isNotEmpty == true ? c.oldValue! : 'N/A';
-    final newValue = c.newValue != null && c.newValue?.isNotEmpty == true ? c.newValue! : 'N/A';
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          TitleValueText(
-            title: 'Field: ',
-            value: fieldName,
-            style: labelStyle,
-            valueStyle: valueStyle,
-          ),
-          const SizedBox(width: 10),
-          TitleValueText(
-            title: 'Old Value: ',
-            value: oldValue,
-            style: labelStyle,
-            valueStyle: valueStyle?.copyWith(color: AppTheme.dangerColor),
-          ),
-          const SizedBox(width: 10),
-          TitleValueText(
-            title: 'New Value: ',
-            value: newValue,
-            style: labelStyle,
-            valueStyle: valueStyle?.copyWith(color: Colors.green),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _changesTable(BuildContext context, List<AuditHistoryChange> changes) {
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.only(top: 8),
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      decoration: ShapeDecoration(
-        color: Colors.grey.withAlpha(Theme.of(context).brightness == Brightness.dark ? 30 : 60),
-        shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
-      ),
-      child: changes.isEmpty
-          ? Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Text('No field-level changes', style: Theme.of(context).textTheme.labelLarge),
-            )
-          : ListView.separated(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: changes.length,
-              itemBuilder: (context, index) {
-                return _changeItem(context, changes[index]);
-              },
-              separatorBuilder: (context, index) => const Divider(height: 16),
-            ),
-    );
-  }
-
   Widget _timeline(BuildContext context, List<AuditHistoryByIdEntry> entries) {
     if (entries.isEmpty) {
       return const Center(child: Text('No history found'));
     }
 
-    return ListView.builder(
-      itemCount: entries.length,
-      itemBuilder: (context, i) {
-        final e = entries[i];
-        final isLast = i == entries.length - 1;
-
-        final actionString = (e.actionType ?? e.action ?? 'Action').toString();
-        final actionType = resolveActionType(actionString);
-        final accent = resolveActionColor(actionType);
-
-        final timeLabel = e.timestamp != null ? DateFormat('dd MMM yyyy, h:mm:ss a').format(e.timestamp!) : null;
-
-        return TimelineEntry(
-          nodeSize: 18,
-          connectorThickness: 2,
-          isLastEntry: isLast,
-          color: Colors.blueGrey,
-          expandedColor: accent,
-          backgroundColor: Theme.of(context).bottomSheetTheme.modalBackgroundColor,
-          title: Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              ActionBadge(type: actionType),
-              if (timeLabel != null) ...[
-                const SizedBox(width: 6),
-                Text(timeLabel, style: Theme.of(context).textTheme.labelLarge),
-              ],
-            ],
-          ),
-          subtitle: e.performedBy != null
-              ? RichText(
-                  text: TextSpan(
-                    text: 'Performed by: ',
-                    style: Theme.of(context).textTheme.labelLarge,
-                    children: [
-                      TextSpan(
-                        text: e.performedBy,
-                        style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.bold),
-                      ),
-                    ],
-                  ),
-                )
-              : null,
-          titleTrailing: CountBadge(type: CountType.field, count: e.changesCount ?? e.changesMade.length),
-          body: Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if ((e.summary ?? '').isNotEmpty) ...[
-                  Text(e.summary!, style: Theme.of(context).textTheme.labelLarge),
-                  const SizedBox(height: 8),
-                ] else if ((e.description ?? '').isNotEmpty) ...[
-                  Text(e.description!, style: Theme.of(context).textTheme.labelLarge),
-                  const SizedBox(height: 8),
-                ],
-                _changesTable(context, e.changesMade),
-              ],
-            ),
-          ),
-        );
-      },
+    return AuditHistoryTimelineList(
+      items: entries.map(AuditHistoryTimelineItem.fromByIdEntry).toList(growable: false),
     );
   }
 

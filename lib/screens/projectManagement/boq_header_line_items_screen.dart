@@ -26,6 +26,7 @@ import '../../models/permission_models.dart';
 import '../../models/projectManagement/boq/boq_items_models.dart';
 import '../../models/projectManagement/boq/boq_management_and_items_models.dart';
 import '../../routes/app_routes.dart';
+import '../../utils/api_endpoints.dart';
 import '../../utils/color_utils.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
@@ -125,15 +126,9 @@ class _BoqHeaderLineItemsScreenState extends State<BoqHeaderLineItemsScreen>
       useSafeArea: true,
       isScrollControlled: true,
       requestFocus: false,
-      builder: (context) => Consumer<BoqHeaderLineItemsProvider>(
-        builder: (context, provider, child) {
-          return AuditHistoryModal(
-            fetchHistory: () => provider.fetchModelHistory(),
-            modelHistory: provider.modelHistory,
-            status: provider.modelHistoryStatus,
-            error: provider.modelHistoryError,
-          );
-        }
+      builder: (context) => const AuditHistoryModal(
+        baseEndpoint: ApiEndpoints.boqLineModelHistory,
+        fallbackModelName: 'BOQ Line Item',
       ),
     );
   }

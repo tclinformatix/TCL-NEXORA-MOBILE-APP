@@ -18,6 +18,7 @@ import '../../modals/audit_history_by_id_modal.dart';
 import '../../modals/audit_history_modal.dart';
 import '../../models/permission_models.dart';
 import '../../routes/app_routes.dart';
+import '../../utils/api_endpoints.dart';
 import '../../utils/color_utils.dart';
 import 'asset_details_screen.dart';
 import '../../theme/app_theme.dart';
@@ -73,15 +74,9 @@ class _AssetScreenState extends State<AssetScreen> {
       useSafeArea: true,
       isScrollControlled: true,
       requestFocus: false,
-      builder: (context) => Consumer<AssetProvider>(
-        builder: (context, provider, _) {
-          return AuditHistoryModal(
-            fetchHistory: () => provider.fetchModelHistory(),
-            modelHistory: provider.modelHistory,
-            status: provider.modelHistoryStatus,
-            error: provider.modelHistoryError,
-          );
-        },
+      builder: (context) => const AuditHistoryModal(
+        baseEndpoint: ApiEndpoints.assetHistory,
+        fallbackModelName: 'Asset',
       ),
     );
   }

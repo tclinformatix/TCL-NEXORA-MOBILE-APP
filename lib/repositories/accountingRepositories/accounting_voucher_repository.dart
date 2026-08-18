@@ -390,28 +390,6 @@ class AccountingVoucherRepository {
     }
   }
 
-  Future<AuditHistoryResponse> fetchVoucherTypesModelHistory({
-    required String companyUuid,
-  }) async {
-    final response = await _apiService.get(
-      ApiEndpoints.accountingJournalTypeHistory,
-      requiresAuth: true,
-      backend: backend,
-    );
-
-    final decoded = _apiService.safeDecode(response.data);
-
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300) {
-      return AuditHistoryResponse.fromJson(decoded);
-    } else {
-      throw ApiException(
-        statusCode: response.statusCode,
-        message: _apiService.extractMessage(decoded) ?? 'Failed to fetch voucher types history',
-        details: decoded is Map<String, dynamic> ? decoded : null,
-      );
-    }
-  }
-
   Future<AuditHistoryByIdResponse<VoucherTypeHistoryByIdResponse>> fetchVoucherTypeHistoryById({required String voucherUuid}) async {
     final response = await _apiService.get(
       ApiEndpoints.accountingJournalTypeHistoryById(voucherUuid),
@@ -510,26 +488,6 @@ class AccountingVoucherRepository {
       throw ApiException(
         statusCode: response.statusCode,
         message: _apiService.extractMessage(decoded) ?? 'Failed to archive voucher entry',
-        details: decoded is Map<String, dynamic> ? decoded : null,
-      );
-    }
-  }
-
-  Future<AuditHistoryResponse> fetchVouchersModelHistory() async {
-    final response = await _apiService.get(
-      ApiEndpoints.accountingJournalEntriesHistory,
-      requiresAuth: true,
-      backend: backend,
-    );
-
-    final decoded = _apiService.safeDecode(response.data);
-
-    if (response.statusCode != null && response.statusCode! >= 200 && response.statusCode! <300) {
-      return AuditHistoryResponse.fromJson(decoded);
-    } else {
-      throw ApiException(
-        statusCode: response.statusCode,
-        message: _apiService.extractMessage(decoded) ?? 'Failed to fetch voucher history',
         details: decoded is Map<String, dynamic> ? decoded : null,
       );
     }
