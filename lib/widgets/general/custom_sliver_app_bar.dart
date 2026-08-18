@@ -9,6 +9,7 @@ class CustomSliverAppBar extends StatelessWidget {
   final bool? floating;
   final bool? pinned;
   final bool? snap;
+  final Color? backgroundColor;
 
   const CustomSliverAppBar({
     super.key,
@@ -20,6 +21,7 @@ class CustomSliverAppBar extends StatelessWidget {
     this.floating = true,
     this.pinned = false,
     this.snap = true,
+    this.backgroundColor,
   });
 
   @override
@@ -69,6 +71,7 @@ class CustomSliverAppBar extends StatelessWidget {
       actions: actions,
       bottom: appBarBottomWidget,
       automaticallyImplyActions: false,
+      backgroundColor: backgroundColor,
     );
   }
 }

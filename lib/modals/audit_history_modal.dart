@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:nexora/theme/app_theme.dart';
+import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:nexora/widgets/general/action_log_widgets.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
@@ -18,8 +21,9 @@ import '../widgets/general/timeline_entry.dart';
 /// Use [AuditHistoryModal.endpoint] for the current backend convention,
 /// where the modal fetches and manages its own cascading year -> month ->
 /// date -> entries data from a `baseEndpoint` (called with no query params
-/// for the years list, then `?year=$year`, `?year=$year&month=$month`, and
-/// `?year=$year&month=$month&date=$date` as the user drills down).
+/// for the years list, then `year`, `year`+`month`, and `year`+`month`+`date`
+/// as query params as the user drills down). It also supports `search`,
+/// `start_date`, and `end_date` query params, applied at every level.
 ///
 /// The default constructor is the legacy, externally-driven mode (caller
 /// fetches the whole year/month/date tree up front via its own
@@ -94,11 +98,55 @@ class _EndpointAuditHistoryModal extends StatefulWidget {
   State<_EndpointAuditHistoryModal> createState() => _EndpointAuditHistoryModalState();
 }
 
+/// Wraps [child] in a [RefreshIndicator] backed by an always-scrollable
+/// filler, so pull-to-refresh works even on non-scrollable content (loading
+/// spinners, error/empty states).
+Widget _refreshableFiller({required Future<void> Function() onRefresh, required Widget child}) {
+  return RefreshIndicator(
+    onRefresh: onRefresh,
+    child: LayoutBuilder(
+      builder: (context, constraints) => ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: child,
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+Widget _historyPill(BuildContext context, {required String label, required Color color}) {
+  return Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+    decoration: ShapeDecoration(
+      color: color.withAlpha(40),
+      shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(24)),
+    ),
+    child: Text(
+      label,
+      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+        color: Theme.of(context).brightness == Brightness.dark ? color.toMaterialColor.shade300 : color,
+        fontWeight: FontWeight.bold,
+      ),
+    ),
+  );
+}
+
 class _EndpointAuditHistoryModalState extends State<_EndpointAuditHistoryModal> {
   final PageController _pageController = PageController();
   int _pageIndex = 0;
 
   String? _modelName;
+
+  final TextEditingController _searchController = TextEditingController();
+  final TextEditingController _startDateController = TextEditingController();
+  final TextEditingController _endDateController = TextEditingController();
+  Timer? _searchDebounce;
+  DateTime? _startDate;
+  DateTime? _endDate;
 
   DataUiStatus _yearsStatus = DataUiStatus.initial;
   String? _yearsError;
@@ -133,23 +181,35 @@ class _EndpointAuditHistoryModalState extends State<_EndpointAuditHistoryModal> 
   @override
   void dispose() {
     _pageController.dispose();
+    _searchController.dispose();
+    _startDateController.dispose();
+    _endDateController.dispose();
+    _searchDebounce?.cancel();
     super.dispose();
   }
 
   String get _resolvedModelName => _modelName ?? widget.fallbackModelName ?? 'Audit Model';
 
   Map<String, dynamic>? _buildQueryParams() {
+    final params = <String, dynamic>{};
+
+    final search = _searchController.text.trim();
+    if (search.isNotEmpty) params['search'] = search;
+    if (_startDate != null) params['start_date'] = DateFormat('yyyy-MM-dd').format(_startDate!);
+    if (_endDate != null) params['end_date'] = DateFormat('yyyy-MM-dd').format(_endDate!);
+
     final year = _selectedYear;
     final month = _selectedMonth;
     final date = _selectedDate;
-    if (year == null) return null;
+    if (year != null) {
+      params['year'] = year;
+      if (month != null) {
+        params['month'] = month.month;
+        if (date != null) params['date'] = date;
+      }
+    }
 
-    final params = <String, dynamic>{'year': year};
-    if (month == null) return params;
-    params['month'] = month.month;
-    if (date == null) return params;
-    params['date'] = date;
-    return params;
+    return params.isEmpty ? null : params;
   }
 
   Future<AuditHistoryLevelResponse> _fetchLevel() async {
@@ -360,53 +420,159 @@ class _EndpointAuditHistoryModalState extends State<_EndpointAuditHistoryModal> 
     }
   }
 
-  Future<void> _refreshCurrentPage() async {
-    switch (_pageIndex) {
-      case 0:
-        await _fetchYears();
-        break;
-      case 1:
-        await _fetchMonths();
-        break;
-      case 2:
-        await _fetchDates();
-        break;
-      default:
-        await _fetchEntries();
+  Future<void> _jumpTo(int targetPage) async {
+    while (_pageIndex > targetPage) {
+      await _goBack();
     }
   }
 
-  String _pageTitle() {
-    return switch (_pageIndex) {
-      0 => 'History - $_resolvedModelName',
-      1 => 'Year: ${_selectedYear ?? ''}',
-      2 => 'Month: ${_selectedMonth?.monthName ?? ''}',
-      _ => 'Date: ${_selectedDateLabel()}',
-    };
+  Future<void> _applyFilters() async {
+    _searchDebounce?.cancel();
+    setState(() {
+      _selectedYear = null;
+      _selectedMonth = null;
+      _selectedDate = null;
+      _months = const [];
+      _dates = const [];
+      _entries = const [];
+      _yearsStatus = DataUiStatus.initial;
+    });
+    if (_pageIndex != 0) {
+      await _goTo(0);
+    }
+    await _fetchYears();
   }
 
-  String _selectedDateLabel() {
-    final y = _selectedYear;
-    final m = _selectedMonth?.monthName;
-    final d = _selectedDate;
-    if (y == null || m == null || d == null) return '';
-    return '$m $d, $y';
+  void _onSearchChanged(String value) {
+    _searchDebounce?.cancel();
+    setState(() {}); // update clear-button + filter chip immediately
+    _searchDebounce = Timer(const Duration(milliseconds: 500), () {
+      if (!mounted) return;
+      _applyFilters();
+    });
   }
 
-  Widget _pill(BuildContext context, {required String label, required Color color}) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-      decoration: ShapeDecoration(
-        color: color.withAlpha(40),
-        shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(24)),
-      ),
-      child: Text(
-        label,
-        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-          color: Theme.of(context).brightness == Brightness.dark ? color.toMaterialColor.shade300 : color,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
+  void _clearSearch() {
+    _searchDebounce?.cancel();
+    setState(() {
+      _searchController.clear();
+    });
+    _applyFilters();
+  }
+
+  void _applyStartDate(DateTime picked) {
+    setState(() {
+      _startDate = picked;
+      _startDateController.text = DateFormat('yyyy-MM-dd').format(picked);
+    });
+    _applyFilters();
+  }
+
+  void _applyEndDate(DateTime picked) {
+    setState(() {
+      _endDate = picked;
+      _endDateController.text = DateFormat('yyyy-MM-dd').format(picked);
+    });
+    _applyFilters();
+  }
+
+  void _clearStartDate() {
+    setState(() {
+      _startDate = null;
+      _startDateController.clear();
+    });
+    _applyFilters();
+  }
+
+  void _clearEndDate() {
+    setState(() {
+      _endDate = null;
+      _endDateController.clear();
+    });
+    _applyFilters();
+  }
+
+  void _resetDateFilters() {
+    setState(() {
+      _startDate = null;
+      _endDate = null;
+      _startDateController.clear();
+      _endDateController.clear();
+    });
+    _applyFilters();
+  }
+
+  Future<void> _openDateFilterDialog() async {
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (dialogContext, setDialogState) {
+            return AlertDialog(
+              title: const Text('Filter by Date'),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CustomTextFormField(
+                    controller: _startDateController,
+                    label: 'Start Date',
+                    hint: 'Select date',
+                    isReadOnly: true,
+                    isDense: true,
+                    suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
+                    onTap: () async {
+                      final picked = await showDatePicker(
+                        context: dialogContext,
+                        initialDate: _startDate ?? DateTime.now(),
+                        firstDate: DateTime(2000),
+                        lastDate: DateTime(2100),
+                      );
+                      if (picked != null) {
+                        _applyStartDate(picked);
+                        setDialogState(() {});
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  CustomTextFormField(
+                    controller: _endDateController,
+                    label: 'End Date',
+                    hint: 'Select date',
+                    isReadOnly: true,
+                    isDense: true,
+                    suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
+                    onTap: () async {
+                      final picked = await showDatePicker(
+                        context: dialogContext,
+                        initialDate: _endDate ?? DateTime.now(),
+                        firstDate: DateTime(2000),
+                        lastDate: DateTime(2100),
+                      );
+                      if (picked != null) {
+                        _applyEndDate(picked);
+                        setDialogState(() {});
+                      }
+                    },
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () {
+                    _resetDateFilters();
+                    setDialogState(() {});
+                  },
+                  child: const Text('Reset'),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: const Text('Close'),
+                ),
+              ],
+            );
+          },
+        );
+      },
     );
   }
 
@@ -420,11 +586,131 @@ class _EndpointAuditHistoryModalState extends State<_EndpointAuditHistoryModal> 
         }
       },
       child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsetsGeometry.symmetric(horizontal: 16, vertical: 8),
-          child: _buildBody(context),
-        ),
+        child: _buildBody(context),
       ),
+    );
+  }
+
+  Widget _searchField(BuildContext context) {
+    final hasDateFilter = _startDate != null || _endDate != null;
+    return CustomTextFormField(
+      controller: _searchController,
+      hint: 'Search history...',
+      isDense: true,
+      prefixIcon: const Icon(Icons.search_rounded),
+      onChanged: (v) => _onSearchChanged(v ?? ''),
+      suffix: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (_searchController.text.isNotEmpty)
+            IconButton(
+              onPressed: _clearSearch,
+              tooltip: 'Clear search',
+              icon: const Icon(Icons.close_rounded),
+            ),
+          IconButton(
+            onPressed: _openDateFilterDialog,
+            tooltip: 'Filter by date',
+            icon: Icon(
+              Icons.filter_alt_rounded,
+              color: hasDateFilter ? AppTheme.primaryColor : null,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _filterChipsRow(BuildContext context) {
+    final chips = <Widget>[];
+    final search = _searchController.text.trim();
+    if (search.isNotEmpty) {
+      chips.add(_FilterChip(label: 'Search: $search', onClear: _clearSearch));
+    }
+    if (_startDate != null) {
+      chips.add(_FilterChip(label: 'From: ${_startDateController.text}', onClear: _clearStartDate));
+    }
+    if (_endDate != null) {
+      chips.add(_FilterChip(label: 'To: ${_endDateController.text}', onClear: _clearEndDate));
+    }
+    if (chips.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: Wrap(spacing: 6, runSpacing: 6, children: chips),
+    );
+  }
+
+  Widget _breadcrumbSeparator(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 2),
+      child: Icon(Icons.chevron_right_rounded, size: 16, color: Theme.of(context).hintColor),
+    );
+  }
+
+  Widget _breadcrumbCrumb(BuildContext context, {required String label, VoidCallback? onTap}) {
+    final text = Text(
+      label,
+      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+        color: onTap != null ? AppTheme.primaryColor : Theme.of(context).textTheme.bodyMedium?.color,
+        fontWeight: FontWeight.bold,
+      ),
+    );
+    if (onTap == null) {
+      return Padding(padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2), child: text);
+    }
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(6),
+      child: Padding(padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2), child: text),
+    );
+  }
+
+  Widget _breadcrumbRow(BuildContext context) {
+    final year = _selectedYear;
+    final month = _selectedMonth;
+    final date = _selectedDate;
+    if (year == null) return const SizedBox.shrink();
+
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        InkWell(
+          onTap: () => _jumpTo(0),
+          borderRadius: BorderRadius.circular(6),
+          child: const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+            child: Icon(Icons.home_rounded, size: 16, color: AppTheme.primaryColor),
+          ),
+        ),
+        _breadcrumbSeparator(context),
+        // Tapping a crumb goes to the list of items *within* it (year ->
+        // months, month -> dates). The date crumb has no deeper list, so
+        // it's not tappable; use the home icon to get back to years.
+        _breadcrumbCrumb(context, label: year, onTap: () => _jumpTo(1)),
+        if (month != null) ...[
+          _breadcrumbSeparator(context),
+          _breadcrumbCrumb(context, label: month.monthName, onTap: () => _jumpTo(2)),
+        ],
+        if (date != null) ...[
+          _breadcrumbSeparator(context),
+          _breadcrumbCrumb(context, label: date),
+        ],
+      ],
+    );
+  }
+
+  Widget _changesBadgeRow(BuildContext context) {
+    if (_pageIndex != 3) return const SizedBox.shrink();
+    if (_totalChanges == null && _totalInstancesAffected == null) return const SizedBox.shrink();
+    return Wrap(
+      spacing: 6,
+      runSpacing: 4,
+      children: [
+        if (_totalChanges != null)
+          _historyPill(context, label: '$_totalChanges Total Changes', color: AppTheme.secondaryColor),
+        if (_totalInstancesAffected != null)
+          _historyPill(context, label: '$_totalInstancesAffected Instances Affected', color: AppTheme.primaryColor),
+      ],
     );
   }
 
@@ -432,161 +718,203 @@ class _EndpointAuditHistoryModalState extends State<_EndpointAuditHistoryModal> 
     required DataUiStatus status,
     required String? error,
     required VoidCallback onRetry,
+    required Future<void> Function() onRefresh,
     required Widget child,
   }) {
     if (status == DataUiStatus.loading || status == DataUiStatus.initial) {
-      return const Center(
-        child: Padding(
+      return _refreshableFiller(
+        onRefresh: onRefresh,
+        child: const Padding(
           padding: EdgeInsets.symmetric(vertical: 24),
-          child: CircularProgressIndicator(),
+          child: Center(child: CircularProgressIndicator()),
         ),
       );
     }
     if (status == DataUiStatus.error) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(error ?? 'Failed to load history'),
-            const SizedBox(height: 8),
-            TextButton.icon(
-              onPressed: onRetry,
-              icon: const Icon(Icons.refresh_rounded),
-              label: const Text('Retry'),
-            ),
-          ],
+      return _refreshableFiller(
+        onRefresh: onRefresh,
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(error ?? 'Failed to load history'),
+              const SizedBox(height: 8),
+              TextButton.icon(
+                onPressed: onRetry,
+                icon: const Icon(Icons.refresh_rounded),
+                label: const Text('Retry'),
+              ),
+            ],
+          ),
         ),
       );
     }
     if (status == DataUiStatus.empty) {
-      return const Center(child: Text('No history found'));
+      return _refreshableFiller(
+        onRefresh: onRefresh,
+        child: const Center(child: Text('No history found')),
+      );
     }
     return child;
   }
 
   Widget _buildBody(BuildContext context) {
-    return CustomScrollView(
-      slivers: [
-        ModalHeaderSliverAppBar(
-          icon: Icons.history_rounded,
-          title: _pageTitle(),
-          onClose: () {
-            Navigator.pop(context);
-          },
+    String title = 'Audit History - $_resolvedModelName';
+    TextStyle? titleStyle = title.length > 18
+        ? Theme.of(context).textTheme.titleSmall
+        : title.length > 12 && title.length <= 18
+        ? Theme.of(context).textTheme.titleMedium
+        : Theme.of(context).textTheme.titleLarge;
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        titleTextStyle: titleStyle,
+        titleSpacing: 0,
+        automaticallyImplyLeading: false,
+        leading: _pageIndex > 0
+            ? IconButton(
+                visualDensity: VisualDensity.compact,
+                onPressed: _goBack,
+                tooltip: 'Back',
+                icon: const Icon(Icons.arrow_back_rounded),
+              )
+            : const Icon(Icons.history),
+        title: Text(title),
+        actions: [
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            onPressed: () => Navigator.pop(context),
+            tooltip: 'Close',
+            icon: const Icon(Icons.close_rounded),
+          )
+        ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(kToolbarHeight),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: _searchField(context),
+          )
         ),
-        SliverPadding(
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          sliver: SliverToBoxAdapter(
-            child: Row(
+      ),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Padding(
+          //   padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+          //   child: _searchField(context),
+          // ),
+          _filterChipsRow(context),
+          // _breadcrumbRow(context),
+
+          Padding(
+            padding: const EdgeInsets.only(left: 16, right: 16, top: 8),
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              // runSpacing: 2,
+              alignment: WrapAlignment.spaceBetween,
               children: [
-                if (_pageIndex > 0) ...[
-                  Tooltip(
-                    message: 'Go Back',
-                    child: InkWell(
-                      onTap: _goBack,
-                      customBorder: const CircleBorder(),
-                      child: Padding(
-                        padding: const EdgeInsets.all(6),
-                        child: Icon(
-                          Icons.arrow_back_rounded,
-                          color: Theme.of(context).textTheme.bodyMedium?.color,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                ],
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Model: $_resolvedModelName',
-                        style: Theme.of(context).textTheme.bodyMedium,
-                      ),
-                      if (_pageIndex == 3 && (_totalChanges != null || _totalInstancesAffected != null)) ...[
-                        const SizedBox(height: 4),
-                        Wrap(
-                          spacing: 6,
-                          runSpacing: 4,
-                          children: [
-                            if (_totalChanges != null)
-                              _pill(
-                                context,
-                                label: '$_totalChanges Total Changes',
-                                color: AppTheme.secondaryColor,
-                              ),
-                            if (_totalInstancesAffected != null)
-                              _pill(
-                                context,
-                                label: '$_totalInstancesAffected Instances Affected',
-                                color: AppTheme.primaryColor,
-                              ),
-                          ],
-                        ),
-                      ],
-                    ],
+                _breadcrumbRow(context),
+                _changesBadgeRow(context)
+              ],
+            ),
+          ),
+          Expanded(
+            child: PageView(
+              controller: _pageController,
+              physics: const NeverScrollableScrollPhysics(),
+              children: [
+                _statusScaffold(
+                  status: _yearsStatus,
+                  error: _yearsError,
+                  onRetry: _fetchYears,
+                  onRefresh: _fetchYears,
+                  child: _EndpointYearsPage(
+                    years: _years,
+                    onSelect: _selectYear,
+                    onRefresh: _fetchYears,
                   ),
                 ),
-                IconButton(
-                  onPressed: _refreshCurrentPage,
-                  tooltip: 'Refresh',
-                  icon: const Icon(Icons.refresh_rounded),
+                _statusScaffold(
+                  status: _monthsStatus,
+                  error: _monthsError,
+                  onRetry: _fetchMonths,
+                  onRefresh: _fetchMonths,
+                  child: _EndpointMonthsPage(
+                    year: _selectedYear,
+                    months: _months,
+                    onSelect: _selectMonth,
+                    onRefresh: _fetchMonths,
+                  ),
+                ),
+                _statusScaffold(
+                  status: _datesStatus,
+                  error: _datesError,
+                  onRetry: _fetchDates,
+                  onRefresh: _fetchDates,
+                  child: _EndpointDatesPage(
+                    year: _selectedYear,
+                    month: _selectedMonth,
+                    dates: _dates,
+                    onSelect: _selectDate,
+                    onRefresh: _fetchDates,
+                  ),
+                ),
+                _statusScaffold(
+                  status: _entriesStatus,
+                  error: _entriesError,
+                  onRetry: _fetchEntries,
+                  onRefresh: _fetchEntries,
+                  child: _EndpointTimelinePage(
+                    entries: _entries,
+                    onRefresh: _fetchEntries,
+                  ),
                 ),
               ],
             ),
           ),
-        ),
-        SliverFillRemaining(
-          child: PageView(
-            controller: _pageController,
-            physics: const NeverScrollableScrollPhysics(),
-            children: [
-              _statusScaffold(
-                status: _yearsStatus,
-                error: _yearsError,
-                onRetry: _fetchYears,
-                child: _EndpointYearsPage(
-                  years: _years,
-                  onSelect: _selectYear,
-                ),
-              ),
-              _statusScaffold(
-                status: _monthsStatus,
-                error: _monthsError,
-                onRetry: _fetchMonths,
-                child: _EndpointMonthsPage(
-                  year: _selectedYear,
-                  months: _months,
-                  onSelect: _selectMonth,
-                ),
-              ),
-              _statusScaffold(
-                status: _datesStatus,
-                error: _datesError,
-                onRetry: _fetchDates,
-                child: _EndpointDatesPage(
-                  year: _selectedYear,
-                  month: _selectedMonth,
-                  dates: _dates,
-                  onSelect: _selectDate,
-                ),
-              ),
-              _statusScaffold(
-                status: _entriesStatus,
-                error: _entriesError,
-                onRetry: _fetchEntries,
-                child: _EndpointTimelinePage(
-                  year: _selectedYear,
-                  month: _selectedMonth,
-                  date: _selectedDate,
-                  entries: _entries,
-                ),
-              ),
-            ],
+        ],
+      ),
+    );
+  }
+}
+
+class _FilterChip extends StatelessWidget {
+  final String label;
+  final VoidCallback onClear;
+
+  const _FilterChip({required this.label, required this.onClear});
+
+  @override
+  Widget build(BuildContext context) {
+    const color = AppTheme.secondaryColor;
+    return Container(
+      padding: const EdgeInsets.only(left: 10, right: 4, top: 2, bottom: 2),
+      decoration: ShapeDecoration(
+        color: color.withAlpha(40),
+        shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(20)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            label,
+            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+              color: Theme.of(context).brightness == Brightness.dark ? color.toMaterialColor.shade300 : color,
+              fontWeight: FontWeight.bold,
+            ),
           ),
-        ),
-      ],
+          InkWell(
+            onTap: onClear,
+            customBorder: const CircleBorder(),
+            child: const Padding(
+              padding: EdgeInsets.all(3),
+              child: Icon(Icons.close_rounded, size: 14),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -594,28 +922,35 @@ class _EndpointAuditHistoryModalState extends State<_EndpointAuditHistoryModal> 
 class _EndpointYearsPage extends StatelessWidget {
   final List<String> years;
   final ValueChanged<String> onSelect;
+  final Future<void> Function() onRefresh;
 
   const _EndpointYearsPage({
     required this.years,
     required this.onSelect,
+    required this.onRefresh,
   });
 
   @override
   Widget build(BuildContext context) {
-    return ListView.separated(
-      itemCount: years.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 10),
-      itemBuilder: (context, i) {
-        final y = years[i];
-        return ListTile(
-          shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
-          tileColor: Colors.grey.withAlpha(Theme.of(context).brightness == Brightness.dark ? 30 : 60),
-          leading: const Icon(Icons.calendar_today_outlined),
-          title: Text(y, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold)),
-          trailing: const Icon(Icons.chevron_right_rounded),
-          onTap: () => onSelect(y),
-        );
-      },
+    return RefreshIndicator(
+      onRefresh: onRefresh,
+      child: ListView.separated(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        itemCount: years.length,
+        separatorBuilder: (_, __) => const SizedBox(height: 10),
+        itemBuilder: (context, i) {
+          final y = years[i];
+          return ListTile(
+            shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
+            tileColor: Colors.grey.withAlpha(Theme.of(context).brightness == Brightness.dark ? 30 : 60),
+            leading: const Icon(Icons.calendar_today_outlined),
+            title: Text(y, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold)),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => onSelect(y),
+          );
+        },
+      ),
     );
   }
 }
@@ -624,11 +959,13 @@ class _EndpointMonthsPage extends StatelessWidget {
   final String? year;
   final List<AuditHistoryMonthOption> months;
   final ValueChanged<AuditHistoryMonthOption> onSelect;
+  final Future<void> Function() onRefresh;
 
   const _EndpointMonthsPage({
     required this.year,
     required this.months,
     required this.onSelect,
+    required this.onRefresh,
   });
 
   @override
@@ -637,20 +974,25 @@ class _EndpointMonthsPage extends StatelessWidget {
       return const Center(child: Text('Select a year'));
     }
 
-    return ListView.separated(
-      itemCount: months.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 10),
-      itemBuilder: (context, i) {
-        final m = months[i];
-        return ListTile(
-          shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
-          tileColor: Colors.grey.withAlpha(Theme.of(context).brightness == Brightness.dark ? 30 : 60),
-          leading: const Icon(Icons.calendar_month_outlined),
-          title: Text(m.monthName, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold)),
-          trailing: const Icon(Icons.chevron_right_rounded),
-          onTap: () => onSelect(m),
-        );
-      },
+    return RefreshIndicator(
+      onRefresh: onRefresh,
+      child: ListView.separated(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        itemCount: months.length,
+        separatorBuilder: (_, __) => const SizedBox(height: 10),
+        itemBuilder: (context, i) {
+          final m = months[i];
+          return ListTile(
+            shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
+            tileColor: Colors.grey.withAlpha(Theme.of(context).brightness == Brightness.dark ? 30 : 60),
+            leading: const Icon(Icons.calendar_month_outlined),
+            title: Text(m.monthName, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold)),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => onSelect(m),
+          );
+        },
+      ),
     );
   }
 }
@@ -660,12 +1002,14 @@ class _EndpointDatesPage extends StatelessWidget {
   final AuditHistoryMonthOption? month;
   final List<String> dates;
   final ValueChanged<String> onSelect;
+  final Future<void> Function() onRefresh;
 
   const _EndpointDatesPage({
     required this.year,
     required this.month,
     required this.dates,
     required this.onSelect,
+    required this.onRefresh,
   });
 
   @override
@@ -674,35 +1018,36 @@ class _EndpointDatesPage extends StatelessWidget {
       return const Center(child: Text('Select a month'));
     }
 
-    return ListView.separated(
-      itemCount: dates.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 10),
-      itemBuilder: (context, i) {
-        final d = dates[i];
-        return ListTile(
-          shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
-          tileColor: Colors.grey.withAlpha(Theme.of(context).brightness == Brightness.dark ? 30 : 60),
-          leading: const Icon(Icons.event_outlined),
-          title: Text('${month!.monthName} $d, $year', style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold)),
-          trailing: const Icon(Icons.chevron_right_rounded),
-          onTap: () => onSelect(d),
-        );
-      },
+    return RefreshIndicator(
+      onRefresh: onRefresh,
+      child: ListView.separated(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        itemCount: dates.length,
+        separatorBuilder: (_, __) => const SizedBox(height: 10),
+        itemBuilder: (context, i) {
+          final d = dates[i];
+          return ListTile(
+            shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
+            tileColor: Colors.grey.withAlpha(Theme.of(context).brightness == Brightness.dark ? 30 : 60),
+            leading: const Icon(Icons.event_outlined),
+            title: Text('${month!.monthName} $d, $year', style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold)),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => onSelect(d),
+          );
+        },
+      ),
     );
   }
 }
 
 class _EndpointTimelinePage extends StatelessWidget {
-  final String? year;
-  final AuditHistoryMonthOption? month;
-  final String? date;
   final List<AuditHistoryEntry> entries;
+  final Future<void> Function() onRefresh;
 
   const _EndpointTimelinePage({
-    required this.year,
-    required this.month,
-    required this.date,
     required this.entries,
+    required this.onRefresh,
   });
 
   Widget _changeItem(BuildContext context, AuditHistoryChange c) {
@@ -746,7 +1091,7 @@ class _EndpointTimelinePage extends StatelessWidget {
   Widget _changesTable(BuildContext context, List<AuditHistoryChange> changes) {
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.only(top: 8),
+      margin: const EdgeInsets.only(top: 4),
       padding: const EdgeInsets.symmetric(vertical: 12),
       decoration: ShapeDecoration(
         color: Colors.grey.withAlpha(Theme.of(context).brightness == Brightness.dark ? 30 : 60),
@@ -755,7 +1100,7 @@ class _EndpointTimelinePage extends StatelessWidget {
       child: changes.isEmpty ?
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12),
-        child: Text('No field-level changes', style: Theme.of(context).textTheme.bodySmall),
+        child: Text('No field-level changes', style: Theme.of(context).textTheme.labelLarge),
       ) :
       ListView.separated(
         shrinkWrap: true,
@@ -771,78 +1116,82 @@ class _EndpointTimelinePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (year == null || month == null || date == null) {
-      return const Center(child: Text('Select a date'));
-    }
-
     if (entries.isEmpty) {
-      return const Center(child: Text('No entries found for selected date'));
+      return _refreshableFiller(
+        onRefresh: onRefresh,
+        child: const Center(child: Text('No entries found for selected date')),
+      );
     }
 
-    return ListView.builder(
-      itemCount: entries.length,
-      itemBuilder: (context, i) {
-        final e = entries[i];
-        final isLast = i == entries.length - 1;
-        final actionString = e.actionDisplay ?? e.action ?? 'Action';
-        final accent = resolveActionColor(resolveActionType(actionString));
+    return RefreshIndicator(
+      onRefresh: onRefresh,
+      child: ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        itemCount: entries.length,
+        itemBuilder: (context, i) {
+          final e = entries[i];
+          final isLast = i == entries.length - 1;
+          final actionString = e.actionDisplay ?? e.action ?? 'Action';
+          final accent = resolveActionColor(resolveActionType(actionString));
 
-        return TimelineEntry(
-          nodeSize: 22,
-          connectorThickness: 3,
-          isLastEntry: isLast,
-          color: Colors.blueGrey,
-          expandedColor: accent,
-          backgroundColor: Theme.of(context).bottomSheetTheme.modalBackgroundColor,
-          title: Row(
-            children: [
-              ActionBadge(
-                type: ActionType.values.firstWhere((value) {
-                  return value.name.toUpperCase() == e.action?.toUpperCase();
-                }, orElse: () => ActionType.action),
-              ),
-              if(e.time != null)...[
-                const SizedBox(width: 6),
-                Text(
-                  DateFormat('h:mm:ss a').format(
-                    DateFormat('HH:mm:ss').tryParse(e.time ?? '') ?? DateTime.now(),
-                  ),
-                  style: Theme.of(context).textTheme.bodySmall,
+          return TimelineEntry(
+            nodeSize: 18,
+            connectorThickness: 2,
+            isLastEntry: isLast,
+            color: Colors.blueGrey,
+            expandedColor: accent,
+            backgroundColor: Theme.of(context).bottomSheetTheme.modalBackgroundColor,
+            title: Row(
+              children: [
+                ActionBadge(
+                  type: ActionType.values.firstWhere((value) {
+                    return value.name.toUpperCase() == e.action?.toUpperCase();
+                  }, orElse: () => ActionType.action),
                 ),
-              ],
-
-            ],
-          ),
-          subtitle: e.performedBy != null ? RichText(
-            text: TextSpan(
-              text: 'Performed by: ',
-              style: Theme.of(context).textTheme.bodySmall,
-              children: [
-                TextSpan(
-                  text: e.performedBy,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    fontWeight: FontWeight.bold,
+                if(e.time != null)...[
+                  const SizedBox(width: 6),
+                  Text(
+                    DateFormat('h:mm:ss a').format(
+                      DateFormat('HH:mm:ss').tryParse(e.time ?? '') ?? DateTime.now(),
+                    ),
+                    style: Theme.of(context).textTheme.labelLarge,
                   ),
-                )
-              ],
-            ),
-          ) : null,
-          titleTrailing: CountBadge(type: CountType.field, count: e.changesCount ?? e.changesMade.length),
-          body: Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (e.summary != null) ...[
-                  Text(e.summary!, style: Theme.of(context).textTheme.bodySmall),
-                  const SizedBox(height: 8),
                 ],
-                _changesTable(context, e.changesMade),
+
               ],
             ),
-          ),
-        );
-      },
+            subtitle: e.performedBy != null ? RichText(
+              text: TextSpan(
+                text: 'Performed by: ',
+                style: Theme.of(context).textTheme.labelLarge,
+                children: [
+                  TextSpan(
+                    text: e.performedBy,
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  )
+                ],
+              ),
+            ) : null,
+            titleTrailing: CountBadge(type: CountType.field, count: e.changesCount ?? e.changesMade.length),
+            body: Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (e.summary != null) ...[
+                    Text(e.summary!, style: Theme.of(context).textTheme.labelLarge),
+                    const SizedBox(height: 6),
+                  ],
+                  _changesTable(context, e.changesMade),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 }
@@ -1403,7 +1752,7 @@ class _LegacyTimelinePage extends StatelessWidget {
       child: changes.isEmpty ?
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12),
-        child: Text('No field-level changes', style: Theme.of(context).textTheme.bodySmall),
+        child: Text('No field-level changes', style: Theme.of(context).textTheme.labelLarge),
       ) :
       ListView.separated(
         shrinkWrap: true,
@@ -1436,8 +1785,8 @@ class _LegacyTimelinePage extends StatelessWidget {
         final accent = resolveActionColor(resolveActionType(actionString));
 
         return TimelineEntry(
-          nodeSize: 22,
-          connectorThickness: 3,
+          nodeSize: 18,
+          connectorThickness: 2,
           isLastEntry: isLast,
           color: Colors.blueGrey,
           expandedColor: accent,
@@ -1455,7 +1804,7 @@ class _LegacyTimelinePage extends StatelessWidget {
                   DateFormat('h:mm:ss a').format(
                     DateFormat('HH:mm:ss').tryParse(e.time ?? '') ?? DateTime.now(),
                   ),
-                  style: Theme.of(context).textTheme.bodySmall,
+                  style: Theme.of(context).textTheme.labelLarge,
                 ),
               ],
 
@@ -1464,11 +1813,11 @@ class _LegacyTimelinePage extends StatelessWidget {
           subtitle: e.performedBy != null ? RichText(
             text: TextSpan(
               text: 'Performed by: ',
-              style: Theme.of(context).textTheme.bodySmall,
+              style: Theme.of(context).textTheme.labelLarge,
               children: [
                 TextSpan(
                   text: e.performedBy,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
                 )
@@ -1482,7 +1831,7 @@ class _LegacyTimelinePage extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (e.summary != null) ...[
-                  Text(e.summary!, style: Theme.of(context).textTheme.bodySmall),
+                  Text(e.summary!, style: Theme.of(context).textTheme.labelLarge),
                   const SizedBox(height: 8),
                 ],
                 _changesTable(context, e.changesMade),

@@ -110,7 +110,7 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
       child: changes.isEmpty
           ? Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Text('No field-level changes', style: Theme.of(context).textTheme.bodySmall),
+              child: Text('No field-level changes', style: Theme.of(context).textTheme.labelLarge),
             )
           : ListView.separated(
               shrinkWrap: true,
@@ -142,8 +142,8 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
         final timeLabel = e.timestamp != null ? DateFormat('dd MMM yyyy, h:mm:ss a').format(e.timestamp!) : null;
 
         return TimelineEntry(
-          nodeSize: 22,
-          connectorThickness: 3,
+          nodeSize: 18,
+          connectorThickness: 2,
           isLastEntry: isLast,
           color: Colors.blueGrey,
           expandedColor: accent,
@@ -154,7 +154,7 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
               ActionBadge(type: actionType),
               if (timeLabel != null) ...[
                 const SizedBox(width: 6),
-                Text(timeLabel, style: Theme.of(context).textTheme.bodySmall),
+                Text(timeLabel, style: Theme.of(context).textTheme.labelLarge),
               ],
             ],
           ),
@@ -162,11 +162,11 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
               ? RichText(
                   text: TextSpan(
                     text: 'Performed by: ',
-                    style: Theme.of(context).textTheme.bodySmall,
+                    style: Theme.of(context).textTheme.labelLarge,
                     children: [
                       TextSpan(
                         text: e.performedBy,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
+                        style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.bold),
                       ),
                     ],
                   ),
@@ -179,10 +179,10 @@ class _AuditHistoryByIdModalState extends State<AuditHistoryByIdModal> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if ((e.summary ?? '').isNotEmpty) ...[
-                  Text(e.summary!, style: Theme.of(context).textTheme.bodySmall),
+                  Text(e.summary!, style: Theme.of(context).textTheme.labelLarge),
                   const SizedBox(height: 8),
                 ] else if ((e.description ?? '').isNotEmpty) ...[
-                  Text(e.description!, style: Theme.of(context).textTheme.bodySmall),
+                  Text(e.description!, style: Theme.of(context).textTheme.labelLarge),
                   const SizedBox(height: 8),
                 ],
                 _changesTable(context, e.changesMade),
