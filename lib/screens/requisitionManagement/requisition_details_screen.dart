@@ -1132,7 +1132,7 @@ class _RequisitionLineItemModalState extends State<RequisitionLineItemModal> {
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 sliver: SliverList.list(
                   children: [
-                    SearchFilterDropdown(
+                    SearchableDropdown(
                       label: 'Project Work',
                       isRequired: true,
                       isLoading: _loadingUtils,
@@ -1151,7 +1151,7 @@ class _RequisitionLineItemModalState extends State<RequisitionLineItemModal> {
                       },
                     ),
                     const SizedBox(height: 16),
-                    SearchFilterDropdown(
+                    SearchableDropdown(
                       label: 'BOQ Header',
                       enabled: _selectedProjectWorkId != null,
                       isLoading:
@@ -1175,7 +1175,7 @@ class _RequisitionLineItemModalState extends State<RequisitionLineItemModal> {
                       },
                     ),
                     const SizedBox(height: 16),
-                    SearchFilterDropdown(
+                    SearchableDropdown(
                       label: 'BOQ Line Item',
                       enabled: _selectedBoqHeaderId != null,
                       isLoading:
@@ -1199,7 +1199,7 @@ class _RequisitionLineItemModalState extends State<RequisitionLineItemModal> {
                       },
                     ),
                     const SizedBox(height: 16),
-                    SearchFilterDropdown(
+                    SearchableDropdown(
                       label: 'Item Type',
                       isRequired: true,
                       values: ['Stock', 'Consumable', 'Service', 'Tool'],
@@ -1208,7 +1208,7 @@ class _RequisitionLineItemModalState extends State<RequisitionLineItemModal> {
                       onChanged: _onItemTypeChanged,
                     ),
                     const SizedBox(height: 16),
-                    SearchFilterDropdown(
+                    SearchableDropdown(
                       label: 'Item',
                       isRequired: true,
                       enabled:

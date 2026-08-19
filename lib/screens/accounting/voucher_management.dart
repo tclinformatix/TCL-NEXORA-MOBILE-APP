@@ -294,7 +294,7 @@ class _VoucherEntryFormModalState extends State<VoucherEntryFormModal> {
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 sliver: SliverList.list(
                   children: [
-                    SearchFilterDropdown(
+                    SearchableDropdown(
                       isDense: false,
                       enabled: !_isEdit,
                       label: 'Company',
@@ -338,7 +338,7 @@ class _VoucherEntryFormModalState extends State<VoucherEntryFormModal> {
                       style: Theme.of(context).textTheme.labelLarge,
                     ),
                     const SizedBox(height: 16),
-                    SearchFilterDropdown(
+                    SearchableDropdown(
                       isDense: false,
                       enabled: !_isEdit && utils != null,
                       label: 'Voucher Type',
@@ -391,7 +391,7 @@ class _VoucherEntryFormModalState extends State<VoucherEntryFormModal> {
                       },
                     ),
                     const SizedBox(height: 16),
-                    SearchFilterDropdown(
+                    SearchableDropdown(
                       isDense: false,
                       enabled: utils != null,
                       label: 'Period',
@@ -414,7 +414,7 @@ class _VoucherEntryFormModalState extends State<VoucherEntryFormModal> {
                       },
                     ),
                     const SizedBox(height: 16),
-                    SearchFilterDropdown(
+                    SearchableDropdown(
                       isDense: false,
                       enabled: false,
                       label: 'Currency',
@@ -861,7 +861,7 @@ class _VoucherManagementState extends State<VoucherManagement> {
                     ),
                   ] else if (provider.utilsStatus ==
                       DataUiStatus.loaded) ...[
-                    SearchFilterDropdown(
+                    SearchableDropdown(
                       isDense: false,
                       label: 'Company',
                       icon: Icons.apartment_rounded,
@@ -886,7 +886,7 @@ class _VoucherManagementState extends State<VoucherManagement> {
 
                     const SizedBox(height: 16),
 
-                    SearchFilterDropdown(
+                    SearchableDropdown(
                       isDense: false,
                       label: 'Voucher Type',
                       icon: Icons.apartment_rounded,
@@ -959,7 +959,7 @@ class _VoucherManagementState extends State<VoucherManagement> {
 
                     const SizedBox(height: 16),
 
-                    SearchFilterDropdown(
+                    SearchableDropdown(
                       isDense: false,
                       label: 'Status',
                       icon: Icons.apartment_rounded,

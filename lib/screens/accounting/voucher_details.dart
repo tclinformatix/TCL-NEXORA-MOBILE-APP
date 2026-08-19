@@ -475,7 +475,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
               child: Column(
                 spacing: 16,
                 children: [
-                  SearchFilterDropdown(
+                  SearchableDropdown(
                     isDense: false,
                     enabled: false,
                     label: 'Voucher',
@@ -500,7 +500,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
                     },
                   ),
 
-                  SearchFilterDropdown(
+                  SearchableDropdown(
                     isDense: false,
                     enabled: periodValues.isNotEmpty,
                     label: 'Period',
@@ -526,7 +526,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
                     },
                   ),
 
-                  SearchFilterDropdown(
+                  SearchableDropdown(
                     isDense: false,
                     enabled: false,
                     label: 'Currency',
@@ -689,7 +689,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
             children: [
               Text('Edit Line', style: Theme.of(context).textTheme.titleSmall),
               const SizedBox(height: 12),
-              SearchFilterDropdown(
+              SearchableDropdown(
                 isDense: false,
                 label: 'Account',
                 isRequired: true,
@@ -706,7 +706,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
                 },
               ),
               const SizedBox(height: 12),
-              SearchFilterDropdown(
+              SearchableDropdown(
                 isDense: false,
                 label: 'Cost Center',
                 isRequired: true,
@@ -897,7 +897,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SearchFilterDropdown(
+              SearchableDropdown(
                 isDense: false,
                 label: 'Account',
                 isRequired: true,
@@ -919,7 +919,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
 
               const SizedBox(height: 12),
 
-              SearchFilterDropdown(
+              SearchableDropdown(
                 isDense: false,
                 label: 'Cost Center',
                 isRequired: true,

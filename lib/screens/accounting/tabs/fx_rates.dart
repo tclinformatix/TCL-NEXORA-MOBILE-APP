@@ -261,7 +261,7 @@ class _FxRatesState extends State<FxRates> {
                       DataUiStatus.loaded) {
                     return Padding(
                       padding: const EdgeInsets.symmetric(vertical: 6),
-                      child: SearchFilterDropdown(
+                      child: SearchableDropdown(
                         isDense: false,
                         label: 'Currency',
                         icon: Icons.attach_money_rounded,

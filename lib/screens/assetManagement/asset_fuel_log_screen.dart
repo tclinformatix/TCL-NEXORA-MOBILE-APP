@@ -467,7 +467,7 @@ class _AssetFuelLogScreenState extends State<AssetFuelLogScreen> {
                               isExpanded: true,
                             ),
                           ] else ...[
-                            SearchFilterDropdown(
+                            SearchableDropdown(
                               isDense: false,
                               label: 'Company',
                               icon: Icons.apartment_rounded,
@@ -488,7 +488,7 @@ class _AssetFuelLogScreenState extends State<AssetFuelLogScreen> {
 
                             const SizedBox(height: 12),
 
-                            SearchFilterDropdown(
+                            SearchableDropdown(
                               isDense: false,
                               enabled: provider.selectedCompanyId != null,
                               isLoading: provider.utilsStatus == DataUiStatus.loading,
@@ -514,7 +514,7 @@ class _AssetFuelLogScreenState extends State<AssetFuelLogScreen> {
 
                             const SizedBox(height: 12),
 
-                            SearchFilterDropdown(
+                            SearchableDropdown(
                               isDense: false,
                               label: 'Fuel Type',
                               icon: Icons.local_gas_station_outlined,
@@ -1293,7 +1293,7 @@ class _AssetFuelLogModalState extends State<AssetFuelLogModal> {
       sliver: SliverList.list(
         children: [
           if (_isCreate) ...[
-            SearchFilterDropdown(
+            SearchableDropdown(
               isDense: false,
               isRequired: true,
               enabled: !_loadingUtils,
@@ -1358,7 +1358,7 @@ class _AssetFuelLogModalState extends State<AssetFuelLogModal> {
           const SizedBox(height: 16),
 
           // Fuel Type
-          SearchFilterDropdown(
+          SearchableDropdown(
             isDense: false,
             isRequired: true,
             label: 'Fuel Type',
@@ -1378,7 +1378,7 @@ class _AssetFuelLogModalState extends State<AssetFuelLogModal> {
           const SizedBox(height: 16),
 
           // Unit
-          SearchFilterDropdown(
+          SearchableDropdown(
             isDense: false,
             isRequired: true,
             label: 'Unit',
@@ -1431,7 +1431,7 @@ class _AssetFuelLogModalState extends State<AssetFuelLogModal> {
 
           if (_isCreate) ...[
             // Supplier (only in create)
-            SearchFilterDropdown(
+            SearchableDropdown(
               isDense: false,
               label: 'Supplier',
               icon: Icons.store_outlined,

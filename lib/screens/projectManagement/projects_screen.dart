@@ -499,7 +499,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                     ),
                    ]
                    else ...[
-                    SearchFilterDropdown(
+                    SearchableDropdown(
                       isDense: false,
                       isLoading: provider.utilsStatus == DataUiStatus.loading && provider.companies.isEmpty,
                       label: 'Company',
@@ -524,7 +524,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                     if (provider.selectedCompanyId != null) ...[
                       const SizedBox(height: 12),
 
-                      SearchFilterDropdown(
+                      SearchableDropdown(
                         isDense: false,
                         isLoading: provider.utilsStatus == DataUiStatus.loading && provider.filterProjectTypes.isEmpty,
                         label: 'Project Type',
@@ -548,7 +548,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
 
                       const SizedBox(height: 12),
 
-                      SearchFilterDropdown(
+                      SearchableDropdown(
                         isDense: false,
                         isLoading: provider.utilsStatus == DataUiStatus.loading && provider.filterLocations.isEmpty,
                         label: 'Location',
@@ -572,7 +572,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                       // if (provider.selectedLocationId != null)
                       const SizedBox(height: 12),
 
-                      SearchFilterDropdown(
+                      SearchableDropdown(
                           isDense: false,
                           isLoading: provider.utilsStatus == DataUiStatus.loading && provider.filterEmployees.isEmpty,
                           label: 'Manager',
@@ -976,7 +976,7 @@ class _ProjectFormModalState extends State<ProjectFormModal> {
                 sliver: SliverList.list(
                   children: [
                     // Company selector
-                    SearchFilterDropdown(
+                    SearchableDropdown(
                       isDense: false,
                       enabled: _isCreate,
                       searchController: _companySearchController,
@@ -1007,7 +1007,7 @@ class _ProjectFormModalState extends State<ProjectFormModal> {
                     if (_isCreate || _isEdit) ...[
                       const SizedBox(height: 16),
 
-                      SearchFilterDropdown(
+                      SearchableDropdown(
                         isDense: false,
                         enabled: _isCreate && _selectedCompany != null,
                         isLoading: _loadingUtils && _availableProjectTypes.isEmpty,
@@ -1083,7 +1083,7 @@ class _ProjectFormModalState extends State<ProjectFormModal> {
                     const SizedBox(height: 16),
 
                     // Location Selector
-                    SearchFilterDropdown(
+                    SearchableDropdown(
                       isDense: false,
                       enabled: _selectedCompany != null,
                       isLoading: _loadingUtils && _availableLocations.isEmpty,
@@ -1107,7 +1107,7 @@ class _ProjectFormModalState extends State<ProjectFormModal> {
                     const SizedBox(height: 16),
 
                     // Manager Selector
-                    SearchFilterDropdown(
+                    SearchableDropdown(
                       isDense: false,
                       enabled: _selectedLocation != null,
                       isLoading: _loadingUtils && _availableManagers.isEmpty,

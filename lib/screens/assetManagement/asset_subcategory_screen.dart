@@ -326,7 +326,7 @@ class _AssetSubCategoryScreenState extends State<AssetSubCategoryScreen> {
                       isExpanded: true,
                     ),
                   ] else if (provider.utilsStatus == DataUiStatus.loaded) ...[
-                    SearchFilterDropdown(
+                    SearchableDropdown(
                       isDense: false,
                       label: 'Company',
                       icon: Icons.apartment_rounded,
@@ -347,7 +347,7 @@ class _AssetSubCategoryScreenState extends State<AssetSubCategoryScreen> {
                     const SizedBox(height: 12),
 
                     if (provider.selectedCompanyId != null) ...[
-                      SearchFilterDropdown(
+                      SearchableDropdown(
                         isDense: false,
                         label: 'Category',
                         icon: Icons.category_outlined,
@@ -731,7 +731,7 @@ class _AssetSubCategoryFormModalState extends State<AssetSubCategoryFormModal> {
                 sliver: SliverList.list(
                   children: [
                     if (!isEdit && categoryValues.isNotEmpty) ...[
-                      SearchFilterDropdown(
+                      SearchableDropdown(
                         isDense: false,
                         isRequired: true,
                         label: 'Category',

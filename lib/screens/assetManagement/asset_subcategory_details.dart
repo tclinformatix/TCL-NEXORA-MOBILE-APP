@@ -385,7 +385,7 @@ class _FieldRequirementCreateDialog extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         spacing: 16,
         children: [
-          SearchFilterDropdown(
+          SearchableDropdown(
             isDense: false,
             label: 'Field Name',
             defaultValue: assetFieldChoices.values.first,
@@ -397,7 +397,7 @@ class _FieldRequirementCreateDialog extends StatelessWidget {
               );
             },
           ),
-          SearchFilterDropdown(
+          SearchableDropdown(
             isDense: false,
             label: 'Requirement',
             defaultValue: assetFieldRequirementLevels.values.first,
@@ -595,7 +595,7 @@ class _FieldRequirementEditDialog extends StatelessWidget {
         spacing: 16,
         children: [
           Text(fieldName),
-          SearchFilterDropdown(
+          SearchableDropdown(
             isDense: false,
             label: 'Requirement',
             defaultValue: existingRequirement,

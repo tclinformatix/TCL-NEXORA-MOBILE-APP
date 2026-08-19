@@ -450,7 +450,7 @@ class _ProjectTypesScreenState extends State<ProjectTypesScreen> {
                       isExpanded: true,
                     ),
                   ] else if (provider.utilsStatus == DataUiStatus.loaded) ...[
-                    SearchFilterDropdown(
+                    SearchableDropdown(
                       isDense: false,
                       label: 'Company',
                       icon: Icons.apartment_rounded,
@@ -722,7 +722,7 @@ class _ProjectTypeFormModalState extends State<ProjectTypeFormModal> {
                 sliver: SliverList.list(
                   children: [
                     // Company selector
-                    SearchFilterDropdown(
+                    SearchableDropdown(
                       isDense: false,
                       enabled: _isCreate,
                       searchController: _companySearchController,

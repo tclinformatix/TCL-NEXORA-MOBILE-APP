@@ -5,7 +5,7 @@ import 'package:nexora/widgets/loaders/skeleton/filters_list_skeleton_loader.dar
 
 import '../../theme/app_theme.dart';
 
-class SearchFilterDropdown extends StatelessWidget{
+class SearchableDropdown extends StatelessWidget{
   final String label;
   final IconData? icon;
   final double width;
@@ -24,7 +24,7 @@ class SearchFilterDropdown extends StatelessWidget{
   final String? errorText;
   final AutovalidateMode? autoValidateMode;
 
-  const SearchFilterDropdown({
+  const SearchableDropdown({
     super.key,
     required this.label,
     this.icon,

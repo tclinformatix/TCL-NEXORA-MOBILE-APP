@@ -319,7 +319,7 @@ class _AssetCategoryScreenState extends State<AssetCategoryScreen> {
                       isExpanded: true,
                     ),
                   ] else if (provider.utilsStatus == DataUiStatus.loaded) ...[
-                    SearchFilterDropdown(
+                    SearchableDropdown(
                       isDense: false,
                       label: 'Company',
                       icon: Icons.apartment_rounded,
@@ -876,7 +876,7 @@ class _AssetCategoryFormModalState extends State<AssetCategoryFormModal> {
 
                     const SizedBox(height: 16),
 
-                    SearchFilterDropdown(
+                    SearchableDropdown(
                       isDense: false,
                       isRequired: true,
                       label: 'Is Depreciable?',
@@ -892,7 +892,7 @@ class _AssetCategoryFormModalState extends State<AssetCategoryFormModal> {
 
                     const SizedBox(height: 16),
 
-                    SearchFilterDropdown(
+                    SearchableDropdown(
                       isDense: false,
                       label: 'Depreciation Method',
                       values: [...widget.depreciationMethods.values],
@@ -926,7 +926,7 @@ class _AssetCategoryFormModalState extends State<AssetCategoryFormModal> {
 
                     const SizedBox(height: 16),
 
-                    SearchFilterDropdown(
+                    SearchableDropdown(
                       isDense: false,
                       label: 'Default Convention',
                       values: [...widget.depreciationConventions.values],

@@ -471,7 +471,7 @@ class _AssetMaintenancePlanScreenState
                               isExpanded: true,
                             ),
                           ] else ...[
-                            SearchFilterDropdown(
+                            SearchableDropdown(
                               isDense: false,
                               label: 'Company',
                               icon: Icons.apartment_rounded,
@@ -494,7 +494,7 @@ class _AssetMaintenancePlanScreenState
 
                             const SizedBox(height: 12),
 
-                            SearchFilterDropdown(
+                            SearchableDropdown(
                               isDense: false,
                               enabled:
                                   provider.selectedCompanyId != null,
@@ -527,7 +527,7 @@ class _AssetMaintenancePlanScreenState
 
                             const SizedBox(height: 12),
 
-                            SearchFilterDropdown(
+                            SearchableDropdown(
                               isDense: false,
                               enabled:
                                   provider.selectedCompanyId != null,
@@ -551,7 +551,7 @@ class _AssetMaintenancePlanScreenState
 
                             const SizedBox(height: 12),
 
-                            SearchFilterDropdown(
+                            SearchableDropdown(
                               isDense: false,
                               enabled:
                                   provider.selectedCompanyId != null,
@@ -1383,7 +1383,7 @@ class _AssetMaintenancePlanModalState
         children: [
           // Asset (create only)
           if (_isCreate) ...[
-            SearchFilterDropdown(
+            SearchableDropdown(
               isDense: false,
               isRequired: true,
               enabled: !_loadingUtils,

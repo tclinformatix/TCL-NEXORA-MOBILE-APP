@@ -361,7 +361,7 @@ class _BudgetItemsScreenState extends State<BudgetItemsScreen> {
                       child: ListView(
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                         children: [
-                          SearchFilterDropdown(
+                          SearchableDropdown(
                             isDense: false,
                             isLoading: provider.utilsStatus == DataUiStatus.loading && provider.filterCompanies.isEmpty,
                             label: 'Company',
@@ -377,7 +377,7 @@ class _BudgetItemsScreenState extends State<BudgetItemsScreen> {
                             },
                           ),
                           const SizedBox(height: 12),
-                          SearchFilterDropdown(
+                          SearchableDropdown(
                             isDense: false,
                             enabled: provider.selectedCompanyId != null,
                             isLoading: provider.utilsStatus == DataUiStatus.loading,
@@ -396,7 +396,7 @@ class _BudgetItemsScreenState extends State<BudgetItemsScreen> {
                             },
                           ),
                           const SizedBox(height: 12),
-                          SearchFilterDropdown(
+                          SearchableDropdown(
                             isDense: false,
                             enabled: provider.selectedProjectCode != null,
                             isLoading: provider.utilsStatus == DataUiStatus.loading,
@@ -415,7 +415,7 @@ class _BudgetItemsScreenState extends State<BudgetItemsScreen> {
                             },
                           ),
                           const SizedBox(height: 12),
-                          SearchFilterDropdown(
+                          SearchableDropdown(
                             isDense: false,
                             enabled: provider.selectedBoqHeaderPk != null,
                             isLoading: provider.utilsStatus == DataUiStatus.loading,
@@ -432,7 +432,7 @@ class _BudgetItemsScreenState extends State<BudgetItemsScreen> {
                             },
                           ),
                           const SizedBox(height: 12),
-                          SearchFilterDropdown(
+                          SearchableDropdown(
                             isDense: false,
                             enabled: provider.selectedBoqItemPk != null,
                             isLoading: provider.utilsStatus == DataUiStatus.loading,
@@ -449,7 +449,7 @@ class _BudgetItemsScreenState extends State<BudgetItemsScreen> {
                             },
                           ),
                           const SizedBox(height: 12),
-                          SearchFilterDropdown(
+                          SearchableDropdown(
                             isDense: false,
                             enabled: provider.selectedBudgetHeaderPk != null,
                             isLoading: provider.utilsStatus == DataUiStatus.loading,
@@ -1267,7 +1267,7 @@ class _BudgetItemFormModalState extends State<BudgetItemFormModal> {
                     if (_isCreate) ...[
                       const _SectionLabel(label: 'BUDGET CONTEXT'),
                       const SizedBox(height: 12),
-                      SearchFilterDropdown(
+                      SearchableDropdown(
                         isDense: false,
                         enabled: true,
                         isRequired: true,
@@ -1290,7 +1290,7 @@ class _BudgetItemFormModalState extends State<BudgetItemFormModal> {
                         },
                       ),
                       const SizedBox(height: 12),
-                      SearchFilterDropdown(
+                      SearchableDropdown(
                         isDense: false,
                         enabled: provider.modalProjectCode != null,
                         isRequired: true,
@@ -1316,7 +1316,7 @@ class _BudgetItemFormModalState extends State<BudgetItemFormModal> {
                         },
                       ),
                       const SizedBox(height: 12),
-                      SearchFilterDropdown(
+                      SearchableDropdown(
                         isDense: false,
                         enabled: provider.modalBoqHeaderPk != null,
                         isRequired: true,
@@ -1337,7 +1337,7 @@ class _BudgetItemFormModalState extends State<BudgetItemFormModal> {
                         },
                       ),
                       const SizedBox(height: 12),
-                      SearchFilterDropdown(
+                      SearchableDropdown(
                         isDense: false,
                         enabled: provider.modalBoqItemPk != null,
                         isRequired: true,
@@ -1358,7 +1358,7 @@ class _BudgetItemFormModalState extends State<BudgetItemFormModal> {
                         },
                       ),
                       const SizedBox(height: 12),
-                      SearchFilterDropdown(
+                      SearchableDropdown(
                         isDense: false,
                         isRequired: true,
                         enabled: provider.modalBudgetHeaderPk != null,
@@ -1432,7 +1432,7 @@ class _BudgetItemFormModalState extends State<BudgetItemFormModal> {
                       ),
                     ] else ...[
                       // Item Category
-                      SearchFilterDropdown(
+                      SearchableDropdown(
                         isDense: false,
                         enabled: !_isView,
                         isRequired: true,
@@ -1458,7 +1458,7 @@ class _BudgetItemFormModalState extends State<BudgetItemFormModal> {
                         },
                       ),
                       const SizedBox(height: 12),
-                      SearchFilterDropdown(
+                      SearchableDropdown(
                         isDense: false,
                         enabled: provider.modalItemCategoryId != null,
                         isRequired: true,
@@ -1479,7 +1479,7 @@ class _BudgetItemFormModalState extends State<BudgetItemFormModal> {
                         },
                       ),
                       const SizedBox(height: 12),
-                      SearchFilterDropdown(
+                      SearchableDropdown(
                         isDense: false,
                         enabled: provider.modalItemSubCategoryId != null,
                         isRequired: true,
@@ -1506,7 +1506,7 @@ class _BudgetItemFormModalState extends State<BudgetItemFormModal> {
                       ),
                       const SizedBox(height: 12),
                       // BOQ Item Type
-                      SearchFilterDropdown(
+                      SearchableDropdown(
                         isDense: false,
                         enabled: !_isView,
                         isRequired: true,
@@ -1530,7 +1530,7 @@ class _BudgetItemFormModalState extends State<BudgetItemFormModal> {
                       ),
                       const SizedBox(height: 12),
                       // Unit
-                      SearchFilterDropdown(
+                      SearchableDropdown(
                         isDense: false,
                         enabled: !_isView,
                         isRequired: true,

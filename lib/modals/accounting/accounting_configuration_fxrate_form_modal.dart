@@ -75,7 +75,7 @@ class _AccountingConfigurationFxRateFormModalState extends State<AccountingConfi
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 sliver: SliverList.list(
                   children: [
-                    SearchFilterDropdown(
+                    SearchableDropdown(
                       isDense: false,
                       enabled: widget.mode == AccountingConfigurationFxRateFormMode.create,
                       label: 'From Currency',
@@ -100,7 +100,7 @@ class _AccountingConfigurationFxRateFormModalState extends State<AccountingConfi
 
                     const SizedBox(height: 16),
 
-                    SearchFilterDropdown(
+                    SearchableDropdown(
                       isDense: false,
                       enabled: widget.mode == AccountingConfigurationFxRateFormMode.create,
                       label: 'To Currency',

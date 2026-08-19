@@ -437,7 +437,7 @@ class _BudgetItemsFromHeaderScreenState extends State<BudgetItemsFromHeaderScree
         ? _versionLabel(provider.selectedFilterVersion!)
         : null;
 
-    return SearchFilterDropdown(
+    return SearchableDropdown(
       isDense: false,
       label: 'Version',
       icon: Icons.layers_outlined,
@@ -1173,7 +1173,7 @@ class _BudgetItemFromHeaderFormModalState extends State<_BudgetItemFromHeaderFor
                       const SizedBox(height: 12),
                       ReadOnlyField(label: 'Consumption', value: widget.existingItem!.consumption.toStringAsFixed(4)),
                     ] else ...[
-                      SearchFilterDropdown(
+                      SearchableDropdown(
                         isDense: false,
                         enabled: !_isView,
                         isRequired: true,
@@ -1196,7 +1196,7 @@ class _BudgetItemFromHeaderFormModalState extends State<_BudgetItemFromHeaderFor
                         },
                       ),
                       const SizedBox(height: 12),
-                      SearchFilterDropdown(
+                      SearchableDropdown(
                         isDense: false,
                         enabled: provider.modalItemCategoryId != null,
                         isRequired: true,
@@ -1217,7 +1217,7 @@ class _BudgetItemFromHeaderFormModalState extends State<_BudgetItemFromHeaderFor
                         },
                       ),
                       const SizedBox(height: 12),
-                      SearchFilterDropdown(
+                      SearchableDropdown(
                         isDense: false,
                         enabled: provider.modalItemSubCategoryId != null,
                         isRequired: true,
@@ -1240,7 +1240,7 @@ class _BudgetItemFromHeaderFormModalState extends State<_BudgetItemFromHeaderFor
                         },
                       ),
                       const SizedBox(height: 12),
-                      SearchFilterDropdown(
+                      SearchableDropdown(
                         isDense: false,
                         enabled: !_isView,
                         isRequired: true,
@@ -1266,7 +1266,7 @@ class _BudgetItemFromHeaderFormModalState extends State<_BudgetItemFromHeaderFor
                         },
                       ),
                       const SizedBox(height: 12),
-                      SearchFilterDropdown(
+                      SearchableDropdown(
                         isDense: false,
                         enabled: !_isView,
                         isRequired: true,

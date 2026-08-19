@@ -385,7 +385,7 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
                     ),
                   ]
                   else ...[
-                    SearchFilterDropdown(
+                    SearchableDropdown(
                       isDense: false,
                       searchController: _filterCompanyController,
                       isLoading: provider.utilsStatus == DataUiStatus.loading && provider.filterCompanies.isEmpty,
@@ -408,7 +408,7 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
 
                     const SizedBox(height: 12),
 
-                    SearchFilterDropdown(
+                    SearchableDropdown(
                       isDense: false,
                       searchController: _filterProjectController,
                       enabled: provider.selectedCompanyId != null,
@@ -436,7 +436,7 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
 
                     const SizedBox(height: 12),
 
-                    SearchFilterDropdown(
+                    SearchableDropdown(
                       isDense: false,
                       searchController: _filterBoqHeaderController,
                       enabled: provider.selectedProject != null,
@@ -464,7 +464,7 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
 
                     const SizedBox(height: 12,),
 
-                    SearchFilterDropdown(
+                    SearchableDropdown(
                       isDense: false,
                       enabled: provider.selectedCompanyId != null,
                       label: 'Status',
@@ -921,7 +921,7 @@ class _BudgetHeaderFormModalState extends State<BudgetHeaderFormModal> {
                       ]
                     ]
                     else...[
-                      SearchFilterDropdown(
+                      SearchableDropdown(
                         isDense: false,
                         enabled: true,
                         isRequired: true,
@@ -947,7 +947,7 @@ class _BudgetHeaderFormModalState extends State<BudgetHeaderFormModal> {
                         }
                       ),
                       const SizedBox(height: 12),
-                      SearchFilterDropdown(
+                      SearchableDropdown(
                         isDense: false,
                         enabled: provider.selectedProjectForModal != null,
                         disabledHint: 'Select a project first',
@@ -974,7 +974,7 @@ class _BudgetHeaderFormModalState extends State<BudgetHeaderFormModal> {
                         }
                       ),
                       const SizedBox(height: 12),
-                      SearchFilterDropdown(
+                      SearchableDropdown(
                         isDense: false,
                         enabled: provider.selectedBoqHeaderForModal != null,
                         disabledHint: 'Select a BOQ header first',

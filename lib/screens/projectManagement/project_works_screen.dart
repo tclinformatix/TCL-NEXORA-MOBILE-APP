@@ -417,7 +417,7 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
                   child: _filtersExpanded
                       ? Padding(
                           padding: const EdgeInsets.only(top: 8),
-                          child: SearchFilterDropdown(
+                          child: SearchableDropdown(
                             isDense: false,
                             label: 'Status',
                             icon: Icons.flag_outlined,
@@ -1285,7 +1285,7 @@ class _ProjectWorkFormModalState extends State<_ProjectWorkFormModal> {
 
                     if (!_isCreate) ...[
                       const SizedBox(height: 16),
-                      SearchFilterDropdown(
+                      SearchableDropdown(
                         isDense: false,
                         label: 'Status',
                         isRequired: true,

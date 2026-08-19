@@ -406,7 +406,7 @@ class _AssetScreenState extends State<AssetScreen> {
                               ),
                             ]
                             else...[
-                                SearchFilterDropdown(
+                                SearchableDropdown(
                                   isDense: false,
                                   label: 'Company',
                                   icon: Icons.apartment_rounded,
@@ -423,7 +423,7 @@ class _AssetScreenState extends State<AssetScreen> {
 
                                 const SizedBox(height: 12),
 
-                                SearchFilterDropdown(
+                                SearchableDropdown(
                                   isDense: false,
                                   isLoading: provider.utilsStatus == DataUiStatus.loading && provider.filterCategories.isEmpty,
                                   enabled: provider.selectedCompanyId != null,
@@ -442,7 +442,7 @@ class _AssetScreenState extends State<AssetScreen> {
                                 ),
 
                                 const SizedBox(height: 12),
-                                SearchFilterDropdown(
+                                SearchableDropdown(
                                   isDense: false,
                                   isLoading: provider.utilsStatus == DataUiStatus.loading && provider.filterSubCategories.isEmpty,
                                   enabled: provider.selectedCompanyId != null && provider.selectedCategoryId != null,
@@ -461,7 +461,7 @@ class _AssetScreenState extends State<AssetScreen> {
                                 ),
 
                                 const SizedBox(height: 12),
-                                SearchFilterDropdown(
+                                SearchableDropdown(
                                   isDense: false,
                                   isLoading: provider.utilsStatus == DataUiStatus.loading && provider.filterLocations.isEmpty,
                                   enabled: provider.selectedCompanyId != null,
@@ -480,7 +480,7 @@ class _AssetScreenState extends State<AssetScreen> {
                                 ),
 
                                 const SizedBox(height: 12),
-                                SearchFilterDropdown(
+                                SearchableDropdown(
                                   isDense: false,
                                   isLoading: provider.utilsStatus == DataUiStatus.loading && provider.filterProjects.isEmpty,
                                   enabled: provider.selectedCompanyId != null,
@@ -499,7 +499,7 @@ class _AssetScreenState extends State<AssetScreen> {
 
 
                                 const SizedBox(height: 12),
-                                SearchFilterDropdown(
+                                SearchableDropdown(
                                   isDense: false,
                                   isLoading: provider.utilsStatus == DataUiStatus.loading && provider.filterEmployees.isEmpty,
                                   enabled: provider.selectedCompanyId != null,
@@ -520,7 +520,7 @@ class _AssetScreenState extends State<AssetScreen> {
 
                                 const SizedBox(height: 12),
 
-                                SearchFilterDropdown(
+                                SearchableDropdown(
                                   isDense: false,
                                   isLoading: provider.utilsStatus == DataUiStatus.loading && provider.assetStatusMap.isEmpty,
                                   enabled: provider.selectedCompanyId != null,
@@ -1223,7 +1223,7 @@ class _AssetFormModalState extends State<AssetFormModal> {
         children: [
           // Category and Sub-Category — locked after creation
           if (_isCreate) ...[
-            SearchFilterDropdown(
+            SearchableDropdown(
               isDense: false,
               isRequired: true,
               label: 'Category',
@@ -1263,7 +1263,7 @@ class _AssetFormModalState extends State<AssetFormModal> {
 
           // Current Location
           if (locationValues.isNotEmpty) ...[
-            SearchFilterDropdown(
+            SearchableDropdown(
               isDense: false,
               enabled: categorySelected,
               label: 'Current Location',
@@ -1287,7 +1287,7 @@ class _AssetFormModalState extends State<AssetFormModal> {
 
           // Project
           if (projectValues.isNotEmpty) ...[
-            SearchFilterDropdown(
+            SearchableDropdown(
               isDense: false,
               enabled: categorySelected,
               label: 'Project',
@@ -1311,7 +1311,7 @@ class _AssetFormModalState extends State<AssetFormModal> {
 
           // Custodian
           if (custodianValues.isNotEmpty) ...[
-            SearchFilterDropdown(
+            SearchableDropdown(
               isDense: false,
               enabled: categorySelected,
               label: 'Custodian',
@@ -1379,7 +1379,7 @@ class _AssetFormModalState extends State<AssetFormModal> {
 
     final bool noSubCats = !_loadingSubCats && _selectedCategoryId != null && _subCategories.isEmpty;
 
-    return SearchFilterDropdown(
+    return SearchableDropdown(
       isDense: false,
       isRequired: true,
       enabled: _selectedCategoryId != null && !_loadingSubCats && _subCategories.isNotEmpty,
@@ -1481,7 +1481,7 @@ class _AssetFormModalState extends State<AssetFormModal> {
   }
 
   Widget _buildBoolField(BuildContext context, String fieldName, String fieldKey, bool isRequired) {
-    return SearchFilterDropdown(
+    return SearchableDropdown(
       isDense: false,
       isRequired: isRequired,
       label: fieldName,
@@ -1510,7 +1510,7 @@ class _AssetFormModalState extends State<AssetFormModal> {
 
   Widget _buildLandAreaUnitField(BuildContext context, String fieldName, String fieldKey, bool isRequired) {
     final unitDisplayValues = _landAreaUnitsMap.values.map((v) => v.toString()).toList();
-    return SearchFilterDropdown(
+    return SearchableDropdown(
       isDense: false,
       isRequired: isRequired,
       label: fieldName,

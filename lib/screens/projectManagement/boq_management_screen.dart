@@ -478,7 +478,7 @@ class _BoqManagementScreenState extends State<BoqManagementScreen> {
                       isExpanded: true,
                     ),
                   ] else if (provider.utilsStatus == DataUiStatus.loaded) ...[
-                    SearchFilterDropdown(
+                    SearchableDropdown(
                       isDense: false,
                       label: 'Company',
                       icon: Icons.apartment_rounded,
@@ -496,7 +496,7 @@ class _BoqManagementScreenState extends State<BoqManagementScreen> {
                     if (provider.selectedCompanyId != null) ...[
                       const SizedBox(height: 12),
 
-                      SearchFilterDropdown(
+                      SearchableDropdown(
                         isDense: false,
                         label: 'Project',
                         icon: Icons.folder_outlined,
@@ -521,7 +521,7 @@ class _BoqManagementScreenState extends State<BoqManagementScreen> {
                       if (provider.selectedProjectCode != null) ...[
                         const SizedBox(height: 12),
 
-                        SearchFilterDropdown(
+                        SearchableDropdown(
                           isDense: false,
                           label: 'Project Work',
                           icon: Icons.work_outline_rounded,
@@ -546,7 +546,7 @@ class _BoqManagementScreenState extends State<BoqManagementScreen> {
 
                       const SizedBox(height: 12),
 
-                      SearchFilterDropdown(
+                      SearchableDropdown(
                         isDense: false,
                         label: 'Status',
                         icon: Icons.flag_outlined,
@@ -1047,7 +1047,7 @@ class _BoqFormModalState extends State<BoqFormModal> {
 
                     // Project
                     if (_isView || _isEdit) ...[
-                      SearchFilterDropdown(
+                      SearchableDropdown(
                         isDense: false,
                         enabled: false,
                         label: 'Project',
@@ -1061,7 +1061,7 @@ class _BoqFormModalState extends State<BoqFormModal> {
                       ),
                     ]
                     else if (widget.mode == BoqFormMode.createFromWorkItem)...[
-                      SearchFilterDropdown(
+                      SearchableDropdown(
                         isDense: false,
                         enabled: false,
                         label: 'Project',
@@ -1075,7 +1075,7 @@ class _BoqFormModalState extends State<BoqFormModal> {
                       ),
                     ]
                     else ...[
-                      SearchFilterDropdown(
+                      SearchableDropdown(
                         isDense: false,
                         autoValidateMode: AutovalidateMode.onUserInteractionIfError,
                         // enabled: _selectedCompany != null,
@@ -1110,7 +1110,7 @@ class _BoqFormModalState extends State<BoqFormModal> {
 
                     // Project Work
                     if (_isView || _isEdit) ...[
-                      SearchFilterDropdown(
+                      SearchableDropdown(
                         isDense: false,
                         enabled: false,
                         label: 'Project Work',
@@ -1124,7 +1124,7 @@ class _BoqFormModalState extends State<BoqFormModal> {
                       ),
                     ]
                     else if (widget.mode == BoqFormMode.createFromWorkItem)...[
-                      SearchFilterDropdown(
+                      SearchableDropdown(
                         isDense: false,
                         enabled: false,
                         label: 'Project Work',
@@ -1138,7 +1138,7 @@ class _BoqFormModalState extends State<BoqFormModal> {
                       ),
                     ]
                     else ...[
-                      SearchFilterDropdown(
+                      SearchableDropdown(
                         isDense: false,
                         autoValidateMode: AutovalidateMode.onUserInteractionIfError,
                         isLoading: _loadingProjectWorks,
@@ -1187,7 +1187,7 @@ class _BoqFormModalState extends State<BoqFormModal> {
                     // Status (edit only)
                     if (_isEdit && widget.statuses != null) ...[
                       const SizedBox(height: 16),
-                      SearchFilterDropdown(
+                      SearchableDropdown(
                         isDense: false,
                         label: 'Status',
                         icon: Icons.flag_outlined,

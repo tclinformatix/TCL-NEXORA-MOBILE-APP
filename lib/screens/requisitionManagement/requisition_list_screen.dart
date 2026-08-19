@@ -430,7 +430,7 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
                               isExpanded: true,
                             ),
                           ] else ...[
-                            SearchFilterDropdown(
+                            SearchableDropdown(
                               isDense: true,
                               label: 'Company',
                               icon: Icons.apartment_rounded,
@@ -446,7 +446,7 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
                             ),
 
                             const SizedBox(height: 12),
-                            SearchFilterDropdown(
+                            SearchableDropdown(
                               isDense: true,
                               label: 'Project',
                               icon: Icons.work_outline_rounded,
@@ -465,7 +465,7 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
                             ),
 
                             const SizedBox(height: 12),
-                            SearchFilterDropdown(
+                            SearchableDropdown(
                               isDense: true,
                               label: 'Status',
                               icon: Icons.flag_outlined,
@@ -481,7 +481,7 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
                             ),
 
                             const SizedBox(height: 12),
-                            SearchFilterDropdown(
+                            SearchableDropdown(
                               isDense: true,
                               label: 'Priority',
                               icon: Icons.priority_high_rounded,
@@ -497,7 +497,7 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
                             ),
 
                             const SizedBox(height: 12),
-                            SearchFilterDropdown(
+                            SearchableDropdown(
                               isDense: true,
                               label: 'Created By',
                               icon: Icons.person_outline_rounded,
@@ -1530,7 +1530,7 @@ class _RequisitionFormModalState extends State<RequisitionFormModal> {
       padding: const EdgeInsets.symmetric(vertical: 16),
       sliver: SliverList.list(
         children: [
-          SearchFilterDropdown(
+          SearchableDropdown(
             isDense: false,
             isRequired: true,
             enabled: !widget.isEdit,
@@ -1548,7 +1548,7 @@ class _RequisitionFormModalState extends State<RequisitionFormModal> {
           ),
           const SizedBox(height: 16),
 
-          SearchFilterDropdown(
+          SearchableDropdown(
             isDense: false,
             enabled: _selectedProjectCode != null && !_loadingProjectData,
             isLoading: _loadingProjectData,
@@ -1570,7 +1570,7 @@ class _RequisitionFormModalState extends State<RequisitionFormModal> {
           ),
           const SizedBox(height: 16),
 
-          SearchFilterDropdown(
+          SearchableDropdown(
             isDense: false,
             isRequired: true,
             enabled: _selectedProjectCode != null && !_loadingProjectData,
@@ -1595,7 +1595,7 @@ class _RequisitionFormModalState extends State<RequisitionFormModal> {
           ),
           const SizedBox(height: 16),
 
-          SearchFilterDropdown(
+          SearchableDropdown(
             isDense: false,
             isRequired: true,
             enabled: _selectedProjectCode != null && !_loadingProjectData,
@@ -1620,7 +1620,7 @@ class _RequisitionFormModalState extends State<RequisitionFormModal> {
           ),
           const SizedBox(height: 16),
 
-          SearchFilterDropdown(
+          SearchableDropdown(
             isDense: false,
             isRequired: true,
             label: 'Priority',
@@ -1635,7 +1635,7 @@ class _RequisitionFormModalState extends State<RequisitionFormModal> {
           ),
           const SizedBox(height: 16),
 
-          SearchFilterDropdown(
+          SearchableDropdown(
             isDense: false,
             isRequired: true,
             label: 'Requested By',

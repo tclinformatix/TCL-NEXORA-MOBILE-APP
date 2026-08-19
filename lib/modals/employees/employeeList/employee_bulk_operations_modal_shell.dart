@@ -150,7 +150,7 @@ class _EmployeeBulkOperationsModalShellState extends State<EmployeeBulkOperation
               instructionsColor: Colors.teal,
             ),
             const SizedBox(height: 16),
-            SearchFilterDropdown(
+            SearchableDropdown(
                 label: "Select Company",
                 defaultValue: "Choose a Company...",
                 isDense: false,

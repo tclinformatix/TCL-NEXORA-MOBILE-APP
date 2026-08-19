@@ -433,7 +433,7 @@ class _ApprovedRequisitionListScreenState extends State<ApprovedRequisitionListS
                               isExpanded: true,
                             ),
                           ] else ...[
-                            SearchFilterDropdown(
+                            SearchableDropdown(
                               isDense: false,
                               label: 'Company',
                               icon: Icons.apartment_rounded,
@@ -449,7 +449,7 @@ class _ApprovedRequisitionListScreenState extends State<ApprovedRequisitionListS
                             ),
 
                             const SizedBox(height: 12),
-                            SearchFilterDropdown(
+                            SearchableDropdown(
                               isDense: false,
                               label: 'Project',
                               icon: Icons.work_outline_rounded,
@@ -468,7 +468,7 @@ class _ApprovedRequisitionListScreenState extends State<ApprovedRequisitionListS
                             ),
 
                             const SizedBox(height: 12),
-                            SearchFilterDropdown(
+                            SearchableDropdown(
                               isDense: false,
                               label: 'Priority',
                               icon: Icons.priority_high_rounded,
@@ -484,7 +484,7 @@ class _ApprovedRequisitionListScreenState extends State<ApprovedRequisitionListS
                             ),
 
                             const SizedBox(height: 12),
-                            SearchFilterDropdown(
+                            SearchableDropdown(
                               isDense: false,
                               label: 'PO Status',
                               icon: Icons.shopping_cart_outlined,

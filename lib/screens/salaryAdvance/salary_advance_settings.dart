@@ -166,7 +166,7 @@ class _SalaryAdvanceSettingsState extends State<SalaryAdvanceSettings> {
                           ],
                         ),
                       ),
-                      SearchFilterDropdown(
+                      SearchableDropdown(
                         label: 'Company',
                         icon: Icons.apartment_rounded,
                         width: filterWidth,

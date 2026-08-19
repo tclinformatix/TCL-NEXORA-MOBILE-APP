@@ -373,7 +373,7 @@ class _AccountingConfigurationFiscalPeriodFormModalState extends State<Accountin
               padding: const EdgeInsets.symmetric(vertical: 16),
               sliver: SliverList.list(
                 children: [
-                  SearchFilterDropdown(
+                  SearchableDropdown(
                     isDense: false,
                     enabled: !_isView && widget.mode == AccountingConfigurationFiscalPeriodFormMode.create,
                     label: 'Fiscal Year',
@@ -494,7 +494,7 @@ class _AccountingConfigurationFiscalPeriodFormModalState extends State<Accountin
                     const SizedBox(height: 12),
                   ],
 
-                  SearchFilterDropdown(
+                  SearchableDropdown(
                     isDense: false,
                     enabled: !_isView && !_lockedInvariant,
                     label: 'Status',

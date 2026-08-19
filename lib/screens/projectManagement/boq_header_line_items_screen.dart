@@ -449,7 +449,7 @@ class _BoqHeaderLineItemsScreenState extends State<BoqHeaderLineItemsScreen>
                   isExpanded: true,
                 ),
               ] else if (provider.utilsStatus == DataUiStatus.loaded) ...[
-                SearchFilterDropdown(
+                SearchableDropdown(
                   isDense: false,
                   label: 'Company',
                   icon: Icons.apartment_rounded,
@@ -470,7 +470,7 @@ class _BoqHeaderLineItemsScreenState extends State<BoqHeaderLineItemsScreen>
                 if (provider.selectedCompanyId != null) ...[
                   const SizedBox(height: 12),
 
-                  SearchFilterDropdown(
+                  SearchableDropdown(
                     isDense: false,
                     label: 'Project',
                     icon: Icons.folder_outlined,
@@ -495,7 +495,7 @@ class _BoqHeaderLineItemsScreenState extends State<BoqHeaderLineItemsScreen>
                   if (provider.selectedProjectCode != null) ...[
                     const SizedBox(height: 12),
 
-                    SearchFilterDropdown(
+                    SearchableDropdown(
                       isDense: false,
                       label: 'BOQ Header',
                       icon: Icons.work_outline_rounded,
@@ -520,7 +520,7 @@ class _BoqHeaderLineItemsScreenState extends State<BoqHeaderLineItemsScreen>
 
                   const SizedBox(height: 12),
 
-                  SearchFilterDropdown(
+                  SearchableDropdown(
                     isDense: false,
                     label: 'Work Breakdown',
                     icon: Icons.flag_outlined,
@@ -1445,7 +1445,7 @@ class _BoqLineItemFormModalState extends State<_BoqLineItemFormModal> {
                           ),
                         ]
                         else...[
-                          SearchFilterDropdown(
+                          SearchableDropdown(
                             isDense: false,
                             label: 'Project',
                             isRequired: true,
@@ -1478,7 +1478,7 @@ class _BoqLineItemFormModalState extends State<_BoqLineItemFormModal> {
 
                           const SizedBox(height: 16),
 
-                          SearchFilterDropdown(
+                          SearchableDropdown(
                             isDense: false,
                             isLoading: provider.isModalBoqHeadersLoading,
                             enabled: provider.selectedProjectForModal != null,
@@ -1545,7 +1545,7 @@ class _BoqLineItemFormModalState extends State<_BoqLineItemFormModal> {
                         ),
                       ]
                       else ...[
-                        SearchFilterDropdown(
+                        SearchableDropdown(
                           isDense: false,
                           label: 'Work Breakdown',
                           isRequired: true,
@@ -1592,7 +1592,7 @@ class _BoqLineItemFormModalState extends State<_BoqLineItemFormModal> {
                               : 'N/A',
                         ),
                       ] else ...[
-                        SearchFilterDropdown(
+                        SearchableDropdown(
                           isDense: false,
                           label: 'Unit',
                           isRequired: true,

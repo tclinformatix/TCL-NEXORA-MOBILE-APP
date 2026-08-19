@@ -569,7 +569,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                     crossAxisAlignment: WrapCrossAlignment.start,
                     children: [
                       if (!(businessProvider.status == DataUiStatus.loading))...[
-                        SearchFilterDropdown(
+                        SearchableDropdown(
                           label: 'Company',
                           icon: Icons.apartment_rounded,
                           width: filterWidth,
@@ -595,7 +595,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                             });
                           },
                         ),
-                        SearchFilterDropdown(
+                        SearchableDropdown(
                           label: 'Location',
                           icon: Icons.location_on_rounded,
                           width: filterWidth,
@@ -626,7 +626,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                             });
                           },
                         ),
-                        SearchFilterDropdown(
+                        SearchableDropdown(
                           label: 'Department',
                           icon: Icons.account_tree_rounded,
                           width: filterWidth,
@@ -654,7 +654,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                             });
                           },
                         ),
-                        SearchFilterDropdown(
+                        SearchableDropdown(
                           label: 'Designation',
                           icon: Icons.badge_rounded,
                           width: filterWidth,
@@ -681,7 +681,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                         ),
                       ],
 
-                      SearchFilterDropdown(
+                      SearchableDropdown(
                         label: 'Status',
                         icon: Icons.tune_rounded,
                         width: filterWidth,

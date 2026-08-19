@@ -341,7 +341,7 @@ class _AttendanceSettingsScreenState extends State<AttendanceSettingsScreen> {
                               isExpanded: true,
                             ),
                           ] else ...[
-                            SearchFilterDropdown(
+                            SearchableDropdown(
                               isDense: true,
                               label: 'Company',
                               icon: Icons.apartment_rounded,
@@ -871,7 +871,7 @@ class _AttendanceSettingsFormModalState extends State<AttendanceSettingsFormModa
                     SliverPadding(
                       padding: const EdgeInsets.only(top: 16),
                       sliver: SliverToBoxAdapter(
-                        child: SearchFilterDropdown(
+                        child: SearchableDropdown(
                           isDense: false,
                           isRequired: true,
                           enabled: false,
@@ -946,7 +946,7 @@ class _AttendanceSettingsFormModalState extends State<AttendanceSettingsFormModa
           textInputType: const TextInputType.numberWithOptions(decimal: true),
         );
 
-        final weekStartField = SearchFilterDropdown(
+        final weekStartField = SearchableDropdown(
           isDense: false,
           isRequired: true,
           label: 'Week Start Date',

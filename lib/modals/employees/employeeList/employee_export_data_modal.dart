@@ -225,7 +225,7 @@ class _EmployeeExportDataModalState extends State<EmployeeExportDataModal> {
                 builder: (context, provider, _) {
                   return Column(
                     children: [
-                      SearchFilterDropdown(
+                      SearchableDropdown(
                         label: 'PDF Layout',
                         icon: Icons.picture_as_pdf_outlined,
                         defaultValue: 'Portrait',
@@ -386,7 +386,7 @@ class _CompanyLocationDepartmentStatusFilters extends StatelessWidget {
 
     return Column(
       children: [
-        SearchFilterDropdown(
+        SearchableDropdown(
           label: 'Company',
           icon: Icons.apartment_rounded,
           defaultValue: 'All Companies',
@@ -404,7 +404,7 @@ class _CompanyLocationDepartmentStatusFilters extends StatelessWidget {
 
         const SizedBox(height: 10),
 
-        SearchFilterDropdown(
+        SearchableDropdown(
           label: 'Location',
           icon: Icons.location_on_rounded,
           defaultValue: 'All Locations',
@@ -427,7 +427,7 @@ class _CompanyLocationDepartmentStatusFilters extends StatelessWidget {
 
         const SizedBox(height: 10),
 
-        SearchFilterDropdown(
+        SearchableDropdown(
           label: 'Department',
           icon: Icons.account_tree_rounded,
           defaultValue: 'All Departments',
@@ -446,7 +446,7 @@ class _CompanyLocationDepartmentStatusFilters extends StatelessWidget {
 
         const SizedBox(height: 10),
 
-        SearchFilterDropdown(
+        SearchableDropdown(
           label: 'Status',
           icon: Icons.tune_rounded,
           defaultValue: 'Status',

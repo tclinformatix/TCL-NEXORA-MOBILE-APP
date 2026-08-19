@@ -346,7 +346,7 @@ class _AccountingConfigurationFormModalState extends State<AccountingConfigurati
           ),
           if (isSingleCOA == false)...[
             const SizedBox(height: 12),
-            SearchFilterDropdown(
+            SearchableDropdown(
               autoValidateMode: AutovalidateMode.onUnfocus,
               isDense: false,
               label: "Entity Type",
@@ -420,7 +420,7 @@ class _AccountingConfigurationFormModalState extends State<AccountingConfigurati
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SearchFilterDropdown(
+        SearchableDropdown(
           isDense: false,
           label: "Code Format",
           defaultValue: "Hierarchical (1000, 1100, 1110)",
@@ -436,7 +436,7 @@ class _AccountingConfigurationFormModalState extends State<AccountingConfigurati
           values: codeFormats.map((e) => e[1]).toList(),
         ),
         const SizedBox(height: 12),
-        SearchFilterDropdown(
+        SearchableDropdown(
           isDense: false,
           label: "Spacing Strategy",
           defaultValue: "Large Spacing (1000)",
@@ -553,7 +553,7 @@ class _AccountingConfigurationFormModalState extends State<AccountingConfigurati
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SearchFilterDropdown(
+        SearchableDropdown(
             isDense: false,
             label: "Fiscal Year Start Month",
             defaultValue: "January",
@@ -572,7 +572,7 @@ class _AccountingConfigurationFormModalState extends State<AccountingConfigurati
             }
         ),
         const SizedBox(height: 8),
-        SearchFilterDropdown(
+        SearchableDropdown(
             isDense: false,
             label: "Fiscal Year Start Day",
             defaultValue: "1",
@@ -595,7 +595,7 @@ class _AccountingConfigurationFormModalState extends State<AccountingConfigurati
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SearchFilterDropdown(
+        SearchableDropdown(
           isDense: false,
           values: widget.currencies.map((c) => '${c.code} - ${c.name}').toList(),
           defaultValue: 'Select Currency',

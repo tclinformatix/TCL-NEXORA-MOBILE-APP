@@ -355,7 +355,7 @@ class _VoucherTypeFormModalState extends State<VoucherTypeFormModal> {
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 sliver: SliverList.list(
                   children: [
-                    SearchFilterDropdown(
+                    SearchableDropdown(
                       isDense: false,
                       enabled: widget.mode == VoucherTypeFormMode.create && !_isView,
                       label: 'Company',
@@ -402,7 +402,7 @@ class _VoucherTypeFormModalState extends State<VoucherTypeFormModal> {
 
                     const SizedBox(height: 16),
 
-                    SearchFilterDropdown(
+                    SearchableDropdown(
                       isDense: false,
                       isRequired: true,
                       enabled: !_isView,
@@ -423,7 +423,7 @@ class _VoucherTypeFormModalState extends State<VoucherTypeFormModal> {
 
                     const SizedBox(height: 16),
 
-                    SearchFilterDropdown(
+                    SearchableDropdown(
                       isDense: false,
                       isLoading: _isLoading && _selectedCurrency == null,
                       isRequired: true,
@@ -692,7 +692,7 @@ class _AdditionalFieldEditorRowState extends State<_AdditionalFieldEditorRow> {
             children: [
               Expanded(
                 flex: 1,
-                child: SearchFilterDropdown(
+                child: SearchableDropdown(
                   enabled: !readOnly,
                   label: 'Type',
                   defaultValue: currentUiType,

@@ -471,7 +471,7 @@ class _AssetWorkLogScreenState extends State<AssetWorkLogScreen> {
                               isExpanded: true,
                             ),
                           ] else ...[
-                            SearchFilterDropdown(
+                            SearchableDropdown(
                               isDense: false,
                               label: 'Company',
                               icon: Icons.apartment_rounded,
@@ -491,7 +491,7 @@ class _AssetWorkLogScreenState extends State<AssetWorkLogScreen> {
 
                             const SizedBox(height: 12),
 
-                            SearchFilterDropdown(
+                            SearchableDropdown(
                               isDense: false,
                               enabled: provider.selectedCompanyId != null,
                               isLoading: provider.utilsStatus == DataUiStatus.loading,
@@ -516,7 +516,7 @@ class _AssetWorkLogScreenState extends State<AssetWorkLogScreen> {
 
                             const SizedBox(height: 12),
 
-                            SearchFilterDropdown(
+                            SearchableDropdown(
                               isDense: false,
                               enabled: provider.selectedCompanyId != null,
                               isLoading: provider.utilsStatus == DataUiStatus.loading,
@@ -541,7 +541,7 @@ class _AssetWorkLogScreenState extends State<AssetWorkLogScreen> {
 
                             const SizedBox(height: 12),
 
-                            SearchFilterDropdown(
+                            SearchableDropdown(
                               isDense: false,
                               enabled: provider.selectedCompanyId != null && provider.operators.isNotEmpty,
                               isLoading: provider.utilsStatus == DataUiStatus.loading,
@@ -1697,7 +1697,7 @@ class _AssetWorkLogModalState extends State<AssetWorkLogModal> {
         children: [
           // Asset
           if (_isCreate) ...[
-            SearchFilterDropdown(
+            SearchableDropdown(
               isDense: false,
               isRequired: true,
               enabled: !_loadingUtils,
@@ -1738,7 +1738,7 @@ class _AssetWorkLogModalState extends State<AssetWorkLogModal> {
 
             const SizedBox(height: 16),
 
-            SearchFilterDropdown(
+            SearchableDropdown(
               isDense: false,
               isRequired: true,
               enabled: !_loadingUtils,
@@ -1765,7 +1765,7 @@ class _AssetWorkLogModalState extends State<AssetWorkLogModal> {
 
             const SizedBox(height: 16),
 
-            SearchFilterDropdown(
+            SearchableDropdown(
               isDense: false,
               isRequired: true,
               enabled: !_loadingUtils,
@@ -1940,7 +1940,7 @@ class _AssetWorkLogModalState extends State<AssetWorkLogModal> {
           const SizedBox(height: 16),
 
           // Project
-            SearchFilterDropdown(
+            SearchableDropdown(
               isDense: false,
               label: 'Project',
               icon: Icons.folder_outlined,
@@ -1962,7 +1962,7 @@ class _AssetWorkLogModalState extends State<AssetWorkLogModal> {
             const SizedBox(height: 16),
 
           // Cost Center
-            SearchFilterDropdown(
+            SearchableDropdown(
               isDense: false,
               label: 'Cost Center',
               icon: Icons.business_center_outlined,
@@ -1985,7 +1985,7 @@ class _AssetWorkLogModalState extends State<AssetWorkLogModal> {
 
           // Operator
 
-            SearchFilterDropdown(
+            SearchableDropdown(
               isDense: false,
               label: 'Operator',
               icon: Icons.person_outlined,

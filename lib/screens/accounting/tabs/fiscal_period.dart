@@ -236,7 +236,7 @@ class _FiscalPeriodState extends State<FiscalPeriod> {
                 bodyBuilder: (context, animation) {
                   return Padding(
                     padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: SearchFilterDropdown(
+                    child: SearchableDropdown(
                       isDense: false,
                       label: 'Status',
                       defaultValue: 'All Statuses',

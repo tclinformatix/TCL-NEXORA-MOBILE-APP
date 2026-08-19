@@ -438,7 +438,7 @@ class _AssetMeterReadingScreenState extends State<AssetMeterReadingScreen> {
                               isExpanded: true,
                             ),
                           ] else ...[
-                            SearchFilterDropdown(
+                            SearchableDropdown(
                               isDense: false,
                               label: 'Company',
                               icon: Icons.apartment_rounded,
@@ -458,7 +458,7 @@ class _AssetMeterReadingScreenState extends State<AssetMeterReadingScreen> {
 
                             const SizedBox(height: 12),
 
-                            SearchFilterDropdown(
+                            SearchableDropdown(
                               isDense: false,
                               enabled: provider.selectedCompanyId != null,
                               isLoading: provider.utilsStatus == DataUiStatus.loading,
@@ -483,7 +483,7 @@ class _AssetMeterReadingScreenState extends State<AssetMeterReadingScreen> {
 
                             const SizedBox(height: 12),
 
-                            SearchFilterDropdown(
+                            SearchableDropdown(
                               isDense: false,
                               label: 'Meter Type',
                               icon: Icons.speed_outlined,
@@ -1153,7 +1153,7 @@ class _AssetMeterReadingModalState extends State<AssetMeterReadingModal> {
       sliver: SliverList.list(
         children: [
           if (_isCreate) ...[
-            SearchFilterDropdown(
+            SearchableDropdown(
               isDense: false,
               isRequired: true,
               enabled: !_loadingUtils,
@@ -1179,7 +1179,7 @@ class _AssetMeterReadingModalState extends State<AssetMeterReadingModal> {
           ],
 
           // Meter Type
-          SearchFilterDropdown(
+          SearchableDropdown(
             isDense: false,
             isRequired: true,
             label: 'Meter Type',

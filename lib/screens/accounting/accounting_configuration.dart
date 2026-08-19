@@ -268,7 +268,7 @@ class _AccountingConfigurationState extends State<AccountingConfiguration> {
                     message: provider.utilsError ?? 'Failed to load company filter data',
                     isExpanded: true,
                   ) :
-                  SearchFilterDropdown(
+                  SearchableDropdown(
                     isDense: false,
                     label: 'Company',
                     icon: Icons.apartment_rounded,

@@ -404,7 +404,7 @@ class _AssetDetailsTabState extends State<_AssetDetailsTab> {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            SearchFilterDropdown(
+            SearchableDropdown(
               isDense: false,
               label: 'Status',
               searchController: statusChangeSearchController,

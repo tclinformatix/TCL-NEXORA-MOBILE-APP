@@ -663,7 +663,7 @@ class _CompanyLocationFilters extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        SearchFilterDropdown(
+        SearchableDropdown(
           label: 'Company',
           icon: Icons.apartment_rounded,
           defaultValue: 'All Companies',
@@ -679,7 +679,7 @@ class _CompanyLocationFilters extends StatelessWidget {
           },
         ),
         const SizedBox(height: 16),
-        SearchFilterDropdown(
+        SearchableDropdown(
           label: 'Location',
           icon: Icons.location_on_rounded,
           defaultValue: 'All Locations',
