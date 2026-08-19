@@ -23,6 +23,8 @@ import 'package:nexora/repositories/assetManagementRepositories/asset_meter_read
 import 'package:nexora/repositories/assetManagementRepositories/asset_repository.dart';
 import 'package:nexora/providers/permissions_provider.dart';
 import 'package:nexora/providers/attendanceProviders/attendance_record_provider.dart';
+import 'package:nexora/providers/attendanceProviders/attendance_settings_provider.dart';
+import 'package:nexora/repositories/attendanceRepositories/attendance_settings_repository.dart';
 import 'package:nexora/providers/employeeProviders/employee_bulk_operations_provider.dart';
 import 'package:nexora/providers/employeeProviders/employee_export_data_provider.dart';
 import 'package:nexora/providers/accounting/accounting_configuration_provider.dart';
@@ -120,6 +122,11 @@ Future<void> main() async {
           create: (context) => AttendanceRecordRepository(
             apiService: context.read<ApiService>(),
             downloadManager: context.read<DownloadManager>(),
+          ),
+        ),
+        Provider(
+          create: (context) => AttendanceSettingsRepository(
+            apiService: context.read<ApiService>(),
           ),
         ),
         Provider(
@@ -222,6 +229,11 @@ Future<void> main() async {
           create: (context) => AttendanceRecordProvider(
             attendanceRecordRepository: context
                 .read<AttendanceRecordRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => AttendanceSettingsProvider(
+            repository: context.read<AttendanceSettingsRepository>(),
           ),
         ),
         ChangeNotifierProvider(

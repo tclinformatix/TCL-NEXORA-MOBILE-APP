@@ -248,31 +248,27 @@ const Map<String, dynamic> featurePriorities = {
       },
       'record-attendance': {
         'priority': 3,
-        'label': 'Record Attendance',
+        'label': 'Attendance Records',
       },
       'manual-attendance': {
         'priority': 4,
         'label': 'Manual Attendance',
       },
-      'attendance-regularization-request': {
+      'attendance-regularization': {
         'priority': 5,
-        'label': 'Attendance Regularization Request',
+        'label': 'Employee Regularization',
       },
-      'overtime-types': {
+      'attendance-regularization-request': {
         'priority': 6,
-        'label': 'Overtime Types',
+        'label': 'My Regularization Request',
       },
-      'overtime-records': {
+      'overtime': {
         'priority': 7,
-        'label': 'Overtime Records',
+        'label': 'Overtime',
       },
       'holiday': {
         'priority': 8,
         'label': 'Holiday',
-      },
-      'employee-specific-holidays': {
-        'priority': 9,
-        'label': 'Employee Specific Holidays',
       },
     },
   },

@@ -77,6 +77,13 @@ class ApiEndpoints {
   static const String attendanceBaseUrl = '/service_attendance';
 
   static const String attendanceSettingsBaseUrl = '$attendanceBaseUrl/attendance-settings';
+  static const String attendanceSettingsUtils = '$attendanceSettingsBaseUrl/utils/';
+  static const String attendanceSettingsFetch = '$attendanceSettingsBaseUrl/get-attendance-settings/';
+  static const String attendanceSettingsCreate = '$attendanceSettingsBaseUrl/create/';
+  static String attendanceSettingsUpdate(String pk) => '$attendanceSettingsBaseUrl/$pk/update/';
+  static String attendanceSettingsDelete(String pk) => '$attendanceSettingsBaseUrl/$pk/delete/';
+  static const String attendanceSettingsModelHistory = '$attendanceSettingsBaseUrl/model-history/';
+  static String attendanceSettingsHistoryById(String pk) => '$attendanceSettingsBaseUrl/$pk/history/';
 
   static const String attendanceWorkshiftsBaseUrl = '$attendanceBaseUrl/workshifts';
 

@@ -36,6 +36,7 @@ import '../screens/projectManagement/project_works_screen.dart';
 import '../screens/requisitionManagement/requisition_details_screen.dart';
 import '../screens/salaryAdvance/salary_advance_approval.dart';
 import '../screens/salaryAdvance/salary_advance_management.dart';
+import '../screens/attendance/attendance_settings_screen.dart';
 
 /// The app routes class.
 ///
@@ -79,6 +80,9 @@ class AppRoutes {
   static const String boqItems = 'project-management/boq-items';
   static const String budgetManagement = 'project-management/budget-management';
   static const String budgetItems = 'project-management/budget-items';
+
+  // Attendance Routes
+  static const String attendanceSettings = '/attendance/attendance-settings';
 
   // Requisition Management Routes
   static const String requisitionList = '/requisition-management/requisition-list';
@@ -177,6 +181,12 @@ class AppRoutes {
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
       };
     }
+    if (groupKey == 'attendance') {
+      return switch (featureName) {
+        'attendance-settings' => AppRoutes.attendanceSettings,
+        _ => featureRoute(groupKey: groupKey, featureName: featureName),
+      };
+    }
     if (groupKey == 'requisition-management') {
       return switch (featureName) {
         'requisition-list' => AppRoutes.requisitionList,
@@ -271,6 +281,8 @@ class AppRoutes {
     assetMaintenancePlan: (context) =>
         const AssetMaintenancePlanScreen(),
     // assetRequests: (context) => const AssetRequestsScreen(),
+
+    attendanceSettings: (context) => const AttendanceSettingsScreen(),
 
     requisitionList: (context) => const RequisitionListScreen(),
     requisitionDetails: (context) {
