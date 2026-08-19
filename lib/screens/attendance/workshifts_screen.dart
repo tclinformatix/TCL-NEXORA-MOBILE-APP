@@ -17,6 +17,7 @@ import '../../utils/api_endpoints.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/dialogs/confirmation_dialogs.dart';
+import '../../widgets/filters/company_filter_dropdown.dart';
 import '../../widgets/filters/entity_filter_dropdown.dart';
 import '../../widgets/filters/feature_filter_drawer.dart';
 import '../../widgets/forms/custom_text_form_field.dart';
@@ -483,13 +484,9 @@ class _WorkshiftsScreenState extends State<WorkshiftsScreen> {
                 });
               },
               children: [
-                EntityFilterDropdown<WorkshiftsUtilsCompanyModel>(
+                CompanyFilterDropdown<WorkshiftsUtilsCompanyModel>(
                   isDense: true,
-                  label: 'Company',
-                  icon: Icons.apartment_rounded,
                   width: filterWidth,
-                  defaultValue: 'Select Company',
-                  enabled: provider.filterCompanies.length > 1,
                   items: provider.filterCompanies,
                   displayText: (c) => c.name,
                   idOf: (c) => c.id,
@@ -1218,12 +1215,8 @@ class _WorkshiftFormModalState extends State<WorkshiftFormModal> {
           ),
           const SizedBox(height: 16),
 
-          EntityFilterDropdown<WorkshiftsUtilsCompanyModel>(
+          CompanyFilterDropdown<WorkshiftsUtilsCompanyModel>(
             isRequired: true,
-            label: 'Company',
-            icon: Icons.apartment_rounded,
-            defaultValue: 'Select Company',
-            enabled: provider.filterCompanies.length > 1,
             items: companyItems,
             displayText: (c) => c.name,
             idOf: (c) => c.id,

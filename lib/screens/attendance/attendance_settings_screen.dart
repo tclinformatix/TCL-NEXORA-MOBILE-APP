@@ -16,7 +16,7 @@ import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/cards/info_card.dart';
 import '../../widgets/dialogs/confirmation_dialogs.dart';
-import '../../widgets/filters/entity_filter_dropdown.dart';
+import '../../widgets/filters/company_filter_dropdown.dart';
 import '../../widgets/filters/feature_filter_drawer.dart';
 import '../../widgets/filters/searchable_dropdown.dart';
 import '../../widgets/forms/custom_text_form_field.dart';
@@ -349,12 +349,9 @@ class _AttendanceSettingsScreenState extends State<AttendanceSettingsScreen> {
               utilsError: provider.utilsError,
               skeletonItemCount: 1,
               children: [
-                EntityFilterDropdown<AttendanceSettingsCompanyModel>(
+                CompanyFilterDropdown<AttendanceSettingsCompanyModel>(
                   isDense: true,
-                  label: 'Company',
-                  icon: Icons.apartment_rounded,
                   width: filterWidth,
-                  defaultValue: 'Select Company',
                   items: provider.filterCompanies,
                   displayText: (c) => c.name,
                   idOf: (c) => c.id,
