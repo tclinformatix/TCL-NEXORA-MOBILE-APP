@@ -770,7 +770,7 @@ class RequisitionDetailModel {
       purchaseOrderNo: json['purchase_order_no'] as String?,
       totalAmount: json['total_amount'] as String? ?? '0.0000',
       lineItemCount: json['line_item_count'] as int? ?? 0,
-      totalQuantity: json['total_quantity'] as double? ?? 0,
+      totalQuantity: (json['total_quantity'] as num? ?? 0).toDouble(),
       canEdit: json['can_edit'] as bool? ?? false,
       canDelete: json['can_delete'] as bool? ?? false,
       canSubmit: json['can_submit'] as bool? ?? false,

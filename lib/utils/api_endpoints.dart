@@ -86,6 +86,15 @@ class ApiEndpoints {
   static String attendanceSettingsHistoryById(String pk) => '$attendanceSettingsBaseUrl/$pk/history/';
 
   static const String attendanceWorkshiftsBaseUrl = '$attendanceBaseUrl/workshifts';
+  static const String attendanceWorkshiftsUtils = '$attendanceWorkshiftsBaseUrl/utils/';
+  static const String attendanceWorkshiftsFetch = '$attendanceWorkshiftsBaseUrl/fetch-all/';
+  static String attendanceWorkshiftsDetails(String pk) => '$attendanceWorkshiftsBaseUrl/$pk/details/';
+  static String attendanceWorkshiftsEmployees(String pk) => '$attendanceWorkshiftsBaseUrl/$pk/fetch-workshift-employees/';
+  static const String attendanceWorkshiftsCreate = '$attendanceWorkshiftsBaseUrl/create/';
+  static String attendanceWorkshiftsUpdate(String pk) => '$attendanceWorkshiftsBaseUrl/$pk/update/';
+  static String attendanceWorkshiftsDelete(String pk) => '$attendanceWorkshiftsBaseUrl/$pk/delete/';
+  static const String attendanceWorkshiftsModelHistory = '$attendanceWorkshiftsBaseUrl/model-history/';
+  static String attendanceWorkshiftsHistoryById(String pk) => '$attendanceWorkshiftsBaseUrl/$pk/history/';
 
   static const String attendanceRecordsBaseUrl = '$attendanceBaseUrl/attendance-records';
   static const String attendanceEmployeeDailyReport = '$attendanceRecordsBaseUrl/employee-daily-report/';

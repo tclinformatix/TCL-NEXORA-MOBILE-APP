@@ -14,8 +14,10 @@ import '../../theme/app_theme.dart';
 import '../../utils/api_endpoints.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
-import '../../widgets/cards/outlined_cards.dart';
+import '../../widgets/cards/info_card.dart';
 import '../../widgets/dialogs/confirmation_dialogs.dart';
+import '../../widgets/filters/entity_filter_dropdown.dart';
+import '../../widgets/filters/feature_filter_drawer.dart';
 import '../../widgets/filters/searchable_dropdown.dart';
 import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
@@ -23,7 +25,6 @@ import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/modal_header_sliver_app_bar.dart';
 import '../../widgets/general/no_permission.dart';
 import '../../widgets/general/show_toast_message.dart';
-import '../../widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 
@@ -31,11 +32,13 @@ class AttendanceSettingsScreen extends StatefulWidget {
   const AttendanceSettingsScreen({super.key});
 
   @override
-  State<AttendanceSettingsScreen> createState() => _AttendanceSettingsScreenState();
+  State<AttendanceSettingsScreen> createState() =>
+      _AttendanceSettingsScreenState();
 }
 
 class _AttendanceSettingsScreenState extends State<AttendanceSettingsScreen> {
-  final TextEditingController _filterCompanySearchController = TextEditingController();
+  final TextEditingController _filterCompanySearchController =
+      TextEditingController();
 
   @override
   void initState() {
@@ -43,7 +46,10 @@ class _AttendanceSettingsScreenState extends State<AttendanceSettingsScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final provider = context.read<AttendanceSettingsProvider>();
       provider.resetDataAndState();
-      await provider.checkActionPermissions(context: context, forceRefresh: true);
+      await provider.checkActionPermissions(
+        context: context,
+        forceRefresh: true,
+      );
       if (!mounted) return;
       if (!provider.hasViewPermission) return;
       await provider.fetchUtils();
@@ -64,7 +70,10 @@ class _AttendanceSettingsScreenState extends State<AttendanceSettingsScreen> {
     await provider.fetchUtils(force: true);
   }
 
-  Future<void> _openCreateModal(BuildContext context, AttendanceSettingsProvider provider) async {
+  Future<void> _openCreateModal(
+    BuildContext context,
+    AttendanceSettingsProvider provider,
+  ) async {
     final company = provider.selectedCompany;
     if (company == null) return;
 
@@ -86,7 +95,10 @@ class _AttendanceSettingsScreenState extends State<AttendanceSettingsScreen> {
     await context.read<AttendanceSettingsProvider>().createSettings(result);
   }
 
-  Future<void> _openEditModal(BuildContext context, AttendanceSettingsProvider provider) async {
+  Future<void> _openEditModal(
+    BuildContext context,
+    AttendanceSettingsProvider provider,
+  ) async {
     final company = provider.selectedCompany;
     final settings = provider.settings;
     if (company == null || settings == null) return;
@@ -110,15 +122,21 @@ class _AttendanceSettingsScreenState extends State<AttendanceSettingsScreen> {
     await context.read<AttendanceSettingsProvider>().updateSettings(result);
   }
 
-  void _confirmDelete(BuildContext context, AttendanceSettingsProvider provider) {
+  void _confirmDelete(
+    BuildContext context,
+    AttendanceSettingsProvider provider,
+  ) {
     showDialog(
       context: context,
       builder: (context) => DeleteDialog(
         title: 'Delete Attendance Settings',
-        subtitle: 'Are you sure you want to delete the attendance settings for this company?',
+        subtitle:
+            'Are you sure you want to delete the attendance settings for this company?',
         content: Text(
           provider.selectedCompany?.name ?? '',
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+          style: Theme.of(
+            context,
+          ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
         ),
         isIrreversible: true,
         onDelete: () async {
@@ -130,7 +148,10 @@ class _AttendanceSettingsScreenState extends State<AttendanceSettingsScreen> {
     );
   }
 
-  void _openModelHistoryModal(BuildContext context, AttendanceSettingsProvider provider) {
+  void _openModelHistoryModal(
+    BuildContext context,
+    AttendanceSettingsProvider provider,
+  ) {
     showModalBottomSheet(
       context: context,
       useSafeArea: true,
@@ -156,8 +177,12 @@ class _AttendanceSettingsScreenState extends State<AttendanceSettingsScreen> {
             fetchAuditHistory: () => provider.fetchHistoryById(force: true),
             title: 'Attendance Settings History',
             moduleHeaderWidget: Text(
-              provider.historyById?.moduleData?.companyName ?? provider.selectedCompany?.name ?? 'Attendance Settings',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+              provider.historyById?.moduleData?.companyName ??
+                  provider.selectedCompany?.name ??
+                  'Attendance Settings',
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
             ),
             data: provider.historyById,
             status: provider.historyByIdStatus,
@@ -207,25 +232,32 @@ class _AttendanceSettingsScreenState extends State<AttendanceSettingsScreen> {
                     ),
                   ),
                 ] else if (provider.utilsStatus == DataUiStatus.loading) ...[
-                  const SliverFillRemaining(child: GenericSkeletonLoader(itemCount: 3, itemHeight: 180)),
+                  const SliverFillRemaining(
+                    child: GenericSkeletonLoader(itemCount: 3, itemHeight: 180),
+                  ),
                 ] else if (provider.utilsStatus == DataUiStatus.error) ...[
                   SliverFillRemaining(
                     child: Center(
                       child: Padding(
                         padding: const EdgeInsets.all(16),
-                        child: Text(provider.utilsError ?? 'Failed to load filter data'),
+                        child: Text(
+                          provider.utilsError ?? 'Failed to load filter data',
+                        ),
                       ),
                     ),
                   ),
                 ] else if (provider.selectedCompany == null) ...[
                   _noCompanySelectedView(),
                 ] else if (provider.settingsStatus == DataUiStatus.loading) ...[
-                  const SliverFillRemaining(child: GenericSkeletonLoader(itemCount: 3, itemHeight: 180)),
+                  const SliverFillRemaining(
+                    child: GenericSkeletonLoader(itemCount: 3, itemHeight: 180),
+                  ),
                 ] else if (provider.settingsStatus == DataUiStatus.error) ...[
                   _settingsErrorView(context, provider),
                 ] else if (provider.settingsStatus == DataUiStatus.empty) ...[
                   _noSettingsView(context, provider),
-                ] else if (provider.settingsStatus == DataUiStatus.loaded && provider.settings != null) ...[
+                ] else if (provider.settingsStatus == DataUiStatus.loaded &&
+                    provider.settings != null) ...[
                   _settingsView(context, provider),
                 ] else ...[
                   const SliverToBoxAdapter(child: SizedBox.shrink()),
@@ -239,10 +271,14 @@ class _AttendanceSettingsScreenState extends State<AttendanceSettingsScreen> {
   }
 
   Widget? _buildFab(BuildContext context, AttendanceSettingsProvider provider) {
-    if (!provider.hasViewPermission || provider.selectedCompany == null) return null;
+    if (!provider.hasViewPermission || provider.selectedCompany == null) {
+      return null;
+    }
 
-    if (provider.settingsStatus == DataUiStatus.loaded && provider.settings != null) {
-      final canShowFab = provider.hasUpdatePermission ||
+    if (provider.settingsStatus == DataUiStatus.loaded &&
+        provider.settings != null) {
+      final canShowFab =
+          provider.hasUpdatePermission ||
           provider.hasDeletePermission ||
           provider.hasAuditViewPermission ||
           provider.hasAuditViewModelPermission;
@@ -283,9 +319,12 @@ class _AttendanceSettingsScreenState extends State<AttendanceSettingsScreen> {
       );
     }
 
-    if (provider.settingsStatus == DataUiStatus.empty && provider.hasCreatePermission) {
+    if (provider.settingsStatus == DataUiStatus.empty &&
+        provider.hasCreatePermission) {
       return FloatingActionButton(
-        shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
         onPressed: () => _openCreateModal(context, provider),
         tooltip: 'Configure Attendance Settings',
         child: const Icon(Icons.add_rounded),
@@ -298,72 +337,35 @@ class _AttendanceSettingsScreenState extends State<AttendanceSettingsScreen> {
   Widget _buildFilters() {
     return LayoutBuilder(
       builder: (context, constraints) {
-        double filterWidth = constraints.maxWidth > 600 ? 300 : constraints.maxWidth;
+        double filterWidth = constraints.maxWidth > 600
+            ? 300
+            : constraints.maxWidth;
         return Consumer<AttendanceSettingsProvider>(
           builder: (context, provider, _) {
-            final companyValues = provider.filterCompanies.map((e) => e.name).toList();
-
-            return ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: constraints.maxHeight, maxWidth: filterWidth),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  DrawerHeader(
-                    padding: const EdgeInsetsGeometry.only(top: 30),
-                    child: Column(
-                      children: [
-                        Expanded(
-                          child: Row(
-                            children: [
-                              const Expanded(child: Text('Filters')),
-                              IconButton(
-                                onPressed: () => Scaffold.of(context).closeEndDrawer(),
-                                icon: const Icon(Icons.close),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  Expanded(
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      child: Column(
-                        children: [
-                          if (provider.utilsStatus == DataUiStatus.loading) ...[
-                            const FiltersListSkeletonLoader(itemCount: 1),
-                          ] else if (provider.utilsStatus == DataUiStatus.error) ...[
-                            OutlinedErrorCard(
-                              title: 'Filter Data Error',
-                              message: provider.utilsError ?? 'Failed to load filter data',
-                              isExpanded: true,
-                            ),
-                          ] else ...[
-                            SearchableDropdown(
-                              isDense: true,
-                              label: 'Company',
-                              icon: Icons.apartment_rounded,
-                              width: filterWidth,
-                              defaultValue: 'Select Company',
-                              selectedValue: provider.selectedCompany?.name,
-                              values: companyValues,
-                              searchController: _filterCompanySearchController,
-                              onChanged: (value) {
-                                if (value == null) { provider.selectCompany(null); return; }
-                                final match = provider.filterCompanies.where((c) => c.name == value).firstOrNull;
-                                provider.selectCompany(match?.id);
-                                _filterCompanySearchController.clear();
-                              },
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+            return FeatureFilterDrawer(
+              width: filterWidth,
+              maxHeight: constraints.maxHeight,
+              utilsStatus: provider.utilsStatus,
+              utilsError: provider.utilsError,
+              skeletonItemCount: 1,
+              children: [
+                EntityFilterDropdown<AttendanceSettingsCompanyModel>(
+                  isDense: true,
+                  label: 'Company',
+                  icon: Icons.apartment_rounded,
+                  width: filterWidth,
+                  defaultValue: 'Select Company',
+                  items: provider.filterCompanies,
+                  displayText: (c) => c.name,
+                  idOf: (c) => c.id,
+                  selectedId: provider.selectedCompany?.id,
+                  searchController: _filterCompanySearchController,
+                  onChanged: (id) {
+                    provider.selectCompany(id as int?);
+                    _filterCompanySearchController.clear();
+                  },
+                ),
+              ],
             );
           },
         );
@@ -379,7 +381,9 @@ class _AttendanceSettingsScreenState extends State<AttendanceSettingsScreen> {
           padding: const EdgeInsets.all(16),
           child: Text(
             'No Company Selected.\nSelect a company from filters to load Attendance Settings.',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
             textAlign: TextAlign.center,
           ),
         ),
@@ -387,7 +391,10 @@ class _AttendanceSettingsScreenState extends State<AttendanceSettingsScreen> {
     );
   }
 
-  Widget _settingsErrorView(BuildContext context, AttendanceSettingsProvider provider) {
+  Widget _settingsErrorView(
+    BuildContext context,
+    AttendanceSettingsProvider provider,
+  ) {
     return SliverFillRemaining(
       hasScrollBody: false,
       child: Center(
@@ -401,14 +408,22 @@ class _AttendanceSettingsScreenState extends State<AttendanceSettingsScreen> {
                 height: 72,
                 decoration: ShapeDecoration(
                   color: AppTheme.dangerColor.withAlpha(40),
-                  shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(20)),
+                  shape: RoundedSuperellipseBorder(
+                    borderRadius: BorderRadius.circular(20),
+                  ),
                 ),
-                child: const Icon(Icons.warning_rounded, size: 34, color: AppTheme.dangerColor),
+                child: const Icon(
+                  Icons.warning_rounded,
+                  size: 34,
+                  color: AppTheme.dangerColor,
+                ),
               ),
               const SizedBox(height: 20),
               Text(
                 'Unable to Load Attendance Settings',
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 12),
@@ -430,7 +445,10 @@ class _AttendanceSettingsScreenState extends State<AttendanceSettingsScreen> {
     );
   }
 
-  Widget _noSettingsView(BuildContext context, AttendanceSettingsProvider provider) {
+  Widget _noSettingsView(
+    BuildContext context,
+    AttendanceSettingsProvider provider,
+  ) {
     return SliverFillRemaining(
       hasScrollBody: false,
       child: Center(
@@ -444,14 +462,22 @@ class _AttendanceSettingsScreenState extends State<AttendanceSettingsScreen> {
                 height: 72,
                 decoration: ShapeDecoration(
                   color: AppTheme.primaryColor.withAlpha(40),
-                  shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(20)),
+                  shape: RoundedSuperellipseBorder(
+                    borderRadius: BorderRadius.circular(20),
+                  ),
                 ),
-                child: const Icon(Icons.settings_suggest_rounded, size: 34, color: AppTheme.primaryColor),
+                child: const Icon(
+                  Icons.settings_suggest_rounded,
+                  size: 34,
+                  color: AppTheme.primaryColor,
+                ),
               ),
               const SizedBox(height: 20),
               Text(
                 'Initialize Attendance Settings',
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 12),
@@ -476,29 +502,35 @@ class _AttendanceSettingsScreenState extends State<AttendanceSettingsScreen> {
     );
   }
 
-  Widget _settingsView(BuildContext context, AttendanceSettingsProvider provider) {
+  Widget _settingsView(
+    BuildContext context,
+    AttendanceSettingsProvider provider,
+  ) {
     final settings = provider.settings!;
 
-    final generalCard = _AttendanceInfoCard(
+    final generalCard = InfoCard(
       icon: Icons.calendar_month_rounded,
       color: AppTheme.primaryColor,
       title: 'General & Shifts',
       rows: [
-        _InfoRow(
+        InfoRow(
           icon: Icons.access_time_rounded,
           iconColor: AppTheme.primaryColor,
           label: 'Standard Work Hours',
           value: '${settings.standardWorkHours.toStringAsFixed(2)} hrs',
         ),
-        _InfoRow(
+        InfoRow(
           icon: Icons.event_rounded,
           iconColor: AppTheme.primaryColor,
           label: 'Week Start Date',
-          value: settings.weekStartDate >= 0 && settings.weekStartDate < attendanceSettingsWeekStartDays.length
+          value:
+              settings.weekStartDate >= 0 &&
+                  settings.weekStartDate <
+                      attendanceSettingsWeekStartDays.length
               ? attendanceSettingsWeekStartDays[settings.weekStartDate]
               : '-',
         ),
-        _InfoRow(
+        InfoRow(
           icon: Icons.grid_view_rounded,
           iconColor: AppTheme.primaryColor,
           label: 'Working Days',
@@ -509,52 +541,54 @@ class _AttendanceSettingsScreenState extends State<AttendanceSettingsScreen> {
       ],
     );
 
-    final trackingCard = _AttendanceInfoCard(
+    final trackingCard = InfoCard(
       icon: Icons.wifi_tethering_rounded,
       color: Colors.green,
       title: 'Tracking & Access',
       rows: [
-        _InfoRow(
+        InfoRow(
           icon: Icons.location_on_outlined,
           iconColor: Colors.green,
           label: 'Geolocation Required',
           valueWidget: _StatusBadge(enabled: settings.geolocationRequired),
         ),
-        _InfoRow(
+        InfoRow(
           icon: Icons.fingerprint_rounded,
           iconColor: Colors.green,
           label: 'Strict Attendance',
           valueWidget: _StatusBadge(enabled: settings.strictAttendance),
         ),
-        _InfoRow(
+        InfoRow(
           icon: Icons.radar_rounded,
           iconColor: Colors.green,
           label: 'Tracking Methods',
           value: settings.trackingMethods.isEmpty
               ? 'None'
-              : settings.trackingMethods.map((e) => provider.trackingMethodChoices[e] ?? e).join(', '),
+              : settings.trackingMethods
+                    .map((e) => provider.trackingMethodChoices[e] ?? e)
+                    .join(', '),
         ),
       ],
     );
 
-    final rulesCard = _AttendanceInfoCard(
+    final rulesCard = InfoCard(
       icon: Icons.lock_outline_rounded,
       color: AppTheme.dangerColor,
       title: 'Rules & Control',
       rows: [
-        _InfoRow(
+        InfoRow(
           icon: Icons.timelapse_rounded,
           iconColor: AppTheme.dangerColor,
           label: 'Overtime Enabled',
           valueWidget: _StatusBadge(enabled: settings.overtimeEnabled),
         ),
-        _InfoRow(
+        InfoRow(
           icon: Icons.lock_clock_rounded,
           iconColor: AppTheme.dangerColor,
           label: 'Auto Lock Enabled',
           valueWidget: _StatusBadge(enabled: settings.autoLockEnabled),
         ),
-        _InfoRow(
+        InfoRow(
           icon: Icons.event_busy_rounded,
           iconColor: AppTheme.dangerColor,
           label: 'Lock Day of Month',
@@ -580,12 +614,8 @@ class _AttendanceSettingsScreenState extends State<AttendanceSettingsScreen> {
               );
             }
             return Column(
-              spacing: 12,
-              children: [
-                generalCard,
-                trackingCard,
-                rulesCard,
-              ],
+              spacing: 4,
+              children: [generalCard, trackingCard, rulesCard],
             );
           },
         ),
@@ -595,107 +625,6 @@ class _AttendanceSettingsScreenState extends State<AttendanceSettingsScreen> {
 }
 
 // ── Info Display Widgets ─────────────────────────────────────────────────────
-
-class _AttendanceInfoCard extends StatelessWidget {
-  final IconData icon;
-  final Color color;
-  final String title;
-  final List<Widget> rows;
-
-  const _AttendanceInfoCard({
-    required this.icon,
-    required this.color,
-    required this.title,
-    required this.rows,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  alignment: Alignment.center,
-                  decoration: ShapeDecoration(
-                    color: color.withAlpha(40),
-                    shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
-                  child: Icon(icon, size: 18, color: color),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
-                  ),
-                ),
-              ],
-            ),
-            const Divider(height: 24),
-            ...rows,
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _InfoRow extends StatelessWidget {
-  final IconData icon;
-  final Color? iconColor;
-  final String label;
-  final String? value;
-  final Widget? valueWidget;
-
-  const _InfoRow({required this.icon, this.iconColor, required this.label, this.value, this.valueWidget});
-
-  @override
-  Widget build(BuildContext context) {
-    int labelFlex = 1;
-    int valueFlex = 1;
-    if (valueWidget == null && value != null) {
-      int totalLength = label.length + value!.length;
-      labelFlex = (1 / (value!.length / totalLength).clamp(0.3, 0.7)).floor();
-      valueFlex = (1 / (label.length / totalLength).clamp(0.3, 0.7)).floor();
-    }
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 16, color: iconColor ?? Theme.of(context).textTheme.bodySmall?.color),
-          const SizedBox(width: 8),
-          Expanded(
-            flex: labelFlex,
-            child: Text(label, style: Theme.of(context).textTheme.bodySmall),
-          ),
-          const SizedBox(width: 12),
-          valueWidget ?? Expanded(
-            flex: valueFlex,
-            child: Align(
-              alignment: AlignmentGeometry.centerRight,
-              child:
-                Text(
-                  value ?? '-',
-                  textAlign: TextAlign.end,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
-                ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 class _StatusBadge extends StatelessWidget {
   final bool enabled;
@@ -731,10 +660,12 @@ class AttendanceSettingsFormModal extends StatefulWidget {
   });
 
   @override
-  State<AttendanceSettingsFormModal> createState() => _AttendanceSettingsFormModalState();
+  State<AttendanceSettingsFormModal> createState() =>
+      _AttendanceSettingsFormModalState();
 }
 
-class _AttendanceSettingsFormModalState extends State<AttendanceSettingsFormModal> {
+class _AttendanceSettingsFormModalState
+    extends State<AttendanceSettingsFormModal> {
   final _formKey = GlobalKey<FormState>();
   final _weekStartSearchController = TextEditingController();
 
@@ -756,8 +687,12 @@ class _AttendanceSettingsFormModalState extends State<AttendanceSettingsFormModa
     super.initState();
     final initial = widget.initialSettings;
 
-    _workHoursController = TextEditingController(text: (initial?.standardWorkHours ?? 8).toString());
-    _lockDayController = TextEditingController(text: (initial?.lockDayOfMonth ?? 1).toString());
+    _workHoursController = TextEditingController(
+      text: (initial?.standardWorkHours ?? 8).toString(),
+    );
+    _lockDayController = TextEditingController(
+      text: (initial?.lockDayOfMonth ?? 1).toString(),
+    );
 
     if (initial != null) {
       _weekStartDate = initial.weekStartDate;
@@ -803,25 +738,39 @@ class _AttendanceSettingsFormModalState extends State<AttendanceSettingsFormModa
   }
 
   void _submit() {
-    if (_formKey.currentState != null && !_formKey.currentState!.validate()) return;
+    if (_formKey.currentState != null && !_formKey.currentState!.validate()) {
+      return;
+    }
 
     if (_selectedWorkingDayKeys.isEmpty) {
-      CustomToast.showToast('Please select at least one working day', type: ToastType.warning);
+      CustomToast.showToast(
+        'Please select at least one working day',
+        type: ToastType.warning,
+      );
       return;
     }
     if (_selectedTrackingMethodKeys.isEmpty) {
-      CustomToast.showToast('Please select at least one tracking method', type: ToastType.warning);
+      CustomToast.showToast(
+        'Please select at least one tracking method',
+        type: ToastType.warning,
+      );
       return;
     }
     final workHours = double.tryParse(_workHoursController.text.trim());
     if (workHours == null || workHours <= 0) {
-      CustomToast.showToast('Please enter valid standard work hours', type: ToastType.warning);
+      CustomToast.showToast(
+        'Please enter valid standard work hours',
+        type: ToastType.warning,
+      );
       return;
     }
     if (_autoLockEnabled) {
       final lockDay = int.tryParse(_lockDayController.text.trim());
       if (lockDay == null || lockDay < 1 || lockDay > 31) {
-        CustomToast.showToast('Please enter a valid lock day of month (1-31)', type: ToastType.warning);
+        CustomToast.showToast(
+          'Please enter a valid lock day of month (1-31)',
+          type: ToastType.warning,
+        );
         return;
       }
     }
@@ -836,7 +785,9 @@ class _AttendanceSettingsFormModalState extends State<AttendanceSettingsFormModa
         const SizedBox(width: 8),
         Text(
           title,
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+          style: Theme.of(
+            context,
+          ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
         ),
       ],
     );
@@ -844,7 +795,9 @@ class _AttendanceSettingsFormModalState extends State<AttendanceSettingsFormModa
 
   @override
   Widget build(BuildContext context) {
-    final title = widget.isEdit ? 'Edit Attendance Settings' : 'Create Attendance Settings';
+    final title = widget.isEdit
+        ? 'Edit Attendance Settings'
+        : 'Create Attendance Settings';
     final submitLabel = widget.isEdit ? 'Update Settings' : 'Create Settings';
 
     return SafeArea(
@@ -863,7 +816,9 @@ class _AttendanceSettingsFormModalState extends State<AttendanceSettingsFormModa
                 child: CustomScrollView(
                   slivers: [
                     ModalHeaderSliverAppBar(
-                      icon: widget.isEdit ? Icons.edit_note_rounded : Icons.add_circle_outline_rounded,
+                      icon: widget.isEdit
+                          ? Icons.edit_note_rounded
+                          : Icons.add_circle_outline_rounded,
                       title: title,
                       onClose: () => Navigator.pop(context),
                     ),
@@ -890,17 +845,26 @@ class _AttendanceSettingsFormModalState extends State<AttendanceSettingsFormModa
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            _sectionHeader(icon: Icons.settings_outlined, title: 'General Settings'),
+                            _sectionHeader(
+                              icon: Icons.settings_outlined,
+                              title: 'General Settings',
+                            ),
                             const SizedBox(height: 16),
                             _generalSettingsSection(),
 
                             const Divider(height: 40),
-                            _sectionHeader(icon: Icons.event_note_rounded, title: 'Working Days & Tracking'),
+                            _sectionHeader(
+                              icon: Icons.event_note_rounded,
+                              title: 'Working Days & Tracking',
+                            ),
                             const SizedBox(height: 16),
                             _workingDaysTrackingSection(),
 
                             const Divider(height: 40),
-                            _sectionHeader(icon: Icons.rule_rounded, title: 'Validation & Locking'),
+                            _sectionHeader(
+                              icon: Icons.rule_rounded,
+                              title: 'Validation & Locking',
+                            ),
                             const SizedBox(height: 16),
                             _validationLockingSection(),
                           ],
@@ -917,13 +881,21 @@ class _AttendanceSettingsFormModalState extends State<AttendanceSettingsFormModa
                 children: [
                   OutlinedButton(
                     onPressed: () => Navigator.pop(context),
-                    style: OutlinedButton.styleFrom(shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(12))),
+                    style: OutlinedButton.styleFrom(
+                      shape: RoundedSuperellipseBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
                     child: const Text('Cancel'),
                   ),
                   const SizedBox(width: 12),
                   ElevatedButton.icon(
                     onPressed: _submit,
-                    icon: Icon(widget.isEdit ? Icons.check_circle_outline_rounded : Icons.save_rounded),
+                    icon: Icon(
+                      widget.isEdit
+                          ? Icons.check_circle_outline_rounded
+                          : Icons.save_rounded,
+                    ),
                     label: Text(submitLabel),
                   ),
                 ],

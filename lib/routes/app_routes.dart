@@ -37,6 +37,8 @@ import '../screens/requisitionManagement/requisition_details_screen.dart';
 import '../screens/salaryAdvance/salary_advance_approval.dart';
 import '../screens/salaryAdvance/salary_advance_management.dart';
 import '../screens/attendance/attendance_settings_screen.dart';
+import '../screens/attendance/workshifts_screen.dart';
+import '../screens/attendance/workshift_details_screen.dart';
 
 /// The app routes class.
 ///
@@ -83,6 +85,8 @@ class AppRoutes {
 
   // Attendance Routes
   static const String attendanceSettings = '/attendance/attendance-settings';
+  static const String attendanceWorkshifts = '/attendance/workshifts';
+  static const String attendanceWorkshiftDetails = '/attendance/workshift-details';
 
   // Requisition Management Routes
   static const String requisitionList = '/requisition-management/requisition-list';
@@ -184,6 +188,7 @@ class AppRoutes {
     if (groupKey == 'attendance') {
       return switch (featureName) {
         'attendance-settings' => AppRoutes.attendanceSettings,
+        'workshifts' => AppRoutes.attendanceWorkshifts,
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
       };
     }
@@ -283,6 +288,11 @@ class AppRoutes {
     // assetRequests: (context) => const AssetRequestsScreen(),
 
     attendanceSettings: (context) => const AttendanceSettingsScreen(),
+    attendanceWorkshifts: (context) => const WorkshiftsScreen(),
+    attendanceWorkshiftDetails: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments as int;
+      return WorkshiftDetailsScreen(workshiftId: args);
+    },
 
     requisitionList: (context) => const RequisitionListScreen(),
     requisitionDetails: (context) {
