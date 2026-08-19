@@ -8,7 +8,7 @@ import 'package:nexora/providers/assetManagementProviders/asset_category_provide
 import 'package:nexora/screens/app_shell.dart';
 import 'package:nexora/screens/assetManagement/asset_screen.dart';
 import 'package:nexora/screens/assetManagement/asset_subcategory_screen.dart';
-import 'package:nexora/widgets/filters/search_filter_dropdown.dart';
+import 'package:nexora/widgets/filters/searchable_dropdown.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
 

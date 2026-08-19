@@ -13,7 +13,7 @@ import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/theme/app_theme.dart';
 import 'package:nexora/widgets/cards/info_cards.dart';
 import 'package:nexora/widgets/dialogs/confirmation_dialogs.dart';
-import 'package:nexora/widgets/filters/search_filter_dropdown.dart';
+import 'package:nexora/widgets/filters/searchable_dropdown.dart';
 import 'package:nexora/widgets/forms/read_only_field.dart';
 import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:nexora/widgets/general/chips.dart';

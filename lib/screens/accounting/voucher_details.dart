@@ -5,7 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:nexora/providers/accounting/accounting_voucher_details_provider.dart';
 import 'package:nexora/models/accounting/accounting_voucher_management_models.dart';
 import 'package:nexora/widgets/dialogs/confirmation_dialogs.dart';
-import 'package:nexora/widgets/filters/search_filter_dropdown.dart';
+import 'package:nexora/widgets/filters/searchable_dropdown.dart';
 import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:nexora/widgets/general/custom_sliver_app_bar.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';

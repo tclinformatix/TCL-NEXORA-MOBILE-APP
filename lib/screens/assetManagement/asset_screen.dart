@@ -10,7 +10,7 @@ import 'package:nexora/models/assetManagement/asset_subcategory_models.dart';
 import 'package:nexora/providers/assetManagementProviders/asset_provider.dart';
 import 'package:nexora/screens/app_shell.dart';
 import 'package:nexora/utils/color_resolver.dart';
-import 'package:nexora/widgets/filters/search_filter_dropdown.dart';
+import 'package:nexora/widgets/filters/searchable_dropdown.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
 

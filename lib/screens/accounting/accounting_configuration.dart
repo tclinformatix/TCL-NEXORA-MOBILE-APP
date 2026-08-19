@@ -18,7 +18,7 @@ import '../../providers/authProviders/auth_provider.dart';
 import '../../providers/permissions_provider.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
-import '../../widgets/filters/search_filter_dropdown.dart';
+import '../../widgets/filters/searchable_dropdown.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/text_item_display_widgets.dart';
 

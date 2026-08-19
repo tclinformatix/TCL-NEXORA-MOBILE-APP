@@ -21,7 +21,7 @@ import 'package:nexora/widgets/dialogs/confirmation_dialogs.dart';
 import 'package:nexora/widgets/general/show_toast_message.dart';
 
 import '../../utils/color_utils.dart';
-import '../../widgets/filters/search_filter_dropdown.dart';
+import '../../widgets/filters/searchable_dropdown.dart';
 import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/general/modal_header_sliver_app_bar.dart';
 

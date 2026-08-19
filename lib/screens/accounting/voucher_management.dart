@@ -23,7 +23,7 @@ import '../../utils/api_endpoints.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/cards/outlined_cards.dart';
-import '../../widgets/filters/search_filter_dropdown.dart';
+import '../../widgets/filters/searchable_dropdown.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/modal_header_sliver_app_bar.dart';

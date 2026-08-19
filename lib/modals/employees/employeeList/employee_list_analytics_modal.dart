@@ -10,7 +10,7 @@ import 'package:provider/provider.dart';
 import '../../../models/company_location_model.dart';
 import '../../../models/company_model.dart';
 import '../../../utils/common_primitives.dart';
-import '../../../widgets/filters/search_filter_dropdown.dart';
+import '../../../widgets/filters/searchable_dropdown.dart';
 
 class EmployeeListAnalyticsModal extends StatefulWidget {
   const EmployeeListAnalyticsModal({super.key});

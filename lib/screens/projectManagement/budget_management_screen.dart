@@ -24,7 +24,7 @@ import '../../utils/string_transformations.dart';
 import '../../widgets/cards/info_cards.dart';
 import '../../widgets/cards/outlined_cards.dart';
 import '../../widgets/dialogs/confirmation_dialogs.dart';
-import '../../widgets/filters/search_filter_dropdown.dart';
+import '../../widgets/filters/searchable_dropdown.dart';
 import '../../widgets/general/chips.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';

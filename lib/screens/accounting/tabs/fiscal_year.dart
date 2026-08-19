@@ -5,7 +5,7 @@ import 'package:nexora/modals/audit_history_by_id_modal.dart';
 import 'package:nexora/modals/accounting/accounting_configuration_fiscal_year_form_modal.dart';
 import 'package:nexora/providers/accounting/accounting_configuration_provider.dart';
 import 'package:nexora/theme/app_theme.dart';
-import 'package:nexora/widgets/filters/search_filter_dropdown.dart';
+import 'package:nexora/widgets/filters/searchable_dropdown.dart';
 import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:nexora/widgets/general/chips.dart';
 import 'package:nexora/widgets/general/expandable_fab.dart';

@@ -10,7 +10,7 @@ import 'package:nexora/models/assetManagement/asset_models.dart';
 import 'package:nexora/providers/assetManagementProviders/asset_details_provider.dart';
 import 'package:nexora/utils/color_resolver.dart';
 import 'package:nexora/utils/common_primitives.dart';
-import 'package:nexora/widgets/filters/search_filter_dropdown.dart';
+import 'package:nexora/widgets/filters/searchable_dropdown.dart';
 import 'package:nexora/widgets/general/pagination_navigation_widget.dart';
 import 'package:nexora/widgets/general/show_toast_message.dart';
 import 'package:nexora/widgets/loaders/skeleton/generic_skeleton_loaders.dart';

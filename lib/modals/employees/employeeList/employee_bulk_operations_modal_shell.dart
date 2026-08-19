@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:nexora/providers/employeeProviders/employee_bulk_operations_provider.dart';
 import 'package:nexora/theme/app_theme.dart';
 import 'package:nexora/widgets/general/show_toast_message.dart';
-import 'package:nexora/widgets/filters/search_filter_dropdown.dart';
+import 'package:nexora/widgets/filters/searchable_dropdown.dart';
 import 'package:nexora/widgets/general/bullet_list_with_title.dart';
 import 'package:nexora/widgets/general/numbered_list.dart';
 import 'package:provider/provider.dart';

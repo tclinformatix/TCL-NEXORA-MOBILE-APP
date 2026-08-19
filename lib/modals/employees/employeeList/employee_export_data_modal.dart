@@ -16,7 +16,7 @@ import '../../../models/company_model.dart';
 import '../../../providers/businessCompanyProviders/business_company_provider.dart';
 import '../../../providers/employeeProviders/employee_provider.dart';
 import '../../../utils/common_primitives.dart';
-import '../../../widgets/filters/search_filter_dropdown.dart';
+import '../../../widgets/filters/searchable_dropdown.dart';
 import '../../../widgets/general/bullet_list.dart';
 import '../../../widgets/general/modal_header_sliver_app_bar.dart';
 

@@ -16,7 +16,7 @@ import '../../../theme/app_theme.dart';
 import '../../../utils/api_endpoints.dart';
 import '../../../utils/common_primitives.dart';
 import '../../../utils/permission_registry.dart';
-import '../../../widgets/filters/search_filter_dropdown.dart';
+import '../../../widgets/filters/searchable_dropdown.dart';
 import '../../../widgets/forms/custom_text_form_field.dart';
 import '../../../widgets/general/expandable_fab.dart';
 import '../../../widgets/general/no_permission.dart';

@@ -10,7 +10,7 @@ import 'package:nexora/screens/app_shell.dart';
 import 'package:nexora/screens/projectManagement/boq_management_screen.dart';
 import 'package:nexora/theme/app_theme.dart';
 import 'package:nexora/widgets/dialogs/confirmation_dialogs.dart';
-import 'package:nexora/widgets/filters/search_filter_dropdown.dart';
+import 'package:nexora/widgets/filters/searchable_dropdown.dart';
 import 'package:nexora/widgets/general/chips.dart';
 import 'package:nexora/widgets/general/custom_sliver_app_bar.dart';
 import 'package:nexora/widgets/general/expandable_fab.dart';

@@ -13,7 +13,7 @@ import 'package:nexora/providers/assetManagementProviders/asset_meter_reading_pr
 import 'package:nexora/providers/assetManagementProviders/asset_work_log_provider.dart';
 import 'package:nexora/screens/app_shell.dart';
 import 'package:nexora/utils/common_primitives.dart';
-import 'package:nexora/widgets/filters/search_filter_dropdown.dart';
+import 'package:nexora/widgets/filters/searchable_dropdown.dart';
 import 'package:nexora/widgets/general/chips.dart';
 import 'package:nexora/widgets/general/custom_sliver_app_bar.dart';
 import 'package:nexora/widgets/general/expandable_fab.dart';

@@ -6,7 +6,7 @@ import 'package:nexora/models/assetManagement/asset_subcategory_models.dart';
 import 'package:nexora/providers/assetManagementProviders/asset_subcategory_details_provider.dart';
 import 'package:nexora/utils/common_primitives.dart';
 import 'package:nexora/widgets/dialogs/confirmation_dialogs.dart';
-import 'package:nexora/widgets/filters/search_filter_dropdown.dart';
+import 'package:nexora/widgets/filters/searchable_dropdown.dart';
 import 'package:nexora/widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
 

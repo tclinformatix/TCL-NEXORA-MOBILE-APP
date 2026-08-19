@@ -21,7 +21,7 @@ import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/cards/employee_card.dart';
 import '../../widgets/cards/outlined_cards.dart';
-import '../../widgets/filters/search_filter_dropdown.dart';
+import '../../widgets/filters/searchable_dropdown.dart';
 import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
 import '../app_shell.dart';

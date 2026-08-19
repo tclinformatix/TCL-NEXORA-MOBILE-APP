@@ -9,7 +9,7 @@ import 'package:nexora/screens/app_shell.dart';
 import 'package:nexora/screens/requisitionManagement/requisition_analytics_modal.dart';
 import 'package:nexora/screens/requisitionManagement/requisition_list_screen.dart';
 import 'package:nexora/utils/color_resolver.dart';
-import 'package:nexora/widgets/filters/search_filter_dropdown.dart';
+import 'package:nexora/widgets/filters/searchable_dropdown.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:nexora/widgets/general/custom_time_picker.dart';
 import 'package:provider/provider.dart';

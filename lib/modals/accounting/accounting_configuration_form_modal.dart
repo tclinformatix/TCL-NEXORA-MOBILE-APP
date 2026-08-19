@@ -6,7 +6,7 @@ import 'package:nexora/theme/app_theme.dart';
 
 import '../../models/accounting/configuration/accounting_config_model.dart';
 import '../../models/accounting/configuration/currency_model.dart';
-import '../../widgets/filters/search_filter_dropdown.dart';
+import '../../widgets/filters/searchable_dropdown.dart';
 import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/general/modal_header_sliver_app_bar.dart';
 

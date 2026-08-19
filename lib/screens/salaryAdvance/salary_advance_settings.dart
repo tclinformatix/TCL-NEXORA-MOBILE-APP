@@ -7,7 +7,7 @@ import '../../models/company_model.dart';
 import '../../providers/businessCompanyProviders/business_company_provider.dart';
 import '../../utils/filter_util_methods.dart';
 import '../../widgets/cards/info_cards.dart';
-import '../../widgets/filters/search_filter_dropdown.dart';
+import '../../widgets/filters/searchable_dropdown.dart';
 import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 

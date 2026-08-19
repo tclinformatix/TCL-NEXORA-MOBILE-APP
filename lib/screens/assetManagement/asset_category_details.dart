@@ -8,7 +8,7 @@ import 'package:nexora/utils/color_resolver.dart';
 import 'package:nexora/utils/common_primitives.dart';
 import 'package:nexora/utils/string_transformations.dart';
 import 'package:nexora/widgets/dialogs/confirmation_dialogs.dart';
-import 'package:nexora/widgets/filters/search_filter_dropdown.dart';
+import 'package:nexora/widgets/filters/searchable_dropdown.dart';
 import 'package:nexora/widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
 
