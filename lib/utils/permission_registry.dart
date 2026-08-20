@@ -25,7 +25,7 @@ class PermissionFeature {
   static const attendance = "attendance";
   static const attendanceSettings = "attendance-settings";
   static const workshifts = "workshifts";
-  static const recordAttendance = "record-attendance";
+  static const attendanceRecords = "record-attendance";
   static const manualAttendance = "manual-attendance";
   static const attendanceRegularizationRequest = "attendance-regularization-request";
   static const overtimeTypes = "overtime-types";

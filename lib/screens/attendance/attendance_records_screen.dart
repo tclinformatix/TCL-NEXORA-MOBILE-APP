@@ -1,0 +1,1934 @@
+import 'dart:async';
+import 'dart:developer';
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
+
+import '../../models/attendance/attendance_records_models.dart';
+import '../../models/permission_models.dart';
+import '../../modals/audit_history_by_id_modal.dart';
+import '../../modals/audit_history_modal.dart';
+import '../../providers/attendanceProviders/attendance_record_provider.dart';
+import '../../routes/app_routes.dart';
+import '../../services/api_service.dart';
+import '../../theme/app_theme.dart';
+import '../../utils/api_endpoints.dart';
+import '../../utils/common_primitives.dart';
+import '../../utils/permission_registry.dart';
+import '../../widgets/filters/company_filter_dropdown.dart';
+import '../../widgets/filters/entity_filter_dropdown.dart';
+import '../../widgets/filters/feature_filter_drawer.dart';
+import '../../widgets/forms/custom_text_form_field.dart';
+import '../../widgets/general/chips.dart';
+import '../../widgets/general/custom_sliver_app_bar.dart';
+import '../../widgets/general/expandable_fab.dart';
+import '../../widgets/general/modal_header_sliver_app_bar.dart';
+import '../../widgets/general/no_permission.dart';
+import '../../widgets/general/pagination_navigation_widget.dart';
+import '../../widgets/general/show_toast_message.dart';
+import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
+import '../app_shell.dart';
+
+// ── Status color/icon lookup, shared by the list cards and the analytics modal ──
+
+const Map<String, Color> _attendanceStatusColors = {
+  'present': Colors.green,
+  'late': Color(0xFFFFA000),
+  'half_day': Colors.cyan,
+  'on_leave': Colors.blue,
+  'holiday': Colors.purple,
+  'exchanged_leave': Colors.deepOrange,
+  'absent': AppTheme.dangerColor,
+};
+
+const Map<String, IconData> _attendanceStatusIcons = {
+  'present': Icons.check_circle_outline_rounded,
+  'late': Icons.access_time_rounded,
+  'half_day': Icons.timelapse_rounded,
+  'on_leave': Icons.event_busy_rounded,
+  'holiday': Icons.beach_access_rounded,
+  'exchanged_leave': Icons.swap_horiz_rounded,
+  'absent': Icons.cancel_outlined,
+};
+
+const List<String> _attendanceStatusOrder = [
+  'present',
+  'late',
+  'half_day',
+  'on_leave',
+  'holiday',
+  'exchanged_leave',
+  'absent',
+];
+
+Color _statusColor(String status) =>
+    _attendanceStatusColors[status] ?? Colors.grey;
+
+IconData _statusIcon(String status) =>
+    _attendanceStatusIcons[status] ?? Icons.circle_outlined;
+
+String _nameWithCode(String name, String? code) {
+  if (code == null || code.isEmpty) return name;
+  return '$name ($code)';
+}
+
+Map<String, int> _statusCounts(AttendanceRecordsSummaryModel summary) => {
+  'present': summary.presentCount,
+  'late': summary.lateCount,
+  'half_day': summary.halfDayCount,
+  'on_leave': summary.onLeaveCount,
+  'holiday': summary.holidayCount,
+  'exchanged_leave': summary.exchangedLeaveCount,
+  'absent': summary.absentCount,
+};
+
+class AttendanceRecordsScreen extends StatefulWidget {
+  const AttendanceRecordsScreen({super.key});
+
+  @override
+  State<AttendanceRecordsScreen> createState() =>
+      _AttendanceRecordsScreenState();
+}
+
+class _AttendanceRecordsScreenState extends State<AttendanceRecordsScreen> {
+  final TextEditingController _jumpController = TextEditingController();
+  final TextEditingController _searchController = TextEditingController();
+
+  final TextEditingController _filterCompanySearchController =
+      TextEditingController();
+  final TextEditingController _filterLocationSearchController =
+      TextEditingController();
+  final TextEditingController _filterDepartmentSearchController =
+      TextEditingController();
+  final TextEditingController _filterDateController = TextEditingController();
+
+  Timer? _searchDebounce;
+  Timer? _filterLocationSearchDebounce;
+  Timer? _filterDepartmentSearchDebounce;
+
+  @override
+  void initState() {
+    super.initState();
+    _filterLocationSearchController.addListener(_onFilterLocationSearchChanged);
+    _filterDepartmentSearchController.addListener(
+      _onFilterDepartmentSearchChanged,
+    );
+
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final provider = context.read<AttendanceRecordProvider>();
+      provider.resetDataAndState();
+      await provider.checkActionPermissions(
+        context: context,
+        forceRefresh: true,
+      );
+      if (!mounted) return;
+      if (!provider.hasViewPermission) return;
+      await provider.fetchUtils();
+    });
+  }
+
+  @override
+  void dispose() {
+    _jumpController.dispose();
+    _searchController.dispose();
+    _filterCompanySearchController.dispose();
+    _filterLocationSearchController.dispose();
+    _filterDepartmentSearchController.dispose();
+    _filterDateController.dispose();
+    _searchDebounce?.cancel();
+    _filterLocationSearchDebounce?.cancel();
+    _filterDepartmentSearchDebounce?.cancel();
+    super.dispose();
+  }
+
+  void _onFilterLocationSearchChanged() {
+    _filterLocationSearchDebounce?.cancel();
+    _filterLocationSearchDebounce = Timer(
+      const Duration(milliseconds: 500),
+      () {
+        if (!mounted) return;
+        context.read<AttendanceRecordProvider>().searchFilterLocations(
+          _filterLocationSearchController.text,
+        );
+      },
+    );
+  }
+
+  void _onFilterDepartmentSearchChanged() {
+    _filterDepartmentSearchDebounce?.cancel();
+    _filterDepartmentSearchDebounce = Timer(
+      const Duration(milliseconds: 500),
+      () {
+        if (!mounted) return;
+        context.read<AttendanceRecordProvider>().searchFilterDepartments(
+          _filterDepartmentSearchController.text,
+        );
+      },
+    );
+  }
+
+  Future<void> _refresh() async {
+    final provider = context.read<AttendanceRecordProvider>();
+    await provider.checkActionPermissions(context: context, forceRefresh: true);
+    if (!mounted) return;
+    if (!provider.hasViewPermission) return;
+    await provider.fetchUtils(force: true);
+  }
+
+  void _onSearchChanged(String value) {
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 800), () {
+      if (!mounted) return;
+      context.read<AttendanceRecordProvider>().handleSearch(value);
+    });
+    setState(() {});
+  }
+
+  void _clearSearch() {
+    _searchController.clear();
+    _searchDebounce?.cancel();
+    setState(() {});
+    context.read<AttendanceRecordProvider>().clearSearch();
+  }
+
+  Future<void> _pickFilterDate(
+    BuildContext context,
+    AttendanceRecordProvider provider,
+  ) async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: provider.selectedDate,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+    );
+    if (picked == null) return;
+    await provider.selectDate(picked);
+  }
+
+  void _openModelHistoryModal(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      requestFocus: false,
+      builder: (context) => const AuditHistoryModal(
+        baseEndpoint: ApiEndpoints.attendanceRecordsModelHistory,
+        fallbackModelName: 'Attendance Record',
+        backend: BackendSource.hrm,
+      ),
+    );
+  }
+
+  void _openHistoryByIdModal(
+    BuildContext context,
+    int id,
+    String employeeName,
+  ) {
+    showModalBottomSheet(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      requestFocus: false,
+      builder: (context) => Consumer<AttendanceRecordProvider>(
+        builder: (context, provider, _) {
+          return AuditHistoryByIdModal(
+            fetchAuditHistory: () =>
+                provider.fetchHistoryById(id: id, force: true),
+            title: 'Attendance Record History',
+            moduleHeaderWidget: Text(
+              provider.historyById?.moduleData?.employeeName ?? employeeName,
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            data: provider.historyById,
+            status: provider.historyByIdStatus,
+            error: provider.historyByIdError,
+          );
+        },
+      ),
+    );
+  }
+
+  void _openAnalyticsModal(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      requestFocus: false,
+      builder: (context) => const AttendanceAnalyticsModal(),
+    );
+  }
+
+  void _exportReportsStub(BuildContext context) {
+    CustomToast.showToast(
+      'Export Reports is coming soon.',
+      type: ToastType.info,
+    );
+  }
+
+  Future<void> _openLockUnlockModal(
+    BuildContext context,
+    AttendanceRecordProvider provider, {
+    required bool isLock,
+  }) async {
+    final company = provider.selectedCompany;
+    if (company == null) return;
+
+    final result = await showModalBottomSheet<Map<String, DateTime>>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      requestFocus: false,
+      builder: (context) => LockUnlockAttendanceModal(
+        isLock: isLock,
+        companyName: company.name,
+        initialStartDate: provider.selectedDate,
+        initialEndDate: provider.selectedDate,
+      ),
+    );
+
+    if (result == null || !context.mounted) return;
+    final start = result['start']!;
+    final end = result['end']!;
+    if (isLock) {
+      await context.read<AttendanceRecordProvider>().lockAttendance(
+        startDate: start,
+        endDate: end,
+      );
+    } else {
+      await context.read<AttendanceRecordProvider>().unlockAttendance(
+        startDate: start,
+        endDate: end,
+      );
+    }
+  }
+
+  Future<void> _openSyncBiotimeModal(
+    BuildContext context,
+    AttendanceRecordProvider provider,
+  ) async {
+    final company = provider.selectedCompany;
+    if (company == null) return;
+
+    final result = await showModalBottomSheet<Map<String, dynamic>>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      requestFocus: false,
+      builder: (context) =>
+          SyncBiotimeModal(companyId: company.id, companyName: company.name),
+    );
+
+    if (result == null || !context.mounted) return;
+    await context.read<AttendanceRecordProvider>().syncBiotime(
+      startDate: result['start'] as DateTime,
+      endDate: result['end'] as DateTime,
+      locationId: result['locationId'] as int?,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<AttendanceRecordProvider>();
+
+    return AppShell(
+      currentRoute: AppRoutes.attendanceRecords,
+      endDrawer: _buildFilters(),
+      bottomNavBar: provider.records.isNotEmpty
+          ? PaginationNavigationWidget(
+              currentPage: provider.currentPage ?? 1,
+              totalPages: provider.totalPages ?? 1,
+              canGoPrevious: provider.canGoPrevious,
+              canGoNext: provider.canGoNext,
+              onPrevious: provider.goToPreviousPage,
+              onNext: provider.goToNextPage,
+              onFirst: provider.goToFirstPage,
+              onLast: provider.goToLastPage,
+              jumpToPage: provider.jumpToPage,
+              isLoading: provider.listStatus == DataUiStatus.loading,
+              jumpController: _jumpController,
+            )
+          : null,
+      floatingActionButton: _buildFab(context, provider),
+      child: Builder(
+        builder: (context) {
+          return RefreshIndicator(
+            onRefresh: _refresh,
+            child: CustomScrollView(
+              slivers: [
+                CustomSliverAppBar(
+                  floating: true,
+                  pinned: true,
+                  title: 'Attendance Records',
+                  subtitle: provider.selectedCompany?.name,
+                  appBarBottomWidget: PreferredSize(
+                    preferredSize: const Size.fromHeight(kToolbarHeight + 6),
+                    child: Padding(
+                      padding: const EdgeInsets.only(
+                        left: 16,
+                        right: 16,
+                        bottom: 8,
+                        top: 6,
+                      ),
+                      child: CustomTextFormField(
+                        controller: _searchController,
+                        hint: 'Search by employee name or ID...',
+                        prefixIcon: const Icon(Icons.search_rounded),
+                        suffix: _searchController.text.isNotEmpty
+                            ? IconButton(
+                                onPressed: _clearSearch,
+                                icon: const Icon(Icons.close_rounded),
+                              )
+                            : null,
+                        onChanged: (v) => _onSearchChanged(v ?? ''),
+                        maxLines: 1,
+                      ),
+                    ),
+                  ),
+                  actions: [
+                    IconButton(
+                      tooltip: 'View Analytics',
+                      onPressed: () => _openAnalyticsModal(context),
+                      icon: const Icon(Icons.bar_chart_rounded),
+                    ),
+                    IconButton(
+                      tooltip: 'Attendance Records Filters',
+                      onPressed: () => Scaffold.of(context).openEndDrawer(),
+                      icon: const Icon(Icons.filter_alt_rounded),
+                    ),
+                  ],
+                ),
+
+                if (provider.permissionStatus == DataUiStatus.initial ||
+                    provider.permissionStatus == DataUiStatus.loading) ...[
+                  const SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Center(child: CircularProgressIndicator()),
+                  ),
+                ] else if (!provider.hasViewPermission) ...[
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: NoPermissionDialog(
+                      requiredPermission: PermissionCheckRequest(
+                        PermissionFeature.attendanceRecords,
+                        PermissionAction.view,
+                      ),
+                    ),
+                  ),
+                ] else if (provider.utilsStatus == DataUiStatus.loading ||
+                    provider.listStatus == DataUiStatus.loading) ...[
+                  const SliverFillRemaining(
+                    child: GenericSkeletonLoader(itemCount: 6, itemHeight: 150),
+                  ),
+                ] else if (provider.utilsStatus == DataUiStatus.error) ...[
+                  SliverFillRemaining(
+                    child: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Text(
+                          provider.utilsError ?? 'Failed to load filter data',
+                        ),
+                      ),
+                    ),
+                  ),
+                ] else if (provider.selectedCompany == null) ...[
+                  _noCompanySelectedView(),
+                ] else if (provider.listStatus == DataUiStatus.error) ...[
+                  SliverFillRemaining(
+                    child: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Text(
+                          provider.listError ??
+                              'Failed to load attendance records',
+                        ),
+                      ),
+                    ),
+                  ),
+                ] else if (provider.listStatus == DataUiStatus.empty) ...[
+                  _buildInfoBanner(provider),
+                  _noItemsView(provider),
+                ] else if (provider.listStatus == DataUiStatus.initial) ...[
+                  const SliverToBoxAdapter(child: SizedBox.shrink()),
+                ] else ...[
+                  _buildInfoBanner(provider),
+                  _buildListView(context, provider),
+                ],
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget? _buildFab(BuildContext context, AttendanceRecordProvider provider) {
+    if (!provider.hasViewPermission || provider.selectedCompany == null) {
+      return null;
+    }
+    if (provider.listStatus == DataUiStatus.loading) return null;
+
+    final actions = <ActionButton>[];
+
+    if (provider.hasAuditViewModelPermission) {
+      actions.add(
+        ActionButton(
+          onPressed: () => _openModelHistoryModal(context),
+          icon: Icons.history_rounded,
+          color: AppTheme.secondaryColor,
+          tooltip: 'Audit History',
+        ),
+      );
+    }
+
+    if (provider.hasExportPermission || provider.hasExcelExportPermission) {
+      actions.add(
+        ActionButton(
+          onPressed: () => _exportReportsStub(context),
+          icon: Icons.file_download_outlined,
+          color: Colors.lightBlue,
+          tooltip: 'Export Reports',
+        ),
+      );
+    }
+
+    // Sync BioTime modifies attendance records, so it's gated on the
+    // `update` permission — the API doc doesn't list a dedicated permission
+    // for this action, and `update` is otherwise unused on this page.
+    if (provider.hasUpdatePermission) {
+      actions.add(
+        ActionButton(
+          onPressed: () => _openSyncBiotimeModal(context, provider),
+          icon: Icons.sync_rounded,
+          color: Colors.teal,
+          tooltip: 'Sync BioTime',
+        ),
+      );
+    }
+
+    if (provider.hasLockUnlockPermission) {
+      final isLocked = provider.isDateLocked;
+      actions.add(
+        ActionButton(
+          onPressed: () =>
+              _openLockUnlockModal(context, provider, isLock: !isLocked),
+          icon: isLocked ? Icons.lock_open_rounded : Icons.lock_outline_rounded,
+          color: isLocked ? Colors.orange : AppTheme.dangerColor,
+          tooltip: isLocked ? 'Unlock Attendance' : 'Lock Attendance',
+        ),
+      );
+    }
+
+    if (actions.isEmpty) return null;
+
+    if (actions.length == 1) {
+      final action = actions.first;
+      return FloatingActionButton(
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        backgroundColor: action.color,
+        onPressed: action.onPressed,
+        tooltip: action.tooltip,
+        child: Icon(action.icon),
+      );
+    }
+
+    return ExpandableFab(distance: 160, children: actions);
+  }
+
+  Widget _buildInfoBanner(AttendanceRecordProvider provider) {
+    final chips = <Widget>[];
+    if (provider.weekday != null && provider.weekday!.isNotEmpty) {
+      chips.add(GenericChip(label: provider.weekday!, color: Colors.blueGrey));
+    }
+    chips.add(
+      GenericChip(
+        label: provider.isDateLocked ? 'Locked' : 'Unlocked',
+        color: provider.isDateLocked ? AppTheme.dangerColor : Colors.green,
+      ),
+    );
+    if (provider.isHoliday) {
+      final holidayName = provider.holidayName;
+      chips.add(
+        GenericChip(
+          label: holidayName != null && holidayName.isNotEmpty
+              ? 'Holiday: $holidayName'
+              : 'Holiday',
+          color: Colors.purple,
+        ),
+      );
+    }
+    final total = provider.summary.totalRecords;
+    chips.add(
+      GenericChip(
+        label: '$total record${total == 1 ? '' : 's'}',
+        color: AppTheme.primaryColor,
+      ),
+    );
+
+    return SliverPadding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+      sliver: SliverToBoxAdapter(
+        child: Wrap(spacing: 8, runSpacing: 8, children: chips),
+      ),
+    );
+  }
+
+  Widget _buildListView(
+    BuildContext context,
+    AttendanceRecordProvider provider,
+  ) {
+    return SliverPadding(
+      padding: const EdgeInsets.only(bottom: 64, top: 8),
+      sliver: SliverList.builder(
+        itemCount: provider.records.length,
+        itemBuilder: (context, index) {
+          final item = provider.records[index];
+          return AttendanceRecordCard(
+            item: item,
+            statusChoices: provider.statusChoices,
+            methodChoices: provider.methodChoices,
+            hasAuditViewPermission: provider.hasAuditViewPermission,
+            onViewHistory: () =>
+                _openHistoryByIdModal(context, item.id, item.employeeName),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildFilters() {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        double filterWidth = constraints.maxWidth > 600
+            ? 300
+            : constraints.maxWidth;
+        return Consumer<AttendanceRecordProvider>(
+          builder: (context, provider, _) {
+            _filterDateController.text = DateFormat(
+              'dd/MM/yyyy',
+            ).format(provider.selectedDate);
+
+            return FeatureFilterDrawer(
+              width: filterWidth,
+              maxHeight: constraints.maxHeight,
+              utilsStatus: provider.utilsStatus,
+              utilsError: provider.utilsError,
+              skeletonItemCount: 5,
+              onReset: () {
+                provider.resetFilters();
+                setState(() {
+                  _filterCompanySearchController.clear();
+                  _filterLocationSearchController.clear();
+                  _filterDepartmentSearchController.clear();
+                  _searchController.clear();
+                });
+              },
+              children: [
+                CompanyFilterDropdown<AttendanceRecordsCompanyModel>(
+                  isDense: true,
+                  isRequired: true,
+                  width: filterWidth,
+                  items: provider.filterCompanies,
+                  displayText: (c) => c.name,
+                  idOf: (c) => c.id,
+                  selectedId: provider.selectedCompanyId,
+                  searchController: _filterCompanySearchController,
+                  onChanged: (id) {
+                    provider.selectCompany(id as int?);
+                    _filterCompanySearchController.clear();
+                    _filterLocationSearchController.clear();
+                    _filterDepartmentSearchController.clear();
+                  },
+                ),
+
+                EntityFilterDropdown<AttendanceRecordsLocationModel>(
+                  isDense: true,
+                  label: 'Location',
+                  icon: Icons.location_on_outlined,
+                  width: filterWidth,
+                  defaultValue: 'All Locations',
+                  items: provider.filterLocations,
+                  displayText: (l) => _nameWithCode(l.name, l.locationCode),
+                  idOf: (l) => l.id,
+                  selectedId: provider.selectedLocationId,
+                  searchController: _filterLocationSearchController,
+                  hasMore: provider.filterLocationsHasMore,
+                  isLoadingMore: provider.filterLocationsLoadingMore,
+                  onLoadMore: provider.loadMoreFilterLocations,
+                  onChanged: (id) {
+                    provider.selectLocation(id as int?);
+                    _filterLocationSearchController.clear();
+                  },
+                ),
+
+                EntityFilterDropdown<AttendanceRecordsDepartmentModel>(
+                  isDense: true,
+                  label: 'Department',
+                  icon: Icons.groups_2_outlined,
+                  width: filterWidth,
+                  defaultValue: 'All Departments',
+                  items: provider.filterDepartments,
+                  displayText: (d) => _nameWithCode(d.name, d.departmentCode),
+                  idOf: (d) => d.id,
+                  selectedId: provider.selectedDepartmentId,
+                  searchController: _filterDepartmentSearchController,
+                  hasMore: provider.filterDepartmentsHasMore,
+                  isLoadingMore: provider.filterDepartmentsLoadingMore,
+                  onLoadMore: provider.loadMoreFilterDepartments,
+                  onChanged: (id) {
+                    provider.selectDepartment(id as int?);
+                    _filterDepartmentSearchController.clear();
+                  },
+                ),
+
+                EntityFilterDropdown<MapEntry<String, String>>(
+                  isDense: true,
+                  label: 'Status',
+                  icon: Icons.flag_outlined,
+                  width: filterWidth,
+                  defaultValue: 'All Statuses',
+                  items: provider.statusChoices.entries.toList(),
+                  displayText: (e) => e.value,
+                  idOf: (e) => e.key,
+                  selectedId: provider.selectedStatus,
+                  onChanged: (id) => provider.selectStatus(id as String?),
+                ),
+
+                SizedBox(
+                  width: filterWidth,
+                  child: CustomTextFormField(
+                    controller: _filterDateController,
+                    label: 'Date',
+                    isRequired: true,
+                    isReadOnly: true,
+                    isDense: true,
+                    hint: 'Select date',
+                    suffixIcon: const Icon(
+                      Icons.calendar_today_outlined,
+                      size: 18,
+                    ),
+                    onTap: () => _pickFilterDate(context, provider),
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _noItemsView(AttendanceRecordProvider provider) {
+    final isFiltered =
+        _searchController.text.isNotEmpty ||
+        provider.selectedLocationId != null ||
+        provider.selectedDepartmentId != null ||
+        provider.selectedStatus != null;
+
+    return SliverFillRemaining(
+      hasScrollBody: false,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                isFiltered
+                    ? Icons.search_off_rounded
+                    : Icons.event_busy_outlined,
+                size: 60,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                isFiltered ? 'No Results Found' : 'No Attendance Records Found',
+                style: Theme.of(
+                  context,
+                ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                isFiltered
+                    ? 'Try adjusting your search or filters.'
+                    : 'No attendance records found for the selected date.',
+                style: Theme.of(context).textTheme.bodySmall,
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _noCompanySelectedView() {
+    return SliverFillRemaining(
+      hasScrollBody: false,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Text(
+            'No Company Selected.\nSelect a company from filters to load Attendance Records.',
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+            textAlign: TextAlign.center,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ── Attendance Record Card ──────────────────────────────────────────────────
+
+class AttendanceRecordCard extends StatelessWidget {
+  final AttendanceRecordListItemModel item;
+  final Map<String, String> statusChoices;
+  final Map<String, String> methodChoices;
+  final bool hasAuditViewPermission;
+  final VoidCallback? onViewHistory;
+
+  const AttendanceRecordCard({
+    super.key,
+    required this.item,
+    required this.statusChoices,
+    required this.methodChoices,
+    required this.hasAuditViewPermission,
+    this.onViewHistory,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final canViewHistory = hasAuditViewPermission && onViewHistory != null;
+    final statusColor = _statusColor(item.status);
+    final statusLabel = statusChoices[item.status] ?? item.status;
+
+    final entityLine = [
+      item.employeeDepartment,
+      item.designation,
+      item.employeeLocation,
+    ].where((e) => e != null && e.isNotEmpty).join(' • ');
+
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          // spacing: 4,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 2,
+                    children: [
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          Text(
+                            item.employeeName,
+                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+
+                          SolidColorChip(
+                            label: statusLabel,
+                            color: statusColor,
+                            fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
+                          ),
+                        ],
+                      ),
+                      Text(
+                        'ID: ${item.employee}',
+                        style: Theme.of(context).textTheme.labelLarge,
+                      ),
+                    ],
+                  ),
+                ),
+
+                PopupMenuButton(
+                  itemBuilder: (context) => [
+                    if (canViewHistory) ...[
+                      PopupMenuItem(
+                        onTap: onViewHistory,
+                        child: const Text('View History'),
+                      ),
+                    ],
+                  ],
+                ),
+              ],
+            ),
+
+            if (entityLine.isNotEmpty) ...[
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.badge_outlined,
+                    size: 14,
+                    color: Theme.of(context).textTheme.labelLarge?.color,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      entityLine,
+                      style: Theme.of(context).textTheme.labelLarge,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+
+            const Divider(height: 16),
+
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: _CheckColumn(
+                    label: 'Check In',
+                    time: item.checkInTime,
+                    location: item.checkInLocation,
+                    method:
+                        methodChoices[item.checkInMethod] ?? item.checkInMethod,
+                  ),
+                ),
+                Expanded(
+                  child: _CheckColumn(
+                    label: 'Check Out',
+                    time: item.checkOutTime,
+                    location: item.checkOutLocation,
+                    method:
+                        methodChoices[item.checkOutMethod] ??
+                        item.checkOutMethod,
+                  ),
+                ),
+              ],
+            ),
+
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                GenericChip(
+                  label: '${item.workhours} hours',
+                  color: AppTheme.primaryColor,
+                ),
+                if ((double.tryParse(item.overtimeHours) ?? 0) > 0)
+                  GenericChip(
+                    label: 'OT ${item.overtimeHours}h',
+                    color: Colors.teal,
+                  ),
+                if (item.lateMinutes > 0)
+                  GenericChip(
+                    label: 'Late ${item.lateMinutes}m',
+                    color: Colors.orange,
+                  ),
+                if (item.isLocked)
+                  const GenericChip(
+                    label: 'Locked',
+                    color: AppTheme.dangerColor,
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CheckColumn extends StatelessWidget {
+  final String label;
+  final DateTime? time;
+  final String? location;
+  final String? method;
+
+  const _CheckColumn({
+    required this.label,
+    this.time,
+    this.location,
+    this.method,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      spacing: 2,
+      children: [
+        Text(label, style: Theme.of(context).textTheme.labelLarge),
+        Text(
+          time != null
+              ? DateFormat('MMM dd, hh:mm a').format(time!.toLocal())
+              : '-',
+          style: Theme.of(
+            context,
+          ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.bold),
+        ),
+        if (location != null && location!.isNotEmpty)
+          Text(
+            location!,
+            style: Theme.of(context).textTheme.labelLarge,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        if (method != null && method!.isNotEmpty)
+          Text(method!, style: Theme.of(context).textTheme.labelMedium),
+      ],
+    );
+  }
+}
+
+// ── Lock / Unlock Attendance Modal ────────────────────────────────────────────
+
+class LockUnlockAttendanceModal extends StatefulWidget {
+  final bool isLock;
+  final String companyName;
+  final DateTime initialStartDate;
+  final DateTime initialEndDate;
+
+  const LockUnlockAttendanceModal({
+    super.key,
+    required this.isLock,
+    required this.companyName,
+    required this.initialStartDate,
+    required this.initialEndDate,
+  });
+
+  @override
+  State<LockUnlockAttendanceModal> createState() =>
+      _LockUnlockAttendanceModalState();
+}
+
+class _LockUnlockAttendanceModalState extends State<LockUnlockAttendanceModal> {
+  final _startDateController = TextEditingController();
+  final _endDateController = TextEditingController();
+
+  late DateTime _startDate;
+  late DateTime _endDate;
+
+  @override
+  void initState() {
+    super.initState();
+    _startDate = widget.initialStartDate;
+    _endDate = widget.initialEndDate;
+    _startDateController.text = DateFormat('dd/MM/yyyy').format(_startDate);
+    _endDateController.text = DateFormat('dd/MM/yyyy').format(_endDate);
+  }
+
+  @override
+  void dispose() {
+    _startDateController.dispose();
+    _endDateController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickStartDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _startDate,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+    );
+    if (picked == null) return;
+    setState(() {
+      _startDate = picked;
+      _startDateController.text = DateFormat('dd/MM/yyyy').format(picked);
+      if (_endDate.isBefore(_startDate)) {
+        _endDate = _startDate;
+        _endDateController.text = DateFormat('dd/MM/yyyy').format(_endDate);
+      }
+    });
+  }
+
+  Future<void> _pickEndDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _endDate,
+      firstDate: _startDate,
+      lastDate: DateTime(2100),
+    );
+    if (picked == null) return;
+    setState(() {
+      _endDate = picked;
+      _endDateController.text = DateFormat('dd/MM/yyyy').format(picked);
+    });
+  }
+
+  void _submit() {
+    Navigator.pop(context, {'start': _startDate, 'end': _endDate});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final color = widget.isLock ? AppTheme.dangerColor : Colors.orange;
+    final title = widget.isLock
+        ? 'Lock Attendance Records'
+        : 'Unlock Attendance Records';
+    final icon = widget.isLock
+        ? Icons.verified_user_rounded
+        : Icons.gpp_maybe_rounded;
+
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.only(
+          left: 16,
+          right: 16,
+          top: 8,
+          bottom: MediaQuery.of(context).viewInsets.bottom + 8,
+        ),
+        child: CustomScrollView(
+          slivers: [
+            ModalHeaderSliverAppBar(
+              icon: icon,
+              title: title,
+              onClose: () => Navigator.pop(context),
+            ),
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              sliver: SliverList.list(
+                children: [
+                  Center(
+                    child: Column(
+                      children: [
+                        Container(
+                          width: 60,
+                          height: 60,
+                          alignment: Alignment.center,
+                          decoration: ShapeDecoration(
+                            color: color.withAlpha(40),
+                            shape: RoundedSuperellipseBorder(
+                              borderRadius: BorderRadius.circular(18),
+                            ),
+                          ),
+                          child: Icon(icon, color: color, size: 28),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          widget.isLock
+                              ? 'Lock Attendance for Period'
+                              : 'Unlock Attendance for Period',
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(fontWeight: FontWeight.bold),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          widget.isLock
+                              ? 'This will prevent any modifications to attendance records for the selected period.'
+                              : 'This will allow modifications to attendance records for the selected period.',
+                          style: Theme.of(context).textTheme.bodySmall,
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.surfaceContainerHighest.withAlpha(120),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 12,
+                      children: [
+                        Row(
+                          children: [
+                            Text(
+                              'Company: ',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                            Expanded(
+                              child: Text(
+                                widget.companyName,
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(fontWeight: FontWeight.bold),
+                              ),
+                            ),
+                          ],
+                        ),
+                        CustomTextFormField(
+                          controller: _startDateController,
+                          label: 'Start Date',
+                          isRequired: true,
+                          isReadOnly: true,
+                          isDense: true,
+                          suffixIcon: const Icon(
+                            Icons.calendar_today_outlined,
+                            size: 18,
+                          ),
+                          onTap: _pickStartDate,
+                        ),
+                        CustomTextFormField(
+                          controller: _endDateController,
+                          label: 'End Date',
+                          isRequired: true,
+                          isReadOnly: true,
+                          isDense: true,
+                          suffixIcon: const Icon(
+                            Icons.calendar_today_outlined,
+                            size: 18,
+                          ),
+                          onTap: _pickEndDate,
+                        ),
+                        Row(
+                          children: [
+                            Text(
+                              'Action: ',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                            SolidColorChip(
+                              label: widget.isLock ? 'LOCK' : 'UNLOCK',
+                              color: color,
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: color.withAlpha(30),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: RichText(
+                      text: TextSpan(
+                        style: Theme.of(context).textTheme.bodySmall,
+                        children: [
+                          TextSpan(
+                            text: 'Warning: ',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: color,
+                            ),
+                          ),
+                          TextSpan(
+                            text: widget.isLock
+                                ? 'Once locked, attendance records cannot be modified until unlocked. Only users with proper permissions can unlock the records.'
+                                : 'Unlocking will allow modifications to attendance records. Please ensure you want to proceed.',
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      OutlinedButton(
+                        onPressed: () => Navigator.pop(context),
+                        style: OutlinedButton.styleFrom(
+                          shape: RoundedSuperellipseBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: const Text('Cancel'),
+                      ),
+                      const SizedBox(width: 12),
+                      ElevatedButton.icon(
+                        onPressed: _submit,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: color,
+                          foregroundColor: Colors.white,
+                        ),
+                        icon: Icon(
+                          widget.isLock
+                              ? Icons.lock_rounded
+                              : Icons.lock_open_rounded,
+                        ),
+                        label: Text(
+                          widget.isLock ? 'Lock Records' : 'Unlock Records',
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ── Sync from BioTime Modal ────────────────────────────────────────────────────
+
+class SyncBiotimeModal extends StatefulWidget {
+  final int companyId;
+  final String companyName;
+
+  const SyncBiotimeModal({
+    super.key,
+    required this.companyId,
+    required this.companyName,
+  });
+
+  @override
+  State<SyncBiotimeModal> createState() => _SyncBiotimeModalState();
+}
+
+class _SyncBiotimeModalState extends State<SyncBiotimeModal> {
+  final _startDateController = TextEditingController();
+  final _endDateController = TextEditingController();
+  final _locationSearchController = TextEditingController();
+
+  DateTime? _startDate;
+  DateTime? _endDate;
+  int? _selectedLocationId;
+
+  @override
+  void dispose() {
+    _startDateController.dispose();
+    _endDateController.dispose();
+    _locationSearchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickStartDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _startDate ?? DateTime.now(),
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+    );
+    if (picked == null) return;
+    setState(() {
+      _startDate = picked;
+      _startDateController.text = DateFormat('dd/MM/yyyy').format(picked);
+      if (_endDate != null && _endDate!.isBefore(_startDate!)) {
+        _endDate = null;
+        _endDateController.clear();
+      }
+    });
+  }
+
+  Future<void> _pickEndDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _endDate ?? _startDate ?? DateTime.now(),
+      firstDate: _startDate ?? DateTime(2000),
+      lastDate: DateTime(2100),
+    );
+    if (picked == null) return;
+    setState(() {
+      _endDate = picked;
+      _endDateController.text = DateFormat('dd/MM/yyyy').format(picked);
+    });
+  }
+
+  void _submit() {
+    final start = _startDate;
+    final end = _endDate;
+    if (start == null) {
+      CustomToast.showToast(
+        'Please select a start date',
+        type: ToastType.warning,
+      );
+      return;
+    }
+    if (end == null) {
+      CustomToast.showToast(
+        'Please select an end date',
+        type: ToastType.warning,
+      );
+      return;
+    }
+    if (end.isBefore(start)) {
+      CustomToast.showToast(
+        'End date cannot be before start date',
+        type: ToastType.warning,
+      );
+      return;
+    }
+    Navigator.pop(context, {
+      'start': start,
+      'end': end,
+      'locationId': _selectedLocationId,
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.only(
+          left: 16,
+          right: 16,
+          top: 8,
+          bottom: MediaQuery.of(context).viewInsets.bottom + 8,
+        ),
+        child: CustomScrollView(
+          slivers: [
+            ModalHeaderSliverAppBar(
+              icon: Icons.sync_rounded,
+              title: 'Sync from BioTime',
+              onClose: () => Navigator.pop(context),
+            ),
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              sliver: SliverList.list(
+                children: [
+                  Center(
+                    child: Column(
+                      children: [
+                        Container(
+                          width: 60,
+                          height: 60,
+                          alignment: Alignment.center,
+                          decoration: ShapeDecoration(
+                            color: AppTheme.secondaryColor.withAlpha(40),
+                            shape: RoundedSuperellipseBorder(
+                              borderRadius: BorderRadius.circular(18),
+                            ),
+                          ),
+                          child: const Icon(
+                            Icons.sync_rounded,
+                            color: AppTheme.secondaryColor,
+                            size: 28,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Sync Attendance Data',
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(fontWeight: FontWeight.bold),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Fetch and process raw attendance logs from BioTime integration',
+                          style: Theme.of(context).textTheme.bodySmall,
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.surfaceContainerHighest.withAlpha(120),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(Icons.apartment_rounded, size: 18),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Wrap(
+                            spacing: 8,
+                            runSpacing: 4,
+                            children: [
+                              Text(
+                                'Target Company',
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                              SolidColorChip(
+                                label: widget.companyName,
+                                color: AppTheme.primaryColor,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final startField = CustomTextFormField(
+                        controller: _startDateController,
+                        label: 'Start Date',
+                        isRequired: true,
+                        isReadOnly: true,
+                        hint: 'dd/mm/yyyy',
+                        suffixIcon: const Icon(
+                          Icons.calendar_today_outlined,
+                          size: 18,
+                        ),
+                        onTap: _pickStartDate,
+                      );
+                      final endField = CustomTextFormField(
+                        controller: _endDateController,
+                        label: 'End Date',
+                        isRequired: true,
+                        isReadOnly: true,
+                        hint: 'dd/mm/yyyy',
+                        suffixIcon: const Icon(
+                          Icons.calendar_today_outlined,
+                          size: 18,
+                        ),
+                        onTap: _pickEndDate,
+                      );
+                      if (constraints.maxWidth > 500) {
+                        return Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(child: startField),
+                            const SizedBox(width: 16),
+                            Expanded(child: endField),
+                          ],
+                        );
+                      }
+                      return Column(
+                        children: [
+                          startField,
+                          const SizedBox(height: 16),
+                          endField,
+                        ],
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 16),
+
+                  Consumer<AttendanceRecordProvider>(
+                    builder: (context, provider, _) {
+                      return EntityFilterDropdown<
+                        AttendanceRecordsLocationModel
+                      >(
+                        label: 'Location (Optional)',
+                        icon: Icons.location_on_outlined,
+                        defaultValue: 'All Locations',
+                        items: provider.filterLocations,
+                        displayText: (l) =>
+                            _nameWithCode(l.name, l.locationCode),
+                        idOf: (l) => l.id,
+                        selectedId: _selectedLocationId,
+                        searchController: _locationSearchController,
+                        hasMore: provider.filterLocationsHasMore,
+                        isLoadingMore: provider.filterLocationsLoadingMore,
+                        onLoadMore: provider.loadMoreFilterLocations,
+                        onChanged: (id) =>
+                            setState(() => _selectedLocationId = id as int?),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Select a specific location to sync only its employees, or leave blank to sync all.',
+                    style: Theme.of(context).textTheme.labelLarge,
+                  ),
+                  const SizedBox(height: 16),
+
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppTheme.secondaryColor.withAlpha(30),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(
+                          Icons.info_outline_rounded,
+                          size: 18,
+                          color: AppTheme.secondaryColor,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: RichText(
+                            text: TextSpan(
+                              style: Theme.of(context).textTheme.bodySmall,
+                              children: const [
+                                TextSpan(
+                                  text: 'Sync Details: ',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    color: AppTheme.secondaryColor,
+                                  ),
+                                ),
+                                TextSpan(
+                                  text:
+                                      'This process will fetch raw attendance logs from BioTime. All company employees will be updated.',
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      OutlinedButton(
+                        onPressed: () => Navigator.pop(context),
+                        style: OutlinedButton.styleFrom(
+                          shape: RoundedSuperellipseBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: const Text('Cancel'),
+                      ),
+                      const SizedBox(width: 12),
+                      ElevatedButton.icon(
+                        onPressed: _submit,
+                        icon: const Icon(Icons.sync_rounded),
+                        label: const Text('Start Sync'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ── Attendance Analytics Modal ─────────────────────────────────────────────────
+
+class AttendanceAnalyticsModal extends StatelessWidget {
+  const AttendanceAnalyticsModal({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<AttendanceRecordProvider>(
+      builder: (context, provider, _) {
+        final summary = provider.summary;
+        final counts = _statusCounts(summary);
+
+        void selectAndClose(String? status) {
+          Navigator.pop(context);
+          provider.selectStatus(status);
+        }
+
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: CustomScrollView(
+              slivers: [
+                ModalHeaderSliverAppBar(
+                  icon: Icons.bar_chart_rounded,
+                  title: 'Attendance Analytics Summary',
+                  onClose: () => Navigator.pop(context),
+                ),
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  sliver: SliverList.list(
+                    children: [
+                      _StatusDonutCard(summary: summary, counts: counts),
+                      const SizedBox(height: 20),
+                      Text(
+                        'Tap a tile to filter the records below by that status.',
+                        style: Theme.of(context).textTheme.labelLarge,
+                      ),
+                      const SizedBox(height: 12),
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          final crossAxisCount = constraints.maxWidth > 700
+                              ? 4
+                              : constraints.maxWidth > 420
+                              ? 3
+                              : 2;
+                          return GridView.count(
+                            crossAxisCount: crossAxisCount,
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            mainAxisSpacing: 10,
+                            crossAxisSpacing: 10,
+                            childAspectRatio: 1.5,
+                            children: [
+                              _AnalyticsKpiTile(
+                                icon: Icons.groups_2_rounded,
+                                label: 'Total Records',
+                                value: summary.totalRecords,
+                                color: AppTheme.primaryColor,
+                                onTap: () => selectAndClose(null),
+                              ),
+                              for (final status in _attendanceStatusOrder)
+                                _AnalyticsKpiTile(
+                                  icon: _statusIcon(status),
+                                  label:
+                                      provider.statusChoices[status] ?? status,
+                                  value: counts[status] ?? 0,
+                                  color: _statusColor(status),
+                                  onTap: () => selectAndClose(status),
+                                ),
+                            ],
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _StatusDonutCard extends StatelessWidget {
+  final AttendanceRecordsSummaryModel summary;
+  final Map<String, int> counts;
+
+  const _StatusDonutCard({required this.summary, required this.counts});
+
+  @override
+  Widget build(BuildContext context) {
+    final total = summary.totalRecords;
+    final presentRate = total > 0 ? (summary.presentCount / total * 100) : 0.0;
+
+    final segments = <_DonutSegment>[
+      for (final status in _attendanceStatusOrder)
+        if ((counts[status] ?? 0) > 0)
+          _DonutSegment(
+            value: (counts[status] ?? 0).toDouble(),
+            color: _statusColor(status),
+          ),
+    ];
+
+    return Card(
+      margin: EdgeInsets.zero,
+      shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(
+                  Icons.pie_chart_rounded,
+                  color: AppTheme.primaryColor,
+                  size: 18,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'Status Distribution',
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Center(
+              child: SizedBox(
+                width: 160,
+                height: 160,
+                child: total == 0
+                    ? Center(
+                        child: Text(
+                          'No Data',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      )
+                    : CustomPaint(
+                        painter: _DonutPainter(
+                          segments: segments,
+                          backgroundColor: Colors.grey.withAlpha(40),
+                        ),
+                        child: Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                '${presentRate.toStringAsFixed(0)}%',
+                                style: Theme.of(context).textTheme.titleMedium
+                                    ?.copyWith(fontWeight: FontWeight.bold),
+                              ),
+                              Text(
+                                'Present Rate',
+                                style: Theme.of(context).textTheme.labelLarge,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+              ),
+            ),
+            if (total > 0) ...[
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 12,
+                runSpacing: 8,
+                alignment: WrapAlignment.center,
+                children: [
+                  for (final status in _attendanceStatusOrder)
+                    if ((counts[status] ?? 0) > 0)
+                      _LegendDot(
+                        color: _statusColor(status),
+                        label:
+                            '${status.replaceAll('_', ' ')} ${counts[status]} (${(((counts[status] ?? 0) / total) * 100).toStringAsFixed(0)}%)',
+                      ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DonutSegment {
+  final double value;
+  final Color color;
+
+  const _DonutSegment({required this.value, required this.color});
+}
+
+class _DonutPainter extends CustomPainter {
+  final List<_DonutSegment> segments;
+  final Color backgroundColor;
+
+  const _DonutPainter({required this.segments, required this.backgroundColor});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final strokeWidth = size.width * 0.16;
+    final rect = Rect.fromLTWH(
+      strokeWidth / 2,
+      strokeWidth / 2,
+      size.width - strokeWidth,
+      size.height - strokeWidth,
+    );
+
+    final bgPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..color = backgroundColor;
+    canvas.drawArc(rect, 0, 2 * math.pi, false, bgPaint);
+
+    final total = segments.fold<double>(0, (sum, s) => sum + s.value);
+    if (total <= 0) return;
+
+    double startAngle = -math.pi / 2;
+    for (final segment in segments) {
+      final sweep = (segment.value / total) * 2 * math.pi;
+      final paint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = strokeWidth
+        ..color = segment.color;
+      canvas.drawArc(rect, startAngle, sweep, false, paint);
+      startAngle += sweep;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DonutPainter oldDelegate) => true;
+}
+
+class _LegendDot extends StatelessWidget {
+  final Color color;
+  final String label;
+
+  const _LegendDot({required this.color, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 6),
+        Text(label, style: Theme.of(context).textTheme.labelLarge),
+      ],
+    );
+  }
+}
+
+class _AnalyticsKpiTile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final int value;
+  final Color color;
+  final VoidCallback onTap;
+
+  const _AnalyticsKpiTile({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.color,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        decoration: BoxDecoration(
+          color: Theme.of(
+            context,
+          ).colorScheme.surfaceContainerHighest.withAlpha(120),
+          borderRadius: BorderRadius.circular(14),
+          border: Border(left: BorderSide(color: color, width: 4)),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    label,
+                    style: Theme.of(context).textTheme.labelLarge,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                Icon(icon, size: 16, color: color),
+              ],
+            ),
+            Text(
+              '$value',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: color,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -11,8 +11,10 @@ class ApiEndpoints {
   static const String resendVerification = '$authBaseUrl/resend-verification/';
   static const String tokenRefresh = '$authBaseUrl/token/refresh/';
 
-  static const String passwordResetRequest = '$authBaseUrl/password-reset/request/';
-  static const String passwordResetConfirm = '$authBaseUrl/password-reset/confirm/';
+  static const String passwordResetRequest =
+      '$authBaseUrl/password-reset/request/';
+  static const String passwordResetConfirm =
+      '$authBaseUrl/password-reset/confirm/';
   static const String changePassword = '$authBaseUrl/change-password/';
 
   static const String logout = '$authBaseUrl/logout/';
@@ -20,450 +22,771 @@ class ApiEndpoints {
   static const String getUserDetails = '$authBaseUrl/get-user-details/';
   static const String updateProfile = '$authBaseUrl/update-profile/';
 
-  static const String validateToken = '$authBaseUrl/service/service-validate-token/';
+  static const String validateToken =
+      '$authBaseUrl/service/service-validate-token/';
 
   // Permission endpoints
   static const String permissionBaseUrl = '/service_permission';
 
-  static const String permissionCheckBaseUrl = '$permissionBaseUrl/permission-check';
+  static const String permissionCheckBaseUrl =
+      '$permissionBaseUrl/permission-check';
 
-  static const String fetchAllFeaturePermissions = '$permissionCheckBaseUrl/feature-permissions/';
-  static const String checkSpecificPermission = '$permissionCheckBaseUrl/check-permission/';
-  static const String checkBulkPermissions = '$permissionCheckBaseUrl/bulk-check/';
-
+  static const String fetchAllFeaturePermissions =
+      '$permissionCheckBaseUrl/feature-permissions/';
+  static const String checkSpecificPermission =
+      '$permissionCheckBaseUrl/check-permission/';
+  static const String checkBulkPermissions =
+      '$permissionCheckBaseUrl/bulk-check/';
 
   // Employee endpoints
   static const String employeeBaseUrl = '/employee';
 
-  static const String fetchAllEmployees = '$employeeBaseUrl/employees/fetch-all/';
+  static const String fetchAllEmployees =
+      '$employeeBaseUrl/employees/fetch-all/';
 
-  static const String employeeNewcomerBaseUrl = '$employeeBaseUrl/employee-newcomer';
+  static const String employeeNewcomerBaseUrl =
+      '$employeeBaseUrl/employee-newcomer';
 
-  static const String employeeNewcomerTerminationCount = '$employeeNewcomerBaseUrl/count/';
+  static const String employeeNewcomerTerminationCount =
+      '$employeeNewcomerBaseUrl/count/';
 
-  static const String employeeExportDataBaseUrl = '$employeeBaseUrl/employee-export-data';
+  static const String employeeExportDataBaseUrl =
+      '$employeeBaseUrl/employee-export-data';
 
-  static const String employeeExportCsv = '$employeeExportDataBaseUrl/export-csv/';
-  static const String employeeExportExcel = '$employeeExportDataBaseUrl/export-excel/';
-  static const String employeeExportPdf = '$employeeExportDataBaseUrl/export-pdf/';
-  static const String employeeExportFormats = '$employeeExportDataBaseUrl/export-formats/';
-  static const String employeeExportPreview = '$employeeExportDataBaseUrl/export-preview/';
+  static const String employeeExportCsv =
+      '$employeeExportDataBaseUrl/export-csv/';
+  static const String employeeExportExcel =
+      '$employeeExportDataBaseUrl/export-excel/';
+  static const String employeeExportPdf =
+      '$employeeExportDataBaseUrl/export-pdf/';
+  static const String employeeExportFormats =
+      '$employeeExportDataBaseUrl/export-formats/';
+  static const String employeeExportPreview =
+      '$employeeExportDataBaseUrl/export-preview/';
 
-  static const String employeeBulkOperationsBaseUrl = '$employeeBaseUrl/employee-bulk-operations';
-  static const String employeeBulkAddEmployeesTemplateDownload = '$employeeBulkOperationsBaseUrl/download-bulk-employee-add-template/';
-  static const String employeeBulkAddEmployeesUpload = '$employeeBulkOperationsBaseUrl/bulk-add-employee/';
+  static const String employeeBulkOperationsBaseUrl =
+      '$employeeBaseUrl/employee-bulk-operations';
+  static const String employeeBulkAddEmployeesTemplateDownload =
+      '$employeeBulkOperationsBaseUrl/download-bulk-employee-add-template/';
+  static const String employeeBulkAddEmployeesUpload =
+      '$employeeBulkOperationsBaseUrl/bulk-add-employee/';
 
-  static const String employeePersonalInfoBaseUrl = '$employeeBaseUrl/employee-personal-info';
-  static const String employeePersonalInfoBulkTemplateDownload = '$employeePersonalInfoBaseUrl/personal-information-bulk-template-download/';
-  static const String employeePersonalInfoBulkUpload = '$employeePersonalInfoBaseUrl/personal-information-bulk-upload/';
+  static const String employeePersonalInfoBaseUrl =
+      '$employeeBaseUrl/employee-personal-info';
+  static const String employeePersonalInfoBulkTemplateDownload =
+      '$employeePersonalInfoBaseUrl/personal-information-bulk-template-download/';
+  static const String employeePersonalInfoBulkUpload =
+      '$employeePersonalInfoBaseUrl/personal-information-bulk-upload/';
 
-  static const String employeeContactInfoBaseUrl = '$employeeBaseUrl/employee-contact-info';
-  static const String employeeContactInfoBulkTemplateDownload = '$employeeContactInfoBaseUrl/contact-information-bulk-template-download/';
-  static const String employeeContactInfoBulkUpload = '$employeeContactInfoBaseUrl/contact-information-bulk-upload/';
+  static const String employeeContactInfoBaseUrl =
+      '$employeeBaseUrl/employee-contact-info';
+  static const String employeeContactInfoBulkTemplateDownload =
+      '$employeeContactInfoBaseUrl/contact-information-bulk-template-download/';
+  static const String employeeContactInfoBulkUpload =
+      '$employeeContactInfoBaseUrl/contact-information-bulk-upload/';
 
-  static const String employeeBankInfoBaseUrl = '$employeeBaseUrl/employee-bank-info';
-  static const String employeeBankInfoBulkTemplateDownload = '$employeeBankInfoBaseUrl/bank-bulk-template-download/';
-  static const String employeeBankInfoBulkUpload = '$employeeBankInfoBaseUrl/bank-bulk-upload/';
+  static const String employeeBankInfoBaseUrl =
+      '$employeeBaseUrl/employee-bank-info';
+  static const String employeeBankInfoBulkTemplateDownload =
+      '$employeeBankInfoBaseUrl/bank-bulk-template-download/';
+  static const String employeeBankInfoBulkUpload =
+      '$employeeBankInfoBaseUrl/bank-bulk-upload/';
 
   // Business & Company endpoints
   static const String businessCompanyBaseUrl = '/business_company';
 
-  static const String fetchAllCompanies = '$businessCompanyBaseUrl/company/fetch-all/';
-  static const String fetchAllLocations = '$businessCompanyBaseUrl/company-location/fetch-all/';
-  static const String fetchAllDepartments = '$businessCompanyBaseUrl/company-department/fetch-all/';
-  static const String fetchAllDesignations = '$businessCompanyBaseUrl/company-designation/fetch-all/';
+  static const String fetchAllCompanies =
+      '$businessCompanyBaseUrl/company/fetch-all/';
+  static const String fetchAllLocations =
+      '$businessCompanyBaseUrl/company-location/fetch-all/';
+  static const String fetchAllDepartments =
+      '$businessCompanyBaseUrl/company-department/fetch-all/';
+  static const String fetchAllDesignations =
+      '$businessCompanyBaseUrl/company-designation/fetch-all/';
 
   // Attendance endpoints
   static const String attendanceBaseUrl = '/service_attendance';
 
-  static const String attendanceSettingsBaseUrl = '$attendanceBaseUrl/attendance-settings';
-  static const String attendanceSettingsUtils = '$attendanceSettingsBaseUrl/utils/';
-  static const String attendanceSettingsFetch = '$attendanceSettingsBaseUrl/get-attendance-settings/';
-  static const String attendanceSettingsCreate = '$attendanceSettingsBaseUrl/create/';
-  static String attendanceSettingsUpdate(String pk) => '$attendanceSettingsBaseUrl/$pk/update/';
-  static String attendanceSettingsDelete(String pk) => '$attendanceSettingsBaseUrl/$pk/delete/';
-  static const String attendanceSettingsModelHistory = '$attendanceSettingsBaseUrl/model-history/';
-  static String attendanceSettingsHistoryById(String pk) => '$attendanceSettingsBaseUrl/$pk/history/';
+  static const String attendanceSettingsBaseUrl =
+      '$attendanceBaseUrl/attendance-settings';
+  static const String attendanceSettingsUtils =
+      '$attendanceSettingsBaseUrl/utils/';
+  static const String attendanceSettingsFetch =
+      '$attendanceSettingsBaseUrl/get-attendance-settings/';
+  static const String attendanceSettingsCreate =
+      '$attendanceSettingsBaseUrl/create/';
+  static String attendanceSettingsUpdate(String pk) =>
+      '$attendanceSettingsBaseUrl/$pk/update/';
+  static String attendanceSettingsDelete(String pk) =>
+      '$attendanceSettingsBaseUrl/$pk/delete/';
+  static const String attendanceSettingsModelHistory =
+      '$attendanceSettingsBaseUrl/model-history/';
+  static String attendanceSettingsHistoryById(String pk) =>
+      '$attendanceSettingsBaseUrl/$pk/history/';
 
-  static const String attendanceWorkshiftsBaseUrl = '$attendanceBaseUrl/workshifts';
-  static const String attendanceWorkshiftsUtils = '$attendanceWorkshiftsBaseUrl/utils/';
-  static const String attendanceWorkshiftsFetch = '$attendanceWorkshiftsBaseUrl/fetch-all/';
-  static String attendanceWorkshiftsDetails(String pk) => '$attendanceWorkshiftsBaseUrl/$pk/details/';
-  static String attendanceWorkshiftsEmployees(String pk) => '$attendanceWorkshiftsBaseUrl/$pk/fetch-workshift-employees/';
-  static const String attendanceWorkshiftsCreate = '$attendanceWorkshiftsBaseUrl/create/';
-  static String attendanceWorkshiftsUpdate(String pk) => '$attendanceWorkshiftsBaseUrl/$pk/update/';
-  static String attendanceWorkshiftsDelete(String pk) => '$attendanceWorkshiftsBaseUrl/$pk/delete/';
-  static const String attendanceWorkshiftsModelHistory = '$attendanceWorkshiftsBaseUrl/model-history/';
-  static String attendanceWorkshiftsHistoryById(String pk) => '$attendanceWorkshiftsBaseUrl/$pk/history/';
+  static const String attendanceWorkshiftsBaseUrl =
+      '$attendanceBaseUrl/workshifts';
+  static const String attendanceWorkshiftsUtils =
+      '$attendanceWorkshiftsBaseUrl/utils/';
+  static const String attendanceWorkshiftsFetch =
+      '$attendanceWorkshiftsBaseUrl/fetch-all/';
+  static String attendanceWorkshiftsDetails(String pk) =>
+      '$attendanceWorkshiftsBaseUrl/$pk/details/';
+  static String attendanceWorkshiftsEmployees(String pk) =>
+      '$attendanceWorkshiftsBaseUrl/$pk/fetch-workshift-employees/';
+  static const String attendanceWorkshiftsCreate =
+      '$attendanceWorkshiftsBaseUrl/create/';
+  static String attendanceWorkshiftsUpdate(String pk) =>
+      '$attendanceWorkshiftsBaseUrl/$pk/update/';
+  static String attendanceWorkshiftsDelete(String pk) =>
+      '$attendanceWorkshiftsBaseUrl/$pk/delete/';
+  static const String attendanceWorkshiftsModelHistory =
+      '$attendanceWorkshiftsBaseUrl/model-history/';
+  static String attendanceWorkshiftsHistoryById(String pk) =>
+      '$attendanceWorkshiftsBaseUrl/$pk/history/';
 
-  static const String attendanceRecordsBaseUrl = '$attendanceBaseUrl/attendance-records';
-  static const String attendanceEmployeeDailyReport = '$attendanceRecordsBaseUrl/employee-daily-report/';
-  static const String attendanceEmployeeWeeklyReport = '$attendanceRecordsBaseUrl/employee-weekly-report/';
-  static const String attendanceEmployeeMonthlyReport = '$attendanceRecordsBaseUrl/employee-monthly-report/';
+  static const String attendanceRecordsBaseUrl =
+      '$attendanceBaseUrl/attendance-records';
+  static const String attendanceRecordsUtils =
+      '$attendanceRecordsBaseUrl/utils/';
+  static const String attendanceRecordsFetch =
+      '$attendanceRecordsBaseUrl/list-attendance-records/';
+  static const String attendanceRecordsLock =
+      '$attendanceRecordsBaseUrl/lock-attendance/';
+  static const String attendanceRecordsUnlock =
+      '$attendanceRecordsBaseUrl/unlock-attendance/';
+  static const String attendanceRecordsSyncBiotime =
+      '$attendanceRecordsBaseUrl/sync-biotime/';
+  static const String attendanceRecordsModelHistory =
+      '$attendanceRecordsBaseUrl/model-history/';
+  static String attendanceRecordsHistoryById(String pk) =>
+      '$attendanceRecordsBaseUrl/$pk/history/';
 
-  static const String attendanceEmployeeDailyPdf = '$attendanceRecordsBaseUrl/employee-daily-pdf/';
-  static const String attendanceEmployeeDailyExcel = '$attendanceRecordsBaseUrl/employee-daily-excel/';
-  static const String attendanceEmployeeWeeklyPdf = '$attendanceRecordsBaseUrl/employee-weekly-pdf/';
-  static const String attendanceEmployeeWeeklyExcel = '$attendanceRecordsBaseUrl/employee-weekly-excel/';
-  static const String attendanceEmployeeMonthlyPdf = '$attendanceRecordsBaseUrl/employee-monthly-pdf/';
-  static const String attendanceEmployeeMonthlyExcel = '$attendanceRecordsBaseUrl/employee-monthly-excel/';
-  static const String attendanceEmployeeCustomRangePdf = '$attendanceRecordsBaseUrl/employee-custom-range-pdf/';
-  static const String attendanceEmployeeCustomRangeExcel = '$attendanceRecordsBaseUrl/employee-custom-range-excel/';
+  static const String attendanceEmployeeDailyReport =
+      '$attendanceRecordsBaseUrl/employee-daily-report/';
+  static const String attendanceEmployeeWeeklyReport =
+      '$attendanceRecordsBaseUrl/employee-weekly-report/';
+  static const String attendanceEmployeeMonthlyReport =
+      '$attendanceRecordsBaseUrl/employee-monthly-report/';
 
-  static const String attendanceRegularizationRequestsBaseUrl = '$attendanceBaseUrl/attendance-regularization-requests';
+  static const String attendanceEmployeeDailyPdf =
+      '$attendanceRecordsBaseUrl/employee-daily-pdf/';
+  static const String attendanceEmployeeDailyExcel =
+      '$attendanceRecordsBaseUrl/employee-daily-excel/';
+  static const String attendanceEmployeeWeeklyPdf =
+      '$attendanceRecordsBaseUrl/employee-weekly-pdf/';
+  static const String attendanceEmployeeWeeklyExcel =
+      '$attendanceRecordsBaseUrl/employee-weekly-excel/';
+  static const String attendanceEmployeeMonthlyPdf =
+      '$attendanceRecordsBaseUrl/employee-monthly-pdf/';
+  static const String attendanceEmployeeMonthlyExcel =
+      '$attendanceRecordsBaseUrl/employee-monthly-excel/';
+  static const String attendanceEmployeeCustomRangePdf =
+      '$attendanceRecordsBaseUrl/employee-custom-range-pdf/';
+  static const String attendanceEmployeeCustomRangeExcel =
+      '$attendanceRecordsBaseUrl/employee-custom-range-excel/';
 
+  static const String attendanceRegularizationRequestsBaseUrl =
+      '$attendanceBaseUrl/attendance-regularization-requests';
 
   // Salary Advance Endpoints
   static const String salaryAdvanceBaseUrl = '/salary_advances';
-  static const String salaryAdvanceEmployeeBaseUrl = '$salaryAdvanceBaseUrl/employee';
-  static const String salaryAdvanceSettingsBaseUrl = '$salaryAdvanceBaseUrl/settings';
-  static const String salaryAdvanceSignatoryBaseUrl = '$salaryAdvanceBaseUrl/signatory';
+  static const String salaryAdvanceEmployeeBaseUrl =
+      '$salaryAdvanceBaseUrl/employee';
+  static const String salaryAdvanceSettingsBaseUrl =
+      '$salaryAdvanceBaseUrl/settings';
+  static const String salaryAdvanceSignatoryBaseUrl =
+      '$salaryAdvanceBaseUrl/signatory';
 
-  static const String salaryAdvanceFetchAll = '$salaryAdvanceBaseUrl/fetch-all/';
+  static const String salaryAdvanceFetchAll =
+      '$salaryAdvanceBaseUrl/fetch-all/';
   static const String salaryAdvanceCreate = '$salaryAdvanceBaseUrl/create/';
-  static const String salaryAdvanceSalaryTable = '$salaryAdvanceBaseUrl/salary-table/';
+  static const String salaryAdvanceSalaryTable =
+      '$salaryAdvanceBaseUrl/salary-table/';
 
-  static const String salaryAdvanceExportPdf = '$salaryAdvanceBaseUrl/export-pdf/';
-  static const String salaryAdvanceExportExcel = '$salaryAdvanceBaseUrl/export-excel/';
+  static const String salaryAdvanceExportPdf =
+      '$salaryAdvanceBaseUrl/export-pdf/';
+  static const String salaryAdvanceExportExcel =
+      '$salaryAdvanceBaseUrl/export-excel/';
 
-  static const String salaryAdvanceEmployeeFetchAll = '$salaryAdvanceEmployeeBaseUrl/fetch-all/';
-  static const String salaryAdvanceEmployeeFetchUtils = '$salaryAdvanceEmployeeBaseUrl/fetch-employee-utils/';
-  static const String salaryAdvanceEmployeeFetchSalaryAdvance = '$salaryAdvanceEmployeeBaseUrl/fetch-employee-salary-advance/';
-  static const String salaryAdvanceEmployeeCreate = '$salaryAdvanceEmployeeBaseUrl/create/';
+  static const String salaryAdvanceEmployeeFetchAll =
+      '$salaryAdvanceEmployeeBaseUrl/fetch-all/';
+  static const String salaryAdvanceEmployeeFetchUtils =
+      '$salaryAdvanceEmployeeBaseUrl/fetch-employee-utils/';
+  static const String salaryAdvanceEmployeeFetchSalaryAdvance =
+      '$salaryAdvanceEmployeeBaseUrl/fetch-employee-salary-advance/';
+  static const String salaryAdvanceEmployeeCreate =
+      '$salaryAdvanceEmployeeBaseUrl/create/';
 
-  static const String salaryAdvanceSettingsCreate = '$salaryAdvanceSettingsBaseUrl/create/';
+  static const String salaryAdvanceSettingsCreate =
+      '$salaryAdvanceSettingsBaseUrl/create/';
 
-  static const String salaryAdvanceSignatoryFetchAll = '$salaryAdvanceSignatoryBaseUrl/fetch-all/';
-  static const String salaryAdvanceSignatoryFetchUtils = '$salaryAdvanceSignatoryBaseUrl/fetch-utils/';
-  static const String salaryAdvanceSignatoryCreate = '$salaryAdvanceSignatoryBaseUrl/create/';
-
+  static const String salaryAdvanceSignatoryFetchAll =
+      '$salaryAdvanceSignatoryBaseUrl/fetch-all/';
+  static const String salaryAdvanceSignatoryFetchUtils =
+      '$salaryAdvanceSignatoryBaseUrl/fetch-utils/';
+  static const String salaryAdvanceSignatoryCreate =
+      '$salaryAdvanceSignatoryBaseUrl/create/';
 
   // Accounting Endpoints
   static const String accountingBaseUrl = '/accounting';
-  static const String accountingUtilsBaseUrl = '$accountingBaseUrl/accounting-utils';
+  static const String accountingUtilsBaseUrl =
+      '$accountingBaseUrl/accounting-utils';
   // Accounting Configuration
-  static const String accountingConfigurationBaseUrl = '$accountingBaseUrl/configuration';
-  static const String accountingConfigurationUtils = '$accountingUtilsBaseUrl/accounting-configuration/utils/';
-  static const String accountingConfigurationGetConfigs = '$accountingConfigurationBaseUrl/get-configs/';
-  static String accountingConfigurationGetConfig(String pk) => '$accountingConfigurationBaseUrl/$pk/get-config/';
-  static const String accountingConfigurationCreateConfig = '$accountingConfigurationBaseUrl/create-config/';
-  static String accountingConfigurationUpdateConfig(String pk) => '$accountingConfigurationBaseUrl/update-config/$pk/';
-  static String accountingConfigurationDeleteConfig(String pk) => '$accountingConfigurationBaseUrl/$pk/delete-config/';
-  static const String accountingConfigurationHistory = '$accountingConfigurationBaseUrl/get-company-accounting-configuration-model-history/';
+  static const String accountingConfigurationBaseUrl =
+      '$accountingBaseUrl/configuration';
+  static const String accountingConfigurationUtils =
+      '$accountingUtilsBaseUrl/accounting-configuration/utils/';
+  static const String accountingConfigurationGetConfigs =
+      '$accountingConfigurationBaseUrl/get-configs/';
+  static String accountingConfigurationGetConfig(String pk) =>
+      '$accountingConfigurationBaseUrl/$pk/get-config/';
+  static const String accountingConfigurationCreateConfig =
+      '$accountingConfigurationBaseUrl/create-config/';
+  static String accountingConfigurationUpdateConfig(String pk) =>
+      '$accountingConfigurationBaseUrl/update-config/$pk/';
+  static String accountingConfigurationDeleteConfig(String pk) =>
+      '$accountingConfigurationBaseUrl/$pk/delete-config/';
+  static const String accountingConfigurationHistory =
+      '$accountingConfigurationBaseUrl/get-company-accounting-configuration-model-history/';
 
   // Accounting Currencies
-  static const String accountingCurrenciesBaseUrl = '$accountingBaseUrl/currencies';
-  static const String accountingCurrenciesCreate = '$accountingCurrenciesBaseUrl/create-currency/';
-  static String accountingCurrenciesUpdate(String pk) => '$accountingCurrenciesBaseUrl/update-currency/$pk/';
-  static String accountingCurrenciesDelete(String pk) => '$accountingCurrenciesBaseUrl/delete-currency/$pk/';
-  static const String accountingCurrenciesHistory = '$accountingCurrenciesBaseUrl/get-currency-model-history/';
-  static String accountingCurrenciesHistoryById(String pk) => '$accountingCurrenciesBaseUrl/get-currency-history/$pk/';
+  static const String accountingCurrenciesBaseUrl =
+      '$accountingBaseUrl/currencies';
+  static const String accountingCurrenciesCreate =
+      '$accountingCurrenciesBaseUrl/create-currency/';
+  static String accountingCurrenciesUpdate(String pk) =>
+      '$accountingCurrenciesBaseUrl/update-currency/$pk/';
+  static String accountingCurrenciesDelete(String pk) =>
+      '$accountingCurrenciesBaseUrl/delete-currency/$pk/';
+  static const String accountingCurrenciesHistory =
+      '$accountingCurrenciesBaseUrl/get-currency-model-history/';
+  static String accountingCurrenciesHistoryById(String pk) =>
+      '$accountingCurrenciesBaseUrl/get-currency-history/$pk/';
 
   // Accounting FxRates
   static const String accountingFxRatesBaseUrl = '$accountingBaseUrl/fx-rate';
-  static const String accountingFxRatesFetchAll = '$accountingFxRatesBaseUrl/get-fxrates/';
-  static String accountingFxRatesFetch(String pk) => '$accountingFxRatesBaseUrl/$pk/get-fxrate/';
-  static const String accountingFxRatesCreate = '$accountingFxRatesBaseUrl/create-fxrate/';
-  static String accountingFxRatesUpdate(String pk) => '$accountingFxRatesBaseUrl/update-fxrate/$pk/';
-  static String accountingFxRatesDelete(String pk) => '$accountingFxRatesBaseUrl/$pk/delete-fxrate/';
-  static const String accountingFxRatesHistory = '$accountingFxRatesBaseUrl/get-fxrate-model-history/';
-  static String accountingFxRatesHistoryById(String pk) => '$accountingFxRatesBaseUrl/$pk/get-fxrate-history/';
+  static const String accountingFxRatesFetchAll =
+      '$accountingFxRatesBaseUrl/get-fxrates/';
+  static String accountingFxRatesFetch(String pk) =>
+      '$accountingFxRatesBaseUrl/$pk/get-fxrate/';
+  static const String accountingFxRatesCreate =
+      '$accountingFxRatesBaseUrl/create-fxrate/';
+  static String accountingFxRatesUpdate(String pk) =>
+      '$accountingFxRatesBaseUrl/update-fxrate/$pk/';
+  static String accountingFxRatesDelete(String pk) =>
+      '$accountingFxRatesBaseUrl/$pk/delete-fxrate/';
+  static const String accountingFxRatesHistory =
+      '$accountingFxRatesBaseUrl/get-fxrate-model-history/';
+  static String accountingFxRatesHistoryById(String pk) =>
+      '$accountingFxRatesBaseUrl/$pk/get-fxrate-history/';
 
   // Accounting Fiscal Year
-  static const String accountingFiscalYearBaseUrl = '$accountingBaseUrl/fiscal-year';
-  static const String accountingFiscalYearFetchAll = accountingFiscalYearBaseUrl;
-  static const String accountingFiscalYearCreate = '${accountingFiscalYearBaseUrl}create-fiscal-year/';
-  static String accountingFiscalYearUpdate(String pk) => '${accountingFiscalYearBaseUrl}update-fiscal-year/$pk/';
-  static String accountingFiscalYearDelete(String pk) => '${accountingFiscalYearBaseUrl}delete-fiscal-year/$pk/';
-  static const String accountingFiscalYearHistory = '$accountingFiscalYearBaseUrl/get-fiscal-year-model-history/';
-  static String accountingFiscalYearHistoryById(String pk) => '$accountingFiscalYearBaseUrl/get-fiscal-year-history/$pk/';
+  static const String accountingFiscalYearBaseUrl =
+      '$accountingBaseUrl/fiscal-year';
+  static const String accountingFiscalYearFetchAll =
+      accountingFiscalYearBaseUrl;
+  static const String accountingFiscalYearCreate =
+      '${accountingFiscalYearBaseUrl}create-fiscal-year/';
+  static String accountingFiscalYearUpdate(String pk) =>
+      '${accountingFiscalYearBaseUrl}update-fiscal-year/$pk/';
+  static String accountingFiscalYearDelete(String pk) =>
+      '${accountingFiscalYearBaseUrl}delete-fiscal-year/$pk/';
+  static const String accountingFiscalYearHistory =
+      '$accountingFiscalYearBaseUrl/get-fiscal-year-model-history/';
+  static String accountingFiscalYearHistoryById(String pk) =>
+      '$accountingFiscalYearBaseUrl/get-fiscal-year-history/$pk/';
 
   // Accounting Fiscal Period
-  static const String accountingFiscalPeriodBaseUrl = '$accountingBaseUrl/fiscal-period';
-  static const String accountingFiscalPeriodFetchAll = accountingFiscalPeriodBaseUrl;
-  static const String accountingFiscalPeriodCreate = '${accountingFiscalPeriodBaseUrl}create-fiscal-period/';
-  static String accountingFiscalPeriodUpdate(String pk) => '${accountingFiscalPeriodBaseUrl}update-fiscal-period/$pk/';
-  static String accountingFiscalPeriodDelete(String pk) => '${accountingFiscalPeriodBaseUrl}delete-fiscal-period/$pk/';
-  static const String accountingFiscalPeriodHistory = '$accountingFiscalPeriodBaseUrl/get-fiscal-period-model-history/';
-  static String accountingFiscalPeriodHistoryById(String pk) => '$accountingFiscalPeriodBaseUrl/get-fiscal-period-history/$pk/';
+  static const String accountingFiscalPeriodBaseUrl =
+      '$accountingBaseUrl/fiscal-period';
+  static const String accountingFiscalPeriodFetchAll =
+      accountingFiscalPeriodBaseUrl;
+  static const String accountingFiscalPeriodCreate =
+      '${accountingFiscalPeriodBaseUrl}create-fiscal-period/';
+  static String accountingFiscalPeriodUpdate(String pk) =>
+      '${accountingFiscalPeriodBaseUrl}update-fiscal-period/$pk/';
+  static String accountingFiscalPeriodDelete(String pk) =>
+      '${accountingFiscalPeriodBaseUrl}delete-fiscal-period/$pk/';
+  static const String accountingFiscalPeriodHistory =
+      '$accountingFiscalPeriodBaseUrl/get-fiscal-period-model-history/';
+  static String accountingFiscalPeriodHistoryById(String pk) =>
+      '$accountingFiscalPeriodBaseUrl/get-fiscal-period-history/$pk/';
 
   // Accounting Journal
-  static const String accountingJournalTypeBaseUrl = '$accountingBaseUrl/journal';
-  static const String accountingJournalEntriesBaseUrl = '$accountingBaseUrl/journal-entry';
-  static const String accountingJournalEntriesUtils = '$accountingUtilsBaseUrl/journal-entries/utils/';
-  static const String accountingJournalEntriesVoucherLinesUtils = '$accountingUtilsBaseUrl/journal-lines/utils/';
+  static const String accountingJournalTypeBaseUrl =
+      '$accountingBaseUrl/journal';
+  static const String accountingJournalEntriesBaseUrl =
+      '$accountingBaseUrl/journal-entry';
+  static const String accountingJournalEntriesUtils =
+      '$accountingUtilsBaseUrl/journal-entries/utils/';
+  static const String accountingJournalEntriesVoucherLinesUtils =
+      '$accountingUtilsBaseUrl/journal-lines/utils/';
   // Accounting Journal Type
-  static const String accountingJournalTypeFetch = '$accountingJournalTypeBaseUrl/fetch-journals/';
-  static const String accountingJournalTypeCreate = '$accountingJournalTypeBaseUrl/create-journal/';
-  static String accountingJournalTypeUpdate(String pk) => '$accountingJournalTypeBaseUrl/$pk/update-journal/';
-  static String accountingJournalTypeDelete(String pk) => '$accountingJournalTypeBaseUrl/$pk/delete-journal/';
-  static const String accountingJournalTypeHistory = '$accountingJournalTypeBaseUrl/get-journal-model-history/';
-  static String accountingJournalTypeHistoryById(String pk) => '$accountingJournalTypeBaseUrl/$pk/get-journal-history/';
+  static const String accountingJournalTypeFetch =
+      '$accountingJournalTypeBaseUrl/fetch-journals/';
+  static const String accountingJournalTypeCreate =
+      '$accountingJournalTypeBaseUrl/create-journal/';
+  static String accountingJournalTypeUpdate(String pk) =>
+      '$accountingJournalTypeBaseUrl/$pk/update-journal/';
+  static String accountingJournalTypeDelete(String pk) =>
+      '$accountingJournalTypeBaseUrl/$pk/delete-journal/';
+  static const String accountingJournalTypeHistory =
+      '$accountingJournalTypeBaseUrl/get-journal-model-history/';
+  static String accountingJournalTypeHistoryById(String pk) =>
+      '$accountingJournalTypeBaseUrl/$pk/get-journal-history/';
   // Accounting Journal Entries
-  static const String accountingJournalEntriesFetch = '$accountingJournalEntriesBaseUrl/fetch-journal-entries/';
-  static String accountingJournalEntriesFetchById(String pk) => '$accountingJournalEntriesBaseUrl/$pk/fetch-journal-entry/';
-  static const String accountingJournalEntriesCreate = '$accountingJournalEntriesBaseUrl/create-journal-entry/';
-  static String accountingJournalEntriesUpdate(String pk) => '$accountingJournalEntriesBaseUrl/$pk/update-journal-entry/';
-  static String accountingJournalEntriesArchive(String pk) => '$accountingJournalEntriesBaseUrl/$pk/archive-journal-entry/';
-  static String accountingJournalEntriesReverse(String pk) => '$accountingJournalEntriesBaseUrl/$pk/reverse-journal-entry/';
-  static String accountingJournalEntriesSubmit(String pk) => '$accountingJournalEntriesBaseUrl/$pk/submit-journal-entry/';
-  static String accountingJournalEntriesResubmit(String pk) => '$accountingJournalEntriesBaseUrl/$pk/resubmit-journal-entry/';
-  static String accountingJournalEntriesCanResubmit(String pk) => '$accountingJournalEntriesBaseUrl/$pk/can-resubmit-journal-entry/';
+  static const String accountingJournalEntriesFetch =
+      '$accountingJournalEntriesBaseUrl/fetch-journal-entries/';
+  static String accountingJournalEntriesFetchById(String pk) =>
+      '$accountingJournalEntriesBaseUrl/$pk/fetch-journal-entry/';
+  static const String accountingJournalEntriesCreate =
+      '$accountingJournalEntriesBaseUrl/create-journal-entry/';
+  static String accountingJournalEntriesUpdate(String pk) =>
+      '$accountingJournalEntriesBaseUrl/$pk/update-journal-entry/';
+  static String accountingJournalEntriesArchive(String pk) =>
+      '$accountingJournalEntriesBaseUrl/$pk/archive-journal-entry/';
+  static String accountingJournalEntriesReverse(String pk) =>
+      '$accountingJournalEntriesBaseUrl/$pk/reverse-journal-entry/';
+  static String accountingJournalEntriesSubmit(String pk) =>
+      '$accountingJournalEntriesBaseUrl/$pk/submit-journal-entry/';
+  static String accountingJournalEntriesResubmit(String pk) =>
+      '$accountingJournalEntriesBaseUrl/$pk/resubmit-journal-entry/';
+  static String accountingJournalEntriesCanResubmit(String pk) =>
+      '$accountingJournalEntriesBaseUrl/$pk/can-resubmit-journal-entry/';
 
-  static const String accountingJournalEntryLinesCreate = '${accountingJournalEntriesBaseUrl}add-journal-line/';
-  static String accountingJournalEntryLinesUpdate(String pk) => '$accountingJournalEntriesBaseUrl/$pk/update-journal-line/';
-  static String accountingJournalEntryLinesDelete(String pk) => '$accountingJournalEntriesBaseUrl/$pk/delete-journal-line/';
-  static const String accountingJournalEntriesHistory = '$accountingJournalEntriesBaseUrl/fetch-journal-entry-model-history/';
-  static String accountingJournalEntriesHistoryById(String pk) => '$accountingJournalEntriesBaseUrl/$pk/fetch-journal-entry-history/';
-  static String accountingJournalEntriesExport(String pk) => '$accountingJournalEntriesBaseUrl$pk/export-journal-entry/';
-
+  static const String accountingJournalEntryLinesCreate =
+      '${accountingJournalEntriesBaseUrl}add-journal-line/';
+  static String accountingJournalEntryLinesUpdate(String pk) =>
+      '$accountingJournalEntriesBaseUrl/$pk/update-journal-line/';
+  static String accountingJournalEntryLinesDelete(String pk) =>
+      '$accountingJournalEntriesBaseUrl/$pk/delete-journal-line/';
+  static const String accountingJournalEntriesHistory =
+      '$accountingJournalEntriesBaseUrl/fetch-journal-entry-model-history/';
+  static String accountingJournalEntriesHistoryById(String pk) =>
+      '$accountingJournalEntriesBaseUrl/$pk/fetch-journal-entry-history/';
+  static String accountingJournalEntriesExport(String pk) =>
+      '$accountingJournalEntriesBaseUrl$pk/export-journal-entry/';
 
   // Project Management Endpoints
   static const String projectManagementBaseUrl = '/project-management';
-  static const String projectManagementUtilsBaseUrl = '$projectManagementBaseUrl/project-management-utils';
+  static const String projectManagementUtilsBaseUrl =
+      '$projectManagementBaseUrl/project-management-utils';
 
   // Project Types
-  static const String projectTypesBaseUrl = '$projectManagementBaseUrl/project-types';
-  static const String projectTypesFetch = '$projectTypesBaseUrl/fetch-project-types/';
-  static String projectTypesFetchById(String pk) => '$projectTypesBaseUrl/$pk/get-project-type/';
-  static const String projectTypesCreate = '$projectTypesBaseUrl/create-project-type/';
-  static String projectTypesUpdate(String pk) => '$projectTypesBaseUrl/$pk/update-project-type/';
-  static String projectTypesDelete(String pk) => '$projectTypesBaseUrl/$pk/delete-project-type/';
-  static const String projectTypesHistory = '$projectTypesBaseUrl/get-project-type-model-history/';
-  static String projectTypesHistoryById(String pk) => '$projectTypesBaseUrl/$pk/get-project-type-history/';
-  static const String projectTypesUtils = '$projectManagementUtilsBaseUrl/project-type/utils/';
+  static const String projectTypesBaseUrl =
+      '$projectManagementBaseUrl/project-types';
+  static const String projectTypesFetch =
+      '$projectTypesBaseUrl/fetch-project-types/';
+  static String projectTypesFetchById(String pk) =>
+      '$projectTypesBaseUrl/$pk/get-project-type/';
+  static const String projectTypesCreate =
+      '$projectTypesBaseUrl/create-project-type/';
+  static String projectTypesUpdate(String pk) =>
+      '$projectTypesBaseUrl/$pk/update-project-type/';
+  static String projectTypesDelete(String pk) =>
+      '$projectTypesBaseUrl/$pk/delete-project-type/';
+  static const String projectTypesHistory =
+      '$projectTypesBaseUrl/get-project-type-model-history/';
+  static String projectTypesHistoryById(String pk) =>
+      '$projectTypesBaseUrl/$pk/get-project-type-history/';
+  static const String projectTypesUtils =
+      '$projectManagementUtilsBaseUrl/project-type/utils/';
 
   // Projects
   static const String projectsBaseUrl = '$projectManagementBaseUrl/projects';
   static const String projectsFetch = '$projectsBaseUrl/fetch-projects/';
-  static String projectsFetchById(String pk) => '$projectsBaseUrl/$pk/get-project/';
+  static String projectsFetchById(String pk) =>
+      '$projectsBaseUrl/$pk/get-project/';
   static const String projectsCreate = '$projectsBaseUrl/create-project/';
-  static String projectsUpdate(String pk) => '$projectsBaseUrl/$pk/update-project/';
-  static String projectsDelete(String pk) => '$projectsBaseUrl/$pk/delete-project/';
-  static const String projectsModelHistory = '$projectsBaseUrl/get-project-model-history/';
-  static String projectsHistoryById(String pk) => '$projectsBaseUrl/$pk/get-project-history/';
-  static const String projectsUtils = '$projectManagementUtilsBaseUrl/project/utils/';
+  static String projectsUpdate(String pk) =>
+      '$projectsBaseUrl/$pk/update-project/';
+  static String projectsDelete(String pk) =>
+      '$projectsBaseUrl/$pk/delete-project/';
+  static const String projectsModelHistory =
+      '$projectsBaseUrl/get-project-model-history/';
+  static String projectsHistoryById(String pk) =>
+      '$projectsBaseUrl/$pk/get-project-history/';
+  static const String projectsUtils =
+      '$projectManagementUtilsBaseUrl/project/utils/';
 
   // Project Works
-  static const String projectWorksBaseUrl = '$projectManagementBaseUrl/project-works';
-  static const String projectWorksFetch = '$projectWorksBaseUrl/fetch-project-works/';
-  static String projectWorksFetchById(String pk) => '$projectWorksBaseUrl/$pk/get-project-work/';
-  static const String projectWorksCreate = '$projectWorksBaseUrl/create-project-work/';
-  static String projectWorksUpdate(String pk) => '$projectWorksBaseUrl/$pk/update-project-work/';
-  static String projectWorksDelete(String pk) => '$projectWorksBaseUrl/$pk/delete-project-work/';
-  static const String projectWorksModelHistory = '$projectWorksBaseUrl/get-project-works-model-history/';
-  static String projectWorksHistoryById(String pk) => '$projectWorksBaseUrl/$pk/get-project-works-history/';
+  static const String projectWorksBaseUrl =
+      '$projectManagementBaseUrl/project-works';
+  static const String projectWorksFetch =
+      '$projectWorksBaseUrl/fetch-project-works/';
+  static String projectWorksFetchById(String pk) =>
+      '$projectWorksBaseUrl/$pk/get-project-work/';
+  static const String projectWorksCreate =
+      '$projectWorksBaseUrl/create-project-work/';
+  static String projectWorksUpdate(String pk) =>
+      '$projectWorksBaseUrl/$pk/update-project-work/';
+  static String projectWorksDelete(String pk) =>
+      '$projectWorksBaseUrl/$pk/delete-project-work/';
+  static const String projectWorksModelHistory =
+      '$projectWorksBaseUrl/get-project-works-model-history/';
+  static String projectWorksHistoryById(String pk) =>
+      '$projectWorksBaseUrl/$pk/get-project-works-history/';
 
   // BOQ Management
-  static const String boqHeaderBaseUrl = '$projectManagementBaseUrl/boq-management/boq-header';
+  static const String boqHeaderBaseUrl =
+      '$projectManagementBaseUrl/boq-management/boq-header';
   static const String boqHeaderFetch = '$boqHeaderBaseUrl/fetch-boq-header/';
-  static String boqHeaderFetchById(String pk) => '$boqHeaderBaseUrl/$pk/get-boq-header/';
-  static const String boqHeaderPreviewCode = '$boqHeaderBaseUrl/preview-boq-header-code/';
+  static String boqHeaderFetchById(String pk) =>
+      '$boqHeaderBaseUrl/$pk/get-boq-header/';
+  static const String boqHeaderPreviewCode =
+      '$boqHeaderBaseUrl/preview-boq-header-code/';
   static const String boqHeaderCreate = '$boqHeaderBaseUrl/create-boq-header/';
-  static String boqHeaderUpdate(String pk) => '$boqHeaderBaseUrl/$pk/update-boq-header/';
-  static String boqHeaderDelete(String pk) => '$boqHeaderBaseUrl/$pk/delete-boq-header/';
-  static const String boqHeaderModelHistory = '$boqHeaderBaseUrl/get-boq-header-model-history/';
-  static String boqHeaderHistoryById(String pk) => '$boqHeaderBaseUrl/$pk/get-boq-header-history/';
+  static String boqHeaderUpdate(String pk) =>
+      '$boqHeaderBaseUrl/$pk/update-boq-header/';
+  static String boqHeaderDelete(String pk) =>
+      '$boqHeaderBaseUrl/$pk/delete-boq-header/';
+  static const String boqHeaderModelHistory =
+      '$boqHeaderBaseUrl/get-boq-header-model-history/';
+  static String boqHeaderHistoryById(String pk) =>
+      '$boqHeaderBaseUrl/$pk/get-boq-header-history/';
 
-  static const String boqLineBaseUrl = '$projectManagementBaseUrl/boq-management/boq-header-line-items';
-  static const String boqLineFetch = '$boqLineBaseUrl/fetch-boq-header-line-items/';
-  static const String boqCompanyLineFetch = '$boqLineBaseUrl/fetch-company-boq-header-line-items/';
-  static String boqLineFetchById(String pk) => '$boqLineBaseUrl/$pk/get-boq-header-line-item/';
-  static const String boqLineCreate = '$boqLineBaseUrl/create-boq-header-line-item/';
-  static String boqLineUpdate(String pk) => '$boqLineBaseUrl/$pk/update-boq-header-line-item/';
-  static String boqLineDelete(String pk) => '$boqLineBaseUrl/$pk/delete-boq-header-line-item/';
-  static const String boqLineModelHistory = '$boqLineBaseUrl/get-boq-header-line-item-model-history/';
-  static String boqLineHistoryById(String pk) => '$boqLineBaseUrl/$pk/get-boq-header-line-item-history/';
+  static const String boqLineBaseUrl =
+      '$projectManagementBaseUrl/boq-management/boq-header-line-items';
+  static const String boqLineFetch =
+      '$boqLineBaseUrl/fetch-boq-header-line-items/';
+  static const String boqCompanyLineFetch =
+      '$boqLineBaseUrl/fetch-company-boq-header-line-items/';
+  static String boqLineFetchById(String pk) =>
+      '$boqLineBaseUrl/$pk/get-boq-header-line-item/';
+  static const String boqLineCreate =
+      '$boqLineBaseUrl/create-boq-header-line-item/';
+  static String boqLineUpdate(String pk) =>
+      '$boqLineBaseUrl/$pk/update-boq-header-line-item/';
+  static String boqLineDelete(String pk) =>
+      '$boqLineBaseUrl/$pk/delete-boq-header-line-item/';
+  static const String boqLineModelHistory =
+      '$boqLineBaseUrl/get-boq-header-line-item-model-history/';
+  static String boqLineHistoryById(String pk) =>
+      '$boqLineBaseUrl/$pk/get-boq-header-line-item-history/';
 
-  static const String boqHeaderUtils = '$projectManagementUtilsBaseUrl/boq-header/utils/';
-  static const String boqLineUtils = '$projectManagementUtilsBaseUrl/boq-header-line-items/utils';
+  static const String boqHeaderUtils =
+      '$projectManagementUtilsBaseUrl/boq-header/utils/';
+  static const String boqLineUtils =
+      '$projectManagementUtilsBaseUrl/boq-header-line-items/utils';
 
   // Budget Management
-  static const String budgetEstimationBaseUrl = '$projectManagementBaseUrl/budgeting-and-estimation';
-  static const String budgetHeaderBaseUrl = '$budgetEstimationBaseUrl/boq-budgeting-header';
+  static const String budgetEstimationBaseUrl =
+      '$projectManagementBaseUrl/budgeting-and-estimation';
+  static const String budgetHeaderBaseUrl =
+      '$budgetEstimationBaseUrl/boq-budgeting-header';
 
-  static const String budgetHeaderFetch = '$budgetHeaderBaseUrl/fetch-boq-budgeting-header/';
-  static String budgetHeaderFetchById(String pk) => '$budgetHeaderBaseUrl/$pk/get-boq-budgeting-header/';
-  static const String budgetHeaderCreate = '$budgetHeaderBaseUrl/create-boq-budgeting-header/';
-  static String budgetHeaderUpdate(String pk) => '$budgetHeaderBaseUrl/$pk/update-boq-budgeting-header/';
-  static String budgetHeaderDelete(String pk) => '$budgetHeaderBaseUrl/$pk/delete-boq-budgeting-header/';
-  static const String budgetHeaderModelHistory = '$budgetHeaderBaseUrl/get-boq-budgeting-header-model-history/';
-  static String budgetHeaderHistoryById(String pk) => '$budgetHeaderBaseUrl/$pk/get-boq-budgeting-header-history/';
+  static const String budgetHeaderFetch =
+      '$budgetHeaderBaseUrl/fetch-boq-budgeting-header/';
+  static String budgetHeaderFetchById(String pk) =>
+      '$budgetHeaderBaseUrl/$pk/get-boq-budgeting-header/';
+  static const String budgetHeaderCreate =
+      '$budgetHeaderBaseUrl/create-boq-budgeting-header/';
+  static String budgetHeaderUpdate(String pk) =>
+      '$budgetHeaderBaseUrl/$pk/update-boq-budgeting-header/';
+  static String budgetHeaderDelete(String pk) =>
+      '$budgetHeaderBaseUrl/$pk/delete-boq-budgeting-header/';
+  static const String budgetHeaderModelHistory =
+      '$budgetHeaderBaseUrl/get-boq-budgeting-header-model-history/';
+  static String budgetHeaderHistoryById(String pk) =>
+      '$budgetHeaderBaseUrl/$pk/get-boq-budgeting-header-history/';
 
-  static String budgetHeaderSubmit(String pk) => '$budgetHeaderBaseUrl/$pk/submit-for-approval/';
-  static String budgetHeaderCanResubmit(String pk) => '$budgetHeaderBaseUrl/$pk/can-resubmit-for-approval/';
-  static String budgetHeaderResubmit(String pk) => '$budgetHeaderBaseUrl/$pk/resubmit-approval/';
+  static String budgetHeaderSubmit(String pk) =>
+      '$budgetHeaderBaseUrl/$pk/submit-for-approval/';
+  static String budgetHeaderCanResubmit(String pk) =>
+      '$budgetHeaderBaseUrl/$pk/can-resubmit-for-approval/';
+  static String budgetHeaderResubmit(String pk) =>
+      '$budgetHeaderBaseUrl/$pk/resubmit-approval/';
 
-  static const String budgetHeaderUtils = '$projectManagementUtilsBaseUrl/boq-budgeting-header/utils/';
+  static const String budgetHeaderUtils =
+      '$projectManagementUtilsBaseUrl/boq-budgeting-header/utils/';
 
   //Budget Items
-  static const String budgetItemBaseUrl = '$budgetEstimationBaseUrl/boq-budgeting-line';
-  static const String budgetItemFetch = '$budgetItemBaseUrl/fetch-boq-budgeting-line/';
-  static const String budgetItemCompanyFetch = '$budgetItemBaseUrl/fetch-company-boq-budgeting-line/';
-  static String budgetItemFetchById(String pk) => '$budgetItemBaseUrl/$pk/get-boq-budgeting-line/';
-  static const String budgetItemCreate = '$budgetItemBaseUrl/create-boq-budgeting-line/';
-  static String budgetItemUpdate(String pk) => '$budgetItemBaseUrl/$pk/update-boq-budgeting-line/';
-  static String budgetItemDelete(String pk) => '$budgetItemBaseUrl/$pk/delete-boq-budgeting-line/';
-  static const String budgetItemModelHistory = '$budgetItemBaseUrl/get-boq-budgeting-line-model-history/';
-  static String budgetItemHistoryById(String pk) => '$budgetItemBaseUrl/$pk/get-boq-budgeting-line-history/';
+  static const String budgetItemBaseUrl =
+      '$budgetEstimationBaseUrl/boq-budgeting-line';
+  static const String budgetItemFetch =
+      '$budgetItemBaseUrl/fetch-boq-budgeting-line/';
+  static const String budgetItemCompanyFetch =
+      '$budgetItemBaseUrl/fetch-company-boq-budgeting-line/';
+  static String budgetItemFetchById(String pk) =>
+      '$budgetItemBaseUrl/$pk/get-boq-budgeting-line/';
+  static const String budgetItemCreate =
+      '$budgetItemBaseUrl/create-boq-budgeting-line/';
+  static String budgetItemUpdate(String pk) =>
+      '$budgetItemBaseUrl/$pk/update-boq-budgeting-line/';
+  static String budgetItemDelete(String pk) =>
+      '$budgetItemBaseUrl/$pk/delete-boq-budgeting-line/';
+  static const String budgetItemModelHistory =
+      '$budgetItemBaseUrl/get-boq-budgeting-line-model-history/';
+  static String budgetItemHistoryById(String pk) =>
+      '$budgetItemBaseUrl/$pk/get-boq-budgeting-line-history/';
 
-  static const String budgetItemUtils = '$projectManagementUtilsBaseUrl/boq-budgeting-line/utils/';
-
+  static const String budgetItemUtils =
+      '$projectManagementUtilsBaseUrl/boq-budgeting-line/utils/';
 
   // Asset Management Endpoints
   static const String assetManagementBaseUrl = '/asset-management';
-  static const String assetManagementUtilsBaseUrl = '$assetManagementBaseUrl/utils';
+  static const String assetManagementUtilsBaseUrl =
+      '$assetManagementBaseUrl/utils';
 
   // Asset Category
   static const String assetCategoryBaseUrl = '$assetManagementBaseUrl/category';
   static const String assetCategoryFetch = '$assetCategoryBaseUrl/list/';
-  static String assetCategoryFetchById(String pk) => '$assetCategoryBaseUrl/$pk/detail/';
+  static String assetCategoryFetchById(String pk) =>
+      '$assetCategoryBaseUrl/$pk/detail/';
   static const String assetCategoryCreate = '$assetCategoryBaseUrl/create/';
-  static String assetCategoryUpdate(String pk) => '$assetCategoryBaseUrl/$pk/update/';
-  static String assetCategoryDelete(String pk) => '$assetCategoryBaseUrl/$pk/delete/';
-  static String setAssetCategoryFieldRequirement(String pk) => '$assetCategoryBaseUrl/$pk/field-requirement/set/';
-  static String updateAssetCategoryFieldRequirement(String categoryPk, String fieldPk) => '$assetCategoryBaseUrl/$categoryPk/field-requirement/$fieldPk/update/';
-  static String deleteAssetCategoryFieldRequirement(String categoryPk, String fieldPk) => '$assetCategoryBaseUrl/$categoryPk/field-requirement/$fieldPk/delete/';
-  static const String assetCategoryHistory = '$assetCategoryBaseUrl/get-asset-category-model-history/';
-  static String assetCategoryHistoryById(String pk) => '$assetCategoryBaseUrl/$pk/get-asset-category-history/';
-  static String assetCategoryFieldRequirementHistory(String categoryPk, String fieldPk) => '$assetCategoryBaseUrl/$categoryPk/field-requirement/$fieldPk/get-asset-field-requirement-history/';
+  static String assetCategoryUpdate(String pk) =>
+      '$assetCategoryBaseUrl/$pk/update/';
+  static String assetCategoryDelete(String pk) =>
+      '$assetCategoryBaseUrl/$pk/delete/';
+  static String setAssetCategoryFieldRequirement(String pk) =>
+      '$assetCategoryBaseUrl/$pk/field-requirement/set/';
+  static String updateAssetCategoryFieldRequirement(
+    String categoryPk,
+    String fieldPk,
+  ) => '$assetCategoryBaseUrl/$categoryPk/field-requirement/$fieldPk/update/';
+  static String deleteAssetCategoryFieldRequirement(
+    String categoryPk,
+    String fieldPk,
+  ) => '$assetCategoryBaseUrl/$categoryPk/field-requirement/$fieldPk/delete/';
+  static const String assetCategoryHistory =
+      '$assetCategoryBaseUrl/get-asset-category-model-history/';
+  static String assetCategoryHistoryById(String pk) =>
+      '$assetCategoryBaseUrl/$pk/get-asset-category-history/';
+  static String assetCategoryFieldRequirementHistory(
+    String categoryPk,
+    String fieldPk,
+  ) =>
+      '$assetCategoryBaseUrl/$categoryPk/field-requirement/$fieldPk/get-asset-field-requirement-history/';
 
-  static String assetCategorySubCategoryFetch(String pk) => '$assetCategoryBaseUrl/$pk/list-sub-categories/';
-  static String assetCategoryAssetFetch(String pk) => '$assetCategoryBaseUrl/$pk/list-asset/';
+  static String assetCategorySubCategoryFetch(String pk) =>
+      '$assetCategoryBaseUrl/$pk/list-sub-categories/';
+  static String assetCategoryAssetFetch(String pk) =>
+      '$assetCategoryBaseUrl/$pk/list-asset/';
 
-  static const String assetCategoryUtils = '$assetManagementUtilsBaseUrl/category/utils/';
+  static const String assetCategoryUtils =
+      '$assetManagementUtilsBaseUrl/category/utils/';
 
   // Asset Subcategory
-  static const String assetSubCategoryBaseUrl = '$assetManagementBaseUrl/sub-category';
+  static const String assetSubCategoryBaseUrl =
+      '$assetManagementBaseUrl/sub-category';
   static const String assetSubCategoryFetch = '$assetSubCategoryBaseUrl/list/';
-  static String assetSubCategoryFetchById(String pk) => '$assetSubCategoryBaseUrl/$pk/detail/';
-  static const String assetSubCategoryCreate = '$assetSubCategoryBaseUrl/create/';
-  static String assetSubCategoryUpdate(String pk) => '$assetSubCategoryBaseUrl/$pk/update/';
-  static String assetSubCategoryDelete(String pk) => '$assetSubCategoryBaseUrl/$pk/delete/';
-  static String setAssetSubCategoryFieldRequirement(String pk) => '$assetSubCategoryBaseUrl/$pk/field-requirement/set/';
-  static String updateAssetSubCategoryFieldRequirement(String subcategoryPk, String fieldPk) => '$assetSubCategoryBaseUrl/$subcategoryPk/field-requirement/$fieldPk/update/';
-  static String deleteAssetSubCategoryFieldRequirement(String subcategoryPk, String fieldPk) => '$assetSubCategoryBaseUrl/$subcategoryPk/field-requirement/$fieldPk/delete/';
-  static const String assetSubCategoryHistory = '$assetSubCategoryBaseUrl/get-asset-sub-category-model-history/';
-  static String assetSubCategoryHistoryById(String pk) => '$assetSubCategoryBaseUrl/$pk/get-asset-sub-category-history/';
-  static String assetSubCategoryFieldRequirementHistory(String fieldPk) => '$assetSubCategoryBaseUrl/$fieldPk/get-asset-field-requirement-history/';
+  static String assetSubCategoryFetchById(String pk) =>
+      '$assetSubCategoryBaseUrl/$pk/detail/';
+  static const String assetSubCategoryCreate =
+      '$assetSubCategoryBaseUrl/create/';
+  static String assetSubCategoryUpdate(String pk) =>
+      '$assetSubCategoryBaseUrl/$pk/update/';
+  static String assetSubCategoryDelete(String pk) =>
+      '$assetSubCategoryBaseUrl/$pk/delete/';
+  static String setAssetSubCategoryFieldRequirement(String pk) =>
+      '$assetSubCategoryBaseUrl/$pk/field-requirement/set/';
+  static String updateAssetSubCategoryFieldRequirement(
+    String subcategoryPk,
+    String fieldPk,
+  ) =>
+      '$assetSubCategoryBaseUrl/$subcategoryPk/field-requirement/$fieldPk/update/';
+  static String deleteAssetSubCategoryFieldRequirement(
+    String subcategoryPk,
+    String fieldPk,
+  ) =>
+      '$assetSubCategoryBaseUrl/$subcategoryPk/field-requirement/$fieldPk/delete/';
+  static const String assetSubCategoryHistory =
+      '$assetSubCategoryBaseUrl/get-asset-sub-category-model-history/';
+  static String assetSubCategoryHistoryById(String pk) =>
+      '$assetSubCategoryBaseUrl/$pk/get-asset-sub-category-history/';
+  static String assetSubCategoryFieldRequirementHistory(String fieldPk) =>
+      '$assetSubCategoryBaseUrl/$fieldPk/get-asset-field-requirement-history/';
 
-  static const String assetSubCategoryUtils = '$assetManagementUtilsBaseUrl/sub-category/utils/';
-  static String assetSubCategoryAssetFetch(String pk) => '$assetSubCategoryBaseUrl/$pk/list-asset/';
+  static const String assetSubCategoryUtils =
+      '$assetManagementUtilsBaseUrl/sub-category/utils/';
+  static String assetSubCategoryAssetFetch(String pk) =>
+      '$assetSubCategoryBaseUrl/$pk/list-asset/';
 
   // Assets
   static const String assetBaseUrl = '$assetManagementBaseUrl/asset';
-  static String assetFetch(String companyId) => '$assetBaseUrl/$companyId/list/';
+  static String assetFetch(String companyId) =>
+      '$assetBaseUrl/$companyId/list/';
   static String assetFetchById(String pk) => '$assetBaseUrl/$pk/detail/';
   static const String assetCreate = '$assetBaseUrl/create/';
   static String assetUpdate(String pk) => '$assetBaseUrl/$pk/update/';
-  static String assetChangeStatus(String pk) => '$assetBaseUrl/$pk/change-status/';
+  static String assetChangeStatus(String pk) =>
+      '$assetBaseUrl/$pk/change-status/';
   static String assetDelete(String pk) => '$assetBaseUrl/$pk/delete/';
   static const String assetHistory = '$assetBaseUrl/get-asset-model-history/';
-  static String assetHistoryById(String pk) => '$assetBaseUrl/$pk/get-asset-history/';
+  static String assetHistoryById(String pk) =>
+      '$assetBaseUrl/$pk/get-asset-history/';
   static const String assetUtils = '$assetManagementUtilsBaseUrl/asset/utils/';
 
   // Asset Fuel Log
-  static const String assetFuelLogBaseUrl = '$assetManagementBaseUrl/asset-fuel-log';
-  static const String assetFuelLogUtils = '$assetManagementUtilsBaseUrl/asset-fuel-log/utils/';
+  static const String assetFuelLogBaseUrl =
+      '$assetManagementBaseUrl/asset-fuel-log';
+  static const String assetFuelLogUtils =
+      '$assetManagementUtilsBaseUrl/asset-fuel-log/utils/';
   static const String assetFuelLogFetch = '$assetFuelLogBaseUrl/list/';
-  static String assetFuelLogFetchById(String pk) => '$assetFuelLogBaseUrl/$pk/details/';
+  static String assetFuelLogFetchById(String pk) =>
+      '$assetFuelLogBaseUrl/$pk/details/';
   static const String assetFuelLogCreate = '$assetFuelLogBaseUrl/create/';
-  static String assetFuelLogUpdate(String pk) => '$assetFuelLogBaseUrl/$pk/update/';
-  static String assetFuelLogDelete(String pk) => '$assetFuelLogBaseUrl/$pk/delete/';
-  static String assetFuelLogHistoryById(String pk) => '$assetFuelLogBaseUrl/$pk/get-asset-fuel-history/';
-  static const String assetFuelLogModelHistory = '$assetFuelLogBaseUrl/get-asset-fuel-model-history/';
+  static String assetFuelLogUpdate(String pk) =>
+      '$assetFuelLogBaseUrl/$pk/update/';
+  static String assetFuelLogDelete(String pk) =>
+      '$assetFuelLogBaseUrl/$pk/delete/';
+  static String assetFuelLogHistoryById(String pk) =>
+      '$assetFuelLogBaseUrl/$pk/get-asset-fuel-history/';
+  static const String assetFuelLogModelHistory =
+      '$assetFuelLogBaseUrl/get-asset-fuel-model-history/';
 
   // Asset Meter Reading
-  static const String assetMeterReadingBaseUrl = '$assetManagementBaseUrl/asset-meter-log';
-  static const String assetMeterReadingUtils = '$assetManagementUtilsBaseUrl/asset-meter-log/utils/';
-  static const String assetMeterReadingFetch = '$assetMeterReadingBaseUrl/list/';
-  static String assetMeterReadingFetchById(String pk) => '$assetMeterReadingBaseUrl/$pk/details/';
-  static const String assetMeterReadingCreate = '$assetMeterReadingBaseUrl/create/';
-  static String assetMeterReadingUpdate(String pk) => '$assetMeterReadingBaseUrl/$pk/update/';
-  static String assetMeterReadingDelete(String pk) => '$assetMeterReadingBaseUrl/$pk/delete/';
-  static String assetMeterReadingHistoryById(String pk) => '$assetMeterReadingBaseUrl/$pk/get-asset-meter-history/';
-  static const String assetMeterReadingModelHistory = '$assetMeterReadingBaseUrl/get-asset-meter-model-history/';
+  static const String assetMeterReadingBaseUrl =
+      '$assetManagementBaseUrl/asset-meter-log';
+  static const String assetMeterReadingUtils =
+      '$assetManagementUtilsBaseUrl/asset-meter-log/utils/';
+  static const String assetMeterReadingFetch =
+      '$assetMeterReadingBaseUrl/list/';
+  static String assetMeterReadingFetchById(String pk) =>
+      '$assetMeterReadingBaseUrl/$pk/details/';
+  static const String assetMeterReadingCreate =
+      '$assetMeterReadingBaseUrl/create/';
+  static String assetMeterReadingUpdate(String pk) =>
+      '$assetMeterReadingBaseUrl/$pk/update/';
+  static String assetMeterReadingDelete(String pk) =>
+      '$assetMeterReadingBaseUrl/$pk/delete/';
+  static String assetMeterReadingHistoryById(String pk) =>
+      '$assetMeterReadingBaseUrl/$pk/get-asset-meter-history/';
+  static const String assetMeterReadingModelHistory =
+      '$assetMeterReadingBaseUrl/get-asset-meter-model-history/';
 
   // Asset Work Log
-  static const String assetWorkLogBaseUrl = '$assetManagementBaseUrl/asset-work-log';
-  static const String assetWorkLogUtils = '$assetManagementUtilsBaseUrl/asset-work-log/utils/';
+  static const String assetWorkLogBaseUrl =
+      '$assetManagementBaseUrl/asset-work-log';
+  static const String assetWorkLogUtils =
+      '$assetManagementUtilsBaseUrl/asset-work-log/utils/';
   static const String assetWorkLogFetch = '$assetWorkLogBaseUrl/list/';
-  static String assetWorkLogFetchById(String pk) => '$assetWorkLogBaseUrl/$pk/details/';
+  static String assetWorkLogFetchById(String pk) =>
+      '$assetWorkLogBaseUrl/$pk/details/';
   static const String assetWorkLogCreate = '$assetWorkLogBaseUrl/create/';
-  static String assetWorkLogUpdate(String pk) => '$assetWorkLogBaseUrl/$pk/update/';
-  static String assetWorkLogDelete(String pk) => '$assetWorkLogBaseUrl/$pk/delete/';
-  static String assetWorkLogHistoryById(String pk) => '$assetWorkLogBaseUrl/$pk/get-asset-work-log-history/';
-  static const String assetWorkLogModelHistory = '$assetWorkLogBaseUrl/get-asset-work-log-model-history/';
+  static String assetWorkLogUpdate(String pk) =>
+      '$assetWorkLogBaseUrl/$pk/update/';
+  static String assetWorkLogDelete(String pk) =>
+      '$assetWorkLogBaseUrl/$pk/delete/';
+  static String assetWorkLogHistoryById(String pk) =>
+      '$assetWorkLogBaseUrl/$pk/get-asset-work-log-history/';
+  static const String assetWorkLogModelHistory =
+      '$assetWorkLogBaseUrl/get-asset-work-log-model-history/';
 
   // Asset Maintenance Plan
-  static const String assetMaintenancePlanBaseUrl = '$assetManagementBaseUrl/asset-maintainance-plan';
-  static const String assetMaintenancePlanUtils = '$assetManagementUtilsBaseUrl/asset-maintainance-plan/utils/';
-  static const String assetMaintenancePlanFetch = '$assetMaintenancePlanBaseUrl/list/';
-  static String assetMaintenancePlanFetchById(String pk) => '$assetMaintenancePlanBaseUrl/$pk/details/';
-  static const String assetMaintenancePlanCreate = '$assetMaintenancePlanBaseUrl/create/';
-  static String assetMaintenancePlanUpdate(String pk) => '$assetMaintenancePlanBaseUrl/$pk/update/';
-  static String assetMaintenancePlanDelete(String pk) => '$assetMaintenancePlanBaseUrl/$pk/delete/';
-  static String assetMaintenancePlanHistoryById(String pk) => '$assetMaintenancePlanBaseUrl/$pk/get-maintenance-plan-history/';
-  static const String assetMaintenancePlanModelHistory = '$assetMaintenancePlanBaseUrl/get-maintenance-plan-model-history/';
-
+  static const String assetMaintenancePlanBaseUrl =
+      '$assetManagementBaseUrl/asset-maintainance-plan';
+  static const String assetMaintenancePlanUtils =
+      '$assetManagementUtilsBaseUrl/asset-maintainance-plan/utils/';
+  static const String assetMaintenancePlanFetch =
+      '$assetMaintenancePlanBaseUrl/list/';
+  static String assetMaintenancePlanFetchById(String pk) =>
+      '$assetMaintenancePlanBaseUrl/$pk/details/';
+  static const String assetMaintenancePlanCreate =
+      '$assetMaintenancePlanBaseUrl/create/';
+  static String assetMaintenancePlanUpdate(String pk) =>
+      '$assetMaintenancePlanBaseUrl/$pk/update/';
+  static String assetMaintenancePlanDelete(String pk) =>
+      '$assetMaintenancePlanBaseUrl/$pk/delete/';
+  static String assetMaintenancePlanHistoryById(String pk) =>
+      '$assetMaintenancePlanBaseUrl/$pk/get-maintenance-plan-history/';
+  static const String assetMaintenancePlanModelHistory =
+      '$assetMaintenancePlanBaseUrl/get-maintenance-plan-model-history/';
 
   // Requisition Management Endpoints
   static const String requisitionManagementBaseUrl = '/requisition-management';
-  static const String requisitionUtilsBaseUrl = '$requisitionManagementBaseUrl/requisition-management-utils';
+  static const String requisitionUtilsBaseUrl =
+      '$requisitionManagementBaseUrl/requisition-management-utils';
 
-  static const String requisitionInfoUtils = '$requisitionUtilsBaseUrl/informations/utils/';
-  static const String requisitionProjectsUtils = '$requisitionUtilsBaseUrl/projects/';
-  static const String requisitionEmployeesUtils = '$requisitionUtilsBaseUrl/employees/';
-  static const String requisitionCostCentersUtils = '$requisitionUtilsBaseUrl/cost-centers/';
+  static const String requisitionInfoUtils =
+      '$requisitionUtilsBaseUrl/informations/utils/';
+  static const String requisitionProjectsUtils =
+      '$requisitionUtilsBaseUrl/projects/';
+  static const String requisitionEmployeesUtils =
+      '$requisitionUtilsBaseUrl/employees/';
+  static const String requisitionCostCentersUtils =
+      '$requisitionUtilsBaseUrl/cost-centers/';
 
-  static const String requisitionBoqHeaders = '$requisitionUtilsBaseUrl/boq-headers/';
-  static const String requisitionBoqHeaderLineItems = '$requisitionUtilsBaseUrl/boq-header-line-items/';
-  static const String requisitionItemsByType = '$requisitionUtilsBaseUrl/items-by-type/';
+  static const String requisitionBoqHeaders =
+      '$requisitionUtilsBaseUrl/boq-headers/';
+  static const String requisitionBoqHeaderLineItems =
+      '$requisitionUtilsBaseUrl/boq-header-line-items/';
+  static const String requisitionItemsByType =
+      '$requisitionUtilsBaseUrl/items-by-type/';
 
+  static const String requisitionsListBaseUrl =
+      '$requisitionManagementBaseUrl/requisitions';
+  static const String requisitionsFetch =
+      '$requisitionsListBaseUrl/fetch-requisitions/';
+  static const String requisitionsCreate =
+      '$requisitionsListBaseUrl/create-requisition/';
+  static String requisitionFetchById(String pk) =>
+      '$requisitionsListBaseUrl/$pk/get-requisition/';
+  static String requisitionUpdate(String pk) =>
+      '$requisitionsListBaseUrl/$pk/update-requisition/';
+  static String requisitionDelete(String pk) =>
+      '$requisitionsListBaseUrl/$pk/delete-requisition/';
+  static String requisitionHistoryById(String pk) =>
+      '$requisitionsListBaseUrl/$pk/get-history/';
+  static const String requisitionModelHistory =
+      '$requisitionsListBaseUrl/get-model-history/';
 
-  static const String requisitionsListBaseUrl = '$requisitionManagementBaseUrl/requisitions';
-  static const String requisitionsFetch = '$requisitionsListBaseUrl/fetch-requisitions/';
-  static const String requisitionsCreate = '$requisitionsListBaseUrl/create-requisition/';
-  static String requisitionFetchById(String pk) => '$requisitionsListBaseUrl/$pk/get-requisition/';
-  static String requisitionUpdate(String pk) => '$requisitionsListBaseUrl/$pk/update-requisition/';
-  static String requisitionDelete(String pk) => '$requisitionsListBaseUrl/$pk/delete-requisition/';
-  static String requisitionHistoryById(String pk) => '$requisitionsListBaseUrl/$pk/get-history/';
-  static const String requisitionModelHistory = '$requisitionsListBaseUrl/get-model-history/';
+  static String requisitionSubmit(String pk) =>
+      '$requisitionsListBaseUrl/$pk/submit-requisition/';
+  static const String requisitionExportPdf =
+      '$requisitionManagementBaseUrl/requisitions-export/pdf/';
+  static const String requisitionExportExcel =
+      '$requisitionManagementBaseUrl/requisitions-export/excel/';
 
-  static String requisitionSubmit(String pk) => '$requisitionsListBaseUrl/$pk/submit-requisition/';
-  static const String requisitionExportPdf = '$requisitionManagementBaseUrl/requisitions-export/pdf/';
-  static const String requisitionExportExcel = '$requisitionManagementBaseUrl/requisitions-export/excel/';
+  static const String requisitionLinesUtils =
+      '$requisitionUtilsBaseUrl/lines/informations/utils/';
 
-  static const String requisitionLinesUtils = '$requisitionUtilsBaseUrl/lines/informations/utils/';
-
-  static const String requisitionLinesBaseUrl = '$requisitionManagementBaseUrl/line-items';
-  static const String requisitionLinesFetch = '$requisitionLinesBaseUrl/fetch-line-items/';
-  static const String requisitionLineItemCreate = '$requisitionLinesBaseUrl/create-line-item/';
-  static String requisitionLinesFetchByRequisition(String pk) => '$requisitionLinesBaseUrl/by-requisition/$pk/';
-  static String requisitionLineItemUpdate(String pk) => '$requisitionLinesBaseUrl/$pk/update-line-item/';
-  static String requisitionLineItemDelete(String pk) => '$requisitionLinesBaseUrl/$pk/delete-line-item/';
-  static String requisitionLineItemHistoryById(String pk) => '$requisitionLinesBaseUrl/$pk/get-line-item-history/';
+  static const String requisitionLinesBaseUrl =
+      '$requisitionManagementBaseUrl/line-items';
+  static const String requisitionLinesFetch =
+      '$requisitionLinesBaseUrl/fetch-line-items/';
+  static const String requisitionLineItemCreate =
+      '$requisitionLinesBaseUrl/create-line-item/';
+  static String requisitionLinesFetchByRequisition(String pk) =>
+      '$requisitionLinesBaseUrl/by-requisition/$pk/';
+  static String requisitionLineItemUpdate(String pk) =>
+      '$requisitionLinesBaseUrl/$pk/update-line-item/';
+  static String requisitionLineItemDelete(String pk) =>
+      '$requisitionLinesBaseUrl/$pk/delete-line-item/';
+  static String requisitionLineItemHistoryById(String pk) =>
+      '$requisitionLinesBaseUrl/$pk/get-line-item-history/';
 
   static const String procurementBaseUrl = '/procurement';
-  static const String requisitionRaiseForPo = '$procurementBaseUrl/purchase-order/raised-for-po/raise-for-po/';
+  static const String requisitionRaiseForPo =
+      '$procurementBaseUrl/purchase-order/raised-for-po/raise-for-po/';
 
   // Inventory Management
   static const String inventoryManagementBaseUrl = '/inventory-management';
-  static const String utilsWarehousesFetch = '$inventoryManagementBaseUrl/warehouse/fetch-warehouses/';
+  static const String utilsWarehousesFetch =
+      '$inventoryManagementBaseUrl/warehouse/fetch-warehouses/';
 
   // System Manager
   static const String systemManagerBaseUrl = '/system-manager';
 
-  static const String signatoryUtilsBaseUrl = '$systemManagerBaseUrl/signatory-utils';
+  static const String signatoryUtilsBaseUrl =
+      '$systemManagerBaseUrl/signatory-utils';
 
   // ERP Signatory Approval
-  static const String erpSignatoryApprovalBaseUrl = '$systemManagerBaseUrl/signatory-layer-approval';
-  static String erpSignatoryApprove(String signatoryLayerId) => '$erpSignatoryApprovalBaseUrl/$signatoryLayerId/approve/';
-  static String erpSignatoryReject(String signatoryLayerId) => '$erpSignatoryApprovalBaseUrl/$signatoryLayerId/reject/';
-  static const String erpSignatoryTaskContentTypes = '$signatoryUtilsBaseUrl/content-list/';
-  static const String erpSignatoryOverrideApprove = '$erpSignatoryApprovalBaseUrl/override-approve/';
-  static const String erpSignatoryOverrideReject = '$erpSignatoryApprovalBaseUrl/override-reject/';
-  static String erpSignatoryApprovalHistoryById(String pk) => '$erpSignatoryApprovalBaseUrl/$pk/get-approval-history/';
-  static const String erpSignatoryApprovalHistory = '$erpSignatoryApprovalBaseUrl/get-approval-model-history/';
-
+  static const String erpSignatoryApprovalBaseUrl =
+      '$systemManagerBaseUrl/signatory-layer-approval';
+  static String erpSignatoryApprove(String signatoryLayerId) =>
+      '$erpSignatoryApprovalBaseUrl/$signatoryLayerId/approve/';
+  static String erpSignatoryReject(String signatoryLayerId) =>
+      '$erpSignatoryApprovalBaseUrl/$signatoryLayerId/reject/';
+  static const String erpSignatoryTaskContentTypes =
+      '$signatoryUtilsBaseUrl/content-list/';
+  static const String erpSignatoryOverrideApprove =
+      '$erpSignatoryApprovalBaseUrl/override-approve/';
+  static const String erpSignatoryOverrideReject =
+      '$erpSignatoryApprovalBaseUrl/override-reject/';
+  static String erpSignatoryApprovalHistoryById(String pk) =>
+      '$erpSignatoryApprovalBaseUrl/$pk/get-approval-history/';
+  static const String erpSignatoryApprovalHistory =
+      '$erpSignatoryApprovalBaseUrl/get-approval-model-history/';
 }

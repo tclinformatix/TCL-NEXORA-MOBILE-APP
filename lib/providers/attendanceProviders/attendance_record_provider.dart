@@ -1,17 +1,28 @@
+import 'dart:developer';
+
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:nexora/repositories/attendanceRepositories/attendance_record_repository.dart';
 import 'package:nexora/widgets/general/show_toast_message.dart';
+import 'package:provider/provider.dart';
 
+import '../../models/attendance/attendance_records_models.dart';
+import '../../models/audit_history_models.dart';
+import '../../models/permission_models.dart';
+import '../../models/utils_paginated_list_model.dart';
 import '../../services/download_manager.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
+import '../../utils/permission_registry.dart';
+import '../authProviders/auth_provider.dart';
+import '../permissions_provider.dart';
 
 class AttendanceRecordProvider extends ChangeNotifier {
   final AttendanceRecordRepository _attendanceRecordRepository;
 
   AttendanceRecordProvider({
     required AttendanceRecordRepository attendanceRecordRepository,
-  })  : _attendanceRecordRepository = attendanceRecordRepository;
+  }) : _attendanceRecordRepository = attendanceRecordRepository;
 
   int? _attendanceReportCompanyId;
   String? _attendanceReportEmployeeId;
@@ -21,7 +32,6 @@ class AttendanceRecordProvider extends ChangeNotifier {
   String? _attendanceReportErrorMessage;
 
   DataUiStatus _attendanceReportStatus = DataUiStatus.initial;
-
 
   int? get attendanceReportCompanyId => _attendanceReportCompanyId;
   String? get attendanceReportEmployeeId => _attendanceReportEmployeeId;
@@ -56,7 +66,9 @@ class AttendanceRecordProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<DownloadResult?> downloadAttendanceReport(AttendanceRecordType type) async {
+  Future<DownloadResult?> downloadAttendanceReport(
+    AttendanceRecordType type,
+  ) async {
     final companyId = _attendanceReportCompanyId;
     final employeeId = _attendanceReportEmployeeId;
     if (companyId == null || employeeId == null) {
@@ -69,7 +81,6 @@ class AttendanceRecordProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-
       final result = await _attendanceRecordRepository.downloadAttendanceReport(
         type: type,
         companyId: companyId,
@@ -88,12 +99,788 @@ class AttendanceRecordProvider extends ChangeNotifier {
       _attendanceReportErrorMessage = e.message ?? 'Download failed';
       notifyListeners();
       return null;
-    }
-    catch (_) {
+    } catch (_) {
       _attendanceReportStatus = DataUiStatus.error;
-      _attendanceReportErrorMessage = 'Network error. Please check your connection and try again.';
+      _attendanceReportErrorMessage =
+          'Network error. Please check your connection and try again.';
       notifyListeners();
       return null;
     }
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════
+  // Attendance Records list screen
+  // ═══════════════════════════════════════════════════════════════════════
+
+  // ── Permissions ───────────────────────────────────────────────────────────
+
+  DataUiStatus _permissionStatus = DataUiStatus.initial;
+  bool _hasViewPermission = false;
+  bool _hasUpdatePermission = false;
+  bool _hasExportPermission = false;
+  bool _hasExcelExportPermission = false;
+  bool _hasLockUnlockPermission = false;
+  bool _hasAuditViewPermission = false;
+  bool _hasAuditViewModelPermission = false;
+
+  DataUiStatus get permissionStatus => _permissionStatus;
+  bool get hasViewPermission => _hasViewPermission;
+  bool get hasUpdatePermission => _hasUpdatePermission;
+  bool get hasExportPermission => _hasExportPermission;
+  bool get hasExcelExportPermission => _hasExcelExportPermission;
+  bool get hasLockUnlockPermission => _hasLockUnlockPermission;
+  bool get hasAuditViewPermission => _hasAuditViewPermission;
+  bool get hasAuditViewModelPermission => _hasAuditViewModelPermission;
+
+  Future<void> checkActionPermissions({
+    required BuildContext context,
+    bool forceRefresh = false,
+  }) async {
+    _permissionStatus = DataUiStatus.loading;
+    notifyListeners();
+
+    final permissionProvider = context.read<PermissionsProvider>();
+
+    final results = await permissionProvider.bulkCheckPermissions(
+      requests: [
+        PermissionCheckRequest(
+          PermissionFeature.attendanceRecords,
+          PermissionAction.view,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.attendanceRecords,
+          PermissionAction.update,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.attendanceRecords,
+          PermissionAction.export,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.attendanceRecords,
+          PermissionAction.excelExport,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.attendanceRecords,
+          PermissionAction.lockUnlockAttendance,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.attendanceRecords,
+          PermissionAction.auditView,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.attendanceRecords,
+          PermissionAction.auditViewModel,
+        ),
+      ],
+      userId:
+          permissionProvider.loadedUserId ??
+          context.read<AuthProvider>().currentUser!.username,
+      forceRefresh: forceRefresh,
+    );
+
+    for (final result in results) {
+      switch (result.action) {
+        case PermissionAction.view:
+          _hasViewPermission = result.allowed;
+          break;
+        case PermissionAction.update:
+          _hasUpdatePermission = result.allowed;
+          break;
+        case PermissionAction.export:
+          _hasExportPermission = result.allowed;
+          break;
+        case PermissionAction.excelExport:
+          _hasExcelExportPermission = result.allowed;
+          break;
+        case PermissionAction.lockUnlockAttendance:
+          _hasLockUnlockPermission = result.allowed;
+          break;
+        case PermissionAction.auditView:
+          _hasAuditViewPermission = result.allowed;
+          break;
+        case PermissionAction.auditViewModel:
+          _hasAuditViewModelPermission = result.allowed;
+          break;
+      }
+    }
+    // log all permissions in console
+    log(
+      'view: $_hasViewPermission\n'
+      'update: $_hasUpdatePermission\n'
+      'export: $hasExportPermission\n'
+      'excel export: $_hasExcelExportPermission\n'
+      'lock Unlock: $_hasLockUnlockPermission\n'
+      'audit view model: $_hasAuditViewModelPermission\n'
+      'audit view: $_hasAuditViewModelPermission',
+      name: 'Permissions',
+    );
+    _permissionStatus = DataUiStatus.loaded;
+    notifyListeners();
+  }
+
+  // ── Statuses / errors ─────────────────────────────────────────────────────
+
+  DataUiStatus _utilsStatus = DataUiStatus.initial;
+  DataUiStatus _listStatus = DataUiStatus.initial;
+  DataUiStatus _historyByIdStatus = DataUiStatus.initial;
+
+  String? _utilsError;
+  String? _listError;
+  String? _historyByIdError;
+
+  DataUiStatus get utilsStatus => _utilsStatus;
+  DataUiStatus get listStatus => _listStatus;
+  DataUiStatus get historyByIdStatus => _historyByIdStatus;
+
+  String? get utilsError => _utilsError;
+  String? get listError => _listError;
+  String? get historyByIdError => _historyByIdError;
+
+  // ── Company (filter) ──────────────────────────────────────────────────────
+
+  List<AttendanceRecordsCompanyModel> _companies = const [];
+  int? _selectedCompanyId;
+
+  List<AttendanceRecordsCompanyModel> get filterCompanies => _companies;
+  int? get selectedCompanyId => _selectedCompanyId;
+
+  AttendanceRecordsCompanyModel? get selectedCompany {
+    final id = _selectedCompanyId;
+    if (id == null) return null;
+    for (final c in _companies) {
+      if (c.id == id) return c;
+    }
+    return null;
+  }
+
+  // ── Static choice maps ───────────────────────────────────────────────────
+
+  Map<String, String> _employeeStatusChoices = const {};
+  Map<String, String> _statusChoices = const {};
+  Map<String, String> _methodChoices = const {};
+
+  Map<String, String> get employeeStatusChoices => _employeeStatusChoices;
+  Map<String, String> get statusChoices => _statusChoices;
+  Map<String, String> get methodChoices => _methodChoices;
+
+  // ── Filter locations (single-select, paginated) ──────────────────────────
+
+  UtilsPaginatedList<AttendanceRecordsLocationModel> _filterLocationsPage =
+      UtilsPaginatedList.initial();
+  bool _filterLocationsLoadingMore = false;
+  String _filterLocationSearch = '';
+  int? _selectedLocationId;
+
+  List<AttendanceRecordsLocationModel> get filterLocations =>
+      _filterLocationsPage.results;
+  bool get filterLocationsHasMore => _filterLocationsPage.hasMore;
+  bool get filterLocationsLoadingMore => _filterLocationsLoadingMore;
+  int? get selectedLocationId => _selectedLocationId;
+
+  // ── Filter departments (single-select, paginated, scoped to selected location) ─
+
+  UtilsPaginatedList<AttendanceRecordsDepartmentModel> _filterDepartmentsPage =
+      UtilsPaginatedList.initial();
+  bool _filterDepartmentsLoadingMore = false;
+  String _filterDepartmentSearch = '';
+  int? _selectedDepartmentId;
+
+  List<AttendanceRecordsDepartmentModel> get filterDepartments =>
+      _filterDepartmentsPage.results;
+  bool get filterDepartmentsHasMore => _filterDepartmentsPage.hasMore;
+  bool get filterDepartmentsLoadingMore => _filterDepartmentsLoadingMore;
+  int? get selectedDepartmentId => _selectedDepartmentId;
+
+  // ── Status / date filters ─────────────────────────────────────────────────
+
+  String? _selectedStatus;
+  DateTime _selectedDate = DateTime.now();
+  String? _searchQuery;
+
+  String? get selectedStatus => _selectedStatus;
+  DateTime get selectedDate => _selectedDate;
+
+  // ── List data ─────────────────────────────────────────────────────────────
+
+  List<AttendanceRecordListItemModel> _records = const [];
+  List<AttendanceRecordListItemModel> get records => _records;
+
+  int? _currentPage;
+  int? _totalPages;
+  int? get currentPage => _currentPage;
+  int? get totalPages => _totalPages;
+
+  bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
+  bool get canGoNext =>
+      _currentPage != null &&
+      _totalPages != null &&
+      _currentPage! < _totalPages!;
+
+  bool _isDateLocked = false;
+  String? _weekday;
+  bool _isHoliday = false;
+  String? _holidayName;
+  AttendanceRecordsSummaryModel _summary =
+      AttendanceRecordsSummaryModel.empty();
+
+  bool get isDateLocked => _isDateLocked;
+  String? get weekday => _weekday;
+  bool get isHoliday => _isHoliday;
+  String? get holidayName => _holidayName;
+  AttendanceRecordsSummaryModel get summary => _summary;
+
+  // ── Lock / Unlock / Sync BioTime ────────────────────────────────────────
+
+  bool _lockUnlockLoading = false;
+  bool _syncLoading = false;
+
+  bool get lockUnlockLoading => _lockUnlockLoading;
+  bool get syncLoading => _syncLoading;
+
+  // ── History ───────────────────────────────────────────────────────────────
+
+  AuditHistoryByIdResponse<AttendanceRecordsHistoryByIdData>? _historyById;
+  int? _lastHistoryByIdId;
+
+  AuditHistoryByIdResponse<AttendanceRecordsHistoryByIdData>? get historyById =>
+      _historyById;
+
+  // ── Utils / company selection ────────────────────────────────────────────
+
+  Future<void> fetchUtils({bool force = false}) async {
+    if (!force &&
+        (_utilsStatus == DataUiStatus.loading ||
+            _utilsStatus == DataUiStatus.loaded)) {
+      return;
+    }
+
+    _utilsStatus = DataUiStatus.loading;
+    _utilsError = null;
+    notifyListeners();
+
+    try {
+      final staticUtils = await _attendanceRecordRepository.fetchUtils(
+        static_: true,
+      );
+      _companies = staticUtils.companies;
+      _employeeStatusChoices = staticUtils.employeeStatusChoices;
+      _statusChoices = staticUtils.statusChoices;
+      _methodChoices = staticUtils.methodChoices;
+
+      if (_selectedCompanyId == null && _companies.isNotEmpty) {
+        _selectedCompanyId = _companies.first.id;
+      }
+
+      _utilsStatus = DataUiStatus.loaded;
+      notifyListeners();
+
+      if (_selectedCompanyId != null) {
+        await _loadCompanyScopedData();
+      }
+    } on ApiException catch (e) {
+      _utilsStatus = DataUiStatus.error;
+      _utilsError = e.message ?? 'Failed to load companies';
+      notifyListeners();
+    } catch (_) {
+      _utilsStatus = DataUiStatus.error;
+      _utilsError =
+          'Network error. Please check your connection and try again.';
+      notifyListeners();
+    }
+  }
+
+  Future<void> _loadCompanyScopedData() async {
+    await Future.wait([
+      _fetchFilterLocations(reset: true),
+      _fetchFilterDepartments(reset: true),
+    ]);
+    await fetchRecords();
+  }
+
+  Future<void> selectCompany(int? id) async {
+    if (id == _selectedCompanyId) return;
+
+    _selectedCompanyId = id;
+    _selectedLocationId = null;
+    _selectedDepartmentId = null;
+    _filterLocationSearch = '';
+    _filterDepartmentSearch = '';
+    _filterLocationsPage = UtilsPaginatedList.initial();
+    _filterDepartmentsPage = UtilsPaginatedList.initial();
+    clearHistoryById();
+    notifyListeners();
+
+    if (id != null) {
+      await _loadCompanyScopedData();
+    } else {
+      _records = const [];
+      _listStatus = DataUiStatus.initial;
+      notifyListeners();
+    }
+  }
+
+  Future<void> resetFilters() async {
+    _selectedLocationId = null;
+    _selectedDepartmentId = null;
+    _selectedStatus = null;
+    _selectedDate = DateTime.now();
+    _filterLocationSearch = '';
+    _filterDepartmentSearch = '';
+    _filterLocationsPage = UtilsPaginatedList.initial();
+    _filterDepartmentsPage = UtilsPaginatedList.initial();
+    _searchQuery = null;
+
+    final firstCompany = _companies.firstOrNull;
+    _selectedCompanyId = firstCompany?.id;
+    notifyListeners();
+
+    if (_selectedCompanyId != null) {
+      await _loadCompanyScopedData();
+    }
+  }
+
+  // ── Filter locations ──────────────────────────────────────────────────────
+
+  Future<void> _fetchFilterLocations({
+    bool reset = false,
+    bool loadMore = false,
+  }) async {
+    final companyId = _selectedCompanyId;
+    if (companyId == null) return;
+
+    if (loadMore) {
+      if (_filterLocationsLoadingMore || !_filterLocationsPage.hasMore) return;
+      _filterLocationsLoadingMore = true;
+      notifyListeners();
+    } else if (reset) {
+      _filterLocationsPage = UtilsPaginatedList.initial();
+    }
+
+    try {
+      final result = await _attendanceRecordRepository.fetchUtils(
+        companyId: companyId,
+        location: true,
+        locationSearch: _filterLocationSearch.isEmpty
+            ? null
+            : _filterLocationSearch,
+        pageParams: loadMore ? _filterLocationsPage.nextPageQueryParams : null,
+      );
+      final page =
+          result.locations ??
+          UtilsPaginatedList<AttendanceRecordsLocationModel>.initial();
+      _filterLocationsPage = loadMore
+          ? _filterLocationsPage.appendPage(page)
+          : page;
+    } catch (_) {
+      // Filter option loading failures are non-fatal; the field just shows fewer/no options.
+    } finally {
+      _filterLocationsLoadingMore = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> selectLocation(int? id) async {
+    if (id == _selectedLocationId) return;
+    _selectedLocationId = id;
+    _selectedDepartmentId = null;
+    _filterDepartmentSearch = '';
+    _filterDepartmentsPage = UtilsPaginatedList.initial();
+    notifyListeners();
+
+    await _fetchFilterDepartments(reset: true);
+    await fetchRecords();
+  }
+
+  Future<void> searchFilterLocations(String query) async {
+    _filterLocationSearch = query;
+    await _fetchFilterLocations(reset: true);
+  }
+
+  Future<void> loadMoreFilterLocations() =>
+      _fetchFilterLocations(loadMore: true);
+
+  // ── Filter departments ─────────────────────────────────────────────────────
+
+  Future<void> _fetchFilterDepartments({
+    bool reset = false,
+    bool loadMore = false,
+  }) async {
+    final companyId = _selectedCompanyId;
+    if (companyId == null) return;
+
+    if (loadMore) {
+      if (_filterDepartmentsLoadingMore || !_filterDepartmentsPage.hasMore) {
+        return;
+      }
+      _filterDepartmentsLoadingMore = true;
+      notifyListeners();
+    } else if (reset) {
+      _filterDepartmentsPage = UtilsPaginatedList.initial();
+    }
+
+    try {
+      final result = await _attendanceRecordRepository.fetchUtils(
+        companyId: companyId,
+        department: true,
+        locationId: _selectedLocationId,
+        departmentSearch: _filterDepartmentSearch.isEmpty
+            ? null
+            : _filterDepartmentSearch,
+        pageParams: loadMore
+            ? _filterDepartmentsPage.nextPageQueryParams
+            : null,
+      );
+      final page =
+          result.departments ??
+          UtilsPaginatedList<AttendanceRecordsDepartmentModel>.initial();
+      _filterDepartmentsPage = loadMore
+          ? _filterDepartmentsPage.appendPage(page)
+          : page;
+    } catch (_) {
+      // Filter option loading failures are non-fatal; the field just shows fewer/no options.
+    } finally {
+      _filterDepartmentsLoadingMore = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> selectDepartment(int? id) async {
+    if (id == _selectedDepartmentId) return;
+    _selectedDepartmentId = id;
+    notifyListeners();
+    await fetchRecords();
+  }
+
+  Future<void> searchFilterDepartments(String query) async {
+    _filterDepartmentSearch = query;
+    await _fetchFilterDepartments(reset: true);
+  }
+
+  Future<void> loadMoreFilterDepartments() =>
+      _fetchFilterDepartments(loadMore: true);
+
+  // ── Status / date selection ───────────────────────────────────────────────
+
+  /// Also used by the analytics modal's KPI tiles — tapping a tile selects
+  /// that status here and refetches, per the product requirement that tile
+  /// taps drive the main page's status filter.
+  Future<void> selectStatus(String? status) async {
+    if (status == _selectedStatus) return;
+    _selectedStatus = status;
+    notifyListeners();
+    await fetchRecords();
+  }
+
+  Future<void> selectDate(DateTime date) async {
+    final normalized = DateTime(date.year, date.month, date.day);
+    if (normalized ==
+        DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day)) {
+      return;
+    }
+    _selectedDate = normalized;
+    notifyListeners();
+    await fetchRecords();
+  }
+
+  // ── Search ────────────────────────────────────────────────────────────────
+
+  Future<void> handleSearch(String query) async {
+    _searchQuery = query.isEmpty ? null : query;
+    await fetchRecords();
+  }
+
+  Future<void> clearSearch() async {
+    _searchQuery = null;
+    await fetchRecords();
+  }
+
+  // ── Pagination ────────────────────────────────────────────────────────────
+
+  Future<void> goToFirstPage() async {
+    if (_currentPage == 1) return;
+    await fetchRecords(page: 1);
+  }
+
+  Future<void> goToPreviousPage() async {
+    if (!canGoPrevious) return;
+    await fetchRecords(page: _currentPage! - 1);
+  }
+
+  Future<void> goToNextPage() async {
+    if (!canGoNext) return;
+    await fetchRecords(page: _currentPage! + 1);
+  }
+
+  Future<void> goToLastPage() async {
+    if (_currentPage == _totalPages) return;
+    await fetchRecords(page: _totalPages);
+  }
+
+  Future<void> jumpToPage(int page) async {
+    if (_totalPages == null || page < 1 || page > _totalPages!) return;
+    await fetchRecords(page: page);
+  }
+
+  // ── List fetch ────────────────────────────────────────────────────────────
+
+  Future<void> fetchRecords({int? page}) async {
+    if (_listStatus == DataUiStatus.loading) return;
+    _listStatus = DataUiStatus.loading;
+    _listError = null;
+    notifyListeners();
+
+    try {
+      final response = await _attendanceRecordRepository.fetchAttendanceRecords(
+        companyId: _selectedCompanyId,
+        locationId: _selectedLocationId,
+        departmentId: _selectedDepartmentId,
+        status: _selectedStatus,
+        date: DateFormat('yyyy-MM-dd').format(_selectedDate),
+        search: _searchQuery,
+        page: page,
+      );
+      _records = response.paginatedData.results;
+      _currentPage = response.paginatedData.currentPage;
+      _totalPages = response.paginatedData.totalPages;
+      _isDateLocked = response.isLocked;
+      _weekday = response.weekday;
+      _isHoliday = response.isHoliday;
+      _holidayName = response.holidayName;
+      _summary = response.summary;
+      _listStatus = _records.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
+      notifyListeners();
+    } on ApiException catch (e) {
+      _listStatus = DataUiStatus.error;
+      _listError = e.message ?? 'Failed to load attendance records';
+      notifyListeners();
+    } catch (_) {
+      _listStatus = DataUiStatus.error;
+      _listError = 'Network error. Please check your connection and try again.';
+      notifyListeners();
+    }
+  }
+
+  // ── Lock / Unlock / Sync BioTime ────────────────────────────────────────
+
+  Future<bool> lockAttendance({
+    required DateTime startDate,
+    required DateTime endDate,
+  }) async {
+    final companyId = _selectedCompanyId;
+    if (companyId == null) return false;
+
+    _lockUnlockLoading = true;
+    notifyListeners();
+
+    bool success = false;
+    try {
+      final message = await _attendanceRecordRepository.lockAttendance(
+        companyId: companyId,
+        startDate: DateFormat('yyyy-MM-dd').format(startDate),
+        endDate: DateFormat('yyyy-MM-dd').format(endDate),
+      );
+      CustomToast.showToast(
+        message ?? 'Attendance records locked successfully',
+        type: ToastType.success,
+      );
+      success = true;
+    } on ApiException catch (e) {
+      CustomToast.showToast(
+        e.message ?? 'Failed to lock attendance records',
+        type: ToastType.error,
+      );
+    } catch (_) {
+      CustomToast.showToast(
+        'Network error. Please check your connection and try again.',
+        type: ToastType.error,
+      );
+    }
+
+    _lockUnlockLoading = false;
+    notifyListeners();
+    if (success) await fetchRecords();
+    return success;
+  }
+
+  Future<bool> unlockAttendance({
+    required DateTime startDate,
+    required DateTime endDate,
+  }) async {
+    final companyId = _selectedCompanyId;
+    if (companyId == null) return false;
+
+    _lockUnlockLoading = true;
+    notifyListeners();
+
+    bool success = false;
+    try {
+      final message = await _attendanceRecordRepository.unlockAttendance(
+        companyId: companyId,
+        startDate: DateFormat('yyyy-MM-dd').format(startDate),
+        endDate: DateFormat('yyyy-MM-dd').format(endDate),
+      );
+      CustomToast.showToast(
+        message ?? 'Attendance records unlocked successfully',
+        type: ToastType.success,
+      );
+      success = true;
+    } on ApiException catch (e) {
+      CustomToast.showToast(
+        e.message ?? 'Failed to unlock attendance records',
+        type: ToastType.error,
+      );
+    } catch (_) {
+      CustomToast.showToast(
+        'Network error. Please check your connection and try again.',
+        type: ToastType.error,
+      );
+    }
+
+    _lockUnlockLoading = false;
+    notifyListeners();
+    if (success) await fetchRecords();
+    return success;
+  }
+
+  Future<bool> syncBiotime({
+    required DateTime startDate,
+    required DateTime endDate,
+    int? locationId,
+  }) async {
+    final companyId = _selectedCompanyId;
+    if (companyId == null) return false;
+
+    _syncLoading = true;
+    notifyListeners();
+
+    bool success = false;
+    try {
+      final message = await _attendanceRecordRepository.syncBiotime(
+        companyId: companyId,
+        locationId: locationId,
+        startDate: DateFormat('yyyy-MM-dd').format(startDate),
+        endDate: DateFormat('yyyy-MM-dd').format(endDate),
+      );
+      CustomToast.showToast(
+        message ?? 'BioTime sync completed successfully',
+        type: ToastType.success,
+      );
+      success = true;
+    } on ApiException catch (e) {
+      CustomToast.showToast(
+        e.message ?? 'Failed to sync BioTime attendance data',
+        type: ToastType.error,
+      );
+    } catch (_) {
+      CustomToast.showToast(
+        'Network error. Please check your connection and try again.',
+        type: ToastType.error,
+      );
+    }
+
+    _syncLoading = false;
+    notifyListeners();
+    if (success) await fetchRecords();
+    return success;
+  }
+
+  // ── History ───────────────────────────────────────────────────────────────
+
+  Future<void> fetchHistoryById({required int id, bool force = false}) async {
+    if (!force &&
+        (_historyByIdStatus == DataUiStatus.loading ||
+            (_historyByIdStatus == DataUiStatus.loaded &&
+                _lastHistoryByIdId == id))) {
+      return;
+    }
+
+    _lastHistoryByIdId = id;
+    _historyByIdStatus = DataUiStatus.loading;
+    _historyByIdError = null;
+    notifyListeners();
+
+    try {
+      final result = await _attendanceRecordRepository.fetchHistoryById(id);
+      _historyById = result;
+      _historyByIdStatus = result.history.isEmpty
+          ? DataUiStatus.empty
+          : DataUiStatus.loaded;
+      notifyListeners();
+    } on ApiException catch (e) {
+      _historyById = null;
+      _historyByIdStatus = DataUiStatus.error;
+      _historyByIdError = e.message ?? 'Failed to load history';
+      notifyListeners();
+    } catch (_) {
+      _historyById = null;
+      _historyByIdStatus = DataUiStatus.error;
+      _historyByIdError =
+          'Network error. Please check your connection and try again.';
+      notifyListeners();
+    }
+  }
+
+  void clearHistoryById() {
+    _historyById = null;
+    _historyByIdStatus = DataUiStatus.initial;
+    _historyByIdError = null;
+    _lastHistoryByIdId = null;
+  }
+
+  // ── Reset ─────────────────────────────────────────────────────────────────
+
+  void resetDataAndState() {
+    _permissionStatus = DataUiStatus.initial;
+    _utilsStatus = DataUiStatus.initial;
+    _listStatus = DataUiStatus.initial;
+    _historyByIdStatus = DataUiStatus.initial;
+    _utilsError = null;
+    _listError = null;
+    _historyByIdError = null;
+
+    _companies = const [];
+    _selectedCompanyId = null;
+    _employeeStatusChoices = const {};
+    _statusChoices = const {};
+    _methodChoices = const {};
+
+    _filterLocationsPage = UtilsPaginatedList.initial();
+    _filterLocationsLoadingMore = false;
+    _filterLocationSearch = '';
+    _selectedLocationId = null;
+
+    _filterDepartmentsPage = UtilsPaginatedList.initial();
+    _filterDepartmentsLoadingMore = false;
+    _filterDepartmentSearch = '';
+    _selectedDepartmentId = null;
+
+    _selectedStatus = null;
+    _selectedDate = DateTime.now();
+    _searchQuery = null;
+
+    _records = const [];
+    _currentPage = null;
+    _totalPages = null;
+    _isDateLocked = false;
+    _weekday = null;
+    _isHoliday = false;
+    _holidayName = null;
+    _summary = AttendanceRecordsSummaryModel.empty();
+
+    _lockUnlockLoading = false;
+    _syncLoading = false;
+
+    _historyById = null;
+    _lastHistoryByIdId = null;
+
+    _hasViewPermission = false;
+    _hasUpdatePermission = false;
+    _hasExportPermission = false;
+    _hasExcelExportPermission = false;
+    _hasLockUnlockPermission = false;
+    _hasAuditViewPermission = false;
+    _hasAuditViewModelPermission = false;
+
+    notifyListeners();
   }
 }

@@ -39,12 +39,14 @@ import '../screens/salaryAdvance/salary_advance_management.dart';
 import '../screens/attendance/attendance_settings_screen.dart';
 import '../screens/attendance/workshifts_screen.dart';
 import '../screens/attendance/workshift_details_screen.dart';
+import '../screens/attendance/attendance_records_screen.dart';
 
 /// The app routes class.
 ///
 /// It contains the whole routing setup for the app.
 class AppRoutes {
-  static final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
+  static final GlobalKey<NavigatorState> navigatorKey =
+      GlobalKey<NavigatorState>();
   static const String splash = '/';
 
   // Auth Routes
@@ -62,16 +64,24 @@ class AppRoutes {
   static const String employeesAddEmployee = '/employees/add-employee';
 
   // Salary Advance Routes
-  static const String salaryAdvanceSettings = '/salary-advance/salary-advance-settings';
-  static const String salaryAdvanceSignatoryLayer = '/salary-advance/salary-advance-signatory-layer';
-  static const String salaryAdvanceApproval = '/salary-advance/salary-advance-approval';
-  static const String salaryAdvanceManagement = '/salary-advance/salary-advance-management';
+  static const String salaryAdvanceSettings =
+      '/salary-advance/salary-advance-settings';
+  static const String salaryAdvanceSignatoryLayer =
+      '/salary-advance/salary-advance-signatory-layer';
+  static const String salaryAdvanceApproval =
+      '/salary-advance/salary-advance-approval';
+  static const String salaryAdvanceManagement =
+      '/salary-advance/salary-advance-management';
 
   // Accounting Routes
-  static const String accountingConfiguration = '/accounting/accounting-configuration';
-  static const String accountingChartOfAccounts = '/accounting/chart-of-accounts';
-  static const String accountingVoucherTypeManagement = '/accounting/voucher-type-management';
-  static const String accountingVoucherManagement = '/accounting/voucher-management';
+  static const String accountingConfiguration =
+      '/accounting/accounting-configuration';
+  static const String accountingChartOfAccounts =
+      '/accounting/chart-of-accounts';
+  static const String accountingVoucherTypeManagement =
+      '/accounting/voucher-type-management';
+  static const String accountingVoucherManagement =
+      '/accounting/voucher-management';
   static const String accountingVoucherDetails = '/accounting/voucher-details';
 
   // Project Management Routes
@@ -86,28 +96,34 @@ class AppRoutes {
   // Attendance Routes
   static const String attendanceSettings = '/attendance/attendance-settings';
   static const String attendanceWorkshifts = '/attendance/workshifts';
-  static const String attendanceWorkshiftDetails = '/attendance/workshift-details';
+  static const String attendanceWorkshiftDetails =
+      '/attendance/workshift-details';
+  static const String attendanceRecords = '/attendance/record-attendance';
 
   // Requisition Management Routes
-  static const String requisitionList = '/requisition-management/requisition-list';
-  static const String requisitionDetails = '/requisition-management/requisition-details';
-  static const String approvedRequisitionList = '/requisition-management/approved-requisitions';
+  static const String requisitionList =
+      '/requisition-management/requisition-list';
+  static const String requisitionDetails =
+      '/requisition-management/requisition-details';
+  static const String approvedRequisitionList =
+      '/requisition-management/approved-requisitions';
 
   // Asset Management Routes
   static const String assetCategory = '/asset-management/asset-category';
   static const String assetSubCategory = '/asset-management/asset-sub-category';
-  static const String assetSubCategorySignatory = '/asset-management/asset-sub-category-signatory';
+  static const String assetSubCategorySignatory =
+      '/asset-management/asset-sub-category-signatory';
   static const String asset = '/asset-management/asset';
-  static const String assetMeterReading = '/asset-management/asset-meter-reading';
+  static const String assetMeterReading =
+      '/asset-management/asset-meter-reading';
   static const String assetFuelLog = '/asset-management/asset-fuel-log';
   static const String assetWorkLog = '/asset-management/asset-work-log';
-  static const String assetMaintenancePlan = '/asset-management/asset-maintenance-plan';
+  static const String assetMaintenancePlan =
+      '/asset-management/asset-maintenance-plan';
   static const String assetRequests = '/asset-management/asset-requests';
 
   // General
   static const String settings = '/settings';
-
-
 
   static String featureRoute({required String groupKey, String? featureName}) {
     return '$groupKey/${featureName ?? ''}';
@@ -141,7 +157,6 @@ class AppRoutes {
   }
 
   static String resolveRoute(String groupKey, String featureName) {
-
     if (groupKey == 'dashboards') {
       return switch (featureName) {
         'analytics' => AppRoutes.dashboardsAnalytics,
@@ -158,7 +173,8 @@ class AppRoutes {
     if (groupKey == 'salary-advance') {
       return switch (featureName) {
         'salary-advance-settings' => AppRoutes.salaryAdvanceSettings,
-        'salary-advance-signatory-layer' => AppRoutes.salaryAdvanceSignatoryLayer,
+        'salary-advance-signatory-layer' =>
+          AppRoutes.salaryAdvanceSignatoryLayer,
         'salary-advance-approval' => AppRoutes.salaryAdvanceApproval,
         'salary-advance-management' => AppRoutes.salaryAdvanceManagement,
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
@@ -189,6 +205,7 @@ class AppRoutes {
       return switch (featureName) {
         'attendance-settings' => AppRoutes.attendanceSettings,
         'workshifts' => AppRoutes.attendanceWorkshifts,
+        'record-attendance' => AppRoutes.attendanceRecords,
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
       };
     }
@@ -225,12 +242,15 @@ class AppRoutes {
       return feature
           .split('-')
           .where((p) => p.isNotEmpty)
-          .map((p) => p.length == 1 ? p.toUpperCase() : '${p[0].toUpperCase()}${p.substring(1)}')
+          .map(
+            (p) => p.length == 1
+                ? p.toUpperCase()
+                : '${p[0].toUpperCase()}${p.substring(1)}',
+          )
           .join(' ');
     }
     return 'Feature';
   }
-
 
   static Map<String, WidgetBuilder> get routes => {
     splash: (context) => const SplashScreen(),
@@ -249,7 +269,8 @@ class AppRoutes {
     employeesAddEmployee: (context) => const AddEmployeeScreen(),
 
     salaryAdvanceSettings: (context) => const SalaryAdvanceSettings(),
-    salaryAdvanceSignatoryLayer: (context) => const SalaryAdvanceSignatoryLayers(),
+    salaryAdvanceSignatoryLayer: (context) =>
+        const SalaryAdvanceSignatoryLayers(),
     salaryAdvanceApproval: (context) => const SalaryAdvanceApproval(),
     salaryAdvanceManagement: (context) => const SalaryAdvanceManagement(),
 
@@ -259,13 +280,14 @@ class AppRoutes {
     accountingVoucherManagement: (context) => const VoucherManagement(),
     accountingVoucherDetails: (context) {
       String args = ModalRoute.of(context)?.settings.arguments as String;
-      return VoucherDetails(voucherUuid: args,);
+      return VoucherDetails(voucherUuid: args);
     },
 
     projectTypes: (context) => const ProjectTypesScreen(),
     project: (context) => const ProjectsScreen(),
     projectWorks: (context) {
-      final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>;
+      final args =
+          ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>;
       return ProjectWorksScreen(
         projectCode: args['projectCode'] as String,
         companyId: args['companyId'] as String,
@@ -283,16 +305,16 @@ class AppRoutes {
     assetMeterReading: (context) => const AssetMeterReadingScreen(),
     assetFuelLog: (context) => const AssetFuelLogScreen(),
     assetWorkLog: (context) => const AssetWorkLogScreen(),
-    assetMaintenancePlan: (context) =>
-        const AssetMaintenancePlanScreen(),
-    // assetRequests: (context) => const AssetRequestsScreen(),
+    assetMaintenancePlan: (context) => const AssetMaintenancePlanScreen(),
 
+    // assetRequests: (context) => const AssetRequestsScreen(),
     attendanceSettings: (context) => const AttendanceSettingsScreen(),
     attendanceWorkshifts: (context) => const WorkshiftsScreen(),
     attendanceWorkshiftDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return WorkshiftDetailsScreen(workshiftId: args);
     },
+    attendanceRecords: (context) => const AttendanceRecordsScreen(),
 
     requisitionList: (context) => const RequisitionListScreen(),
     requisitionDetails: (context) {

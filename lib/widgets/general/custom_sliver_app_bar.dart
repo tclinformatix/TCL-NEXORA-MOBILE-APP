@@ -32,9 +32,24 @@ class CustomSliverAppBar extends StatelessWidget {
         ? Theme.of(context).textTheme.titleMedium
         : Theme.of(context).textTheme.titleLarge;
 
+    if (actions != null) {
+      switch (actions!.length) {
+        case 0: break;
+        case 1:
+          titleStyle = titleStyle?.apply(fontSizeDelta: -2);
+          break;
+        case 2:
+          titleStyle = titleStyle?.apply(fontSizeDelta: -4);
+          break;
+        default:
+          titleStyle = titleStyle?.apply(fontSizeDelta: -6);
+          break;
+      }
+    }
+
     if (subtitle != null) {
       titleStyle = titleStyle?.copyWith(
-        fontSize: titleStyle.fontSize?.clamp(14, 22),
+        fontSize: titleStyle.fontSize?.clamp(12, 22),
       );
     }
     return SliverAppBar(
