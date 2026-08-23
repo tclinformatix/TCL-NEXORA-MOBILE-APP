@@ -1,6 +1,4 @@
 import 'dart:async';
-import 'dart:developer';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -277,7 +275,7 @@ class _AttendanceRecordsScreenState extends State<AttendanceRecordsScreen> {
     final company = provider.selectedCompany;
     if (company == null) return;
 
-    final result = await showModalBottomSheet<Map<String, DateTime>>(
+    final result = await showModalBottomSheet<Map<String, DateTime?>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -562,18 +560,11 @@ class _AttendanceRecordsScreenState extends State<AttendanceRecordsScreen> {
         ),
       );
     }
-    final total = provider.summary.totalRecords;
-    chips.add(
-      GenericChip(
-        label: '$total record${total == 1 ? '' : 's'}',
-        color: AppTheme.primaryColor,
-      ),
-    );
 
     return SliverPadding(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
       sliver: SliverToBoxAdapter(
-        child: Wrap(spacing: 8, runSpacing: 8, children: chips),
+        child: Wrap(spacing: 8, runSpacing: 4, children: chips),
       ),
     );
   }
@@ -819,30 +810,42 @@ class AttendanceRecordCard extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+        padding: const EdgeInsets.only(bottom: 10),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           // spacing: 4,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: 2,
-                    children: [
-                      Wrap(
-                        spacing: 8,
+            Padding(
+              padding: const EdgeInsets.only(left: 12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            item.employeeName,
-                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              spacing: 2,
+                              children: [
+                                Text(
+                                  item.employeeName,
+                                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+
+
+                                Text(
+                                  'ID: ${item.employee}',
+                                  style: Theme.of(context).textTheme.labelLarge,
+                                ),
+                              ],
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                           ),
 
                           SolidColorChip(
@@ -852,98 +855,119 @@ class AttendanceRecordCard extends StatelessWidget {
                           ),
                         ],
                       ),
-                      Text(
-                        'ID: ${item.employee}',
-                        style: Theme.of(context).textTheme.labelLarge,
-                      ),
+                    ),
+                  ),
+
+                  PopupMenuButton(
+                    itemBuilder: (context) => [
+                      if (canViewHistory) ...[
+                        PopupMenuItem(
+                          onTap: onViewHistory,
+                          child: const Text('View History'),
+                        ),
+                      ],
                     ],
                   ),
-                ),
-
-                PopupMenuButton(
-                  itemBuilder: (context) => [
-                    if (canViewHistory) ...[
-                      PopupMenuItem(
-                        onTap: onViewHistory,
-                        child: const Text('View History'),
-                      ),
-                    ],
-                  ],
-                ),
-              ],
+                ],
+              ),
             ),
 
             if (entityLine.isNotEmpty) ...[
-              Row(
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.badge_outlined,
+                      size: 14,
+                      color: Theme.of(context).textTheme.labelLarge?.color,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        entityLine,
+                        style: Theme.of(context).textTheme.labelLarge,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+
+            // const SizedBox(height: 6,),
+
+            Container(
+              margin: const EdgeInsets.symmetric(horizontal: 12),
+              padding: const EdgeInsets.all(6),
+              decoration: ShapeDecoration(
+                color: Colors.blueGrey.withAlpha(40),
+                shape: RoundedSuperellipseBorder(
+                  borderRadius: BorderRadius.circular(12)
+                )
+              ),
+              child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(
-                    Icons.badge_outlined,
-                    size: 14,
-                    color: Theme.of(context).textTheme.labelLarge?.color,
-                  ),
-                  const SizedBox(width: 6),
                   Expanded(
-                    child: Text(
-                      entityLine,
-                      style: Theme.of(context).textTheme.labelLarge,
+                    child: Container(
+                      padding: const EdgeInsets.only(right: 8),
+                      decoration: const BoxDecoration(border: Border(right: BorderSide(color: Colors.grey))),
+                      child: _CheckColumn(
+                        label: 'Check In',
+                        time: item.checkInTime,
+                        location: item.checkInLocation,
+                        method:
+                            methodChoices[item.checkInMethod] ?? item.checkInMethod,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: Container(
+                      padding: const EdgeInsets.only(left: 8),
+                      child: _CheckColumn(
+                        label: 'Check Out',
+                        time: item.checkOutTime,
+                        location: item.checkOutLocation,
+                        method:
+                            methodChoices[item.checkOutMethod] ??
+                            item.checkOutMethod,
+                      ),
                     ),
                   ),
                 ],
               ),
-            ],
-
-            const Divider(height: 16),
-
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: _CheckColumn(
-                    label: 'Check In',
-                    time: item.checkInTime,
-                    location: item.checkInLocation,
-                    method:
-                        methodChoices[item.checkInMethod] ?? item.checkInMethod,
-                  ),
-                ),
-                Expanded(
-                  child: _CheckColumn(
-                    label: 'Check Out',
-                    time: item.checkOutTime,
-                    location: item.checkOutLocation,
-                    method:
-                        methodChoices[item.checkOutMethod] ??
-                        item.checkOutMethod,
-                  ),
-                ),
-              ],
             ),
 
-            Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              children: [
-                GenericChip(
-                  label: '${item.workhours} hours',
-                  color: AppTheme.primaryColor,
-                ),
-                if ((double.tryParse(item.overtimeHours) ?? 0) > 0)
+            const SizedBox(height: 4,),
+
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
                   GenericChip(
-                    label: 'OT ${item.overtimeHours}h',
-                    color: Colors.teal,
+                    label: '${item.workhours} hr worked',
+                    color: AppTheme.primaryColor,
                   ),
-                if (item.lateMinutes > 0)
-                  GenericChip(
-                    label: 'Late ${item.lateMinutes}m',
-                    color: Colors.orange,
-                  ),
-                if (item.isLocked)
-                  const GenericChip(
-                    label: 'Locked',
-                    color: AppTheme.dangerColor,
-                  ),
-              ],
+                  if ((double.tryParse(item.overtimeHours) ?? 0) > 0)
+                    GenericChip(
+                      label: '${item.overtimeHours}hr OT',
+                      color: Colors.teal,
+                    ),
+                  if (item.lateMinutes > 0)
+                    GenericChip(
+                      label: '${item.lateMinutes}m Late',
+                      color: Colors.orange,
+                    ),
+                  if (item.isLocked)
+                    const GenericChip(
+                      label: 'Locked',
+                      color: AppTheme.dangerColor,
+                    ),
+                ],
+              ),
             ),
           ],
         ),
@@ -970,7 +994,6 @@ class _CheckColumn extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
-      spacing: 2,
       children: [
         Text(label, style: Theme.of(context).textTheme.labelLarge),
         Text(
@@ -981,16 +1004,45 @@ class _CheckColumn extends StatelessWidget {
             context,
           ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.bold),
         ),
-        if (location != null && location!.isNotEmpty)
-          Text(
-            location!,
-            style: Theme.of(context).textTheme.labelLarge,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        if (method != null && method!.isNotEmpty)
-          Text(method!, style: Theme.of(context).textTheme.labelMedium),
+        Wrap(
+          spacing: 12,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            if (location != null && location!.isNotEmpty)...[
+              _iconEntry(
+                context,
+                icon: Icons.location_on,
+                label: location!,
+                textStyle: Theme.of(context).textTheme.labelLarge,
+              )
+            ],
+            if (method != null && method!.isNotEmpty)...[
+              _iconEntry(
+                context,
+                icon: Icons.lock,
+                label: method!,
+                textStyle: Theme.of(context).textTheme.labelLarge,
+              )
+            ],
+          ],
+        ),
+
       ],
+    );
+  }
+
+  Widget _iconEntry(BuildContext context, {required IconData icon, required String label, TextStyle? textStyle}) {
+    final resolvedTextStyle = textStyle ?? Theme.of(context).textTheme.labelLarge;
+    return RichText(
+      text: TextSpan(
+        children: [
+          WidgetSpan(alignment: PlaceholderAlignment.middle, child: Padding(
+            padding: const EdgeInsets.only(right: 2),
+            child: Icon(icon, size: resolvedTextStyle!.fontSize! - 1),
+          )),
+          TextSpan(text: label, style: resolvedTextStyle),
+        ],
+      ),
     );
   }
 }
@@ -1020,16 +1072,16 @@ class _LockUnlockAttendanceModalState extends State<LockUnlockAttendanceModal> {
   final _startDateController = TextEditingController();
   final _endDateController = TextEditingController();
 
-  late DateTime _startDate;
-  late DateTime _endDate;
+  late DateTime? _startDate;
+  late DateTime? _endDate;
 
   @override
   void initState() {
     super.initState();
     _startDate = widget.initialStartDate;
     _endDate = widget.initialEndDate;
-    _startDateController.text = DateFormat('dd/MM/yyyy').format(_startDate);
-    _endDateController.text = DateFormat('dd/MM/yyyy').format(_endDate);
+    _startDateController.text = DateFormat('dd/MM/yyyy').format(widget.initialStartDate);
+    _endDateController.text = DateFormat('dd/MM/yyyy').format(widget.initialEndDate);
   }
 
   @override
@@ -1040,29 +1092,27 @@ class _LockUnlockAttendanceModalState extends State<LockUnlockAttendanceModal> {
   }
 
   Future<void> _pickStartDate() async {
+    final now = DateTime.now();
     final picked = await showDatePicker(
       context: context,
-      initialDate: _startDate,
+      initialDate: _startDate ?? (_endDate ?? now),
       firstDate: DateTime(2000),
-      lastDate: DateTime(2100),
+      lastDate: _endDate ?? now,
     );
     if (picked == null) return;
     setState(() {
       _startDate = picked;
       _startDateController.text = DateFormat('dd/MM/yyyy').format(picked);
-      if (_endDate.isBefore(_startDate)) {
-        _endDate = _startDate;
-        _endDateController.text = DateFormat('dd/MM/yyyy').format(_endDate);
-      }
     });
   }
 
   Future<void> _pickEndDate() async {
+    final now = DateTime.now();
     final picked = await showDatePicker(
       context: context,
-      initialDate: _endDate,
-      firstDate: _startDate,
-      lastDate: DateTime(2100),
+      initialDate: _endDate ?? (_startDate ?? now),
+      firstDate: _startDate ?? DateTime(2000),
+      lastDate: now,
     );
     if (picked == null) return;
     setState(() {
@@ -1173,7 +1223,17 @@ class _LockUnlockAttendanceModalState extends State<LockUnlockAttendanceModal> {
                           label: 'Start Date',
                           isRequired: true,
                           isReadOnly: true,
-                          isDense: true,
+                          hint: 'dd/mm/yyyy',
+                          suffix: _startDate != null ?
+                            IconButton(
+                              onPressed: () {
+                                setState(() {
+                                  _startDate = null;
+                                  _startDateController.clear();
+                                });
+                              },
+                              icon: const Icon(Icons.close)
+                            ) : null,
                           suffixIcon: const Icon(
                             Icons.calendar_today_outlined,
                             size: 18,
@@ -1185,7 +1245,17 @@ class _LockUnlockAttendanceModalState extends State<LockUnlockAttendanceModal> {
                           label: 'End Date',
                           isRequired: true,
                           isReadOnly: true,
-                          isDense: true,
+                          hint: 'dd/mm/yyyy',
+                          suffix: _endDate != null ?
+                            IconButton(
+                              onPressed: () {
+                                setState(() {
+                                  _endDate = null;
+                                  _endDateController.clear();
+                                });
+                              },
+                              icon: const Icon(Icons.close)
+                            ) : null,
                           suffixIcon: const Icon(
                             Icons.calendar_today_outlined,
                             size: 18,
@@ -1312,29 +1382,27 @@ class _SyncBiotimeModalState extends State<SyncBiotimeModal> {
   }
 
   Future<void> _pickStartDate() async {
+    final now = DateTime.now();
     final picked = await showDatePicker(
       context: context,
-      initialDate: _startDate ?? DateTime.now(),
+      initialDate: _startDate ?? (_endDate ?? now),
       firstDate: DateTime(2000),
-      lastDate: DateTime(2100),
+      lastDate: _endDate ?? now,
     );
     if (picked == null) return;
     setState(() {
       _startDate = picked;
       _startDateController.text = DateFormat('dd/MM/yyyy').format(picked);
-      if (_endDate != null && _endDate!.isBefore(_startDate!)) {
-        _endDate = null;
-        _endDateController.clear();
-      }
     });
   }
 
   Future<void> _pickEndDate() async {
+    final now = DateTime.now();
     final picked = await showDatePicker(
       context: context,
-      initialDate: _endDate ?? _startDate ?? DateTime.now(),
+      initialDate: _endDate ?? (_startDate ?? now),
       firstDate: _startDate ?? DateTime(2000),
-      lastDate: DateTime(2100),
+      lastDate: now,
     );
     if (picked == null) return;
     setState(() {
@@ -1474,6 +1542,16 @@ class _SyncBiotimeModalState extends State<SyncBiotimeModal> {
                         isRequired: true,
                         isReadOnly: true,
                         hint: 'dd/mm/yyyy',
+                        suffix: _startDate != null ?
+                          IconButton(
+                            onPressed: () {
+                              setState(() {
+                                _startDate = null;
+                                _startDateController.clear();
+                              });
+                            },
+                            icon: const Icon(Icons.close)
+                          ) : null,
                         suffixIcon: const Icon(
                           Icons.calendar_today_outlined,
                           size: 18,
@@ -1486,6 +1564,16 @@ class _SyncBiotimeModalState extends State<SyncBiotimeModal> {
                         isRequired: true,
                         isReadOnly: true,
                         hint: 'dd/mm/yyyy',
+                        suffix: _endDate != null ?
+                          IconButton(
+                              onPressed: () {
+                                setState(() {
+                                  _endDate = null;
+                                  _endDateController.clear();
+                                });
+                              },
+                              icon: const Icon(Icons.close)
+                          ) : null,
                         suffixIcon: const Icon(
                           Icons.calendar_today_outlined,
                           size: 18,
@@ -1626,7 +1714,6 @@ class AttendanceAnalyticsModal extends StatelessWidget {
         final counts = _statusCounts(summary);
 
         void selectAndClose(String? status) {
-          Navigator.pop(context);
           provider.selectStatus(status);
         }
 
@@ -1647,7 +1734,7 @@ class AttendanceAnalyticsModal extends StatelessWidget {
                       _StatusDonutCard(summary: summary, counts: counts),
                       const SizedBox(height: 20),
                       Text(
-                        'Tap a tile to filter the records below by that status.',
+                        'Tap a tile to filter the records by that status.',
                         style: Theme.of(context).textTheme.labelLarge,
                       ),
                       const SizedBox(height: 12),
@@ -1664,13 +1751,14 @@ class AttendanceAnalyticsModal extends StatelessWidget {
                             physics: const NeverScrollableScrollPhysics(),
                             mainAxisSpacing: 10,
                             crossAxisSpacing: 10,
-                            childAspectRatio: 1.5,
+                            childAspectRatio: 1.6,
                             children: [
                               _AnalyticsKpiTile(
                                 icon: Icons.groups_2_rounded,
                                 label: 'Total Records',
                                 value: summary.totalRecords,
                                 color: AppTheme.primaryColor,
+                                isSelected: provider.selectedStatus == null,
                                 onTap: () => selectAndClose(null),
                               ),
                               for (final status in _attendanceStatusOrder)
@@ -1680,6 +1768,7 @@ class AttendanceAnalyticsModal extends StatelessWidget {
                                       provider.statusChoices[status] ?? status,
                                   value: counts[status] ?? 0,
                                   color: _statusColor(status),
+                                  isSelected: provider.selectedStatus == status,
                                   onTap: () => selectAndClose(status),
                                 ),
                             ],
@@ -1709,22 +1798,13 @@ class _StatusDonutCard extends StatelessWidget {
     final total = summary.totalRecords;
     final presentRate = total > 0 ? (summary.presentCount / total * 100) : 0.0;
 
-    final segments = <_DonutSegment>[
-      for (final status in _attendanceStatusOrder)
-        if ((counts[status] ?? 0) > 0)
-          _DonutSegment(
-            value: (counts[status] ?? 0).toDouble(),
-            color: _statusColor(status),
-          ),
-    ];
-
     return Card(
       margin: EdgeInsets.zero,
+      elevation: 0,
       shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
@@ -1738,7 +1818,7 @@ class _StatusDonutCard extends StatelessWidget {
                   'Status Distribution',
                   style: Theme.of(
                     context,
-                  ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+                  ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
                 ),
               ],
             ),
@@ -1747,19 +1827,27 @@ class _StatusDonutCard extends StatelessWidget {
               child: SizedBox(
                 width: 160,
                 height: 160,
-                child: total == 0
-                    ? Center(
-                        child: Text(
-                          'No Data',
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      )
-                    : CustomPaint(
-                        painter: _DonutPainter(
-                          segments: segments,
-                          backgroundColor: Colors.grey.withAlpha(40),
-                        ),
-                        child: Center(
+                child: Stack(
+                  alignment: Alignment.center,
+                    children: [
+                      SizedBox(
+                        width: 160,
+                        height: 160,
+                        child: CircularProgressIndicator(
+                            backgroundColor: Colors.blueGrey.withAlpha(60),
+                            color: Theme.of(context).brightness == Brightness.dark ? Colors.green.shade400 : Colors.green.shade600,
+                            strokeAlign: BorderSide.strokeAlignInside,
+                            strokeWidth: 20,
+                            strokeCap: StrokeCap.round,
+                            value: presentRate / 100,
+                          ),
+                      ),
+
+                      SizedBox(
+                        width: 120,
+                        height: 120,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -1776,10 +1864,13 @@ class _StatusDonutCard extends StatelessWidget {
                           ),
                         ),
                       ),
+                    ],
+                  )
               ),
             ),
             if (total > 0) ...[
-              const SizedBox(height: 16),
+              const SizedBox(height: 12,),
+              const Divider(height: 12),
               Wrap(
                 spacing: 12,
                 runSpacing: 8,
@@ -1800,54 +1891,6 @@ class _StatusDonutCard extends StatelessWidget {
       ),
     );
   }
-}
-
-class _DonutSegment {
-  final double value;
-  final Color color;
-
-  const _DonutSegment({required this.value, required this.color});
-}
-
-class _DonutPainter extends CustomPainter {
-  final List<_DonutSegment> segments;
-  final Color backgroundColor;
-
-  const _DonutPainter({required this.segments, required this.backgroundColor});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final strokeWidth = size.width * 0.16;
-    final rect = Rect.fromLTWH(
-      strokeWidth / 2,
-      strokeWidth / 2,
-      size.width - strokeWidth,
-      size.height - strokeWidth,
-    );
-
-    final bgPaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth
-      ..color = backgroundColor;
-    canvas.drawArc(rect, 0, 2 * math.pi, false, bgPaint);
-
-    final total = segments.fold<double>(0, (sum, s) => sum + s.value);
-    if (total <= 0) return;
-
-    double startAngle = -math.pi / 2;
-    for (final segment in segments) {
-      final sweep = (segment.value / total) * 2 * math.pi;
-      final paint = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = strokeWidth
-        ..color = segment.color;
-      canvas.drawArc(rect, startAngle, sweep, false, paint);
-      startAngle += sweep;
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _DonutPainter oldDelegate) => true;
 }
 
 class _LegendDot extends StatelessWidget {
@@ -1878,6 +1921,7 @@ class _AnalyticsKpiTile extends StatelessWidget {
   final String label;
   final int value;
   final Color color;
+  final bool isSelected;
   final VoidCallback onTap;
 
   const _AnalyticsKpiTile({
@@ -1885,48 +1929,54 @@ class _AnalyticsKpiTile extends StatelessWidget {
     required this.label,
     required this.value,
     required this.color,
+    this.isSelected = false,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    const borderRadius = 14.0;
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
-      child: Container(
-        decoration: BoxDecoration(
-          color: Theme.of(
-            context,
-          ).colorScheme.surfaceContainerHighest.withAlpha(120),
-          borderRadius: BorderRadius.circular(14),
-          border: Border(left: BorderSide(color: color, width: 4)),
-        ),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    label,
-                    style: Theme.of(context).textTheme.labelLarge,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+      borderRadius: BorderRadius.circular(borderRadius),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(borderRadius),
+        child: Container(
+          decoration: BoxDecoration(
+            border:Border(left: BorderSide(color: color, width: isSelected ? 7 : 4)),
+            color: Theme.of(context).brightness == Brightness.dark
+                ? Colors.blueGrey.withAlpha(40)
+                : Theme.of(context).cardColor.withAlpha(160),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: Theme.of(context).textTheme.labelLarge,
+                    ),
                   ),
-                ),
-                Icon(icon, size: 16, color: color),
-              ],
-            ),
-            Text(
-              '$value',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: color,
+                  Container(
+                    decoration: BoxDecoration(shape: BoxShape.circle, color: color.withAlpha(40)),
+                    padding: const EdgeInsets.all(8),
+                    child: Icon(icon, size: 18, color: color)
+                  ),
+                ],
               ),
-            ),
-          ],
+              Text(
+                '$value',
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: color,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

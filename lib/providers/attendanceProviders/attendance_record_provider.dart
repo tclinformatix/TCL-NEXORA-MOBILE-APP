@@ -680,7 +680,9 @@ class AttendanceRecordProvider extends ChangeNotifier {
         endDate: DateFormat('yyyy-MM-dd').format(endDate),
       );
       CustomToast.showToast(
-        message ?? 'Attendance records locked successfully',
+        message != null
+          ? 'Successfully locked $message Attendance Records'
+          : 'Attendance records locked successfully',
         type: ToastType.success,
       );
       success = true;
@@ -720,7 +722,9 @@ class AttendanceRecordProvider extends ChangeNotifier {
         endDate: DateFormat('yyyy-MM-dd').format(endDate),
       );
       CustomToast.showToast(
-        message ?? 'Attendance records unlocked successfully',
+        message != null
+          ? 'Successfully unlocked $message Attendance Records'
+          : 'Attendance records unlocked successfully',
         type: ToastType.success,
       );
       success = true;
