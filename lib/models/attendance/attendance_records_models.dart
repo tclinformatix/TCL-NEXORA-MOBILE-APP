@@ -166,6 +166,22 @@ class AttendanceRecordLeaveDetailsModel {
   }
 }
 
+class AttendanceRecordRegularizationDetailsModel {
+  final bool appliedForRegularization;
+  final String? link;
+
+  AttendanceRecordRegularizationDetailsModel({required this.appliedForRegularization, this.link});
+
+  factory AttendanceRecordRegularizationDetailsModel.fromJson(
+      Map<String, dynamic> json,
+      ) {
+    return AttendanceRecordRegularizationDetailsModel(
+      appliedForRegularization: json['applied_for_regularization'] as bool? ?? false,
+      link: json['link']?.toString(),
+    );
+  }
+}
+
 class AttendanceRecordListItemModel {
   final int id;
   final String employee;
@@ -197,6 +213,7 @@ class AttendanceRecordListItemModel {
   final String? employeeDepartment;
   final String? employeeLocation;
   final AttendanceRecordLeaveDetailsModel? leaveDetails;
+  final AttendanceRecordRegularizationDetailsModel? regularizationDetails;
 
   AttendanceRecordListItemModel({
     required this.id,
@@ -229,6 +246,7 @@ class AttendanceRecordListItemModel {
     this.employeeDepartment,
     this.employeeLocation,
     this.leaveDetails,
+    this.regularizationDetails
   });
 
   factory AttendanceRecordListItemModel.fromJson(Map<String, dynamic> json) {
@@ -277,6 +295,9 @@ class AttendanceRecordListItemModel {
       employeeLocation: json['employee_location']?.toString(),
       leaveDetails: json['leave_details'] is Map<String, dynamic>
           ? AttendanceRecordLeaveDetailsModel.fromJson(json['leave_details'])
+          : null,
+      regularizationDetails: json['regularization_details'] is Map<String, dynamic>
+          ? AttendanceRecordRegularizationDetailsModel.fromJson(json['regularization_details'])
           : null,
     );
   }

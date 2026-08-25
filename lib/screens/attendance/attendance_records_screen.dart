@@ -274,13 +274,13 @@ class _AttendanceRecordsScreenState extends State<AttendanceRecordsScreen> {
     final company = provider.selectedCompany;
     if (company == null) return;
 
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    await showModalBottomSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
       requestFocus: false,
       builder: (context) =>
-          CompanyExportReportModal(),
+          const CompanyExportReportModal(),
     );
   }
 
@@ -1495,19 +1495,24 @@ class ExportReportGenericModal extends StatelessWidget {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Column(
-                      spacing: 4,
+                      spacing: 16,
                       children: [
                         for (var detail in details!.entries)...[
                           Row(
                             spacing: 6,
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Expanded(
+                                flex: 1,
                                 child: Text(
                                   detail.key,
-                                  style: Theme.of(context).textTheme.bodySmall,
+                                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                    fontWeight: FontWeight.bold
+                                  ),
                                 ),
                               ),
                               Expanded(
+                                flex: 2,
                                 child: Text(
                                   detail.value,
                                   style: Theme.of(context).textTheme.bodySmall,
@@ -1532,10 +1537,14 @@ class ExportReportGenericModal extends StatelessWidget {
                       ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        spacing: 8,
+                        spacing: 6,
                         children: [
                           if (modalNote!.icon != null)...[
-                            Icon(modalNote!.icon!, color: modalNote!.color,),
+                            Icon(
+                              modalNote!.icon!,
+                              color: modalNote!.color,
+                              size: Theme.of(context).textTheme.bodyMedium?.fontSize,
+                            ),
                           ],
                           Expanded(
                             child: Column(
@@ -1544,14 +1553,14 @@ class ExportReportGenericModal extends StatelessWidget {
                               children: [
                                 Text(
                                   modalNote!.title,
-                                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                     fontWeight: FontWeight.bold,
                                     color: modalNote!.color,
                                   ),
                                 ),
                                 Text(
                                   modalNote!.note,
-                                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                     color: modalNote!.color,
                                   ),
                                 ),
@@ -1578,6 +1587,472 @@ class ExportReportGenericModal extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class ExportCompanyDailyModal extends StatelessWidget {
+  const ExportCompanyDailyModal({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<AttendanceRecordProvider>();
+    final textTheme = Theme.of(context).textTheme;
+    final selectedLocationId = provider.selectedLocationId;
+    final selectedDepartmentId = provider.selectedDepartmentId;
+    final selectedStatus = provider.selectedStatus;
+
+    final selectedLocation = selectedLocationId == null
+        ? null
+        : provider.filterLocations.firstWhere(
+            (location) => location.id == selectedLocationId,
+          );
+    final selectedDepartment = selectedDepartmentId == null
+        ? null
+        : provider.filterDepartments.firstWhere(
+            (department) => department.id == selectedDepartmentId,
+          );
+
+    final locationName = selectedLocation == null
+        ? 'All Locations'
+        : _nameWithCode(selectedLocation.name, selectedLocation.locationCode);
+    final departmentName = selectedDepartment == null
+        ? 'All Departments'
+        : _nameWithCode(
+            selectedDepartment.name,
+            selectedDepartment.departmentCode,
+          );
+    final statusName = selectedStatus == null
+        ? 'All Statuses'
+        : provider.statusChoices[selectedStatus] ?? selectedStatus;
+
+    final details = <String, String>{
+      'Company': provider.selectedCompany?.name ?? 'N/A',
+      'Report Type': 'Daily Attendance',
+      'Date': DateFormat('EEEE, MMMM dd, yyyy').format(provider.selectedDate),
+      'Location': locationName,
+      'Department': departmentName,
+      'Status Filter': statusName,
+    };
+
+    final popupMenu = GlobalKey<PopupMenuButtonState>();
+
+    return ExportReportGenericModal(
+      modalTitle: 'Export Company Daily Report',
+      icon: Icons.calendar_month_outlined,
+      iconColor: Colors.blue,
+      title: 'Company Daily Report',
+      subTitle: RichText(
+        textAlign: TextAlign.center,
+        text: TextSpan(
+          style: textTheme.bodySmall,
+          text: 'Export daily attendance report for ',
+          children: [
+            TextSpan(
+              text: provider.selectedCompany?.name ?? 'N/A',
+              style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold)
+            )
+          ]
+        ),
+      ),
+      details: details,
+      modalNote: ModalNote(
+        icon: Icons.info_outline_rounded,
+        title: 'Export Details',
+        note: 'The exported report will include daily attendance data based on your current filter settings.'
+      ),
+      actions: [
+        OutlinedButton(
+          onPressed: () => Navigator.pop(context),
+          style: OutlinedButton.styleFrom(
+            shape: RoundedSuperellipseBorder(
+              borderRadius: BorderRadius.circular(12),
+            )
+          ),
+          child: const Text('Cancel'),
+        ),
+
+        PopupMenuButton(
+          key: popupMenu,
+          child: ElevatedButton.icon(
+            onPressed: () {
+              popupMenu.currentState?.showButtonMenu();
+            },
+            icon: const Icon(Icons.download_rounded),
+            label: const Text('Export'),
+          ),
+
+          itemBuilder: (context) => [
+            if (provider.hasExportPermission)...[
+              PopupMenuItem(
+                onTap: () {
+                  // TODO: Implement PDF file download
+                },
+                child: const ListTile(
+                  leading: Icon(Icons.insert_drive_file_rounded, color: Colors.red,),
+                  title: Text('Export PDF'),
+                ),
+              ),
+            ],
+            if (provider.hasExcelExportPermission)...[
+              PopupMenuItem(
+                onTap: () {
+                  // TODO: Implement Excel file download
+                },
+                child: const ListTile(
+                  leading: Icon(Icons.insert_drive_file_rounded, color: Colors.green,),
+                  title: Text('Export Excel'),
+                ),
+              ),
+            ],
+          ],
+        )
+      ],
+    );
+  }
+}
+
+class ExportCompanyMonthlySummarizedModal extends StatelessWidget {
+  const ExportCompanyMonthlySummarizedModal({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<AttendanceRecordProvider>();
+    final textTheme = Theme.of(context).textTheme;
+    final selectedLocationId = provider.selectedLocationId;
+    final selectedDepartmentId = provider.selectedDepartmentId;
+    final selectedStatus = provider.selectedStatus;
+
+    final selectedLocation = selectedLocationId == null
+        ? null
+        : provider.filterLocations.firstWhere(
+          (location) => location.id == selectedLocationId,
+    );
+    final selectedDepartment = selectedDepartmentId == null
+        ? null
+        : provider.filterDepartments.firstWhere(
+          (department) => department.id == selectedDepartmentId,
+    );
+
+    final locationName = selectedLocation == null
+        ? 'All Locations'
+        : _nameWithCode(selectedLocation.name, selectedLocation.locationCode);
+    final departmentName = selectedDepartment == null
+        ? 'All Departments'
+        : _nameWithCode(
+      selectedDepartment.name,
+      selectedDepartment.departmentCode,
+    );
+    final statusName = selectedStatus == null
+        ? 'All Statuses'
+        : provider.statusChoices[selectedStatus] ?? selectedStatus;
+
+    final details = <String, String>{
+      'Company': provider.selectedCompany?.name ?? 'N/A',
+      'Report Type': 'Monthly Summarized',
+      'Month': DateFormat('MMMM yyyy').format(provider.selectedDate),
+      'Location': locationName,
+      'Department': departmentName,
+      'Status Filter': statusName,
+    };
+
+    final popupMenu = GlobalKey<PopupMenuButtonState>();
+
+    return ExportReportGenericModal(
+      modalTitle: 'Export Monthly Report - Summarized',
+      icon: Icons.event_note_outlined,
+      iconColor: Colors.green,
+      title: 'Monthly Summarized Report',
+      subTitle: RichText(
+        textAlign: TextAlign.center,
+        text: TextSpan(
+            style: textTheme.bodySmall,
+            text: 'Export monthly summarized attendance report for ',
+            children: [
+              TextSpan(
+                  text: provider.selectedCompany?.name ?? 'N/A',
+                  style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold)
+              )
+            ]
+        ),
+      ),
+      details: details,
+      modalNote: ModalNote(
+          icon: Icons.info_outline_rounded,
+          title: 'Export Details',
+          note: 'The exported report will include monthly summarized attendance data based on your current filter settings.'
+      ),
+      actions: [
+        OutlinedButton(
+          onPressed: () => Navigator.pop(context),
+          style: OutlinedButton.styleFrom(
+              shape: RoundedSuperellipseBorder(
+                borderRadius: BorderRadius.circular(12),
+              )
+          ),
+          child: const Text('Cancel'),
+        ),
+
+        PopupMenuButton(
+          key: popupMenu,
+          child: ElevatedButton.icon(
+            onPressed: () {
+              popupMenu.currentState?.showButtonMenu();
+            },
+            icon: const Icon(Icons.download_rounded),
+            label: const Text('Export'),
+          ),
+
+          itemBuilder: (context) => [
+            if (provider.hasExportPermission)...[
+              PopupMenuItem(
+                onTap: () {
+                  // TODO: Implement PDF file download
+                },
+                child: const ListTile(
+                  leading: Icon(Icons.insert_drive_file_rounded, color: Colors.red,),
+                  title: Text('Export PDF'),
+                ),
+              ),
+            ],
+            if (provider.hasExcelExportPermission)...[
+              PopupMenuItem(
+                onTap: () {
+                  // TODO: Implement Excel file download
+                },
+                child: const ListTile(
+                  leading: Icon(Icons.insert_drive_file_rounded, color: Colors.green,),
+                  title: Text('Export Excel'),
+                ),
+              ),
+            ],
+          ],
+        )
+      ],
+    );
+  }
+}
+
+class ExportCompanyMonthlyCalendarModal extends StatelessWidget {
+  const ExportCompanyMonthlyCalendarModal({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<AttendanceRecordProvider>();
+    final textTheme = Theme.of(context).textTheme;
+    final selectedLocationId = provider.selectedLocationId;
+    final selectedDepartmentId = provider.selectedDepartmentId;
+    final selectedStatus = provider.selectedStatus;
+
+    final selectedLocation = selectedLocationId == null
+        ? null
+        : provider.filterLocations.firstWhere(
+          (location) => location.id == selectedLocationId,
+    );
+    final selectedDepartment = selectedDepartmentId == null
+        ? null
+        : provider.filterDepartments.firstWhere(
+          (department) => department.id == selectedDepartmentId,
+    );
+
+    final locationName = selectedLocation == null
+        ? 'All Locations'
+        : _nameWithCode(selectedLocation.name, selectedLocation.locationCode);
+    final departmentName = selectedDepartment == null
+        ? 'All Departments'
+        : _nameWithCode(
+      selectedDepartment.name,
+      selectedDepartment.departmentCode,
+    );
+    final statusName = selectedStatus == null
+        ? 'All Statuses'
+        : provider.statusChoices[selectedStatus] ?? selectedStatus;
+
+    final details = <String, String>{
+      'Company': provider.selectedCompany?.name ?? 'N/A',
+      'Report Type': 'Monthly Calendar',
+      'Month': DateFormat('MMMM yyyy').format(provider.selectedDate),
+      'Location': locationName,
+      'Department': departmentName,
+      'Status Filter': statusName,
+    };
+
+    final popupMenu = GlobalKey<PopupMenuButtonState>();
+
+    return ExportReportGenericModal(
+      modalTitle: 'Export Monthly Report - Calendar',
+      icon: Icons.calendar_month_outlined,
+      iconColor: Colors.amber,
+      title: 'Monthly Calendar Report',
+      subTitle: RichText(
+        textAlign: TextAlign.center,
+        text: TextSpan(
+            style: textTheme.bodySmall,
+            text: 'Export monthly calendar attendance report for ',
+            children: [
+              TextSpan(
+                  text: provider.selectedCompany?.name ?? 'N/A',
+                  style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold)
+              )
+            ]
+        ),
+      ),
+      details: details,
+      modalNote: ModalNote(
+          icon: Icons.info_outline_rounded,
+          title: 'Export Details',
+          note: 'The exported report will include monthly calendar attendance data based on your current filter settings.'
+      ),
+      actions: [
+        OutlinedButton(
+          onPressed: () => Navigator.pop(context),
+          style: OutlinedButton.styleFrom(
+              shape: RoundedSuperellipseBorder(
+                borderRadius: BorderRadius.circular(12),
+              )
+          ),
+          child: const Text('Cancel'),
+        ),
+
+        PopupMenuButton(
+          key: popupMenu,
+          child: ElevatedButton.icon(
+            onPressed: () {
+              popupMenu.currentState?.showButtonMenu();
+            },
+            icon: const Icon(Icons.download_rounded),
+            label: const Text('Export'),
+          ),
+
+          itemBuilder: (context) => [
+            if (provider.hasExportPermission)...[
+              PopupMenuItem(
+                onTap: () {
+                  // TODO: Implement PDF file download
+                },
+                child: const ListTile(
+                  leading: Icon(Icons.insert_drive_file_rounded, color: Colors.red,),
+                  title: Text('Export PDF'),
+                ),
+              ),
+            ],
+            if (provider.hasExcelExportPermission)...[
+              PopupMenuItem(
+                onTap: () {
+                  // TODO: Implement Excel file download
+                },
+                child: const ListTile(
+                  leading: Icon(Icons.insert_drive_file_rounded, color: Colors.green,),
+                  title: Text('Export Excel'),
+                ),
+              ),
+            ],
+          ],
+        )
+      ],
+    );
+  }
+}
+
+class ExportCompanyCustomRangeModal extends StatelessWidget {
+  const ExportCompanyCustomRangeModal({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<AttendanceRecordProvider>();
+    final textTheme = Theme.of(context).textTheme;
+    final selectedLocationId = provider.selectedLocationId;
+    final selectedDepartmentId = provider.selectedDepartmentId;
+
+    final selectedLocation = selectedLocationId == null
+        ? null
+        : provider.filterLocations.firstWhere(
+          (location) => location.id == selectedLocationId,
+    );
+    final selectedDepartment = selectedDepartmentId == null
+        ? null
+        : provider.filterDepartments.firstWhere(
+          (department) => department.id == selectedDepartmentId,
+    );
+
+    final locationName = selectedLocation == null
+        ? 'All Locations'
+        : _nameWithCode(selectedLocation.name, selectedLocation.locationCode);
+    final departmentName = selectedDepartment == null
+        ? 'All Departments'
+        : _nameWithCode(
+      selectedDepartment.name,
+      selectedDepartment.departmentCode,
+    );
+
+    final details = <String, String>{
+      'Company': provider.selectedCompany?.name ?? 'N/A',
+      'Location': locationName,
+      'Department': departmentName,
+    };
+
+    final popupMenu = GlobalKey<PopupMenuButtonState>();
+
+    return ExportReportGenericModal(
+      modalTitle: 'Custom Range Export - Company',
+      icon: Icons.history,
+      iconColor: Colors.teal,
+      title: 'Export Company Custom Range Report',
+      details: details,
+      child: Column(
+        spacing: 12,
+        children: [
+          // TODO: start and end date fields
+          //  Export button should be disabled if both start and end dates aren't selected
+        ],
+      ),
+      actions: [
+        OutlinedButton(
+          onPressed: () => Navigator.pop(context),
+          style: OutlinedButton.styleFrom(
+              shape: RoundedSuperellipseBorder(
+                borderRadius: BorderRadius.circular(12),
+              )
+          ),
+          child: const Text('Cancel'),
+        ),
+
+        PopupMenuButton(
+          key: popupMenu,
+          child: ElevatedButton.icon(
+            onPressed: () {
+              popupMenu.currentState?.showButtonMenu();
+            },
+            icon: const Icon(Icons.download_rounded),
+            label: const Text('Export'),
+          ),
+
+          itemBuilder: (context) => [
+            if (provider.hasExportPermission)...[
+              PopupMenuItem(
+                onTap: () {
+                  // TODO: Implement PDF file download
+                },
+                child: const ListTile(
+                  leading: Icon(Icons.insert_drive_file_rounded, color: Colors.red,),
+                  title: Text('Export PDF'),
+                ),
+              ),
+            ],
+            if (provider.hasExcelExportPermission)...[
+              PopupMenuItem(
+                onTap: () {
+                  // TODO: Implement Excel file download
+                },
+                child: const ListTile(
+                  leading: Icon(Icons.insert_drive_file_rounded, color: Colors.green,),
+                  title: Text('Export Excel'),
+                ),
+              ),
+            ],
+          ],
+        )
+      ],
     );
   }
 }
@@ -1786,8 +2261,15 @@ class CompanyExportReportModal extends StatelessWidget {
             title: 'Daily Report',
             subtitle: 'Export details for ${DateFormat('EEEE, MMM dd, yyyy').format(provider.selectedDate)}'
           ),
-          onTap: () {
-
+          onTap: () async {
+            await showModalBottomSheet<Map<String, dynamic>>(
+              context: context,
+              useSafeArea: true,
+              isScrollControlled: true,
+              requestFocus: false,
+              builder: (context) =>
+              const ExportCompanyDailyModal(),
+            );
           }
         ),
         ExportTypeButton(
@@ -1797,8 +2279,15 @@ class CompanyExportReportModal extends StatelessWidget {
             title: 'Monthly - Summarized',
             subtitle: 'Export monthly summarized report for ${DateFormat('MMMM yyyy').format(provider.selectedDate)}'
           ),
-          onTap: () {
-
+          onTap: () async {
+            await showModalBottomSheet<Map<String, dynamic>>(
+              context: context,
+              useSafeArea: true,
+              isScrollControlled: true,
+              requestFocus: false,
+              builder: (context) =>
+              const ExportCompanyMonthlySummarizedModal(),
+            );
           }
         ),
         ExportTypeButton(
@@ -1808,8 +2297,15 @@ class CompanyExportReportModal extends StatelessWidget {
             title: 'Monthly - Calendar',
             subtitle: 'Export monthly calendar grid report for ${DateFormat('MMMM yyyy').format(provider.selectedDate)}'
           ),
-          onTap: () {
-
+          onTap: () async {
+            await showModalBottomSheet<Map<String, dynamic>>(
+              context: context,
+              useSafeArea: true,
+              isScrollControlled: true,
+              requestFocus: false,
+              builder: (context) =>
+              const ExportCompanyMonthlyCalendarModal(),
+            );
           }
         ),
         ExportTypeButton(
@@ -1819,8 +2315,15 @@ class CompanyExportReportModal extends StatelessWidget {
             title: 'Custom Range',
             subtitle: 'Export custom range with PDF/Excel options'
           ),
-          onTap: () {
-
+          onTap: () async {
+            await showModalBottomSheet<Map<String, dynamic>>(
+              context: context,
+              useSafeArea: true,
+              isScrollControlled: true,
+              requestFocus: false,
+              builder: (context) =>
+              const ExportCompanyCustomRangeModal(),
+            );
           }
         )
       ],
