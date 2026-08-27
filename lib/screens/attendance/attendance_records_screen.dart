@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/attendance/attendance_records_models.dart';
@@ -876,6 +877,28 @@ class AttendanceRecordCard extends StatelessWidget {
                               mainAxisSize: MainAxisSize.min,
                               spacing: 2,
                               children: [
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 4,
+                                  children: [
+                                    if (item.leaveDetails != null && item.leaveDetails!.appliedForLeave)...[
+                                      GenericChip(
+                                        label: 'Applied for Leave',
+                                        color: Colors.teal,
+                                        fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
+                                      )
+                                    ],
+                                    if (item.regularizationDetails != null && item.regularizationDetails!.appliedForRegularization)...[
+                                      GenericChip(
+                                        label: 'Applied for Regularization',
+                                        color: Colors.amber,
+                                        fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
+                                      )
+                                    ],
+                                  ],
+                                ),
+
+
                                 Text(
                                   item.employeeName,
                                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -988,7 +1011,8 @@ class AttendanceRecordCard extends StatelessWidget {
 
             const SizedBox(height: 4,),
 
-            Padding(
+            Container(
+              width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Wrap(
                 spacing: 8,
@@ -1016,6 +1040,8 @@ class AttendanceRecordCard extends StatelessWidget {
                 ],
               ),
             ),
+
+
           ],
         ),
       ),
@@ -1449,7 +1475,7 @@ class ExportReportGenericModal extends StatelessWidget {
           slivers: [
             ModalHeaderSliverAppBar(
               icon: icon,
-              title: title,
+              title: modalTitle,
               onClose: () => Navigator.pop(context),
             ),
             SliverPadding(
@@ -2088,53 +2114,7 @@ class ExportMainModal extends StatelessWidget {
               sliver: SliverList.list(
                 children: [
                   Center(
-                    child: Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: ShapeDecoration(
-                        shape: RoundedSuperellipseBorder(
-                          borderRadius: BorderRadius.circular(12)
-                        ),
-                        color: Colors.blueGrey.withAlpha(40)
-                      ),
-                      child: Row(
-                        spacing: 16,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: Colors.blue.withAlpha(40)
-                            ),
-                            child: Icon(icon, color: Colors.blue,),
-                          ),
-
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              spacing: 4,
-                              children: [
-                                Text(
-                                  exportModalHeader.title,
-                                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                    fontWeight: FontWeight.bold
-                                  ),
-                                ),
-                                if (exportModalHeader.widgetSubtitle != null)...[
-                                  exportModalHeader.widgetSubtitle!,
-                                ],
-                                if (exportModalHeader.subtitle != null)...[
-                                  Text(
-                                    exportModalHeader.subtitle!,
-                                    style: Theme.of(context).textTheme.bodySmall,
-                                  ),
-                                ],
-
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                    child: ExportModalHeader(exportModalHeader: exportModalHeader,),
                   ),
 
                   const SizedBox(height: 20,),
@@ -2165,6 +2145,63 @@ class ExportMainModal extends StatelessWidget {
     );
   }
 }
+
+class ExportModalHeader extends StatelessWidget {
+  final IconTitleSubtitleObject exportModalHeader;
+  const ExportModalHeader({super.key, required this.exportModalHeader});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: ShapeDecoration(
+          shape: RoundedSuperellipseBorder(
+              borderRadius: BorderRadius.circular(12)
+          ),
+          color: Colors.blueGrey.withAlpha(40)
+      ),
+      child: Row(
+        spacing: 16,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.blue.withAlpha(40)
+            ),
+            child: Icon(exportModalHeader.icon, color: Colors.blue,),
+          ),
+
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 4,
+              children: [
+                Text(
+                  exportModalHeader.title,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      fontWeight: FontWeight.bold
+                  ),
+                ),
+                if (exportModalHeader.widgetSubtitle != null)...[
+                  exportModalHeader.widgetSubtitle!,
+                ],
+                if (exportModalHeader.subtitle != null)...[
+                  Text(
+                    exportModalHeader.subtitle!,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 
 class ExportTypeButton extends StatelessWidget {
   final IconTitleSubtitleObject uiData;
@@ -2418,6 +2455,130 @@ class EmployeeReportTypeModal extends StatelessWidget {
         )
       ],
     );
+  }
+}
+
+class ViewReportGenericModal extends StatelessWidget {
+  final String modalTitle;
+  final IconData icon;
+  final IconTitleSubtitleObject exportModalHeader;
+  const ViewReportGenericModal({super.key, required this.modalTitle, required this.icon, required this.exportModalHeader});
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.only(
+          left: 16,
+          right: 16,
+          top: 8,
+          bottom: MediaQuery.of(context).viewInsets.bottom + 8,
+        ),
+        child: CustomScrollView(
+          slivers: [
+            ModalHeaderSliverAppBar(
+              icon: icon,
+              title: modalTitle,
+              onClose: () => Navigator.pop(context),
+            ),
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              sliver: SliverList.list(
+                children: [
+                  Center(
+                    child: ExportModalHeader(exportModalHeader: exportModalHeader),
+                  ),
+
+                  Padding(
+                    padding: EdgeInsets.symmetric(vertical: 16),
+                    child: Column(
+                      spacing: 8,
+                      children: [
+                        IconLeadingRow(
+                          icon: Icons.notes_rounded,
+                          textChild: 'Report Overview',
+                        ),
+
+                        TitleValueEquitablySpaced(
+                          title: 'Period',
+                          value: '2026-08-01 to 2026-08-31', // get from report data
+                        ),
+                        TitleValueEquitablySpaced(
+                          title: 'Working Days',
+                          value: '22', // get from report data
+                        ),
+                        TitleValueEquitablySpaced(
+                          title: 'Attendance',
+                          value: '140.9%', // get from report data
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  GridView.count(
+                    crossAxisCount: 2,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    mainAxisSpacing: 10,
+                    crossAxisSpacing: 10,
+                    childAspectRatio: 1.6,
+                    children: [
+                      _AnalyticsKpiTile(
+                        icon: Icons.check_circle_outline_outlined,
+                        label: 'Present Days',
+                        value: '31', // get from report data
+                        color: Colors.green,
+                      ),
+                      _AnalyticsKpiTile(
+                        icon: Icons.check_circle_outline_outlined,
+                        label: 'Late Days',
+                        value: '0', // get from report data
+                        color: Colors.amber,
+                      ),
+                      _AnalyticsKpiTile(
+                        icon: Icons.check_circle_outline_outlined,
+                        label: 'Absent Days',
+                        value: '0', // get from report data
+                        color: AppTheme.dangerColor,
+                      ),
+                      _AnalyticsKpiTile(
+                        icon: Icons.check_circle_outline_outlined,
+                        label: 'Half Days',
+                        value: '0', // get from report data
+                        color: Colors.teal,
+                      ),
+                      _AnalyticsKpiTile(
+                        icon: Icons.check_circle_outline_outlined,
+                        label: 'On Leave',
+                        value: '0', // get from report data
+                        color: Colors.grey,
+                      ),
+                      _AnalyticsKpiTile(
+                        icon: Icons.check_circle_outline_outlined,
+                        label: 'Total Hours',
+                        value: '248.00h', // get from report data
+                        color: Colors.blue,
+                      ),
+                    ],
+
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+
+class EmployeeWeeklyReportModal extends StatelessWidget {
+  const EmployeeWeeklyReportModal({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const Placeholder();
   }
 }
 
@@ -2828,8 +2989,9 @@ class AttendanceAnalyticsModal extends StatelessWidget {
                               _AnalyticsKpiTile(
                                 icon: Icons.groups_2_rounded,
                                 label: 'Total Records',
-                                value: summary.totalRecords,
+                                value: summary.totalRecords.toString(),
                                 color: AppTheme.primaryColor,
+                                showLeftBorder: true,
                                 isSelected: provider.selectedStatus == null,
                                 onTap: () => selectAndClose(null),
                               ),
@@ -2838,8 +3000,9 @@ class AttendanceAnalyticsModal extends StatelessWidget {
                                   icon: _statusIcon(status),
                                   label:
                                       provider.statusChoices[status] ?? status,
-                                  value: counts[status] ?? 0,
+                                  value: (counts[status] ?? 0).toString(),
                                   color: _statusColor(status),
+                                  showLeftBorder: true,
                                   isSelected: provider.selectedStatus == status,
                                   onTap: () => selectAndClose(status),
                                 ),
@@ -2991,66 +3154,78 @@ class _LegendDot extends StatelessWidget {
 class _AnalyticsKpiTile extends StatelessWidget {
   final IconData icon;
   final String label;
-  final int value;
+  final String value;
   final Color color;
+  final bool showLeftBorder;
   final bool isSelected;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   const _AnalyticsKpiTile({
     required this.icon,
     required this.label,
     required this.value,
     required this.color,
+    this.showLeftBorder = false,
     this.isSelected = false,
-    required this.onTap,
+    this.onTap,
   });
+
+  Widget buildMainBody(BuildContext context, double borderRadius) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(borderRadius),
+      child: Container(
+        decoration: BoxDecoration(
+          border: showLeftBorder ? Border(left: BorderSide(color: color, width: isSelected ? 7 : 4)) : null,
+          color: Theme.of(context).brightness == Brightness.dark
+              ? Colors.blueGrey.withAlpha(40)
+              : Theme.of(context).cardColor.withAlpha(160),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    label,
+                    style: Theme.of(context).textTheme.labelLarge,
+                  ),
+                ),
+                Container(
+                    decoration: BoxDecoration(shape: BoxShape.circle, color: color.withAlpha(40)),
+                    padding: const EdgeInsets.all(8),
+                    child: Icon(icon, size: 18, color: color)
+                ),
+              ],
+            ),
+            Text(
+              value,
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: color,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     const borderRadius = 14.0;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(borderRadius),
-      child: ClipRRect(
+
+    if (onTap != null) {
+      return InkWell(
+        onTap: onTap,
         borderRadius: BorderRadius.circular(borderRadius),
-        child: Container(
-          decoration: BoxDecoration(
-            border:Border(left: BorderSide(color: color, width: isSelected ? 7 : 4)),
-            color: Theme.of(context).brightness == Brightness.dark
-                ? Colors.blueGrey.withAlpha(40)
-                : Theme.of(context).cardColor.withAlpha(160),
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      label,
-                      style: Theme.of(context).textTheme.labelLarge,
-                    ),
-                  ),
-                  Container(
-                    decoration: BoxDecoration(shape: BoxShape.circle, color: color.withAlpha(40)),
-                    padding: const EdgeInsets.all(8),
-                    child: Icon(icon, size: 18, color: color)
-                  ),
-                ],
-              ),
-              Text(
-                '$value',
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: color,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+        child: buildMainBody(context, borderRadius),
+      );
+    }
+    else {
+      return buildMainBody(context, borderRadius);
+    }
   }
 }

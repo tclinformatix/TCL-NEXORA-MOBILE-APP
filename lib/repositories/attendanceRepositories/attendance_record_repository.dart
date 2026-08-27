@@ -173,8 +173,7 @@ class AttendanceRecordRepository {
   // ── Attendance Records list screen ───────────────────────────────────────
 
   /// Fetches `GET /attendance-records/utils/`. Each optional flag/param only
-  /// contributes the corresponding data to the response — see
-  /// `lib/screens/attendance/attendance_records_api_doc.txt`.
+  /// contributes the corresponding data to the response.
   ///
   /// [pageParams], when provided (typically
   /// `UtilsPaginatedList.nextPageQueryParams` from a previous page), are

@@ -42,7 +42,6 @@ class LabelValueText extends StatelessWidget {
   }
 }
 
-
 class TitleValueText extends StatelessWidget {
   final String title;
   final String? value;
@@ -115,6 +114,59 @@ class IconLeadingRow extends StatelessWidget {
     );
   }
 }
+
+class TitleValueEquitablySpaced extends StatelessWidget {
+  final String title;
+  final String? value;
+  final Widget? widgetValue;
+  final TextStyle? style;
+  final TextStyle? valueStyle;
+  const TitleValueEquitablySpaced({super.key, required this.title, this.value, this.widgetValue, this.style, this.valueStyle});
+
+  @override
+  Widget build(BuildContext context) {
+    int totalLength = title.length;
+    int titleFlex = 1, valueFlex = 1;
+
+    if (value != null) {
+      totalLength = totalLength + value!.length;
+      final titleFraction = (title.length) / totalLength;
+      titleFlex = (1 / titleFraction).floor();
+      valueFlex = 1 - titleFlex;
+    }
+    return Row(
+      spacing: 16,
+      children: [
+        Expanded(
+          flex: widgetValue != null ? 1 : titleFlex,
+          child: Text(
+            title,
+            style: style ?? Theme.of(context).textTheme.bodySmall,
+          ),
+        ),
+
+        if (widgetValue != null)...[
+          widgetValue!,
+        ]
+        else if (value != null)...[
+          Expanded(
+            flex: valueFlex,
+            child: Text(
+              value!,
+              style: valueStyle ?? (
+                style != null ? style?.copyWith(fontWeight: FontWeight.bold,) :
+                Theme.of(context).textTheme.bodySmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                )
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
 
 class TabHeader extends StatelessWidget {
   final String title;
