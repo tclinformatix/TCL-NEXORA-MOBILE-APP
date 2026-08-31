@@ -78,6 +78,7 @@ class AttendanceRecordProvider extends ChangeNotifier {
     }
 
     _attendanceReportStatus = DataUiStatus.loading;
+    _attendanceReportErrorMessage = null;
     notifyListeners();
 
     try {
@@ -106,6 +107,37 @@ class AttendanceRecordProvider extends ChangeNotifier {
       notifyListeners();
       return null;
     }
+  }
+
+  Future<EmployeeDailyReportModel> fetchEmployeeDailyReport({
+    required int companyId,
+    required String employeeId,
+    required DateTime date,
+  }) {
+    return _attendanceRecordRepository.fetchAttendanceReport(
+      type: AttendanceRecordType.daily,
+      companyId: companyId,
+      employeeId: employeeId,
+      date: date,
+      parser: EmployeeDailyReportModel.fromJson,
+    );
+  }
+
+  Future<EmployeePeriodReportModel> fetchEmployeePeriodReport({
+    required int companyId,
+    required String employeeId,
+    required DateTime date,
+    required bool monthly,
+  }) {
+    return _attendanceRecordRepository.fetchAttendanceReport(
+      type: monthly
+          ? AttendanceRecordType.monthly
+          : AttendanceRecordType.weekly,
+      companyId: companyId,
+      employeeId: employeeId,
+      date: date,
+      parser: EmployeePeriodReportModel.fromJson,
+    );
   }
 
   // ═══════════════════════════════════════════════════════════════════════
@@ -681,8 +713,8 @@ class AttendanceRecordProvider extends ChangeNotifier {
       );
       CustomToast.showToast(
         message != null
-          ? 'Successfully locked $message Attendance Records'
-          : 'Attendance records locked successfully',
+            ? 'Successfully locked $message Attendance Records'
+            : 'Attendance records locked successfully',
         type: ToastType.success,
       );
       success = true;
@@ -723,8 +755,8 @@ class AttendanceRecordProvider extends ChangeNotifier {
       );
       CustomToast.showToast(
         message != null
-          ? 'Successfully unlocked $message Attendance Records'
-          : 'Attendance records unlocked successfully',
+            ? 'Successfully unlocked $message Attendance Records'
+            : 'Attendance records unlocked successfully',
         type: ToastType.success,
       );
       success = true;

@@ -1,11 +1,19 @@
-import 'package:flutter/material.dart';
-
 import '../utils_paginated_list_model.dart';
 
 int _asInt(dynamic v, [int fallback = 0]) {
   if (v is int) return v;
   return int.tryParse(v?.toString() ?? '') ?? fallback;
 }
+
+double _asDouble(dynamic value, [double fallback = 0]) => value is num
+    ? value.toDouble()
+    : double.tryParse(value?.toString() ?? '') ?? fallback;
+
+DateTime _asDate(dynamic value) =>
+    DateTime.tryParse(value?.toString() ?? '') ?? DateTime(1970);
+
+Map<String, dynamic> _asJsonMap(dynamic value) =>
+    value is Map ? Map<String, dynamic>.from(value) : const {};
 
 Map<String, String> _asStringMap(dynamic raw) {
   if (raw is! Map) return const {};
@@ -172,13 +180,17 @@ class AttendanceRecordRegularizationDetailsModel {
   final bool appliedForRegularization;
   final String? link;
 
-  AttendanceRecordRegularizationDetailsModel({required this.appliedForRegularization, this.link});
+  AttendanceRecordRegularizationDetailsModel({
+    required this.appliedForRegularization,
+    this.link,
+  });
 
   factory AttendanceRecordRegularizationDetailsModel.fromJson(
-      Map<String, dynamic> json,
-      ) {
+    Map<String, dynamic> json,
+  ) {
     return AttendanceRecordRegularizationDetailsModel(
-      appliedForRegularization: json['applied_for_regularization'] as bool? ?? false,
+      appliedForRegularization:
+          json['applied_for_regularization'] as bool? ?? false,
       link: json['link']?.toString(),
     );
   }
@@ -248,7 +260,7 @@ class AttendanceRecordListItemModel {
     this.employeeDepartment,
     this.employeeLocation,
     this.leaveDetails,
-    this.regularizationDetails
+    this.regularizationDetails,
   });
 
   factory AttendanceRecordListItemModel.fromJson(Map<String, dynamic> json) {
@@ -298,8 +310,11 @@ class AttendanceRecordListItemModel {
       leaveDetails: json['leave_details'] is Map<String, dynamic>
           ? AttendanceRecordLeaveDetailsModel.fromJson(json['leave_details'])
           : null,
-      regularizationDetails: json['regularization_details'] is Map<String, dynamic>
-          ? AttendanceRecordRegularizationDetailsModel.fromJson(json['regularization_details'])
+      regularizationDetails:
+          json['regularization_details'] is Map<String, dynamic>
+          ? AttendanceRecordRegularizationDetailsModel.fromJson(
+              json['regularization_details'],
+            )
           : null,
     );
   }
@@ -454,7 +469,6 @@ class AttendanceRecordsHistoryByIdData {
   }
 }
 
-
 // ── Attendance Employee Report Models ─────────────────────────────────────────────────
 
 class ReportEmployeeInfoModel {
@@ -471,7 +485,7 @@ class ReportEmployeeInfoModel {
     required this.firstName,
     required this.lastName,
     this.department,
-    required this.company
+    required this.company,
   });
 
   factory ReportEmployeeInfoModel.fromJson(Map<String, dynamic> json) {
@@ -502,18 +516,18 @@ class ReportPeriodModel {
     required this.totalDays,
     required this.workingDays,
     required this.weekends,
-    required this.holidays
+    required this.holidays,
   });
-  
+
   factory ReportPeriodModel.fromJson(Map<String, dynamic> json) {
     return ReportPeriodModel(
-      month: json['month'] as String?,
-      fromDate: json.containsKey('month') ? DateTime.parse(json['start_date']) : DateTime.parse(json['week_start']),
-      toDate: json.containsKey('month') ? DateTime.parse(json['end_date']) : DateTime.parse(json['week_end']),
-      totalDays: json['total_days'] as int? ?? 0,
-      workingDays: json['working_days'] as int? ?? 0,
-      weekends: json['weekends'] as int? ?? 0,
-      holidays: json['holidays'] as int? ?? 0,
+      month: json['month']?.toString(),
+      fromDate: _asDate(json['start_date'] ?? json['week_start']),
+      toDate: _asDate(json['end_date'] ?? json['week_end']),
+      totalDays: _asInt(json['total_days']),
+      workingDays: _asInt(json['working_days']),
+      weekends: _asInt(json['weekends']),
+      holidays: _asInt(json['holidays']),
     );
   }
 }
@@ -528,15 +542,15 @@ class AttendanceWorkScheduleModel {
     required this.dutyDurationHours,
     required this.shiftStart,
     required this.shiftEnd,
-    required this.isNightShift
+    required this.isNightShift,
   });
 
   factory AttendanceWorkScheduleModel.fromJson(Map<String, dynamic> json) {
     return AttendanceWorkScheduleModel(
-      dutyDurationHours: double.tryParse(json['duty_duration_hours'] as String) ?? 0,
-      shiftStart: json['shift_start'] as String,
-      shiftEnd: json['shift_end'] as String,
-      isNightShift: json['is_night_Shift'] as bool,
+      dutyDurationHours: _asDouble(json['duty_duration_hours']),
+      shiftStart: json['shift_start']?.toString() ?? 'N/A',
+      shiftEnd: json['shift_end']?.toString() ?? 'N/A',
+      isNightShift: json['is_night_shift'] as bool? ?? false,
     );
   }
 }
@@ -570,17 +584,17 @@ class AttendanceRecordSummaryModelNew {
 
   factory AttendanceRecordSummaryModelNew.fromJson(Map<String, dynamic> json) {
     return AttendanceRecordSummaryModelNew(
-      totalDays: json['total_days'] as int,
-      workingDays: json['working_days'] as int,
-      weekends: json['weekends'] as int,
-      holidays: json['holidays'] as int,
-      presentDays: json['present_days'] as int,
-      absentDays: json['absent_days'] as int,
-      lateDays: json['late_days'] as int,
-      halfDays: json['half_days'] as int,
-      onLeaveDays: json['on_leave_days'] as int,
-      noRecordDays: json['no_record_days'] as int,
-      attendancePercentage: json['no_record_days'] as String,
+      totalDays: _asInt(json['total_days']),
+      workingDays: _asInt(json['working_days']),
+      weekends: _asInt(json['weekends']),
+      holidays: _asInt(json['holidays']),
+      presentDays: _asInt(json['present_days']),
+      absentDays: _asInt(json['absent_days']),
+      lateDays: _asInt(json['late_days']),
+      halfDays: _asInt(json['half_days']),
+      onLeaveDays: _asInt(json['on_leave_days']),
+      noRecordDays: _asInt(json['no_record_days']),
+      attendancePercentage: json['attendance_percentage']?.toString() ?? '0%',
     );
   }
 }
@@ -604,12 +618,12 @@ class AttendanceTimeSummaryModel {
 
   factory AttendanceTimeSummaryModel.fromJson(Map<String, dynamic> json) {
     return AttendanceTimeSummaryModel(
-      totalWorkedHours: double.tryParse(json['total_worked_hours'] as String) ?? 0,
-      totalRegularHours: double.tryParse(json['total_regular_hours'] as String) ?? 0,
-      totalOvertimeHours: double.tryParse(json['total_overtime_hours'] as String) ?? 0,
-      totalLateHours: double.tryParse(json['total_late_hours'] as String) ?? 0,
-      lateDaysCount: json['late_days_count'] as int,
-      averageDailyHours: double.tryParse(json['average_daily_hours'] as String) ?? 0,
+      totalWorkedHours: _asDouble(json['total_worked_hours']),
+      totalRegularHours: _asDouble(json['total_regular_hours']),
+      totalOvertimeHours: _asDouble(json['total_overtime_hours']),
+      totalLateHours: _asDouble(json['total_late_hours']),
+      lateDaysCount: _asInt(json['late_days_count']),
+      averageDailyHours: _asDouble(json['average_daily_hours']),
     );
   }
 }
@@ -623,9 +637,9 @@ class HolidayModel {
 
   factory HolidayModel.fromJson(Map<String, dynamic> json) {
     return HolidayModel(
-      date: DateTime.parse(json['date'] as String),
-      name: json['name'] as String,
-      type: json['type'] as String,
+      date: _asDate(json['date']),
+      name: json['name']?.toString() ?? 'Holiday',
+      type: json['type']?.toString() ?? 'unknown',
     );
   }
 }
@@ -638,10 +652,10 @@ class HolidayDetailsModel {
 
   factory HolidayDetailsModel.fromJson(Map<String, dynamic> json) {
     return HolidayDetailsModel(
-      totalHolidays: json['total_holidays'] as int,
-      holidayList: (json['holiday_list'] as List<Map<String, dynamic>>).map((element) {
-        return HolidayModel.fromJson(element);
-      }).toList(growable: false),
+      totalHolidays: _asInt(json['total_holidays']),
+      holidayList: (json['holiday_list'] as List? ?? const [])
+          .map((element) => HolidayModel.fromJson(_asJsonMap(element)))
+          .toList(growable: false),
     );
   }
 }
@@ -650,14 +664,17 @@ class WeekendDetailsModel {
   final int totalWeekends;
   final List<DateTime> weekendDates;
 
-  WeekendDetailsModel({required this.totalWeekends, required this.weekendDates});
+  WeekendDetailsModel({
+    required this.totalWeekends,
+    required this.weekendDates,
+  });
 
   factory WeekendDetailsModel.fromJson(Map<String, dynamic> json) {
     return WeekendDetailsModel(
-      totalWeekends: json['total_weekends'] as int,
-      weekendDates: (json['weekend_dates'] as List<String>).map((element) {
-        return DateTime.parse(element);
-      }).toList(growable: false),
+      totalWeekends: _asInt(json['total_weekends']),
+      weekendDates: (json['weekend_dates'] as List? ?? const [])
+          .map(_asDate)
+          .toList(growable: false),
     );
   }
 }
@@ -689,16 +706,16 @@ class BaseAttendanceDataModel {
 
   factory BaseAttendanceDataModel.fromJson(Map<String, dynamic> json) {
     return BaseAttendanceDataModel(
-      clockIn: json['clock_in'] as String,
-      clockOut: json['clock_out'] as String,
-      totalWorkedHours: double.tryParse(json['total_worked_hours'] as String) ?? 0,
-      regularHours: double.tryParse(json['regular_hours'] as String) ?? 0,
-      overtimeHours: double.tryParse(json['overtime_hours'] as String) ?? 0,
-      lateMinutes: json['late_minutes'] as int,
-      status: json['status'] as String,
-      notes: json['notes'] as String,
-      checkInLocation: json['check_in_location'] as String,
-      checkOutLocation: json['check_out_location'] as String,
+      clockIn: json['clock_in']?.toString() ?? 'N/A',
+      clockOut: json['clock_out']?.toString() ?? 'N/A',
+      totalWorkedHours: _asDouble(json['total_worked_hours']),
+      regularHours: _asDouble(json['regular_hours']),
+      overtimeHours: _asDouble(json['overtime_hours']),
+      lateMinutes: _asInt(json['late_minutes']),
+      status: json['status']?.toString() ?? 'No Record',
+      notes: json['notes']?.toString() ?? '',
+      checkInLocation: json['check_in_location']?.toString() ?? 'N/A',
+      checkOutLocation: json['check_out_location']?.toString() ?? 'N/A',
     );
   }
 }
@@ -722,17 +739,17 @@ class DailyAttendanceDataModel extends BaseAttendanceDataModel {
 
   factory DailyAttendanceDataModel.fromJson(Map<String, dynamic> json) {
     return DailyAttendanceDataModel(
-      clockIn: json['clock_in'] as String,
-      clockOut: json['clock_out'] as String,
-      totalWorkedHours: double.tryParse(json['total_worked_hours'] as String) ?? 0,
-      regularHours: double.tryParse(json['regular_hours'] as String) ?? 0,
-      overtimeHours: double.tryParse(json['overtime_hours'] as String) ?? 0,
-      lateMinutes: json['late_minutes'] as int,
-      status: json['status'] as String,
-      notes: json['notes'] as String,
-      checkInLocation: json['check_in_location'] as String,
-      checkOutLocation: json['check_out_location'] as String,
-      lateHours: (json['late_hours'] as num).toDouble(),
+      clockIn: json['clock_in']?.toString() ?? 'N/A',
+      clockOut: json['clock_out']?.toString() ?? 'N/A',
+      totalWorkedHours: _asDouble(json['total_worked_hours']),
+      regularHours: _asDouble(json['regular_hours']),
+      overtimeHours: _asDouble(json['overtime_hours']),
+      lateMinutes: _asInt(json['late_minutes']),
+      status: json['status']?.toString() ?? 'No Record',
+      notes: json['notes']?.toString() ?? '',
+      checkInLocation: json['check_in_location']?.toString() ?? 'N/A',
+      checkOutLocation: json['check_out_location']?.toString() ?? 'N/A',
+      lateHours: _asDouble(json['late_hours']),
     );
   }
 }
@@ -744,7 +761,7 @@ class WeeklyMonthlyAttendanceDataModel extends BaseAttendanceDataModel {
   final bool isWeekend;
   final bool isHoliday;
   final bool isNonWorkingDay;
-  final dynamic? holidayInfo;
+  final dynamic holidayInfo;
 
   WeeklyMonthlyAttendanceDataModel({
     required super.clockIn,
@@ -768,27 +785,113 @@ class WeeklyMonthlyAttendanceDataModel extends BaseAttendanceDataModel {
 
   factory WeeklyMonthlyAttendanceDataModel.fromJson(Map<String, dynamic> json) {
     return WeeklyMonthlyAttendanceDataModel(
-      clockIn: json['clock_in'] as String,
-      clockOut: json['clock_out'] as String,
-      totalWorkedHours: double.tryParse(json['total_worked_hours'] as String) ?? 0,
-      regularHours: double.tryParse(json['regular_hours'] as String) ?? 0,
-      overtimeHours: double.tryParse(json['overtime_hours'] as String) ?? 0,
-      lateMinutes: json['late_minutes'] as int,
-      status: json['status'] as String,
-      notes: json['notes'] as String,
-      checkInLocation: json['check_in_location'] as String,
-      checkOutLocation: json['check_out_location'] as String,
-      date: DateTime.parse(json['date'] as String),
-      weekday: json['weekday'] as String,
-      dutyDurationHours: json['duty_duration_hours'] as String,
-      isWeekend: json['is_weekend'] as bool,
-      isHoliday: json['is_holiday'] as bool,
-      isNonWorkingDay: json['is_non_working_day'] as bool,
+      clockIn: json['clock_in']?.toString() ?? 'N/A',
+      clockOut: json['clock_out']?.toString() ?? 'N/A',
+      totalWorkedHours: _asDouble(json['total_worked_hours']),
+      regularHours: _asDouble(json['regular_hours']),
+      overtimeHours: _asDouble(json['overtime_hours']),
+      lateMinutes: _asInt(json['late_minutes']),
+      status: json['status']?.toString() ?? 'No Record',
+      notes: json['notes']?.toString() ?? '',
+      checkInLocation: json['check_in_location']?.toString() ?? 'N/A',
+      checkOutLocation: json['check_out_location']?.toString() ?? 'N/A',
+      date: _asDate(json['date']),
+      weekday: json['weekday']?.toString() ?? '',
+      dutyDurationHours: json['duty_duration_hours']?.toString() ?? '0.00',
+      isWeekend: json['is_weekend'] as bool? ?? false,
+      isHoliday: json['is_holiday'] as bool? ?? false,
+      isNonWorkingDay: json['is_non_working_day'] as bool? ?? false,
       holidayInfo: json['holiday_info'],
     );
   }
 }
 
 class EmployeeDailyReportModel {
+  final bool strictAttendanceMode;
+  final ReportEmployeeInfoModel employeeInfo;
+  final DateTime date;
+  final String weekday;
+  final DailyAttendanceDataModel attendanceData;
 
+  EmployeeDailyReportModel({
+    required this.strictAttendanceMode,
+    required this.employeeInfo,
+    required this.date,
+    required this.weekday,
+    required this.attendanceData,
+  });
+
+  factory EmployeeDailyReportModel.fromJson(Map<String, dynamic> json) {
+    final reportDate = _asJsonMap(json['report_date']);
+    return EmployeeDailyReportModel(
+      strictAttendanceMode: json['strict_attendance_mode'] as bool? ?? false,
+      employeeInfo: ReportEmployeeInfoModel.fromJson(
+        _asJsonMap(json['employee_info']),
+      ),
+      date: _asDate(reportDate['date']),
+      weekday: reportDate['weekday']?.toString() ?? '',
+      attendanceData: DailyAttendanceDataModel.fromJson(
+        _asJsonMap(json['attendance_data']),
+      ),
+    );
+  }
+}
+
+class EmployeePeriodReportModel {
+  final bool strictAttendanceMode;
+  final ReportEmployeeInfoModel employeeInfo;
+  final ReportPeriodModel reportPeriod;
+  final AttendanceWorkScheduleModel workSchedule;
+  final AttendanceRecordSummaryModelNew summary;
+  final AttendanceTimeSummaryModel timeSummary;
+  final HolidayDetailsModel holidayDetails;
+  final WeekendDetailsModel weekendDetails;
+  final List<WeeklyMonthlyAttendanceDataModel> attendance;
+
+  EmployeePeriodReportModel({
+    required this.strictAttendanceMode,
+    required this.employeeInfo,
+    required this.reportPeriod,
+    required this.workSchedule,
+    required this.summary,
+    required this.timeSummary,
+    required this.holidayDetails,
+    required this.weekendDetails,
+    required this.attendance,
+  });
+
+  factory EmployeePeriodReportModel.fromJson(Map<String, dynamic> json) {
+    final rawAttendance =
+        json['daily_attendance'] ?? json['detailed_attendance'];
+    return EmployeePeriodReportModel(
+      strictAttendanceMode: json['strict_attendance_mode'] as bool? ?? false,
+      employeeInfo: ReportEmployeeInfoModel.fromJson(
+        _asJsonMap(json['employee_info']),
+      ),
+      reportPeriod: ReportPeriodModel.fromJson(
+        _asJsonMap(json['report_period']),
+      ),
+      workSchedule: AttendanceWorkScheduleModel.fromJson(
+        _asJsonMap(json['work_schedule']),
+      ),
+      summary: AttendanceRecordSummaryModelNew.fromJson(
+        _asJsonMap(json['summary']),
+      ),
+      timeSummary: AttendanceTimeSummaryModel.fromJson(
+        _asJsonMap(json['time_summary']),
+      ),
+      holidayDetails: HolidayDetailsModel.fromJson(
+        _asJsonMap(json['holiday_details']),
+      ),
+      weekendDetails: WeekendDetailsModel.fromJson(
+        _asJsonMap(json['weekend_details']),
+      ),
+      attendance: (rawAttendance as List? ?? const [])
+          .map(
+            (item) =>
+                WeeklyMonthlyAttendanceDataModel.fromJson(_asJsonMap(item)),
+          )
+          .toList(growable: false),
+    );
+  }
 }

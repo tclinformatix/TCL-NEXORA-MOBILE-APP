@@ -99,7 +99,9 @@ class AttendanceRecordRepository {
       'employee_id': employeeId,
     };
 
-    if (type == AttendanceRecordType.monthly) {
+    if (type == AttendanceRecordType.monthly ||
+        type == AttendanceRecordType.monthlyPdf ||
+        type == AttendanceRecordType.monthlyExcel) {
       queryParameters['month'] = DateFormat(
         'yyyy-MM',
       ).format(attendanceReportDate!);
@@ -141,13 +143,26 @@ class AttendanceRecordRepository {
       attendanceReportDateTo: attendanceReportDateTo,
     );
 
-    const filename = 'Attendance Report.pdf';
+    final isExcel =
+        type == AttendanceRecordType.dailyExcel ||
+        type == AttendanceRecordType.weeklyExcel ||
+        type == AttendanceRecordType.monthlyExcel ||
+        type == AttendanceRecordType.customRangeExcel;
+    final reportName = type.name
+        .replaceAll('Pdf', '')
+        .replaceAll('Excel', '')
+        .replaceAllMapped(
+          RegExp(r'([A-Z])'),
+          (match) => ' ${match.group(1)!.toLowerCase()}',
+        );
+    final filename =
+        'Employee_${reportName.replaceAll(' ', '_')}_attendance.${isExcel ? 'xlsx' : 'pdf'}';
 
     try {
       final result = await _downloadManager.downloadToDownloads(
         url: url,
         fileName: filename,
-        mimeType: MimeType.pdf,
+        mimeType: isExcel ? MimeType.microsoftExcel : MimeType.pdf,
       );
 
       return result;
@@ -158,6 +173,40 @@ class AttendanceRecordRepository {
         details: e.response?.data,
       );
     }
+  }
+
+  Future<T> fetchAttendanceReport<T>({
+    required AttendanceRecordType type,
+    required int companyId,
+    required String employeeId,
+    required DateTime date,
+    required T Function(Map<String, dynamic>) parser,
+  }) async {
+    final url = buildAttendanceReportUrl(
+      type: type,
+      companyId: companyId,
+      employeeId: employeeId,
+      attendanceReportDate: date,
+    );
+    final response = await _apiService.get(
+      url,
+      requiresAuth: true,
+      backend: backend,
+    );
+    final decoded = _apiService.safeDecode(response.data);
+    if (response.statusCode != null &&
+        response.statusCode! >= 200 &&
+        response.statusCode! < 300 &&
+        decoded is Map<String, dynamic>) {
+      return parser(decoded);
+    }
+    throw ApiException(
+      statusCode: response.statusCode,
+      message:
+          _apiService.extractMessage(decoded) ??
+          'Failed to load employee attendance report',
+      details: decoded is Map<String, dynamic> ? decoded : null,
+    );
   }
 
   String? _extractMessage(dynamic decoded) {

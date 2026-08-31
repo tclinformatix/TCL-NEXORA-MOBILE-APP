@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:nexora/utils/color_resolver.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
 
@@ -10,6 +11,7 @@ import '../../models/permission_models.dart';
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../modals/audit_history_modal.dart';
 import '../../providers/attendanceProviders/attendance_record_provider.dart';
+import '../../repositories/attendanceRepositories/attendance_record_repository.dart';
 import '../../routes/app_routes.dart';
 import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
@@ -261,13 +263,6 @@ class _AttendanceRecordsScreenState extends State<AttendanceRecordsScreen> {
     );
   }
 
-  void _exportReportsStub(BuildContext context) {
-    CustomToast.showToast(
-      'Export Reports is coming soon.',
-      type: ToastType.info,
-    );
-  }
-
   Future<void> _openCompanyExportModal(
     BuildContext context,
     AttendanceRecordProvider provider,
@@ -280,17 +275,15 @@ class _AttendanceRecordsScreenState extends State<AttendanceRecordsScreen> {
       useSafeArea: true,
       isScrollControlled: true,
       requestFocus: false,
-      builder: (context) =>
-          const CompanyExportReportModal(),
+      builder: (context) => const CompanyExportReportModal(),
     );
   }
 
   Future<void> _openEmployeeReportModal(
-      BuildContext context,
-      AttendanceRecordListItemModel attendanceEmployee,
-      ) async {
-
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
+    BuildContext context,
+    AttendanceRecordListItemModel attendanceEmployee,
+  ) async {
+    await showModalBottomSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -621,8 +614,7 @@ class _AttendanceRecordsScreenState extends State<AttendanceRecordsScreen> {
                 _openHistoryByIdModal(context, item.id, item.employeeName),
             hasExcelExportPermission: provider.hasExcelExportPermission,
             hasPdfExportPermission: provider.hasExportPermission,
-            onOpenEmployeeReport: () =>
-                _openEmployeeReportModal(context, item),
+            onOpenEmployeeReport: () => _openEmployeeReportModal(context, item),
           );
         },
       ),
@@ -841,7 +833,9 @@ class AttendanceRecordCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final canViewHistory = hasAuditViewPermission && onViewHistory != null;
-    final canViewEmployeeReport = (hasExcelExportPermission || hasPdfExportPermission) && onOpenEmployeeReport != null;
+    final canViewEmployeeReport =
+        (hasExcelExportPermission || hasPdfExportPermission) &&
+        onOpenEmployeeReport != null;
 
     final statusColor = _statusColor(item.status);
     final statusLabel = statusChoices[item.status] ?? item.status;
@@ -881,29 +875,35 @@ class AttendanceRecordCard extends StatelessWidget {
                                   spacing: 8,
                                   runSpacing: 4,
                                   children: [
-                                    if (item.leaveDetails != null && item.leaveDetails!.appliedForLeave)...[
+                                    if (item.leaveDetails != null &&
+                                        item.leaveDetails!.appliedForLeave) ...[
                                       GenericChip(
                                         label: 'Applied for Leave',
                                         color: Colors.teal,
-                                        fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
-                                      )
+                                        fontSize: Theme.of(
+                                          context,
+                                        ).textTheme.labelLarge?.fontSize,
+                                      ),
                                     ],
-                                    if (item.regularizationDetails != null && item.regularizationDetails!.appliedForRegularization)...[
+                                    if (item.regularizationDetails != null &&
+                                        item
+                                            .regularizationDetails!
+                                            .appliedForRegularization) ...[
                                       GenericChip(
                                         label: 'Applied for Regularization',
                                         color: Colors.amber,
-                                        fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
-                                      )
+                                        fontSize: Theme.of(
+                                          context,
+                                        ).textTheme.labelLarge?.fontSize,
+                                      ),
                                     ],
                                   ],
                                 ),
 
-
                                 Text(
                                   item.employeeName,
-                                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                  ),
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(fontWeight: FontWeight.bold),
                                 ),
 
                                 Text(
@@ -917,7 +917,9 @@ class AttendanceRecordCard extends StatelessWidget {
                           SolidColorChip(
                             label: statusLabel,
                             color: statusColor,
-                            fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
+                            fontSize: Theme.of(
+                              context,
+                            ).textTheme.labelLarge?.fontSize,
                           ),
                         ],
                       ),
@@ -932,7 +934,7 @@ class AttendanceRecordCard extends StatelessWidget {
                           child: const Text('View History'),
                         ),
                       ],
-                      if (canViewEmployeeReport)...[
+                      if (canViewEmployeeReport) ...[
                         PopupMenuItem(
                           onTap: onOpenEmployeeReport,
                           child: const Text('Employee Reports'),
@@ -946,7 +948,10 @@ class AttendanceRecordCard extends StatelessWidget {
 
             if (entityLine.isNotEmpty) ...[
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 4,
+                ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -973,8 +978,8 @@ class AttendanceRecordCard extends StatelessWidget {
               decoration: ShapeDecoration(
                 color: Colors.blueGrey.withAlpha(40),
                 shape: RoundedSuperellipseBorder(
-                  borderRadius: BorderRadius.circular(12)
-                )
+                  borderRadius: BorderRadius.circular(12),
+                ),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -982,13 +987,16 @@ class AttendanceRecordCard extends StatelessWidget {
                   Expanded(
                     child: Container(
                       padding: const EdgeInsets.only(right: 8),
-                      decoration: const BoxDecoration(border: Border(right: BorderSide(color: Colors.grey))),
+                      decoration: const BoxDecoration(
+                        border: Border(right: BorderSide(color: Colors.grey)),
+                      ),
                       child: _CheckColumn(
                         label: 'Check In',
                         time: item.checkInTime,
                         location: item.checkInLocation,
                         method:
-                            methodChoices[item.checkInMethod] ?? item.checkInMethod,
+                            methodChoices[item.checkInMethod] ??
+                            item.checkInMethod,
                       ),
                     ),
                   ),
@@ -1009,7 +1017,7 @@ class AttendanceRecordCard extends StatelessWidget {
               ),
             ),
 
-            const SizedBox(height: 4,),
+            const SizedBox(height: 4),
 
             Container(
               width: double.infinity,
@@ -1040,8 +1048,6 @@ class AttendanceRecordCard extends StatelessWidget {
                 ],
               ),
             ),
-
-
           ],
         ),
       ),
@@ -1081,38 +1087,46 @@ class _CheckColumn extends StatelessWidget {
           spacing: 12,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            if (location != null && location!.isNotEmpty)...[
+            if (location != null && location!.isNotEmpty) ...[
               _iconEntry(
                 context,
                 icon: Icons.location_on,
                 label: location!,
                 textStyle: Theme.of(context).textTheme.labelLarge,
-              )
+              ),
             ],
-            if (method != null && method!.isNotEmpty)...[
+            if (method != null && method!.isNotEmpty) ...[
               _iconEntry(
                 context,
                 icon: Icons.lock,
                 label: method!,
                 textStyle: Theme.of(context).textTheme.labelLarge,
-              )
+              ),
             ],
           ],
         ),
-
       ],
     );
   }
 
-  Widget _iconEntry(BuildContext context, {required IconData icon, required String label, TextStyle? textStyle}) {
-    final resolvedTextStyle = textStyle ?? Theme.of(context).textTheme.labelLarge;
+  Widget _iconEntry(
+    BuildContext context, {
+    required IconData icon,
+    required String label,
+    TextStyle? textStyle,
+  }) {
+    final resolvedTextStyle =
+        textStyle ?? Theme.of(context).textTheme.labelLarge;
     return RichText(
       text: TextSpan(
         children: [
-          WidgetSpan(alignment: PlaceholderAlignment.middle, child: Padding(
-            padding: const EdgeInsets.only(right: 2),
-            child: Icon(icon, size: resolvedTextStyle!.fontSize! - 1),
-          )),
+          WidgetSpan(
+            alignment: PlaceholderAlignment.middle,
+            child: Padding(
+              padding: const EdgeInsets.only(right: 2),
+              child: Icon(icon, size: resolvedTextStyle!.fontSize! - 1),
+            ),
+          ),
           TextSpan(text: label, style: resolvedTextStyle),
         ],
       ),
@@ -1153,8 +1167,12 @@ class _LockUnlockAttendanceModalState extends State<LockUnlockAttendanceModal> {
     super.initState();
     _startDate = widget.initialStartDate;
     _endDate = widget.initialEndDate;
-    _startDateController.text = DateFormat('dd/MM/yyyy').format(widget.initialStartDate);
-    _endDateController.text = DateFormat('dd/MM/yyyy').format(widget.initialEndDate);
+    _startDateController.text = DateFormat(
+      'dd/MM/yyyy',
+    ).format(widget.initialStartDate);
+    _endDateController.text = DateFormat(
+      'dd/MM/yyyy',
+    ).format(widget.initialEndDate);
   }
 
   @override
@@ -1295,16 +1313,17 @@ class _LockUnlockAttendanceModalState extends State<LockUnlockAttendanceModal> {
                           isRequired: true,
                           isReadOnly: true,
                           hint: 'dd/mm/yyyy',
-                          suffix: _startDate != null ?
-                            IconButton(
-                              onPressed: () {
-                                setState(() {
-                                  _startDate = null;
-                                  _startDateController.clear();
-                                });
-                              },
-                              icon: const Icon(Icons.close)
-                            ) : null,
+                          suffix: _startDate != null
+                              ? IconButton(
+                                  onPressed: () {
+                                    setState(() {
+                                      _startDate = null;
+                                      _startDateController.clear();
+                                    });
+                                  },
+                                  icon: const Icon(Icons.close),
+                                )
+                              : null,
                           suffixIcon: const Icon(
                             Icons.calendar_today_outlined,
                             size: 18,
@@ -1317,16 +1336,17 @@ class _LockUnlockAttendanceModalState extends State<LockUnlockAttendanceModal> {
                           isRequired: true,
                           isReadOnly: true,
                           hint: 'dd/mm/yyyy',
-                          suffix: _endDate != null ?
-                            IconButton(
-                              onPressed: () {
-                                setState(() {
-                                  _endDate = null;
-                                  _endDateController.clear();
-                                });
-                              },
-                              icon: const Icon(Icons.close)
-                            ) : null,
+                          suffix: _endDate != null
+                              ? IconButton(
+                                  onPressed: () {
+                                    setState(() {
+                                      _endDate = null;
+                                      _endDateController.clear();
+                                    });
+                                  },
+                                  icon: const Icon(Icons.close),
+                                )
+                              : null,
                           suffixIcon: const Icon(
                             Icons.calendar_today_outlined,
                             size: 18,
@@ -1431,7 +1451,7 @@ class ModalNote {
     this.icon,
     required this.title,
     required this.note,
-    this.color = Colors.teal
+    this.color = Colors.teal,
   });
 }
 
@@ -1445,7 +1465,6 @@ class ExportReportGenericModal extends StatelessWidget {
   final Widget? child;
   final ModalNote? modalNote;
   final List<Widget>? actions;
-
 
   const ExportReportGenericModal({
     super.key,
@@ -1462,7 +1481,6 @@ class ExportReportGenericModal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-
     return SafeArea(
       child: Padding(
         padding: EdgeInsets.only(
@@ -1504,7 +1522,7 @@ class ExportReportGenericModal extends StatelessWidget {
                               ?.copyWith(fontWeight: FontWeight.bold),
                           textAlign: TextAlign.center,
                         ),
-                        if (subTitle != null)...[
+                        if (subTitle != null) ...[
                           const SizedBox(height: 6),
                           subTitle!,
                         ],
@@ -1523,7 +1541,7 @@ class ExportReportGenericModal extends StatelessWidget {
                     child: Column(
                       spacing: 16,
                       children: [
-                        for (var detail in details!.entries)...[
+                        for (var detail in details!.entries) ...[
                           Row(
                             spacing: 6,
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1532,9 +1550,8 @@ class ExportReportGenericModal extends StatelessWidget {
                                 flex: 1,
                                 child: Text(
                                   detail.key,
-                                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                    fontWeight: FontWeight.bold
-                                  ),
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(fontWeight: FontWeight.bold),
                                 ),
                               ),
                               Expanded(
@@ -1551,7 +1568,7 @@ class ExportReportGenericModal extends StatelessWidget {
                     ),
                   ),
 
-                  if (modalNote != null)...[
+                  if (modalNote != null) ...[
                     const SizedBox(height: 16),
 
                     Container(
@@ -1565,11 +1582,13 @@ class ExportReportGenericModal extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         spacing: 6,
                         children: [
-                          if (modalNote!.icon != null)...[
+                          if (modalNote!.icon != null) ...[
                             Icon(
                               modalNote!.icon!,
                               color: modalNote!.color,
-                              size: Theme.of(context).textTheme.bodyMedium?.fontSize,
+                              size: Theme.of(
+                                context,
+                              ).textTheme.bodyMedium?.fontSize,
                             ),
                           ],
                           Expanded(
@@ -1579,16 +1598,16 @@ class ExportReportGenericModal extends StatelessWidget {
                               children: [
                                 Text(
                                   modalNote!.title,
-                                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                    color: modalNote!.color,
-                                  ),
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(
+                                        fontWeight: FontWeight.bold,
+                                        color: modalNote!.color,
+                                      ),
                                 ),
                                 Text(
                                   modalNote!.note,
-                                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                    color: modalNote!.color,
-                                  ),
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(color: modalNote!.color),
                                 ),
                               ],
                             ),
@@ -1600,7 +1619,7 @@ class ExportReportGenericModal extends StatelessWidget {
 
                   const SizedBox(height: 24),
 
-                  if (actions != null && actions!.isNotEmpty)...[
+                  if (actions != null && actions!.isNotEmpty) ...[
                     Row(
                       mainAxisAlignment: MainAxisAlignment.end,
                       spacing: 12,
@@ -1676,16 +1695,17 @@ class ExportCompanyDailyModal extends StatelessWidget {
           children: [
             TextSpan(
               text: provider.selectedCompany?.name ?? 'N/A',
-              style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold)
-            )
-          ]
+              style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
+            ),
+          ],
         ),
       ),
       details: details,
       modalNote: ModalNote(
         icon: Icons.info_outline_rounded,
         title: 'Export Details',
-        note: 'The exported report will include daily attendance data based on your current filter settings.'
+        note:
+            'The exported report will include daily attendance data based on your current filter settings.',
       ),
       actions: [
         OutlinedButton(
@@ -1693,7 +1713,7 @@ class ExportCompanyDailyModal extends StatelessWidget {
           style: OutlinedButton.styleFrom(
             shape: RoundedSuperellipseBorder(
               borderRadius: BorderRadius.circular(12),
-            )
+            ),
           ),
           child: const Text('Cancel'),
         ),
@@ -1709,30 +1729,36 @@ class ExportCompanyDailyModal extends StatelessWidget {
           ),
 
           itemBuilder: (context) => [
-            if (provider.hasExportPermission)...[
+            if (provider.hasExportPermission) ...[
               PopupMenuItem(
                 onTap: () {
                   // TODO: Implement PDF file download
                 },
                 child: const ListTile(
-                  leading: Icon(Icons.insert_drive_file_rounded, color: Colors.red,),
+                  leading: Icon(
+                    Icons.insert_drive_file_rounded,
+                    color: Colors.red,
+                  ),
                   title: Text('Export PDF'),
                 ),
               ),
             ],
-            if (provider.hasExcelExportPermission)...[
+            if (provider.hasExcelExportPermission) ...[
               PopupMenuItem(
                 onTap: () {
                   // TODO: Implement Excel file download
                 },
                 child: const ListTile(
-                  leading: Icon(Icons.insert_drive_file_rounded, color: Colors.green,),
+                  leading: Icon(
+                    Icons.insert_drive_file_rounded,
+                    color: Colors.green,
+                  ),
                   title: Text('Export Excel'),
                 ),
               ),
             ],
           ],
-        )
+        ),
       ],
     );
   }
@@ -1752,13 +1778,13 @@ class ExportCompanyMonthlySummarizedModal extends StatelessWidget {
     final selectedLocation = selectedLocationId == null
         ? null
         : provider.filterLocations.firstWhere(
-          (location) => location.id == selectedLocationId,
-    );
+            (location) => location.id == selectedLocationId,
+          );
     final selectedDepartment = selectedDepartmentId == null
         ? null
         : provider.filterDepartments.firstWhere(
-          (department) => department.id == selectedDepartmentId,
-    );
+            (department) => department.id == selectedDepartmentId,
+          );
 
     final locationName = selectedLocation == null
         ? 'All Locations'
@@ -1766,9 +1792,9 @@ class ExportCompanyMonthlySummarizedModal extends StatelessWidget {
     final departmentName = selectedDepartment == null
         ? 'All Departments'
         : _nameWithCode(
-      selectedDepartment.name,
-      selectedDepartment.departmentCode,
-    );
+            selectedDepartment.name,
+            selectedDepartment.departmentCode,
+          );
     final statusName = selectedStatus == null
         ? 'All Statuses'
         : provider.statusChoices[selectedStatus] ?? selectedStatus;
@@ -1792,29 +1818,30 @@ class ExportCompanyMonthlySummarizedModal extends StatelessWidget {
       subTitle: RichText(
         textAlign: TextAlign.center,
         text: TextSpan(
-            style: textTheme.bodySmall,
-            text: 'Export monthly summarized attendance report for ',
-            children: [
-              TextSpan(
-                  text: provider.selectedCompany?.name ?? 'N/A',
-                  style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold)
-              )
-            ]
+          style: textTheme.bodySmall,
+          text: 'Export monthly summarized attendance report for ',
+          children: [
+            TextSpan(
+              text: provider.selectedCompany?.name ?? 'N/A',
+              style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
+            ),
+          ],
         ),
       ),
       details: details,
       modalNote: ModalNote(
-          icon: Icons.info_outline_rounded,
-          title: 'Export Details',
-          note: 'The exported report will include monthly summarized attendance data based on your current filter settings.'
+        icon: Icons.info_outline_rounded,
+        title: 'Export Details',
+        note:
+            'The exported report will include monthly summarized attendance data based on your current filter settings.',
       ),
       actions: [
         OutlinedButton(
           onPressed: () => Navigator.pop(context),
           style: OutlinedButton.styleFrom(
-              shape: RoundedSuperellipseBorder(
-                borderRadius: BorderRadius.circular(12),
-              )
+            shape: RoundedSuperellipseBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
           ),
           child: const Text('Cancel'),
         ),
@@ -1830,30 +1857,36 @@ class ExportCompanyMonthlySummarizedModal extends StatelessWidget {
           ),
 
           itemBuilder: (context) => [
-            if (provider.hasExportPermission)...[
+            if (provider.hasExportPermission) ...[
               PopupMenuItem(
                 onTap: () {
                   // TODO: Implement PDF file download
                 },
                 child: const ListTile(
-                  leading: Icon(Icons.insert_drive_file_rounded, color: Colors.red,),
+                  leading: Icon(
+                    Icons.insert_drive_file_rounded,
+                    color: Colors.red,
+                  ),
                   title: Text('Export PDF'),
                 ),
               ),
             ],
-            if (provider.hasExcelExportPermission)...[
+            if (provider.hasExcelExportPermission) ...[
               PopupMenuItem(
                 onTap: () {
                   // TODO: Implement Excel file download
                 },
                 child: const ListTile(
-                  leading: Icon(Icons.insert_drive_file_rounded, color: Colors.green,),
+                  leading: Icon(
+                    Icons.insert_drive_file_rounded,
+                    color: Colors.green,
+                  ),
                   title: Text('Export Excel'),
                 ),
               ),
             ],
           ],
-        )
+        ),
       ],
     );
   }
@@ -1873,13 +1906,13 @@ class ExportCompanyMonthlyCalendarModal extends StatelessWidget {
     final selectedLocation = selectedLocationId == null
         ? null
         : provider.filterLocations.firstWhere(
-          (location) => location.id == selectedLocationId,
-    );
+            (location) => location.id == selectedLocationId,
+          );
     final selectedDepartment = selectedDepartmentId == null
         ? null
         : provider.filterDepartments.firstWhere(
-          (department) => department.id == selectedDepartmentId,
-    );
+            (department) => department.id == selectedDepartmentId,
+          );
 
     final locationName = selectedLocation == null
         ? 'All Locations'
@@ -1887,9 +1920,9 @@ class ExportCompanyMonthlyCalendarModal extends StatelessWidget {
     final departmentName = selectedDepartment == null
         ? 'All Departments'
         : _nameWithCode(
-      selectedDepartment.name,
-      selectedDepartment.departmentCode,
-    );
+            selectedDepartment.name,
+            selectedDepartment.departmentCode,
+          );
     final statusName = selectedStatus == null
         ? 'All Statuses'
         : provider.statusChoices[selectedStatus] ?? selectedStatus;
@@ -1913,29 +1946,30 @@ class ExportCompanyMonthlyCalendarModal extends StatelessWidget {
       subTitle: RichText(
         textAlign: TextAlign.center,
         text: TextSpan(
-            style: textTheme.bodySmall,
-            text: 'Export monthly calendar attendance report for ',
-            children: [
-              TextSpan(
-                  text: provider.selectedCompany?.name ?? 'N/A',
-                  style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold)
-              )
-            ]
+          style: textTheme.bodySmall,
+          text: 'Export monthly calendar attendance report for ',
+          children: [
+            TextSpan(
+              text: provider.selectedCompany?.name ?? 'N/A',
+              style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
+            ),
+          ],
         ),
       ),
       details: details,
       modalNote: ModalNote(
-          icon: Icons.info_outline_rounded,
-          title: 'Export Details',
-          note: 'The exported report will include monthly calendar attendance data based on your current filter settings.'
+        icon: Icons.info_outline_rounded,
+        title: 'Export Details',
+        note:
+            'The exported report will include monthly calendar attendance data based on your current filter settings.',
       ),
       actions: [
         OutlinedButton(
           onPressed: () => Navigator.pop(context),
           style: OutlinedButton.styleFrom(
-              shape: RoundedSuperellipseBorder(
-                borderRadius: BorderRadius.circular(12),
-              )
+            shape: RoundedSuperellipseBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
           ),
           child: const Text('Cancel'),
         ),
@@ -1951,30 +1985,36 @@ class ExportCompanyMonthlyCalendarModal extends StatelessWidget {
           ),
 
           itemBuilder: (context) => [
-            if (provider.hasExportPermission)...[
+            if (provider.hasExportPermission) ...[
               PopupMenuItem(
                 onTap: () {
                   // TODO: Implement PDF file download
                 },
                 child: const ListTile(
-                  leading: Icon(Icons.insert_drive_file_rounded, color: Colors.red,),
+                  leading: Icon(
+                    Icons.insert_drive_file_rounded,
+                    color: Colors.red,
+                  ),
                   title: Text('Export PDF'),
                 ),
               ),
             ],
-            if (provider.hasExcelExportPermission)...[
+            if (provider.hasExcelExportPermission) ...[
               PopupMenuItem(
                 onTap: () {
                   // TODO: Implement Excel file download
                 },
                 child: const ListTile(
-                  leading: Icon(Icons.insert_drive_file_rounded, color: Colors.green,),
+                  leading: Icon(
+                    Icons.insert_drive_file_rounded,
+                    color: Colors.green,
+                  ),
                   title: Text('Export Excel'),
                 ),
               ),
             ],
           ],
-        )
+        ),
       ],
     );
   }
@@ -1986,20 +2026,19 @@ class ExportCompanyCustomRangeModal extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<AttendanceRecordProvider>();
-    final textTheme = Theme.of(context).textTheme;
     final selectedLocationId = provider.selectedLocationId;
     final selectedDepartmentId = provider.selectedDepartmentId;
 
     final selectedLocation = selectedLocationId == null
         ? null
         : provider.filterLocations.firstWhere(
-          (location) => location.id == selectedLocationId,
-    );
+            (location) => location.id == selectedLocationId,
+          );
     final selectedDepartment = selectedDepartmentId == null
         ? null
         : provider.filterDepartments.firstWhere(
-          (department) => department.id == selectedDepartmentId,
-    );
+            (department) => department.id == selectedDepartmentId,
+          );
 
     final locationName = selectedLocation == null
         ? 'All Locations'
@@ -2007,9 +2046,9 @@ class ExportCompanyCustomRangeModal extends StatelessWidget {
     final departmentName = selectedDepartment == null
         ? 'All Departments'
         : _nameWithCode(
-      selectedDepartment.name,
-      selectedDepartment.departmentCode,
-    );
+            selectedDepartment.name,
+            selectedDepartment.departmentCode,
+          );
 
     final details = <String, String>{
       'Company': provider.selectedCompany?.name ?? 'N/A',
@@ -2036,9 +2075,9 @@ class ExportCompanyCustomRangeModal extends StatelessWidget {
         OutlinedButton(
           onPressed: () => Navigator.pop(context),
           style: OutlinedButton.styleFrom(
-              shape: RoundedSuperellipseBorder(
-                borderRadius: BorderRadius.circular(12),
-              )
+            shape: RoundedSuperellipseBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
           ),
           child: const Text('Cancel'),
         ),
@@ -2054,30 +2093,36 @@ class ExportCompanyCustomRangeModal extends StatelessWidget {
           ),
 
           itemBuilder: (context) => [
-            if (provider.hasExportPermission)...[
+            if (provider.hasExportPermission) ...[
               PopupMenuItem(
                 onTap: () {
                   // TODO: Implement PDF file download
                 },
                 child: const ListTile(
-                  leading: Icon(Icons.insert_drive_file_rounded, color: Colors.red,),
+                  leading: Icon(
+                    Icons.insert_drive_file_rounded,
+                    color: Colors.red,
+                  ),
                   title: Text('Export PDF'),
                 ),
               ),
             ],
-            if (provider.hasExcelExportPermission)...[
+            if (provider.hasExcelExportPermission) ...[
               PopupMenuItem(
                 onTap: () {
                   // TODO: Implement Excel file download
                 },
                 child: const ListTile(
-                  leading: Icon(Icons.insert_drive_file_rounded, color: Colors.green,),
+                  leading: Icon(
+                    Icons.insert_drive_file_rounded,
+                    color: Colors.green,
+                  ),
                   title: Text('Export Excel'),
                 ),
               ),
             ],
           ],
-        )
+        ),
       ],
     );
   }
@@ -2089,7 +2134,14 @@ class ExportMainModal extends StatelessWidget {
   final IconTitleSubtitleObject exportModalHeader;
   final String description;
   final List<ExportTypeButton> exportButtons;
-  const ExportMainModal({super.key, required this.icon, required this.modalTitle, required this.exportModalHeader, required this.description, required this.exportButtons});
+  const ExportMainModal({
+    super.key,
+    required this.icon,
+    required this.modalTitle,
+    required this.exportModalHeader,
+    required this.description,
+    required this.exportButtons,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -2114,17 +2166,19 @@ class ExportMainModal extends StatelessWidget {
               sliver: SliverList.list(
                 children: [
                   Center(
-                    child: ExportModalHeader(exportModalHeader: exportModalHeader,),
+                    child: ExportModalHeader(
+                      exportModalHeader: exportModalHeader,
+                    ),
                   ),
 
-                  const SizedBox(height: 20,),
+                  const SizedBox(height: 20),
 
                   Text(
                     description,
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
 
-                  const SizedBox(height: 20,),
+                  const SizedBox(height: 20),
 
                   GridView.count(
                     crossAxisCount: 2,
@@ -2133,12 +2187,10 @@ class ExportMainModal extends StatelessWidget {
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
                     children: exportButtons,
-
                   ),
-
                 ],
               ),
-            )
+            ),
           ],
         ),
       ),
@@ -2155,21 +2207,29 @@ class ExportModalHeader extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: ShapeDecoration(
-          shape: RoundedSuperellipseBorder(
-              borderRadius: BorderRadius.circular(12)
-          ),
-          color: Colors.blueGrey.withAlpha(40)
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+        color: Colors.blueGrey.withAlpha(40),
       ),
       child: Row(
         spacing: 16,
         children: [
           Container(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.blue.withAlpha(40)
+              shape: BoxShape.circle,
+              color: Colors.blue.withAlpha(40),
             ),
-            child: Icon(exportModalHeader.icon, color: Colors.blue,),
+            child: exportModalHeader.icon != null
+                ? Icon(exportModalHeader.icon, color: Colors.blue)
+                : Text(
+                    exportModalHeader.textIcon ?? 'N/A',
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: Colors.blue
+                    ),
+                ),
           ),
 
           Expanded(
@@ -2179,20 +2239,19 @@ class ExportModalHeader extends StatelessWidget {
               children: [
                 Text(
                   exportModalHeader.title,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      fontWeight: FontWeight.bold
-                  ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
                 ),
-                if (exportModalHeader.widgetSubtitle != null)...[
+                if (exportModalHeader.widgetSubtitle != null) ...[
                   exportModalHeader.widgetSubtitle!,
                 ],
-                if (exportModalHeader.subtitle != null)...[
+                if (exportModalHeader.subtitle != null) ...[
                   Text(
                     exportModalHeader.subtitle!,
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ],
-
               ],
             ),
           ),
@@ -2202,11 +2261,14 @@ class ExportModalHeader extends StatelessWidget {
   }
 }
 
-
 class ExportTypeButton extends StatelessWidget {
   final IconTitleSubtitleObject uiData;
   final VoidCallback onTap;
-  const ExportTypeButton({super.key, required this.uiData, required this.onTap});
+  const ExportTypeButton({
+    super.key,
+    required this.uiData,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -2218,7 +2280,9 @@ class ExportTypeButton extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.blueGrey.withAlpha(20),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Theme.of(context).dividerColor.withAlpha(130))
+          border: Border.all(
+            color: Theme.of(context).dividerColor.withAlpha(130),
+          ),
         ),
         child: Column(
           spacing: 8,
@@ -2227,20 +2291,20 @@ class ExportTypeButton extends StatelessWidget {
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: uiData.color.withAlpha(40)
+                color: uiData.color.withAlpha(40),
               ),
-              child: Icon(uiData.icon, color: uiData.color,),
+              child: Icon(uiData.icon, color: uiData.color),
             ),
 
             Text(
               uiData.title,
-              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                fontWeight: FontWeight.bold
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.bold),
               textAlign: TextAlign.center,
             ),
 
-            if (uiData.subtitle != null)...[
+            if (uiData.subtitle != null) ...[
               Text(
                 uiData.subtitle!,
                 style: Theme.of(context).textTheme.labelLarge,
@@ -2255,18 +2319,20 @@ class ExportTypeButton extends StatelessWidget {
 }
 
 class IconTitleSubtitleObject {
-  final IconData icon;
+  final IconData? icon;
+  final String? textIcon;
   final Color color;
   final String title;
   final String? subtitle;
   final Widget? widgetSubtitle;
 
   IconTitleSubtitleObject({
-    required this.icon,
+    this.icon,
+    this.textIcon,
     required this.color,
     required this.title,
     this.subtitle,
-    this.widgetSubtitle
+    this.widgetSubtitle,
   });
 }
 
@@ -2289,14 +2355,16 @@ class CompanyExportReportModal extends StatelessWidget {
           fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
         ),
       ),
-      description: 'Choose the type of attendance report you want to export for this company',
+      description:
+          'Choose the type of attendance report you want to export for this company',
       exportButtons: [
         ExportTypeButton(
           uiData: IconTitleSubtitleObject(
             icon: Icons.calendar_month_rounded,
             color: Colors.blue,
             title: 'Daily Report',
-            subtitle: 'Export details for ${DateFormat('EEEE, MMM dd, yyyy').format(provider.selectedDate)}'
+            subtitle:
+                'Export details for ${DateFormat('EEEE, MMM dd, yyyy').format(provider.selectedDate)}',
           ),
           onTap: () async {
             await showModalBottomSheet<Map<String, dynamic>>(
@@ -2304,17 +2372,17 @@ class CompanyExportReportModal extends StatelessWidget {
               useSafeArea: true,
               isScrollControlled: true,
               requestFocus: false,
-              builder: (context) =>
-              const ExportCompanyDailyModal(),
+              builder: (context) => const ExportCompanyDailyModal(),
             );
-          }
+          },
         ),
         ExportTypeButton(
           uiData: IconTitleSubtitleObject(
             icon: Icons.event_note,
             color: Colors.green,
             title: 'Monthly - Summarized',
-            subtitle: 'Export monthly summarized report for ${DateFormat('MMMM yyyy').format(provider.selectedDate)}'
+            subtitle:
+                'Export monthly summarized report for ${DateFormat('MMMM yyyy').format(provider.selectedDate)}',
           ),
           onTap: () async {
             await showModalBottomSheet<Map<String, dynamic>>(
@@ -2322,17 +2390,17 @@ class CompanyExportReportModal extends StatelessWidget {
               useSafeArea: true,
               isScrollControlled: true,
               requestFocus: false,
-              builder: (context) =>
-              const ExportCompanyMonthlySummarizedModal(),
+              builder: (context) => const ExportCompanyMonthlySummarizedModal(),
             );
-          }
+          },
         ),
         ExportTypeButton(
           uiData: IconTitleSubtitleObject(
             icon: Icons.calendar_month_rounded,
             color: Colors.amber,
             title: 'Monthly - Calendar',
-            subtitle: 'Export monthly calendar grid report for ${DateFormat('MMMM yyyy').format(provider.selectedDate)}'
+            subtitle:
+                'Export monthly calendar grid report for ${DateFormat('MMMM yyyy').format(provider.selectedDate)}',
           ),
           onTap: () async {
             await showModalBottomSheet<Map<String, dynamic>>(
@@ -2340,17 +2408,16 @@ class CompanyExportReportModal extends StatelessWidget {
               useSafeArea: true,
               isScrollControlled: true,
               requestFocus: false,
-              builder: (context) =>
-              const ExportCompanyMonthlyCalendarModal(),
+              builder: (context) => const ExportCompanyMonthlyCalendarModal(),
             );
-          }
+          },
         ),
         ExportTypeButton(
           uiData: IconTitleSubtitleObject(
             icon: Icons.history,
             color: Colors.teal,
             title: 'Custom Range',
-            subtitle: 'Export custom range with PDF/Excel options'
+            subtitle: 'Export custom range with PDF/Excel options',
           ),
           onTap: () async {
             await showModalBottomSheet<Map<String, dynamic>>(
@@ -2358,11 +2425,10 @@ class CompanyExportReportModal extends StatelessWidget {
               useSafeArea: true,
               isScrollControlled: true,
               requestFocus: false,
-              builder: (context) =>
-              const ExportCompanyCustomRangeModal(),
+              builder: (context) => const ExportCompanyCustomRangeModal(),
             );
-          }
-        )
+          },
+        ),
       ],
     );
   }
@@ -2391,197 +2457,1084 @@ class EmployeeReportTypeModal extends StatelessWidget {
                 child: GenericChip(
                   label: 'ID: ${attendanceEmployee.employee}',
                   color: Colors.grey,
-                )
+                ),
               ),
-              if (attendanceEmployee.designation != null)...[
-                TextSpan(
-                  text: ' • ${attendanceEmployee.designation}'
-                ),
+              if (attendanceEmployee.designation != null) ...[
+                TextSpan(text: ' • ${attendanceEmployee.designation}'),
               ],
-              if (attendanceEmployee.employeeDepartment != null)...[
-                TextSpan(
-                  text: ' • ${attendanceEmployee.employeeDepartment}'
-                ),
+              if (attendanceEmployee.employeeDepartment != null) ...[
+                TextSpan(text: ' • ${attendanceEmployee.employeeDepartment}'),
               ],
-            ]
+            ],
           ),
         ),
       ),
-      description: 'Choose the type of attendance report you want to view for this employee',
+      description:
+          'Choose the type of attendance report you want to view for this employee',
       exportButtons: [
         ExportTypeButton(
           uiData: IconTitleSubtitleObject(
             icon: Icons.calendar_month_rounded,
             color: Colors.blue,
             title: 'Daily Report',
-            subtitle: 'View details for ${DateFormat('EEEE, MMM dd, yyyy').format(provider.selectedDate)}'
+            subtitle:
+                'View details for ${DateFormat('EEEE, MMM dd, yyyy').format(provider.selectedDate)}',
           ),
-          onTap: () {
-
-          }
+          onTap: () async {
+            await showModalBottomSheet<void>(
+              context: context,
+              useSafeArea: true,
+              isScrollControlled: true,
+              builder: (_) => EmployeeDailyReportModal(
+                attendanceEmployee: attendanceEmployee,
+                companyId: provider.selectedCompany!.id,
+                reportDate: provider.selectedDate,
+              ),
+            );
+          },
         ),
         ExportTypeButton(
           uiData: IconTitleSubtitleObject(
             icon: Icons.event_note,
             color: Colors.green,
             title: 'Weekly Report',
-            subtitle: 'Weekly summary containing ${DateFormat('MMM dd').format(provider.selectedDate)}'
+            subtitle:
+                'Weekly summary containing ${DateFormat('MMM dd').format(provider.selectedDate)}',
           ),
-          onTap: () {
-
-          }
+          onTap: () async {
+            await showModalBottomSheet<void>(
+              context: context,
+              useSafeArea: true,
+              isScrollControlled: true,
+              builder: (_) => EmployeePeriodReportModal(
+                attendanceEmployee: attendanceEmployee,
+                companyId: provider.selectedCompany!.id,
+                reportDate: provider.selectedDate,
+                monthly: false,
+              ),
+            );
+          },
         ),
         ExportTypeButton(
           uiData: IconTitleSubtitleObject(
             icon: Icons.calendar_month_rounded,
             color: Colors.amber,
             title: 'Monthly Report',
-            subtitle: 'Monthly report for ${DateFormat('MMMM yyyy').format(provider.selectedDate)}'
+            subtitle:
+                'Monthly report for ${DateFormat('MMMM yyyy').format(provider.selectedDate)}',
           ),
-          onTap: () {
-
-          }
+          onTap: () async {
+            await showModalBottomSheet<void>(
+              context: context,
+              useSafeArea: true,
+              isScrollControlled: true,
+              builder: (_) => EmployeePeriodReportModal(
+                attendanceEmployee: attendanceEmployee,
+                companyId: provider.selectedCompany!.id,
+                reportDate: provider.selectedDate,
+                monthly: true,
+              ),
+            );
+          },
         ),
         ExportTypeButton(
           uiData: IconTitleSubtitleObject(
             icon: Icons.history,
             color: Colors.teal,
             title: 'Custom Range',
-            subtitle: 'Export custom range with PDF/Excel options'
+            subtitle: 'Export custom range with PDF/Excel options',
           ),
-          onTap: () {
-
-          }
-        )
+          onTap: () async {
+            await showModalBottomSheet<void>(
+              context: context,
+              useSafeArea: true,
+              isScrollControlled: true,
+              builder: (_) => EmployeeCustomRangeExportModal(
+                attendanceEmployee: attendanceEmployee,
+                companyId: provider.selectedCompany!.id,
+                companyName: provider.selectedCompany!.name,
+                initialDate: provider.selectedDate,
+              ),
+            );
+          },
+        ),
       ],
     );
   }
 }
 
-class ViewReportGenericModal extends StatelessWidget {
-  final String modalTitle;
-  final IconData icon;
-  final IconTitleSubtitleObject exportModalHeader;
-  const ViewReportGenericModal({super.key, required this.modalTitle, required this.icon, required this.exportModalHeader});
+class EmployeeDailyReportModal extends StatefulWidget {
+  final AttendanceRecordListItemModel attendanceEmployee;
+  final int companyId;
+  final DateTime reportDate;
+
+  const EmployeeDailyReportModal({
+    super.key,
+    required this.attendanceEmployee,
+    required this.companyId,
+    required this.reportDate,
+  });
+
+  @override
+  State<EmployeeDailyReportModal> createState() =>
+      _EmployeeDailyReportModalState();
+}
+
+class _EmployeeDailyReportModalState extends State<EmployeeDailyReportModal> {
+  late Future<EmployeeDailyReportModel> _report;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  void _load() {
+    _report = context.read<AttendanceRecordProvider>().fetchEmployeeDailyReport(
+      companyId: widget.companyId,
+      employeeId: widget.attendanceEmployee.employee,
+      date: widget.reportDate,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.only(
-          left: 16,
-          right: 16,
-          top: 8,
-          bottom: MediaQuery.of(context).viewInsets.bottom + 8,
-        ),
-        child: CustomScrollView(
-          slivers: [
-            ModalHeaderSliverAppBar(
-              icon: icon,
-              title: modalTitle,
-              onClose: () => Navigator.pop(context),
-            ),
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              sliver: SliverList.list(
-                children: [
-                  Center(
-                    child: ExportModalHeader(exportModalHeader: exportModalHeader),
+    return _EmployeeReportSheet(
+      title: 'Employee Daily Report',
+      onExport: (excel) => _downloadEmployeeReport(
+        context,
+        employee: widget.attendanceEmployee.employee,
+        companyId: widget.companyId,
+        date: widget.reportDate,
+        type: excel
+            ? AttendanceRecordType.dailyExcel
+            : AttendanceRecordType.dailyPdf,
+      ),
+      child: FutureBuilder<EmployeeDailyReportModel>(
+        future: _report,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return _ReportErrorView(
+              error: snapshot.error.toString(),
+              onRetry: () => setState(_load),
+            );
+          }
+          final report = snapshot.requireData;
+          final attendance = report.attendanceData;
+          return ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              _EmployeeReportHeader(
+                employee: report.employeeInfo,
+                overview: {
+                  'Date': DateFormat('MMM dd, yyyy').format(report.date),
+                  'Day': report.weekday,
+                  'Status': _displayStatus(attendance.status),
+                },
+                status: attendance.status,
+              ),
+              const SizedBox(height: 16),
+              _ReportSection(
+                title: 'Daily Attendance Details',
+                child: Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  children: [
+                    _ReportInfoCard(
+                      label: 'Check In',
+                      value: attendance.clockIn,
+                      detail: attendance.checkInLocation,
+                      icon: Icons.login_rounded,
+                      color: Colors.blue,
+                    ),
+                    _ReportInfoCard(
+                      label: 'Check Out',
+                      value: attendance.clockOut,
+                      detail: attendance.checkOutLocation,
+                      icon: Icons.logout_rounded,
+                      color: Colors.green,
+                    ),
+                    _ReportInfoCard(
+                      label: 'Work Summary',
+                      value:
+                      '${attendance.totalWorkedHours.toStringAsFixed(2)}h',
+                      detail:
+                      'Regular: ${attendance.regularHours.toStringAsFixed(2)}h | Overtime: ${attendance.overtimeHours.toStringAsFixed(2)}h',
+                      icon: Icons.schedule_rounded,
+                      color: Colors.amber,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              _ReportSection(
+                title: 'Attendance Notes',
+                icon: Icons.notes_rounded,
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(16),
+                  decoration: _reportCardDecoration(context),
+                  child: Text(
+                    attendance.notes.trim().isEmpty
+                        ? 'No attendance notes.'
+                        : attendance.notes,
                   ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
 
-                  Padding(
-                    padding: EdgeInsets.symmetric(vertical: 16),
-                    child: Column(
-                      spacing: 8,
-                      children: [
-                        IconLeadingRow(
-                          icon: Icons.notes_rounded,
-                          textChild: 'Report Overview',
-                        ),
+class EmployeePeriodReportModal extends StatefulWidget {
+  final AttendanceRecordListItemModel attendanceEmployee;
+  final int companyId;
+  final DateTime reportDate;
+  final bool monthly;
 
-                        TitleValueEquitablySpaced(
-                          title: 'Period',
-                          value: '2026-08-01 to 2026-08-31', // get from report data
-                        ),
-                        TitleValueEquitablySpaced(
-                          title: 'Working Days',
-                          value: '22', // get from report data
-                        ),
-                        TitleValueEquitablySpaced(
-                          title: 'Attendance',
-                          value: '140.9%', // get from report data
-                        ),
-                      ],
+  const EmployeePeriodReportModal({
+    super.key,
+    required this.attendanceEmployee,
+    required this.companyId,
+    required this.reportDate,
+    required this.monthly,
+  });
+
+  @override
+  State<EmployeePeriodReportModal> createState() =>
+      _EmployeePeriodReportModalState();
+}
+
+class _EmployeePeriodReportModalState extends State<EmployeePeriodReportModal> {
+  late Future<EmployeePeriodReportModel> _report;
+
+  void _load() {
+    _report = context
+        .read<AttendanceRecordProvider>()
+        .fetchEmployeePeriodReport(
+          companyId: widget.companyId,
+          employeeId: widget.attendanceEmployee.employee,
+          date: widget.reportDate,
+          monthly: widget.monthly,
+        );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final label = widget.monthly ? 'Monthly' : 'Weekly';
+    return _EmployeeReportSheet(
+      title: 'Employee $label Report',
+      onExport: (excel) => _downloadEmployeeReport(
+        context,
+        employee: widget.attendanceEmployee.employee,
+        companyId: widget.companyId,
+        date: widget.reportDate,
+        type: widget.monthly
+            ? (excel
+                  ? AttendanceRecordType.monthlyExcel
+                  : AttendanceRecordType.monthlyPdf)
+            : (excel
+                  ? AttendanceRecordType.weeklyExcel
+                  : AttendanceRecordType.weeklyPdf),
+      ),
+      child: FutureBuilder<EmployeePeriodReportModel>(
+        future: _report,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return _ReportErrorView(
+              error: snapshot.error.toString(),
+              onRetry: () => setState(_load),
+            );
+          }
+          return _PeriodReportBody(report: snapshot.requireData);
+        },
+      ),
+    );
+  }
+}
+
+class _PeriodReportBody extends StatelessWidget {
+  final EmployeePeriodReportModel report;
+
+  const _PeriodReportBody({required this.report});
+
+  @override
+  Widget build(BuildContext context) {
+    final period = report.reportPeriod;
+    final summary = report.summary;
+    final time = report.timeSummary;
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        _EmployeeReportHeader(
+          employee: report.employeeInfo,
+          overview: {
+            'Period':
+                '${DateFormat('yyyy-MM-dd').format(period.fromDate)} - ${DateFormat('yyyy-MM-dd').format(period.toDate)}',
+            'Working Days': '${period.workingDays}',
+            'Attendance': summary.attendancePercentage,
+          },
+        ),
+        const SizedBox(height: 16),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final columns = constraints.maxWidth >= 900
+                ? 6
+                : constraints.maxWidth >= 520
+                ? 3
+                : 2;
+            final width = (constraints.maxWidth - (columns - 1) * 10) / columns;
+            final values = [
+              (
+                'Present Days',
+                '${summary.presentDays}',
+                Colors.green,
+                Icons.check_circle_outline_rounded,
+              ),
+              (
+                'Late Days',
+                '${summary.lateDays}',
+                Colors.amber,
+                Icons.access_time_rounded,
+              ),
+              (
+                'Absent Days',
+                '${summary.absentDays}',
+                AppTheme.dangerColor,
+                Icons.cancel_outlined,
+              ),
+              (
+                'Half Days',
+                '${summary.halfDays}',
+                Colors.cyan,
+                Icons.timelapse_rounded,
+              ),
+              (
+                'On Leave',
+                '${summary.onLeaveDays}',
+                Colors.blueGrey,
+                Icons.event_busy_rounded,
+              ),
+              (
+                'Total Hours',
+                '${time.totalWorkedHours.toStringAsFixed(2)}h',
+                Colors.blue,
+                Icons.schedule_rounded,
+              ),
+            ];
+            return Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: values
+                  .map(
+                    (item) => SizedBox(
+                      width: width,
+                      child: _AnalyticsKpiTile(
+                        icon: item.$4,
+                        label: item.$1,
+                        value: item.$2,
+                        color: item.$3,
+                      ),
+                    ),
+                  )
+                  .toList(),
+            );
+          },
+        ),
+        const SizedBox(height: 16),
+        _ReportSection(
+          title: 'Work Hours Summary',
+          child: Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              _ReportInfoCard(
+                label: 'Total Work Hours',
+                value: '${time.totalWorkedHours.toStringAsFixed(2)}h',
+                icon: Icons.schedule_rounded,
+                color: Colors.blue,
+              ),
+              _ReportInfoCard(
+                label: 'Average Daily Hours',
+                value: '${time.averageDailyHours.toStringAsFixed(2)}h',
+                icon: Icons.update_rounded,
+                color: Colors.green,
+              ),
+              _ReportInfoCard(
+                label: 'Overtime Hours',
+                value: '${time.totalOvertimeHours.toStringAsFixed(2)}h',
+                icon: Icons.hourglass_bottom_rounded,
+                color: Colors.amber,
+              ),
+            ],
+          ),
+        ),
+        if (report.holidayDetails.holidayList.isNotEmpty) ...[
+          const SizedBox(height: 16),
+
+          _ReportSection(
+            title: 'Holidays (${report.holidayDetails.totalHolidays})',
+            icon: Icons.beach_access_rounded,
+            child: ListView.separated(
+              physics: const NeverScrollableScrollPhysics(),
+              shrinkWrap: true,
+              itemBuilder: (context, index) {
+                final holiday = report.holidayDetails.holidayList[index];
+                return ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 8,),
+                  shape: RoundedSuperellipseBorder(
+                      side: BorderSide(color: Theme.of(context).dividerColor.withAlpha(80)),
+                      borderRadius: BorderRadius.circular(8)
+                  ),
+                  leading: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Colors.amber.withAlpha(40)
+                    ),
+                    child: const Icon(Icons.beach_access_outlined, color: Colors.amber,),
+                  ),
+                  title: Text(
+                    holiday.name,
+                  ),
+                  subtitle: Text(
+                      '${DateFormat('yyyy-MM-dd').format(holiday.date)} (${holiday.type})'
+                  ),
+                );
+              },
+              separatorBuilder: (context, index) {
+                return const SizedBox(height: 8,);
+              },
+              itemCount: report.holidayDetails.holidayList.length,
+            ),
+          ),
+        ],
+        const SizedBox(height: 16),
+        _ReportSection(
+          title: 'Daily Attendance Details',
+          child: Column(
+            children: report.attendance
+                .map((day) => _DailyAttendanceCard(day: day))
+                .toList(),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class EmployeeCustomRangeExportModal extends StatefulWidget {
+  final AttendanceRecordListItemModel attendanceEmployee;
+  final int companyId;
+  final String companyName;
+  final DateTime initialDate;
+
+  const EmployeeCustomRangeExportModal({
+    super.key,
+    required this.attendanceEmployee,
+    required this.companyId,
+    required this.companyName,
+    required this.initialDate,
+  });
+
+  @override
+  State<EmployeeCustomRangeExportModal> createState() =>
+      _EmployeeCustomRangeExportModalState();
+}
+
+class _EmployeeCustomRangeExportModalState
+    extends State<EmployeeCustomRangeExportModal> {
+  DateTime? _startDate;
+  DateTime? _endDate;
+
+  Future<void> _pickDate(bool start) async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: start
+          ? (_startDate ?? widget.initialDate)
+          : (_endDate ?? _startDate ?? widget.initialDate),
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+    );
+    if (picked == null) return;
+    setState(() {
+      if (start) {
+        _startDate = picked;
+        if (_endDate != null && _endDate!.isBefore(picked)) _endDate = null;
+      } else {
+        _endDate = picked;
+      }
+    });
+  }
+
+  Future<void> _export(bool excel) async {
+    if (_startDate == null || _endDate == null) {
+      CustomToast.showToast(
+        'Select both start and end dates.',
+        type: ToastType.warning,
+      );
+      return;
+    }
+    if (_endDate!.isBefore(_startDate!)) {
+      CustomToast.showToast(
+        'End date cannot be before start date.',
+        type: ToastType.warning,
+      );
+      return;
+    }
+    final provider = context.read<AttendanceRecordProvider>();
+    provider.setAttendanceReportCompanyId(widget.companyId);
+    provider.setAttendanceReportEmployeeId(widget.attendanceEmployee.employee);
+    provider.setAttendanceReportDateFrom(_startDate);
+    provider.setAttendanceReportDateTo(_endDate);
+    await provider.downloadAttendanceReport(
+      excel
+          ? AttendanceRecordType.customRangeExcel
+          : AttendanceRecordType.customRangePdf,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _EmployeeReportSheet(
+      title: 'Custom Range Export - Employee',
+      onExport: _export,
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          const Icon(
+            Icons.person_outline_rounded,
+            color: Colors.blue,
+            size: 54,
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Export Employee Custom Range Report',
+            textAlign: TextAlign.center,
+            style: Theme.of(
+              context,
+            ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 24),
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.blueGrey.withAlpha(40),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Column(
+              children: [
+                TitleValueEquitablySpaced(
+                  title: 'Company:',
+                  value: widget.companyName,
+                ),
+                const SizedBox(height: 12),
+                TitleValueEquitablySpaced(
+                  title: 'Employee:',
+                  value: widget.attendanceEmployee.employee,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final width = constraints.maxWidth >= 520
+                  ? (constraints.maxWidth - 16) / 2
+                  : constraints.maxWidth;
+              return Wrap(
+                spacing: 16,
+                runSpacing: 16,
+                children: [
+                  SizedBox(
+                    width: width,
+                    child: _DateSelectionField(
+                      label: 'Start Date',
+                      value: _startDate,
+                      onTap: () => _pickDate(true),
                     ),
                   ),
-
-                  GridView.count(
-                    crossAxisCount: 2,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    mainAxisSpacing: 10,
-                    crossAxisSpacing: 10,
-                    childAspectRatio: 1.6,
-                    children: [
-                      _AnalyticsKpiTile(
-                        icon: Icons.check_circle_outline_outlined,
-                        label: 'Present Days',
-                        value: '31', // get from report data
-                        color: Colors.green,
-                      ),
-                      _AnalyticsKpiTile(
-                        icon: Icons.check_circle_outline_outlined,
-                        label: 'Late Days',
-                        value: '0', // get from report data
-                        color: Colors.amber,
-                      ),
-                      _AnalyticsKpiTile(
-                        icon: Icons.check_circle_outline_outlined,
-                        label: 'Absent Days',
-                        value: '0', // get from report data
-                        color: AppTheme.dangerColor,
-                      ),
-                      _AnalyticsKpiTile(
-                        icon: Icons.check_circle_outline_outlined,
-                        label: 'Half Days',
-                        value: '0', // get from report data
-                        color: Colors.teal,
-                      ),
-                      _AnalyticsKpiTile(
-                        icon: Icons.check_circle_outline_outlined,
-                        label: 'On Leave',
-                        value: '0', // get from report data
-                        color: Colors.grey,
-                      ),
-                      _AnalyticsKpiTile(
-                        icon: Icons.check_circle_outline_outlined,
-                        label: 'Total Hours',
-                        value: '248.00h', // get from report data
-                        color: Colors.blue,
-                      ),
-                    ],
-
+                  SizedBox(
+                    width: width,
+                    child: _DateSelectionField(
+                      label: 'End Date',
+                      value: _endDate,
+                      onTap: () => _pickDate(false),
+                    ),
                   ),
                 ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EmployeeReportSheet extends StatelessWidget {
+  final String title;
+  final Widget child;
+  final Future<void> Function(bool excel)? onExport;
+
+  const _EmployeeReportSheet({
+    required this.title,
+    required this.child,
+    this.onExport,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<AttendanceRecordProvider>();
+    final loading = provider.attendanceReportStatus == DataUiStatus.loading;
+    return SafeArea(
+      child: Column(
+        children: [
+          ListTile(
+            leading: const Icon(
+              Icons.calendar_month_rounded,
+              color: Colors.blue,
+            ),
+            title: Text(
+              title,
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+            trailing: IconButton(
+              tooltip: 'Close',
+              onPressed: () => Navigator.pop(context),
+              icon: const Icon(Icons.close_rounded),
+            ),
+          ),
+          const Divider(height: 1),
+          Expanded(child: child),
+          const Divider(height: 1),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                OutlinedButton(
+                  onPressed: loading ? null : () => Navigator.pop(context),
+                  child: const Text('Close'),
+                ),
+                if (onExport != null) ...[
+                  const SizedBox(width: 10),
+                  PopupMenuButton<bool>(
+                    enabled: !loading,
+                    onSelected: onExport,
+                    itemBuilder: (_) => [
+                      if (provider.hasExportPermission)
+                        const PopupMenuItem(
+                          value: false,
+                          child: Text('Export PDF'),
+                        ),
+                      if (provider.hasExcelExportPermission)
+                        const PopupMenuItem(
+                          value: true,
+                          child: Text('Export Excel'),
+                        ),
+                    ],
+                    child: FilledButton.icon(
+                      onPressed: null,
+                      icon: loading
+                          ? const SizedBox.square(
+                              dimension: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                              ),
+                            )
+                          : const Icon(Icons.download_rounded),
+                      label: const Text('Export'),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+Future<void> _downloadEmployeeReport(
+  BuildContext context, {
+  required String employee,
+  required int companyId,
+  required DateTime date,
+  required AttendanceRecordType type,
+}) async {
+  final provider = context.read<AttendanceRecordProvider>();
+  provider.setAttendanceReportCompanyId(companyId);
+  provider.setAttendanceReportEmployeeId(employee);
+  provider.setAttendanceReportDate(date);
+  await provider.downloadAttendanceReport(type);
+}
+
+class _EmployeeReportHeader extends StatelessWidget {
+  final ReportEmployeeInfoModel employee;
+  final Map<String, String> overview;
+  final String? status;
+
+  const _EmployeeReportHeader({
+    required this.employee,
+    required this.overview,
+    this.status,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final initials = employee.fullName
+        .split(RegExp(r'\s+'))
+        .where((part) => part.isNotEmpty)
+        .take(2)
+        .map((part) => part[0].toUpperCase())
+        .join();
+    final identity = ExportModalHeader(
+      exportModalHeader: IconTitleSubtitleObject(
+          textIcon: initials,
+          color: Colors.blue,
+          title: employee.fullName,
+          widgetSubtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 4,
+            children: [
+              RichText(
+                text: TextSpan(
+                  style: Theme.of(context).textTheme.labelLarge,
+                  children: [
+                    WidgetSpan(
+                      alignment: PlaceholderAlignment.middle,
+                      child: GenericChip(
+                        label: 'ID: ${employee.employeeId}',
+                        color: Colors.grey,
+                      ),
+                    ),
+                    if (employee.department != null) ...[
+                      TextSpan(text: ' • ${employee.department}'),
+                    ],
+                  ],
+                ),
+              ),
+              IconLeadingRow(
+                icon: Icons.business_rounded,
+                textChild: employee.company,
+                textStyle: Theme.of(context).textTheme.labelLarge,
+              ),
+            ],
+          )
+      ),
+    );
+    final overviewWidget = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _ReportSection(
+          title: 'Report Overview',
+          child: SizedBox(
+            child: SizedBox(
+              child: Container(
+                width: double.infinity,
+                child: Wrap(
+                  spacing: 24,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.spaceBetween,
+                  children: overview.entries.map((entry) {
+                    final isStatus = status != null && entry.key == 'Status';
+                    if (isStatus) {
+                      return LabelValueText(
+                        label: entry.key,
+                        // fontSize: Theme.of(context).textTheme.bodySmall?.fontSize,
+                        widgetValue: GenericChip(
+                          label: entry.value,
+                          color: _statusColor(entry.value),
+                        ),
+                      );
+                    }
+                    return LabelValueText(
+                      label: entry.key,
+                      value: entry.value,
+                      // fontSize: Theme.of(context).textTheme.bodySmall?.fontSize,
+                    );
+                  }).toList(),
+                ),
               ),
             ),
+          ),
+        ),
+      ],
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [identity, const SizedBox(height: 12), overviewWidget],
+    );
+  }
+}
+
+class _ReportSection extends StatelessWidget {
+  final String title;
+  final IconData? icon;
+  final Widget child;
+
+  const _ReportSection({required this.title, required this.child, this.icon});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    decoration: _reportCardDecoration(context),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Row(
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: 18, color: Colors.blue),
+                const SizedBox(width: 6),
+              ],
+              Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+            ],
+          ),
+        ),
+        const Divider(height: 1),
+        Padding(padding: const EdgeInsets.all(12), child: child),
+      ],
+    ),
+  );
+}
+
+class _ReportInfoCard extends StatelessWidget {
+  final String label;
+  final String value;
+  final String? detail;
+  final IconData icon;
+  final Color color;
+
+  const _ReportInfoCard({
+    required this.label,
+    required this.value,
+    required this.icon,
+    required this.color,
+    this.detail,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Container(
+      // constraints: const BoxConstraints(minHeight: 100),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: Colors.blueGrey.withAlpha(40),
+        // border: Border.all(color: Theme.of(context).dividerColor),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 16, color: color),
+              const SizedBox(width: 6),
+              Expanded(child: Text(label, style: textTheme.bodySmall,)),
+            ],
+          ),
+          const SizedBox(height: 5),
+          Text(
+            value,
+            style: Theme.of(
+              context,
+            ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+          ),
+          if (detail != null) ...[
+            const SizedBox(height: 5),
+            Text(detail!, style: Theme.of(context).textTheme.labelLarge),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+class _DailyAttendanceCard extends StatelessWidget {
+  final WeeklyMonthlyAttendanceDataModel day;
+  const _DailyAttendanceCard({required this.day});
+
+  @override
+  Widget build(BuildContext context) {
+    // return Card(
+    //   margin: EdgeInsets.zero,
+    //   shape: RoundedSuperellipseBorder(
+    //     borderRadius: BorderRadius.circular(12),
+    //     side: BorderSide(color: Theme.of(context).dividerColor.withAlpha(80))
+    //   ),
+    //   child: ,
+    // );
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: day.isNonWorkingDay ? Colors.blueGrey.withAlpha(35) : null,
+        border: Border.all(color: Theme.of(context).dividerColor),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 92,
+            child: Text(DateFormat('yyyy-MM-dd').format(day.date)),
+          ),
+          Expanded(child: Text(day.weekday)),
+          if (MediaQuery.sizeOf(context).width >= 560) ...[
+            Expanded(child: Text('${day.clockIn} – ${day.clockOut}')),
+            SizedBox(
+              width: 70,
+              child: Text('${day.totalWorkedHours.toStringAsFixed(2)}h'),
+            ),
+          ],
+          _ReportStatusChip(status: day.status),
+          if (day.isHoliday)
+            const Padding(
+              padding: EdgeInsets.only(left: 6),
+              child: Icon(
+                Icons.beach_access_rounded,
+                size: 16,
+                color: Colors.amber,
+              ),
+            ),
+          if (day.isWeekend)
+            const Padding(
+              padding: EdgeInsets.only(left: 4),
+              child: Icon(Icons.nights_stay_outlined, size: 16),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReportStatusChip extends StatelessWidget {
+  final String status;
+  const _ReportStatusChip({required this.status});
+
+  @override
+  Widget build(BuildContext context) {
+    final key = status.toLowerCase().replaceAll(' ', '_');
+    final color = _statusColor(key);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: color.withAlpha(45),
+        borderRadius: BorderRadius.circular(5),
+        border: Border.all(color: color.withAlpha(100)),
+      ),
+      child: Text(
+        _displayStatus(status),
+        style: TextStyle(
+          color: color,
+          fontSize: 11,
+          fontWeight: FontWeight.bold,
         ),
       ),
     );
   }
 }
 
-
-class EmployeeWeeklyReportModal extends StatelessWidget {
-  const EmployeeWeeklyReportModal({super.key});
+class _DateSelectionField extends StatelessWidget {
+  final String label;
+  final DateTime? value;
+  final VoidCallback onTap;
+  const _DateSelectionField({
+    required this.label,
+    required this.value,
+    required this.onTap,
+  });
 
   @override
-  Widget build(BuildContext context) {
-    return const Placeholder();
-  }
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
+      const SizedBox(height: 8),
+      InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: onTap,
+        child: InputDecorator(
+          decoration: const InputDecoration(
+            border: OutlineInputBorder(),
+            suffixIcon: Icon(Icons.calendar_month_rounded),
+          ),
+          child: Text(
+            value == null
+                ? 'dd/mm/yyyy'
+                : DateFormat('dd/MM/yyyy').format(value!),
+          ),
+        ),
+      ),
+    ],
+  );
 }
 
+class _ReportErrorView extends StatelessWidget {
+  final String error;
+  final VoidCallback onRetry;
+  const _ReportErrorView({required this.error, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
+            Icons.error_outline_rounded,
+            color: AppTheme.dangerColor,
+            size: 40,
+          ),
+          const SizedBox(height: 12),
+          Text(
+            error.replaceFirst('Exception: ', ''),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: onRetry,
+            icon: const Icon(Icons.refresh_rounded),
+            label: const Text('Retry'),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+BoxDecoration _reportCardDecoration(BuildContext context) => BoxDecoration(
+  border: Border.all(color: Theme.of(context).dividerColor.withAlpha(120)),
+  borderRadius: BorderRadius.circular(8),
+);
+
+String _displayStatus(String status) => status
+    .toLowerCase()
+    .split(RegExp(r'[_\s]+'))
+    .where((word) => word.isNotEmpty)
+    .map((word) => '${word[0].toUpperCase()}${word.substring(1)}')
+    .join(' ');
 
 // ── Sync from BioTime Modal ────────────────────────────────────────────────────
 
@@ -2775,16 +3728,17 @@ class _SyncBiotimeModalState extends State<SyncBiotimeModal> {
                         isRequired: true,
                         isReadOnly: true,
                         hint: 'dd/mm/yyyy',
-                        suffix: _startDate != null ?
-                          IconButton(
-                            onPressed: () {
-                              setState(() {
-                                _startDate = null;
-                                _startDateController.clear();
-                              });
-                            },
-                            icon: const Icon(Icons.close)
-                          ) : null,
+                        suffix: _startDate != null
+                            ? IconButton(
+                                onPressed: () {
+                                  setState(() {
+                                    _startDate = null;
+                                    _startDateController.clear();
+                                  });
+                                },
+                                icon: const Icon(Icons.close),
+                              )
+                            : null,
                         suffixIcon: const Icon(
                           Icons.calendar_today_outlined,
                           size: 18,
@@ -2797,16 +3751,17 @@ class _SyncBiotimeModalState extends State<SyncBiotimeModal> {
                         isRequired: true,
                         isReadOnly: true,
                         hint: 'dd/mm/yyyy',
-                        suffix: _endDate != null ?
-                          IconButton(
-                              onPressed: () {
-                                setState(() {
-                                  _endDate = null;
-                                  _endDateController.clear();
-                                });
-                              },
-                              icon: const Icon(Icons.close)
-                          ) : null,
+                        suffix: _endDate != null
+                            ? IconButton(
+                                onPressed: () {
+                                  setState(() {
+                                    _endDate = null;
+                                    _endDateController.clear();
+                                  });
+                                },
+                                icon: const Icon(Icons.close),
+                              )
+                            : null,
                         suffixIcon: const Icon(
                           Icons.calendar_today_outlined,
                           size: 18,
@@ -3064,47 +4019,49 @@ class _StatusDonutCard extends StatelessWidget {
                 height: 160,
                 child: Stack(
                   alignment: Alignment.center,
-                    children: [
-                      SizedBox(
-                        width: 160,
-                        height: 160,
-                        child: CircularProgressIndicator(
-                            backgroundColor: Colors.blueGrey.withAlpha(60),
-                            color: Theme.of(context).brightness == Brightness.dark ? Colors.green.shade400 : Colors.green.shade600,
-                            strokeAlign: BorderSide.strokeAlignInside,
-                            strokeWidth: 20,
-                            strokeCap: StrokeCap.round,
-                            value: presentRate / 100,
-                          ),
+                  children: [
+                    SizedBox(
+                      width: 160,
+                      height: 160,
+                      child: CircularProgressIndicator(
+                        backgroundColor: Colors.blueGrey.withAlpha(60),
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? Colors.green.shade400
+                            : Colors.green.shade600,
+                        strokeAlign: BorderSide.strokeAlignInside,
+                        strokeWidth: 20,
+                        strokeCap: StrokeCap.round,
+                        value: presentRate / 100,
                       ),
+                    ),
 
-                      SizedBox(
-                        width: 120,
-                        height: 120,
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                '${presentRate.toStringAsFixed(0)}%',
-                                style: Theme.of(context).textTheme.titleMedium
-                                    ?.copyWith(fontWeight: FontWeight.bold),
-                              ),
-                              Text(
-                                'Present Rate',
-                                style: Theme.of(context).textTheme.labelLarge,
-                              ),
-                            ],
-                          ),
+                    SizedBox(
+                      width: 120,
+                      height: 120,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '${presentRate.toStringAsFixed(0)}%',
+                              style: Theme.of(context).textTheme.titleMedium
+                                  ?.copyWith(fontWeight: FontWeight.bold),
+                            ),
+                            Text(
+                              'Present Rate',
+                              style: Theme.of(context).textTheme.labelLarge,
+                            ),
+                          ],
                         ),
                       ),
-                    ],
-                  )
+                    ),
+                  ],
+                ),
               ),
             ),
             if (total > 0) ...[
-              const SizedBox(height: 12,),
+              const SizedBox(height: 12),
               const Divider(height: 12),
               Wrap(
                 spacing: 12,
@@ -3175,7 +4132,11 @@ class _AnalyticsKpiTile extends StatelessWidget {
       borderRadius: BorderRadius.circular(borderRadius),
       child: Container(
         decoration: BoxDecoration(
-          border: showLeftBorder ? Border(left: BorderSide(color: color, width: isSelected ? 7 : 4)) : null,
+          border: showLeftBorder
+              ? Border(
+                  left: BorderSide(color: color, width: isSelected ? 7 : 4),
+                )
+              : null,
           color: Theme.of(context).brightness == Brightness.dark
               ? Colors.blueGrey.withAlpha(40)
               : Theme.of(context).cardColor.withAlpha(160),
@@ -3194,9 +4155,12 @@ class _AnalyticsKpiTile extends StatelessWidget {
                   ),
                 ),
                 Container(
-                    decoration: BoxDecoration(shape: BoxShape.circle, color: color.withAlpha(40)),
-                    padding: const EdgeInsets.all(8),
-                    child: Icon(icon, size: 18, color: color)
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: color.withAlpha(40),
+                  ),
+                  padding: const EdgeInsets.all(8),
+                  child: Icon(icon, size: 18, color: color),
                 ),
               ],
             ),
@@ -3223,8 +4187,7 @@ class _AnalyticsKpiTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(borderRadius),
         child: buildMainBody(context, borderRadius),
       );
-    }
-    else {
+    } else {
       return buildMainBody(context, borderRadius);
     }
   }
