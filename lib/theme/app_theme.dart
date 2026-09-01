@@ -148,8 +148,8 @@ class AppTheme {
     ),
   );
 
-  static IconThemeData defaultIconTheme = const IconThemeData(
-    color: primaryForegroundColor,
+  static IconThemeData defaultIconTheme = IconThemeData(
+    color: primaryForegroundColor.toMaterialColor.shade700,
   );
 
   // static final TextTheme defaultTextThemeDark = TextTheme(

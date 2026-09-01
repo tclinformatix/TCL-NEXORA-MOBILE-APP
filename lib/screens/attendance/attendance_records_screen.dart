@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:fluttertoast/fluttertoast.dart';
 import 'package:intl/intl.dart';
 import 'package:nexora/utils/color_resolver.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
@@ -2064,7 +2066,7 @@ class ExportCompanyCustomRangeModal extends StatelessWidget {
       iconColor: Colors.teal,
       title: 'Export Company Custom Range Report',
       details: details,
-      child: Column(
+      child: const Column(
         spacing: 12,
         children: [
           // TODO: start and end date fields
@@ -2601,6 +2603,7 @@ class _EmployeeDailyReportModalState extends State<EmployeeDailyReportModal> {
   Widget build(BuildContext context) {
     return _EmployeeReportSheet(
       title: 'Employee Daily Report',
+      icon: Icons.calendar_month_rounded,
       onExport: (excel) => _downloadEmployeeReport(
         context,
         employee: widget.attendanceEmployee.employee,
@@ -2625,7 +2628,7 @@ class _EmployeeDailyReportModalState extends State<EmployeeDailyReportModal> {
           final report = snapshot.requireData;
           final attendance = report.attendanceData;
           return ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.symmetric(vertical: 16),
             children: [
               _EmployeeReportHeader(
                 employee: report.employeeInfo,
@@ -2673,14 +2676,12 @@ class _EmployeeDailyReportModalState extends State<EmployeeDailyReportModal> {
               _ReportSection(
                 title: 'Attendance Notes',
                 icon: Icons.notes_rounded,
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(16),
-                  decoration: _reportCardDecoration(context),
-                  child: Text(
-                    attendance.notes.trim().isEmpty
+                child: RichText(
+                  text: TextSpan(
+                    text: attendance.notes.trim().isEmpty
                         ? 'No attendance notes.'
                         : attendance.notes,
+                    style: Theme.of(context).textTheme.bodySmall
                   ),
                 ),
               ),
@@ -2736,6 +2737,7 @@ class _EmployeePeriodReportModalState extends State<EmployeePeriodReportModal> {
     final label = widget.monthly ? 'Monthly' : 'Weekly';
     return _EmployeeReportSheet(
       title: 'Employee $label Report',
+      icon: Icons.event_note_rounded,
       onExport: (excel) => _downloadEmployeeReport(
         context,
         employee: widget.attendanceEmployee.employee,
@@ -2779,7 +2781,7 @@ class _PeriodReportBody extends StatelessWidget {
     final summary = report.summary;
     final time = report.timeSummary;
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.symmetric(vertical: 16),
       children: [
         _EmployeeReportHeader(
           employee: report.employeeInfo,
@@ -2889,31 +2891,50 @@ class _PeriodReportBody extends StatelessWidget {
 
           _ReportSection(
             title: 'Holidays (${report.holidayDetails.totalHolidays})',
-            icon: Icons.beach_access_rounded,
             child: ListView.separated(
               physics: const NeverScrollableScrollPhysics(),
               shrinkWrap: true,
               itemBuilder: (context, index) {
                 final holiday = report.holidayDetails.holidayList[index];
-                return ListTile(
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 8,),
-                  shape: RoundedSuperellipseBorder(
+                return Container(
+                  decoration: ShapeDecoration(
+                    shape: RoundedSuperellipseBorder(
                       side: BorderSide(color: Theme.of(context).dividerColor.withAlpha(80)),
                       borderRadius: BorderRadius.circular(8)
+                    )
                   ),
-                  leading: Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Colors.amber.withAlpha(40)
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                    child: Row(
+                      spacing: 6,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: Colors.amber.withAlpha(40)
+                          ),
+                          child: const Icon(Icons.beach_access_outlined, color: Colors.amber,),
+                        ),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                holiday.name,
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                              Text(
+                                '${DateFormat('yyyy-MM-dd').format(holiday.date)} (${holiday.type})',
+                                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                  fontWeight: FontWeight.bold
+                                ),
+                              )
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                    child: const Icon(Icons.beach_access_outlined, color: Colors.amber,),
-                  ),
-                  title: Text(
-                    holiday.name,
-                  ),
-                  subtitle: Text(
-                      '${DateFormat('yyyy-MM-dd').format(holiday.date)} (${holiday.type})'
                   ),
                 );
               },
@@ -3013,9 +3034,10 @@ class _EmployeeCustomRangeExportModalState
   Widget build(BuildContext context) {
     return _EmployeeReportSheet(
       title: 'Custom Range Export - Employee',
+      icon: Icons.calendar_month_rounded,
       onExport: _export,
       child: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.symmetric(vertical: 16),
         children: [
           const Icon(
             Icons.person_outline_rounded,
@@ -3028,7 +3050,7 @@ class _EmployeeCustomRangeExportModalState
             textAlign: TextAlign.center,
             style: Theme.of(
               context,
-            ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+            ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 24),
           Container(
@@ -3089,11 +3111,13 @@ class _EmployeeCustomRangeExportModalState
 
 class _EmployeeReportSheet extends StatelessWidget {
   final String title;
+  final IconData icon;
   final Widget child;
   final Future<void> Function(bool excel)? onExport;
 
   const _EmployeeReportSheet({
     required this.title,
+    required this.icon,
     required this.child,
     this.onExport,
   });
@@ -3102,6 +3126,99 @@ class _EmployeeReportSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final provider = context.watch<AttendanceRecordProvider>();
     final loading = provider.attendanceReportStatus == DataUiStatus.loading;
+    final popupMenu = GlobalKey<PopupMenuButtonState>();
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.only(
+          left: 16,
+          right: 16,
+          top: 8,
+          bottom: MediaQuery.of(context).viewInsets.bottom,
+        ),
+        child: CustomScrollView(
+          slivers: [
+            ModalHeaderSliverAppBar(
+              icon: icon,
+              title: title,
+              onClose: () => Navigator.pop(context),
+            ),
+            SliverFillRemaining(
+              child: Column(
+                children: [
+                  Expanded(child: child),
+                  const Divider(height: 1),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      spacing: 12,
+                      children: [
+                        OutlinedButton(
+                          onPressed: loading
+                              ? null
+                              : () => Navigator.pop(context),
+                          style: OutlinedButton.styleFrom(
+                            shape: RoundedSuperellipseBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          child: const Text('Close'),
+                        ),
+                        if (onExport != null)
+                          PopupMenuButton(
+                            position: PopupMenuPosition.under,
+                            key: popupMenu,
+                            enabled: !loading,
+                            child: ElevatedButton.icon(
+                              onPressed: loading
+                                  ? null
+                                  : () =>
+                                        popupMenu.currentState?.showButtonMenu(),
+                              icon: loading
+                                  ? const SizedBox.square(
+                                      dimension: 16,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : const Icon(Icons.download_rounded),
+                              label: const Text('Export'),
+                            ),
+                            itemBuilder: (context) => [
+                              if (provider.hasExportPermission)
+                                PopupMenuItem(
+                                  onTap: () => onExport!(false),
+                                  child: const ListTile(
+                                    leading: Icon(
+                                      Icons.insert_drive_file_rounded,
+                                      color: Colors.red,
+                                    ),
+                                    title: Text('Export PDF'),
+                                  ),
+                                ),
+                              if (provider.hasExcelExportPermission)
+                                PopupMenuItem(
+                                  onTap: () => onExport!(true),
+                                  child: const ListTile(
+                                    leading: Icon(
+                                      Icons.insert_drive_file_rounded,
+                                      color: Colors.green,
+                                    ),
+                                    title: Text('Export Excel'),
+                                  ),
+                                ),
+                            ],
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            )
+          ],
+        ),
+      ),
+    );
     return SafeArea(
       child: Column(
         children: [
@@ -3222,7 +3339,7 @@ class _EmployeeReportHeader extends StatelessWidget {
                       alignment: PlaceholderAlignment.middle,
                       child: GenericChip(
                         label: 'ID: ${employee.employeeId}',
-                        color: Colors.grey,
+                        color: AppTheme.primaryColor,
                       ),
                     ),
                     if (employee.department != null) ...[
@@ -3261,7 +3378,7 @@ class _EmployeeReportHeader extends StatelessWidget {
                         // fontSize: Theme.of(context).textTheme.bodySmall?.fontSize,
                         widgetValue: GenericChip(
                           label: entry.value,
-                          color: _statusColor(entry.value),
+                          color: _statusColor(entry.value.toLowerCase()),
                         ),
                       );
                     }
@@ -3307,7 +3424,12 @@ class _ReportSection extends StatelessWidget {
                 Icon(icon, size: 18, color: Colors.blue),
                 const SizedBox(width: 6),
               ],
-              Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+              Text(
+                title,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  fontWeight: FontWeight.bold
+                )
+              ),
             ],
           ),
         ),
@@ -3351,7 +3473,7 @@ class _ReportInfoCard extends StatelessWidget {
             children: [
               Icon(icon, size: 16, color: color),
               const SizedBox(width: 6),
-              Expanded(child: Text(label, style: textTheme.bodySmall,)),
+              Expanded(child: Text(label, style: textTheme.labelLarge,)),
             ],
           ),
           const SizedBox(height: 5),
@@ -3359,7 +3481,7 @@ class _ReportInfoCard extends StatelessWidget {
             value,
             style: Theme.of(
               context,
-            ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+            ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
           ),
           if (detail != null) ...[
             const SizedBox(height: 5),
@@ -3375,87 +3497,266 @@ class _DailyAttendanceCard extends StatelessWidget {
   final WeeklyMonthlyAttendanceDataModel day;
   const _DailyAttendanceCard({required this.day});
 
-  @override
-  Widget build(BuildContext context) {
-    // return Card(
-    //   margin: EdgeInsets.zero,
-    //   shape: RoundedSuperellipseBorder(
-    //     borderRadius: BorderRadius.circular(12),
-    //     side: BorderSide(color: Theme.of(context).dividerColor.withAlpha(80))
-    //   ),
-    //   child: ,
-    // );
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: day.isNonWorkingDay ? Colors.blueGrey.withAlpha(35) : null,
-        border: Border.all(color: Theme.of(context).dividerColor),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Row(
+  Widget checkInOutDetailsRow(BuildContext context, {required String title, required String time, required String location}) {
+    final iconSize = Theme.of(context).textTheme.labelLarge?.fontSize;
+    final textStyle = Theme.of(context).textTheme.labelLarge?.copyWith(
+      fontWeight: FontWeight.bold,
+    );
+    return LabelValueText(
+      label: title,
+      widgetValue: Column(
         children: [
-          SizedBox(
-            width: 92,
-            child: Text(DateFormat('yyyy-MM-dd').format(day.date)),
+          IconLeadingRow(
+            icon: Icons.access_time_filled_rounded,
+            textChild: time,
+            iconSize: iconSize,
+            textStyle: textStyle,
           ),
-          Expanded(child: Text(day.weekday)),
-          if (MediaQuery.sizeOf(context).width >= 560) ...[
-            Expanded(child: Text('${day.clockIn} – ${day.clockOut}')),
-            SizedBox(
-              width: 70,
-              child: Text('${day.totalWorkedHours.toStringAsFixed(2)}h'),
-            ),
-          ],
-          _ReportStatusChip(status: day.status),
-          if (day.isHoliday)
-            const Padding(
-              padding: EdgeInsets.only(left: 6),
-              child: Icon(
-                Icons.beach_access_rounded,
-                size: 16,
-                color: Colors.amber,
-              ),
-            ),
-          if (day.isWeekend)
-            const Padding(
-              padding: EdgeInsets.only(left: 4),
-              child: Icon(Icons.nights_stay_outlined, size: 16),
-            ),
+          IconLeadingRow(
+            icon: Icons.location_on,
+            textChild: location,
+            iconSize: iconSize,
+            textStyle: textStyle,
+          ),
         ],
       ),
     );
   }
-}
 
-class _ReportStatusChip extends StatelessWidget {
-  final String status;
-  const _ReportStatusChip({required this.status});
+  Widget iconAvatar(BuildContext context, {required IconData icon, required Color color, EdgeInsets padding = const EdgeInsets.all(4), double iconSize = 14 }) {
+    return Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: color.withAlpha(40)
+      ),
+      child: Icon(icon, size: iconSize, color: color,),
+    );
+  }
+
+  Widget notesContainer({required Widget child}) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      decoration: ShapeDecoration(
+        color: Colors.blueGrey.withAlpha(40),
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(12),
+        )
+      ),
+      child: child,
+    );
+  }
+
+  Widget mainBody(BuildContext context) {
+    return Column(
+      spacing: 6,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.only(bottom: 6),
+          decoration: BoxDecoration(
+              border: Border(bottom: BorderSide(color: Theme.of(context).dividerColor.withAlpha(120)))
+          ),
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 6,
+            runSpacing: 4,
+            children: [
+              Row(
+                spacing: 6,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  DualLabelChip(
+                    label1: DateFormat('yyyy-MM-dd').format(day.date),
+                    label2: day.weekday,
+                    label1color: Colors.grey,
+                    label2color: AppTheme.primaryColor,
+                    textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold
+                    ),
+                  ),
+                  if (day.isHoliday)...[
+                    Tooltip(
+                      message: 'Holiday',
+                      child: iconAvatar(
+                          context,
+                          icon: Icons.beach_access_rounded,
+                          color: Colors.amber
+                      ),
+                    )
+                  ],
+                  if (day.isWeekend)...[
+                    Tooltip(
+                      message: 'Weekend',
+                      child: iconAvatar(
+                          context,
+                          icon: Icons.weekend_rounded,
+                          color: Colors.blueGrey
+                      ),
+                    )
+                  ],
+                ],
+              ),
+              GenericChip(
+                  label: day.status,
+                  color: _statusColor(day.status.toLowerCase())
+              )
+            ],
+          ),
+        ),
+
+        Row(
+          spacing: 8,
+          children: [
+            Expanded(
+              child: checkInOutDetailsRow(
+                  context,
+                  title: 'Check In',
+                  time: day.clockIn,
+                  location: day.checkInLocation
+              ),
+            ),
+
+            Expanded(
+              child: checkInOutDetailsRow(
+                  context,
+                  title: 'Check Out',
+                  time: day.clockOut,
+                  location: day.checkOutLocation
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final key = status.toLowerCase().replaceAll(' ', '_');
-    final color = _statusColor(key);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: color.withAlpha(45),
-        borderRadius: BorderRadius.circular(5),
-        border: Border.all(color: color.withAlpha(100)),
+    final notesStyle = Theme.of(context).textTheme.labelLarge;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      shape: RoundedSuperellipseBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: Theme.of(context).dividerColor.withAlpha(80))
       ),
-      child: Text(
-        _displayStatus(status),
-        style: TextStyle(
-          color: color,
-          fontSize: 11,
-          fontWeight: FontWeight.bold,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        child: Column(
+          spacing: 6,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            mainBody(context),
+
+            if (day.notes.isNotEmpty)...[
+              notesContainer(
+                child: LabelValueText(
+                  label: 'Notes: ',
+                  textStyle: notesStyle,
+                  widgetValue: ReadMoreText(
+                    text: day.notes,
+                    truncateThreshold: 50,
+                    onReadMore: () {
+                      showDialog(
+                        context: context,
+                        builder: (context) {
+                          return SimpleDialog(
+                            contentPadding: const EdgeInsets.all(24),
+                            children: [
+                              mainBody(context),
+                              const SizedBox(height: 12,),
+                              notesContainer(
+                                child: LabelValueText(
+                                  label: 'Notes: ',
+                                  textStyle: notesStyle,
+                                  widgetValue: RichText(
+                                    text: TextSpan(text: day.notes, style: notesStyle),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 12,),
+                              Align(
+                                alignment: AlignmentGeometry.centerRight,
+                                child: OutlinedButton(
+                                  onPressed: () => Navigator.pop(context),
+                                  child: const Text('Close')
+                                ),
+                              )
+                            ],
+                          );
+                        }
+                      );
+                    }
+                  ),
+                ),
+              )
+            ],
+          ],
         ),
       ),
     );
   }
 }
 
-class _DateSelectionField extends StatelessWidget {
+class ReadMoreText extends StatefulWidget {
+  final String text;
+  final int truncateThreshold;
+  final TextStyle? style;
+  final VoidCallback onReadMore;
+  const ReadMoreText({super.key, required this.text, required this.truncateThreshold, this.style, required this.onReadMore});
+
+  @override
+  State<ReadMoreText> createState() => _ReadMoreTextState();
+}
+
+class _ReadMoreTextState extends State<ReadMoreText> {
+  late TapGestureRecognizer _tapRecognizer;
+
+  @override
+  void initState() {
+    super.initState();
+    _tapRecognizer = TapGestureRecognizer()
+      ..onTap = widget.onReadMore;
+  }
+
+  @override
+  void dispose() {
+    super.dispose();
+    _tapRecognizer.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final textStyle = widget.style ?? Theme.of(context).textTheme.labelLarge;
+    String truncatedText = widget.text.replaceAll('\n', ' ').replaceAll('  ', ' ');
+    if (widget.text.length > widget.truncateThreshold) {
+      truncatedText = truncatedText.substring(0, widget.truncateThreshold);
+    }
+    return RichText(
+      text: TextSpan(
+        style: textStyle,
+        children: [
+          TextSpan(text: truncatedText),
+          if (widget.text.length > truncatedText.length)...[
+            TextSpan(
+              text: ' ...See More',
+              style: textStyle?.copyWith(
+                color: AppTheme.primaryColor,
+                fontWeight: FontWeight.bold
+              ),
+              recognizer: _tapRecognizer
+            )
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _DateSelectionField extends StatefulWidget {
   final String label;
   final DateTime? value;
   final VoidCallback onTap;
@@ -3466,27 +3767,44 @@ class _DateSelectionField extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
-      const SizedBox(height: 8),
-      InkWell(
-        borderRadius: BorderRadius.circular(8),
-        onTap: onTap,
-        child: InputDecorator(
-          decoration: const InputDecoration(
-            border: OutlineInputBorder(),
-            suffixIcon: Icon(Icons.calendar_month_rounded),
-          ),
-          child: Text(
-            value == null
-                ? 'dd/mm/yyyy'
-                : DateFormat('dd/MM/yyyy').format(value!),
-          ),
-        ),
-      ),
-    ],
+  State<_DateSelectionField> createState() => _DateSelectionFieldState();
+}
+
+class _DateSelectionFieldState extends State<_DateSelectionField> {
+  final _controller = TextEditingController();
+
+  String _format(DateTime? date) =>
+      date == null ? '' : DateFormat('dd/MM/yyyy').format(date);
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.text = _format(widget.value);
+  }
+
+  @override
+  void didUpdateWidget(covariant _DateSelectionField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.value != widget.value) {
+      _controller.text = _format(widget.value);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => CustomTextFormField(
+    controller: _controller,
+    label: widget.label,
+    isRequired: true,
+    isReadOnly: true,
+    hint: 'dd/mm/yyyy',
+    suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
+    onTap: widget.onTap,
   );
 }
 

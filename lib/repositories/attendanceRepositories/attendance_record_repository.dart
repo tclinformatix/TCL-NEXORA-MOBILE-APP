@@ -99,9 +99,7 @@ class AttendanceRecordRepository {
       'employee_id': employeeId,
     };
 
-    if (type == AttendanceRecordType.monthly ||
-        type == AttendanceRecordType.monthlyPdf ||
-        type == AttendanceRecordType.monthlyExcel) {
+    if (type == AttendanceRecordType.monthly) {
       queryParameters['month'] = DateFormat(
         'yyyy-MM',
       ).format(attendanceReportDate!);
