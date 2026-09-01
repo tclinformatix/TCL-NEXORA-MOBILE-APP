@@ -1,5 +1,6 @@
 import 'dart:async';
-
+import 'dart:math' as math;
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
@@ -38,10 +39,10 @@ import '../app_shell.dart';
 
 const Map<String, Color> _attendanceStatusColors = {
   'present': Colors.green,
-  'late': Color(0xFFFFA000),
+  'late': Colors.amber,
   'half_day': Colors.cyan,
   'on_leave': Colors.blue,
-  'holiday': Colors.purple,
+  'holiday': AppTheme.secondaryColor,
   'exchanged_leave': Colors.deepOrange,
   'absent': AppTheme.dangerColor,
 };
@@ -2763,7 +2764,10 @@ class _EmployeePeriodReportModalState extends State<EmployeePeriodReportModal> {
               onRetry: () => setState(_load),
             );
           }
-          return _PeriodReportBody(report: snapshot.requireData);
+          return _PeriodReportBody(
+            report: snapshot.requireData,
+            monthly: widget.monthly,
+          );
         },
       ),
     );
@@ -2772,8 +2776,9 @@ class _EmployeePeriodReportModalState extends State<EmployeePeriodReportModal> {
 
 class _PeriodReportBody extends StatelessWidget {
   final EmployeePeriodReportModel report;
+  final bool monthly;
 
-  const _PeriodReportBody({required this.report});
+  const _PeriodReportBody({required this.report, required this.monthly});
 
   @override
   Widget build(BuildContext context) {
@@ -2860,6 +2865,16 @@ class _PeriodReportBody extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         _ReportSection(
+          title: '${monthly ? 'Monthly' : 'Weekly'} Attendance Overview',
+          icon: Icons.bar_chart_rounded,
+          child: _AttendanceOverviewChart(
+            present: summary.presentDays,
+            late: summary.lateDays,
+            absent: summary.absentDays,
+          ),
+        ),
+        const SizedBox(height: 16),
+        _ReportSection(
           title: 'Work Hours Summary',
           child: Wrap(
             spacing: 10,
@@ -2912,9 +2927,9 @@ class _PeriodReportBody extends StatelessWidget {
                           padding: const EdgeInsets.all(6),
                           decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: Colors.amber.withAlpha(40)
+                              color: AppTheme.secondaryColor.withAlpha(40)
                           ),
-                          child: const Icon(Icons.beach_access_outlined, color: Colors.amber,),
+                          child: const Icon(Icons.beach_access_outlined, color: AppTheme.secondaryColor,),
                         ),
                         Expanded(
                           child: Column(
@@ -3136,6 +3151,7 @@ class _EmployeeReportSheet extends StatelessWidget {
           bottom: MediaQuery.of(context).viewInsets.bottom,
         ),
         child: CustomScrollView(
+          physics: const NeverScrollableScrollPhysics(),
           slivers: [
             ModalHeaderSliverAppBar(
               icon: icon,
@@ -3440,6 +3456,123 @@ class _ReportSection extends StatelessWidget {
   );
 }
 
+class _AttendanceOverviewChart extends StatelessWidget {
+  final int present;
+  final int late;
+  final int absent;
+
+  const _AttendanceOverviewChart({
+    required this.present,
+    required this.late,
+    required this.absent,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final bars = <({String label, int value, Color color})>[
+      (label: 'Present', value: present, color: Colors.green),
+      (label: 'Late', value: late, color: Colors.amber),
+      (label: 'Absent', value: absent, color: AppTheme.dangerColor),
+    ];
+    final maxValue = bars.map((b) => b.value).fold(0, (a, b) => a > b ? a : b);
+    final maxY = (maxValue == 0 ? 1 : maxValue) * 1.2;
+
+    return SizedBox(
+      height: 220,
+      child: BarChart(
+        BarChartData(
+          alignment: BarChartAlignment.spaceAround,
+          maxY: maxY,
+          barTouchData: BarTouchData(
+            touchTooltipData: BarTouchTooltipData(
+              tooltipBorder: const BorderSide(color: Colors.blueGrey),
+              getTooltipColor: (group) => Theme.of(context).colorScheme.surfaceContainerHighest,
+              getTooltipItem: (group, _, rod, __) => BarTooltipItem(
+                '${bars[group.x].label}\n',
+                textTheme.bodySmall!.copyWith(fontWeight: FontWeight.bold),
+                children: [
+                  TextSpan(
+                    text: '${bars[group.x].value} days',
+                    style: textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          gridData: FlGridData(
+            show: true,
+            drawVerticalLine: false,
+            getDrawingHorizontalLine: (_) => FlLine(
+              color: Theme.of(context).dividerColor.withAlpha(80),
+              strokeWidth: 1,
+            ),
+          ),
+          borderData: FlBorderData(show: false),
+          titlesData: FlTitlesData(
+            topTitles: const AxisTitles(
+              sideTitles: SideTitles(showTitles: false),
+            ),
+            rightTitles: const AxisTitles(
+              sideTitles: SideTitles(showTitles: false),
+            ),
+            leftTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                reservedSize: 28,
+                getTitlesWidget: (value, meta) {
+                  if (value != value.roundToDouble()) {
+                    return const SizedBox.shrink();
+                  }
+                  return Text(
+                    value.toInt().toString(),
+                    style: textTheme.labelMedium,
+                  );
+                },
+              ),
+            ),
+            bottomTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                reservedSize: 28,
+                getTitlesWidget: (value, meta) {
+                  final index = value.toInt();
+                  if (index < 0 || index >= bars.length) {
+                    return const SizedBox.shrink();
+                  }
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      bars[index].label,
+                      style: textTheme.bodySmall,
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+          barGroups: [
+            for (var i = 0; i < bars.length; i++)
+              BarChartGroupData(
+                x: i,
+                barRods: [
+                  BarChartRodData(
+                    toY: bars[i].value.toDouble(),
+                    color: bars[i].color,
+                    width: 28,
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(6),
+                    ),
+                  ),
+                ],
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _ReportInfoCard extends StatelessWidget {
   final String label;
   final String value;
@@ -3584,7 +3717,7 @@ class _DailyAttendanceCard extends StatelessWidget {
                       child: iconAvatar(
                           context,
                           icon: Icons.beach_access_rounded,
-                          color: Colors.amber
+                          color: AppTheme.secondaryColor
                       ),
                     )
                   ],
