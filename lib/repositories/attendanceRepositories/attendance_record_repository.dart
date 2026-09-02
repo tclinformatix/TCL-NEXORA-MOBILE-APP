@@ -23,6 +23,17 @@ enum AttendanceRecordType {
   customRangeExcel,
 }
 
+enum CompanyReportType {
+  dailyPdf,
+  dailyExcel,
+  monthlySummaryPdf,
+  monthlySummaryExcel,
+  monthlyCalendarPdf,
+  monthlyCalendarExcel,
+  customRangePdf,
+  customRangeExcel,
+}
+
 class AttendanceRecordRepository {
   final ApiService _apiService;
   final DownloadManager _downloadManager;
@@ -164,6 +175,114 @@ class AttendanceRecordRepository {
       );
 
       return result;
+    } on DioException catch (e) {
+      throw ApiException(
+        statusCode: e.response?.statusCode,
+        message: _extractMessage(e.response?.data) ?? 'Download failed',
+        details: e.response?.data,
+      );
+    }
+  }
+
+  String buildCompanyReportUrl({
+    required CompanyReportType type,
+    required int companyId,
+    DateTime? date,
+    DateTime? startDate,
+    DateTime? endDate,
+  }) {
+    final isCustomRange =
+        type == CompanyReportType.customRangePdf ||
+        type == CompanyReportType.customRangeExcel;
+
+    if (isCustomRange) {
+      if (startDate == null || endDate == null) {
+        throw Exception(
+          'Start and end date must be provided for company custom range reports',
+        );
+      }
+    } else if (date == null) {
+      throw Exception('Date must be provided for this company report');
+    }
+
+    final String basePath;
+    switch (type) {
+      case CompanyReportType.dailyPdf:
+        basePath = ApiEndpoints.attendanceCompanyDailyPdf;
+        break;
+      case CompanyReportType.dailyExcel:
+        basePath = ApiEndpoints.attendanceCompanyDailyExcel;
+        break;
+      case CompanyReportType.monthlySummaryPdf:
+        basePath = ApiEndpoints.attendanceCompanyMonthlySummaryPdf;
+        break;
+      case CompanyReportType.monthlySummaryExcel:
+        basePath = ApiEndpoints.attendanceCompanyMonthlySummaryExcel;
+        break;
+      case CompanyReportType.monthlyCalendarPdf:
+        basePath = ApiEndpoints.attendanceCompanyMonthlyCalendarPdf;
+        break;
+      case CompanyReportType.monthlyCalendarExcel:
+        basePath = ApiEndpoints.attendanceCompanyMonthlyCalendarExcel;
+        break;
+      case CompanyReportType.customRangePdf:
+        basePath = ApiEndpoints.attendanceCompanyCustomRangePdf;
+        break;
+      case CompanyReportType.customRangeExcel:
+        basePath = ApiEndpoints.attendanceCompanyCustomRangeExcel;
+        break;
+    }
+
+    final queryParameters = <String, String>{
+      'company_id': companyId.toString(),
+    };
+    if (isCustomRange) {
+      queryParameters['start_date'] = DateFormat(
+        'yyyy-MM-dd',
+      ).format(startDate!);
+      queryParameters['end_date'] = DateFormat('yyyy-MM-dd').format(endDate!);
+    } else {
+      queryParameters['date'] = DateFormat('yyyy-MM-dd').format(date!);
+    }
+
+    final endpoint = Uri(
+      path: basePath,
+      queryParameters: queryParameters,
+    ).toString();
+    return _apiService.absoluteUrl(backend: backend, endpoint: endpoint);
+  }
+
+  Future<DownloadResult?> downloadCompanyReport({
+    required CompanyReportType type,
+    required int companyId,
+    DateTime? date,
+    DateTime? startDate,
+    DateTime? endDate,
+  }) async {
+    final url = buildCompanyReportUrl(
+      type: type,
+      companyId: companyId,
+      date: date,
+      startDate: startDate,
+      endDate: endDate,
+    );
+
+    final isExcel = type.name.endsWith('Excel');
+    final reportName = type.name
+        .replaceAll('Pdf', '')
+        .replaceAll('Excel', '')
+        .replaceAllMapped(
+          RegExp(r'([A-Z])'),
+          (match) => '_${match.group(1)!.toLowerCase()}',
+        );
+    final filename = 'Company_$reportName-attendance.${isExcel ? 'xlsx' : 'pdf'}';
+
+    try {
+      return await _downloadManager.downloadToDownloads(
+        url: url,
+        fileName: filename,
+        mimeType: isExcel ? MimeType.microsoftExcel : MimeType.pdf,
+      );
     } on DioException catch (e) {
       throw ApiException(
         statusCode: e.response?.statusCode,

@@ -99,12 +99,54 @@ class AttendanceRecordProvider extends ChangeNotifier {
       _attendanceReportStatus = DataUiStatus.error;
       _attendanceReportErrorMessage = e.message ?? 'Download failed';
       notifyListeners();
+      CustomToast.showToast(_attendanceReportErrorMessage!, type: ToastType.error);
       return null;
     } catch (_) {
       _attendanceReportStatus = DataUiStatus.error;
       _attendanceReportErrorMessage =
           'Network error. Please check your connection and try again.';
       notifyListeners();
+      CustomToast.showToast(_attendanceReportErrorMessage!, type: ToastType.error);
+      return null;
+    }
+  }
+
+  Future<DownloadResult?> downloadCompanyAttendanceReport({
+    required CompanyReportType type,
+    required int companyId,
+    DateTime? date,
+    DateTime? startDate,
+    DateTime? endDate,
+  }) async {
+    _attendanceReportStatus = DataUiStatus.loading;
+    _attendanceReportErrorMessage = null;
+    notifyListeners();
+
+    try {
+      final result = await _attendanceRecordRepository.downloadCompanyReport(
+        type: type,
+        companyId: companyId,
+        date: date,
+        startDate: startDate,
+        endDate: endDate,
+      );
+
+      _attendanceReportStatus = DataUiStatus.loaded;
+      notifyListeners();
+      CustomToast.showToast("Download Successful:\n${result?.fileName}");
+      return result;
+    } on ApiException catch (e) {
+      _attendanceReportStatus = DataUiStatus.error;
+      _attendanceReportErrorMessage = e.message ?? 'Download failed';
+      notifyListeners();
+      CustomToast.showToast(_attendanceReportErrorMessage!, type: ToastType.error);
+      return null;
+    } catch (_) {
+      _attendanceReportStatus = DataUiStatus.error;
+      _attendanceReportErrorMessage =
+          'Network error. Please check your connection and try again.';
+      notifyListeners();
+      CustomToast.showToast(_attendanceReportErrorMessage!, type: ToastType.error);
       return null;
     }
   }

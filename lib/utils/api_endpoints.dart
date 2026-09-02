@@ -186,6 +186,23 @@ class ApiEndpoints {
   static const String attendanceEmployeeCustomRangeExcel =
       '$attendanceRecordsBaseUrl/employee-custom-range-excel/';
 
+  static const String attendanceCompanyDailyPdf =
+      '$attendanceRecordsBaseUrl/company-daily-pdf/';
+  static const String attendanceCompanyDailyExcel =
+      '$attendanceRecordsBaseUrl/company-daily-excel/';
+  static const String attendanceCompanyMonthlySummaryPdf =
+      '$attendanceRecordsBaseUrl/company-monthly-summary-pdf/';
+  static const String attendanceCompanyMonthlySummaryExcel =
+      '$attendanceRecordsBaseUrl/company-monthly-summary-excel/';
+  static const String attendanceCompanyMonthlyCalendarPdf =
+      '$attendanceRecordsBaseUrl/company-monthly-calendar-pdf/';
+  static const String attendanceCompanyMonthlyCalendarExcel =
+      '$attendanceRecordsBaseUrl/company-monthly-calendar-excel/';
+  static const String attendanceCompanyCustomRangePdf =
+      '$attendanceRecordsBaseUrl/company-custom-range-pdf/';
+  static const String attendanceCompanyCustomRangeExcel =
+      '$attendanceRecordsBaseUrl/company-custom-range-excel/';
+
   static const String attendanceRegularizationRequestsBaseUrl =
       '$attendanceBaseUrl/attendance-regularization-requests';
 

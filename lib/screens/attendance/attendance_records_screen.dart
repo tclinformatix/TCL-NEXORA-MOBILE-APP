@@ -1458,6 +1458,71 @@ class ModalNote {
   });
 }
 
+/// Renders a [ModalNote] as a tinted, rounded info card.
+class _ModalNoteCard extends StatelessWidget {
+  final ModalNote note;
+  const _ModalNoteCard({required this.note});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: note.color!.withAlpha(30),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 6,
+        children: [
+          if (note.icon != null) ...[
+            Icon(
+              note.icon!,
+              color: note.color,
+              size: Theme.of(context).textTheme.bodyMedium?.fontSize,
+            ),
+          ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 4,
+              children: [
+                Text(
+                  note.title,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: note.color,
+                  ),
+                ),
+                Text(
+                  note.note,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodySmall?.copyWith(color: note.color),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Builds the "Selected Range" note shown once both custom-range dates are set.
+ModalNote _selectedRangeNote(DateTime start, DateTime end) {
+  final formatter = DateFormat('MMM d, yyyy');
+  final days = end.difference(start).inDays.abs() + 1;
+  return ModalNote(
+    icon: Icons.date_range_rounded,
+    title: 'Selected Range',
+    note:
+        '${formatter.format(start)} to ${formatter.format(end)}\n'
+        'Duration: $days day${days == 1 ? '' : 's'}',
+  );
+}
+
 class ExportReportGenericModal extends StatelessWidget {
   final String modalTitle;
   final IconData icon;
@@ -1493,140 +1558,116 @@ class ExportReportGenericModal extends StatelessWidget {
           bottom: MediaQuery.of(context).viewInsets.bottom + 8,
         ),
         child: CustomScrollView(
+          physics: const NeverScrollableScrollPhysics(),
           slivers: [
             ModalHeaderSliverAppBar(
               icon: icon,
               title: modalTitle,
               onClose: () => Navigator.pop(context),
             ),
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              sliver: SliverList.list(
+            SliverFillRemaining(
+              child: Column(
                 children: [
-                  Center(
-                    child: Column(
+                  Expanded(
+                    child: ListView(
+                      padding: const EdgeInsets.symmetric(vertical: 16),
                       children: [
-                        Container(
-                          width: 60,
-                          height: 60,
-                          alignment: Alignment.center,
-                          decoration: ShapeDecoration(
-                            color: iconColor.withAlpha(40),
-                            shape: RoundedSuperellipseBorder(
-                              borderRadius: BorderRadius.circular(18),
-                            ),
-                          ),
-                          child: Icon(icon, color: iconColor, size: 28),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          title,
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(fontWeight: FontWeight.bold),
-                          textAlign: TextAlign.center,
-                        ),
-                        if (subTitle != null) ...[
-                          const SizedBox(height: 6),
-                          subTitle!,
-                        ],
-                      ],
-                    ),
-                  ),
-
-                  const SizedBox(height: 16),
-
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Colors.blueGrey.withAlpha(40),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Column(
-                      spacing: 16,
-                      children: [
-                        for (var detail in details!.entries) ...[
-                          Row(
-                            spacing: 6,
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                        Center(
+                          child: Column(
                             children: [
-                              Expanded(
-                                flex: 1,
-                                child: Text(
-                                  detail.key,
-                                  style: Theme.of(context).textTheme.bodySmall
-                                      ?.copyWith(fontWeight: FontWeight.bold),
+                              Container(
+                                width: 60,
+                                height: 60,
+                                alignment: Alignment.center,
+                                decoration: ShapeDecoration(
+                                  color: iconColor.withAlpha(40),
+                                  shape: RoundedSuperellipseBorder(
+                                    borderRadius: BorderRadius.circular(18),
+                                  ),
                                 ),
+                                child: Icon(icon, color: iconColor, size: 28),
                               ),
-                              Expanded(
-                                flex: 2,
-                                child: Text(
-                                  detail.value,
-                                  style: Theme.of(context).textTheme.bodySmall,
-                                ),
+                              const SizedBox(height: 8),
+                              Text(
+                                title,
+                                style: Theme.of(context).textTheme.bodyMedium
+                                    ?.copyWith(fontWeight: FontWeight.bold),
+                                textAlign: TextAlign.center,
                               ),
+                              if (subTitle != null) ...[
+                                const SizedBox(height: 6),
+                                subTitle!,
+                              ],
                             ],
                           ),
-                        ],
-                      ],
-                    ),
-                  ),
+                        ),
 
-                  if (modalNote != null) ...[
-                    const SizedBox(height: 16),
-
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: modalNote!.color!.withAlpha(30),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        spacing: 6,
-                        children: [
-                          if (modalNote!.icon != null) ...[
-                            Icon(
-                              modalNote!.icon!,
-                              color: modalNote!.color,
-                              size: Theme.of(
-                                context,
-                              ).textTheme.bodyMedium?.fontSize,
+                        if (details != null && details!.isNotEmpty) ...[
+                          const SizedBox(height: 16),
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Colors.blueGrey.withAlpha(40),
+                              borderRadius: BorderRadius.circular(12),
                             ),
-                          ],
-                          Expanded(
                             child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              spacing: 4,
+                              spacing: 16,
                               children: [
-                                Text(
-                                  modalNote!.title,
-                                  style: Theme.of(context).textTheme.bodySmall
-                                      ?.copyWith(
-                                        fontWeight: FontWeight.bold,
-                                        color: modalNote!.color,
+                                for (var detail in details!.entries) ...[
+                                  Row(
+                                    spacing: 6,
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Expanded(
+                                        flex: 1,
+                                        child: Text(
+                                          detail.key,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodySmall
+                                              ?.copyWith(
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                        ),
                                       ),
-                                ),
-                                Text(
-                                  modalNote!.note,
-                                  style: Theme.of(context).textTheme.bodySmall
-                                      ?.copyWith(color: modalNote!.color),
-                                ),
+                                      Expanded(
+                                        flex: 2,
+                                        child: Text(
+                                          detail.value,
+                                          style: Theme.of(
+                                            context,
+                                          ).textTheme.bodySmall,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
                               ],
                             ),
                           ),
                         ],
-                      ),
+
+                        if (child != null) ...[
+                          const SizedBox(height: 16),
+                          child!,
+                        ],
+
+                        if (modalNote != null) ...[
+                          const SizedBox(height: 16),
+                          _ModalNoteCard(note: modalNote!),
+                        ],
+                      ],
                     ),
-                  ],
-
-                  const SizedBox(height: 24),
-
+                  ),
                   if (actions != null && actions!.isNotEmpty) ...[
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      spacing: 12,
-                      children: actions!,
+                    const Divider(height: 1),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        spacing: 12,
+                        children: actions!,
+                      ),
                     ),
                   ],
                 ],
@@ -1637,6 +1678,72 @@ class ExportReportGenericModal extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Shared Cancel + Export (PDF/Excel) action row for the company report export
+/// modals, mirroring the fixed bottom bar of the employee report sheets.
+List<Widget> _companyExportActions(
+  BuildContext context, {
+  required bool loading,
+  required bool hasPdf,
+  required bool hasExcel,
+  bool canExport = true,
+  required void Function(bool excel) onExport,
+}) {
+  final popupMenu = GlobalKey<PopupMenuButtonState>();
+  final enabled = !loading && canExport;
+  return [
+    OutlinedButton(
+      onPressed: loading ? null : () => Navigator.pop(context),
+      style: OutlinedButton.styleFrom(
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+      ),
+      child: const Text('Cancel'),
+    ),
+    PopupMenuButton(
+      key: popupMenu,
+      position: PopupMenuPosition.under,
+      enabled: enabled,
+      itemBuilder: (context) => [
+        if (hasPdf)
+          PopupMenuItem(
+            onTap: () => onExport(false),
+            child: const ListTile(
+              leading: Icon(
+                Icons.insert_drive_file_rounded,
+                color: Colors.red,
+              ),
+              title: Text('Export PDF'),
+            ),
+          ),
+        if (hasExcel)
+          PopupMenuItem(
+            onTap: () => onExport(true),
+            child: const ListTile(
+              leading: Icon(
+                Icons.insert_drive_file_rounded,
+                color: Colors.green,
+              ),
+              title: Text('Export Excel'),
+            ),
+          ),
+      ],
+      child: ElevatedButton.icon(
+        onPressed: enabled
+            ? () => popupMenu.currentState?.showButtonMenu()
+            : null,
+        icon: loading
+            ? const SizedBox.square(
+                dimension: 16,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : const Icon(Icons.download_rounded),
+        label: const Text('Export'),
+      ),
+    ),
+  ];
 }
 
 class ExportCompanyDailyModal extends StatelessWidget {
@@ -1683,7 +1790,7 @@ class ExportCompanyDailyModal extends StatelessWidget {
       'Status Filter': statusName,
     };
 
-    final popupMenu = GlobalKey<PopupMenuButtonState>();
+    final loading = provider.attendanceReportStatus == DataUiStatus.loading;
 
     return ExportReportGenericModal(
       modalTitle: 'Export Company Daily Report',
@@ -1710,59 +1817,21 @@ class ExportCompanyDailyModal extends StatelessWidget {
         note:
             'The exported report will include daily attendance data based on your current filter settings.',
       ),
-      actions: [
-        OutlinedButton(
-          onPressed: () => Navigator.pop(context),
-          style: OutlinedButton.styleFrom(
-            shape: RoundedSuperellipseBorder(
-              borderRadius: BorderRadius.circular(12),
+      actions: _companyExportActions(
+        context,
+        loading: loading,
+        hasPdf: provider.hasExportPermission,
+        hasExcel: provider.hasExcelExportPermission,
+        onExport: (excel) => context
+            .read<AttendanceRecordProvider>()
+            .downloadCompanyAttendanceReport(
+              type: excel
+                  ? CompanyReportType.dailyExcel
+                  : CompanyReportType.dailyPdf,
+              companyId: provider.selectedCompany!.id,
+              date: provider.selectedDate,
             ),
-          ),
-          child: const Text('Cancel'),
-        ),
-
-        PopupMenuButton(
-          key: popupMenu,
-          child: ElevatedButton.icon(
-            onPressed: () {
-              popupMenu.currentState?.showButtonMenu();
-            },
-            icon: const Icon(Icons.download_rounded),
-            label: const Text('Export'),
-          ),
-
-          itemBuilder: (context) => [
-            if (provider.hasExportPermission) ...[
-              PopupMenuItem(
-                onTap: () {
-                  // TODO: Implement PDF file download
-                },
-                child: const ListTile(
-                  leading: Icon(
-                    Icons.insert_drive_file_rounded,
-                    color: Colors.red,
-                  ),
-                  title: Text('Export PDF'),
-                ),
-              ),
-            ],
-            if (provider.hasExcelExportPermission) ...[
-              PopupMenuItem(
-                onTap: () {
-                  // TODO: Implement Excel file download
-                },
-                child: const ListTile(
-                  leading: Icon(
-                    Icons.insert_drive_file_rounded,
-                    color: Colors.green,
-                  ),
-                  title: Text('Export Excel'),
-                ),
-              ),
-            ],
-          ],
-        ),
-      ],
+      ),
     );
   }
 }
@@ -1811,7 +1880,7 @@ class ExportCompanyMonthlySummarizedModal extends StatelessWidget {
       'Status Filter': statusName,
     };
 
-    final popupMenu = GlobalKey<PopupMenuButtonState>();
+    final loading = provider.attendanceReportStatus == DataUiStatus.loading;
 
     return ExportReportGenericModal(
       modalTitle: 'Export Monthly Report - Summarized',
@@ -1838,59 +1907,21 @@ class ExportCompanyMonthlySummarizedModal extends StatelessWidget {
         note:
             'The exported report will include monthly summarized attendance data based on your current filter settings.',
       ),
-      actions: [
-        OutlinedButton(
-          onPressed: () => Navigator.pop(context),
-          style: OutlinedButton.styleFrom(
-            shape: RoundedSuperellipseBorder(
-              borderRadius: BorderRadius.circular(12),
+      actions: _companyExportActions(
+        context,
+        loading: loading,
+        hasPdf: provider.hasExportPermission,
+        hasExcel: provider.hasExcelExportPermission,
+        onExport: (excel) => context
+            .read<AttendanceRecordProvider>()
+            .downloadCompanyAttendanceReport(
+              type: excel
+                  ? CompanyReportType.monthlySummaryExcel
+                  : CompanyReportType.monthlySummaryPdf,
+              companyId: provider.selectedCompany!.id,
+              date: provider.selectedDate,
             ),
-          ),
-          child: const Text('Cancel'),
-        ),
-
-        PopupMenuButton(
-          key: popupMenu,
-          child: ElevatedButton.icon(
-            onPressed: () {
-              popupMenu.currentState?.showButtonMenu();
-            },
-            icon: const Icon(Icons.download_rounded),
-            label: const Text('Export'),
-          ),
-
-          itemBuilder: (context) => [
-            if (provider.hasExportPermission) ...[
-              PopupMenuItem(
-                onTap: () {
-                  // TODO: Implement PDF file download
-                },
-                child: const ListTile(
-                  leading: Icon(
-                    Icons.insert_drive_file_rounded,
-                    color: Colors.red,
-                  ),
-                  title: Text('Export PDF'),
-                ),
-              ),
-            ],
-            if (provider.hasExcelExportPermission) ...[
-              PopupMenuItem(
-                onTap: () {
-                  // TODO: Implement Excel file download
-                },
-                child: const ListTile(
-                  leading: Icon(
-                    Icons.insert_drive_file_rounded,
-                    color: Colors.green,
-                  ),
-                  title: Text('Export Excel'),
-                ),
-              ),
-            ],
-          ],
-        ),
-      ],
+      ),
     );
   }
 }
@@ -1939,7 +1970,7 @@ class ExportCompanyMonthlyCalendarModal extends StatelessWidget {
       'Status Filter': statusName,
     };
 
-    final popupMenu = GlobalKey<PopupMenuButtonState>();
+    final loading = provider.attendanceReportStatus == DataUiStatus.loading;
 
     return ExportReportGenericModal(
       modalTitle: 'Export Monthly Report - Calendar',
@@ -1966,69 +1997,75 @@ class ExportCompanyMonthlyCalendarModal extends StatelessWidget {
         note:
             'The exported report will include monthly calendar attendance data based on your current filter settings.',
       ),
-      actions: [
-        OutlinedButton(
-          onPressed: () => Navigator.pop(context),
-          style: OutlinedButton.styleFrom(
-            shape: RoundedSuperellipseBorder(
-              borderRadius: BorderRadius.circular(12),
+      actions: _companyExportActions(
+        context,
+        loading: loading,
+        hasPdf: provider.hasExportPermission,
+        hasExcel: provider.hasExcelExportPermission,
+        onExport: (excel) => context
+            .read<AttendanceRecordProvider>()
+            .downloadCompanyAttendanceReport(
+              type: excel
+                  ? CompanyReportType.monthlyCalendarExcel
+                  : CompanyReportType.monthlyCalendarPdf,
+              companyId: provider.selectedCompany!.id,
+              date: provider.selectedDate,
             ),
-          ),
-          child: const Text('Cancel'),
-        ),
-
-        PopupMenuButton(
-          key: popupMenu,
-          child: ElevatedButton.icon(
-            onPressed: () {
-              popupMenu.currentState?.showButtonMenu();
-            },
-            icon: const Icon(Icons.download_rounded),
-            label: const Text('Export'),
-          ),
-
-          itemBuilder: (context) => [
-            if (provider.hasExportPermission) ...[
-              PopupMenuItem(
-                onTap: () {
-                  // TODO: Implement PDF file download
-                },
-                child: const ListTile(
-                  leading: Icon(
-                    Icons.insert_drive_file_rounded,
-                    color: Colors.red,
-                  ),
-                  title: Text('Export PDF'),
-                ),
-              ),
-            ],
-            if (provider.hasExcelExportPermission) ...[
-              PopupMenuItem(
-                onTap: () {
-                  // TODO: Implement Excel file download
-                },
-                child: const ListTile(
-                  leading: Icon(
-                    Icons.insert_drive_file_rounded,
-                    color: Colors.green,
-                  ),
-                  title: Text('Export Excel'),
-                ),
-              ),
-            ],
-          ],
-        ),
-      ],
+      ),
     );
   }
 }
 
-class ExportCompanyCustomRangeModal extends StatelessWidget {
+class ExportCompanyCustomRangeModal extends StatefulWidget {
   const ExportCompanyCustomRangeModal({super.key});
+
+  @override
+  State<ExportCompanyCustomRangeModal> createState() =>
+      _ExportCompanyCustomRangeModalState();
+}
+
+class _ExportCompanyCustomRangeModalState
+    extends State<ExportCompanyCustomRangeModal> {
+  DateTime? _startDate;
+  DateTime? _endDate;
+
+  Future<void> _pickDate(bool start) async {
+    final now = DateUtils.dateOnly(DateTime.now());
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: start
+          ? (_startDate ?? _endDate ?? now)
+          : (_endDate ?? _startDate ?? now),
+      firstDate: start ? DateTime(2000) : (_startDate ?? DateTime(2000)),
+      lastDate: start ? (_endDate ?? now) : now,
+    );
+    if (picked == null) return;
+    setState(() {
+      if (start) {
+        _startDate = picked;
+      } else {
+        _endDate = picked;
+      }
+    });
+  }
+
+  Future<void> _export(bool excel) async {
+    if (_startDate == null || _endDate == null) return;
+    final provider = context.read<AttendanceRecordProvider>();
+    await provider.downloadCompanyAttendanceReport(
+      type: excel
+          ? CompanyReportType.customRangeExcel
+          : CompanyReportType.customRangePdf,
+      companyId: provider.selectedCompany!.id,
+      startDate: _startDate,
+      endDate: _endDate,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<AttendanceRecordProvider>();
+    final loading = provider.attendanceReportStatus == DataUiStatus.loading;
     final selectedLocationId = provider.selectedLocationId;
     final selectedDepartmentId = provider.selectedDepartmentId;
 
@@ -2059,74 +2096,54 @@ class ExportCompanyCustomRangeModal extends StatelessWidget {
       'Department': departmentName,
     };
 
-    final popupMenu = GlobalKey<PopupMenuButtonState>();
-
     return ExportReportGenericModal(
       modalTitle: 'Custom Range Export - Company',
       icon: Icons.history,
       iconColor: Colors.teal,
       title: 'Export Company Custom Range Report',
       details: details,
-      child: const Column(
-        spacing: 12,
-        children: [
-          // TODO: start and end date fields
-          //  Export button should be disabled if both start and end dates aren't selected
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth >= 520
+              ? (constraints.maxWidth - 16) / 2
+              : constraints.maxWidth;
+          return Wrap(
+            spacing: 16,
+            runSpacing: 16,
+            children: [
+              SizedBox(
+                width: width,
+                child: _DateSelectionField(
+                  label: 'Start Date',
+                  value: _startDate,
+                  onTap: () => _pickDate(true),
+                  onClear: () => setState(() => _startDate = null),
+                ),
+              ),
+              SizedBox(
+                width: width,
+                child: _DateSelectionField(
+                  label: 'End Date',
+                  value: _endDate,
+                  onTap: () => _pickDate(false),
+                  onClear: () => setState(() => _endDate = null),
+                ),
+              ),
+            ],
+          );
+        },
       ),
-      actions: [
-        OutlinedButton(
-          onPressed: () => Navigator.pop(context),
-          style: OutlinedButton.styleFrom(
-            shape: RoundedSuperellipseBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-          ),
-          child: const Text('Cancel'),
-        ),
-
-        PopupMenuButton(
-          key: popupMenu,
-          child: ElevatedButton.icon(
-            onPressed: () {
-              popupMenu.currentState?.showButtonMenu();
-            },
-            icon: const Icon(Icons.download_rounded),
-            label: const Text('Export'),
-          ),
-
-          itemBuilder: (context) => [
-            if (provider.hasExportPermission) ...[
-              PopupMenuItem(
-                onTap: () {
-                  // TODO: Implement PDF file download
-                },
-                child: const ListTile(
-                  leading: Icon(
-                    Icons.insert_drive_file_rounded,
-                    color: Colors.red,
-                  ),
-                  title: Text('Export PDF'),
-                ),
-              ),
-            ],
-            if (provider.hasExcelExportPermission) ...[
-              PopupMenuItem(
-                onTap: () {
-                  // TODO: Implement Excel file download
-                },
-                child: const ListTile(
-                  leading: Icon(
-                    Icons.insert_drive_file_rounded,
-                    color: Colors.green,
-                  ),
-                  title: Text('Export Excel'),
-                ),
-              ),
-            ],
-          ],
-        ),
-      ],
+      modalNote: (_startDate != null && _endDate != null)
+          ? _selectedRangeNote(_startDate!, _endDate!)
+          : null,
+      actions: _companyExportActions(
+        context,
+        loading: loading,
+        hasPdf: provider.hasExportPermission,
+        hasExcel: provider.hasExcelExportPermission,
+        canExport: _startDate != null && _endDate != null,
+        onExport: _export,
+      ),
     );
   }
 }
@@ -2999,19 +3016,22 @@ class _EmployeeCustomRangeExportModalState
   DateTime? _endDate;
 
   Future<void> _pickDate(bool start) async {
+    final now = DateUtils.dateOnly(DateTime.now());
+    final seed = widget.initialDate.isAfter(now) ? now : widget.initialDate;
     final picked = await showDatePicker(
       context: context,
       initialDate: start
-          ? (_startDate ?? widget.initialDate)
-          : (_endDate ?? _startDate ?? widget.initialDate),
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2100),
+          ? (_startDate ?? _endDate ?? seed)
+          : (_endDate ?? _startDate ?? seed),
+      // Neither date can be in the future; the range must stay ordered, so the
+      // start is capped at the end (if set) and the end is floored at the start.
+      firstDate: start ? DateTime(2000) : (_startDate ?? DateTime(2000)),
+      lastDate: start ? (_endDate ?? now) : now,
     );
     if (picked == null) return;
     setState(() {
       if (start) {
         _startDate = picked;
-        if (_endDate != null && _endDate!.isBefore(picked)) _endDate = null;
       } else {
         _endDate = picked;
       }
@@ -3104,6 +3124,7 @@ class _EmployeeCustomRangeExportModalState
                       label: 'Start Date',
                       value: _startDate,
                       onTap: () => _pickDate(true),
+                      onClear: () => setState(() => _startDate = null),
                     ),
                   ),
                   SizedBox(
@@ -3112,12 +3133,17 @@ class _EmployeeCustomRangeExportModalState
                       label: 'End Date',
                       value: _endDate,
                       onTap: () => _pickDate(false),
+                      onClear: () => setState(() => _endDate = null),
                     ),
                   ),
                 ],
               );
             },
           ),
+          if (_startDate != null && _endDate != null) ...[
+            const SizedBox(height: 16),
+            _ModalNoteCard(note: _selectedRangeNote(_startDate!, _endDate!)),
+          ],
         ],
       ),
     );
@@ -3233,73 +3259,6 @@ class _EmployeeReportSheet extends StatelessWidget {
             )
           ],
         ),
-      ),
-    );
-    return SafeArea(
-      child: Column(
-        children: [
-          ListTile(
-            leading: const Icon(
-              Icons.calendar_month_rounded,
-              color: Colors.blue,
-            ),
-            title: Text(
-              title,
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-            trailing: IconButton(
-              tooltip: 'Close',
-              onPressed: () => Navigator.pop(context),
-              icon: const Icon(Icons.close_rounded),
-            ),
-          ),
-          const Divider(height: 1),
-          Expanded(child: child),
-          const Divider(height: 1),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                OutlinedButton(
-                  onPressed: loading ? null : () => Navigator.pop(context),
-                  child: const Text('Close'),
-                ),
-                if (onExport != null) ...[
-                  const SizedBox(width: 10),
-                  PopupMenuButton<bool>(
-                    enabled: !loading,
-                    onSelected: onExport,
-                    itemBuilder: (_) => [
-                      if (provider.hasExportPermission)
-                        const PopupMenuItem(
-                          value: false,
-                          child: Text('Export PDF'),
-                        ),
-                      if (provider.hasExcelExportPermission)
-                        const PopupMenuItem(
-                          value: true,
-                          child: Text('Export Excel'),
-                        ),
-                    ],
-                    child: FilledButton.icon(
-                      onPressed: null,
-                      icon: loading
-                          ? const SizedBox.square(
-                              dimension: 16,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                              ),
-                            )
-                          : const Icon(Icons.download_rounded),
-                      label: const Text('Export'),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -3893,10 +3852,12 @@ class _DateSelectionField extends StatefulWidget {
   final String label;
   final DateTime? value;
   final VoidCallback onTap;
+  final VoidCallback? onClear;
   const _DateSelectionField({
     required this.label,
     required this.value,
     required this.onTap,
+    this.onClear,
   });
 
   @override
@@ -3936,6 +3897,13 @@ class _DateSelectionFieldState extends State<_DateSelectionField> {
     isRequired: true,
     isReadOnly: true,
     hint: 'dd/mm/yyyy',
+    suffix: (widget.value != null && widget.onClear != null)
+        ? IconButton(
+            tooltip: 'Clear',
+            onPressed: widget.onClear,
+            icon: const Icon(Icons.close),
+          )
+        : null,
     suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
     onTap: widget.onTap,
   );
