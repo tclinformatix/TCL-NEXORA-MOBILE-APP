@@ -153,7 +153,7 @@ class PermissionAction {
   static const reverse = "reverse";
   static const returnItem = "return-item";
   static const excelExport = "excel_export";
-  static const bulkUpload = "bulk_upload";
+  static const bulkUpload = "bulk-upload";
   static const override = "override";
   static const exportSystemGenerated = "export-system-generated";
   static const viewSalaryAppraisals = "view_salary_appraisals";

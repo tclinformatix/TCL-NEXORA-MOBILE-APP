@@ -26,8 +26,10 @@ import 'package:nexora/providers/attendanceProviders/attendance_record_provider.
 import 'package:nexora/providers/attendanceProviders/attendance_settings_provider.dart';
 import 'package:nexora/providers/attendanceProviders/workshifts_provider.dart';
 import 'package:nexora/providers/attendanceProviders/workshift_details_provider.dart';
+import 'package:nexora/providers/attendanceProviders/manual_attendance_provider.dart';
 import 'package:nexora/repositories/attendanceRepositories/attendance_settings_repository.dart';
 import 'package:nexora/repositories/attendanceRepositories/workshifts_repository.dart';
+import 'package:nexora/repositories/attendanceRepositories/manual_attendance_repository.dart';
 import 'package:nexora/providers/employeeProviders/employee_bulk_operations_provider.dart';
 import 'package:nexora/providers/employeeProviders/employee_export_data_provider.dart';
 import 'package:nexora/providers/accounting/accounting_configuration_provider.dart';
@@ -133,8 +135,13 @@ Future<void> main() async {
           ),
         ),
         Provider(
-          create: (context) => WorkshiftsRepository(
+          create: (context) =>
+              WorkshiftsRepository(apiService: context.read<ApiService>()),
+        ),
+        Provider(
+          create: (context) => ManualAttendanceRepository(
             apiService: context.read<ApiService>(),
+            downloadManager: context.read<DownloadManager>(),
           ),
         ),
         Provider(
@@ -252,6 +259,11 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => WorkshiftDetailsProvider(
             repository: context.read<WorkshiftsRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => ManualAttendanceProvider(
+            repository: context.read<ManualAttendanceRepository>(),
           ),
         ),
         ChangeNotifierProvider(

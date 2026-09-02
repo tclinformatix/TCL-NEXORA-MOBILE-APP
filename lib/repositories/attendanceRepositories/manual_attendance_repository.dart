@@ -1,0 +1,242 @@
+import 'package:dio/dio.dart';
+import 'package:file_saver/file_saver.dart';
+
+import '../../models/attendance/manual_attendance_models.dart';
+import '../../services/api_service.dart';
+import '../../services/download_manager.dart';
+import '../../utils/api_endpoints.dart';
+import '../../utils/api_exception.dart';
+
+class ManualAttendanceRepository {
+  final ApiService _apiService;
+  final DownloadManager _downloadManager;
+  final BackendSource backend;
+
+  ManualAttendanceRepository({
+    required ApiService apiService,
+    required DownloadManager downloadManager,
+    this.backend = BackendSource.hrm,
+  }) : _apiService = apiService,
+       _downloadManager = downloadManager;
+
+  /// Fetches `GET /manual-attendance/utils/`. Each optional flag/param only
+  /// contributes the corresponding data to the response.
+  ///
+  /// [pageParams], when provided (typically
+  /// `UtilsPaginatedList.nextPageQueryParams` from a previous page), are
+  /// merged in verbatim to request the next page of a paginated sub-list
+  /// without hardcoding its page-param name.
+  Future<ManualAttendanceUtilsResponse> fetchUtils({
+    bool static_ = false,
+    int? companyId,
+    bool location = false,
+    bool department = false,
+    bool employee = false,
+    bool leave = false,
+    int? locationId,
+    String? locationSearch,
+    String? departmentSearch,
+    String? employeeSearch,
+    String? leaveSearch,
+    Map<String, dynamic>? pageParams,
+  }) async {
+    final params = <String, dynamic>{
+      if (static_) 'static': true,
+      if (companyId != null) 'company_id': companyId,
+      if (location) 'location': true,
+      if (department) 'department': true,
+      if (employee) 'employee': true,
+      if (leave) 'leave': true,
+      if (locationId != null) 'location_id': locationId,
+      if (locationSearch != null && locationSearch.isNotEmpty)
+        'location_search': locationSearch,
+      if (departmentSearch != null && departmentSearch.isNotEmpty)
+        'department_search': departmentSearch,
+      if (employeeSearch != null && employeeSearch.isNotEmpty)
+        'employee_search': employeeSearch,
+      if (leaveSearch != null && leaveSearch.isNotEmpty)
+        'leave_search': leaveSearch,
+      ...?pageParams,
+    };
+
+    final response = await _apiService.get(
+      ApiEndpoints.manualAttendanceUtils,
+      queryParams: params.isEmpty ? null : params,
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (_isOk(response.statusCode)) {
+      return ManualAttendanceUtilsResponse.fromJson(
+        decoded is Map<String, dynamic> ? decoded : {},
+      );
+    }
+    throw ApiException(
+      statusCode: response.statusCode,
+      message:
+          _apiService.extractMessage(decoded) ??
+          'Failed to fetch manual attendance utils',
+      details: decoded is Map<String, dynamic> ? decoded : null,
+    );
+  }
+
+  Future<ManualAttendanceListResponseModel> fetchList({
+    int? companyId,
+    int? locationId,
+    int? departmentId,
+    String? employeeId,
+    String? status,
+    required String date,
+    String? search,
+    int? page,
+  }) async {
+    final params = <String, dynamic>{
+      if (companyId != null) 'company_id': companyId,
+      if (locationId != null) 'location_id': locationId,
+      if (departmentId != null) 'department_id': departmentId,
+      if (employeeId != null && employeeId.isNotEmpty)
+        'employee_id': employeeId,
+      if (status != null && status.isNotEmpty) 'status': status,
+      'date': date,
+      if (search != null && search.isNotEmpty) 'search': search,
+      if (page != null) 'page': page,
+    };
+
+    final response = await _apiService.get(
+      ApiEndpoints.manualAttendanceList,
+      queryParams: params,
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (_isOk(response.statusCode)) {
+      return ManualAttendanceListResponseModel.fromJson(
+        decoded is Map<String, dynamic> ? decoded : {},
+      );
+    }
+    throw ApiException(
+      statusCode: response.statusCode,
+      message:
+          _apiService.extractMessage(decoded) ??
+          'Failed to fetch manual attendance list',
+      details: decoded is Map<String, dynamic> ? decoded : null,
+    );
+  }
+
+  Future<String?> createAttendance(Map<String, dynamic> data) async {
+    final response = await _apiService.post(
+      ApiEndpoints.manualAttendanceCreate,
+      data,
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (_isOk(response.statusCode)) {
+      return _apiService.extractMessage(decoded);
+    }
+    throw ApiException(
+      statusCode: response.statusCode,
+      message:
+          _apiService.extractMessage(decoded) ??
+          'Failed to create attendance record',
+      details: decoded is Map<String, dynamic> ? decoded : null,
+    );
+  }
+
+  Future<String?> updateAttendance(Map<String, dynamic> data) async {
+    final response = await _apiService.patch(
+      ApiEndpoints.manualAttendanceUpdate,
+      data: data,
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (_isOk(response.statusCode)) {
+      return _apiService.extractMessage(decoded);
+    }
+    throw ApiException(
+      statusCode: response.statusCode,
+      message:
+          _apiService.extractMessage(decoded) ??
+          'Failed to update attendance record',
+      details: decoded is Map<String, dynamic> ? decoded : null,
+    );
+  }
+
+  String buildTemplateDownloadUrl({required int companyId}) {
+    final endpoint = Uri(
+      path: ApiEndpoints.manualAttendanceDownloadTemplate,
+      queryParameters: {'company_id': companyId.toString()},
+    ).toString();
+    return _apiService.absoluteUrl(backend: backend, endpoint: endpoint);
+  }
+
+  Future<DownloadResult?> downloadTemplate({required int companyId}) async {
+    final url = buildTemplateDownloadUrl(companyId: companyId);
+    final ts = DateTime.now().millisecondsSinceEpoch;
+    try {
+      return await _downloadManager.downloadToDownloads(
+        url: url,
+        fileName: 'manual_attendance_template_$ts.xlsx',
+        mimeType: MimeType.microsoftExcel,
+      );
+    } on DioException catch (e) {
+      throw ApiException(
+        statusCode: e.response?.statusCode,
+        message:
+            _apiService.extractMessage(
+              _apiService.safeDecode(e.response?.data),
+            ) ??
+            'Failed to download template',
+        details: e.response?.data,
+      );
+    }
+  }
+
+  Future<ManualAttendanceBulkUploadResult> bulkUpload({
+    required int companyId,
+    required MultipartFile file,
+  }) async {
+    final url = _apiService.absoluteUrl(
+      backend: backend,
+      endpoint: ApiEndpoints.manualAttendanceBulkUpload,
+    );
+
+    final form = FormData.fromMap({
+      'company_id': companyId.toString(),
+      'file': file,
+    });
+
+    final response = await _apiService.dio.post<dynamic>(
+      url,
+      data: form,
+      options: Options(
+        contentType: 'multipart/form-data',
+        extra: const {'requiresAuth': true},
+      ),
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (_isOk(response.statusCode)) {
+      return ManualAttendanceBulkUploadResult.fromJson(
+        decoded is Map<String, dynamic> ? decoded : {},
+      );
+    }
+    throw ApiException(
+      statusCode: response.statusCode,
+      message: _apiService.extractMessage(decoded) ?? 'Bulk upload failed',
+      details: decoded is Map<String, dynamic> ? decoded : null,
+    );
+  }
+
+  bool _isOk(int? code) => code != null && code >= 200 && code < 300;
+}

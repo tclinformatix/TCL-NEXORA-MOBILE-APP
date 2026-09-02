@@ -20,11 +20,12 @@ above it should stay generally applicable.
 5. [The Utils / Filter Convention](#5-the-utils--filter-convention)
 6. [Reusable Global Widgets](#6-reusable-global-widgets)
 7. [Screen Patterns](#7-screen-patterns)
-8. [Provider Patterns](#8-provider-patterns)
-9. [Model Conventions](#9-model-conventions)
-10. [Known Gotchas & Lessons Learned](#10-known-gotchas--lessons-learned)
-11. [Case Studies](#case-studies)
-12. [Exemplar File Map](#12-exemplar-file-map)
+8. [Screen File Organization (splitting large screens)](#8-screen-file-organization-splitting-large-screens)
+9. [Provider Patterns](#9-provider-patterns)
+10. [Model Conventions](#10-model-conventions)
+11. [Known Gotchas & Lessons Learned](#11-known-gotchas--lessons-learned)
+12. [Case Studies](#case-studies)
+13. [Exemplar File Map](#13-exemplar-file-map)
 
 ---
 
@@ -38,7 +39,7 @@ Model  →  Repository  →  Provider  →  Screen / Widgets
 
 - **Model** (`lib/models/<domain>/<feature>_models.dart`) — plain Dart classes with a
   `factory X.fromJson(Map<String, dynamic> json)` and, if the model is ever sent back to the API, a
-  `Map<String, dynamic> toJson()`. See [Model Conventions](#9-model-conventions).
+  `Map<String, dynamic> toJson()`. See [Model Conventions](#10-model-conventions).
 - **Repository** (`lib/repositories/<domain>Repositories/<feature>_repository.dart`) — one public
   method per API endpoint. Wraps `ApiService`, decodes the response with `_apiService.safeDecode`,
   and on a non-2xx status throws `ApiException(statusCode:, message: _apiService.extractMessage(decoded), details:)`.
@@ -46,7 +47,7 @@ Model  →  Repository  →  Provider  →  Screen / Widgets
 - **Provider** (`lib/providers/<domain>Providers/<feature>_provider.dart`) — a `ChangeNotifier` that
   owns *all* UI state: `DataUiStatus` + error string per independent data slice, permission booleans,
   loaded data. Calls the repository, calls `notifyListeners()` after every state change. See
-  [Provider Patterns](#8-provider-patterns).
+  [Provider Patterns](#9-provider-patterns).
 - **Screen** (`lib/screens/<domain>/<feature>_screen.dart`, `..._details_screen.dart` if there's a
   details page) — `StatefulWidget`s that read/watch the provider and render purely off its state.
   `context.watch<XProvider>()` in `build()`, `context.read<XProvider>()` for one-off actions
@@ -74,6 +75,8 @@ Asset Management, Project Management…) default to `.erp`. Check the API doc's 
 | Provider | `lib/providers/<domain>Providers/` | `<feature>_provider.dart` |
 | List screen | `lib/screens/<domain>/` | `<feature>_screen.dart` |
 | Details screen | `lib/screens/<domain>/` | `<feature>_details_screen.dart` |
+| A feature's own modals (once there are several) | `lib/screens/<domain>/modals/` | `<group>_modals.dart` — grouped by role, not one per modal; see [§8](#8-screen-file-organization-splitting-large-screens) |
+| A feature's own shared helpers / small shared widgets | `lib/screens/<domain>/utils/` | `<feature>_utils.dart`, `<widget>.dart` |
 | Cross-feature reusable widgets | `lib/widgets/<category>/` | see [§6](#6-reusable-global-widgets) for existing categories |
 
 ---
@@ -89,23 +92,35 @@ optionally a tabbed details page). This is the exact sequence used to build the 
 2. **Add endpoint constants** to `lib/utils/api_endpoints.dart`, grouped under the feature's base URL
    constant (`static const String xBaseUrl = '...'`), following the existing naming pattern
    (`xFetch`, `xCreate`, `xUpdate(pk)`, `xDelete(pk)`, `xModelHistory`, `xHistoryById(pk)`, `xUtils`).
-3. **Write the models** — see [§9](#9-model-conventions).
+3. **Write the models** — see [§10](#10-model-conventions).
 4. **Write the repository** — one method per endpoint, matching the model conventions above.
-5. **Write the provider** — see [§8](#8-provider-patterns).
-6. **Write the screen(s)** — see [§7](#7-screen-patterns).
+5. **Write the provider** — see [§9](#9-provider-patterns).
+6. **Write the screen(s)** — see [§7](#7-screen-patterns). If the feature has more than two or three
+   modals (bottom-sheet forms, export/report views, action modals), set up the
+   `modals/` + `utils/` sub-folder split from the start rather than piling everything into one
+   `<feature>_screen.dart` — see [§8](#8-screen-file-organization-splitting-large-screens).
 7. **Permissions:** check `lib/utils/permission_registry.dart` for an existing `PermissionFeature`
    constant; add one if missing. Also check `lib/models/feature_models.dart` for the sidebar nav
    entry — it's usually already there if the feature is visible in the sidebar. **You don't need to
    touch `app_shell.dart`** — the sidebar is driven entirely by `PermissionsProvider.features`
    (fetched from the backend), so adding a `PermissionFeature` + routing is all that's needed for a
    feature to become reachable.
-8. **Routing:** add a route constant + `routes` map entry in `lib/routes/app_routes.dart`. If the
+8. **Sidebar priority / label:** the `featurePriorities` map in `lib/models/feature_models.dart`
+   controls which backend feature keys are actually rendered in the sidebar and in what order — a
+   `(group, feature)` pair the backend returns is only shown if it appears under
+   `featurePriorities[<groupKey>]['children'][<featureName>]` (with a `priority` int and a `label`).
+   **When adding a new sidebar-visible feature, add its entry here** under the right group, giving it
+   the next `priority` in that group (or renumbering siblings if it belongs in the middle). A feature
+   with a `PermissionFeature` + route but no `featurePriorities` entry will never appear in the
+   sidebar. `PrimaryFeatureModel.fromJsonWithKey` / `SecondaryFeatureModel.fromJson` read this map
+   directly.
+9. **Routing:** add a route constant + `routes` map entry in `lib/routes/app_routes.dart`. If the
    feature is reachable from the sidebar, also add a case to `resolveRoute()` for its
    group/feature-name pair. A details screen reached only by pushing from a list card (never from
    the sidebar) only needs the routes-map entry, not a `resolveRoute` case — see how
    `requisitionDetails` / `attendanceWorkshiftDetails` are wired.
-9. **Register** the Repository (`Provider`) and Provider (`ChangeNotifierProvider`) in `lib/main.dart`.
-10. **Verify:** run `flutter analyze --no-pub` and `dart format` on every touched file. Compare the
+10. **Register** the Repository (`Provider`) and Provider (`ChangeNotifierProvider`) in `lib/main.dart`.
+11. **Verify:** run `flutter analyze --no-pub` and `dart format` on every touched file. Compare the
     issue count to the current baseline (see the note at the top of your session, or just re-run
     analyze before your changes to get a fresh baseline) rather than expecting exactly 0 — there are
     pre-existing unrelated warnings across the app. The bar is: introduce 0 *new* issues.
@@ -186,7 +201,7 @@ write-up) that every new feature's utils endpoint follows:
 - **Company filter convention:** nearly every feature has one, and it always works the same way —
   fetch `static=true` once, auto-select the first company if none is selected yet, then fetch the
   rest of the utils scoped to that company. This two-step is implemented per-provider (not shared —
-  see [§10](#10-known-gotchas--lessons-learned) on why), but the *widget* side is fully shared: use
+  see [§11](#11-known-gotchas--lessons-learned) on why), but the *widget* side is fully shared: use
   `CompanyFilterDropdown` (see [§6](#6-reusable-global-widgets)), which also auto-disables itself when
   there's only one company — required behavior for **every** company selector app-wide.
 - **Cascading filters:** when one filter depends on another (department depends on location, if a
@@ -195,6 +210,16 @@ write-up) that every new feature's utils endpoint follows:
   *form* has the same fields but as independent selections (not literally "filter by"), decide per
   feature whether cascading still makes sense there — see the Workshifts case study for a worked
   example of doing it in both places consistently.
+- **Batch dependent-filter fetches into one utils call.** When several lists share the same parent
+  scope (e.g. both *department* and *employee* are scoped by the selected location), request them
+  together — a single `fetchUtils(companyId:, locationId:, department: true, employee: true)` that
+  returns every requested list at once — not one call per flag. The endpoint is built for this (any
+  combination of flags in one request). This applies to the initial company-scoped load too
+  (locations + departments + employees + … in one call). Only fall back to a single-flag call for a
+  *single* list's server-side search or "Load More" pagination. `ManualAttendanceProvider`
+  (`_fetchScopedFilterOptions`) is the reference; older providers
+  (`WorkshiftsProvider._loadCompanyScopedData`) still `Future.wait` separate calls — migrate if you
+  touch them.
 
 ---
 
@@ -207,7 +232,7 @@ All under `lib/widgets/`. **Check this list before writing a new filter/dropdown
 
 | Widget | Use for |
 |---|---|
-| `SearchableDropdown` | Base single-select dropdown w/ optional search box and pagination (`hasMore`/`isLoadingMore`/`onLoadMore` → appends a "Load More" row). Read the gotcha in [§10](#10-known-gotchas--lessons-learned) before using its search box for anything server-side. |
+| `SearchableDropdown` | Base single-select dropdown w/ optional search box and pagination (`hasMore`/`isLoadingMore`/`onLoadMore` → appends a "Load More" row). Read the gotcha in [§11](#11-known-gotchas--lessons-learned) before using its search box for anything server-side. |
 | `EntityFilterDropdown<T>` | Generic single-select filter field bound to a `List<T>` — wraps `SearchableDropdown` and does the "match picked display string back to the model, extract its id" work via `displayText`/`idOf`/`onChanged(Object? id)`. Use for location/department/project/employee/etc. filters. |
 | `CompanyFilterDropdown<T>` | Specialized `EntityFilterDropdown<T>` for company selectors specifically — **use this, not a raw `EntityFilterDropdown`, for every company dropdown** (filter drawer *and* forms). Auto-disables when `items.length <= 1`; defaults `label`/`icon`/`defaultValue` to `'Company'`/`Icons.apartment_rounded`/`'Select Company'`. |
 | `FeatureFilterDrawer` | The `Scaffold.endDrawer` chrome every filter drawer needs — header/close button, skeleton while utils load, error card on failure, optional "Reset Filters" button. Pass your dropdowns as `children`. |
@@ -316,7 +341,79 @@ Shape (see `WorkshiftFormModal` in `workshifts_screen.dart`, `AttendanceSettings
 
 ---
 
-## 8. Provider Patterns
+## 8. Screen File Organization (splitting large screens)
+
+A feature's screen file accumulates modals fast — a list screen plus a "pick a report type" chooser,
+a few export/report bottom sheets, an analytics modal, a couple of action modals (sync, lock/unlock)
+and all their private sub-widgets will blow past 1500 lines before you notice. Past that it stops
+being navigable. **Split it.** The Attendance Records screen reached ~4600 lines in one file before
+being broken up; don't let a file get anywhere near that.
+
+**When to split**
+
+- **Proactively**, from the first commit, if you already know the feature has more than two or three
+  distinct modals. Set the folders up before you write them.
+- **As a refactor** the moment an existing `<feature>_screen.dart` crosses ~1500 lines *or* you're
+  adding its third/fourth distinct modal — whichever comes first. A pure move (no behavior change)
+  is low-risk; do it as its own step, verify, then continue.
+
+**Layout** — sub-folders next to `<feature>_screen.dart`:
+
+```
+lib/screens/<domain>/
+├── <feature>_screen.dart              # screen widget(s) + list card + other non-modal widgets bound to the list
+├── modals/
+│   ├── <feature>_export_modals.dart   # generic/reusable modal scaffolding for THIS feature
+│   ├── <axis-a>_export_modals.dart    # one file per audience / entity axis (e.g. company-level)
+│   ├── <axis-b>_report_modals.dart    # …the other axis (e.g. employee-level)
+│   ├── <feature>_action_modals.dart   # standalone action modals (sync, lock/unlock, bulk ops)
+│   └── <feature>_analytics_modal.dart # a big standalone modal that shares nothing with the others
+└── utils/
+    ├── <feature>_utils.dart           # shared pure helpers, constant lookup maps, tiny formatters
+    └── <shared_widget>.dart           # a small widget used by 2+ of the modal files
+```
+
+**Grouping rule for `modals/` — group by role, never one file per modal:**
+
+- **Generic scaffolding used by several of the feature's own modals** → its own file (the generic
+  export-sheet shell, the "choose a type" chooser shell, shared header/detail/button widgets, a
+  shared read-only date field, shared note-card widget + its builder).
+- **Each distinct audience or entity axis** → its own file (company-level exports in one file,
+  employee-level reports in another). Modals in one axis file may share private sub-widgets freely.
+- **Standalone action modals** (sync, lock/unlock, delete-range) → one `<feature>_action_modals.dart`.
+- **A large standalone modal that shares nothing else** (analytics/summary) → its own file.
+
+**What stays in `<feature>_screen.dart`:** the screen `StatefulWidget`(s) and state; the list card
+widget and its private sub-widgets (it's part of the list, not a modal); the `_openXModal(...)`
+handler methods (they belong to the screen — they just `showModalBottomSheet` a class imported from
+`modals/`).
+
+**Visibility rules when moving code out:**
+
+- Keep everything that *can* stay `_private` private. A symbol used only within its new file keeps
+  its `_` prefix.
+- Promote to public **only** for a real cross-file dependency — a widget/function/const referenced
+  from the screen file or from another modal file. Nothing else.
+- Shared lookup tables: keep the raw maps `_private` in the utils file; export only the accessor
+  functions (`statusColor(status)`) and any list another file iterates (`attendanceStatusOrder`).
+- Don't rename for cosmetics. A faithful move keeps behavior byte-identical; renaming beyond
+  `_x` → `x` invites silent diffs. Copy modal bodies verbatim.
+
+**Import direction (no cycles):** `<feature>_screen.dart` → `modals/*` → `utils/*` and the feature's
+generic `modals/<feature>_export_modals.dart`. The axis files (`company_*`, `employee_*`) import the
+generic modal file and `utils/*`; they never import each other. `utils/*` imports nothing from
+`modals/`.
+
+**Verify after splitting:** `flutter analyze` scoped to the feature folder — 0 new issues, **and 0
+`unused_import` warnings in the new files** (a clean import list is the signal you moved dependencies
+correctly). Then `dart format` the new files.
+
+See the [Attendance Records case study](#attendance-records-file-split) and
+[§13](#13-exemplar-file-map) for the concrete split.
+
+---
+
+## 9. Provider Patterns
 
 - **State shape:** one `DataUiStatus` (`initial | loading | loaded | error | empty`, from
   `lib/utils/common_primitives.dart`) + one nullable error `String?` per independent data slice
@@ -345,7 +442,7 @@ Shape (see `WorkshiftFormModal` in `workshifts_screen.dart`, `AttendanceSettings
 
 ---
 
-## 9. Model Conventions
+## 10. Model Conventions
 
 - One class per API "shape" — utils response, list item, detail (often a different, richer shape
   than the list item — don't try to reuse the list item model for the detail response), audit
@@ -370,7 +467,7 @@ Shape (see `WorkshiftFormModal` in `workshifts_screen.dart`, `AttendanceSettings
 
 ---
 
-## 10. Known Gotchas & Lessons Learned
+## 11. Known Gotchas & Lessons Learned
 
 - **`SearchableDropdown`'s search box has no `onChanged`/`onSearchChanged` hook.** The
   `TextEditingController` you pass is only used internally by `dropdown_button2` to client-side-filter
@@ -425,7 +522,7 @@ features again — not required reading for unrelated feature work.
 
 - All ids (`company`/`department`/`location`/`repeat_late_schedule`) are integers, parsed and sent as
   such — the create-request sample's UUID-looking placeholders were treated as a documentation
-  inconsistency (see [§10](#10-known-gotchas--lessons-learned)).
+  inconsistency (see [§11](#11-known-gotchas--lessons-learned)).
 - `repeat_late_schedule` is a plain digits-only text field labeled "Repeat Late Schedule (Count)",
   defaulting to `'0'` — no label mapping exists for its values because the API doc never gave one
   (`// 1,2,3,` with no further explanation).
@@ -435,7 +532,7 @@ features again — not required reading for unrelated feature work.
   it. It's still shown read-only in the Details tab.
 - Company/Location/Department are single-select (`EntityFilterDropdown`/`CompanyFilterDropdown`) in
   **both** the filter drawer and the create/update form — not `MultiSelectField`, despite the API
-  fields being arrays (see [§10](#10-known-gotchas--lessons-learned)). Department is scoped by the
+  fields being arrays (see [§11](#11-known-gotchas--lessons-learned)). Department is scoped by the
   selected Location in both places too (cascading), but the form's location/department state is
   intentionally *separate* provider state from the filter drawer's — the form lets the user pick a
   different company than the one currently filtered, so it takes `companyId`/`locationId` as explicit
@@ -473,6 +570,34 @@ features again — not required reading for unrelated feature work.
 - Migrated (see [§5](#5-the-utils--filter-convention)/[§6](#6-reusable-global-widgets)) to
   `FeatureFilterDrawer` + `CompanyFilterDropdown` for its single company filter.
 
+### Manual Attendance (`lib/screens/attendance/manual_attendance_screen.dart`)
+
+- **A list of employees, not of records.** Each row is an employee for the selected date; the actual
+  attendance record is an embedded `attendance_record` object that arrives as an *empty map* when the
+  employee has no record for that date yet. One `ManualAttendanceFormModal` covers both: an empty
+  record → the `create/` endpoint, a populated one → the `update/` endpoint (which is keyed by
+  `employee_id` + `date`, **not** a record id). Row tap and the popup-menu item both open it; opened
+  from a row, the employee and date are shown read-only (already determined) — only the FAB "Add"
+  entry offers the employee/date pickers.
+- Filters: company, location, department, employee, status, date (date is **mandatory**, defaults to
+  today). Department *and* employee are **both** scoped to the selected location; `selectLocation`
+  clears both selections and re-fetches both lists in one utils call — see the
+  [§5](#5-the-utils--filter-convention) batch-fetch note (`_fetchScopedFilterOptions`).
+- `status` is sent to create/update as the raw key from the utils `status` map (e.g. `on_leave`) —
+  the same key the list endpoint's `status` filter takes. The update doc's prose spells the values
+  with spaces ("on leave"); the utils keys won.
+- `new_leave_id` is sent when the chosen status is "on leave"; `old_leave_id` is *additionally* sent
+  when editing away from a record that was already on leave. Leave-policy options come from the utils
+  `leave=true` flag.
+- Permissions: `view`, `create`, `update`, `audit-view-model`, `bulk_upload`. Per-item audit history
+  (`audit-view` + a history-by-id endpoint) is planned but not built.
+- **Bulk upload** (`ManualAttendanceBulkUploadModal`) follows the employee-bulk-operations pattern
+  (template download via `DownloadManager`; `FilePicker` → `MultipartFile` → `_apiService.dio.post`
+  with `FormData` — `ApiService` has no multipart helper, so hit `dio` directly, as
+  `EmployeeListRepository` does), except the company scope comes from the list filter, not a picker
+  in the modal. The `bulk-update` PATCH (date-range) endpoint in the API doc has no UI — it wasn't in
+  the requested permission set.
+
 ### Requisition Management (`lib/screens/requisitionManagement/`)
 
 - Predates the `FeatureFilterDrawer`/`EntityFilterDropdown`/`CompanyFilterDropdown` widgets — still
@@ -494,9 +619,35 @@ features again — not required reading for unrelated feature work.
   `TickerProviderStateMixin` (not `SingleTickerProviderStateMixin`) and a `_rebuildTabs()` that
   recreates the `TabController` when the tab count changes.
 
+### Attendance Records file split
+
+`lib/screens/attendance/` — reference example of the
+[§8](#8-screen-file-organization-splitting-large-screens) split. The screen grew to ~4600 lines in
+one file, then was broken up into:
+
+| File | Contents | ~lines |
+|---|---|---|
+| `attendance_records_screen.dart` | `AttendanceRecordsScreen` + `AttendanceRecordCard` + `_CheckColumn` | 1080 |
+| `modals/export_report_modals.dart` | generic scaffolding: `ExportReportGenericModal`, `ExportMainModal`, `ExportModalHeader`, `ExportTypeButton`, `IconTitleSubtitleObject`, `ModalNote` + `ModalNoteCard` + `selectedRangeNote()`, `DateSelectionField` | 515 |
+| `modals/company_export_modals.dart` | `CompanyExportReportModal` + the 4 company export modals + private `_companyExportActions()` | 577 |
+| `modals/employee_report_modals.dart` | `EmployeeReportTypeModal` + daily/period/custom-range employee modals + `_EmployeeReportSheet` + `_PeriodReportBody` + all their private report sub-widgets + `ReadMoreText` | 1454 |
+| `modals/attendance_action_modals.dart` | `LockUnlockAttendanceModal` + `SyncBiotimeModal` | 671 |
+| `modals/attendance_analytics_modal.dart` | `AttendanceAnalyticsModal` + `_StatusDonutCard` + `_LegendDot` | 228 |
+| `utils/attendance_records_utils.dart` | `_attendanceStatusColors`/`_attendanceStatusIcons` (private maps), `attendanceStatusOrder`, `statusColor()`, `statusIcon()`, `statusCounts()`, `nameWithCode()` | 58 |
+| `utils/analytics_kpi_tile.dart` | `AnalyticsKpiTile` — shared by the analytics modal and the employee period report | 89 |
+
+- Privates promoted to public **only** for cross-file use: `statusColor`/`statusIcon`/`statusCounts`,
+  `attendanceStatusOrder`, `nameWithCode`, `AnalyticsKpiTile`, `ModalNoteCard`, `selectedRangeNote`,
+  `DateSelectionField`. Everything used within a single new file (`_companyExportActions`,
+  `_EmployeeReportSheet`, `_StatusDonutCard`, the report sub-widgets, `_downloadEmployeeReport`, the
+  raw status maps, …) kept its `_` prefix.
+- Company- and employee-axis modal files both import `export_report_modals.dart` and `utils/*`; they
+  do not import each other.
+- `app_routes.dart` was untouched — it only ever imported `AttendanceRecordsScreen`, which stayed put.
+
 ---
 
-## 12. Exemplar File Map
+## 13. Exemplar File Map
 
 | Building... | Look at |
 |---|---|
@@ -507,4 +658,8 @@ features again — not required reading for unrelated feature work.
 | A provider with many action permissions + file export | `lib/providers/requisitionManagementProviders/requisition_details_provider.dart` |
 | A singular-record-per-company (not list) feature | `lib/providers/attendanceProviders/attendance_settings_provider.dart` + its screen |
 | Paginated utils sub-lists + cascading filters | `lib/providers/attendanceProviders/workshifts_provider.dart` |
+| Several dependent filters fetched in **one** utils call | `_fetchScopedFilterOptions` in `lib/providers/attendanceProviders/manual_attendance_provider.dart` |
+| A list where each row may or may not have a sub-record (one modal = create *or* update) | `lib/screens/attendance/manual_attendance_screen.dart` + `modals/manual_attendance_form_modal.dart` |
+| Bulk spreadsheet upload (template download + multipart upload + row-error report) | `ManualAttendanceBulkUploadModal`, or `EmployeeBulkOperationsModalShell` + `employee_bulk_operations_provider.dart` |
 | Read-only detail display sections | `InfoCard`/`InfoRow` usage in `workshift_details_screen.dart` or `attendance_settings_screen.dart` |
+| Splitting a modal-heavy screen into `modals/` + `utils/` sub-folders | `lib/screens/attendance/` (screen + `modals/` + `utils/`) — see the [case study](#attendance-records-file-split) |

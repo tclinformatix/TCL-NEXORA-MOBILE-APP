@@ -203,6 +203,24 @@ class ApiEndpoints {
   static const String attendanceCompanyCustomRangeExcel =
       '$attendanceRecordsBaseUrl/company-custom-range-excel/';
 
+  static const String manualAttendanceBaseUrl =
+      '$attendanceBaseUrl/manual-attendance';
+  static const String manualAttendanceUtils = '$manualAttendanceBaseUrl/utils/';
+  static const String manualAttendanceList =
+      '$manualAttendanceBaseUrl/list-employees/';
+  static const String manualAttendanceCreate =
+      '$manualAttendanceBaseUrl/create/';
+  static const String manualAttendanceUpdate =
+      '$manualAttendanceBaseUrl/update/';
+  static const String manualAttendanceBulkUpdate =
+      '$manualAttendanceBaseUrl/bulk-update/';
+  static const String manualAttendanceModelHistory =
+      '$manualAttendanceBaseUrl/model-history/';
+  static const String manualAttendanceDownloadTemplate =
+      '$manualAttendanceBaseUrl/download-template/';
+  static const String manualAttendanceBulkUpload =
+      '$manualAttendanceBaseUrl/bulk-upload/';
+
   static const String attendanceRegularizationRequestsBaseUrl =
       '$attendanceBaseUrl/attendance-regularization-requests';
 

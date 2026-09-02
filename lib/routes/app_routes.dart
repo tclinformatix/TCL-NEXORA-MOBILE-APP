@@ -40,6 +40,7 @@ import '../screens/attendance/attendance_settings_screen.dart';
 import '../screens/attendance/workshifts_screen.dart';
 import '../screens/attendance/workshift_details_screen.dart';
 import '../screens/attendance/attendance_records_screen.dart';
+import '../screens/attendance/manual_attendance_screen.dart';
 
 /// The app routes class.
 ///
@@ -99,6 +100,8 @@ class AppRoutes {
   static const String attendanceWorkshiftDetails =
       '/attendance/workshift-details';
   static const String attendanceRecords = '/attendance/record-attendance';
+  static const String attendanceManualAttendance =
+      '/attendance/manual-attendance';
 
   // Requisition Management Routes
   static const String requisitionList =
@@ -206,6 +209,7 @@ class AppRoutes {
         'attendance-settings' => AppRoutes.attendanceSettings,
         'workshifts' => AppRoutes.attendanceWorkshifts,
         'record-attendance' => AppRoutes.attendanceRecords,
+        'manual-attendance' => AppRoutes.attendanceManualAttendance,
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
       };
     }
@@ -315,6 +319,7 @@ class AppRoutes {
       return WorkshiftDetailsScreen(workshiftId: args);
     },
     attendanceRecords: (context) => const AttendanceRecordsScreen(),
+    attendanceManualAttendance: (context) => const ManualAttendanceScreen(),
 
     requisitionList: (context) => const RequisitionListScreen(),
     requisitionDetails: (context) {
