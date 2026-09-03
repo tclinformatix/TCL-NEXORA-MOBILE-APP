@@ -530,6 +530,17 @@ class _ExportCompanyCustomRangeModalState
       iconColor: Colors.teal,
       title: 'Export Company Custom Range Report',
       details: details,
+      modalNote: (_startDate != null && _endDate != null)
+          ? selectedRangeNote(_startDate!, _endDate!)
+          : null,
+      actions: _companyExportActions(
+        context,
+        loading: loading,
+        hasPdf: provider.hasExportPermission,
+        hasExcel: provider.hasExcelExportPermission,
+        canExport: _startDate != null && _endDate != null,
+        onExport: _export,
+      ),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final width = constraints.maxWidth >= 520
@@ -560,17 +571,6 @@ class _ExportCompanyCustomRangeModalState
             ],
           );
         },
-      ),
-      modalNote: (_startDate != null && _endDate != null)
-          ? selectedRangeNote(_startDate!, _endDate!)
-          : null,
-      actions: _companyExportActions(
-        context,
-        loading: loading,
-        hasPdf: provider.hasExportPermission,
-        hasExcel: provider.hasExcelExportPermission,
-        canExport: _startDate != null && _endDate != null,
-        onExport: _export,
       ),
     );
   }

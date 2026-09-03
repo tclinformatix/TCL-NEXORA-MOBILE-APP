@@ -427,8 +427,9 @@ class AppTheme {
   );
 
   static final CardThemeData defaultCardTheme = CardThemeData(
+    shadowColor: Colors.black.withAlpha(100),
     color: tertiaryBackgroundColor,
-    elevation: 2,
+    elevation: 5,
     shape: RoundedSuperellipseBorder(
       borderRadius: BorderRadius.circular(10),
     ),

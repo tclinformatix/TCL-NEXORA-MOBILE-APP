@@ -1202,7 +1202,7 @@ class _RequisitionLineItemModalState extends State<RequisitionLineItemModal> {
                     SearchableDropdown(
                       label: 'Item Type',
                       isRequired: true,
-                      values: ['Stock', 'Consumable', 'Service', 'Tool'],
+                      values: const ['Stock', 'Consumable', 'Service', 'Tool'],
                       defaultValue: 'Select Item Type',
                       selectedValue: _selectedItemType,
                       onChanged: _onItemTypeChanged,

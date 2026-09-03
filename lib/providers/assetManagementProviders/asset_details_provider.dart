@@ -151,36 +151,83 @@ class AssetDetailsProvider extends ChangeNotifier {
 
     for (final r in results) {
       if (r.feature == PermissionFeature.asset) {
-        if (r.action == PermissionAction.view) _hasViewPermission = r.allowed;
-        else if (r.action == PermissionAction.create) _hasCreatePermission = r.allowed;
-        else if (r.action == PermissionAction.update) _hasEditPermission = r.allowed;
-        else if (r.action == PermissionAction.delete) _hasDeletePermission = r.allowed;
-        else if (r.action == PermissionAction.auditView) _hasAuditViewPermission = r.allowed;
-        else if (r.action == PermissionAction.auditViewModel) _hasAuditViewModelPermission = r.allowed;
+        if (r.action == PermissionAction.view) {
+          _hasViewPermission = r.allowed;
+        } else if (r.action == PermissionAction.create) {
+          _hasCreatePermission = r.allowed;
+        }
+        else if (r.action == PermissionAction.update) {
+          _hasEditPermission = r.allowed;
+        }
+        else if (r.action == PermissionAction.delete) {
+          _hasDeletePermission = r.allowed;
+        }
+        else if (r.action == PermissionAction.auditView) {
+          _hasAuditViewPermission = r.allowed;
+        }
+        else if (r.action == PermissionAction.auditViewModel) {
+          _hasAuditViewModelPermission = r.allowed;
+        }
       } else if (r.feature == PermissionFeature.assetMeterReading) {
-        if (r.action == PermissionAction.view) _hasMeterViewPermission = r.allowed;
-        else if (r.action == PermissionAction.create) _hasMeterCreatePermission = r.allowed;
-        else if (r.action == PermissionAction.update) _hasMeterEditPermission = r.allowed;
-        else if (r.action == PermissionAction.delete) _hasMeterDeletePermission = r.allowed;
-        else if (r.action == PermissionAction.auditView) _hasMeterAuditViewPermission = r.allowed;
+        if (r.action == PermissionAction.view) {
+          _hasMeterViewPermission = r.allowed;
+        } else if (r.action == PermissionAction.create) {
+          _hasMeterCreatePermission = r.allowed;
+        }
+        else if (r.action == PermissionAction.update) {
+          _hasMeterEditPermission = r.allowed;
+        }
+        else if (r.action == PermissionAction.delete) {
+          _hasMeterDeletePermission = r.allowed;
+        }
+        else if (r.action == PermissionAction.auditView) {
+          _hasMeterAuditViewPermission = r.allowed;
+        }
       } else if (r.feature == PermissionFeature.assetFuelLog) {
-        if (r.action == PermissionAction.view) _hasFuelViewPermission = r.allowed;
-        else if (r.action == PermissionAction.create) _hasFuelCreatePermission = r.allowed;
-        else if (r.action == PermissionAction.update) _hasFuelEditPermission = r.allowed;
-        else if (r.action == PermissionAction.delete) _hasFuelDeletePermission = r.allowed;
-        else if (r.action == PermissionAction.auditView) _hasFuelAuditViewPermission = r.allowed;
+        if (r.action == PermissionAction.view) {
+          _hasFuelViewPermission = r.allowed;
+        } else if (r.action == PermissionAction.create) {
+          _hasFuelCreatePermission = r.allowed;
+        }
+        else if (r.action == PermissionAction.update) {
+          _hasFuelEditPermission = r.allowed;
+        }
+        else if (r.action == PermissionAction.delete) {
+          _hasFuelDeletePermission = r.allowed;
+        }
+        else if (r.action == PermissionAction.auditView) {
+          _hasFuelAuditViewPermission = r.allowed;
+        }
       } else if (r.feature == PermissionFeature.assetWorkLog) {
-        if (r.action == PermissionAction.view) _hasWorkViewPermission = r.allowed;
-        else if (r.action == PermissionAction.create) _hasWorkCreatePermission = r.allowed;
-        else if (r.action == PermissionAction.update) _hasWorkEditPermission = r.allowed;
-        else if (r.action == PermissionAction.delete) _hasWorkDeletePermission = r.allowed;
-        else if (r.action == PermissionAction.auditView) _hasWorkAuditViewPermission = r.allowed;
+        if (r.action == PermissionAction.view) {
+          _hasWorkViewPermission = r.allowed;
+        } else if (r.action == PermissionAction.create) {
+          _hasWorkCreatePermission = r.allowed;
+        }
+        else if (r.action == PermissionAction.update) {
+          _hasWorkEditPermission = r.allowed;
+        }
+        else if (r.action == PermissionAction.delete) {
+          _hasWorkDeletePermission = r.allowed;
+        }
+        else if (r.action == PermissionAction.auditView) {
+          _hasWorkAuditViewPermission = r.allowed;
+        }
       } else if (r.feature == PermissionFeature.assetMaintenancePlan) {
-        if (r.action == PermissionAction.view) _hasPlanViewPermission = r.allowed;
-        else if (r.action == PermissionAction.create) _hasPlanCreatePermission = r.allowed;
-        else if (r.action == PermissionAction.update) _hasPlanEditPermission = r.allowed;
-        else if (r.action == PermissionAction.delete) _hasPlanDeletePermission = r.allowed;
-        else if (r.action == PermissionAction.auditView) _hasPlanAuditViewPermission = r.allowed;
+        if (r.action == PermissionAction.view) {
+          _hasPlanViewPermission = r.allowed;
+        } else if (r.action == PermissionAction.create) {
+          _hasPlanCreatePermission = r.allowed;
+        }
+        else if (r.action == PermissionAction.update) {
+          _hasPlanEditPermission = r.allowed;
+        }
+        else if (r.action == PermissionAction.delete) {
+          _hasPlanDeletePermission = r.allowed;
+        }
+        else if (r.action == PermissionAction.auditView) {
+          _hasPlanAuditViewPermission = r.allowed;
+        }
       }
     }
     notifyListeners();
@@ -469,7 +516,9 @@ class AssetDetailsProvider extends ChangeNotifier {
 
   Future<void> fetchMeterHistoryById({required String id, bool force = false}) async {
     if (!force && (_meterHistoryByIdStatus == DataUiStatus.loading ||
-        (_meterHistoryByIdStatus == DataUiStatus.loaded && _lastMeterHistoryByIdId == id))) return;
+        (_meterHistoryByIdStatus == DataUiStatus.loaded && _lastMeterHistoryByIdId == id))) {
+      return;
+    }
     _lastMeterHistoryByIdId = id;
     _meterHistoryByIdStatus = DataUiStatus.loading;
     _meterHistoryByIdError = null;
@@ -626,7 +675,9 @@ class AssetDetailsProvider extends ChangeNotifier {
 
   Future<void> fetchFuelHistoryById({required String id, bool force = false}) async {
     if (!force && (_fuelHistoryByIdStatus == DataUiStatus.loading ||
-        (_fuelHistoryByIdStatus == DataUiStatus.loaded && _lastFuelHistoryByIdId == id))) return;
+        (_fuelHistoryByIdStatus == DataUiStatus.loaded && _lastFuelHistoryByIdId == id))) {
+      return;
+    }
     _lastFuelHistoryByIdId = id;
     _fuelHistoryByIdStatus = DataUiStatus.loading;
     _fuelHistoryByIdError = null;
@@ -772,7 +823,9 @@ class AssetDetailsProvider extends ChangeNotifier {
 
   Future<void> fetchWorkHistoryById({required String id, bool force = false}) async {
     if (!force && (_workHistoryByIdStatus == DataUiStatus.loading ||
-        (_workHistoryByIdStatus == DataUiStatus.loaded && _lastWorkHistoryByIdId == id))) return;
+        (_workHistoryByIdStatus == DataUiStatus.loaded && _lastWorkHistoryByIdId == id))) {
+      return;
+    }
     _lastWorkHistoryByIdId = id;
     _workHistoryByIdStatus = DataUiStatus.loading;
     _workHistoryByIdError = null;
@@ -932,7 +985,9 @@ class AssetDetailsProvider extends ChangeNotifier {
 
   Future<void> fetchPlanHistoryById({required String id, bool force = false}) async {
     if (!force && (_planHistoryByIdStatus == DataUiStatus.loading ||
-        (_planHistoryByIdStatus == DataUiStatus.loaded && _lastPlanHistoryByIdId == id))) return;
+        (_planHistoryByIdStatus == DataUiStatus.loaded && _lastPlanHistoryByIdId == id))) {
+      return;
+    }
     _lastPlanHistoryByIdId = id;
     _planHistoryByIdStatus = DataUiStatus.loading;
     _planHistoryByIdError = null;

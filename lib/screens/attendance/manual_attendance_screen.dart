@@ -771,7 +771,7 @@ class ManualAttendanceCard extends StatelessWidget {
     return InkWell(
       onTap: canEdit ? onEdit : null,
       child: Card(
-        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         child: Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: Column(

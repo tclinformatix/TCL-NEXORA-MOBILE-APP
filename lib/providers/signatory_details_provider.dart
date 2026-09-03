@@ -26,7 +26,7 @@ class SignatoryDetailsProvider extends ChangeNotifier {
   DataUiStatus get signatoryEntryAuditHistoryStatus => _signatoryEntryAuditHistoryStatus;
   String? get signatoryEntryAuditHistoryError => _signatoryEntryAuditHistoryError;
 
-  Map<String, String> _taskContentTypesCache = {};
+  final Map<String, String> _taskContentTypesCache = {};
 
   Future<void> signatoryApprove(String signatoryLayerId, String comments) async {
     _signatoryActionStatus = DataUiStatus.loading;

@@ -64,8 +64,9 @@ class RequisitionListRepository {
     if (dateFrom != null) params['date_from'] = dateFrom;
     if (dateTo != null) params['date_to'] = dateTo;
     if (raisedForPo != null) params['raised_for_po'] = raisedForPo.toString();
-    if (approvalDateFrom != null)
+    if (approvalDateFrom != null) {
       params['approval_date_from'] = approvalDateFrom;
+    }
     if (approvalDateTo != null) params['approval_date_to'] = approvalDateTo;
     if (search != null) params['search'] = search;
     if (page != null) params['page'] = page;

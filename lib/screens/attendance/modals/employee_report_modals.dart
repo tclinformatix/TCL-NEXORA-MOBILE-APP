@@ -902,7 +902,7 @@ class _EmployeeReportHeader extends StatelessWidget {
           title: 'Report Overview',
           child: SizedBox(
             child: SizedBox(
-              child: Container(
+              child: SizedBox(
                 width: double.infinity,
                 child: Wrap(
                   spacing: 24,

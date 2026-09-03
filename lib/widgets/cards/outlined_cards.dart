@@ -74,7 +74,7 @@ class OutlinedErrorCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final borderColor = AppTheme.dangerColorActive;
+    const borderColor = AppTheme.dangerColorActive;
     final color = Theme.of(context).brightness == Brightness.dark ? AppTheme.dangerColor : borderColor;
 
     return Container(

@@ -215,12 +215,14 @@ class RequisitionDetailsProvider extends ChangeNotifier {
             break;
         }
       } else if (res.feature == PermissionFeature.requisitionList) {
-        if (res.action == PermissionAction.view)
+        if (res.action == PermissionAction.view) {
           _hasRequisitionListViewPermission = res.allowed;
+        }
       } else if (res.feature ==
           PermissionFeature.raisedRequisitionsForPurchase) {
-        if (res.action == PermissionAction.create)
+        if (res.action == PermissionAction.create) {
           _hasCreateRaisedRequisitionPermission = res.allowed;
+        }
       }
     }
     notifyListeners();
