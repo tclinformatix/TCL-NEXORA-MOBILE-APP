@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:nexora/screens/attendance/widgets/misc_widgets.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/attendance/manual_attendance_models.dart';
@@ -661,12 +662,44 @@ class ManualAttendanceCard extends StatelessWidget {
       item.designation?.name,
     ].where((e) => e != null && e.isNotEmpty).join(' • ');
 
+    final chipRow = [
+      if (record != null)...[
+        GenericChip(
+          label: '${record.workhours} hr worked',
+          color: AppTheme.primaryColor,
+        ),
+        if ((double.tryParse(record.overtimeHours) ?? 0) > 0)
+          GenericChip(
+            label: '${record.overtimeHours} hr OT',
+            color: Colors.teal,
+          ),
+        if (record.lateMinutes > 0)
+          GenericChip(
+            label: '${record.lateMinutes}m Late',
+            color: Colors.orange,
+          ),
+        if (record.isRegularized)
+          const GenericChip(
+            label: 'Regularized',
+            color: Colors.indigo,
+          ),
+        if (record.isLocked)
+          const GenericChip(
+            label: 'Locked',
+            color: AppTheme.dangerColor,
+          ),
+      ] else...[
+        if (item.isHoliday)
+          const GenericChip(label: 'Holiday', color: Colors.purple),
+      ],
+    ];
+
     return InkWell(
       onTap: canEdit ? onEdit : null,
       child: Card(
-        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 10, 6, 12),
+          padding: const EdgeInsets.only(bottom: 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -674,40 +707,68 @@ class ManualAttendanceCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      spacing: 2,
-                      children: [
-                        Text(
-                          item.fullName,
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(fontWeight: FontWeight.bold),
-                        ),
-                        Text(
-                          'ID: ${item.employeeId}',
-                          style: Theme.of(context).textTheme.labelLarge,
-                        ),
-                      ],
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 12, left: 12,),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: 2,
+                        children: [
+                          if (record != null)...[
+                            if (record.leave != null)...[
+                              DualLabelChip(
+                                label1: statusChoices[record.status] ?? record.status,
+                                label1color: statusColor(record.status),
+                                label1style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                                label2: record.leave?.leaveTypeName,
+                                label2color: statusColor(record.status).withAlpha(50),
+                                label2style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                                  color: statusColor(record.status)
+                                ),
+                              )
+                            ] else...[
+                              SolidColorChip(
+                                label: statusChoices[record.status] ?? record.status,
+                                color: statusColor(record.status),
+                                fontSize: Theme.of(
+                                  context,
+                                ).textTheme.labelLarge?.fontSize,
+                              )
+                            ],
+                          ]
+                          else...[
+                            GenericChip(
+                              label: 'No Record',
+                              color: Colors.blueGrey,
+                              fontSize: Theme.of(
+                                context,
+                              ).textTheme.labelLarge?.fontSize,
+                            ),
+                          ],
+                          Wrap(
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 6,
+                            children: [
+                              Text(
+                                item.fullName,
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(fontWeight: FontWeight.bold),
+                              ),
+                              GenericChip(
+                                label: 'ID: ${item.employeeId}',
+                                color: Colors.grey,
+                                fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
+                              )
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                  if (record != null)
-                    SolidColorChip(
-                      label: statusChoices[record.status] ?? record.status,
-                      color: statusColor(record.status),
-                      fontSize: Theme.of(
-                        context,
-                      ).textTheme.labelLarge?.fontSize,
-                    )
-                  else
-                    GenericChip(
-                      label: 'No Record',
-                      color: Colors.blueGrey,
-                      fontSize: Theme.of(
-                        context,
-                      ).textTheme.labelLarge?.fontSize,
-                    ),
-                  if (canEdit)
+                  if (canEdit)...[
                     PopupMenuButton<String>(
                       itemBuilder: (context) => [
                         PopupMenuItem(
@@ -716,142 +777,98 @@ class ManualAttendanceCard extends StatelessWidget {
                         ),
                       ],
                     )
-                  else
-                    const SizedBox(width: 8),
+                  ] else...[
+                    const SizedBox(width: 12,),
+                  ],
                 ],
               ),
 
               if (entityLine.isNotEmpty) ...[
-                const SizedBox(height: 4),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(
-                      Icons.badge_outlined,
-                      size: 14,
-                      color: Theme.of(context).textTheme.labelLarge?.color,
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        entityLine,
-                        style: Theme.of(context).textTheme.labelLarge,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-
-              if (record != null) ...[
-                const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: ShapeDecoration(
-                    color: Colors.blueGrey.withAlpha(40),
-                    shape: RoundedSuperellipseBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
                   child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: _timeColumn(
-                          context,
-                          'Check In',
-                          record.checkInTime,
-                          record.checkInLocation,
-                        ),
+                      Icon(
+                        Icons.badge_outlined,
+                        size: 14,
+                        color: Theme.of(context).textTheme.labelLarge?.color,
                       ),
-                      Container(width: 1, height: 34, color: Colors.grey),
+                      const SizedBox(width: 6),
                       Expanded(
-                        child: _timeColumn(
-                          context,
-                          'Check Out',
-                          record.checkOutTime,
-                          record.checkOutLocation,
+                        child: Text(
+                          entityLine,
+                          style: Theme.of(context).textTheme.labelLarge,
                         ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
-                  children: [
-                    GenericChip(
-                      label: '${record.workhours} hr worked',
-                      color: AppTheme.primaryColor,
-                    ),
-                    if ((double.tryParse(record.overtimeHours) ?? 0) > 0)
-                      GenericChip(
-                        label: '${record.overtimeHours} hr OT',
-                        color: Colors.teal,
-                      ),
-                    if (record.lateMinutes > 0)
-                      GenericChip(
-                        label: '${record.lateMinutes}m Late',
-                        color: Colors.orange,
-                      ),
-                    if (record.isRegularized)
-                      const GenericChip(
-                        label: 'Regularized',
-                        color: Colors.indigo,
-                      ),
-                    if (record.isLocked)
-                      const GenericChip(
-                        label: 'Locked',
-                        color: AppTheme.dangerColor,
-                      ),
-                  ],
+              ],
+
+              const SizedBox(height: 6),
+
+              Container(
+                width: double.infinity,
+                margin: const EdgeInsets.symmetric(horizontal: 12,),
+                padding: const EdgeInsets.all(8),
+                decoration: ShapeDecoration(
+                  color: Colors.blueGrey.withAlpha(40),
+                  shape: RoundedSuperellipseBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
-              ] else ...[
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
+                child: record != null
+                    ? Row(
                   children: [
-                    if (item.isHoliday)
-                      const GenericChip(label: 'Holiday', color: Colors.purple),
-                    Text(
-                      'No attendance recorded for this date.',
-                      style: Theme.of(context).textTheme.labelLarge,
+                    Expanded(
+                      child: Container(
+                        padding: const EdgeInsets.only(right: 8),
+                        decoration: const BoxDecoration(
+                          border: Border(right: BorderSide(color: Colors.grey)),
+                        ),
+                        child: CheckColumn(
+                          label: 'Check In',
+                          time: record.checkInTime,
+                          location: record.checkInLocation,
+                          method: record.checkInMethod,
+                        ),
+
+                      ),
+                    ),
+                    Expanded(
+                      child: Container(
+                        padding: const EdgeInsets.only(left: 8),
+                        child: CheckColumn(
+                          label: 'Check Out',
+                          time: record.checkOutTime,
+                          location: record.checkOutLocation,
+                          method: record.checkOutMethod,
+                        ),
+                      ),
                     ),
                   ],
+                )
+                    : Text(
+                  'No attendance recorded for this date.',
+                  style: Theme.of(context).textTheme.labelLarge,
+                ),
+              ),
+
+              if (chipRow.isNotEmpty)...[
+                Padding(
+                  padding: const EdgeInsets.only(left: 12, right: 12, top: 6),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: chipRow,
+                  ),
                 ),
               ],
             ],
           ),
         ),
       ),
-    );
-  }
-
-  Widget _timeColumn(
-    BuildContext context,
-    String label,
-    DateTime? time,
-    String? location,
-  ) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(label, style: Theme.of(context).textTheme.labelLarge),
-        Text(
-          time != null ? DateFormat('hh:mm a').format(time.toLocal()) : '-',
-          style: Theme.of(
-            context,
-          ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.bold),
-        ),
-        if (location != null && location.isNotEmpty)
-          Text(
-            location,
-            style: Theme.of(context).textTheme.labelLarge,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-      ],
     );
   }
 }

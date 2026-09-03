@@ -13,7 +13,7 @@ import '../../../widgets/general/chips.dart';
 import '../../../widgets/general/modal_header_sliver_app_bar.dart';
 import '../../../widgets/general/show_toast_message.dart';
 import '../../../widgets/general/text_item_display_widgets.dart';
-import '../utils/analytics_kpi_tile.dart';
+import '../widgets/analytics_kpi_tile.dart';
 import '../utils/attendance_records_utils.dart';
 import 'export_report_modals.dart';
 

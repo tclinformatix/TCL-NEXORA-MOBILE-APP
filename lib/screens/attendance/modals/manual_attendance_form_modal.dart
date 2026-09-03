@@ -73,7 +73,7 @@ class _ManualAttendanceFormModalState extends State<ManualAttendanceFormModal> {
         _date = DateTime.tryParse(record.date) ?? _date;
         _selectedStatus = record.status.isEmpty ? null : record.status;
         _originalStatus = _selectedStatus;
-        _originalLeaveId = record.leaveId;
+        _originalLeaveId = record.leave?.id;
         _checkInTime = _toLocalTimeOfDay(record.checkInTime);
         _checkOutTime = _toLocalTimeOfDay(record.checkOutTime);
         _checkInTimeController.text = _formatTimeDisplay(_checkInTime);

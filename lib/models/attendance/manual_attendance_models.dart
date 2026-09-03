@@ -1,4 +1,7 @@
+import 'attendance_records_models.dart';
 import '../utils_paginated_list_model.dart';
+
+export 'attendance_records_models.dart' show AttendanceRecordListItemModel;
 
 int _asInt(dynamic v, [int fallback = 0]) {
   if (v is int) return v;
@@ -199,76 +202,6 @@ class ManualAttendanceNamedRefModel {
   }
 }
 
-/// The embedded attendance record for a given employee/date — an empty
-/// object in the list response means "no record yet" (→ create), a
-/// populated one means an existing record (→ update).
-class ManualAttendanceRecordModel {
-  final int id;
-  final String employee;
-  final String date;
-  final DateTime? checkInTime;
-  final DateTime? checkOutTime;
-  final String status;
-  final String? checkInMethod;
-  final String? checkOutMethod;
-  final String? checkInLocation;
-  final String? checkOutLocation;
-  final String workhours;
-  final String overtimeHours;
-  final bool isRegularized;
-  final String? manuallyAttendanceNotes;
-  final String? notes;
-  final int lateMinutes;
-  final bool isLocked;
-  final int? leaveId;
-
-  ManualAttendanceRecordModel({
-    required this.id,
-    required this.employee,
-    required this.date,
-    this.checkInTime,
-    this.checkOutTime,
-    required this.status,
-    this.checkInMethod,
-    this.checkOutMethod,
-    this.checkInLocation,
-    this.checkOutLocation,
-    required this.workhours,
-    required this.overtimeHours,
-    required this.isRegularized,
-    this.manuallyAttendanceNotes,
-    this.notes,
-    required this.lateMinutes,
-    required this.isLocked,
-    this.leaveId,
-  });
-
-  factory ManualAttendanceRecordModel.fromJson(Map<String, dynamic> json) {
-    return ManualAttendanceRecordModel(
-      id: _asInt(json['id']),
-      employee: json['employee']?.toString() ?? '',
-      date: json['date']?.toString() ?? '',
-      checkInTime: DateTime.tryParse(json['check_in_time']?.toString() ?? ''),
-      checkOutTime: DateTime.tryParse(json['check_out_time']?.toString() ?? ''),
-      status: json['status']?.toString() ?? '',
-      checkInMethod: json['check_in_method']?.toString(),
-      checkOutMethod: json['check_out_method']?.toString(),
-      checkInLocation: json['check_in_location']?.toString(),
-      checkOutLocation: json['check_out_location']?.toString(),
-      workhours: json['workhours']?.toString() ?? '0',
-      overtimeHours: json['overtime_hours']?.toString() ?? '0',
-      isRegularized: json['is_regularized'] as bool? ?? false,
-      manuallyAttendanceNotes: json['manually_attendance_notes']?.toString(),
-      notes: json['notes']?.toString(),
-      lateMinutes: _asInt(json['late_minutes']),
-      isLocked: json['is_locked'] as bool? ?? false,
-      leaveId: json['leave_id'] == null && json['leave'] == null
-          ? null
-          : _asInt(json['leave_id'] ?? json['leave']),
-    );
-  }
-}
-
 class ManualAttendanceListItemModel {
   final String employeeId;
   final String fullName;
@@ -277,7 +210,14 @@ class ManualAttendanceListItemModel {
   final String? employeeStatus;
   final String? joiningDate;
   final bool isHoliday;
-  final ManualAttendanceRecordModel? attendanceRecord;
+
+  /// The embedded attendance record for this employee/date — an empty object
+  /// in the list response means "no record yet" (→ create), a populated one
+  /// means an existing record (→ update). Shares [AttendanceRecordListItemModel]
+  /// with the `/attendance-records/` list; the manual payload omits `leave_id`,
+  /// `designation`, `employee_department` and `employee_location` (all parse as
+  /// `null`) and adds a `leave` object (→ [AttendanceRecordListItemModel.leave]).
+  final AttendanceRecordListItemModel? attendanceRecord;
 
   ManualAttendanceListItemModel({
     required this.employeeId,
@@ -295,7 +235,7 @@ class ManualAttendanceListItemModel {
   factory ManualAttendanceListItemModel.fromJson(Map<String, dynamic> json) {
     final recordRaw = json['attendance_record'];
     final record = recordRaw is Map<String, dynamic> && recordRaw.isNotEmpty
-        ? ManualAttendanceRecordModel.fromJson(recordRaw)
+        ? AttendanceRecordListItemModel.fromJson(recordRaw)
         : null;
 
     return ManualAttendanceListItemModel(

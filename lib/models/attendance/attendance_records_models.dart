@@ -196,6 +196,24 @@ class AttendanceRecordRegularizationDetailsModel {
   }
 }
 
+/// The `leave` object embedded in a manual-attendance list item's
+/// `attendance_record`. Only populated for employees currently on leave —
+/// an empty object otherwise (parsed as `null`). Not present at all in the
+/// `/attendance-records/` list response.
+class AttendanceRecordLeaveModel {
+  final int? id;
+  final String? leaveTypeName;
+
+  AttendanceRecordLeaveModel({this.id, this.leaveTypeName});
+
+  factory AttendanceRecordLeaveModel.fromJson(Map<String, dynamic> json) {
+    return AttendanceRecordLeaveModel(
+      id: json['id'] == null ? null : _asInt(json['id']),
+      leaveTypeName: json['leave_type_name']?.toString(),
+    );
+  }
+}
+
 class AttendanceRecordListItemModel {
   final int id;
   final String employee;
@@ -215,7 +233,7 @@ class AttendanceRecordListItemModel {
   final String? notes;
   final String? displayNotes;
   final String? manuallyAttendanceNotes;
-  final String? leaveId;
+  final int? leaveId;
   final bool isLocked;
   final DateTime? lockedAt;
   final String? lockedBy;
@@ -228,6 +246,10 @@ class AttendanceRecordListItemModel {
   final String? employeeLocation;
   final AttendanceRecordLeaveDetailsModel? leaveDetails;
   final AttendanceRecordRegularizationDetailsModel? regularizationDetails;
+
+  /// Only ever populated by the manual-attendance list response, for an
+  /// employee currently on leave. Always `null` for `/attendance-records/`.
+  final AttendanceRecordLeaveModel? leave;
 
   AttendanceRecordListItemModel({
     required this.id,
@@ -261,6 +283,7 @@ class AttendanceRecordListItemModel {
     this.employeeLocation,
     this.leaveDetails,
     this.regularizationDetails,
+    this.leave,
   });
 
   factory AttendanceRecordListItemModel.fromJson(Map<String, dynamic> json) {
@@ -286,7 +309,7 @@ class AttendanceRecordListItemModel {
       notes: json['notes']?.toString(),
       displayNotes: json['display_notes']?.toString(),
       manuallyAttendanceNotes: json['manually_attendance_notes']?.toString(),
-      leaveId: json['leave_id']?.toString(),
+      leaveId: json['leave_id'] as int?,
       isLocked: json['is_locked'] as bool? ?? false,
       lockedAt: json['locked_at'] == null
           ? null
@@ -304,9 +327,9 @@ class AttendanceRecordListItemModel {
       updatedBy: updatedByRaw is Map<String, dynamic> && updatedByRaw.isNotEmpty
           ? AttendanceRecordUserRefModel.fromJson(updatedByRaw)
           : null,
-      designation: json['designation']?.toString(),
-      employeeDepartment: json['employee_department']?.toString(),
-      employeeLocation: json['employee_location']?.toString(),
+      designation: json['designation'] as String?,
+      employeeDepartment: json['employee_department'] as String?,
+      employeeLocation: json['employee_location'] as String?,
       leaveDetails: json['leave_details'] is Map<String, dynamic>
           ? AttendanceRecordLeaveDetailsModel.fromJson(json['leave_details'])
           : null,
@@ -315,6 +338,10 @@ class AttendanceRecordListItemModel {
           ? AttendanceRecordRegularizationDetailsModel.fromJson(
               json['regularization_details'],
             )
+          : null,
+      leave: json['leave'] is Map<String, dynamic> &&
+              (json['leave'] as Map).isNotEmpty
+          ? AttendanceRecordLeaveModel.fromJson(json['leave'])
           : null,
     );
   }

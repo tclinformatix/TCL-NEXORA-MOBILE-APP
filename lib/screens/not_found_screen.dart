@@ -35,7 +35,7 @@ class NotFoundScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      'This page does not exist (yet, possibly).\n\nRoute: $currentRoute',
+                      'This page does not exist (yet).\n\nRoute: $currentRoute',
                       style: Theme.of(context).textTheme.bodySmall,
                       textAlign: TextAlign.center,
                     ),

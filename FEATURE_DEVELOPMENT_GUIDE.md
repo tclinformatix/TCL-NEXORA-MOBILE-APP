@@ -216,10 +216,12 @@ write-up) that every new feature's utils endpoint follows:
   returns every requested list at once — not one call per flag. The endpoint is built for this (any
   combination of flags in one request). This applies to the initial company-scoped load too
   (locations + departments + employees + … in one call). Only fall back to a single-flag call for a
-  *single* list's server-side search or "Load More" pagination. `ManualAttendanceProvider`
-  (`_fetchScopedFilterOptions`) is the reference; older providers
+  *single* list's server-side search or "Load More" pagination. `ManualAttendanceProvider` and
+  `AttendanceRecordProvider` (both have a `_fetchScopedFilterOptions` used from
+  `_loadCompanyScopedData`) are the reference; older providers
   (`WorkshiftsProvider._loadCompanyScopedData`) still `Future.wait` separate calls — migrate if you
-  touch them.
+  touch them. Note the initial company-scoped load has no filter selected yet, so even a normally
+  location-scoped list (department) can be batched with the rest in that first call.
 
 ---
 
@@ -658,7 +660,7 @@ one file, then was broken up into:
 | A provider with many action permissions + file export | `lib/providers/requisitionManagementProviders/requisition_details_provider.dart` |
 | A singular-record-per-company (not list) feature | `lib/providers/attendanceProviders/attendance_settings_provider.dart` + its screen |
 | Paginated utils sub-lists + cascading filters | `lib/providers/attendanceProviders/workshifts_provider.dart` |
-| Several dependent filters fetched in **one** utils call | `_fetchScopedFilterOptions` in `lib/providers/attendanceProviders/manual_attendance_provider.dart` |
+| Several dependent filters fetched in **one** utils call | `_fetchScopedFilterOptions` in `lib/providers/attendanceProviders/manual_attendance_provider.dart` or `attendance_record_provider.dart` |
 | A list where each row may or may not have a sub-record (one modal = create *or* update) | `lib/screens/attendance/manual_attendance_screen.dart` + `modals/manual_attendance_form_modal.dart` |
 | Bulk spreadsheet upload (template download + multipart upload + row-error report) | `ManualAttendanceBulkUploadModal`, or `EmployeeBulkOperationsModalShell` + `employee_bulk_operations_provider.dart` |
 | Read-only detail display sections | `InfoCard`/`InfoRow` usage in `workshift_details_screen.dart` or `attendance_settings_screen.dart` |

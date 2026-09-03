@@ -99,14 +99,20 @@ class AttendanceRecordProvider extends ChangeNotifier {
       _attendanceReportStatus = DataUiStatus.error;
       _attendanceReportErrorMessage = e.message ?? 'Download failed';
       notifyListeners();
-      CustomToast.showToast(_attendanceReportErrorMessage!, type: ToastType.error);
+      CustomToast.showToast(
+        _attendanceReportErrorMessage!,
+        type: ToastType.error,
+      );
       return null;
     } catch (_) {
       _attendanceReportStatus = DataUiStatus.error;
       _attendanceReportErrorMessage =
           'Network error. Please check your connection and try again.';
       notifyListeners();
-      CustomToast.showToast(_attendanceReportErrorMessage!, type: ToastType.error);
+      CustomToast.showToast(
+        _attendanceReportErrorMessage!,
+        type: ToastType.error,
+      );
       return null;
     }
   }
@@ -139,14 +145,20 @@ class AttendanceRecordProvider extends ChangeNotifier {
       _attendanceReportStatus = DataUiStatus.error;
       _attendanceReportErrorMessage = e.message ?? 'Download failed';
       notifyListeners();
-      CustomToast.showToast(_attendanceReportErrorMessage!, type: ToastType.error);
+      CustomToast.showToast(
+        _attendanceReportErrorMessage!,
+        type: ToastType.error,
+      );
       return null;
     } catch (_) {
       _attendanceReportStatus = DataUiStatus.error;
       _attendanceReportErrorMessage =
           'Network error. Please check your connection and try again.';
       notifyListeners();
-      CustomToast.showToast(_attendanceReportErrorMessage!, type: ToastType.error);
+      CustomToast.showToast(
+        _attendanceReportErrorMessage!,
+        type: ToastType.error,
+      );
       return null;
     }
   }
@@ -464,11 +476,55 @@ class AttendanceRecordProvider extends ChangeNotifier {
   }
 
   Future<void> _loadCompanyScopedData() async {
-    await Future.wait([
-      _fetchFilterLocations(reset: true),
-      _fetchFilterDepartments(reset: true),
-    ]);
+    await _fetchScopedFilterOptions(locations: true, departments: true);
     await fetchRecords();
+  }
+
+  /// Fetches the requested filter option lists in a **single** utils call
+  /// (the endpoint returns every flag's data at once), scoped to the
+  /// currently-selected company and location. Used for the initial
+  /// company-scoped load — the per-list `_fetchFilter*` methods are only for
+  /// a single list's search / load-more. On the initial load no filter is
+  /// selected yet, so department isn't location-scoped and both lists can be
+  /// fetched together.
+  Future<void> _fetchScopedFilterOptions({
+    bool locations = false,
+    bool departments = false,
+  }) async {
+    final companyId = _selectedCompanyId;
+    if (companyId == null) return;
+
+    if (locations) _filterLocationsPage = UtilsPaginatedList.initial();
+    if (departments) _filterDepartmentsPage = UtilsPaginatedList.initial();
+
+    try {
+      final result = await _attendanceRecordRepository.fetchUtils(
+        companyId: companyId,
+        location: locations,
+        department: departments,
+        locationId: _selectedLocationId,
+        locationSearch: locations && _filterLocationSearch.isNotEmpty
+            ? _filterLocationSearch
+            : null,
+        departmentSearch: departments && _filterDepartmentSearch.isNotEmpty
+            ? _filterDepartmentSearch
+            : null,
+      );
+      if (locations) {
+        _filterLocationsPage =
+            result.locations ??
+            UtilsPaginatedList<AttendanceRecordsLocationModel>.initial();
+      }
+      if (departments) {
+        _filterDepartmentsPage =
+            result.departments ??
+            UtilsPaginatedList<AttendanceRecordsDepartmentModel>.initial();
+      }
+    } catch (_) {
+      // Filter option loading failures are non-fatal; the field just shows fewer/no options.
+    } finally {
+      notifyListeners();
+    }
   }
 
   Future<void> selectCompany(int? id) async {

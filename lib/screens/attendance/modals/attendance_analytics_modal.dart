@@ -5,7 +5,7 @@ import '../../../models/attendance/attendance_records_models.dart';
 import '../../../providers/attendanceProviders/attendance_record_provider.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/general/modal_header_sliver_app_bar.dart';
-import '../utils/analytics_kpi_tile.dart';
+import '../widgets/analytics_kpi_tile.dart';
 import '../utils/attendance_records_utils.dart';
 
 // ── Attendance Analytics Modal ────────────────────────────────────────────────
