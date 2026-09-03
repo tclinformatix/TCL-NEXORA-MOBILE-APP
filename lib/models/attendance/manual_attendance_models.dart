@@ -335,6 +335,74 @@ class ManualAttendanceHistoryByIdData {
   }
 }
 
+// ── Bulk Update Result ────────────────────────────────────────────────────────
+
+class ManualAttendanceBulkUpdateError {
+  final String? employeeId;
+  final String? date;
+  final String error;
+
+  ManualAttendanceBulkUpdateError({
+    this.employeeId,
+    this.date,
+    required this.error,
+  });
+
+  factory ManualAttendanceBulkUpdateError.fromJson(Map<String, dynamic> json) {
+    return ManualAttendanceBulkUpdateError(
+      employeeId: json['employee_id']?.toString(),
+      date: json['date']?.toString(),
+      error: json['error']?.toString() ?? 'Unknown error',
+    );
+  }
+
+  String get display {
+    final who = [
+      if (employeeId != null && employeeId!.isNotEmpty) employeeId,
+      if (date != null && date!.isNotEmpty) date,
+    ].join(' · ');
+    return who.isEmpty ? error : '$who — $error';
+  }
+}
+
+class ManualAttendanceBulkUpdateResult {
+  final int totalEmployees;
+  final int totalCreated;
+  final int totalUpdated;
+  final int errorsCount;
+  final List<ManualAttendanceBulkUpdateError> errors;
+  final String? message;
+
+  ManualAttendanceBulkUpdateResult({
+    required this.totalEmployees,
+    required this.totalCreated,
+    required this.totalUpdated,
+    required this.errorsCount,
+    required this.errors,
+    this.message,
+  });
+
+  bool get hasErrors => errors.isNotEmpty || errorsCount > 0;
+
+  factory ManualAttendanceBulkUpdateResult.fromJson(Map<String, dynamic> json) {
+    final summary = _asJsonMap(json['summary']);
+    final errorsRaw = json['errors'];
+    return ManualAttendanceBulkUpdateResult(
+      totalEmployees: _asInt(summary['total_employees']),
+      totalCreated: _asInt(summary['total_created']),
+      totalUpdated: _asInt(summary['total_updated']),
+      errorsCount: _asInt(summary['errors_count']),
+      errors: errorsRaw is List
+          ? errorsRaw
+                .whereType<Map<String, dynamic>>()
+                .map(ManualAttendanceBulkUpdateError.fromJson)
+                .toList(growable: false)
+          : const [],
+      message: json['message']?.toString(),
+    );
+  }
+}
+
 // ── Bulk Upload Result ────────────────────────────────────────────────────────
 
 class ManualAttendanceBulkUploadResult {

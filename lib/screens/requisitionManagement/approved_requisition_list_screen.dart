@@ -8,9 +8,7 @@ import 'package:nexora/providers/requisitionManagementProviders/approved_requisi
 import 'package:nexora/screens/app_shell.dart';
 import 'package:nexora/screens/requisitionManagement/requisition_analytics_modal.dart';
 import 'package:nexora/screens/requisitionManagement/requisition_list_screen.dart';
-import 'package:nexora/utils/color_resolver.dart';
 import 'package:nexora/widgets/filters/searchable_dropdown.dart';
-import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:nexora/widgets/general/custom_time_picker.dart';
 import 'package:provider/provider.dart';
 
@@ -34,6 +32,7 @@ import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 final _displayFmt = DateFormat('MMM dd, yyyy hh:mm a');
 final _isoFmt = DateFormat("yyyy-MM-dd'T'HH:mm:ss");
 
+// ignore: unused_element
 String _formatDate(String? dateStr) {
   if (dateStr == null || dateStr.isEmpty) return 'N/A';
   final dt = DateTime.tryParse(dateStr);

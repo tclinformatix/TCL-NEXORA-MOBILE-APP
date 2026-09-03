@@ -26,6 +26,7 @@ import '../../widgets/general/pagination_navigation_widget.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import '../../modals/audit_history_modal.dart';
+import 'modals/manual_attendance_bulk_update_modal.dart';
 import 'modals/manual_attendance_bulk_upload_modal.dart';
 import 'modals/manual_attendance_form_modal.dart';
 import 'utils/attendance_records_utils.dart';
@@ -221,6 +222,85 @@ class _ManualAttendanceScreenState extends State<ManualAttendanceScreen> {
     );
   }
 
+  void _openBulkUpdateModal(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      requestFocus: false,
+      builder: (context) => const ManualAttendanceBulkUpdateModal(),
+    );
+  }
+
+  /// Single "bulk operations" FAB entry — a small chooser between the two
+  /// bulk flows (each gated on its own permission).
+  void _openBulkOperationsChooser(
+    BuildContext context,
+    ManualAttendanceProvider provider,
+  ) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Bulk Operations'),
+        contentPadding: const EdgeInsets.symmetric(vertical: 12),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (provider.hasUpdatePermission)
+              _bulkOptionTile(
+                dialogContext,
+                icon: Icons.edit_calendar_rounded,
+                color: AppTheme.primaryColor,
+                title: 'Bulk Update',
+                subtitle: 'Modify existing attendance records',
+                onTap: () {
+                  Navigator.pop(dialogContext);
+                  _openBulkUpdateModal(context);
+                },
+              ),
+            if (provider.hasBulkUploadPermission)
+              _bulkOptionTile(
+                dialogContext,
+                icon: Icons.upload_file_rounded,
+                color: Colors.lightBlue,
+                title: 'Bulk Upload',
+                subtitle: 'Download Excel template and upload',
+                onTap: () {
+                  Navigator.pop(dialogContext);
+                  _openBulkUploadModal(context);
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _bulkOptionTile(
+    BuildContext context, {
+    required IconData icon,
+    required Color color,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    return ListTile(
+      onTap: onTap,
+      leading: CircleAvatar(
+        backgroundColor: color.withAlpha(30),
+        foregroundColor: color,
+        child: Icon(icon),
+      ),
+      title: Text(
+        title,
+        style: Theme.of(
+          context,
+        ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+      ),
+      subtitle: Text(subtitle, style: Theme.of(context).textTheme.labelLarge),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<ManualAttendanceProvider>();
@@ -368,13 +448,13 @@ class _ManualAttendanceScreenState extends State<ManualAttendanceScreen> {
       );
     }
 
-    if (provider.hasBulkUploadPermission) {
+    if (provider.hasUpdatePermission || provider.hasBulkUploadPermission) {
       actions.add(
         ActionButton(
-          onPressed: () => _openBulkUploadModal(context),
-          icon: Icons.upload_file_rounded,
+          onPressed: () => _openBulkOperationsChooser(context, provider),
+          icon: Icons.dynamic_feed_rounded,
           color: Colors.lightBlue,
-          tooltip: 'Bulk Upload',
+          tooltip: 'Bulk Operations',
         ),
       );
     }
@@ -663,7 +743,7 @@ class ManualAttendanceCard extends StatelessWidget {
     ].where((e) => e != null && e.isNotEmpty).join(' • ');
 
     final chipRow = [
-      if (record != null)...[
+      if (record != null) ...[
         GenericChip(
           label: '${record.workhours} hr worked',
           color: AppTheme.primaryColor,
@@ -679,16 +759,10 @@ class ManualAttendanceCard extends StatelessWidget {
             color: Colors.orange,
           ),
         if (record.isRegularized)
-          const GenericChip(
-            label: 'Regularized',
-            color: Colors.indigo,
-          ),
+          const GenericChip(label: 'Regularized', color: Colors.indigo),
         if (record.isLocked)
-          const GenericChip(
-            label: 'Locked',
-            color: AppTheme.dangerColor,
-          ),
-      ] else...[
+          const GenericChip(label: 'Locked', color: AppTheme.dangerColor),
+      ] else ...[
         if (item.isHoliday)
           const GenericChip(label: 'Holiday', color: Colors.purple),
       ],
@@ -708,38 +782,49 @@ class ManualAttendanceCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Padding(
-                      padding: const EdgeInsets.only(top: 12, left: 12,),
+                      padding: const EdgeInsets.only(top: 12, left: 12),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         spacing: 2,
                         children: [
-                          if (record != null)...[
-                            if (record.leave != null)...[
+                          if (record != null) ...[
+                            if (record.leave != null) ...[
                               DualLabelChip(
-                                label1: statusChoices[record.status] ?? record.status,
+                                label1:
+                                    statusChoices[record.status] ??
+                                    record.status,
                                 label1color: statusColor(record.status),
-                                label1style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                ),
+                                label1style: Theme.of(context)
+                                    .textTheme
+                                    .labelLarge
+                                    ?.copyWith(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.bold,
+                                    ),
                                 label2: record.leave?.leaveTypeName,
-                                label2color: statusColor(record.status).withAlpha(50),
-                                label2style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                                  color: statusColor(record.status)
-                                ),
-                              )
-                            ] else...[
+                                label2color: statusColor(
+                                  record.status,
+                                ).withAlpha(50),
+                                label2style: Theme.of(context)
+                                    .textTheme
+                                    .labelLarge
+                                    ?.copyWith(
+                                      color: statusColor(record.status),
+                                    ),
+                              ),
+                            ] else ...[
                               SolidColorChip(
-                                label: statusChoices[record.status] ?? record.status,
+                                label:
+                                    statusChoices[record.status] ??
+                                    record.status,
                                 color: statusColor(record.status),
                                 fontSize: Theme.of(
                                   context,
                                 ).textTheme.labelLarge?.fontSize,
-                              )
+                              ),
                             ],
-                          ]
-                          else...[
+                          ] else ...[
                             GenericChip(
                               label: 'No Record',
                               color: Colors.blueGrey,
@@ -760,15 +845,17 @@ class ManualAttendanceCard extends StatelessWidget {
                               GenericChip(
                                 label: 'ID: ${item.employeeId}',
                                 color: Colors.grey,
-                                fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
-                              )
+                                fontSize: Theme.of(
+                                  context,
+                                ).textTheme.labelLarge?.fontSize,
+                              ),
                             ],
                           ),
                         ],
                       ),
                     ),
                   ),
-                  if (canEdit)...[
+                  if (canEdit) ...[
                     PopupMenuButton<String>(
                       itemBuilder: (context) => [
                         PopupMenuItem(
@@ -776,16 +863,19 @@ class ManualAttendanceCard extends StatelessWidget {
                           child: Text(record == null ? 'Add Record' : 'Edit'),
                         ),
                       ],
-                    )
-                  ] else...[
-                    const SizedBox(width: 12,),
+                    ),
+                  ] else ...[
+                    const SizedBox(width: 12),
                   ],
                 ],
               ),
 
               if (entityLine.isNotEmpty) ...[
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 2,
+                  ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -810,7 +900,7 @@ class ManualAttendanceCard extends StatelessWidget {
 
               Container(
                 width: double.infinity,
-                margin: const EdgeInsets.symmetric(horizontal: 12,),
+                margin: const EdgeInsets.symmetric(horizontal: 12),
                 padding: const EdgeInsets.all(8),
                 decoration: ShapeDecoration(
                   color: Colors.blueGrey.withAlpha(40),
@@ -820,49 +910,46 @@ class ManualAttendanceCard extends StatelessWidget {
                 ),
                 child: record != null
                     ? Row(
-                  children: [
-                    Expanded(
-                      child: Container(
-                        padding: const EdgeInsets.only(right: 8),
-                        decoration: const BoxDecoration(
-                          border: Border(right: BorderSide(color: Colors.grey)),
-                        ),
-                        child: CheckColumn(
-                          label: 'Check In',
-                          time: record.checkInTime,
-                          location: record.checkInLocation,
-                          method: record.checkInMethod,
-                        ),
-
-                      ),
-                    ),
-                    Expanded(
-                      child: Container(
-                        padding: const EdgeInsets.only(left: 8),
-                        child: CheckColumn(
-                          label: 'Check Out',
-                          time: record.checkOutTime,
-                          location: record.checkOutLocation,
-                          method: record.checkOutMethod,
-                        ),
-                      ),
-                    ),
-                  ],
-                )
+                        children: [
+                          Expanded(
+                            child: Container(
+                              padding: const EdgeInsets.only(right: 8),
+                              decoration: const BoxDecoration(
+                                border: Border(
+                                  right: BorderSide(color: Colors.grey),
+                                ),
+                              ),
+                              child: CheckColumn(
+                                label: 'Check In',
+                                time: record.checkInTime,
+                                location: record.checkInLocation,
+                                method: record.checkInMethod,
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: Container(
+                              padding: const EdgeInsets.only(left: 8),
+                              child: CheckColumn(
+                                label: 'Check Out',
+                                time: record.checkOutTime,
+                                location: record.checkOutLocation,
+                                method: record.checkOutMethod,
+                              ),
+                            ),
+                          ),
+                        ],
+                      )
                     : Text(
-                  'No attendance recorded for this date.',
-                  style: Theme.of(context).textTheme.labelLarge,
-                ),
+                        'No attendance recorded for this date.',
+                        style: Theme.of(context).textTheme.labelLarge,
+                      ),
               ),
 
-              if (chipRow.isNotEmpty)...[
+              if (chipRow.isNotEmpty) ...[
                 Padding(
                   padding: const EdgeInsets.only(left: 12, right: 12, top: 6),
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 4,
-                    children: chipRow,
-                  ),
+                  child: Wrap(spacing: 8, runSpacing: 4, children: chipRow),
                 ),
               ],
             ],

@@ -34,6 +34,8 @@ class ManualAttendanceRepository {
     bool employee = false,
     bool leave = false,
     int? locationId,
+    int? departmentId,
+    String? date,
     String? locationSearch,
     String? departmentSearch,
     String? employeeSearch,
@@ -48,6 +50,15 @@ class ManualAttendanceRepository {
       if (employee) 'employee': true,
       if (leave) 'leave': true,
       if (locationId != null) 'location_id': locationId,
+      // The bulk-update form's employee list is date-dependent (which
+      // employees have a record to update on the chosen day), so a `date`
+      // is passed on every employee fetch there.
+      if (date != null && date.isNotEmpty) 'date': date,
+      // `department_id` isn't in the utils doc's listed params, but it's the
+      // natural analog of `location_id` (the `list-employees` endpoint takes
+      // it) — used to scope the employee list by department in the bulk
+      // update form. Harmlessly ignored by the backend if unsupported.
+      if (departmentId != null) 'department_id': departmentId,
       if (locationSearch != null && locationSearch.isNotEmpty)
         'location_search': locationSearch,
       if (departmentSearch != null && departmentSearch.isNotEmpty)
@@ -167,6 +178,30 @@ class ManualAttendanceRepository {
       message:
           _apiService.extractMessage(decoded) ??
           'Failed to update attendance record',
+      details: decoded is Map<String, dynamic> ? decoded : null,
+    );
+  }
+
+  Future<ManualAttendanceBulkUpdateResult> bulkUpdate(
+    Map<String, dynamic> data,
+  ) async {
+    final response = await _apiService.patch(
+      ApiEndpoints.manualAttendanceBulkUpdate,
+      data: data,
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (_isOk(response.statusCode)) {
+      return ManualAttendanceBulkUpdateResult.fromJson(
+        decoded is Map<String, dynamic> ? decoded : {},
+      );
+    }
+    throw ApiException(
+      statusCode: response.statusCode,
+      message: _apiService.extractMessage(decoded) ?? 'Bulk update failed',
       details: decoded is Map<String, dynamic> ? decoded : null,
     );
   }

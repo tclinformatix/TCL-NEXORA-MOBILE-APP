@@ -237,6 +237,252 @@ class ManualAttendanceProvider extends ChangeNotifier {
   bool get formLeavePoliciesHasMore => _formLeavePoliciesPage.hasMore;
   bool get formLeavePoliciesLoadingMore => _formLeavePoliciesLoadingMore;
 
+  // ── Bulk update form ─────────────────────────────────────────────────────
+  //
+  // The bulk-update modal has its own company/location/department selection
+  // (kept in the modal's local state) plus a multi-select employee picker.
+  // Only the paginated option lists + loading flags live here; the fetch
+  // methods take company/location/department ids explicitly so the modal can
+  // target a company other than the one the list screen is filtered to.
+
+  UtilsPaginatedList<ManualAttendanceLocationModel> _bulkLocationsPage =
+      UtilsPaginatedList.initial();
+  UtilsPaginatedList<ManualAttendanceDepartmentModel> _bulkDepartmentsPage =
+      UtilsPaginatedList.initial();
+  bool _bulkLocationsLoading = false;
+  bool _bulkDepartmentsLoading = false;
+
+  UtilsPaginatedList<ManualAttendanceEmployeeRefModel> _bulkEmployeesPage =
+      UtilsPaginatedList.initial();
+  bool _bulkEmployeesLoading = false;
+  bool _bulkEmployeesLoadingMore = false;
+  String _bulkEmployeeSearch = '';
+
+  DataUiStatus _bulkUpdateStatus = DataUiStatus.initial;
+  String? _bulkUpdateError;
+  ManualAttendanceBulkUpdateResult? _lastBulkUpdateResult;
+
+  List<ManualAttendanceLocationModel> get bulkLocations =>
+      _bulkLocationsPage.results;
+  List<ManualAttendanceDepartmentModel> get bulkDepartments =>
+      _bulkDepartmentsPage.results;
+  bool get bulkLocationsLoading => _bulkLocationsLoading;
+  bool get bulkDepartmentsLoading => _bulkDepartmentsLoading;
+
+  List<ManualAttendanceEmployeeRefModel> get bulkEmployees =>
+      _bulkEmployeesPage.results;
+  bool get bulkEmployeesLoading => _bulkEmployeesLoading;
+  bool get bulkEmployeesHasMore => _bulkEmployeesPage.hasMore;
+  bool get bulkEmployeesLoadingMore => _bulkEmployeesLoadingMore;
+
+  bool get isBulkUpdating => _bulkUpdateStatus == DataUiStatus.loading;
+  String? get bulkUpdateError => _bulkUpdateError;
+  ManualAttendanceBulkUpdateResult? get lastBulkUpdateResult =>
+      _lastBulkUpdateResult;
+
+  /// Initial load for the bulk-update modal: location + department + employee
+  /// lists in a **single** utils call, scoped to [companyId]. The employee
+  /// list is also scoped to [date] (see the [fetchUtils] `date` param).
+  Future<void> loadBulkForm({
+    required int companyId,
+    required String date,
+  }) async {
+    _bulkEmployeeSearch = '';
+    _bulkLocationsPage = UtilsPaginatedList.initial();
+    _bulkDepartmentsPage = UtilsPaginatedList.initial();
+    _bulkEmployeesPage = UtilsPaginatedList.initial();
+    _bulkLocationsLoading = true;
+    _bulkDepartmentsLoading = true;
+    _bulkEmployeesLoading = true;
+    notifyListeners();
+
+    try {
+      final result = await _repository.fetchUtils(
+        companyId: companyId,
+        location: true,
+        department: true,
+        employee: true,
+        date: date,
+      );
+      _bulkLocationsPage = result.locations ?? UtilsPaginatedList.initial();
+      _bulkDepartmentsPage = result.departments ?? UtilsPaginatedList.initial();
+      _bulkEmployeesPage = result.employees ?? UtilsPaginatedList.initial();
+    } catch (_) {
+      // Non-fatal: the dropdowns just show no options.
+    } finally {
+      _bulkLocationsLoading = false;
+      _bulkDepartmentsLoading = false;
+      _bulkEmployeesLoading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Location changed — re-fetch the department + employee lists scoped to
+  /// [locationId] (employees also carry [date]) in a single utils call.
+  Future<void> reloadBulkFormForLocation({
+    required int companyId,
+    int? locationId,
+    required String date,
+  }) async {
+    _bulkEmployeeSearch = '';
+    _bulkDepartmentsPage = UtilsPaginatedList.initial();
+    _bulkEmployeesPage = UtilsPaginatedList.initial();
+    _bulkDepartmentsLoading = true;
+    _bulkEmployeesLoading = true;
+    notifyListeners();
+
+    try {
+      final result = await _repository.fetchUtils(
+        companyId: companyId,
+        department: true,
+        employee: true,
+        locationId: locationId,
+        date: date,
+      );
+      _bulkDepartmentsPage = result.departments ?? UtilsPaginatedList.initial();
+      _bulkEmployeesPage = result.employees ?? UtilsPaginatedList.initial();
+    } catch (_) {
+      // Non-fatal.
+    } finally {
+      _bulkDepartmentsLoading = false;
+      _bulkEmployeesLoading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Re-fetches a fresh first page of employees scoped to company + location
+  /// + department + [date]. [search] `null` keeps the current search text,
+  /// `''` clears it, any other value applies it. Used on department change,
+  /// start-date change, and search.
+  Future<void> reloadBulkFormEmployees({
+    required int companyId,
+    int? locationId,
+    int? departmentId,
+    required String date,
+    String? search,
+  }) async {
+    if (search != null) _bulkEmployeeSearch = search;
+    final effectiveSearch = _bulkEmployeeSearch;
+    _bulkEmployeesPage = UtilsPaginatedList.initial();
+    _bulkEmployeesLoading = true;
+    notifyListeners();
+
+    try {
+      final result = await _repository.fetchUtils(
+        companyId: companyId,
+        employee: true,
+        locationId: locationId,
+        departmentId: departmentId,
+        date: date,
+        employeeSearch: effectiveSearch.isEmpty ? null : effectiveSearch,
+      );
+      _bulkEmployeesPage = result.employees ?? UtilsPaginatedList.initial();
+    } catch (_) {
+      // Non-fatal.
+    } finally {
+      _bulkEmployeesLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> loadMoreBulkFormEmployees({
+    required int companyId,
+    int? locationId,
+    int? departmentId,
+    required String date,
+  }) async {
+    if (_bulkEmployeesLoadingMore || !_bulkEmployeesPage.hasMore) return;
+
+    _bulkEmployeesLoadingMore = true;
+    notifyListeners();
+
+    try {
+      final result = await _repository.fetchUtils(
+        companyId: companyId,
+        employee: true,
+        locationId: locationId,
+        departmentId: departmentId,
+        date: date,
+        employeeSearch: _bulkEmployeeSearch.isEmpty
+            ? null
+            : _bulkEmployeeSearch,
+        pageParams: _bulkEmployeesPage.nextPageQueryParams,
+      );
+      final page =
+          result.employees ??
+          UtilsPaginatedList<ManualAttendanceEmployeeRefModel>.initial();
+      _bulkEmployeesPage = _bulkEmployeesPage.appendPage(page);
+    } catch (_) {
+      // Non-fatal.
+    } finally {
+      _bulkEmployeesLoadingMore = false;
+      notifyListeners();
+    }
+  }
+
+  Future<ManualAttendanceBulkUpdateResult?> submitBulkUpdate(
+    Map<String, dynamic> data,
+  ) async {
+    _bulkUpdateStatus = DataUiStatus.loading;
+    _bulkUpdateError = null;
+    _lastBulkUpdateResult = null;
+    notifyListeners();
+
+    try {
+      final result = await _repository.bulkUpdate(data);
+      _lastBulkUpdateResult = result;
+      _bulkUpdateStatus = DataUiStatus.loaded;
+      notifyListeners();
+
+      final applied = result.totalCreated + result.totalUpdated;
+      if (result.hasErrors) {
+        CustomToast.showToast(
+          'Bulk update finished: $applied applied, '
+          '${result.errors.isNotEmpty ? result.errors.length : result.errorsCount} failed',
+          type: ToastType.warning,
+        );
+      } else {
+        CustomToast.showToast(
+          result.message ??
+              'Bulk update complete: ${result.totalUpdated} updated, '
+                  '${result.totalCreated} created',
+          type: ToastType.success,
+        );
+      }
+
+      await fetchList(page: _currentPage);
+      return result;
+    } on ApiException catch (e) {
+      _bulkUpdateStatus = DataUiStatus.error;
+      _bulkUpdateError = e.message ?? 'Bulk update failed';
+      notifyListeners();
+      CustomToast.showToast(_bulkUpdateError!, type: ToastType.error);
+      return null;
+    } catch (_) {
+      _bulkUpdateStatus = DataUiStatus.error;
+      _bulkUpdateError =
+          'Network error. Please check your connection and try again.';
+      notifyListeners();
+      CustomToast.showToast(_bulkUpdateError!, type: ToastType.error);
+      return null;
+    }
+  }
+
+  void resetBulkUpdateState() {
+    _bulkLocationsPage = UtilsPaginatedList.initial();
+    _bulkDepartmentsPage = UtilsPaginatedList.initial();
+    _bulkLocationsLoading = false;
+    _bulkDepartmentsLoading = false;
+    _bulkEmployeesPage = UtilsPaginatedList.initial();
+    _bulkEmployeesLoading = false;
+    _bulkEmployeesLoadingMore = false;
+    _bulkEmployeeSearch = '';
+    _bulkUpdateStatus = DataUiStatus.initial;
+    _bulkUpdateError = null;
+    _lastBulkUpdateResult = null;
+    notifyListeners();
+  }
+
   // ── Bulk upload ──────────────────────────────────────────────────────────
 
   DataUiStatus _templateDownloadStatus = DataUiStatus.initial;
@@ -1013,6 +1259,18 @@ class ManualAttendanceProvider extends ChangeNotifier {
     _bulkUploadError = null;
     _lastBulkUploadResult = null;
     _selectedBulkFile = null;
+
+    _bulkLocationsPage = UtilsPaginatedList.initial();
+    _bulkDepartmentsPage = UtilsPaginatedList.initial();
+    _bulkLocationsLoading = false;
+    _bulkDepartmentsLoading = false;
+    _bulkEmployeesPage = UtilsPaginatedList.initial();
+    _bulkEmployeesLoading = false;
+    _bulkEmployeesLoadingMore = false;
+    _bulkEmployeeSearch = '';
+    _bulkUpdateStatus = DataUiStatus.initial;
+    _bulkUpdateError = null;
+    _lastBulkUpdateResult = null;
 
     _hasViewPermission = false;
     _hasCreatePermission = false;

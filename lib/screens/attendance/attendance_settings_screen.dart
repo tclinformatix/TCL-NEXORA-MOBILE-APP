@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:nexora/services/api_service.dart';
-import 'package:nexora/utils/color_utils.dart';
 import 'package:nexora/widgets/general/chips.dart';
 import 'package:provider/provider.dart';
 

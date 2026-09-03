@@ -136,7 +136,6 @@ class _EndpointAuditHistoryModalState extends State<_EndpointAuditHistoryModal> 
   String? _entriesError;
   List<AuditHistoryEntry> _entries = const [];
   int? _totalChanges;
-  int? _totalInstancesAffected;
 
   @override
   void initState() {
@@ -298,7 +297,6 @@ class _EndpointAuditHistoryModalState extends State<_EndpointAuditHistoryModal> 
       setState(() {
         _entries = resp.history;
         _totalChanges = resp.totalChanges;
-        _totalInstancesAffected = resp.totalInstancesAffected;
         _entriesStatus = resp.history.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
       });
     } on ApiException catch (e) {
@@ -369,7 +367,6 @@ class _EndpointAuditHistoryModalState extends State<_EndpointAuditHistoryModal> 
       setState(() {
         _selectedDate = null;
         _totalChanges = null;
-        _totalInstancesAffected = null;
       });
       await _goTo(2);
       return;

@@ -239,6 +239,7 @@ All under `lib/widgets/`. **Check this list before writing a new filter/dropdown
 | `CompanyFilterDropdown<T>` | Specialized `EntityFilterDropdown<T>` for company selectors specifically — **use this, not a raw `EntityFilterDropdown`, for every company dropdown** (filter drawer *and* forms). Auto-disables when `items.length <= 1`; defaults `label`/`icon`/`defaultValue` to `'Company'`/`Icons.apartment_rounded`/`'Select Company'`. |
 | `FeatureFilterDrawer` | The `Scaffold.endDrawer` chrome every filter drawer needs — header/close button, skeleton while utils load, error card on failure, optional "Reset Filters" button. Pass your dropdowns as `children`. |
 | `MultiSelectField` + `MultiSelectPickerSheet<T>` + `showMultiSelectPickerSheet()` | For a field whose payload is genuinely an array of **multiple** selected ids (rare — most "array in the API" fields still only ever hold one id in practice, see the Workshifts case study). The picker sheet is a bottom sheet with search/checkboxes/"Load More" that — unlike `SearchableDropdown` — updates *live* while open, if the caller wraps its `builder` in a `Consumer<YourProvider>`. |
+| `MultiSelectSearchableDropdown<T>` + `MultiSelectOptionTile` | Multi-select that stays a form-field-styled dropdown (anchored `OverlayPortal` panel) instead of routing to a sheet — use when the multi-select should sit inline in a form like the single-select dropdowns do. **Controlled**: caller owns `selectedItems` (full objects, so chips survive a search) and gets the next full list via `onChanged`. The closed field shows the selection as removable chips in a height-capped, scrollable area (`chipsAreaMaxHeight`). Selected items are **removed** from the panel's option list (they're already chips), so option rows have no checkbox — tapping adds. `SELECT ALL` / `DESELECT ALL` are contextual (only the one that applies, both when the loaded page is partially selected) and act on loaded options only; the panel shows an empty state when every loaded option is selected, keeping "Load More Options" visible while `hasMore`. Row design is the caller's via `optionBuilder`; `MultiSelectOptionTile` (checkbox optional, tint, tap-to-toggle) is also usable standalone. Panel appends pages live while open (unlike `SearchableDropdown`). Reference: the employee picker in `ManualAttendanceBulkUpdateModal`. |
 
 ### Cards — `lib/widgets/cards/`
 
@@ -593,12 +594,26 @@ features again — not required reading for unrelated feature work.
   `leave=true` flag.
 - Permissions: `view`, `create`, `update`, `audit-view-model`, `bulk_upload`. Per-item audit history
   (`audit-view` + a history-by-id endpoint) is planned but not built.
-- **Bulk upload** (`ManualAttendanceBulkUploadModal`) follows the employee-bulk-operations pattern
-  (template download via `DownloadManager`; `FilePicker` → `MultipartFile` → `_apiService.dio.post`
-  with `FormData` — `ApiService` has no multipart helper, so hit `dio` directly, as
-  `EmployeeListRepository` does), except the company scope comes from the list filter, not a picker
-  in the modal. The `bulk-update` PATCH (date-range) endpoint in the API doc has no UI — it wasn't in
-  the requested permission set.
+- **One "Bulk Operations" FAB entry**, not one per flow — it opens a small `AlertDialog` chooser with
+  "Bulk Update" (gated on `update`) and "Bulk Upload" (gated on `bulk_upload`); the FAB entry itself
+  shows if the user has *either*. `_openBulkOperationsChooser` in the screen.
+- **Bulk update** (`ManualAttendanceBulkUpdateModal`, `update` permission) — `bulk-update/` PATCH over
+  an employee set × date range. The employee picker is a `MultiSelectSearchableDropdown` (see
+  [§6](#6-reusable-global-widgets)); its own company/location/department selection is modal-local
+  state, the paginated option lists live on the provider (`loadBulkForm` / `reloadBulkFormForLocation`
+  / `reloadBulkFormEmployees` / `submitBulkUpdate`). Same cascade as the list filters: initial load is
+  one utils call with `location`+`department`+`employee` all true; picking a location re-fetches
+  department+employee (one call) scoped to it and clears their selection. **The employee list is
+  also date-dependent** — every employee fetch (initial, location/department change, start-date
+  change, search, load-more) passes the chosen start date as the utils `date` param. `department_id`
+  is passed to scope employees too, even though it isn't in the doc's param list — it's the natural
+  analog of the documented `location_id` (and `list-employees` takes it); harmless if ignored. On a
+  run with row errors the modal stays open and lists them.
+- **Bulk upload** (`ManualAttendanceBulkUploadModal`, `bulk_upload` permission) follows the
+  employee-bulk-operations pattern (template download via `DownloadManager`; `FilePicker` →
+  `MultipartFile` → `_apiService.dio.post` with `FormData` — `ApiService` has no multipart helper, so
+  hit `dio` directly, as `EmployeeListRepository` does), except the company scope comes from the list
+  filter, not a picker in the modal.
 
 ### Requisition Management (`lib/screens/requisitionManagement/`)
 
@@ -663,5 +678,7 @@ one file, then was broken up into:
 | Several dependent filters fetched in **one** utils call | `_fetchScopedFilterOptions` in `lib/providers/attendanceProviders/manual_attendance_provider.dart` or `attendance_record_provider.dart` |
 | A list where each row may or may not have a sub-record (one modal = create *or* update) | `lib/screens/attendance/manual_attendance_screen.dart` + `modals/manual_attendance_form_modal.dart` |
 | Bulk spreadsheet upload (template download + multipart upload + row-error report) | `ManualAttendanceBulkUploadModal`, or `EmployeeBulkOperationsModalShell` + `employee_bulk_operations_provider.dart` |
+| An inline multi-select dropdown (chips + search + select-all + paginated, custom row design) | `MultiSelectSearchableDropdown` / `MultiSelectOptionTile` — used in `ManualAttendanceBulkUpdateModal` |
+| A bulk mutation over an entity set × date range | `ManualAttendanceBulkUpdateModal` + `submitBulkUpdate` in `manual_attendance_provider.dart` |
 | Read-only detail display sections | `InfoCard`/`InfoRow` usage in `workshift_details_screen.dart` or `attendance_settings_screen.dart` |
 | Splitting a modal-heavy screen into `modals/` + `utils/` sub-folders | `lib/screens/attendance/` (screen + `modals/` + `utils/`) — see the [case study](#attendance-records-file-split) |

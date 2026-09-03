@@ -8,8 +8,6 @@ import 'package:nexora/models/assetManagement/asset_fuel_log_models.dart';
 import 'package:nexora/models/assetManagement/asset_meter_reading_models.dart';
 import 'package:nexora/models/assetManagement/asset_models.dart';
 import 'package:nexora/models/assetManagement/asset_work_log_models.dart';
-import 'package:nexora/providers/assetManagementProviders/asset_fuel_log_provider.dart';
-import 'package:nexora/providers/assetManagementProviders/asset_meter_reading_provider.dart';
 import 'package:nexora/providers/assetManagementProviders/asset_work_log_provider.dart';
 import 'package:nexora/screens/app_shell.dart';
 import 'package:nexora/utils/common_primitives.dart';
