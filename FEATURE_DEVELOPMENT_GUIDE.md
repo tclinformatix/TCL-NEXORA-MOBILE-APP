@@ -323,6 +323,37 @@ permission/data-driven *dynamic* tabs instead of a fixed set):
   (`context.read<XProvider>().fetchX()`) so the list isn't stale if the user navigates back — the two
   providers don't share state, so this has to be explicit.
 
+#### Signatory approval tab
+
+Some details endpoints include signatory approval data even when the feature API document does not
+list separate signatory action endpoints. `requisition_details_screen.dart` is the reference UI and
+`SignatoryDetailsSection` (`lib/widgets/sections/signatory_details_section.dart`) is the reusable
+implementation. Do not rebuild the layer cards, approve/reject dialogs, override actions, or
+signatory-entry audit modal in the feature screen.
+
+- Normalize the details response into `Map<int, List<SignatoryDetailModel>>`. ERP responses may put
+  the layer-number map directly in `signatory_details`; HRM responses may wrap it as
+  `signatory_details.data` and also provide `task_type`, `task_object_id`, and
+  `task_content_type_id`. Keep the wrapper metadata in the feature detail model and pass only the
+  normalized layer map to `SignatoryDetailsSection`.
+- Make the tab dynamic: show the **Signatories** tab only after details have loaded and the normalized
+  layer map is non-empty. Include the conditional tab in both `TabBar.tabs` and
+  `TabBarView.children`, and keep their lengths identical (the requisition details screen demonstrates
+  this pattern).
+- Pass the task type and task object id from the response where available. Add a typed
+  `SignatoryTaskType` mapping when introducing a new backend task name; its API name must exactly
+  match the backend value (for example `attendance_regularization_request`).
+- Pass the feature's documented permission booleans to the section. The response-level
+  `can_approve`, `can_reject`, and override flags are an additional per-entry gate, not a replacement
+  for permission checks. Do not invent approve/reject/override permission requests if the feature
+  document assigns those actions to another permission such as `update`.
+- Pass the owning `BackendSource` to `SignatoryDetailsSection`: `.erp` is the default, while an HRM
+  feature must pass `.hrm`. Approval, rejection, override, and signatory-entry history calls all need
+  to use that same backend.
+- `refreshData` must refetch the parent details after a successful signatory action so the layer
+  states and available buttons update. The shared section awaits the action before refreshing; keep
+  this ordering if the component is changed.
+
 ### Form modal
 
 Shape (see `WorkshiftFormModal` in `workshifts_screen.dart`, `AttendanceSettingsFormModal`,

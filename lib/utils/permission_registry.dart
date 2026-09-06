@@ -27,7 +27,9 @@ class PermissionFeature {
   static const workshifts = "workshifts";
   static const attendanceRecords = "record-attendance";
   static const manualAttendance = "manual-attendance";
-  static const attendanceRegularizationRequest = "attendance-regularization-request";
+  static const attendanceRegularization = "attendance-regularization";
+  static const attendanceRegularizationRequest =
+      "attendance-regularization-request";
   static const overtimeTypes = "overtime-types";
   static const overtimeRecords = "overtime-records";
   static const holiday = "holiday";
@@ -79,22 +81,28 @@ class PermissionFeature {
   static const investmentSignatory = "investment-signatory";
   static const investmentApproval = "investment-approval";
   static const salaryAppraisal = "salary-appraisal";
-  static const employeeSalaryIncrementRequest = "employee-salary-increment-request";
-  static const salaryIncrementSignatoryLayer = "salary-increment-signatory-layer";
+  static const employeeSalaryIncrementRequest =
+      "employee-salary-increment-request";
+  static const salaryIncrementSignatoryLayer =
+      "salary-increment-signatory-layer";
   static const salaryIncrementApproval = "salary-increment-approval";
   static const hrSalaryAppraisal = "hr-salary-appraisal";
   static const coreHr = "core-hr";
   static const generateDocuments = "generate-documents";
-  static const companySalaryAppraisalSettings = "company-salary-appraisal-settings";
+  static const companySalaryAppraisalSettings =
+      "company-salary-appraisal-settings";
   static const autoCreatedAppraisals = "auto-created-appraisals";
   static const encashmentSignatoryLayers = "encashment-signatory-layers";
   static const employeeEncashment = "employee-encashment";
   static const encashmentApproval = "encashment-approval";
   static const employeeSpecificHolidays = "employee-specific-holidays";
   static const hrEncashment = "hr-encashment";
-  static const employeeWorkingLocationTransfer = "employee-working-location-transfer";
-  static const employeeWorkingLocationTransferApproval = "employee-working-location-transfer-approval";
-  static const employeeWorkingLocationTransferSignatory = "employee-working-location-transfer-signatory";
+  static const employeeWorkingLocationTransfer =
+      "employee-working-location-transfer";
+  static const employeeWorkingLocationTransferApproval =
+      "employee-working-location-transfer-approval";
+  static const employeeWorkingLocationTransferSignatory =
+      "employee-working-location-transfer-signatory";
   static const accounting = "accounting";
   static const accountingConfiguration = "accounting-configuration";
   static const chartOfAccounts = "chart-of-accounts";
@@ -130,7 +138,8 @@ class PermissionFeature {
   static const erpSignatoryLayers = "erp-signatory-layers";
   static const requisitionList = "requisition-list";
   static const requisitionDetails = "requisition";
-  static const raisedRequisitionsForPurchase = "raised-requisitions-for-purchase";
+  static const raisedRequisitionsForPurchase =
+      "raised-requisitions-for-purchase";
 }
 
 class PermissionAction {

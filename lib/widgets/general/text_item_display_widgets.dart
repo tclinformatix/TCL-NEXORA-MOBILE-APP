@@ -9,7 +9,16 @@ class LabelValueText extends StatelessWidget {
   final double? fontSize;
   final double? labelFontSize;
 
-  const LabelValueText({super.key, required this.label, this.value, this.widgetValue, this.textStyle, this.valueStyle, this.fontSize, this.labelFontSize});
+  const LabelValueText({
+    super.key,
+    required this.label,
+    this.value,
+    this.widgetValue,
+    this.textStyle,
+    this.valueStyle,
+    this.fontSize,
+    this.labelFontSize,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -22,21 +31,28 @@ class LabelValueText extends StatelessWidget {
         Text(
           label,
           style: (textStyle ?? textTheme.labelLarge)?.copyWith(
-            fontSize: labelFontSize ?? (fontSize != null ? fontSize! - 2 : textStyle != null ? textStyle!.fontSize! - 2 : textTheme.labelLarge?.fontSize),
+            fontSize:
+                labelFontSize ??
+                (fontSize != null
+                    ? fontSize! - 2
+                    : textStyle != null
+                    ? textStyle!.fontSize! - 2
+                    : textTheme.labelLarge?.fontSize),
           ),
         ),
-        if (value != null)...[
+        if (value != null) ...[
           Text(
             value!,
-            style: (valueStyle ?? textStyle ?? textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold))?.copyWith(
-              fontSize: fontSize ?? textStyle?.fontSize,
-            ),
+            style:
+                (valueStyle ??
+                        textStyle ??
+                        textTheme.bodySmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ))
+                    ?.copyWith(fontSize: fontSize ?? textStyle?.fontSize),
           ),
         ],
-        if (widgetValue != null)...[
-          const SizedBox(height: 4),
-          widgetValue!,
-        ],
+        if (widgetValue != null) ...[const SizedBox(height: 4), widgetValue!],
       ],
     );
   }
@@ -49,40 +65,47 @@ class TitleValueText extends StatelessWidget {
   final TextStyle? style;
   final TextStyle? valueStyle;
 
-  const TitleValueText({super.key, required this.title, this.value, this.widgetValue, this.style, this.valueStyle,});
+  const TitleValueText({
+    super.key,
+    required this.title,
+    this.value,
+    this.widgetValue,
+    this.style,
+    this.valueStyle,
+  });
 
   @override
   Widget build(BuildContext context) {
     return RichText(
-        text: TextSpan(
-            children: [
-              TextSpan(
-                text: title,
-                style: (style ?? Theme.of(context).textTheme.bodyMedium)?.copyWith(
-                    color: (style ?? Theme.of(context).textTheme.bodyMedium)?.color?.withAlpha(180)
-                ),
-              ),
-              if (value != null)...[
-                TextSpan(
-                  text: ' $value',
-                  style: valueStyle ?? (
-                      style != null ? style?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ) :
-                      Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      )
-                  ),
-                )
-              ],
-              if (widgetValue != null)...[
-                WidgetSpan(
-                  alignment: PlaceholderAlignment.middle,
-                  child: widgetValue!,
-                )
-              ],
-            ]
-        )
+      text: TextSpan(
+        children: [
+          TextSpan(
+            text: title,
+            style: (style ?? Theme.of(context).textTheme.bodyMedium)?.copyWith(
+              color: (style ?? Theme.of(context).textTheme.bodyMedium)?.color
+                  ?.withAlpha(180),
+            ),
+          ),
+          if (value != null) ...[
+            TextSpan(
+              text: ' $value',
+              style:
+                  valueStyle ??
+                  (style != null
+                      ? style?.copyWith(fontWeight: FontWeight.bold)
+                      : Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        )),
+            ),
+          ],
+          if (widgetValue != null) ...[
+            WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
+              child: widgetValue!,
+            ),
+          ],
+        ],
+      ),
     );
   }
 }
@@ -93,23 +116,38 @@ class IconLeadingRow extends StatelessWidget {
   final Widget? child;
   final double? iconSize;
   final TextStyle? textStyle;
+  final CrossAxisAlignment? iconAlignment;
 
-  const IconLeadingRow({super.key, required this.icon, this.textChild, this.iconSize, this.textStyle, this.child});
+  const IconLeadingRow({
+    super.key,
+    required this.icon,
+    this.textChild,
+    this.iconSize,
+    this.textStyle,
+    this.child,
+    this.iconAlignment,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Row(
       // crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: iconAlignment ?? CrossAxisAlignment.center,
       children: [
-        Icon(icon, size: iconSize ?? 16),
+        Padding(
+          padding: EdgeInsets.only(top: iconAlignment != null ? 2 : 0),
+          child: Icon(icon, size: iconSize ?? 16),
+        ),
         const SizedBox(width: 4),
         Expanded(
-          child: child ?? Text(
-            textChild ?? '',
-            style: textStyle ?? Theme.of(context).textTheme.bodySmall,
-          ),
-        )
+          child:
+              child ??
+              Text(
+                textChild ?? '',
+                style: textStyle ?? Theme.of(context).textTheme.bodySmall,
+              ),
+        ),
       ],
     );
   }
@@ -167,7 +205,6 @@ class TitleValueEquitablySpaced extends StatelessWidget {
   }
 }
 
-
 class TabHeader extends StatelessWidget {
   final String title;
   final IconData icon;
@@ -185,7 +222,9 @@ class TabHeader extends StatelessWidget {
           const SizedBox(width: 6),
           Text(
             title,
-            style: TextStyle(fontSize: Theme.of(context).textTheme.bodySmall?.fontSize),
+            style: TextStyle(
+              fontSize: Theme.of(context).textTheme.bodySmall?.fontSize,
+            ),
           ),
         ],
       ),

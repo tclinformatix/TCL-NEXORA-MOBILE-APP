@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:nexora/providers/signatory_details_provider.dart';
 import 'package:nexora/repositories/erpSignatoryRepositories/erp_signatory_approvals_repository.dart';
+import 'package:nexora/services/api_service.dart';
 import 'package:nexora/utils/common_primitives.dart';
 import 'package:nexora/widgets/dialogs/confirmation_dialogs.dart';
 import 'package:nexora/widgets/forms/custom_text_form_field.dart';
@@ -11,9 +12,25 @@ import '../../models/signatory_details_model.dart';
 import '../../theme/app_theme.dart';
 import '../general/chips.dart';
 
-enum ActionType {approve, reject}
-enum OverrideType {overrideApprove, overrideReject}
-enum SignatoryTaskType {journalentry, boqbudgetingheader, boqbudgetingversion, requisition}
+enum ActionType { approve, reject }
+
+enum OverrideType { overrideApprove, overrideReject }
+
+enum SignatoryTaskType {
+  journalentry,
+  boqbudgetingheader,
+  boqbudgetingversion,
+  requisition,
+  attendanceRegularizationRequest,
+}
+
+extension SignatoryTaskTypeApiName on SignatoryTaskType {
+  String get apiName => switch (this) {
+    SignatoryTaskType.attendanceRegularizationRequest =>
+      'attendance_regularization_request',
+    _ => name,
+  };
+}
 
 class SignatoryDetailsSection extends StatefulWidget {
   final SignatoryTaskType taskType;
@@ -25,6 +42,7 @@ class SignatoryDetailsSection extends StatefulWidget {
   final bool hasRejectPermission;
   final bool hasOverridePermission;
   final bool hasAuditViewPermission;
+  final BackendSource backend;
   final VoidCallback refreshData;
 
   const SignatoryDetailsSection({
@@ -38,11 +56,13 @@ class SignatoryDetailsSection extends StatefulWidget {
     required this.hasRejectPermission,
     required this.hasOverridePermission,
     required this.hasAuditViewPermission,
-    required this.refreshData
+    this.backend = BackendSource.erp,
+    required this.refreshData,
   });
 
   @override
-  State<SignatoryDetailsSection> createState() => _SignatoryDetailsSectionState();
+  State<SignatoryDetailsSection> createState() =>
+      _SignatoryDetailsSectionState();
 }
 
 class _SignatoryDetailsSectionState extends State<SignatoryDetailsSection> {
@@ -73,32 +93,49 @@ class _SignatoryDetailsSectionState extends State<SignatoryDetailsSection> {
 
         return ActionConfirmationDialog(
           formKey: formKey,
-          icon: actionType == ActionType.approve ? Icons.check_circle_outline_rounded : Icons.close_rounded,
-          primaryColor: actionType == ActionType.approve ? Colors.green : AppTheme.dangerColor,
+          icon: actionType == ActionType.approve
+              ? Icons.check_circle_outline_rounded
+              : Icons.close_rounded,
+          primaryColor: actionType == ActionType.approve
+              ? Colors.green
+              : AppTheme.dangerColor,
           title: actionType == ActionType.approve ? 'Approve' : 'Reject',
-          subtitle: 'Are you sure you want to ${actionType == ActionType.approve ? "approve" : "reject"} this signatory entry?',
+          subtitle:
+              'Are you sure you want to ${actionType == ActionType.approve ? "approve" : "reject"} this signatory entry?',
           content: CustomTextFormField(
             controller: _commentsController,
-            hint: actionType == ActionType.approve ? "Write comment (optional)" : "Comment is required *",
+            hint: actionType == ActionType.approve
+                ? "Write comment (optional)"
+                : "Comment is required *",
             validator: (value) {
               if (actionType == ActionType.approve) {
                 return null;
-              }
-              else if (value == null || value.isEmpty) {
+              } else if (value == null || value.isEmpty) {
                 return 'Please enter a comment';
               }
               return null;
-            }
+            },
           ),
           isIrreversible: true,
-          onConfirm: () {
+          onConfirm: () async {
+            final bool success;
             if (actionType == ActionType.approve) {
-              provider.signatoryApprove(signatoryLayerId, _commentsController.text);
+              success = await provider.signatoryApprove(
+                signatoryLayerId,
+                _commentsController.text,
+                backend: widget.backend,
+              );
             } else {
-              provider.signatoryReject(signatoryLayerId, _commentsController.text);
+              success = await provider.signatoryReject(
+                signatoryLayerId,
+                _commentsController.text,
+                backend: widget.backend,
+              );
             }
-            if (!context.mounted) return null;
-            widget.refreshData();
+            if (!success || !context.mounted) return;
+            await Future<void>.sync(widget.refreshData);
+            _commentsController.clear();
+            if (!context.mounted) return;
             Navigator.pop(context);
           },
           onCancel: () => _commentsController.clear(),
@@ -116,32 +153,53 @@ class _SignatoryDetailsSectionState extends State<SignatoryDetailsSection> {
 
         return ActionConfirmationDialog(
           formKey: formKey,
-          icon: overrideType == OverrideType.overrideApprove ? Icons.check_circle_outline_rounded : Icons.close_rounded,
-          primaryColor: overrideType == OverrideType.overrideApprove ? Colors.green : AppTheme.dangerColor,
-          title: overrideType == OverrideType.overrideApprove ? 'Approve' : 'Reject',
-          subtitle: 'Are you sure you want to override ${overrideType == OverrideType.overrideApprove ? "approve" : "reject"} this signatory entry?',
+          icon: overrideType == OverrideType.overrideApprove
+              ? Icons.check_circle_outline_rounded
+              : Icons.close_rounded,
+          primaryColor: overrideType == OverrideType.overrideApprove
+              ? Colors.green
+              : AppTheme.dangerColor,
+          title: overrideType == OverrideType.overrideApprove
+              ? 'Approve'
+              : 'Reject',
+          subtitle:
+              'Are you sure you want to override ${overrideType == OverrideType.overrideApprove ? "approve" : "reject"} this signatory entry?',
           content: CustomTextFormField(
             controller: _commentsController,
-            hint: overrideType == OverrideType.overrideApprove ? "Write comment (optional)": "Comment is required *",
+            hint: overrideType == OverrideType.overrideApprove
+                ? "Write comment (optional)"
+                : "Comment is required *",
             validator: (value) {
               if (overrideType == OverrideType.overrideApprove) {
                 return null;
-              }
-              else if (value == null || value.isEmpty) {
+              } else if (value == null || value.isEmpty) {
                 return 'Please enter a comment';
               }
               return null;
-            }
+            },
           ),
           isIrreversible: true,
-          onConfirm: () {
+          onConfirm: () async {
+            final bool success;
             if (overrideType == OverrideType.overrideApprove) {
-              provider.signatoryOverrideApprove(widget.taskType.name, widget.taskObjectId, _commentsController.text);
+              success = await provider.signatoryOverrideApprove(
+                widget.taskType.apiName,
+                widget.taskObjectId,
+                _commentsController.text,
+                backend: widget.backend,
+              );
             } else {
-              provider.signatoryOverrideReject(widget.taskType.name, widget.taskObjectId, _commentsController.text);
+              success = await provider.signatoryOverrideReject(
+                widget.taskType.apiName,
+                widget.taskObjectId,
+                _commentsController.text,
+                backend: widget.backend,
+              );
             }
-            if (!context.mounted) return null;
-            widget.refreshData();
+            if (!success || !context.mounted) return;
+            await Future<void>.sync(widget.refreshData);
+            _commentsController.clear();
+            if (!context.mounted) return;
             Navigator.pop(context);
           },
           onCancel: () => _commentsController.clear(),
@@ -153,7 +211,8 @@ class _SignatoryDetailsSectionState extends State<SignatoryDetailsSection> {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<SignatoryDetailsProvider>();
-    final isActionsLoading = provider.signatoryActionStatus == DataUiStatus.loading;
+    final isActionsLoading =
+        provider.signatoryActionStatus == DataUiStatus.loading;
     final layers = widget.signatories.keys.toList()..sort();
 
     return ListView(
@@ -162,40 +221,55 @@ class _SignatoryDetailsSectionState extends State<SignatoryDetailsSection> {
         Row(
           children: [
             Expanded(
-              child: Text(widget.title, style: Theme.of(context).textTheme.bodyMedium),
+              child: Text(
+                widget.title,
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
             ),
-            Text('${layers.length}/${layers.length} layers', style: Theme.of(context).textTheme.labelLarge),
+            Text(
+              '${layers.length}/${layers.length} layers',
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
           ],
         ),
 
         const SizedBox(height: 8),
 
-        if (layers.isEmpty)...[
+        if (layers.isEmpty) ...[
           _noSignatoriesView(),
-        ]
-        else...[
+        ] else ...[
           ...layers.map((layerNo) {
             final entries = widget.signatories[layerNo] ?? const [];
-            final layerStatus = entries.isEmpty ? '' : entries.first.layerFinalStatus;
+            final layerStatus = entries.isEmpty
+                ? ''
+                : entries.first.layerFinalStatus;
             return Card(
               margin: const EdgeInsets.only(bottom: 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
                     decoration: ShapeDecoration(
-                        shape: const RoundedSuperellipseBorder(
-                          borderRadius: BorderRadius.only(topLeft: Radius.circular(12), topRight: Radius.circular(12)),
+                      shape: const RoundedSuperellipseBorder(
+                        borderRadius: BorderRadius.only(
+                          topLeft: Radius.circular(12),
+                          topRight: Radius.circular(12),
                         ),
-                        color: statusColorAndIcons(layerStatus)['color'].withAlpha(40)
+                      ),
+                      color: statusColorAndIcons(
+                        layerStatus,
+                      )['color'].withAlpha(40),
                     ),
                     child: Row(
                       children: [
                         Expanded(
                           child: Text(
                             'Layer $layerNo  ·  ${entries.length} approvers',
-                            style: Theme.of(context).textTheme.bodySmall
+                            style: Theme.of(context).textTheme.bodySmall,
                           ),
                         ),
                         if (layerStatus.isNotEmpty) _statusChip(layerStatus),
@@ -204,26 +278,45 @@ class _SignatoryDetailsSectionState extends State<SignatoryDetailsSection> {
                   ),
 
                   ...entries.map((signatoryDetailsEntry) {
-                    final approver = signatoryDetailsEntry.sequenceApproverInformation;
+                    final approver =
+                        signatoryDetailsEntry.sequenceApproverInformation;
                     final signatoryDetailsEntryStatus = approver.layerStatus;
                     return Column(
                       children: [
                         ListTile(
-                          contentPadding: const EdgeInsets.fromLTRB(12, 0, 0, 0),
+                          contentPadding: const EdgeInsets.fromLTRB(
+                            12,
+                            0,
+                            0,
+                            0,
+                          ),
                           titleAlignment: ListTileTitleAlignment.titleHeight,
-                          shape: Border(top: BorderSide(color: Theme.of(context).colorScheme.surfaceContainerHighest.withAlpha(127))),
+                          shape: Border(
+                            top: BorderSide(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .surfaceContainerHighest
+                                  .withAlpha(127),
+                            ),
+                          ),
                           leading: _statusAvatar(signatoryDetailsEntryStatus),
                           title: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(approver.fullName, style: Theme.of(context).textTheme.bodySmall),
-                              Text('ID: ${approver.id}', style: Theme.of(context).textTheme.labelLarge),
+                              Text(
+                                approver.fullName,
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                              Text(
+                                'ID: ${approver.id}',
+                                style: Theme.of(context).textTheme.labelLarge,
+                              ),
                             ],
                           ),
                           subtitle: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              if (approver.comments.isNotEmpty)...[
+                              if (approver.comments.isNotEmpty) ...[
                                 Container(
                                   padding: const EdgeInsets.all(4),
                                   decoration: BoxDecoration(
@@ -231,10 +324,16 @@ class _SignatoryDetailsSectionState extends State<SignatoryDetailsSection> {
                                     borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: IconLeadingRow(
-                                    icon: signatoryDetailsEntryStatus == 'Rejected' ? Icons.info_outline_rounded : Icons.comment,
+                                    icon:
+                                        signatoryDetailsEntryStatus ==
+                                            'Rejected'
+                                        ? Icons.info_outline_rounded
+                                        : Icons.comment,
                                     child: Text(
                                       approver.comments,
-                                      style: Theme.of(context).textTheme.labelMedium
+                                      style: Theme.of(
+                                        context,
+                                      ).textTheme.labelMedium,
                                     ),
                                   ),
                                 ),
@@ -243,36 +342,53 @@ class _SignatoryDetailsSectionState extends State<SignatoryDetailsSection> {
                               Wrap(
                                 spacing: 8,
                                 children: [
-
-                                  if (widget.hasApprovePermission && signatoryDetailsEntry.canApprove)...[
+                                  if (widget.hasApprovePermission &&
+                                      signatoryDetailsEntry.canApprove) ...[
                                     _signatoryActionButton(
-                                        label: "Approve",
-                                        onPressed: () => openActionConfirmDialog(signatoryDetailsEntry.pk.toString(), ActionType.approve),
-                                        isLoading: isActionsLoading
+                                      label: "Approve",
+                                      onPressed: () => openActionConfirmDialog(
+                                        signatoryDetailsEntry.pk.toString(),
+                                        ActionType.approve,
+                                      ),
+                                      isLoading: isActionsLoading,
                                     ),
                                   ],
 
-                                  if (widget.hasRejectPermission && signatoryDetailsEntry.canReject)...[
+                                  if (widget.hasRejectPermission &&
+                                      signatoryDetailsEntry.canReject) ...[
                                     _signatoryActionButton(
-                                        label: "Reject",
-                                        onPressed: () => openActionConfirmDialog(signatoryDetailsEntry.pk.toString(), ActionType.reject),
-                                        isLoading: isActionsLoading
+                                      label: "Reject",
+                                      onPressed: () => openActionConfirmDialog(
+                                        signatoryDetailsEntry.pk.toString(),
+                                        ActionType.reject,
+                                      ),
+                                      isLoading: isActionsLoading,
                                     ),
                                   ],
 
-                                  if (widget.hasOverridePermission && signatoryDetailsEntry.canOverrideApprove)...[
+                                  if (widget.hasOverridePermission &&
+                                      signatoryDetailsEntry
+                                          .canOverrideApprove) ...[
                                     _signatoryActionButton(
-                                        label: "Override Approve",
-                                        onPressed: () => openOverrideConfirmDialog(OverrideType.overrideApprove),
-                                        isLoading: isActionsLoading
+                                      label: "Override Approve",
+                                      onPressed: () =>
+                                          openOverrideConfirmDialog(
+                                            OverrideType.overrideApprove,
+                                          ),
+                                      isLoading: isActionsLoading,
                                     ),
                                   ],
 
-                                  if (widget.hasOverridePermission && signatoryDetailsEntry.canOverrideReject)...[
+                                  if (widget.hasOverridePermission &&
+                                      signatoryDetailsEntry
+                                          .canOverrideReject) ...[
                                     _signatoryActionButton(
-                                        label: "Override Reject",
-                                        onPressed: () => openOverrideConfirmDialog(OverrideType.overrideReject),
-                                        isLoading: isActionsLoading
+                                      label: "Override Reject",
+                                      onPressed: () =>
+                                          openOverrideConfirmDialog(
+                                            OverrideType.overrideReject,
+                                          ),
+                                      isLoading: isActionsLoading,
                                     ),
                                   ],
                                 ],
@@ -281,57 +397,81 @@ class _SignatoryDetailsSectionState extends State<SignatoryDetailsSection> {
                           ),
                           trailing: widget.hasAuditViewPermission
                               ? IconButton(
-                            tooltip: 'Approver audit history',
-                            onPressed: () {
-                              showModalBottomSheet(
-                                context: context,
-                                useSafeArea: true,
-                                isScrollControlled: true,
-                                requestFocus: false,
-                                builder: (context) => Consumer<SignatoryDetailsProvider>(
-                                    builder: (context, provider, _) {
-                                      return AuditHistoryByIdModal(
-                                        fetchAuditHistory: () => provider.fetchSignatoryEntryHistoryById(signatoryLayerEntryPk: signatoryDetailsEntry.pk.toString()),
-                                        title: widget.auditHistoryTitle,
-                                        moduleHeaderWidget: _signatoryApprovalAuditHistoryHeader(layerNo, approver.fullName, provider.signatoryEntryAuditHistoryById?.moduleData),
-                                        data: provider.signatoryEntryAuditHistoryById,
-                                        status: provider.signatoryEntryAuditHistoryStatus,
-                                        error: provider.signatoryEntryAuditHistoryError,
-                                      );
-                                    }
-                                ),
-                              );
-                            },
-                            icon: const Icon(Icons.history_rounded),
-                          ) : null,
+                                  tooltip: 'Approver audit history',
+                                  onPressed: () {
+                                    showModalBottomSheet(
+                                      context: context,
+                                      useSafeArea: true,
+                                      isScrollControlled: true,
+                                      requestFocus: false,
+                                      builder: (context) => Consumer<SignatoryDetailsProvider>(
+                                        builder: (context, provider, _) {
+                                          return AuditHistoryByIdModal(
+                                            fetchAuditHistory: () => provider
+                                                .fetchSignatoryEntryHistoryById(
+                                                  signatoryLayerEntryPk:
+                                                      signatoryDetailsEntry.pk
+                                                          .toString(),
+                                                  backend: widget.backend,
+                                                ),
+                                            title: widget.auditHistoryTitle,
+                                            moduleHeaderWidget:
+                                                _signatoryApprovalAuditHistoryHeader(
+                                                  layerNo,
+                                                  approver.fullName,
+                                                  provider
+                                                      .signatoryEntryAuditHistoryById
+                                                      ?.moduleData,
+                                                ),
+                                            data: provider
+                                                .signatoryEntryAuditHistoryById,
+                                            status: provider
+                                                .signatoryEntryAuditHistoryStatus,
+                                            error: provider
+                                                .signatoryEntryAuditHistoryError,
+                                          );
+                                        },
+                                      ),
+                                    );
+                                  },
+                                  icon: const Icon(Icons.history_rounded),
+                                )
+                              : null,
                         ),
                       ],
                     );
                   }),
                   if (entries.isNotEmpty) ...[
-                    const Divider(height: 1, thickness: 2,),
+                    const Divider(height: 1, thickness: 2),
                     Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      child: Text(entries.first.actionAt, style: Theme.of(context).textTheme.labelMedium),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      child: Text(
+                        entries.first.actionAt,
+                        style: Theme.of(context).textTheme.labelMedium,
+                      ),
                     ),
-                  ]
+                  ],
                 ],
               ),
             );
           }),
         ],
-
       ],
     );
   }
-  
+
   Widget _noSignatoriesView() {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Text(
           'No Signatories Found',
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+          style: Theme.of(
+            context,
+          ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
         ),
       ),
     );
@@ -340,32 +480,24 @@ class _SignatoryDetailsSectionState extends State<SignatoryDetailsSection> {
   Map<String, dynamic> statusColorAndIcons(String? status) {
     switch (status?.toLowerCase()) {
       case 'approved':
-        return {
-          'color': Colors.green,
-          'icon': Icons.check_rounded,
-        };
+        return {'color': Colors.green, 'icon': Icons.check_rounded};
 
       case 'rejected':
-        return {
-          'color': AppTheme.dangerColor,
-          'icon': Icons.close_rounded,
-        };
+        return {'color': AppTheme.dangerColor, 'icon': Icons.close_rounded};
 
       case 'pending':
-        return {
-          'color': Colors.orange,
-          'icon': Icons.hourglass_top_rounded,
-        };
+        return {'color': Colors.orange, 'icon': Icons.hourglass_top_rounded};
 
       default:
-        return {
-          'color': Colors.grey,
-          'icon': Icons.hourglass_top_rounded,
-        };
+        return {'color': Colors.grey, 'icon': Icons.hourglass_top_rounded};
     }
   }
 
-  Widget _signatoryApprovalAuditHistoryHeader(int layerNo, String approverName, SignatoryApprovalHistoryByIdResponse? response) {
+  Widget _signatoryApprovalAuditHistoryHeader(
+    int layerNo,
+    String approverName,
+    SignatoryApprovalHistoryByIdResponse? response,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 4,
@@ -374,21 +506,18 @@ class _SignatoryDetailsSectionState extends State<SignatoryDetailsSection> {
           spacing: 8,
           runSpacing: 4,
           children: [
-            Text(
-              " $approverName",
-            ),
+            Text(" $approverName"),
 
-            GenericChip(
-              label: 'Layer $layerNo',
-              color: Colors.grey
-            ),
+            GenericChip(label: 'Layer $layerNo', color: Colors.grey),
           ],
         ),
 
-        response == null ? const SizedBox.shrink() : GenericChip(
-          label: response.status ?? 'N/A',
-          color: statusColorAndIcons(response.status)['color']
-        ),
+        response == null
+            ? const SizedBox.shrink()
+            : GenericChip(
+                label: response.status ?? 'N/A',
+                color: statusColorAndIcons(response.status)['color'],
+              ),
       ],
     );
   }
@@ -405,8 +534,11 @@ class _SignatoryDetailsSectionState extends State<SignatoryDetailsSection> {
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          border: BoxBorder.all(color: statusColorAndIcons(status)['color'], width: 2)
+        shape: BoxShape.circle,
+        border: BoxBorder.all(
+          color: statusColorAndIcons(status)['color'],
+          width: 2,
+        ),
       ),
       child: Icon(
         statusColorAndIcons(status)['icon'],
@@ -416,7 +548,11 @@ class _SignatoryDetailsSectionState extends State<SignatoryDetailsSection> {
     );
   }
 
-  Widget _signatoryActionButton({required String label, required VoidCallback onPressed, required bool isLoading}) {
+  Widget _signatoryActionButton({
+    required String label,
+    required VoidCallback onPressed,
+    required bool isLoading,
+  }) {
     Color bg = Colors.grey;
     if (label.toLowerCase().contains('approve')) bg = Colors.green;
     if (label.toLowerCase().contains('reject')) bg = AppTheme.dangerColor;
@@ -428,14 +564,16 @@ class _SignatoryDetailsSectionState extends State<SignatoryDetailsSection> {
         style: ElevatedButton.styleFrom(
           backgroundColor: bg,
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-          shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(8)),
+          shape: RoundedSuperellipseBorder(
+            borderRadius: BorderRadius.circular(8),
+          ),
         ),
         child: Text(
           label,
-          style: Theme.of(context).textTheme.labelLarge?.copyWith(
-            color: Colors.white
-          ),
-        )
+          style: Theme.of(
+            context,
+          ).textTheme.labelLarge?.copyWith(color: Colors.white),
+        ),
       ),
     );
   }

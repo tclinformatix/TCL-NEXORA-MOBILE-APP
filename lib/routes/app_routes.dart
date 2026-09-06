@@ -41,6 +41,8 @@ import '../screens/attendance/workshifts_screen.dart';
 import '../screens/attendance/workshift_details_screen.dart';
 import '../screens/attendance/attendance_records_screen.dart';
 import '../screens/attendance/manual_attendance_screen.dart';
+import '../screens/attendance/employee_regularization_screen.dart';
+import '../screens/attendance/employee_regularization_details_screen.dart';
 
 /// The app routes class.
 ///
@@ -102,6 +104,10 @@ class AppRoutes {
   static const String attendanceRecords = '/attendance/record-attendance';
   static const String attendanceManualAttendance =
       '/attendance/manual-attendance';
+  static const String attendanceEmployeeRegularization =
+      '/attendance/employee-regularization';
+  static const String attendanceEmployeeRegularizationDetails =
+      '/attendance/employee-regularization-details';
 
   // Requisition Management Routes
   static const String requisitionList =
@@ -210,6 +216,9 @@ class AppRoutes {
         'workshifts' => AppRoutes.attendanceWorkshifts,
         'record-attendance' => AppRoutes.attendanceRecords,
         'manual-attendance' => AppRoutes.attendanceManualAttendance,
+        'attendance-regularization' =>
+          AppRoutes.attendanceEmployeeRegularization,
+        'employee-regularization' => AppRoutes.attendanceEmployeeRegularization,
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
       };
     }
@@ -320,6 +329,12 @@ class AppRoutes {
     },
     attendanceRecords: (context) => const AttendanceRecordsScreen(),
     attendanceManualAttendance: (context) => const ManualAttendanceScreen(),
+    attendanceEmployeeRegularization: (context) =>
+        const EmployeeRegularizationScreen(),
+    attendanceEmployeeRegularizationDetails: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments as int;
+      return EmployeeRegularizationDetailsScreen(regularizationId: args);
+    },
 
     requisitionList: (context) => const RequisitionListScreen(),
     requisitionDetails: (context) {

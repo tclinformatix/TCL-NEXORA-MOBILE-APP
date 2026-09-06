@@ -27,9 +27,12 @@ import 'package:nexora/providers/attendanceProviders/attendance_settings_provide
 import 'package:nexora/providers/attendanceProviders/workshifts_provider.dart';
 import 'package:nexora/providers/attendanceProviders/workshift_details_provider.dart';
 import 'package:nexora/providers/attendanceProviders/manual_attendance_provider.dart';
+import 'package:nexora/providers/attendanceProviders/employee_regularization_provider.dart';
+import 'package:nexora/providers/attendanceProviders/employee_regularization_details_provider.dart';
 import 'package:nexora/repositories/attendanceRepositories/attendance_settings_repository.dart';
 import 'package:nexora/repositories/attendanceRepositories/workshifts_repository.dart';
 import 'package:nexora/repositories/attendanceRepositories/manual_attendance_repository.dart';
+import 'package:nexora/repositories/attendanceRepositories/employee_regularization_repository.dart';
 import 'package:nexora/providers/employeeProviders/employee_bulk_operations_provider.dart';
 import 'package:nexora/providers/employeeProviders/employee_export_data_provider.dart';
 import 'package:nexora/providers/accounting/accounting_configuration_provider.dart';
@@ -142,6 +145,11 @@ Future<void> main() async {
           create: (context) => ManualAttendanceRepository(
             apiService: context.read<ApiService>(),
             downloadManager: context.read<DownloadManager>(),
+          ),
+        ),
+        Provider(
+          create: (context) => EmployeeRegularizationRepository(
+            apiService: context.read<ApiService>(),
           ),
         ),
         Provider(
@@ -264,6 +272,16 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => ManualAttendanceProvider(
             repository: context.read<ManualAttendanceRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => EmployeeRegularizationProvider(
+            repository: context.read<EmployeeRegularizationRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => EmployeeRegularizationDetailsProvider(
+            repository: context.read<EmployeeRegularizationRepository>(),
           ),
         ),
         ChangeNotifierProvider(

@@ -224,6 +224,21 @@ class ApiEndpoints {
   static const String attendanceRegularizationRequestsBaseUrl =
       '$attendanceBaseUrl/attendance-regularization-requests';
 
+  static const String attendanceEmployeeRegularizationBaseUrl =
+      '$attendanceBaseUrl/employee-regularization';
+  static const String attendanceEmployeeRegularizationUtils =
+      '$attendanceEmployeeRegularizationBaseUrl/utils/';
+  static const String attendanceEmployeeRegularizationFetch =
+      '$attendanceEmployeeRegularizationBaseUrl/fetch-all/';
+  static String attendanceEmployeeRegularizationDetails(String pk) =>
+      '$attendanceEmployeeRegularizationBaseUrl/$pk/details/';
+  static String attendanceEmployeeRegularizationUpdate(String pk) =>
+      '$attendanceEmployeeRegularizationBaseUrl/$pk/update/';
+  static const String attendanceEmployeeRegularizationModelHistory =
+      '$attendanceEmployeeRegularizationBaseUrl/model-history/';
+  static String attendanceEmployeeRegularizationHistoryById(String pk) =>
+      '$attendanceEmployeeRegularizationBaseUrl/$pk/history/';
+
   // Salary Advance Endpoints
   static const String salaryAdvanceBaseUrl = '/salary_advances';
   static const String salaryAdvanceEmployeeBaseUrl =
