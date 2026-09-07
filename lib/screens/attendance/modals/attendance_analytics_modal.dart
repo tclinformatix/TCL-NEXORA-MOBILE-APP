@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../models/attendance/attendance_records_models.dart';
 import '../../../providers/attendanceProviders/attendance_record_provider.dart';
 import '../../../theme/app_theme.dart';
+import '../../../utils/color_resolver.dart';
 import '../../../widgets/general/modal_header_sliver_app_bar.dart';
 import '../widgets/analytics_kpi_tile.dart';
 import '../utils/attendance_records_utils.dart';
@@ -75,7 +76,9 @@ class AttendanceAnalyticsModal extends StatelessWidget {
                                   label:
                                       provider.statusChoices[status] ?? status,
                                   value: (counts[status] ?? 0).toString(),
-                                  color: statusColor(status),
+                                  color: ColorResolver.attendanceStatusColor(
+                                    status,
+                                  ),
                                   showLeftBorder: true,
                                   isSelected: provider.selectedStatus == status,
                                   onTap: () => selectAndClose(status),
@@ -190,7 +193,7 @@ class _StatusDonutCard extends StatelessWidget {
                   for (final status in attendanceStatusOrder)
                     if ((counts[status] ?? 0) > 0)
                       _LegendDot(
-                        color: statusColor(status),
+                        color: ColorResolver.attendanceStatusColor(status),
                         label:
                             '${status.replaceAll('_', ' ')} ${counts[status]} (${(((counts[status] ?? 0) / total) * 100).toStringAsFixed(0)}%)',
                       ),

@@ -8,13 +8,13 @@ import '../../../models/attendance/attendance_records_models.dart';
 import '../../../providers/attendanceProviders/attendance_record_provider.dart';
 import '../../../repositories/attendanceRepositories/attendance_record_repository.dart';
 import '../../../theme/app_theme.dart';
+import '../../../utils/color_resolver.dart';
 import '../../../utils/common_primitives.dart';
 import '../../../widgets/general/chips.dart';
 import '../../../widgets/general/modal_header_sliver_app_bar.dart';
 import '../../../widgets/general/show_toast_message.dart';
 import '../../../widgets/general/text_item_display_widgets.dart';
 import '../widgets/analytics_kpi_tile.dart';
-import '../utils/attendance_records_utils.dart';
 import 'export_report_modals.dart';
 
 class EmployeeReportTypeModal extends StatelessWidget {
@@ -244,9 +244,9 @@ class _EmployeeDailyReportModalState extends State<EmployeeDailyReportModal> {
                     _ReportInfoCard(
                       label: 'Work Summary',
                       value:
-                      '${attendance.totalWorkedHours.toStringAsFixed(2)}h',
+                          '${attendance.totalWorkedHours.toStringAsFixed(2)}h',
                       detail:
-                      'Regular: ${attendance.regularHours.toStringAsFixed(2)}h | Overtime: ${attendance.overtimeHours.toStringAsFixed(2)}h',
+                          'Regular: ${attendance.regularHours.toStringAsFixed(2)}h | Overtime: ${attendance.overtimeHours.toStringAsFixed(2)}h',
                       icon: Icons.schedule_rounded,
                       color: Colors.amber,
                     ),
@@ -262,7 +262,7 @@ class _EmployeeDailyReportModalState extends State<EmployeeDailyReportModal> {
                     text: attendance.notes.trim().isEmpty
                         ? 'No attendance notes.'
                         : attendance.notes,
-                    style: Theme.of(context).textTheme.bodySmall
+                    style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ),
               ),
@@ -494,22 +494,30 @@ class _PeriodReportBody extends StatelessWidget {
                 return Container(
                   decoration: ShapeDecoration(
                     shape: RoundedSuperellipseBorder(
-                      side: BorderSide(color: Theme.of(context).dividerColor.withAlpha(80)),
-                      borderRadius: BorderRadius.circular(8)
-                    )
+                      side: BorderSide(
+                        color: Theme.of(context).dividerColor.withAlpha(80),
+                      ),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
                   ),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 6,
+                    ),
                     child: Row(
                       spacing: 6,
                       children: [
                         Container(
                           padding: const EdgeInsets.all(6),
                           decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: AppTheme.secondaryColor.withAlpha(40)
+                            shape: BoxShape.circle,
+                            color: AppTheme.secondaryColor.withAlpha(40),
                           ),
-                          child: const Icon(Icons.beach_access_outlined, color: AppTheme.secondaryColor,),
+                          child: const Icon(
+                            Icons.beach_access_outlined,
+                            color: AppTheme.secondaryColor,
+                          ),
                         ),
                         Expanded(
                           child: Column(
@@ -521,10 +529,9 @@ class _PeriodReportBody extends StatelessWidget {
                               ),
                               Text(
                                 '${DateFormat('yyyy-MM-dd').format(holiday.date)} (${holiday.type})',
-                                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                  fontWeight: FontWeight.bold
-                                ),
-                              )
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(fontWeight: FontWeight.bold),
+                              ),
                             ],
                           ),
                         ),
@@ -534,7 +541,7 @@ class _PeriodReportBody extends StatelessWidget {
                 );
               },
               separatorBuilder: (context, index) {
-                return const SizedBox(height: 8,);
+                return const SizedBox(height: 8);
               },
               itemCount: report.holidayDetails.holidayList.length,
             ),
@@ -777,8 +784,8 @@ class _EmployeeReportSheet extends StatelessWidget {
                             child: ElevatedButton.icon(
                               onPressed: loading
                                   ? null
-                                  : () =>
-                                        popupMenu.currentState?.showButtonMenu(),
+                                  : () => popupMenu.currentState
+                                        ?.showButtonMenu(),
                               icon: loading
                                   ? const SizedBox.square(
                                       dimension: 16,
@@ -819,7 +826,7 @@ class _EmployeeReportSheet extends StatelessWidget {
                   ),
                 ],
               ),
-            )
+            ),
           ],
         ),
       ),
@@ -862,37 +869,37 @@ class _EmployeeReportHeader extends StatelessWidget {
         .join();
     final identity = ExportModalHeader(
       exportModalHeader: IconTitleSubtitleObject(
-          textIcon: initials,
-          color: Colors.blue,
-          title: employee.fullName,
-          widgetSubtitle: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 4,
-            children: [
-              RichText(
-                text: TextSpan(
-                  style: Theme.of(context).textTheme.labelLarge,
-                  children: [
-                    WidgetSpan(
-                      alignment: PlaceholderAlignment.middle,
-                      child: GenericChip(
-                        label: 'ID: ${employee.employeeId}',
-                        color: AppTheme.primaryColor,
-                      ),
+        textIcon: initials,
+        color: Colors.blue,
+        title: employee.fullName,
+        widgetSubtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 4,
+          children: [
+            RichText(
+              text: TextSpan(
+                style: Theme.of(context).textTheme.labelLarge,
+                children: [
+                  WidgetSpan(
+                    alignment: PlaceholderAlignment.middle,
+                    child: GenericChip(
+                      label: 'ID: ${employee.employeeId}',
+                      color: AppTheme.primaryColor,
                     ),
-                    if (employee.department != null) ...[
-                      TextSpan(text: ' • ${employee.department}'),
-                    ],
+                  ),
+                  if (employee.department != null) ...[
+                    TextSpan(text: ' • ${employee.department}'),
                   ],
-                ),
+                ],
               ),
-              IconLeadingRow(
-                icon: Icons.business_rounded,
-                textChild: employee.company,
-                textStyle: Theme.of(context).textTheme.labelLarge,
-              ),
-            ],
-          )
+            ),
+            IconLeadingRow(
+              icon: Icons.business_rounded,
+              textChild: employee.company,
+              textStyle: Theme.of(context).textTheme.labelLarge,
+            ),
+          ],
+        ),
       ),
     );
     final overviewWidget = Column(
@@ -915,14 +922,13 @@ class _EmployeeReportHeader extends StatelessWidget {
                         label: entry.key,
                         widgetValue: GenericChip(
                           label: entry.value,
-                          color: statusColor(entry.value.toLowerCase()),
+                          color: ColorResolver.attendanceStatusColor(
+                            entry.value.toLowerCase(),
+                          ),
                         ),
                       );
                     }
-                    return LabelValueText(
-                      label: entry.key,
-                      value: entry.value,
-                    );
+                    return LabelValueText(label: entry.key, value: entry.value);
                   }).toList(),
                 ),
               ),
@@ -962,9 +968,9 @@ class _ReportSection extends StatelessWidget {
               ],
               Text(
                 title,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  fontWeight: FontWeight.bold
-                )
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
               ),
             ],
           ),
@@ -1007,7 +1013,8 @@ class _AttendanceOverviewChart extends StatelessWidget {
           barTouchData: BarTouchData(
             touchTooltipData: BarTouchTooltipData(
               tooltipBorder: const BorderSide(color: Colors.blueGrey),
-              getTooltipColor: (group) => Theme.of(context).colorScheme.surfaceContainerHighest,
+              getTooltipColor: (group) =>
+                  Theme.of(context).colorScheme.surfaceContainerHighest,
               getTooltipItem: (group, _, rod, __) => BarTooltipItem(
                 '${bars[group.x].label}\n',
                 textTheme.bodySmall!.copyWith(fontWeight: FontWeight.bold),
@@ -1062,10 +1069,7 @@ class _AttendanceOverviewChart extends StatelessWidget {
                   }
                   return Padding(
                     padding: const EdgeInsets.only(top: 6),
-                    child: Text(
-                      bars[index].label,
-                      style: textTheme.bodySmall,
-                    ),
+                    child: Text(bars[index].label, style: textTheme.bodySmall),
                   );
                 },
               ),
@@ -1124,7 +1128,7 @@ class _ReportInfoCard extends StatelessWidget {
             children: [
               Icon(icon, size: 16, color: color),
               const SizedBox(width: 6),
-              Expanded(child: Text(label, style: textTheme.labelLarge,)),
+              Expanded(child: Text(label, style: textTheme.labelLarge)),
             ],
           ),
           const SizedBox(height: 5),
@@ -1148,11 +1152,16 @@ class _DailyAttendanceCard extends StatelessWidget {
   final WeeklyMonthlyAttendanceDataModel day;
   const _DailyAttendanceCard({required this.day});
 
-  Widget checkInOutDetailsRow(BuildContext context, {required String title, required String time, required String location}) {
+  Widget checkInOutDetailsRow(
+    BuildContext context, {
+    required String title,
+    required String time,
+    required String location,
+  }) {
     final iconSize = Theme.of(context).textTheme.labelLarge?.fontSize;
-    final textStyle = Theme.of(context).textTheme.labelLarge?.copyWith(
-      fontWeight: FontWeight.bold,
-    );
+    final textStyle = Theme.of(
+      context,
+    ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.bold);
     return LabelValueText(
       label: title,
       widgetValue: Column(
@@ -1174,14 +1183,20 @@ class _DailyAttendanceCard extends StatelessWidget {
     );
   }
 
-  Widget iconAvatar(BuildContext context, {required IconData icon, required Color color, EdgeInsets padding = const EdgeInsets.all(4), double iconSize = 14 }) {
+  Widget iconAvatar(
+    BuildContext context, {
+    required IconData icon,
+    required Color color,
+    EdgeInsets padding = const EdgeInsets.all(4),
+    double iconSize = 14,
+  }) {
     return Container(
       padding: padding,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: color.withAlpha(40)
+        color: color.withAlpha(40),
       ),
-      child: Icon(icon, size: iconSize, color: color,),
+      child: Icon(icon, size: iconSize, color: color),
     );
   }
 
@@ -1193,7 +1208,7 @@ class _DailyAttendanceCard extends StatelessWidget {
         color: Colors.blueGrey.withAlpha(40),
         shape: RoundedSuperellipseBorder(
           borderRadius: BorderRadius.circular(12),
-        )
+        ),
       ),
       child: child,
     );
@@ -1208,7 +1223,11 @@ class _DailyAttendanceCard extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.only(bottom: 6),
           decoration: BoxDecoration(
-              border: Border(bottom: BorderSide(color: Theme.of(context).dividerColor.withAlpha(120)))
+            border: Border(
+              bottom: BorderSide(
+                color: Theme.of(context).dividerColor.withAlpha(120),
+              ),
+            ),
           ),
           child: Wrap(
             alignment: WrapAlignment.spaceBetween,
@@ -1225,36 +1244,38 @@ class _DailyAttendanceCard extends StatelessWidget {
                     label1color: Colors.grey,
                     label2color: AppTheme.primaryColor,
                     textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
-                  if (day.isHoliday)...[
+                  if (day.isHoliday) ...[
                     Tooltip(
                       message: 'Holiday',
                       child: iconAvatar(
-                          context,
-                          icon: Icons.beach_access_rounded,
-                          color: AppTheme.secondaryColor
+                        context,
+                        icon: Icons.beach_access_rounded,
+                        color: AppTheme.secondaryColor,
                       ),
-                    )
+                    ),
                   ],
-                  if (day.isWeekend)...[
+                  if (day.isWeekend) ...[
                     Tooltip(
                       message: 'Weekend',
                       child: iconAvatar(
-                          context,
-                          icon: Icons.weekend_rounded,
-                          color: Colors.blueGrey
+                        context,
+                        icon: Icons.weekend_rounded,
+                        color: Colors.blueGrey,
                       ),
-                    )
+                    ),
                   ],
                 ],
               ),
               GenericChip(
-                  label: day.status,
-                  color: statusColor(day.status.toLowerCase())
-              )
+                label: day.status,
+                color: ColorResolver.attendanceStatusColor(
+                  day.status.toLowerCase(),
+                ),
+              ),
             ],
           ),
         ),
@@ -1264,19 +1285,19 @@ class _DailyAttendanceCard extends StatelessWidget {
           children: [
             Expanded(
               child: checkInOutDetailsRow(
-                  context,
-                  title: 'Check In',
-                  time: day.clockIn,
-                  location: day.checkInLocation
+                context,
+                title: 'Check In',
+                time: day.clockIn,
+                location: day.checkInLocation,
               ),
             ),
 
             Expanded(
               child: checkInOutDetailsRow(
-                  context,
-                  title: 'Check Out',
-                  time: day.clockOut,
-                  location: day.checkOutLocation
+                context,
+                title: 'Check Out',
+                time: day.clockOut,
+                location: day.checkOutLocation,
               ),
             ),
           ],
@@ -1292,7 +1313,7 @@ class _DailyAttendanceCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       shape: RoundedSuperellipseBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: Theme.of(context).dividerColor.withAlpha(80))
+        side: BorderSide(color: Theme.of(context).dividerColor.withAlpha(80)),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -1302,7 +1323,7 @@ class _DailyAttendanceCard extends StatelessWidget {
           children: [
             mainBody(context),
 
-            if (day.notes.isNotEmpty)...[
+            if (day.notes.isNotEmpty) ...[
               notesContainer(
                 child: LabelValueText(
                   label: 'Notes: ',
@@ -1318,32 +1339,35 @@ class _DailyAttendanceCard extends StatelessWidget {
                             contentPadding: const EdgeInsets.all(24),
                             children: [
                               mainBody(context),
-                              const SizedBox(height: 12,),
+                              const SizedBox(height: 12),
                               notesContainer(
                                 child: LabelValueText(
                                   label: 'Notes: ',
                                   textStyle: notesStyle,
                                   widgetValue: RichText(
-                                    text: TextSpan(text: day.notes, style: notesStyle),
+                                    text: TextSpan(
+                                      text: day.notes,
+                                      style: notesStyle,
+                                    ),
                                   ),
                                 ),
                               ),
-                              const SizedBox(height: 12,),
+                              const SizedBox(height: 12),
                               Align(
                                 alignment: AlignmentGeometry.centerRight,
                                 child: OutlinedButton(
                                   onPressed: () => Navigator.pop(context),
-                                  child: const Text('Close')
+                                  child: const Text('Close'),
                                 ),
-                              )
+                              ),
                             ],
                           );
-                        }
+                        },
                       );
-                    }
+                    },
                   ),
                 ),
-              )
+              ),
             ],
           ],
         ),
@@ -1357,7 +1381,13 @@ class ReadMoreText extends StatefulWidget {
   final int truncateThreshold;
   final TextStyle? style;
   final VoidCallback onReadMore;
-  const ReadMoreText({super.key, required this.text, required this.truncateThreshold, this.style, required this.onReadMore});
+  const ReadMoreText({
+    super.key,
+    required this.text,
+    required this.truncateThreshold,
+    this.style,
+    required this.onReadMore,
+  });
 
   @override
   State<ReadMoreText> createState() => _ReadMoreTextState();
@@ -1369,8 +1399,7 @@ class _ReadMoreTextState extends State<ReadMoreText> {
   @override
   void initState() {
     super.initState();
-    _tapRecognizer = TapGestureRecognizer()
-      ..onTap = widget.onReadMore;
+    _tapRecognizer = TapGestureRecognizer()..onTap = widget.onReadMore;
   }
 
   @override
@@ -1382,7 +1411,9 @@ class _ReadMoreTextState extends State<ReadMoreText> {
   @override
   Widget build(BuildContext context) {
     final textStyle = widget.style ?? Theme.of(context).textTheme.labelLarge;
-    String truncatedText = widget.text.replaceAll('\n', ' ').replaceAll('  ', ' ');
+    String truncatedText = widget.text
+        .replaceAll('\n', ' ')
+        .replaceAll('  ', ' ');
     if (widget.text.length > widget.truncateThreshold) {
       truncatedText = truncatedText.substring(0, widget.truncateThreshold);
     }
@@ -1391,15 +1422,15 @@ class _ReadMoreTextState extends State<ReadMoreText> {
         style: textStyle,
         children: [
           TextSpan(text: truncatedText),
-          if (widget.text.length > truncatedText.length)...[
+          if (widget.text.length > truncatedText.length) ...[
             TextSpan(
               text: ' ...See More',
               style: textStyle?.copyWith(
                 color: AppTheme.primaryColor,
-                fontWeight: FontWeight.bold
+                fontWeight: FontWeight.bold,
               ),
-              recognizer: _tapRecognizer
-            )
+              recognizer: _tapRecognizer,
+            ),
           ],
         ],
       ),

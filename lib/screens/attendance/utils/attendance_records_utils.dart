@@ -1,20 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../../models/attendance/attendance_records_models.dart';
-import '../../../theme/app_theme.dart';
 
-// ── Status color/icon lookup, shared by the list cards, the analytics modal and
-//    the employee report modals ────────────────────────────────────────────────
-
-const Map<String, Color> _attendanceStatusColors = {
-  'present': Colors.green,
-  'late': Colors.amber,
-  'half_day': Colors.cyan,
-  'on_leave': Colors.blue,
-  'holiday': AppTheme.secondaryColor,
-  'exchanged_leave': Colors.deepOrange,
-  'absent': AppTheme.dangerColor,
-};
+// ── Status icon lookup, shared by the list cards, the analytics modal and
+//    the employee report modals. Status *colors* live in
+//    `ColorResolver.attendanceStatusColor` (lib/utils/color_resolver.dart) —
+//    use that directly instead of adding another local color map here. ─────
 
 const Map<String, IconData> _attendanceStatusIcons = {
   'present': Icons.check_circle_outline_rounded,
@@ -35,9 +26,6 @@ const List<String> attendanceStatusOrder = [
   'exchanged_leave',
   'absent',
 ];
-
-Color statusColor(String status) =>
-    _attendanceStatusColors[status] ?? Colors.grey;
 
 IconData statusIcon(String status) =>
     _attendanceStatusIcons[status] ?? Icons.circle_outlined;

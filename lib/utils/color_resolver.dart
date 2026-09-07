@@ -4,6 +4,28 @@ import '../theme/app_theme.dart';
 import 'color_utils.dart';
 
 class ColorResolver {
+  static Color attendanceRegularizationStatusColor(String status) {
+    return switch (status.toLowerCase()) {
+      'pending' => Colors.orange,
+      'approved' => Colors.green,
+      'rejected' => AppTheme.dangerColor,
+      _ => Colors.grey,
+    };
+  }
+
+  static Color attendanceStatusColor(String status) {
+    return switch (status.toLowerCase()) {
+      'present' => Colors.green,
+      'absent' => AppTheme.dangerColor,
+      'late' => Colors.amber,
+      'half_day' => Colors.cyan,
+      'on_leave' => Colors.teal,
+      'exchanged_leave' => Colors.deepOrange,
+      'holiday' => Colors.blue,
+      _ => Colors.grey,
+    };
+  }
+
   static Color assetStatusColor(String status) {
     return switch (status.toLowerCase()) {
       'draft' => AppTheme.secondaryColor,

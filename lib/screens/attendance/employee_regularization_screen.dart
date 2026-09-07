@@ -11,8 +11,8 @@ import '../../modals/audit_history_modal.dart';
 import '../../providers/attendanceProviders/employee_regularization_provider.dart';
 import '../../routes/app_routes.dart';
 import '../../services/api_service.dart';
-import '../../theme/app_theme.dart';
 import '../../utils/api_endpoints.dart';
+import '../../utils/color_resolver.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/filters/company_filter_dropdown.dart';
@@ -26,7 +26,6 @@ import '../../widgets/general/pagination_navigation_widget.dart';
 import '../../widgets/general/text_item_display_widgets.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
-import 'utils/attendance_records_utils.dart';
 
 String _dateDisplay(String? value) {
   final date = DateTime.tryParse(value ?? '');
@@ -48,15 +47,6 @@ String _timeDisplay(String? value) {
   final period = local.hour >= 12 ? 'PM' : 'AM';
   final hour12 = local.hourOfPeriod == 0 ? 12 : local.hourOfPeriod;
   return '${hour12.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')} $period';
-}
-
-Color _requestStatusColor(String status) {
-  return switch (status.toLowerCase()) {
-    'approved' => Colors.green,
-    'rejected' => AppTheme.dangerColor,
-    'pending' => Colors.orange,
-    _ => Colors.grey,
-  };
 }
 
 class EmployeeRegularizationScreen extends StatefulWidget {
@@ -574,15 +564,19 @@ class EmployeeRegularizationCard extends StatelessWidget {
                       spacing: 4,
                       children: [
                         DualLabelChip(
-                          label1: requestStatusChoices[item.status] ??
-                              item.status,
-                          label1color: _requestStatusColor(item.status),
+                          label1:
+                              requestStatusChoices[item.status] ?? item.status,
+                          label1color:
+                              ColorResolver.attendanceRegularizationStatusColor(
+                                item.status,
+                              ),
                           label2: _dateDisplay(item.date),
                           label2color: Colors.blueGrey,
-                          textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white
-                          ),
+                          textStyle: Theme.of(context).textTheme.labelLarge
+                              ?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
                         ),
                         Wrap(
                           spacing: 8,
@@ -596,7 +590,7 @@ class EmployeeRegularizationCard extends StatelessWidget {
                               style: Theme.of(context).textTheme.bodySmall
                                   ?.copyWith(fontWeight: FontWeight.bold),
                             ),
-                            if (item.employeeId.isNotEmpty)...[
+                            if (item.employeeId.isNotEmpty) ...[
                               GenericChip(
                                 label: 'ID: ${item.employeeId}',
                                 color: Colors.blueGrey,
@@ -609,28 +603,27 @@ class EmployeeRegularizationCard extends StatelessWidget {
                   ),
                 ),
 
-
-                  PopupMenuButton<String>(
-                    onSelected: (value) {
-                      if (value == 'view') onTap.call();
-                      if (value == 'history') onViewHistory?.call();
-                    },
-                    itemBuilder: (_) => [
+                PopupMenuButton<String>(
+                  onSelected: (value) {
+                    if (value == 'view') onTap.call();
+                    if (value == 'history') onViewHistory?.call();
+                  },
+                  itemBuilder: (_) => [
+                    const PopupMenuItem(
+                      value: 'view',
+                      child: Text('View Details'),
+                    ),
+                    if (onViewHistory != null) ...[
                       const PopupMenuItem(
-                        value: 'view',
-                        child: Text('View Details'),
+                        value: 'history',
+                        child: Text('View History'),
                       ),
-                      if (onViewHistory != null)...[
-                        const PopupMenuItem(
-                          value: 'history',
-                          child: Text('View History'),
-                        ),
-                      ],
                     ],
-                  )
+                  ],
+                ),
               ],
             ),
-            if (employeeMeta.isNotEmpty)...[
+            if (employeeMeta.isNotEmpty) ...[
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: IconLeadingRow(
@@ -647,10 +640,10 @@ class EmployeeRegularizationCard extends StatelessWidget {
               margin: const EdgeInsets.only(left: 12, right: 12, bottom: 12),
               padding: const EdgeInsets.all(6),
               decoration: ShapeDecoration(
-                  color: Colors.blueGrey.withAlpha(40),
-                  shape: RoundedSuperellipseBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  )
+                color: Colors.blueGrey.withAlpha(40),
+                shape: RoundedSuperellipseBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -723,39 +716,34 @@ class EmployeeRegularizationCard extends StatelessWidget {
               text: TextSpan(
                 style: Theme.of(context).textTheme.labelLarge,
                 children: [
-                  TextSpan(
-                    text: _timeDisplay(checkIn),
-                  ),
+                  TextSpan(text: _timeDisplay(checkIn)),
                   WidgetSpan(
-                      alignment: PlaceholderAlignment.middle,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 2),
-                        child: Icon(
-                          Icons.arrow_forward_rounded,
-                          size: Theme.of(context).textTheme.bodySmall?.fontSize,
-                        ),
-                      )
+                    alignment: PlaceholderAlignment.middle,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 2),
+                      child: Icon(
+                        Icons.arrow_forward_rounded,
+                        size: Theme.of(context).textTheme.bodySmall?.fontSize,
+                      ),
+                    ),
                   ),
-                  TextSpan(
-                    text: _timeDisplay(checkOut),
-                  ),
+                  TextSpan(text: _timeDisplay(checkOut)),
                 ],
               ),
             ),
 
             GenericChip(
               label: displayStatus,
-              color: statusColor(status),
+              color: ColorResolver.attendanceStatusColor(status),
               fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
             ),
-            if (leaveType?.isNotEmpty == true)...[
+            if (leaveType?.isNotEmpty == true) ...[
               GenericChip(
                 label: leaveType!,
                 color: Colors.grey,
                 fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
               ),
             ],
-
           ],
         ),
       ],

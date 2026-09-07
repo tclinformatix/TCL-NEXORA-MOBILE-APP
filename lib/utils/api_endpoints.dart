@@ -239,6 +239,35 @@ class ApiEndpoints {
   static String attendanceEmployeeRegularizationHistoryById(String pk) =>
       '$attendanceEmployeeRegularizationBaseUrl/$pk/history/';
 
+  static const String myRegularizationRequestBaseUrl =
+      '$attendanceBaseUrl/my-regularization-request';
+  static const String myRegularizationRequestUtils =
+      '$myRegularizationRequestBaseUrl/utils/';
+  static const String myRegularizationRequestFetch =
+      '$myRegularizationRequestBaseUrl/fetch-all/';
+  static String myRegularizationRequestDetails(String pk) =>
+      '$myRegularizationRequestBaseUrl/$pk/details/';
+  static const String myRegularizationRequestFetchAttendance =
+      '$myRegularizationRequestBaseUrl/fetch-attendance/';
+  static const String myRegularizationRequestCreate =
+      '$myRegularizationRequestBaseUrl/create/';
+  static String myRegularizationRequestUpdate(String pk) =>
+      '$myRegularizationRequestBaseUrl/$pk/update/';
+  static String myRegularizationRequestDelete(String pk) =>
+      '$myRegularizationRequestBaseUrl/$pk/delete/';
+  static String myRegularizationRequestSubmit(String pk) =>
+      '$myRegularizationRequestBaseUrl/$pk/submit/';
+  // The API doc lists both audit-model-history and audit-history-by-id under
+  // the same `{id}/history/` path (a copy-paste artifact in the doc — see
+  // `my_regularization_request_api_doc.txt`). Following the convention used
+  // by every other feature (and by Employee Regularization specifically),
+  // model history is unscoped (`model-history/`) and per-record history is
+  // scoped by id (`{pk}/history/`).
+  static const String myRegularizationRequestModelHistory =
+      '$myRegularizationRequestBaseUrl/model-history/';
+  static String myRegularizationRequestHistoryById(String pk) =>
+      '$myRegularizationRequestBaseUrl/$pk/history/';
+
   // Salary Advance Endpoints
   static const String salaryAdvanceBaseUrl = '/salary_advances';
   static const String salaryAdvanceEmployeeBaseUrl =

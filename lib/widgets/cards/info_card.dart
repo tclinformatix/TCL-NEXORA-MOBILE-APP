@@ -4,14 +4,14 @@ import 'package:flutter/material.dart';
 ///
 /// Used for read-only "detail" style displays (e.g. Attendance Settings,
 /// Workshift Details) — pass the section's rows as [rows].
-class InfoCard extends StatelessWidget {
+class InfoCardDetailed extends StatelessWidget {
   final IconData icon;
   final Color color;
   final String title;
   final List<Widget> rows;
   final EdgeInsetsGeometry? margin;
 
-  const InfoCard({
+  const InfoCardDetailed({
     super.key,
     required this.icon,
     required this.color,
@@ -64,7 +64,7 @@ class InfoCard extends StatelessWidget {
   }
 }
 
-/// A label/value row for use inside an [InfoCard].
+/// A label/value row for use inside an [InfoCardDetailed].
 ///
 /// When both [label] and a plain-text [value] are given (i.e. [valueWidget]
 /// is not used), the label/value column widths are distributed based on

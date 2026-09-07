@@ -43,6 +43,8 @@ import '../screens/attendance/attendance_records_screen.dart';
 import '../screens/attendance/manual_attendance_screen.dart';
 import '../screens/attendance/employee_regularization_screen.dart';
 import '../screens/attendance/employee_regularization_details_screen.dart';
+import '../screens/attendance/my_regularization_request_screen.dart';
+import '../screens/attendance/my_regularization_request_details_screen.dart';
 
 /// The app routes class.
 ///
@@ -108,6 +110,10 @@ class AppRoutes {
       '/attendance/employee-regularization';
   static const String attendanceEmployeeRegularizationDetails =
       '/attendance/employee-regularization-details';
+  static const String attendanceMyRegularizationRequest =
+      '/attendance/my-regularization-request';
+  static const String attendanceMyRegularizationRequestDetails =
+      '/attendance/my-regularization-request-details';
 
   // Requisition Management Routes
   static const String requisitionList =
@@ -219,6 +225,8 @@ class AppRoutes {
         'attendance-regularization' =>
           AppRoutes.attendanceEmployeeRegularization,
         'employee-regularization' => AppRoutes.attendanceEmployeeRegularization,
+        'attendance-regularization-request' =>
+          AppRoutes.attendanceMyRegularizationRequest,
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
       };
     }
@@ -334,6 +342,12 @@ class AppRoutes {
     attendanceEmployeeRegularizationDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return EmployeeRegularizationDetailsScreen(regularizationId: args);
+    },
+    attendanceMyRegularizationRequest: (context) =>
+        const MyRegularizationRequestScreen(),
+    attendanceMyRegularizationRequestDetails: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments as int;
+      return MyRegularizationRequestDetailsScreen(requestId: args);
     },
 
     requisitionList: (context) => const RequisitionListScreen(),

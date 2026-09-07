@@ -368,7 +368,7 @@ class _WorkshiftDetailsTabState extends State<_WorkshiftDetailsTab> {
   }
 
   Widget _buildTimingCard(BuildContext context, WorkshiftDetailModel d) {
-    return InfoCard(
+    return InfoCardDetailed(
       margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       icon: Icons.access_time_rounded,
       color: AppTheme.primaryColor,
@@ -409,7 +409,7 @@ class _WorkshiftDetailsTabState extends State<_WorkshiftDetailsTab> {
   }
 
   Widget _buildAssignmentCard(BuildContext context, WorkshiftDetailModel d) {
-    return InfoCard(
+    return InfoCardDetailed(
       margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       icon: Icons.assignment_outlined,
       color: Colors.teal,
@@ -438,7 +438,7 @@ class _WorkshiftDetailsTabState extends State<_WorkshiftDetailsTab> {
   }
 
   Widget _buildFlagsCard(BuildContext context, WorkshiftDetailModel d) {
-    return InfoCard(
+    return InfoCardDetailed(
       margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       icon: Icons.tune_rounded,
       color: Colors.green,
@@ -467,7 +467,7 @@ class _WorkshiftDetailsTabState extends State<_WorkshiftDetailsTab> {
   }
 
   Widget _buildAuditCard(BuildContext context, WorkshiftDetailModel d) {
-    return InfoCard(
+    return InfoCardDetailed(
       margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       icon: Icons.event_note_rounded,
       color: Colors.blueGrey,

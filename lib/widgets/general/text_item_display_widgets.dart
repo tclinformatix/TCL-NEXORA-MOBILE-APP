@@ -112,6 +112,7 @@ class TitleValueText extends StatelessWidget {
 
 class IconLeadingRow extends StatelessWidget {
   final IconData icon;
+  final Color? iconColor;
   final String? textChild;
   final Widget? child;
   final double? iconSize;
@@ -121,6 +122,7 @@ class IconLeadingRow extends StatelessWidget {
   const IconLeadingRow({
     super.key,
     required this.icon,
+    this.iconColor,
     this.textChild,
     this.iconSize,
     this.textStyle,
@@ -137,7 +139,7 @@ class IconLeadingRow extends StatelessWidget {
       children: [
         Padding(
           padding: EdgeInsets.only(top: iconAlignment != null ? 2 : 0),
-          child: Icon(icon, size: iconSize ?? 16),
+          child: Icon(icon, color: iconColor, size: iconSize ?? 16),
         ),
         const SizedBox(width: 4),
         Expanded(

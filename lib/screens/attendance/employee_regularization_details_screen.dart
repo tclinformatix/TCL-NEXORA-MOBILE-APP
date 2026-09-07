@@ -11,6 +11,7 @@ import '../../providers/attendanceProviders/employee_regularization_provider.dar
 import '../../routes/app_routes.dart';
 import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/color_resolver.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/filters/entity_filter_dropdown.dart';
@@ -24,7 +25,6 @@ import '../../widgets/general/no_permission.dart';
 import '../../widgets/general/text_item_display_widgets.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../../widgets/sections/signatory_details_section.dart';
-import 'utils/attendance_records_utils.dart';
 
 String _regularizationDate(String? value) {
   final date = DateTime.tryParse(value ?? '');
@@ -55,15 +55,6 @@ String _regularizationTime(String? value) {
   final period = time.hour >= 12 ? 'PM' : 'AM';
   final hour12 = time.hourOfPeriod == 0 ? 12 : time.hourOfPeriod;
   return '${hour12.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')} $period';
-}
-
-Color _regularizationStatusColor(String status) {
-  return switch (status.toLowerCase()) {
-    'approved' => Colors.green,
-    'rejected' => AppTheme.dangerColor,
-    'pending' => Colors.orange,
-    _ => Colors.grey,
-  };
 }
 
 class EmployeeRegularizationDetailsScreen extends StatefulWidget {
@@ -314,7 +305,9 @@ class _EmployeeRegularizationDetailsTab extends StatelessWidget {
                     _employeeAttendanceCard(context, provider, details),
                     const SizedBox(height: 12),
                     _requestedChangesCard(context, provider, details),
-                    if (details.approvalDetails?.approvedCheckInTime != null || details.approvalDetails?.approvedCheckOutTime != null) ...[
+                    if (details.approvalDetails?.approvedCheckInTime != null ||
+                        details.approvalDetails?.approvedCheckOutTime !=
+                            null) ...[
                       const SizedBox(height: 12),
                       _approvalDetailsCard(context, provider, details),
                     ],
@@ -409,7 +402,7 @@ class _EmployeeRegularizationDetailsTab extends StatelessWidget {
             label:
                 provider.attendanceChoices[attendance.status] ??
                 attendance.status,
-            color: statusColor(attendance.status),
+            color: ColorResolver.attendanceStatusColor(attendance.status),
           ),
         ),
         _row(
@@ -457,7 +450,7 @@ class _EmployeeRegularizationDetailsTab extends StatelessWidget {
             label:
                 provider.attendanceChoices[request.requestedStatus] ??
                 request.requestedStatus,
-            color: statusColor(request.requestedStatus),
+            color: ColorResolver.attendanceStatusColor(request.requestedStatus),
           ),
         ),
         _row(
@@ -465,7 +458,9 @@ class _EmployeeRegularizationDetailsTab extends StatelessWidget {
           'Request Status',
           widgetValue: SolidColorChip(
             label: provider.statusChoices[request.status] ?? request.status,
-            color: _regularizationStatusColor(request.status),
+            color: ColorResolver.attendanceRegularizationStatusColor(
+              request.status,
+            ),
           ),
         ),
         _row(
@@ -518,7 +513,9 @@ class _EmployeeRegularizationDetailsTab extends StatelessWidget {
             label:
                 provider.attendanceChoices[approval.approvedRequestedStatus] ??
                 approval.approvedRequestedStatus,
-            color: statusColor(approval.approvedRequestedStatus),
+            color: ColorResolver.attendanceStatusColor(
+              approval.approvedRequestedStatus,
+            ),
           ),
         ),
         _row(
@@ -747,7 +744,9 @@ class _EmployeeRegularizationUpdateModalState
     return SafeArea(
       child: Padding(
         padding: EdgeInsets.only(
-          left: 16, right: 16, top: 8,
+          left: 16,
+          right: 16,
+          top: 8,
           bottom: MediaQuery.of(context).viewInsets.bottom + 8,
         ),
         child: CustomScrollView(
@@ -772,11 +771,14 @@ class _EmployeeRegularizationUpdateModalState
                           children: [
                             Text(
                               widget.details.employeeDetails.employeeFullName,
-                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                fontWeight: FontWeight.bold,
-                              ),
+                              style: Theme.of(context).textTheme.bodyMedium
+                                  ?.copyWith(fontWeight: FontWeight.bold),
                             ),
-                            GenericChip(label: 'ID: ${widget.details.employeeDetails.employeeId}', color: Colors.grey)
+                            GenericChip(
+                              label:
+                                  'ID: ${widget.details.employeeDetails.employeeId}',
+                              color: Colors.grey,
+                            ),
                           ],
                         ),
                       ),
@@ -811,7 +813,7 @@ class _EmployeeRegularizationUpdateModalState
                     onTap: () => _pickTime(checkIn: true),
                     suffix: IconButton(
                       onPressed: () => _pickTime(checkIn: true),
-                      icon: const Icon(Icons.access_time_rounded, size: 18,),
+                      icon: const Icon(Icons.access_time_rounded, size: 18),
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -823,7 +825,7 @@ class _EmployeeRegularizationUpdateModalState
                     onTap: () => _pickTime(checkIn: false),
                     suffix: IconButton(
                       onPressed: () => _pickTime(checkIn: false),
-                      icon: const Icon(Icons.access_time_rounded, size: 18,),
+                      icon: const Icon(Icons.access_time_rounded, size: 18),
                     ),
                   ),
                   if (_approvedStatus == 'on_leave') ...[

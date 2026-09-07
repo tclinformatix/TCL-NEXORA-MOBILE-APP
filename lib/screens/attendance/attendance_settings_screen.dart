@@ -504,7 +504,7 @@ class _AttendanceSettingsScreenState extends State<AttendanceSettingsScreen> {
   ) {
     final settings = provider.settings!;
 
-    final generalCard = InfoCard(
+    final generalCard = InfoCardDetailed(
       icon: Icons.calendar_month_rounded,
       color: AppTheme.primaryColor,
       title: 'General & Shifts',
@@ -537,7 +537,7 @@ class _AttendanceSettingsScreenState extends State<AttendanceSettingsScreen> {
       ],
     );
 
-    final trackingCard = InfoCard(
+    final trackingCard = InfoCardDetailed(
       icon: Icons.wifi_tethering_rounded,
       color: Colors.green,
       title: 'Tracking & Access',
@@ -567,7 +567,7 @@ class _AttendanceSettingsScreenState extends State<AttendanceSettingsScreen> {
       ],
     );
 
-    final rulesCard = InfoCard(
+    final rulesCard = InfoCardDetailed(
       icon: Icons.lock_outline_rounded,
       color: AppTheme.dangerColor,
       title: 'Rules & Control',

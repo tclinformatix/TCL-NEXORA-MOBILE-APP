@@ -14,6 +14,7 @@ import '../../routes/app_routes.dart';
 import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/api_endpoints.dart';
+import '../../utils/color_resolver.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/filters/company_filter_dropdown.dart';
@@ -785,7 +786,7 @@ class AttendanceRecordCard extends StatelessWidget {
         (hasExcelExportPermission || hasPdfExportPermission) &&
         onOpenEmployeeReport != null;
 
-    final statusColorValue = statusColor(item.status);
+    final statusColorValue = ColorResolver.attendanceStatusColor(item.status);
     final statusLabel = statusChoices[item.status] ?? item.status;
 
     final entityLine = [

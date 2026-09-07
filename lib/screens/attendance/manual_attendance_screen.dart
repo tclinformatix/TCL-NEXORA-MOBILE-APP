@@ -12,6 +12,7 @@ import '../../routes/app_routes.dart';
 import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/api_endpoints.dart';
+import '../../utils/color_resolver.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/filters/company_filter_dropdown.dart';
@@ -794,7 +795,10 @@ class ManualAttendanceCard extends StatelessWidget {
                                 label1:
                                     statusChoices[record.status] ??
                                     record.status,
-                                label1color: statusColor(record.status),
+                                label1color:
+                                    ColorResolver.attendanceStatusColor(
+                                      record.status,
+                                    ),
                                 label1style: Theme.of(context)
                                     .textTheme
                                     .labelLarge
@@ -803,14 +807,18 @@ class ManualAttendanceCard extends StatelessWidget {
                                       fontWeight: FontWeight.bold,
                                     ),
                                 label2: record.leave?.leaveTypeName,
-                                label2color: statusColor(
-                                  record.status,
-                                ).withAlpha(50),
+                                label2color:
+                                    ColorResolver.attendanceStatusColor(
+                                      record.status,
+                                    ).withAlpha(50),
                                 label2style: Theme.of(context)
                                     .textTheme
                                     .labelLarge
                                     ?.copyWith(
-                                      color: statusColor(record.status),
+                                      color:
+                                          ColorResolver.attendanceStatusColor(
+                                            record.status,
+                                          ),
                                     ),
                               ),
                             ] else ...[
@@ -818,7 +826,9 @@ class ManualAttendanceCard extends StatelessWidget {
                                 label:
                                     statusChoices[record.status] ??
                                     record.status,
-                                color: statusColor(record.status),
+                                color: ColorResolver.attendanceStatusColor(
+                                  record.status,
+                                ),
                                 fontSize: Theme.of(
                                   context,
                                 ).textTheme.labelLarge?.fontSize,

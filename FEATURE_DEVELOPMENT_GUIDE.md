@@ -646,6 +646,50 @@ features again — not required reading for unrelated feature work.
   hit `dio` directly, as `EmployeeListRepository` does), except the company scope comes from the list
   filter, not a picker in the modal.
 
+### My Regularization Request (`lib/screens/attendance/my_regularization_request_screen.dart`, `my_regularization_request_details_screen.dart`)
+
+- Self-service counterpart of Employee Regularization (HR review) — same underlying backend record,
+  different endpoint set (create/update/delete/submit belong to the requesting employee). The API
+  doc's list/detail JSON shapes are byte-identical to Employee Regularization's (confirmed further by
+  both features' detail responses sharing the same signatory `task_type`,
+  `attendance_regularization_request`), so this feature **reuses** Employee Regularization's models
+  (`EmployeeRegularizationListItemModel`, `EmployeeRegularizationDetailModel`,
+  `EmployeeRegularizationCompanyModel`, etc. from `employee_regularization_models.dart`) and its
+  `EmployeeRegularizationCard` list-card widget verbatim, rather than duplicating them — only the
+  utils-static-data shape, the paginated leave-policy options, and the `fetch-attendance` response get
+  their own models (`my_regularization_request_models.dart`). Deviate from this reuse if the two
+  features' backend responses ever diverge.
+- The API doc lists both audit-model-history and audit-history-by-id under the same `{id}/history/`
+  path — treated as a copy-paste artifact (see [§11](#11-known-gotchas--lessons-learned)) and
+  implemented following the convention every other feature uses: `model-history/` (unscoped) +
+  `{pk}/history/` (per record).
+- List page has no `search` query param (confirmed by the doc's param list) — no search box, unlike
+  Employee Regularization's list. List-page delete is intentionally absent too: the doc scopes
+  `delete` permission to the details page only, which is also why the reused
+  `EmployeeRegularizationCard`'s popup menu (View Details / View History only) needed no changes.
+- **Create form** (`MyRegularizationCreateModal`, `create` permission): two-step reveal per the doc —
+  only Company + Date show first; picking a date (once a company is set) calls
+  `MyRegularizationRequestProvider.fetchCreateAttendance`, and the rest of the form (Current
+  Attendance banner, Requested Status, Requested Check-in/out or Leave Type, Reason) only appears once
+  that succeeds. Also blocks (as an error state, same banner) when the fetched attendance is locked,
+  already regularized, or already has a pending regularization request — cheap client-side guards
+  against a guaranteed-fail submission, mirroring the create endpoint's own validation. Reason is
+  required in the UI though the backend defaults it to `''`, because both reference screenshots show
+  it with a required asterisk.
+- **Edit modal** (`MyRegularizationEditModal`, details page, `update` permission): Requested
+  Status/Check-in/Check-out/Leave-Type/Reason only — date and attendance are fixed by the original
+  request. Leave-policy id is a **plain numeric text field**, not a searchable dropdown, because the
+  details response carries no company id to scope a leave-options lookup by — same constraint, same
+  fix as `EmployeeRegularizationUpdateModal`'s "Company Leave Policy ID" field. (The create modal
+  doesn't have this problem: it has its own company selector, so its leave-type field is a proper
+  searchable/paginated dropdown.)
+- Submit (`submit` permission, `details.canSubmit`) and Delete (`delete` permission,
+  `details.canDelete`) are details-page-only FAB actions, alongside Edit and Audit History — up to 4
+  actions, so `ExpandableFab`.
+- Signatories tab reuses `SignatoryDetailsSection` exactly like Employee Regularization Details, but
+  with `hasApprovePermission`/`hasRejectPermission` hard-coded `false` — a requester reviewing their
+  own request's signatory layers shouldn't get approve/reject actions on it.
+
 ### Requisition Management (`lib/screens/requisitionManagement/`)
 
 - Predates the `FeatureFilterDrawer`/`EntityFilterDropdown`/`CompanyFilterDropdown` widgets — still
