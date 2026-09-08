@@ -423,6 +423,18 @@ class AttendanceRecordProvider extends ChangeNotifier {
   bool get lockUnlockLoading => _lockUnlockLoading;
   bool get syncLoading => _syncLoading;
 
+  // ── Ingestion health ──────────────────────────────────────────────────────
+
+  AttendanceIngestHealthResponseModel? _ingestHealth;
+
+  AttendanceIngestHealthResponseModel? get ingestHealth => _ingestHealth;
+
+  AttendanceIngestHealthCompanyModel? get ingestHealthCompany =>
+      _ingestHealth?.company;
+
+  bool get hasIngestHealthIssue =>
+      _ingestHealth?.company?.hasIssues ?? false;
+
   // ── History ───────────────────────────────────────────────────────────────
 
   AuditHistoryByIdResponse<AttendanceRecordsHistoryByIdData>? _historyById;
@@ -918,6 +930,19 @@ class AttendanceRecordProvider extends ChangeNotifier {
     return success;
   }
 
+  // ── Ingestion health ──────────────────────────────────────────────────────
+
+  /// Polled on a timer from the screen; failures are swallowed since this is
+  /// a background health indicator, not a user-triggered action.
+  Future<void> fetchIngestHealth() async {
+    try {
+      _ingestHealth = await _attendanceRecordRepository.fetchIngestHealth();
+      notifyListeners();
+    } catch (e) {
+      log('Failed to fetch attendance ingestion health: $e', name: 'Attendance');
+    }
+  }
+
   // ── History ───────────────────────────────────────────────────────────────
 
   Future<void> fetchHistoryById({required int id, bool force = false}) async {
@@ -1003,6 +1028,8 @@ class AttendanceRecordProvider extends ChangeNotifier {
 
     _lockUnlockLoading = false;
     _syncLoading = false;
+
+    _ingestHealth = null;
 
     _historyById = null;
     _lastHistoryByIdId = null;

@@ -786,7 +786,7 @@ class _MyRegularizationCreateModalState
     }
     if (attendance == null) return const [];
 
-    final infoBannerColor = Colors.teal;
+    const infoBannerColor = Colors.teal;
     final infoBannerTextStyle = Theme.of(context).textTheme.labelLarge?.copyWith(
       color: infoBannerColor
     );

@@ -17,6 +17,7 @@ import '../../utils/api_endpoints.dart';
 import '../../utils/color_resolver.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
+import '../../widgets/cards/outlined_cards.dart';
 import '../../widgets/filters/company_filter_dropdown.dart';
 import '../../widgets/filters/entity_filter_dropdown.dart';
 import '../../widgets/filters/feature_filter_drawer.dart';
@@ -57,6 +58,7 @@ class _AttendanceRecordsScreenState extends State<AttendanceRecordsScreen> {
   Timer? _searchDebounce;
   Timer? _filterLocationSearchDebounce;
   Timer? _filterDepartmentSearchDebounce;
+  Timer? _ingestHealthTimer;
 
   @override
   void initState() {
@@ -76,6 +78,15 @@ class _AttendanceRecordsScreenState extends State<AttendanceRecordsScreen> {
       if (!mounted) return;
       if (!provider.hasViewPermission) return;
       await provider.fetchUtils();
+      if (!mounted) return;
+      await provider.fetchIngestHealth();
+    });
+
+    _ingestHealthTimer = Timer.periodic(const Duration(minutes: 2), (_) {
+      if (!mounted) return;
+      final provider = context.read<AttendanceRecordProvider>();
+      if (!provider.hasViewPermission) return;
+      provider.fetchIngestHealth();
     });
   }
 
@@ -90,6 +101,7 @@ class _AttendanceRecordsScreenState extends State<AttendanceRecordsScreen> {
     _searchDebounce?.cancel();
     _filterLocationSearchDebounce?.cancel();
     _filterDepartmentSearchDebounce?.cancel();
+    _ingestHealthTimer?.cancel();
     super.dispose();
   }
 
@@ -422,11 +434,15 @@ class _AttendanceRecordsScreenState extends State<AttendanceRecordsScreen> {
                     ),
                   ),
                 ] else if (provider.listStatus == DataUiStatus.empty) ...[
+                  if (_buildIngestHealthBanner(provider) case final banner?)
+                    banner,
                   _buildInfoBanner(provider),
                   _noItemsView(provider),
                 ] else if (provider.listStatus == DataUiStatus.initial) ...[
                   const SliverToBoxAdapter(child: SizedBox.shrink()),
                 ] else ...[
+                  if (_buildIngestHealthBanner(provider) case final banner?)
+                    banner,
                   _buildInfoBanner(provider),
                   _buildListView(context, provider),
                 ],
@@ -511,6 +527,198 @@ class _AttendanceRecordsScreenState extends State<AttendanceRecordsScreen> {
     }
 
     return ExpandableFab(distance: 160, children: actions);
+  }
+
+  Color _ingestHealthSeverityColor(String severity) {
+    switch (severity) {
+      case 'critical':
+        return AppTheme.dangerColor;
+      case 'warning':
+        return Colors.orange;
+      default:
+        return Colors.green;
+    }
+  }
+
+  Widget? _buildIngestHealthBanner(AttendanceRecordProvider provider) {
+    final company = provider.ingestHealthCompany;
+    if (company == null || !company.hasIssues) return null;
+
+    final badgeColor = _ingestHealthSeverityColor(company.severity);
+
+    return SliverPadding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      sliver: SliverToBoxAdapter(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: () => _showIngestHealthDialog(context, company),
+          child: OutlinedInfoCard(
+            isExpanded: true,
+            icon: Icons.sync_problem_rounded,
+            color: badgeColor,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 4,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 8,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Attendance sync is not running',
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: badgeColor
+                        ),
+                      ),
+                    ),
+                    SolidColorChip(
+                      label: company.severity.toUpperCase(),
+                      color: badgeColor,
+                      fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
+                    ),
+                  ],
+                ),
+                Text(
+                  company.detail ?? 'Tap for details.',
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    color: badgeColor
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _healthInfoRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showIngestHealthDialog(
+    BuildContext context,
+    AttendanceIngestHealthCompanyModel company,
+  ) {
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Row(
+          children: [
+            Expanded(child: Text(company.companyName)),
+            SolidColorChip(
+              label: company.severity.toUpperCase(),
+              color: _ingestHealthSeverityColor(company.severity),
+              fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
+            ),
+          ],
+        ),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _healthInfoRow(
+                  'Status',
+                  company.enabled ? 'Enabled' : 'Disabled',
+                ),
+                _healthInfoRow('Last Poll', company.lastPollAge ?? 'never'),
+                _healthInfoRow(
+                  'Last Reconcile',
+                  company.lastReconcileAge ?? 'never',
+                ),
+                _healthInfoRow(
+                  'Consecutive Failures',
+                  company.consecutiveFailures.toString(),
+                ),
+                if (company.punchesToday != null)
+                  _healthInfoRow(
+                    'Punches Today',
+                    company.punchesToday.toString(),
+                  ),
+                const Divider(height: 24),
+                if (company.issues.isEmpty)
+                  Text(company.detail ?? 'No issues detected.')
+                else
+                  ...company.issues.map(
+                    (issue) => Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              SolidColorChip(
+                                label: issue.severity.toUpperCase(),
+                                color: _ingestHealthSeverityColor(
+                                  issue.severity,
+                                ),
+                                fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  issue.code,
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(fontWeight: FontWeight.bold),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            issue.message,
+                            style: Theme.of(context).textTheme.labelLarge,
+                          ),
+                          // if (issue.adminHint != null) ...[
+                          //   const SizedBox(height: 4),
+                          //   Text(
+                          //     'Admin hint: ${issue.adminHint}',
+                          //     style: Theme.of(context).textTheme.labelLarge
+                          //         ?.copyWith(fontStyle: FontStyle.italic),
+                          //   ),
+                          // ],
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildInfoBanner(AttendanceRecordProvider provider) {

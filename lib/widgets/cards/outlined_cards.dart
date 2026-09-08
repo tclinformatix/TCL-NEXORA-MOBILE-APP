@@ -5,10 +5,11 @@ class OutlinedInfoCard extends StatelessWidget {
   final IconData? icon;
   final String? title;
   final String? message;
+  final Widget? child;
   final Color? color;
   final bool? isExpanded;
 
-  const OutlinedInfoCard({super.key, this.icon, this.title, this.message, this.color, this.isExpanded});
+  const OutlinedInfoCard({super.key, this.icon, this.title, this.message, this.child, this.color, this.isExpanded});
 
   @override
   Widget build(BuildContext context) {
@@ -21,16 +22,17 @@ class OutlinedInfoCard extends StatelessWidget {
           side: BorderSide(color: color ?? AppTheme.primaryColor),
           borderRadius: BorderRadius.circular(10),
         ),
-        color: color == null ? AppTheme.primaryColor.withAlpha(60) : color?.withAlpha(60),
+        color: color == null ? AppTheme.primaryColor.withAlpha(40) : color?.withAlpha(40),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (icon != null)...[
             Icon(icon, color: color ?? AppTheme.primaryColor),
-            const SizedBox(width: 12),
+            const SizedBox(width: 8),
           ],
           Expanded(
-            child: Column(
+            child: child ?? Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.center,
               mainAxisSize: MainAxisSize.min,
@@ -89,10 +91,11 @@ class OutlinedErrorCard extends StatelessWidget {
         color: color.withAlpha(40)
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (icon != null)...[
             Icon(icon, color: color),
-            const SizedBox(width: 12),
+            const SizedBox(width: 8),
           ],
           Expanded(
             child: child ?? Column(

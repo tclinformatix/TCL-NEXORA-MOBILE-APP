@@ -922,3 +922,138 @@ class EmployeePeriodReportModel {
     );
   }
 }
+
+// ── Ingestion Health ─────────────────────────────────────────────────────────
+
+class AttendanceIngestHealthIssueModel {
+  final String code;
+  final String severity;
+  final String message;
+  final String? adminHint;
+
+  AttendanceIngestHealthIssueModel({
+    required this.code,
+    required this.severity,
+    required this.message,
+    this.adminHint,
+  });
+
+  factory AttendanceIngestHealthIssueModel.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    return AttendanceIngestHealthIssueModel(
+      code: json['code']?.toString() ?? '',
+      severity: json['severity']?.toString() ?? 'ok',
+      message: json['message']?.toString() ?? '',
+      adminHint: json['admin_hint']?.toString(),
+    );
+  }
+}
+
+class AttendanceIngestHealthCompanyModel {
+  final String companyId;
+  final String companyName;
+  final bool configured;
+  final bool enabled;
+  final String severity;
+  final List<AttendanceIngestHealthIssueModel> issues;
+  final DateTime? lastPollAt;
+  final String? lastPollAge;
+  final DateTime? lastReconcileAt;
+  final String? lastReconcileAge;
+  final int consecutiveFailures;
+  final int? punchesToday;
+  final String? detail;
+
+  AttendanceIngestHealthCompanyModel({
+    required this.companyId,
+    required this.companyName,
+    required this.configured,
+    required this.enabled,
+    required this.severity,
+    required this.issues,
+    this.lastPollAt,
+    this.lastPollAge,
+    this.lastReconcileAt,
+    this.lastReconcileAge,
+    required this.consecutiveFailures,
+    this.punchesToday,
+    this.detail,
+  });
+
+  bool get hasIssues => issues.isNotEmpty;
+
+  factory AttendanceIngestHealthCompanyModel.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    return AttendanceIngestHealthCompanyModel(
+      companyId: json['company_id']?.toString() ?? '',
+      companyName: json['company_name']?.toString() ?? '',
+      configured: json['configured'] as bool? ?? false,
+      enabled: json['enabled'] as bool? ?? false,
+      severity: json['severity']?.toString() ?? 'ok',
+      issues: (json['issues'] as List? ?? const [])
+          .map(
+            (item) =>
+                AttendanceIngestHealthIssueModel.fromJson(_asJsonMap(item)),
+          )
+          .toList(growable: false),
+      lastPollAt: json['last_poll_at'] != null
+          ? DateTime.tryParse(json['last_poll_at'].toString())
+          : null,
+      lastPollAge: json['last_poll_age']?.toString(),
+      lastReconcileAt: json['last_reconcile_at'] != null
+          ? DateTime.tryParse(json['last_reconcile_at'].toString())
+          : null,
+      lastReconcileAge: json['last_reconcile_age']?.toString(),
+      consecutiveFailures: _asInt(json['consecutive_failures']),
+      punchesToday: json['punches_today'] != null
+          ? _asInt(json['punches_today'])
+          : null,
+      detail: json['detail']?.toString(),
+    );
+  }
+}
+
+class AttendanceIngestHealthResponseModel {
+  final String severity;
+  final bool healthy;
+  final DateTime? checkedAt;
+  final List<AttendanceIngestHealthCompanyModel> companies;
+
+  AttendanceIngestHealthResponseModel({
+    required this.severity,
+    required this.healthy,
+    this.checkedAt,
+    required this.companies,
+  });
+
+  /// A user is scoped to a single company/location, so the response's
+  /// `companies` list is expected to contain at most one entry.
+  AttendanceIngestHealthCompanyModel? get company => companies.firstOrNull;
+
+  factory AttendanceIngestHealthResponseModel.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    return AttendanceIngestHealthResponseModel(
+      severity: json['severity']?.toString() ?? 'ok',
+      healthy: json['healthy'] as bool? ?? true,
+      checkedAt: json['checked_at'] != null
+          ? DateTime.tryParse(json['checked_at'].toString())
+          : null,
+      companies: (json['companies'] as List? ?? const [])
+          .map(
+            (item) =>
+                AttendanceIngestHealthCompanyModel.fromJson(_asJsonMap(item)),
+          )
+          .toList(growable: false),
+    );
+  }
+
+  factory AttendanceIngestHealthResponseModel.empty() =>
+      AttendanceIngestHealthResponseModel(
+        severity: 'ok',
+        healthy: true,
+        companies: const [],
+      );
+}
