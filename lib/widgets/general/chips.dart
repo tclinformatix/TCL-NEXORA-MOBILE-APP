@@ -73,6 +73,65 @@ class GenericChip extends StatelessWidget {
   }
 }
 
+class GenericChipWithAction extends StatelessWidget {
+  final String label;
+  final double? fontSize;
+  final TextStyle? labelStyle;
+  final Color color;
+  final EdgeInsets? padding;
+  final IconData actionIcon;
+  final VoidCallback action;
+  const GenericChipWithAction({super.key, required this.label, required this.color, this.fontSize, this.labelStyle, this.padding, required this.actionIcon, required this.action});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: padding ?? const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        color: color.withAlpha(40),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Text(
+              label,
+              style: (labelStyle ?? Theme.of(context).textTheme.labelLarge?.copyWith(
+                color: color,
+                fontWeight: FontWeight.bold,
+              ))?.copyWith(
+                fontSize: fontSize,
+              ),
+            ),
+          ),
+
+          Material(
+            color: color,
+            shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: action,
+              child: Container(
+                padding: const EdgeInsets.all(3),
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  actionIcon,
+                  color: Colors.white,
+                  size: fontSize ?? (labelStyle ?? Theme.of(context).textTheme.labelLarge)?.fontSize ?? 12,
+                ),
+              ),
+            ),
+          )
+        ],
+      ),
+    );
+  }
+}
+
 class OutlinedChip extends StatelessWidget {
   final String label;
   final double? fontSize;

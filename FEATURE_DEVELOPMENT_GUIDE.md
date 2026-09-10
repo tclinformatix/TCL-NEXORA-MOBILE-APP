@@ -241,6 +241,48 @@ All under `lib/widgets/`. **Check this list before writing a new filter/dropdown
 | `MultiSelectField` + `MultiSelectPickerSheet<T>` + `showMultiSelectPickerSheet()` | For a field whose payload is genuinely an array of **multiple** selected ids (rare — most "array in the API" fields still only ever hold one id in practice, see the Workshifts case study). The picker sheet is a bottom sheet with search/checkboxes/"Load More" that — unlike `SearchableDropdown` — updates *live* while open, if the caller wraps its `builder` in a `Consumer<YourProvider>`. |
 | `MultiSelectSearchableDropdown<T>` + `MultiSelectOptionTile` | Multi-select that stays a form-field-styled dropdown (anchored `OverlayPortal` panel) instead of routing to a sheet — use when the multi-select should sit inline in a form like the single-select dropdowns do. **Controlled**: caller owns `selectedItems` (full objects, so chips survive a search) and gets the next full list via `onChanged`. The closed field shows the selection as removable chips in a height-capped, scrollable area (`chipsAreaMaxHeight`). Selected items are **removed** from the panel's option list (they're already chips), so option rows have no checkbox — tapping adds. `SELECT ALL` / `DESELECT ALL` are contextual (only the one that applies, both when the loaded page is partially selected) and act on loaded options only; the panel shows an empty state when every loaded option is selected, keeping "Load More Options" visible while `hasMore`. Row design is the caller's via `optionBuilder`; `MultiSelectOptionTile` (checkbox optional, tint, tap-to-toggle) is also usable standalone. Panel appends pages live while open (unlike `SearchableDropdown`). Reference: the employee picker in `ManualAttendanceBulkUpdateModal`. |
 
+### Charts — `lib/widgets/charts/app_charts.dart`
+
+Do not configure `fl_chart` directly in a feature. Import `app_charts.dart`, convert the API data to
+`ChartDataPoint(name:, value:, color:)`, and use one of the app wrappers. `color` is optional on a
+point; every chart deliberately requires `fallbackColor`, so an uncoloured point always has a
+predictable result. For `AppTrendChart`, point colours are ignored and `fallbackColor` styles the
+whole series.
+
+| Widget | Use for |
+|---|---|
+| `AppBarChart` | Ordinary or ranked bars. Combine `dataOrder: ChartDataOrder.highestFirst` / `lowestFirst` with `itemLimit: 5` (or any limit) for top/bottom-N views. `swapAxes: true` produces horizontal bars. |
+| `AppStackedBarChart` | One axis-free stacked composition bar. Its segments use the same `ChartDataPoint` list and can optionally render the shared legend. Values at or below zero are omitted. |
+| `AppDonutChart` | Donut/status split. It includes an optional shared legend; touching a sector expands it and shows that point plus tooltip metadata in the centre. Values at or below zero are omitted. |
+| `AppTrendChart` | A single-series line/trend. `swapAxes: true` switches category/value axes; `showDots`, `showArea`, and `isCurved` control the series presentation. Its value interval is calculated automatically from the resolved min/max range (roughly ten intervals, with a minimum of 2); pass `valueInterval` only to override it. |
+
+Axis charts accept `minValue`, `maxValue`, `valueInterval`, category/value label styles, and a
+`valueFormatter`. Category labels default to
+`xAxisLabelRotation: ChartXAxisLabelRotation.automatic`, which measures labels against the
+available slot and rotates them 90 degrees when crowded. Use `.horizontal` or `.vertical` to force
+the behaviour. `categoryInterval` on `AppTrendChart` can thin a dense date series further.
+
+Tooltip metadata is a map keyed by the exact point name, with a second map for the rows to display:
+
+```dart
+AppBarChart(
+  fallbackColor: AppTheme.dangerColor,
+  dataOrder: ChartDataOrder.highestFirst,
+  itemLimit: 8,
+  swapAxes: true,
+  data: departments
+      .map((d) => ChartDataPoint(name: d.name, value: d.absent))
+      .toList(),
+  tooltipData: {
+    for (final d in departments)
+      d.name: {'Scheduled': d.scheduled, 'Attendance': '${d.attendanceRate}%'},
+  },
+)
+```
+
+The Attendance Analytics modal is the complete reference for all four wrappers. The employee
+period report is a smaller `AppBarChart` example.
+
 ### Cards — `lib/widgets/cards/`
 
 | Widget | Use for |
@@ -724,14 +766,14 @@ one file, then was broken up into:
 | `modals/company_export_modals.dart` | `CompanyExportReportModal` + the 4 company export modals + private `_companyExportActions()` | 577 |
 | `modals/employee_report_modals.dart` | `EmployeeReportTypeModal` + daily/period/custom-range employee modals + `_EmployeeReportSheet` + `_PeriodReportBody` + all their private report sub-widgets + `ReadMoreText` | 1454 |
 | `modals/attendance_action_modals.dart` | `LockUnlockAttendanceModal` + `SyncBiotimeModal` | 671 |
-| `modals/attendance_analytics_modal.dart` | `AttendanceAnalyticsModal` + `_StatusDonutCard` + `_LegendDot` | 228 |
-| `utils/attendance_records_utils.dart` | `_attendanceStatusColors`/`_attendanceStatusIcons` (private maps), `attendanceStatusOrder`, `statusColor()`, `statusIcon()`, `statusCounts()`, `nameWithCode()` | 58 |
-| `utils/analytics_kpi_tile.dart` | `AnalyticsKpiTile` — shared by the analytics modal and the employee period report | 89 |
+| `modals/attendance_analytics_modal.dart` | Responsive Attendance Analytics dashboard: KPI tiles, composition/status/trend/ranked charts, coverage, and attention lists | 1080 |
+| `utils/attendance_records_utils.dart` | `_attendanceStatusIcons` (private map), `attendanceStatusOrder`, `statusIcon()`, `statusCounts()`, `nameWithCode()` | 58 |
+| `widgets/analytics_kpi_tile.dart` | `AnalyticsKpiTile` — shared by the analytics modal and the employee period report | 100 |
 
-- Privates promoted to public **only** for cross-file use: `statusColor`/`statusIcon`/`statusCounts`,
+- Privates promoted to public **only** for cross-file use: `statusIcon`/`statusCounts`,
   `attendanceStatusOrder`, `nameWithCode`, `AnalyticsKpiTile`, `ModalNoteCard`, `selectedRangeNote`,
   `DateSelectionField`. Everything used within a single new file (`_companyExportActions`,
-  `_EmployeeReportSheet`, `_StatusDonutCard`, the report sub-widgets, `_downloadEmployeeReport`, the
+  `_EmployeeReportSheet`, the analytics section widgets, the report sub-widgets, `_downloadEmployeeReport`, the
   raw status maps, …) kept its `_` prefix.
 - Company- and employee-axis modal files both import `export_report_modals.dart` and `utils/*`; they
   do not import each other.
@@ -753,6 +795,7 @@ one file, then was broken up into:
 | Several dependent filters fetched in **one** utils call | `_fetchScopedFilterOptions` in `lib/providers/attendanceProviders/manual_attendance_provider.dart` or `attendance_record_provider.dart` |
 | A list where each row may or may not have a sub-record (one modal = create *or* update) | `lib/screens/attendance/manual_attendance_screen.dart` + `modals/manual_attendance_form_modal.dart` |
 | Bulk spreadsheet upload (template download + multipart upload + row-error report) | `ManualAttendanceBulkUploadModal`, or `EmployeeBulkOperationsModalShell` + `employee_bulk_operations_provider.dart` |
+| Reusable stacked/bar/donut/trend charts | `lib/widgets/charts/app_charts.dart`; see all four together in `attendance_analytics_modal.dart` |
 | An inline multi-select dropdown (chips + search + select-all + paginated, custom row design) | `MultiSelectSearchableDropdown` / `MultiSelectOptionTile` — used in `ManualAttendanceBulkUpdateModal` |
 | A bulk mutation over an entity set × date range | `ManualAttendanceBulkUpdateModal` + `submitBulkUpdate` in `manual_attendance_provider.dart` |
 | Read-only detail display sections | `InfoCard`/`InfoRow` usage in `workshift_details_screen.dart` or `attendance_settings_screen.dart` |

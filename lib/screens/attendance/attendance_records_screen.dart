@@ -547,7 +547,7 @@ class _AttendanceRecordsScreenState extends State<AttendanceRecordsScreen> {
     final badgeColor = _ingestHealthSeverityColor(company.severity);
 
     return SliverPadding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       sliver: SliverToBoxAdapter(
         child: InkWell(
           borderRadius: BorderRadius.circular(10),
@@ -626,15 +626,17 @@ class _AttendanceRecordsScreenState extends State<AttendanceRecordsScreen> {
     showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Row(
-          children: [
-            Expanded(child: Text(company.companyName)),
-            SolidColorChip(
-              label: company.severity.toUpperCase(),
-              color: _ingestHealthSeverityColor(company.severity),
-              fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
-            ),
-          ],
+        icon: Icon(
+          Icons.warning_amber_rounded,
+          size: 48,
+          color: _ingestHealthSeverityColor(company.severity),
+        ),
+        title: Text(
+          'Attendance Sync Issues',
+          style: Theme.of(context).textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.bold,
+            color: _ingestHealthSeverityColor(company.severity)
+          ),
         ),
         content: SizedBox(
           width: double.maxFinite,
@@ -643,6 +645,17 @@ class _AttendanceRecordsScreenState extends State<AttendanceRecordsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
+                Row(
+                  children: [
+                    Expanded(child: Text(company.companyName)),
+                    SolidColorChip(
+                      label: company.severity.toUpperCase(),
+                      color: _ingestHealthSeverityColor(company.severity),
+                      fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
                 _healthInfoRow(
                   'Status',
                   company.enabled ? 'Enabled' : 'Disabled',
@@ -745,7 +758,7 @@ class _AttendanceRecordsScreenState extends State<AttendanceRecordsScreen> {
     }
 
     return SliverPadding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       sliver: SliverToBoxAdapter(
         child: Wrap(spacing: 8, runSpacing: 4, children: chips),
       ),
@@ -757,7 +770,7 @@ class _AttendanceRecordsScreenState extends State<AttendanceRecordsScreen> {
     AttendanceRecordProvider provider,
   ) {
     return SliverPadding(
-      padding: const EdgeInsets.only(bottom: 64, top: 8),
+      padding: const EdgeInsets.only(bottom: 64, top: 4),
       sliver: SliverList.builder(
         itemCount: provider.records.length,
         itemBuilder: (context, index) {

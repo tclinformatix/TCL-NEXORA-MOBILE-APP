@@ -275,7 +275,8 @@ class AttendanceRecordRepository {
           RegExp(r'([A-Z])'),
           (match) => '_${match.group(1)!.toLowerCase()}',
         );
-    final filename = 'Company_$reportName-attendance.${isExcel ? 'xlsx' : 'pdf'}';
+    final filename =
+        'Company_$reportName-attendance.${isExcel ? 'xlsx' : 'pdf'}';
 
     try {
       return await _downloadManager.downloadToDownloads(
@@ -437,6 +438,36 @@ class AttendanceRecordRepository {
         details: decoded is Map<String, dynamic> ? decoded : null,
       );
     }
+  }
+
+  Future<AttendanceAnalyticsModel> fetchAttendanceAnalytics({
+    required int companyId,
+    required String date,
+  }) async {
+    final response = await _apiService.get(
+      ApiEndpoints.attendanceRecordsAnalytics,
+      queryParams: {'company_id': companyId, 'date': date},
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null &&
+        response.statusCode! >= 200 &&
+        response.statusCode! < 300) {
+      return AttendanceAnalyticsModel.fromJson(
+        decoded is Map<String, dynamic> ? decoded : const {},
+      );
+    }
+
+    throw ApiException(
+      statusCode: response.statusCode,
+      message:
+          _apiService.extractMessage(decoded) ??
+          'Failed to fetch attendance analytics',
+      details: decoded is Map<String, dynamic> ? decoded : null,
+    );
   }
 
   Future<String?> _patchLockUnlock({

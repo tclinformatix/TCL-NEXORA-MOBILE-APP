@@ -308,18 +308,22 @@ class AttendanceRecordProvider extends ChangeNotifier {
 
   DataUiStatus _utilsStatus = DataUiStatus.initial;
   DataUiStatus _listStatus = DataUiStatus.initial;
+  DataUiStatus _analyticsStatus = DataUiStatus.initial;
   DataUiStatus _historyByIdStatus = DataUiStatus.initial;
 
   String? _utilsError;
   String? _listError;
+  String? _analyticsError;
   String? _historyByIdError;
 
   DataUiStatus get utilsStatus => _utilsStatus;
   DataUiStatus get listStatus => _listStatus;
+  DataUiStatus get analyticsStatus => _analyticsStatus;
   DataUiStatus get historyByIdStatus => _historyByIdStatus;
 
   String? get utilsError => _utilsError;
   String? get listError => _listError;
+  String? get analyticsError => _analyticsError;
   String? get historyByIdError => _historyByIdError;
 
   // ── Company (filter) ──────────────────────────────────────────────────────
@@ -363,6 +367,15 @@ class AttendanceRecordProvider extends ChangeNotifier {
   bool get filterLocationsLoadingMore => _filterLocationsLoadingMore;
   int? get selectedLocationId => _selectedLocationId;
 
+  AttendanceRecordsLocationModel? get selectedLocation {
+    final id = _selectedLocationId;
+    if (id == null) return null;
+    for (final location in _filterLocationsPage.results) {
+      if (location.id == id) return location;
+    }
+    return null;
+  }
+
   // ── Filter departments (single-select, paginated, scoped to selected location) ─
 
   UtilsPaginatedList<AttendanceRecordsDepartmentModel> _filterDepartmentsPage =
@@ -376,6 +389,15 @@ class AttendanceRecordProvider extends ChangeNotifier {
   bool get filterDepartmentsHasMore => _filterDepartmentsPage.hasMore;
   bool get filterDepartmentsLoadingMore => _filterDepartmentsLoadingMore;
   int? get selectedDepartmentId => _selectedDepartmentId;
+
+  AttendanceRecordsDepartmentModel? get selectedDepartment {
+    final id = _selectedDepartmentId;
+    if (id == null) return null;
+    for (final department in _filterDepartmentsPage.results) {
+      if (department.id == id) return department;
+    }
+    return null;
+  }
 
   // ── Status / date filters ─────────────────────────────────────────────────
 
@@ -415,6 +437,22 @@ class AttendanceRecordProvider extends ChangeNotifier {
   String? get holidayName => _holidayName;
   AttendanceRecordsSummaryModel get summary => _summary;
 
+  // ── Analytics ─────────────────────────────────────────────────────────────
+
+  AttendanceAnalyticsModel? _analytics;
+  int? _analyticsCompanyId;
+  String? _analyticsDate;
+  int _analyticsRequestId = 0;
+
+  AttendanceAnalyticsModel? get analytics => _analytics;
+
+  bool get analyticsIsCurrent {
+    final companyId = _selectedCompanyId;
+    if (companyId == null) return false;
+    return _analyticsCompanyId == companyId &&
+        _analyticsDate == DateFormat('yyyy-MM-dd').format(_selectedDate);
+  }
+
   // ── Lock / Unlock / Sync BioTime ────────────────────────────────────────
 
   bool _lockUnlockLoading = false;
@@ -432,8 +470,7 @@ class AttendanceRecordProvider extends ChangeNotifier {
   AttendanceIngestHealthCompanyModel? get ingestHealthCompany =>
       _ingestHealth?.company;
 
-  bool get hasIngestHealthIssue =>
-      _ingestHealth?.company?.hasIssues ?? false;
+  bool get hasIngestHealthIssue => _ingestHealth?.company?.hasIssues ?? false;
 
   // ── History ───────────────────────────────────────────────────────────────
 
@@ -543,6 +580,7 @@ class AttendanceRecordProvider extends ChangeNotifier {
     if (id == _selectedCompanyId) return;
 
     _selectedCompanyId = id;
+    _invalidateAnalytics();
     _selectedLocationId = null;
     _selectedDepartmentId = null;
     _filterLocationSearch = '';
@@ -562,6 +600,7 @@ class AttendanceRecordProvider extends ChangeNotifier {
   }
 
   Future<void> resetFilters() async {
+    _invalidateAnalytics();
     _selectedLocationId = null;
     _selectedDepartmentId = null;
     _selectedStatus = null;
@@ -720,6 +759,7 @@ class AttendanceRecordProvider extends ChangeNotifier {
       return;
     }
     _selectedDate = normalized;
+    _invalidateAnalytics();
     notifyListeners();
     await fetchRecords();
   }
@@ -800,6 +840,71 @@ class AttendanceRecordProvider extends ChangeNotifier {
       _listError = 'Network error. Please check your connection and try again.';
       notifyListeners();
     }
+  }
+
+  // ── Analytics fetch ───────────────────────────────────────────────────────
+
+  Future<void> fetchAttendanceAnalytics({bool force = false}) async {
+    final companyId = _selectedCompanyId;
+    final date = DateFormat('yyyy-MM-dd').format(_selectedDate);
+
+    if (companyId == null) {
+      _analyticsStatus = DataUiStatus.error;
+      _analyticsError = 'Select a company to view attendance analytics.';
+      _analytics = null;
+      notifyListeners();
+      return;
+    }
+
+    final isSameRequest =
+        _analyticsCompanyId == companyId && _analyticsDate == date;
+    if (!force &&
+        isSameRequest &&
+        (_analyticsStatus == DataUiStatus.loading ||
+            _analyticsStatus == DataUiStatus.loaded)) {
+      return;
+    }
+
+    final requestId = ++_analyticsRequestId;
+    _analyticsCompanyId = companyId;
+    _analyticsDate = date;
+    _analyticsStatus = DataUiStatus.loading;
+    _analyticsError = null;
+    notifyListeners();
+
+    try {
+      final result = await _attendanceRecordRepository.fetchAttendanceAnalytics(
+        companyId: companyId,
+        date: date,
+      );
+      if (requestId != _analyticsRequestId) return;
+
+      _analytics = result;
+      _analyticsStatus = DataUiStatus.loaded;
+      notifyListeners();
+    } on ApiException catch (e) {
+      if (requestId != _analyticsRequestId) return;
+      _analytics = null;
+      _analyticsStatus = DataUiStatus.error;
+      _analyticsError = e.message ?? 'Failed to load attendance analytics';
+      notifyListeners();
+    } catch (_) {
+      if (requestId != _analyticsRequestId) return;
+      _analytics = null;
+      _analyticsStatus = DataUiStatus.error;
+      _analyticsError =
+          'Network error. Please check your connection and try again.';
+      notifyListeners();
+    }
+  }
+
+  void _invalidateAnalytics() {
+    _analyticsRequestId++;
+    _analyticsStatus = DataUiStatus.initial;
+    _analyticsError = null;
+    _analytics = null;
+    _analyticsCompanyId = null;
+    _analyticsDate = null;
   }
 
   // ── Lock / Unlock / Sync BioTime ────────────────────────────────────────
@@ -939,7 +1044,10 @@ class AttendanceRecordProvider extends ChangeNotifier {
       _ingestHealth = await _attendanceRecordRepository.fetchIngestHealth();
       notifyListeners();
     } catch (e) {
-      log('Failed to fetch attendance ingestion health: $e', name: 'Attendance');
+      log(
+        'Failed to fetch attendance ingestion health: $e',
+        name: 'Attendance',
+      );
     }
   }
 
@@ -992,9 +1100,11 @@ class AttendanceRecordProvider extends ChangeNotifier {
     _permissionStatus = DataUiStatus.initial;
     _utilsStatus = DataUiStatus.initial;
     _listStatus = DataUiStatus.initial;
+    _analyticsStatus = DataUiStatus.initial;
     _historyByIdStatus = DataUiStatus.initial;
     _utilsError = null;
     _listError = null;
+    _analyticsError = null;
     _historyByIdError = null;
 
     _companies = const [];
@@ -1025,6 +1135,10 @@ class AttendanceRecordProvider extends ChangeNotifier {
     _isHoliday = false;
     _holidayName = null;
     _summary = AttendanceRecordsSummaryModel.empty();
+    _analyticsRequestId++;
+    _analytics = null;
+    _analyticsCompanyId = null;
+    _analyticsDate = null;
 
     _lockUnlockLoading = false;
     _syncLoading = false;

@@ -151,6 +151,8 @@ class ApiEndpoints {
       '$attendanceRecordsBaseUrl/utils/';
   static const String attendanceRecordsFetch =
       '$attendanceRecordsBaseUrl/list-attendance-records/';
+  static const String attendanceRecordsAnalytics =
+      '$attendanceRecordsBaseUrl/analytics/';
   static const String attendanceRecordsLock =
       '$attendanceRecordsBaseUrl/lock-attendance/';
   static const String attendanceRecordsUnlock =

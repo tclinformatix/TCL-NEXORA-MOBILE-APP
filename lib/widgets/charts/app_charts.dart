@@ -1,0 +1,1070 @@
+import 'dart:math' as math;
+
+import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/material.dart';
+
+/// The common input shape used by all app chart widgets.
+///
+/// A chart resolves [color] first and then its required `fallbackColor`.
+class ChartDataPoint {
+  final String name;
+  final num value;
+  final Color? color;
+
+  const ChartDataPoint({required this.name, required this.value, this.color});
+}
+
+/// Extra tooltip rows keyed first by [ChartDataPoint.name].
+///
+/// Example: `{'Sales': {'Target': 120, 'Region': 'North'}}`.
+typedef ChartTooltipData = Map<String, Map<String, Object?>>;
+typedef ChartValueFormatter = String Function(num value);
+
+/// Controls ordering before an optional [AppBarChart.itemLimit] is applied.
+enum ChartDataOrder { input, highestFirst, lowestFirst }
+
+/// Controls category-label orientation on the visual x-axis.
+enum ChartXAxisLabelRotation { automatic, horizontal, vertical }
+
+List<ChartDataPoint> _selectData(
+  List<ChartDataPoint> data, {
+  required ChartDataOrder order,
+  int? limit,
+}) {
+  final selected = List<ChartDataPoint>.of(data);
+  switch (order) {
+    case ChartDataOrder.input:
+      break;
+    case ChartDataOrder.highestFirst:
+      selected.sort((a, b) => b.value.compareTo(a.value));
+    case ChartDataOrder.lowestFirst:
+      selected.sort((a, b) => a.value.compareTo(b.value));
+  }
+
+  if (limit != null && selected.length > limit) {
+    return selected.take(limit).toList(growable: false);
+  }
+  return selected;
+}
+
+String _defaultValueFormatter(num value) {
+  final asDouble = value.toDouble();
+  if (asDouble == asDouble.roundToDouble()) return asDouble.toInt().toString();
+  return asDouble.toStringAsFixed(1);
+}
+
+String _tooltipText(
+  ChartDataPoint point,
+  ChartValueFormatter formatter,
+  ChartTooltipData? tooltipData,
+) {
+  final buffer = StringBuffer()
+    ..writeln(point.name)
+    ..write(formatter(point.value));
+  final extraRows = tooltipData?[point.name];
+  if (extraRows != null) {
+    for (final entry in extraRows.entries) {
+      buffer
+        ..write('\n')
+        ..write('${entry.key}: ${entry.value ?? '—'}');
+    }
+  }
+  return buffer.toString();
+}
+
+double _measureTextWidth(
+  String value,
+  TextStyle style,
+  TextDirection direction,
+) {
+  final painter = TextPainter(
+    text: TextSpan(text: value, style: style),
+    maxLines: 1,
+    textDirection: direction,
+  )..layout();
+  return painter.width;
+}
+
+double _widestLabel(
+  List<ChartDataPoint> data,
+  TextStyle style,
+  TextDirection direction,
+) {
+  if (data.isEmpty) return 0;
+  return data
+      .map((point) => _measureTextWidth(point.name, style, direction))
+      .reduce(math.max);
+}
+
+bool _rotateLabels({
+  required ChartXAxisLabelRotation setting,
+  required bool swapAxes,
+  required double chartWidth,
+  required int itemCount,
+  required double widestLabel,
+}) {
+  if (swapAxes || setting == ChartXAxisLabelRotation.horizontal) return false;
+  if (setting == ChartXAxisLabelRotation.vertical) return true;
+  if (itemCount < 2 || !chartWidth.isFinite) return false;
+  final slotWidth = math.max(1, (chartWidth - 48) / itemCount);
+  return widestLabel > slotWidth * 0.9;
+}
+
+Widget _categoryTitle({
+  required String label,
+  required TitleMeta meta,
+  required TextStyle style,
+  required bool rotate,
+}) {
+  Widget child = Text(
+    label,
+    maxLines: 2,
+    overflow: TextOverflow.ellipsis,
+    textAlign: TextAlign.end,
+    style: style,
+  );
+  if (rotate) child = RotatedBox(quarterTurns: 3, child: child);
+  return SideTitleWidget(meta: meta, space: 6, child: child);
+}
+
+Widget _valueTitle({
+  required double value,
+  required TitleMeta meta,
+  required TextStyle style,
+  required ChartValueFormatter formatter,
+}) {
+  return SideTitleWidget(
+    meta: meta,
+    space: 6,
+    child: Text(formatter(value), style: style),
+  );
+}
+
+double _niceInterval(double range, {int targetTicks = 5}) {
+  if (!range.isFinite || range <= 0) return 1;
+  final rough = range / targetTicks;
+  final magnitude = math.pow(10, (math.log(rough) / math.ln10).floor());
+  final normalized = rough / magnitude;
+  final nice = normalized <= 1
+      ? 1
+      : normalized <= 2
+      ? 2
+      : normalized <= 5
+      ? 5
+      : 10;
+  return (nice * magnitude).toDouble();
+}
+
+({double min, double max, double interval}) _barBounds(
+  List<ChartDataPoint> data, {
+  double? minValue,
+  double? maxValue,
+  double? valueInterval,
+}) {
+  final values = data.map((point) => point.value.toDouble());
+  final dataMin = values.reduce(math.min);
+  final dataMax = values.reduce(math.max);
+  final range = math
+      .max(dataMax - dataMin, math.max(dataMax.abs(), 1))
+      .toDouble();
+  final interval = valueInterval ?? _niceInterval(range);
+  var min =
+      minValue ?? math.min(0, (dataMin * 1.08 / interval).floor() * interval);
+  var max =
+      maxValue ?? math.max(0, (dataMax * 1.08 / interval).ceil() * interval);
+  if (min == max) max = min + interval;
+  return (min: min.toDouble(), max: max.toDouble(), interval: interval);
+}
+
+({double min, double max, double interval}) _trendBounds(
+  List<ChartDataPoint> data, {
+  double? minValue,
+  double? maxValue,
+  double? valueInterval,
+}) {
+  final values = data.map((point) => point.value.toDouble());
+  final dataMin = values.reduce(math.min);
+  final dataMax = values.reduce(math.max);
+  final intervalMin = minValue ?? dataMin;
+  final intervalMax = maxValue ?? dataMax;
+  final interval =
+      valueInterval ??
+      math.max(2, ((intervalMax - intervalMin) / 10).floor()).toDouble();
+  var min = minValue ?? (dataMin / interval).floor() * interval;
+  var max = maxValue ?? (dataMax / interval).ceil() * interval;
+  if (min == max) {
+    min -= interval;
+    max += interval;
+  }
+  return (min: min.toDouble(), max: max.toDouble(), interval: interval);
+}
+
+TextStyle _categoryStyle(BuildContext context, TextStyle? override) =>
+    override ??
+    Theme.of(context).textTheme.labelMedium ??
+    const TextStyle(fontSize: 10);
+
+TextStyle _valueStyle(BuildContext context, TextStyle? override) =>
+    override ??
+    Theme.of(context).textTheme.labelMedium ??
+    const TextStyle(fontSize: 10);
+
+TextStyle _tooltipStyle(BuildContext context, TextStyle? override) =>
+    override ??
+    Theme.of(context).textTheme.labelLarge?.copyWith(
+      color: Theme.of(context).colorScheme.onSurface,
+      fontWeight: FontWeight.w600,
+    ) ??
+    const TextStyle(fontSize: 12);
+
+class _EmptyChart extends StatelessWidget {
+  final double height;
+  final String label;
+
+  const _EmptyChart({required this.height, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: height,
+      child: Center(
+        child: Text(
+          label,
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.labelLarge,
+        ),
+      ),
+    );
+  }
+}
+
+class _ChartLegend extends StatelessWidget {
+  final List<ChartDataPoint> data;
+  final Color fallbackColor;
+  final TextStyle? labelStyle;
+  final ChartValueFormatter valueFormatter;
+  final bool showPercentages;
+
+  const _ChartLegend({
+    required this.data,
+    required this.fallbackColor,
+    required this.valueFormatter,
+    this.labelStyle,
+    this.showPercentages = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final total = data.fold<double>(
+      0,
+      (sum, point) => sum + point.value.toDouble(),
+    );
+    final style = labelStyle ?? Theme.of(context).textTheme.labelLarge;
+    return Wrap(
+      spacing: 14,
+      runSpacing: 8,
+      alignment: WrapAlignment.center,
+      children: [
+        for (final point in data)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(
+                  color: point.color ?? fallbackColor,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 5),
+              Text(
+                '${point.name} ${valueFormatter(point.value)}'
+                '${showPercentages && total > 0 ? ' (${(point.value.toDouble() / total * 100).round()}%)' : ''}',
+                style: style,
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+/// A styled vertical or horizontal bar chart.
+///
+/// Use [dataOrder] plus [itemLimit] for top/bottom-N charts. Set [swapAxes]
+/// for horizontal bars. Category labels automatically rotate when crowded.
+class AppBarChart extends StatelessWidget {
+  final List<ChartDataPoint> data;
+  final Color fallbackColor;
+  final ChartDataOrder dataOrder;
+  final int? itemLimit;
+  final bool swapAxes;
+  final ChartXAxisLabelRotation xAxisLabelRotation;
+  final double? height;
+  final double barWidth;
+  final double barBorderRadius;
+  final double? minValue;
+  final double? maxValue;
+  final double? valueInterval;
+  final double? categoryAxisReservedSize;
+  final double valueAxisReservedSize;
+  final bool showGrid;
+  final bool showValueLabels;
+  final TextStyle? categoryLabelStyle;
+  final TextStyle? valueLabelStyle;
+  final TextStyle? tooltipTextStyle;
+  final ChartValueFormatter valueFormatter;
+  final ChartTooltipData? tooltipData;
+  final String emptyLabel;
+
+  const AppBarChart({
+    super.key,
+    required this.data,
+    required this.fallbackColor,
+    this.dataOrder = ChartDataOrder.input,
+    this.itemLimit,
+    this.swapAxes = false,
+    this.xAxisLabelRotation = ChartXAxisLabelRotation.automatic,
+    this.height,
+    this.barWidth = 24,
+    this.barBorderRadius = 6,
+    this.minValue,
+    this.maxValue,
+    this.valueInterval,
+    this.categoryAxisReservedSize,
+    this.valueAxisReservedSize = 42,
+    this.showGrid = true,
+    this.showValueLabels = false,
+    this.categoryLabelStyle,
+    this.valueLabelStyle,
+    this.tooltipTextStyle,
+    this.valueFormatter = _defaultValueFormatter,
+    this.tooltipData,
+    this.emptyLabel = 'No chart data available',
+  }) : assert(itemLimit == null || itemLimit > 0),
+       assert(barWidth > 0),
+       assert(valueInterval == null || valueInterval > 0);
+
+  @override
+  Widget build(BuildContext context) {
+    final selected = _selectData(data, order: dataOrder, limit: itemLimit);
+    final resolvedHeight =
+        height ??
+        (swapAxes ? math.max(180, selected.length * 40 + 54).toDouble() : 240);
+    if (selected.isEmpty) {
+      return _EmptyChart(height: resolvedHeight, label: emptyLabel);
+    }
+
+    final categoryStyle = _categoryStyle(context, categoryLabelStyle);
+    final axisValueStyle = _valueStyle(context, valueLabelStyle);
+    final tooltipStyle = _tooltipStyle(context, tooltipTextStyle);
+    final bounds = _barBounds(
+      selected,
+      minValue: minValue,
+      maxValue: maxValue,
+      valueInterval: valueInterval,
+    );
+    final dividerColor = Theme.of(context).dividerColor;
+    final direction = Directionality.of(context);
+    final widest = _widestLabel(selected, categoryStyle, direction);
+
+    return SizedBox(
+      height: resolvedHeight,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final rotate = _rotateLabels(
+            setting: xAxisLabelRotation,
+            swapAxes: swapAxes,
+            chartWidth: constraints.maxWidth,
+            itemCount: selected.length,
+            widestLabel: widest,
+          );
+          final categoryReserved =
+              categoryAxisReservedSize ??
+              (swapAxes
+                  ? (widest + 14).clamp(54, 160).toDouble()
+                  : rotate
+                  ? (widest + 12).clamp(48, 130).toDouble()
+                  : 32);
+
+          return BarChart(
+            BarChartData(
+              rotationQuarterTurns: swapAxes ? 1 : 0,
+              alignment: BarChartAlignment.spaceEvenly,
+              minY: bounds.min,
+              maxY: bounds.max,
+              gridData: FlGridData(
+                show: showGrid,
+                drawVerticalLine: false,
+                horizontalInterval: bounds.interval,
+                getDrawingHorizontalLine: (_) =>
+                    FlLine(color: dividerColor.withAlpha(80), strokeWidth: 1),
+              ),
+              borderData: FlBorderData(
+                show: true,
+                border: Border(
+                  left: BorderSide(color: dividerColor),
+                  bottom: BorderSide(color: dividerColor),
+                ),
+              ),
+              titlesData: FlTitlesData(
+                topTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: false),
+                ),
+                rightTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: false),
+                ),
+                leftTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    reservedSize: valueAxisReservedSize,
+                    interval: bounds.interval,
+                    getTitlesWidget: (value, meta) => _valueTitle(
+                      value: value,
+                      meta: meta,
+                      style: axisValueStyle,
+                      formatter: valueFormatter,
+                    ),
+                  ),
+                ),
+                bottomTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    reservedSize: categoryReserved,
+                    interval: 1,
+                    minIncluded: false,
+                    maxIncluded: false,
+                    getTitlesWidget: (value, meta) {
+                      final index = value.round();
+                      if ((value - index).abs() > 0.01 ||
+                          index < 0 ||
+                          index >= selected.length) {
+                        return const SizedBox.shrink();
+                      }
+                      return _categoryTitle(
+                        label: selected[index].name,
+                        meta: meta,
+                        style: categoryStyle,
+                        rotate: rotate,
+                      );
+                    },
+                  ),
+                ),
+              ),
+              barTouchData: BarTouchData(
+                touchTooltipData: BarTouchTooltipData(
+                  fitInsideHorizontally: true,
+                  fitInsideVertically: true,
+                  tooltipBorder: BorderSide(color: dividerColor),
+                  getTooltipColor: (_) =>
+                      Theme.of(context).colorScheme.surfaceContainerHighest,
+                  getTooltipItem: (group, groupIndex, rod, rodIndex) {
+                    if (group.x < 0 || group.x >= selected.length) return null;
+                    return BarTooltipItem(
+                      _tooltipText(
+                        selected[group.x],
+                        valueFormatter,
+                        tooltipData,
+                      ),
+                      tooltipStyle,
+                    );
+                  },
+                ),
+              ),
+              barGroups: [
+                for (var index = 0; index < selected.length; index++)
+                  BarChartGroupData(
+                    x: index,
+                    barRods: [
+                      BarChartRodData(
+                        toY: selected[index].value.toDouble(),
+                        color: selected[index].color ?? fallbackColor,
+                        width: barWidth,
+                        borderRadius: BorderRadius.vertical(
+                          top: Radius.circular(barBorderRadius),
+                        ),
+                        label: BarChartRodLabel(
+                          show: showValueLabels,
+                          text: valueFormatter(selected[index].value),
+                          style: axisValueStyle.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// A single, axis-free stacked bar with optional legend and touch tooltips.
+class AppStackedBarChart extends StatefulWidget {
+  final List<ChartDataPoint> data;
+  final Color fallbackColor;
+  final ChartDataOrder dataOrder;
+  final int? itemLimit;
+  final double height;
+  final double barHeight;
+  final double borderRadius;
+  final bool showLegend;
+  final bool showLegendPercentages;
+  final TextStyle? legendLabelStyle;
+  final TextStyle? tooltipTextStyle;
+  final ChartValueFormatter valueFormatter;
+  final ChartTooltipData? tooltipData;
+  final String emptyLabel;
+
+  const AppStackedBarChart({
+    super.key,
+    required this.data,
+    required this.fallbackColor,
+    this.dataOrder = ChartDataOrder.input,
+    this.itemLimit,
+    this.height = 30,
+    this.barHeight = 18,
+    this.borderRadius = 8,
+    this.showLegend = false,
+    this.showLegendPercentages = false,
+    this.legendLabelStyle,
+    this.tooltipTextStyle,
+    this.valueFormatter = _defaultValueFormatter,
+    this.tooltipData,
+    this.emptyLabel = 'No chart data available',
+  }) : assert(itemLimit == null || itemLimit > 0),
+       assert(height > 0),
+       assert(barHeight > 0);
+
+  @override
+  State<AppStackedBarChart> createState() => _AppStackedBarChartState();
+}
+
+class _AppStackedBarChartState extends State<AppStackedBarChart> {
+  int _touchedIndex = -1;
+
+  @override
+  Widget build(BuildContext context) {
+    final selected = _selectData(
+      widget.data.where((point) => point.value > 0).toList(growable: false),
+      order: widget.dataOrder,
+      limit: widget.itemLimit,
+    );
+    if (selected.isEmpty) {
+      return _EmptyChart(height: widget.height, label: widget.emptyLabel);
+    }
+
+    final total = selected.fold<double>(
+      0,
+      (sum, point) => sum + point.value.toDouble(),
+    );
+    final stacks = <BarChartRodStackItem>[];
+    var start = 0.0;
+    for (final point in selected) {
+      final end = start + point.value.toDouble();
+      stacks.add(
+        BarChartRodStackItem(start, end, point.color ?? widget.fallbackColor),
+      );
+      start = end;
+    }
+
+    final dividerColor = Theme.of(context).dividerColor;
+    final tooltipStyle = _tooltipStyle(context, widget.tooltipTextStyle);
+    final chart = SizedBox(
+      height: widget.height,
+      child: BarChart(
+        BarChartData(
+          rotationQuarterTurns: 1,
+          minY: 0,
+          maxY: total,
+          gridData: const FlGridData(show: false),
+          borderData: FlBorderData(show: false),
+          titlesData: const FlTitlesData(show: false),
+          barTouchData: BarTouchData(
+            touchCallback: (event, response) {
+              final next = response?.spot?.touchedStackItemIndex ?? -1;
+              if (next != _touchedIndex && mounted) {
+                setState(() => _touchedIndex = next);
+              }
+            },
+            touchTooltipData: BarTouchTooltipData(
+              fitInsideHorizontally: true,
+              fitInsideVertically: true,
+              tooltipBorder: BorderSide(color: dividerColor),
+              getTooltipColor: (_) =>
+                  Theme.of(context).colorScheme.surfaceContainerHighest,
+              getTooltipItem: (group, groupIndex, rod, rodIndex) {
+                if (_touchedIndex < 0 || _touchedIndex >= selected.length) {
+                  return null;
+                }
+                return BarTooltipItem(
+                  _tooltipText(
+                    selected[_touchedIndex],
+                    widget.valueFormatter,
+                    widget.tooltipData,
+                  ),
+                  tooltipStyle,
+                );
+              },
+            ),
+          ),
+          barGroups: [
+            BarChartGroupData(
+              x: 0,
+              barRods: [
+                BarChartRodData(
+                  toY: total,
+                  width: widget.barHeight,
+                  color: Colors.transparent,
+                  borderRadius: BorderRadius.circular(widget.borderRadius),
+                  rodStackItems: stacks,
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (!widget.showLegend) return chart;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        chart,
+        const SizedBox(height: 10),
+        _ChartLegend(
+          data: selected,
+          fallbackColor: widget.fallbackColor,
+          valueFormatter: widget.valueFormatter,
+          showPercentages: widget.showLegendPercentages,
+          labelStyle: widget.legendLabelStyle,
+        ),
+      ],
+    );
+  }
+}
+
+/// A donut chart whose center doubles as a touch-tooltip surface.
+class AppDonutChart extends StatefulWidget {
+  final List<ChartDataPoint> data;
+  final Color fallbackColor;
+  final ChartDataOrder dataOrder;
+  final int? itemLimit;
+  final double maxHeight;
+  final double centerSpaceRadius;
+  final double sectionRadius;
+  final double touchedSectionExpansion;
+  final double sectionsSpace;
+  final bool showSectionLabels;
+  final bool showLegend;
+  final bool showLegendPercentages;
+  final String? centerLabel;
+  final String? centerValue;
+  final TextStyle? centerLabelStyle;
+  final TextStyle? centerValueStyle;
+  final TextStyle? sectionLabelStyle;
+  final TextStyle? legendLabelStyle;
+  final ChartValueFormatter valueFormatter;
+  final ChartTooltipData? tooltipData;
+  final String emptyLabel;
+
+  const AppDonutChart({
+    super.key,
+    required this.data,
+    required this.fallbackColor,
+    this.dataOrder = ChartDataOrder.input,
+    this.itemLimit,
+    this.maxHeight = 220,
+    this.centerSpaceRadius = 56,
+    this.sectionRadius = 26,
+    this.touchedSectionExpansion = 5,
+    this.sectionsSpace = 2,
+    this.showSectionLabels = false,
+    this.showLegend = true,
+    this.showLegendPercentages = true,
+    this.centerLabel,
+    this.centerValue,
+    this.centerLabelStyle,
+    this.centerValueStyle,
+    this.sectionLabelStyle,
+    this.legendLabelStyle,
+    this.valueFormatter = _defaultValueFormatter,
+    this.tooltipData,
+    this.emptyLabel = 'No chart data available',
+  }) : assert(itemLimit == null || itemLimit > 0),
+       assert(
+         maxHeight >
+             (centerSpaceRadius + sectionRadius + touchedSectionExpansion) * 2,
+       ),
+       assert(centerSpaceRadius >= 0),
+       assert(sectionRadius > 0);
+
+  @override
+  State<AppDonutChart> createState() => _AppDonutChartState();
+}
+
+class _AppDonutChartState extends State<AppDonutChart> {
+  int _touchedIndex = -1;
+
+  @override
+  Widget build(BuildContext context) {
+    final selected = _selectData(
+      widget.data.where((point) => point.value > 0).toList(growable: false),
+      order: widget.dataOrder,
+      limit: widget.itemLimit,
+    );
+    if (selected.isEmpty) {
+      return _EmptyChart(height: widget.maxHeight, label: widget.emptyLabel);
+    }
+
+    final total = selected.fold<double>(
+      0,
+      (sum, point) => sum + point.value.toDouble(),
+    );
+    final active = _touchedIndex >= 0 && _touchedIndex < selected.length
+        ? selected[_touchedIndex]
+        : null;
+    final extra = active == null ? null : widget.tooltipData?[active.name];
+    final centerLabel = active?.name ?? widget.centerLabel ?? 'Total';
+    final centerValue = active == null
+        ? widget.centerValue ?? widget.valueFormatter(total)
+        : widget.valueFormatter(active.value);
+    final centerLabelStyle =
+        widget.centerLabelStyle ?? Theme.of(context).textTheme.labelLarge;
+    final centerValueStyle =
+        widget.centerValueStyle ??
+        Theme.of(
+          context,
+        ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold);
+    final sectionStyle =
+        widget.sectionLabelStyle ??
+        Theme.of(context).textTheme.labelMedium?.copyWith(
+          color: Colors.white,
+          fontWeight: FontWeight.bold,
+        );
+
+    final resolvedHeight = math.max(
+      widget.maxHeight,
+      (widget.centerSpaceRadius +
+              widget.sectionRadius +
+              widget.touchedSectionExpansion) *
+          2,
+    );
+    final chart = SizedBox(
+      height: resolvedHeight,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          PieChart(
+            PieChartData(
+              startDegreeOffset: -90,
+              centerSpaceRadius: widget.centerSpaceRadius,
+              centerSpaceColor: Colors.transparent,
+              sectionsSpace: widget.sectionsSpace,
+              pieTouchData: PieTouchData(
+                touchCallback: (event, response) {
+                  final next =
+                      response?.touchedSection?.touchedSectionIndex ?? -1;
+                  if (next != _touchedIndex && mounted) {
+                    setState(() => _touchedIndex = next);
+                  }
+                },
+              ),
+              sections: [
+                for (var index = 0; index < selected.length; index++)
+                  PieChartSectionData(
+                    value: selected[index].value.toDouble(),
+                    color: selected[index].color ?? widget.fallbackColor,
+                    radius:
+                        widget.sectionRadius +
+                        (index == _touchedIndex
+                            ? widget.touchedSectionExpansion
+                            : 0),
+                    showTitle: widget.showSectionLabels,
+                    title:
+                        '${(selected[index].value.toDouble() / total * 100).round()}%',
+                    titleStyle: sectionStyle,
+                  ),
+              ],
+            ),
+          ),
+          SizedBox(
+            width: widget.centerSpaceRadius * 1.65,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    centerLabel,
+                    textAlign: TextAlign.center,
+                    style: centerLabelStyle,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    centerValue,
+                    textAlign: TextAlign.center,
+                    style: centerValueStyle,
+                  ),
+                  if (extra != null && extra.isNotEmpty) ...[
+                    const SizedBox(height: 3),
+                    for (final entry in extra.entries)
+                      Text(
+                        '${entry.key}: ${entry.value ?? '—'}',
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.labelMedium,
+                      ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (!widget.showLegend) return chart;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        chart,
+        const SizedBox(height: 8),
+        _ChartLegend(
+          data: selected,
+          fallbackColor: widget.fallbackColor,
+          valueFormatter: widget.valueFormatter,
+          showPercentages: widget.showLegendPercentages,
+          labelStyle: widget.legendLabelStyle,
+        ),
+      ],
+    );
+  }
+}
+
+/// A single-series line/trend chart.
+///
+/// Point colors are intentionally ignored; [fallbackColor] styles the entire
+/// line. Set [swapAxes] to render the category axis vertically. When
+/// [valueInterval] is omitted, the chart derives it from the resolved value
+/// range, targeting ten intervals with a minimum interval of two.
+class AppTrendChart extends StatelessWidget {
+  final List<ChartDataPoint> data;
+  final Color fallbackColor;
+  final bool swapAxes;
+  final ChartXAxisLabelRotation xAxisLabelRotation;
+  final double height;
+  final double lineWidth;
+  final bool isCurved;
+  final bool showDots;
+  final bool showArea;
+  final bool showGrid;
+  final double? minValue;
+  final double? maxValue;
+  final double? valueInterval;
+  final double? categoryInterval;
+  final double? categoryAxisReservedSize;
+  final double valueAxisReservedSize;
+  final TextStyle? categoryLabelStyle;
+  final TextStyle? valueLabelStyle;
+  final TextStyle? tooltipTextStyle;
+  final ChartValueFormatter valueFormatter;
+  final ChartTooltipData? tooltipData;
+  final String emptyLabel;
+
+  const AppTrendChart({
+    super.key,
+    required this.data,
+    required this.fallbackColor,
+    this.swapAxes = false,
+    this.xAxisLabelRotation = ChartXAxisLabelRotation.automatic,
+    this.height = 260,
+    this.lineWidth = 2.5,
+    this.isCurved = true,
+    this.showDots = false,
+    this.showArea = false,
+    this.showGrid = true,
+    this.minValue,
+    this.maxValue,
+    this.valueInterval,
+    this.categoryInterval,
+    this.categoryAxisReservedSize,
+    this.valueAxisReservedSize = 46,
+    this.categoryLabelStyle,
+    this.valueLabelStyle,
+    this.tooltipTextStyle,
+    this.valueFormatter = _defaultValueFormatter,
+    this.tooltipData,
+    this.emptyLabel = 'No trend data available',
+  }) : assert(height > 0),
+       assert(lineWidth > 0),
+       assert(valueInterval == null || valueInterval > 0),
+       assert(categoryInterval == null || categoryInterval > 0);
+
+  @override
+  Widget build(BuildContext context) {
+    if (data.isEmpty) return _EmptyChart(height: height, label: emptyLabel);
+
+    final categoryStyle = _categoryStyle(context, categoryLabelStyle);
+    final axisValueStyle = _valueStyle(context, valueLabelStyle);
+    final tooltipStyle = _tooltipStyle(context, tooltipTextStyle);
+    final bounds = _trendBounds(
+      data,
+      minValue: minValue,
+      maxValue: maxValue,
+      valueInterval: valueInterval,
+    );
+    final dividerColor = Theme.of(context).dividerColor;
+    final direction = Directionality.of(context);
+    final widest = _widestLabel(data, categoryStyle, direction);
+
+    return SizedBox(
+      height: height,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final rotate = _rotateLabels(
+            setting: xAxisLabelRotation,
+            swapAxes: swapAxes,
+            chartWidth: constraints.maxWidth,
+            itemCount: data.length,
+            widestLabel: widest,
+          );
+          final rawSlot = data.length < 2
+              ? constraints.maxWidth
+              : (constraints.maxWidth - valueAxisReservedSize) / data.length;
+          final effectiveLabelWidth = rotate
+              ? categoryStyle.fontSize ?? 10
+              : widest;
+          final resolvedCategoryInterval =
+              categoryInterval ??
+              math
+                  .max(
+                    1,
+                    (effectiveLabelWidth / math.max(rawSlot * 0.85, 1)).ceil(),
+                  )
+                  .toDouble();
+          final categoryReserved =
+              categoryAxisReservedSize ??
+              (swapAxes
+                  ? (widest + 14).clamp(54, 160).toDouble()
+                  : rotate
+                  ? (widest + 12).clamp(48, 130).toDouble()
+                  : 32);
+
+          return LineChart(
+            LineChartData(
+              rotationQuarterTurns: swapAxes ? 1 : 0,
+              minX: 0,
+              maxX: math.max(1, data.length - 1).toDouble(),
+              minY: bounds.min,
+              maxY: bounds.max,
+              clipData: const FlClipData.all(),
+              gridData: FlGridData(
+                show: showGrid,
+                drawVerticalLine: false,
+                horizontalInterval: bounds.interval,
+                getDrawingHorizontalLine: (_) =>
+                    FlLine(color: dividerColor.withAlpha(80), strokeWidth: 1),
+              ),
+              borderData: FlBorderData(
+                show: true,
+                border: Border(
+                  left: BorderSide(color: dividerColor),
+                  bottom: BorderSide(color: dividerColor),
+                ),
+              ),
+              titlesData: FlTitlesData(
+                topTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: false),
+                ),
+                rightTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: false),
+                ),
+                leftTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    reservedSize: valueAxisReservedSize,
+                    interval: bounds.interval,
+                    getTitlesWidget: (value, meta) => _valueTitle(
+                      value: value,
+                      meta: meta,
+                      style: axisValueStyle,
+                      formatter: valueFormatter,
+                    ),
+                  ),
+                ),
+                bottomTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    reservedSize: categoryReserved,
+                    interval: resolvedCategoryInterval,
+                    minIncluded: true,
+                    maxIncluded: true,
+                    getTitlesWidget: (value, meta) {
+                      final index = value.round();
+                      if ((value - index).abs() > 0.01 ||
+                          index < 0 ||
+                          index >= data.length) {
+                        return const SizedBox.shrink();
+                      }
+                      return _categoryTitle(
+                        label: data[index].name,
+                        meta: meta,
+                        style: categoryStyle,
+                        rotate: rotate,
+                      );
+                    },
+                  ),
+                ),
+              ),
+              lineTouchData: LineTouchData(
+                touchTooltipData: LineTouchTooltipData(
+                  fitInsideHorizontally: true,
+                  fitInsideVertically: true,
+                  tooltipBorder: BorderSide(color: dividerColor),
+                  getTooltipColor: (_) =>
+                      Theme.of(context).colorScheme.surfaceContainerHighest,
+                  getTooltipItems: (spots) => spots
+                      .map((spot) {
+                        final index = spot.spotIndex;
+                        if (index < 0 || index >= data.length) return null;
+                        return LineTooltipItem(
+                          _tooltipText(
+                            data[index],
+                            valueFormatter,
+                            tooltipData,
+                          ),
+                          tooltipStyle,
+                        );
+                      })
+                      .toList(growable: false),
+                ),
+              ),
+              lineBarsData: [
+                LineChartBarData(
+                  spots: [
+                    for (var index = 0; index < data.length; index++)
+                      FlSpot(index.toDouble(), data[index].value.toDouble()),
+                  ],
+                  color: fallbackColor,
+                  barWidth: lineWidth,
+                  isCurved: isCurved,
+                  preventCurveOverShooting: true,
+                  isStrokeCapRound: true,
+                  dotData: FlDotData(show: showDots),
+                  belowBarData: BarAreaData(
+                    show: showArea,
+                    color: fallbackColor.withAlpha(32),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}

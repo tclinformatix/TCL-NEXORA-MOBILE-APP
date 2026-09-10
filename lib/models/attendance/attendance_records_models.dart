@@ -339,7 +339,8 @@ class AttendanceRecordListItemModel {
               json['regularization_details'],
             )
           : null,
-      leave: json['leave'] is Map<String, dynamic> &&
+      leave:
+          json['leave'] is Map<String, dynamic> &&
               (json['leave'] as Map).isNotEmpty
           ? AttendanceRecordLeaveModel.fromJson(json['leave'])
           : null,
@@ -469,6 +470,418 @@ class AttendanceRecordsListResponseModel {
       summary: json['summary'] is Map<String, dynamic>
           ? AttendanceRecordsSummaryModel.fromJson(json['summary'])
           : AttendanceRecordsSummaryModel.empty(),
+    );
+  }
+}
+
+// ── Attendance Analytics ─────────────────────────────────────────────────────
+
+class AttendanceAnalyticsDayModel {
+  final String date;
+  final String weekday;
+  final bool isLocked;
+  final bool isHoliday;
+  final String? holidayName;
+  final Map<String, dynamic>? holidayInfo;
+
+  const AttendanceAnalyticsDayModel({
+    required this.date,
+    required this.weekday,
+    required this.isLocked,
+    required this.isHoliday,
+    this.holidayName,
+    this.holidayInfo,
+  });
+
+  factory AttendanceAnalyticsDayModel.fromJson(Map<String, dynamic> json) {
+    return AttendanceAnalyticsDayModel(
+      date: json['date']?.toString() ?? '',
+      weekday: json['weekday']?.toString() ?? '',
+      isLocked: json['is_locked'] as bool? ?? false,
+      isHoliday: json['is_holiday'] as bool? ?? false,
+      holidayName: json['holiday_name']?.toString(),
+      holidayInfo: json['holiday_info'] is Map
+          ? _asJsonMap(json['holiday_info'])
+          : null,
+    );
+  }
+}
+
+class AttendanceAnalyticsHeadcountModel {
+  final int total;
+  final int scheduled;
+  final int attended;
+  final int present;
+  final int absent;
+  final int late;
+  final int halfDay;
+  final int onLeave;
+  final int exchangedLeave;
+  final int holiday;
+
+  const AttendanceAnalyticsHeadcountModel({
+    required this.total,
+    required this.scheduled,
+    required this.attended,
+    required this.present,
+    required this.absent,
+    required this.late,
+    required this.halfDay,
+    required this.onLeave,
+    required this.exchangedLeave,
+    required this.holiday,
+  });
+
+  factory AttendanceAnalyticsHeadcountModel.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    return AttendanceAnalyticsHeadcountModel(
+      total: _asInt(json['total']),
+      scheduled: _asInt(json['scheduled']),
+      attended: _asInt(json['attended']),
+      present: _asInt(json['present']),
+      absent: _asInt(json['absent']),
+      late: _asInt(json['late']),
+      halfDay: _asInt(json['half_day']),
+      onLeave: _asInt(json['on_leave']),
+      exchangedLeave: _asInt(json['exchanged_leave']),
+      holiday: _asInt(json['holiday']),
+    );
+  }
+}
+
+class AttendanceAnalyticsRatesModel {
+  final double attendanceRate;
+  final double absenceRate;
+  final double punctualityRate;
+  final double halfDayRate;
+
+  const AttendanceAnalyticsRatesModel({
+    required this.attendanceRate,
+    required this.absenceRate,
+    required this.punctualityRate,
+    required this.halfDayRate,
+  });
+
+  factory AttendanceAnalyticsRatesModel.fromJson(Map<String, dynamic> json) {
+    return AttendanceAnalyticsRatesModel(
+      attendanceRate: _asDouble(json['attendance_rate']),
+      absenceRate: _asDouble(json['absence_rate']),
+      punctualityRate: _asDouble(json['punctuality_rate']),
+      halfDayRate: _asDouble(json['half_day_rate']),
+    );
+  }
+}
+
+class AttendanceAnalyticsStatusModel {
+  final String status;
+  final String label;
+  final int count;
+
+  const AttendanceAnalyticsStatusModel({
+    required this.status,
+    required this.label,
+    required this.count,
+  });
+
+  factory AttendanceAnalyticsStatusModel.fromJson(Map<String, dynamic> json) {
+    return AttendanceAnalyticsStatusModel(
+      status: json['status']?.toString() ?? '',
+      label: json['label']?.toString() ?? '',
+      count: _asInt(json['count']),
+    );
+  }
+}
+
+class AttendanceAnalyticsLateEmployeeModel {
+  final String pk;
+  final String employeeId;
+  final String name;
+  final int lateMinutes;
+
+  const AttendanceAnalyticsLateEmployeeModel({
+    required this.pk,
+    required this.employeeId,
+    required this.name,
+    required this.lateMinutes,
+  });
+
+  factory AttendanceAnalyticsLateEmployeeModel.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    return AttendanceAnalyticsLateEmployeeModel(
+      pk: json['pk']?.toString() ?? '',
+      employeeId: json['employee_id']?.toString() ?? '',
+      name: json['name']?.toString() ?? '',
+      lateMinutes: _asInt(json['late_minutes']),
+    );
+  }
+}
+
+class AttendanceAnalyticsPunctualityModel {
+  final int lateCount;
+  final int totalLateMinutes;
+  final double averageLateMinutes;
+  final List<AttendanceAnalyticsLateEmployeeModel> worstLate;
+
+  const AttendanceAnalyticsPunctualityModel({
+    required this.lateCount,
+    required this.totalLateMinutes,
+    required this.averageLateMinutes,
+    required this.worstLate,
+  });
+
+  factory AttendanceAnalyticsPunctualityModel.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    return AttendanceAnalyticsPunctualityModel(
+      lateCount: _asInt(json['late_count']),
+      totalLateMinutes: _asInt(json['total_late_minutes']),
+      averageLateMinutes: _asDouble(json['avg_late_minutes']),
+      worstLate: (json['worst_late'] as List? ?? const [])
+          .map(
+            (item) =>
+                AttendanceAnalyticsLateEmployeeModel.fromJson(_asJsonMap(item)),
+          )
+          .toList(growable: false),
+    );
+  }
+}
+
+class AttendanceAnalyticsShortDayEmployeeModel {
+  final String pk;
+  final String employeeId;
+  final String name;
+  final double workhours;
+
+  const AttendanceAnalyticsShortDayEmployeeModel({
+    required this.pk,
+    required this.employeeId,
+    required this.name,
+    required this.workhours,
+  });
+
+  factory AttendanceAnalyticsShortDayEmployeeModel.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    return AttendanceAnalyticsShortDayEmployeeModel(
+      pk: json['pk']?.toString() ?? '',
+      employeeId: json['employee_id']?.toString() ?? '',
+      name: json['name']?.toString() ?? '',
+      workhours: _asDouble(json['workhours']),
+    );
+  }
+}
+
+class AttendanceAnalyticsHoursModel {
+  final double standardWorkHours;
+  final double shortDayThreshold;
+  final double totalWorkhours;
+  final double averageWorkhours;
+  final double totalOvertimeHours;
+  final int overtimeEmployeeCount;
+  final int shortDayCount;
+  final List<AttendanceAnalyticsShortDayEmployeeModel> shortestDays;
+
+  const AttendanceAnalyticsHoursModel({
+    required this.standardWorkHours,
+    required this.shortDayThreshold,
+    required this.totalWorkhours,
+    required this.averageWorkhours,
+    required this.totalOvertimeHours,
+    required this.overtimeEmployeeCount,
+    required this.shortDayCount,
+    required this.shortestDays,
+  });
+
+  factory AttendanceAnalyticsHoursModel.fromJson(Map<String, dynamic> json) {
+    return AttendanceAnalyticsHoursModel(
+      standardWorkHours: _asDouble(json['standard_work_hours']),
+      shortDayThreshold: _asDouble(json['short_day_threshold']),
+      totalWorkhours: _asDouble(json['total_workhours']),
+      averageWorkhours: _asDouble(json['avg_workhours']),
+      totalOvertimeHours: _asDouble(json['total_overtime_hours']),
+      overtimeEmployeeCount: _asInt(json['overtime_employee_count']),
+      shortDayCount: _asInt(json['short_day_count']),
+      shortestDays: (json['shortest_days'] as List? ?? const [])
+          .map(
+            (item) => AttendanceAnalyticsShortDayEmployeeModel.fromJson(
+              _asJsonMap(item),
+            ),
+          )
+          .toList(growable: false),
+    );
+  }
+}
+
+class AttendanceAnalyticsCoverageModel {
+  final int missingCheckout;
+  final int provisional;
+  final int unverified;
+  final int manualEntries;
+  final int regularized;
+  final int locked;
+  final String? coverageTrackedFrom;
+  final bool dayCovered;
+
+  const AttendanceAnalyticsCoverageModel({
+    required this.missingCheckout,
+    required this.provisional,
+    required this.unverified,
+    required this.manualEntries,
+    required this.regularized,
+    required this.locked,
+    this.coverageTrackedFrom,
+    required this.dayCovered,
+  });
+
+  factory AttendanceAnalyticsCoverageModel.fromJson(Map<String, dynamic> json) {
+    return AttendanceAnalyticsCoverageModel(
+      missingCheckout: _asInt(json['missing_checkout']),
+      provisional: _asInt(json['provisional']),
+      unverified: _asInt(json['unverified']),
+      manualEntries: _asInt(json['manual_entries']),
+      regularized: _asInt(json['regularized']),
+      locked: _asInt(json['locked']),
+      coverageTrackedFrom: json['coverage_tracked_from']?.toString(),
+      dayCovered: json['day_covered'] as bool? ?? false,
+    );
+  }
+}
+
+class AttendanceAnalyticsBreakdownModel {
+  final int? id;
+  final String name;
+  final int total;
+  final int scheduled;
+  final int attended;
+  final int absent;
+  final int late;
+  final int onLeave;
+  final double attendanceRate;
+  final double absenceRate;
+
+  const AttendanceAnalyticsBreakdownModel({
+    this.id,
+    required this.name,
+    required this.total,
+    required this.scheduled,
+    required this.attended,
+    required this.absent,
+    required this.late,
+    required this.onLeave,
+    required this.attendanceRate,
+    required this.absenceRate,
+  });
+
+  factory AttendanceAnalyticsBreakdownModel.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    return AttendanceAnalyticsBreakdownModel(
+      id: json['id'] == null ? null : _asInt(json['id']),
+      name: json['name']?.toString() ?? '',
+      total: _asInt(json['total']),
+      scheduled: _asInt(json['scheduled']),
+      attended: _asInt(json['attended']),
+      absent: _asInt(json['absent']),
+      late: _asInt(json['late']),
+      onLeave: _asInt(json['on_leave']),
+      attendanceRate: _asDouble(json['attendance_rate']),
+      absenceRate: _asDouble(json['absence_rate']),
+    );
+  }
+}
+
+class AttendanceAnalyticsTrendModel {
+  final String date;
+  final int scheduled;
+  final int attended;
+  final int absent;
+  final int late;
+  final double attendanceRate;
+
+  const AttendanceAnalyticsTrendModel({
+    required this.date,
+    required this.scheduled,
+    required this.attended,
+    required this.absent,
+    required this.late,
+    required this.attendanceRate,
+  });
+
+  factory AttendanceAnalyticsTrendModel.fromJson(Map<String, dynamic> json) {
+    return AttendanceAnalyticsTrendModel(
+      date: json['date']?.toString() ?? '',
+      scheduled: _asInt(json['scheduled']),
+      attended: _asInt(json['attended']),
+      absent: _asInt(json['absent']),
+      late: _asInt(json['late']),
+      attendanceRate: _asDouble(json['attendance_rate']),
+    );
+  }
+}
+
+class AttendanceAnalyticsModel {
+  final AttendanceAnalyticsDayModel day;
+  final AttendanceAnalyticsHeadcountModel headcount;
+  final AttendanceAnalyticsRatesModel rates;
+  final List<AttendanceAnalyticsStatusModel> statusBreakdown;
+  final AttendanceAnalyticsPunctualityModel punctuality;
+  final AttendanceAnalyticsHoursModel hours;
+  final AttendanceAnalyticsCoverageModel coverage;
+  final List<AttendanceAnalyticsBreakdownModel> departmentBreakdown;
+  final List<AttendanceAnalyticsBreakdownModel> locationBreakdown;
+  final List<AttendanceAnalyticsTrendModel> trend;
+
+  const AttendanceAnalyticsModel({
+    required this.day,
+    required this.headcount,
+    required this.rates,
+    required this.statusBreakdown,
+    required this.punctuality,
+    required this.hours,
+    required this.coverage,
+    required this.departmentBreakdown,
+    required this.locationBreakdown,
+    required this.trend,
+  });
+
+  factory AttendanceAnalyticsModel.fromJson(Map<String, dynamic> json) {
+    return AttendanceAnalyticsModel(
+      day: AttendanceAnalyticsDayModel.fromJson(_asJsonMap(json['day'])),
+      headcount: AttendanceAnalyticsHeadcountModel.fromJson(
+        _asJsonMap(json['headcount']),
+      ),
+      rates: AttendanceAnalyticsRatesModel.fromJson(_asJsonMap(json['rates'])),
+      statusBreakdown: (json['status_breakdown'] as List? ?? const [])
+          .map(
+            (item) => AttendanceAnalyticsStatusModel.fromJson(_asJsonMap(item)),
+          )
+          .toList(growable: false),
+      punctuality: AttendanceAnalyticsPunctualityModel.fromJson(
+        _asJsonMap(json['punctuality']),
+      ),
+      hours: AttendanceAnalyticsHoursModel.fromJson(_asJsonMap(json['hours'])),
+      coverage: AttendanceAnalyticsCoverageModel.fromJson(
+        _asJsonMap(json['coverage']),
+      ),
+      departmentBreakdown: (json['department_breakdown'] as List? ?? const [])
+          .map(
+            (item) =>
+                AttendanceAnalyticsBreakdownModel.fromJson(_asJsonMap(item)),
+          )
+          .toList(growable: false),
+      locationBreakdown: (json['location_breakdown'] as List? ?? const [])
+          .map(
+            (item) =>
+                AttendanceAnalyticsBreakdownModel.fromJson(_asJsonMap(item)),
+          )
+          .toList(growable: false),
+      trend: (json['trend'] as List? ?? const [])
+          .map(
+            (item) => AttendanceAnalyticsTrendModel.fromJson(_asJsonMap(item)),
+          )
+          .toList(growable: false),
     );
   }
 }
@@ -938,9 +1351,7 @@ class AttendanceIngestHealthIssueModel {
     this.adminHint,
   });
 
-  factory AttendanceIngestHealthIssueModel.fromJson(
-    Map<String, dynamic> json,
-  ) {
+  factory AttendanceIngestHealthIssueModel.fromJson(Map<String, dynamic> json) {
     return AttendanceIngestHealthIssueModel(
       code: json['code']?.toString() ?? '',
       severity: json['severity']?.toString() ?? 'ok',
