@@ -376,7 +376,7 @@ class _KpiGrid extends StatelessWidget {
             ? 6
             : constraints.maxWidth >= 680
             ? 3
-            : constraints.maxWidth >= 330
+            : constraints.maxWidth >= 300
             ? 2
             : 1;
         const gap = 10.0;
@@ -507,7 +507,7 @@ class _DayComposition extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Expanded(
               child: Text(
@@ -523,11 +523,11 @@ class _DayComposition extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 4),
         AppStackedBarChart(
           data: statusPoints,
           fallbackColor: AppTheme.primaryColor,
-          height: 32,
+          height: 18,
           barHeight: 18,
           tooltipData: tooltipData,
         ),
@@ -773,6 +773,7 @@ class _AttendanceTrend extends StatelessWidget {
       minValue: minRate,
       maxValue: maxRate,
       categoryInterval: trend.length > 20 ? 3 : null,
+      valueAxisReservedSize: 40,
       valueFormatter: (value) => '${_compactNumber(value)}%',
       tooltipData: tooltipData,
     );

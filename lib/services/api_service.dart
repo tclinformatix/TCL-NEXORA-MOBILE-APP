@@ -34,7 +34,7 @@ class BackendConfig {
     }
   }
 
-  static String get debugHost => _isPhysicalDevice ? 'http://192.168.11.63' : 'http://10.0.2.2';
+  static String get debugHost => _isPhysicalDevice ? 'http://192.168.11.112' : 'http://10.0.2.2';
 
   static String apiBaseUrl(BackendSource source) {
     final int port = switch (source) {
