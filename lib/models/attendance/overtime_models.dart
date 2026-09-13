@@ -6,8 +6,7 @@ int _asInt(dynamic v, [int fallback = 0]) {
 }
 
 /// A key/label pair for the small fixed label maps (`calculation_type`,
-/// `status`) the utils endpoints return — see
-/// `lib/screens/attendance/overtime_api_doc.txt`.
+/// `status`) the utils endpoints return.
 class KeyLabelOption {
   final String key;
   final String label;

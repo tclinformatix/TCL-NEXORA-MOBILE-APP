@@ -4,8 +4,7 @@ import 'entity_filter_dropdown.dart';
 
 /// Specialized [EntityFilterDropdown] for the company selector present in
 /// nearly every feature's filter drawer (and often its create/update forms
-/// too) — the "global reusable company filter" referenced in
-/// `lib/screens/attendance/new_utils_and_filter_doc.txt`.
+/// too).
 ///
 /// Company lists always come from the unpaginated `static` utils flag, so
 /// "only one loaded" reliably means "only one exists" — unlike paginated

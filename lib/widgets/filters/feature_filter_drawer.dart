@@ -12,9 +12,8 @@ import '../loaders/skeleton/filters_list_skeleton_loader.dart';
 ///
 /// Callers only supply the actual filter fields (typically
 /// [EntityFilterDropdown]s) as [children]; open it as a `Scaffold.endDrawer`
-/// the same way `_buildFilters()` was used before. See
-/// `lib/screens/attendance/new_utils_and_filter_doc.txt` for the convention
-/// this consolidates and `workshifts_screen.dart` for a reference usage.
+/// the same way `_buildFilters()` was used before. See `workshifts_screen.dart`
+/// for a reference usage.
 class FeatureFilterDrawer extends StatelessWidget {
   final String title;
   final double width;

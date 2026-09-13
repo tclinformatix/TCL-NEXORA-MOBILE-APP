@@ -9,8 +9,7 @@ import 'searchable_dropdown.dart';
 /// repeats (company, location, department, project, etc.) on top of
 /// [SearchableDropdown] — including its pagination ("Load More") support.
 ///
-/// This is the "global reusable company filter" solution referenced in
-/// `lib/screens/attendance/new_utils_and_filter_doc.txt`: since company
+/// This is a "global reusable company filter" solution, since company
 /// (and now location/department) filters all follow the identical
 /// "pick by display text, resolve to id" shape, one generic widget covers
 /// all of them instead of re-deriving matches by hand per feature.

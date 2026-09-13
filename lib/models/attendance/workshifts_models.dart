@@ -56,8 +56,7 @@ class WorkshiftDepartmentModel {
 }
 
 /// Response of `GET /workshifts/utils/`. Each field is only populated when
-/// its corresponding query-param flag was requested — see
-/// `lib/screens/attendance/workshifts_api_doc.txt`.
+/// its corresponding query-param flag was requested.
 class WorkshiftsUtilsResponse {
   final List<WorkshiftsUtilsCompanyModel> companies;
   final UtilsPaginatedList<WorkshiftLocationModel>? locations;

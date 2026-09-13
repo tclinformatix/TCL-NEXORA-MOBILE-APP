@@ -85,8 +85,7 @@ class AttendanceRecordsDepartmentModel {
 }
 
 /// Response of `GET /attendance-records/utils/`. Each field is only
-/// populated when its corresponding query-param flag was requested — see
-/// `lib/screens/attendance/attendance_records_api_doc.txt`.
+/// populated when its corresponding query-param flag was requested
 class AttendanceRecordsUtilsResponse {
   final List<AttendanceRecordsCompanyModel> companies;
   final Map<String, String> employeeStatusChoices;

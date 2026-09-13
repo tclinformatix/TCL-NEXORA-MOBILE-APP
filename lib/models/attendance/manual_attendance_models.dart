@@ -130,8 +130,7 @@ class ManualAttendanceLeavePolicyModel {
 }
 
 /// Response of `GET /manual-attendance/utils/`. Each field is only populated
-/// when its corresponding query-param flag was requested — see
-/// `lib/screens/attendance/manual_attendance_api_doc.txt`.
+/// when its corresponding query-param flag was requested
 class ManualAttendanceUtilsResponse {
   final List<ManualAttendanceCompanyModel> companies;
   final Map<String, String> statusChoices;

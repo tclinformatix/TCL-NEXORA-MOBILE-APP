@@ -763,7 +763,7 @@ class OvertimeRecordFormModal extends StatefulWidget {
 
   /// Only used to scope the Employee/Overtime Type/Pay Period searches — the
   /// record's company isn't part of the create/update payload nor the detail
-  /// response (see `overtime_api_doc.txt`), so it's never submitted.
+  /// response, so it's never submitted.
   final int? defaultCompanyId;
 
   /// Already-loaded detail to prefill from when editing (the Details screen

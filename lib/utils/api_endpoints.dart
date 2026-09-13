@@ -261,12 +261,7 @@ class ApiEndpoints {
       '$myRegularizationRequestBaseUrl/$pk/delete/';
   static String myRegularizationRequestSubmit(String pk) =>
       '$myRegularizationRequestBaseUrl/$pk/submit/';
-  // The API doc lists both audit-model-history and audit-history-by-id under
-  // the same `{id}/history/` path (a copy-paste artifact in the doc — see
-  // `my_regularization_request_api_doc.txt`). Following the convention used
-  // by every other feature (and by Employee Regularization specifically),
-  // model history is unscoped (`model-history/`) and per-record history is
-  // scoped by id (`{pk}/history/`).
+
   static const String myRegularizationRequestModelHistory =
       '$myRegularizationRequestBaseUrl/model-history/';
   static String myRegularizationRequestHistoryById(String pk) =>

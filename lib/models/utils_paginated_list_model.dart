@@ -2,8 +2,7 @@
 /// endpoints across the app for large sub-lists (locations, departments,
 /// managers, etc.): `{ count, next, results }`.
 ///
-/// See `lib/screens/attendance/new_utils_and_filter_doc.txt` for the
-/// backend convention this follows. The [next] field is a full URL to the
+/// The [next] field is a full URL to the
 /// following page; rather than hardcoding a per-feature page query param
 /// name (it differs per list, e.g. `locations_page`, `managers_page`), use
 /// [nextPageQueryParams] to read the query params straight out of it and
