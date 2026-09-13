@@ -30,8 +30,9 @@ class PermissionFeature {
   static const attendanceRegularization = "attendance-regularization";
   static const attendanceRegularizationRequest =
       "attendance-regularization-request";
-  static const overtimeTypes = "overtime-types";
-  static const overtimeRecords = "overtime-records";
+  static const overtime = "overtime";
+  static const overtimeType = "overtime-type";
+  static const overtimeRecord = "overtime-record";
   static const holiday = "holiday";
   static const leaveManagement = "leave-management";
   static const leavePolicy = "leave-policy";

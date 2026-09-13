@@ -272,6 +272,37 @@ class ApiEndpoints {
   static String myRegularizationRequestHistoryById(String pk) =>
       '$myRegularizationRequestBaseUrl/$pk/history/';
 
+  static const String overtimeTypeBaseUrl = '$attendanceBaseUrl/overtime-type';
+  static const String overtimeTypeUtils = '$overtimeTypeBaseUrl/utils/';
+  static const String overtimeTypeFetch = '$overtimeTypeBaseUrl/fetch-all/';
+  static const String overtimeTypeCreate = '$overtimeTypeBaseUrl/create/';
+  static String overtimeTypeUpdate(String pk) =>
+      '$overtimeTypeBaseUrl/$pk/update/';
+  static String overtimeTypeDelete(String pk) =>
+      '$overtimeTypeBaseUrl/$pk/delete/';
+  static const String overtimeTypeModelHistory =
+      '$overtimeTypeBaseUrl/model-history/';
+  static String overtimeTypeHistoryById(String pk) =>
+      '$overtimeTypeBaseUrl/$pk/history/';
+
+  static const String overtimeRecordBaseUrl =
+      '$attendanceBaseUrl/overtime-record';
+  static const String overtimeRecordUtils = '$overtimeRecordBaseUrl/utils/';
+  static const String overtimeRecordFetch = '$overtimeRecordBaseUrl/fetch-all/';
+  static String overtimeRecordDetail(String pk) =>
+      '$overtimeRecordBaseUrl/$pk/detail/';
+  static const String overtimeRecordCreate = '$overtimeRecordBaseUrl/create/';
+  static String overtimeRecordUpdate(String pk) =>
+      '$overtimeRecordBaseUrl/$pk/update/';
+  static String overtimeRecordDelete(String pk) =>
+      '$overtimeRecordBaseUrl/$pk/delete/';
+  static String overtimeRecordApprove(String pk) =>
+      '$overtimeRecordBaseUrl/$pk/approve/';
+  static const String overtimeRecordModelHistory =
+      '$overtimeRecordBaseUrl/model-history/';
+  static String overtimeRecordHistoryById(String pk) =>
+      '$overtimeRecordBaseUrl/$pk/history/';
+
   // Salary Advance Endpoints
   static const String salaryAdvanceBaseUrl = '/salary_advances';
   static const String salaryAdvanceEmployeeBaseUrl =

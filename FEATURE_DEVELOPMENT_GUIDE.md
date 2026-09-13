@@ -236,8 +236,9 @@ All under `lib/widgets/`. **Check this list before writing a new filter/dropdown
 |---|---|
 | `SearchableDropdown` | Base single-select dropdown w/ optional search box and pagination (`hasMore`/`isLoadingMore`/`onLoadMore` → appends a "Load More" row). Read the gotcha in [§11](#11-known-gotchas--lessons-learned) before using its search box for anything server-side. |
 | `EntityFilterDropdown<T>` | Generic single-select filter field bound to a `List<T>` — wraps `SearchableDropdown` and does the "match picked display string back to the model, extract its id" work via `displayText`/`idOf`/`onChanged(Object? id)`. Use for location/department/project/employee/etc. filters. |
-| `CompanyFilterDropdown<T>` | Specialized `EntityFilterDropdown<T>` for company selectors specifically — **use this, not a raw `EntityFilterDropdown`, for every company dropdown** (filter drawer *and* forms). Auto-disables when `items.length <= 1`; defaults `label`/`icon`/`defaultValue` to `'Company'`/`Icons.apartment_rounded`/`'Select Company'`. |
+| `CompanyFilterDropdown<T>` | Specialized `EntityFilterDropdown<T>` for company selectors specifically — **use this, not a raw `EntityFilterDropdown`, for every company dropdown** (filter drawer *and* forms). Auto-disables when `items.length <= 1`; defaults `label`/`icon`/`defaultValue` to `'Company'`/`Icons.apartment_rounded`/`'Select Company'`. Optional `enabled` (default `true`, ANDed with the auto-disable check) lets a caller force it read-only, e.g. a view-mode form — see the Overtime case study. |
 | `FeatureFilterDrawer` | The `Scaffold.endDrawer` chrome every filter drawer needs — header/close button, skeleton while utils load, error card on failure, optional "Reset Filters" button. Pass your dropdowns as `children`. |
+| `FeatureFilterBottomSheet` + `showFeatureFilterBottomSheet()` | Modal-bottom-sheet counterpart to `FeatureFilterDrawer`, for a paginated list hosted inside a screen's **tab** rather than as its own routed screen — capped to at most half the screen height. See [§7 → List tab](#list-tab-a-paginated-list-hosted-inside-a-screens-tab). |
 | `MultiSelectField` + `MultiSelectPickerSheet<T>` + `showMultiSelectPickerSheet()` | For a field whose payload is genuinely an array of **multiple** selected ids (rare — most "array in the API" fields still only ever hold one id in practice, see the Workshifts case study). The picker sheet is a bottom sheet with search/checkboxes/"Load More" that — unlike `SearchableDropdown` — updates *live* while open, if the caller wraps its `builder` in a `Consumer<YourProvider>`. |
 | `MultiSelectSearchableDropdown<T>` + `MultiSelectOptionTile` | Multi-select that stays a form-field-styled dropdown (anchored `OverlayPortal` panel) instead of routing to a sheet — use when the multi-select should sit inline in a form like the single-select dropdowns do. **Controlled**: caller owns `selectedItems` (full objects, so chips survive a search) and gets the next full list via `onChanged`. The closed field shows the selection as removable chips in a height-capped, scrollable area (`chipsAreaMaxHeight`). Selected items are **removed** from the panel's option list (they're already chips), so option rows have no checkbox — tapping adds. `SELECT ALL` / `DESELECT ALL` are contextual (only the one that applies, both when the loaded page is partially selected) and act on loaded options only; the panel shows an empty state when every loaded option is selected, keeping "Load More Options" visible while `hasMore`. Row design is the caller's via `optionBuilder`; `MultiSelectOptionTile` (checkbox optional, tint, tap-to-toggle) is also usable standalone. Panel appends pages live while open (unlike `SearchableDropdown`). Reference: the employee picker in `ManualAttendanceBulkUpdateModal`. |
 
@@ -341,6 +342,32 @@ Shape (see `workshifts_screen.dart` / `attendance_settings_screen.dart` / `requi
 - List cards: wrap in `InkWell` with `onTap` pushing the details route if the feature has one (see
   [§4](#4-routing--navigation)); `PopupMenuButton` for Edit/Delete/View History, each item gated on
   its permission.
+
+### List tab (a paginated list hosted inside a screen's tab)
+
+When a paginated list is one of several tabs on a bigger screen — not a standalone routed screen — see
+the [Overtime case study](#overtime). The shape above still applies (own `resetDataAndState()` →
+`checkActionPermissions` → `fetchUtils()` in `initState`, own status-driven sliver chain, own FAB, own
+`PaginationNavigationWidget`, each tab as its own nested `Scaffold` per
+[Details screen (with tabs)](#details-screen-with-tabs)) with **one difference: filters use a modal
+bottom sheet, not an end drawer.**
+
+An end drawer would only ever be reachable via that tab's own `Scaffold.of(context)` (the nearest
+ancestor `Scaffold`), which works but reads oddly — a `Drawer` hanging off one tab of a screen, rather
+than the screen as a whole. Instead:
+
+- The tab's search field's `suffix` is a small `Row`, not a single widget: the existing clear-search
+  `IconButton` (only when the search text is non-empty) followed by a permanent filter `IconButton`.
+- Tapping the filter icon opens `FeatureFilterBottomSheet` via `showFeatureFilterBottomSheet(context,
+  builder: ...)` (`lib/widgets/filters/feature_filter_bottom_sheet.dart`) — the modal-bottom-sheet
+  counterpart to `FeatureFilterDrawer`, with the same utils-status-driven skeleton/error/reset shell.
+  Capped to **at most half the screen height** (`isScrollControlled: true` +
+  `constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.5)`, both baked into
+  `showFeatureFilterBottomSheet`) and shrinks to fit when there are only one or two filters.
+- Everything inside the sheet — `CompanyFilterDropdown`/`EntityFilterDropdown` children, `onReset` —
+  is identical to what would have gone in a `FeatureFilterDrawer`; only the shell changed. Drop the
+  `width`/`isDense`-for-drawer-width plumbing (`LayoutBuilder` computing a max drawer width) since the
+  sheet is already full-width.
 
 ### Details screen (with tabs)
 
@@ -753,6 +780,66 @@ features again — not required reading for unrelated feature work.
   `TickerProviderStateMixin` (not `SingleTickerProviderStateMixin`) and a `_rebuildTabs()` that
   recreates the `TabController` when the tab count changes.
 
+### Overtime (`lib/screens/attendance/overtime_screen.dart`, `overtime_record_tab.dart`, `overtime_record_details_screen.dart`)
+
+- A single sidebar-reachable screen (`overtime` feature/permission) whose two tabs — Overtime Type and
+  Overtime Record — are each a fully independent standalone list (own permissions, own company filter,
+  own search, own utils/list/CRUD/audit state), per the API doc's explicit instruction. Modeled as: an
+  outer `OvertimeScreen` (`OvertimeProvider`, checking only the `overtime`/`view` gate) wrapping a
+  `NestedScrollView` (outer `CustomSliverAppBar` + `TabBar`) whose `TabBarView` children are each their
+  **own** `Scaffold` — same "each tab is its own Scaffold" rule as a tabbed details screen, just applied
+  to a top-level list screen instead. Since both tabs' `TabBarView` children build eagerly, there's no
+  real distinction between the doc's "initially" (screen-level `view` checks) and "on mount" (per-tab
+  CRUD/audit checks) — both happen the moment the screen opens.
+- This is the reference example for the [§7 → List tab](#list-tab-a-paginated-list-hosted-inside-a-screens-tab)
+  pattern: both tabs use a search field with a filter icon in its `suffix` opening
+  `FeatureFilterBottomSheet`, not an end drawer. Overtime Type's `fetch-all` also takes a `search` query
+  param (confirmed directly, not in the original doc text) — added after the fact, so its provider's
+  `handleSearch`/`clearSearch`/`_searchQuery` mirror Overtime Record's from the start rather than being
+  bolted on inconsistently.
+- Overtime Type's create/edit/view modal is one widget (`OvertimeTypeFormModal`) with a
+  `create | edit | view` mode enum — `view` renders every field read-only and, if
+  `hasUpdatePermission`, shows an in-place "Edit" button that flips a local `_isEditing` flag rather than
+  closing and reopening in edit mode.
+- Added an optional `enabled` field to `CompanyFilterDropdown` (default `true`, combined as
+  `enabled && items.length > 1`) — needed to force it read-only in the Type modal's `view` mode, which
+  the widget couldn't do before (it only auto-disabled itself for a single-company list). Backward
+  compatible; reuse this instead of dropping to a raw `EntityFilterDropdown` when a **company** dropdown
+  specifically needs to be forced disabled.
+- Overtime Record's `employee` field is the string `employee_id` (e.g. `"TCL10126"`), not a numeric id —
+  the utils `employee=true` list has no numeric `id` at all, and the detail response's `employee` value
+  matches the string form exactly. The create-request sample's `"employee": 1` is treated as a
+  documentation placeholder, same judgment call as Workshifts' UUID-placeholder case.
+- Overtime Record's create/update payload and detail response both omit `company` entirely, even though
+  the utils endpoint needs `company_id` to scope Employee/Overtime Type/Pay Period searches. The
+  create/edit form therefore has its own Company field used **only** to scope those three searches
+  (never submitted). On create it defaults to the record tab's currently-filtered company; on edit
+  (opened from the Details screen, which has no company context at all) it starts unselected — the
+  already-assigned Employee/Overtime Type/Pay Period are still shown correctly via injected "ref" items
+  (same technique as Workshift form's `_editLocationRef`/`_editDepartmentRef`), and only need a company
+  pick if the user wants to search for *different* options.
+- Employee/Overtime Type/Pay Period are independent of each other (confirmed by the doc) but all scoped
+  by the same Company, so the form batches all three into one utils call per §5 whenever the company
+  changes, while the filter drawer (which only needs Employee + Overtime Type, no Pay Period) batches its
+  own two in a separate call — both patterns mirror `ManualAttendanceProvider`'s
+  `_fetchScopedFilterOptions`, just against two different flag subsets for the same company id.
+- Approve/Reject on the Overtime Record Details screen call a dedicated `{pk}/approve/` endpoint
+  directly (not the signatory system) — both actions are gated by the single `approve` permission per
+  the doc, exposed as `hasApprovePermission`/`hasRejectPermission` (both reading the same underlying
+  flag) on `OvertimeRecordDetailsProvider`. Per explicit instruction, Approve/Reject are `CustomSliverAppBar`
+  `actions` (plain `IconButton`s, colored green/danger), not part of the `ExpandableFab` — only
+  Edit/Delete/Audit History are FAB actions here. The confirmation dialogs still reuse the plain
+  `ActionConfirmationDialog` + `CustomTextFormField` shape from `SignatoryDetailsSection`'s
+  approve/reject dialogs, just without a signatory layer id.
+- `PermissionFeature.overtimeTypes`/`overtimeRecords` (hyphenated, plural, unused anywhere) were
+  replaced with `overtime`/`overtimeType`/`overtimeRecord` to exactly match the API doc's feature keys —
+  the old constants were pre-existing but never referenced, and didn't match the backend's actual
+  feature names (`overtime_type`/`overtime_record`, underscored singular).
+- Every `SolidColorChip` in these screens passes an explicit `labelStyle` using `labelSmall` (not the
+  widget's own `bodySmall` default) — e.g.
+  `labelStyle: Theme.of(context).textTheme.labelLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.bold)`.
+  A per-feature style choice, not a change to `SolidColorChip`'s default.
+
 ### Attendance Records file split
 
 `lib/screens/attendance/` — reference example of the
@@ -800,3 +887,4 @@ one file, then was broken up into:
 | A bulk mutation over an entity set × date range | `ManualAttendanceBulkUpdateModal` + `submitBulkUpdate` in `manual_attendance_provider.dart` |
 | Read-only detail display sections | `InfoCard`/`InfoRow` usage in `workshift_details_screen.dart` or `attendance_settings_screen.dart` |
 | Splitting a modal-heavy screen into `modals/` + `utils/` sub-folders | `lib/screens/attendance/` (screen + `modals/` + `utils/`) — see the [case study](#attendance-records-file-split) |
+| A top-level screen whose tabs are each independent standalone lists (own permissions/filters/CRUD) | `lib/screens/attendance/overtime_screen.dart` + `overtime_record_tab.dart` — see the [Overtime case study](#overtime) |
