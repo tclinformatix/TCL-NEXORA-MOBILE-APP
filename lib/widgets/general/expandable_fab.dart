@@ -199,7 +199,7 @@ class ActionButton extends StatelessWidget {
         child: InkWell(
           onTap: onPressed,
           child: Padding(
-            padding: const EdgeInsetsGeometry.all(16),
+            padding: const EdgeInsetsGeometry.all(14),
             child: Icon(icon, color: Colors.white),
           ),
         ),
