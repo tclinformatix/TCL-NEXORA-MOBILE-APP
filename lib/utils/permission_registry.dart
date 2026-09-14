@@ -34,6 +34,8 @@ class PermissionFeature {
   static const overtimeType = "overtime-type";
   static const overtimeRecord = "overtime-record";
   static const holiday = "holiday";
+  static const companyHoliday = "company-holiday";
+  static const employeeSpecificHoliday = "employee-specific-holiday";
   static const leaveManagement = "leave-management";
   static const leavePolicy = "leave-policy";
   static const leaveApproval = "leave-approval";

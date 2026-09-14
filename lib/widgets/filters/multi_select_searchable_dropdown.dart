@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
@@ -115,6 +117,7 @@ class _MultiSelectSearchableDropdownState<T>
   bool _open = false;
   bool _openUpward = false;
   double _panelWidth = 280;
+  double _panelMaxHeight = 300;
 
   TextEditingController get _searchController =>
       widget.searchController ??
@@ -176,12 +179,27 @@ class _MultiSelectSearchableDropdownState<T>
     if (box == null) return;
     final size = box.size;
     final topLeft = box.localToGlobal(Offset.zero);
-    final screenH = MediaQuery.of(context).size.height;
-    final spaceBelow = screenH - (topLeft.dy + size.height);
+    final mediaQuery = MediaQuery.of(context);
+    // `padding.bottom` covers system UI the keyboard doesn't (the gesture
+    // bar / home indicator); `viewInsets.bottom` covers the keyboard itself.
+    // Whichever is currently larger is what actually eats into the bottom of
+    // the screen, so the panel doesn't render underneath either.
+    final bottomInset = math.max(
+      mediaQuery.viewInsets.bottom,
+      mediaQuery.padding.bottom,
+    );
+    final screenHeight = mediaQuery.size.height - bottomInset;
+    final spaceBelow = screenHeight - (topLeft.dy + size.height);
+    final spaceAbove = topLeft.dy - mediaQuery.padding.top;
+    final openUpward = spaceBelow < 300 && spaceAbove > spaceBelow;
 
     setState(() {
       _panelWidth = size.width;
-      _openUpward = spaceBelow < 300 && topLeft.dy > spaceBelow;
+      _openUpward = openUpward;
+      _panelMaxHeight = ((openUpward ? spaceAbove : spaceBelow) - 6.0).clamp(
+        160.0,
+        420.0,
+      );
       _open = true;
     });
     _portalController.show();
@@ -371,7 +389,7 @@ class _MultiSelectSearchableDropdownState<T>
             child: SizedBox(
               width: _panelWidth,
               child: _MultiSelectPanel(
-                maxHeight: MediaQuery.of(context).size.height * 0.5,
+                maxHeight: _panelMaxHeight,
                 searchController: _searchController,
                 searchHint: widget.searchHint,
                 onSearchChanged: widget.onSearchChanged,

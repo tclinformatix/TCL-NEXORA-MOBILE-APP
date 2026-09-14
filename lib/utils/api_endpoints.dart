@@ -298,6 +298,45 @@ class ApiEndpoints {
   static String overtimeRecordHistoryById(String pk) =>
       '$overtimeRecordBaseUrl/$pk/history/';
 
+  static const String companyHolidayBaseUrl =
+      '$attendanceBaseUrl/company-holiday';
+  static const String companyHolidayUtils = '$companyHolidayBaseUrl/utils/';
+  static const String companyHolidayFetch = '$companyHolidayBaseUrl/fetch-all/';
+  // The API document accidentally names the overtime-type create endpoint;
+  // every other company-holiday endpoint and response uses this resource.
+  static const String companyHolidayCreate = '$companyHolidayBaseUrl/create/';
+  static String companyHolidayDetails(String pk) =>
+      '$companyHolidayBaseUrl/$pk/details/';
+  static String companyHolidayUpdate(String pk) =>
+      '$companyHolidayBaseUrl/$pk/update/';
+  static String companyHolidayDelete(String pk) =>
+      '$companyHolidayBaseUrl/$pk/delete/';
+  static const String companyHolidayModelHistory =
+      '$companyHolidayBaseUrl/model-history/';
+  static String companyHolidayHistoryById(String pk) =>
+      '$companyHolidayBaseUrl/$pk/history/';
+
+  static const String employeeSpecificHolidayBaseUrl =
+      '$attendanceBaseUrl/employee-specific-holiday';
+  // The documented utils sample's own pagination URL establishes this path;
+  // the preceding overtime-record URL is a copy/paste error.
+  static const String employeeSpecificHolidayUtils =
+      '$employeeSpecificHolidayBaseUrl/utils/';
+  static const String employeeSpecificHolidayFetch =
+      '$employeeSpecificHolidayBaseUrl/fetch-employee-specific-holidays/';
+  static const String employeeSpecificHolidayCreate =
+      '$employeeSpecificHolidayBaseUrl/create-employee-specific-holidays/';
+  static String employeeSpecificHolidayUpdate(String pk) =>
+      '$employeeSpecificHolidayBaseUrl/$pk/update-employee-specific-holidays/';
+  static String employeeSpecificHolidayDelete(String pk) =>
+      '$employeeSpecificHolidayBaseUrl/$pk/delete-employee-specific-holidays/';
+  static const String employeeSpecificHolidayBulkUpdate =
+      '$employeeSpecificHolidayBaseUrl/bulk-update/';
+  static const String employeeSpecificHolidayModelHistory =
+      '$employeeSpecificHolidayBaseUrl/model-history/';
+  static String employeeSpecificHolidayHistoryById(String pk) =>
+      '$employeeSpecificHolidayBaseUrl/$pk/history/';
+
   // Salary Advance Endpoints
   static const String salaryAdvanceBaseUrl = '/salary_advances';
   static const String salaryAdvanceEmployeeBaseUrl =

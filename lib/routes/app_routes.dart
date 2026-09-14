@@ -47,6 +47,8 @@ import '../screens/attendance/my_regularization_request_screen.dart';
 import '../screens/attendance/my_regularization_request_details_screen.dart';
 import '../screens/attendance/overtime_screen.dart';
 import '../screens/attendance/overtime_record_details_screen.dart';
+import '../screens/attendance/holiday_screen.dart';
+import '../screens/attendance/company_holiday_details_screen.dart';
 
 /// The app routes class.
 ///
@@ -119,6 +121,9 @@ class AppRoutes {
   static const String attendanceOvertime = '/attendance/overtime';
   static const String attendanceOvertimeRecordDetails =
       '/attendance/overtime-record-details';
+  static const String attendanceHoliday = '/attendance/holiday';
+  static const String attendanceCompanyHolidayDetails =
+      '/attendance/company-holiday-details';
 
   // Requisition Management Routes
   static const String requisitionList =
@@ -233,6 +238,7 @@ class AppRoutes {
         'attendance-regularization-request' =>
           AppRoutes.attendanceMyRegularizationRequest,
         'overtime' => AppRoutes.attendanceOvertime,
+        'holiday' => AppRoutes.attendanceHoliday,
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
       };
     }
@@ -359,6 +365,11 @@ class AppRoutes {
     attendanceOvertimeRecordDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return OvertimeRecordDetailsScreen(recordId: args);
+    },
+    attendanceHoliday: (context) => const HolidayScreen(),
+    attendanceCompanyHolidayDetails: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments as int;
+      return CompanyHolidayDetailsScreen(holidayId: args);
     },
 
     requisitionList: (context) => const RequisitionListScreen(),

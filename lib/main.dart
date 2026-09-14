@@ -35,12 +35,17 @@ import 'package:nexora/providers/attendanceProviders/overtime_provider.dart';
 import 'package:nexora/providers/attendanceProviders/overtime_type_provider.dart';
 import 'package:nexora/providers/attendanceProviders/overtime_record_provider.dart';
 import 'package:nexora/providers/attendanceProviders/overtime_record_details_provider.dart';
+import 'package:nexora/providers/attendanceProviders/holiday_provider.dart';
+import 'package:nexora/providers/attendanceProviders/company_holiday_provider.dart';
+import 'package:nexora/providers/attendanceProviders/company_holiday_details_provider.dart';
+import 'package:nexora/providers/attendanceProviders/employee_specific_holiday_provider.dart';
 import 'package:nexora/repositories/attendanceRepositories/attendance_settings_repository.dart';
 import 'package:nexora/repositories/attendanceRepositories/workshifts_repository.dart';
 import 'package:nexora/repositories/attendanceRepositories/manual_attendance_repository.dart';
 import 'package:nexora/repositories/attendanceRepositories/employee_regularization_repository.dart';
 import 'package:nexora/repositories/attendanceRepositories/my_regularization_request_repository.dart';
 import 'package:nexora/repositories/attendanceRepositories/overtime_repository.dart';
+import 'package:nexora/repositories/attendanceRepositories/holiday_repository.dart';
 import 'package:nexora/providers/employeeProviders/employee_bulk_operations_provider.dart';
 import 'package:nexora/providers/employeeProviders/employee_export_data_provider.dart';
 import 'package:nexora/providers/accounting/accounting_configuration_provider.dart';
@@ -168,6 +173,10 @@ Future<void> main() async {
         Provider(
           create: (context) =>
               OvertimeRepository(apiService: context.read<ApiService>()),
+        ),
+        Provider(
+          create: (context) =>
+              HolidayRepository(apiService: context.read<ApiService>()),
         ),
         Provider(
           create: (context) => ErpSignatoryApprovalsRepository(
@@ -325,6 +334,22 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => OvertimeRecordDetailsProvider(
             repository: context.read<OvertimeRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(create: (context) => HolidayProvider()),
+        ChangeNotifierProvider(
+          create: (context) => CompanyHolidayProvider(
+            repository: context.read<HolidayRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => CompanyHolidayDetailsProvider(
+            repository: context.read<HolidayRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => EmployeeSpecificHolidayProvider(
+            repository: context.read<HolidayRepository>(),
           ),
         ),
         ChangeNotifierProvider(
