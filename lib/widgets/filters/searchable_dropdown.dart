@@ -119,6 +119,28 @@ class _SearchableDropdownFormFieldState extends FormFieldState<String> {
 
 // ── Field + overlay ──────────────────────────────────────────────────────
 
+/// The device's raw top/bottom safe-area insets (status bar / notch, and
+/// gesture bar / home indicator), read directly from the platform [View]
+/// rather than the ambient [MediaQuery].
+///
+/// An ancestor [SafeArea] — such as the one
+/// `showModalBottomSheet(useSafeArea: true)` wraps its content in — marks
+/// its consumed padding as spent for regular child content via
+/// `MediaQuery.removePadding`. But the dropdown's panel paints into the
+/// [Overlay]'s own coordinate space, outside that [Padding] box, so relying
+/// on the (already zeroed-out) ambient `MediaQuery.padding` there would
+/// under-count the real inset and let the panel render under the gesture
+/// bar. Going straight to the [View] sidesteps that bookkeeping entirely.
+EdgeInsets _rawSafeInsets(BuildContext context) {
+  final view = View.of(context);
+  final ratio = view.devicePixelRatio;
+  final bottom = math.max(
+    view.padding.bottom / ratio,
+    view.viewInsets.bottom / ratio,
+  );
+  return EdgeInsets.only(top: view.padding.top / ratio, bottom: bottom);
+}
+
 class _SearchableDropdownField extends StatefulWidget {
   final double width;
   final String label;
@@ -191,17 +213,10 @@ class _SearchableDropdownFieldState extends State<_SearchableDropdownField> {
     final size = box.size;
     final topLeft = box.localToGlobal(Offset.zero);
     final mediaQuery = MediaQuery.of(context);
-    // `padding.bottom` covers system UI the keyboard doesn't (the gesture
-    // bar / home indicator); `viewInsets.bottom` covers the keyboard itself.
-    // Whichever is currently larger is what actually eats into the bottom of
-    // the screen, so the panel doesn't render underneath either.
-    final bottomInset = math.max(
-      mediaQuery.viewInsets.bottom,
-      mediaQuery.padding.bottom,
-    );
-    final screenHeight = mediaQuery.size.height - bottomInset;
+    final safeInsets = _rawSafeInsets(context);
+    final screenHeight = mediaQuery.size.height - safeInsets.bottom;
     final spaceBelow = screenHeight - (topLeft.dy + size.height);
-    final spaceAbove = topLeft.dy - mediaQuery.padding.top;
+    final spaceAbove = topLeft.dy - safeInsets.top;
     final openUpward = spaceBelow < 300 && spaceAbove > spaceBelow;
 
     setState(() {
