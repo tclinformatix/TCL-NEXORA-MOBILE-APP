@@ -129,7 +129,8 @@ EdgeInsets _rawSafeInsets(BuildContext context) {
 }
 
 class _MultiSelectSearchableDropdownState<T>
-    extends State<MultiSelectSearchableDropdown<T>> {
+    extends State<MultiSelectSearchableDropdown<T>>
+    with WidgetsBindingObserver {
   final _portalController = OverlayPortalController();
   final _link = LayerLink();
   final _fieldKey = GlobalKey();
@@ -139,17 +140,36 @@ class _MultiSelectSearchableDropdownState<T>
   bool _open = false;
   bool _openUpward = false;
   double _panelWidth = 280;
-  double _panelMaxHeight = 300;
 
   TextEditingController get _searchController =>
       widget.searchController ??
       (_internalSearchController ??= TextEditingController());
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _internalSearchController?.dispose();
     _chipsScrollController.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeMetrics() {
+    // Relying solely on `MediaQuery.of(context)` inside `_panelMaxHeightFor`
+    // to trigger a rebuild only worked for the *first* keyboard show/hide
+    // while a menu stayed open — not reliably on every subsequent toggle,
+    // given how `OverlayPortal`'s deferred-layout overlay child interacts
+    // with `InheritedWidget` dependency tracking. `didChangeMetrics` is the
+    // framework's direct, unconditional "window metrics changed" signal
+    // (dropdown_button2 leaned on the same hook for this exact reason), so
+    // force a rebuild here instead whenever the menu is open.
+    if (_open) setState(() {});
   }
 
   void _addItem(T item) {
@@ -206,18 +226,36 @@ class _MultiSelectSearchableDropdownState<T>
     final screenHeight = mediaQuery.size.height - safeInsets.bottom;
     final spaceBelow = screenHeight - (topLeft.dy + size.height);
     final spaceAbove = topLeft.dy - safeInsets.top;
-    final openUpward = spaceBelow < 300 && spaceAbove > spaceBelow;
 
     setState(() {
       _panelWidth = size.width;
-      _openUpward = openUpward;
-      _panelMaxHeight = ((openUpward ? spaceAbove : spaceBelow) - 6.0).clamp(
-        160.0,
-        420.0,
-      );
+      _openUpward = spaceBelow < 300 && spaceAbove > spaceBelow;
       _open = true;
     });
     _portalController.show();
+  }
+
+  /// Space available for the panel in the already-chosen direction
+  /// (`_openUpward`), recomputed on *every* overlay build rather than only
+  /// once when the menu opened. The global keyboard-avoidance wrapper (see
+  /// `main.dart`) can push the whole app — this field included — up by a
+  /// large amount well after the menu is already open, which would
+  /// otherwise leave a stale, oversized panel rendering past the status
+  /// bar. Reading `MediaQuery` here (via the overlay's own `context`, not
+  /// just the tap handler's) is what makes this reactive: it registers this
+  /// computation as a dependent of `MediaQuery`, so it re-runs whenever the
+  /// keyboard shows or hides.
+  double _panelMaxHeightFor(BuildContext context) {
+    final box = _fieldKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null) return 300.0;
+    final size = box.size;
+    final topLeft = box.localToGlobal(Offset.zero);
+    final mediaQuery = MediaQuery.of(context);
+    final safeInsets = _rawSafeInsets(context);
+    final screenHeight = mediaQuery.size.height - safeInsets.bottom;
+    final spaceBelow = screenHeight - (topLeft.dy + size.height);
+    final spaceAbove = topLeft.dy - safeInsets.top;
+    return ((_openUpward ? spaceAbove : spaceBelow) - 6.0).clamp(160.0, 420.0);
   }
 
   void _close() {
@@ -404,7 +442,7 @@ class _MultiSelectSearchableDropdownState<T>
             child: SizedBox(
               width: _panelWidth,
               child: _MultiSelectPanel(
-                maxHeight: _panelMaxHeight,
+                maxHeight: _panelMaxHeightFor(context),
                 searchController: _searchController,
                 searchHint: widget.searchHint,
                 onSearchChanged: widget.onSearchChanged,

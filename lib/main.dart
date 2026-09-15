@@ -516,6 +516,55 @@ class MyApp extends StatelessWidget {
         initialRoute: AppRoutes.splash,
         routes: AppRoutes.routes,
         onGenerateRoute: AppRoutes.onGenerateRoute,
+        builder: (context, child) => _KeyboardAvoider(child: child),
+      ),
+    );
+  }
+}
+
+/// Pushes the whole app above the on-screen keyboard, in one place, instead
+/// of every screen/modal/drawer/bottom sheet having to add its own
+/// `MediaQuery.viewInsets.bottom` padding.
+///
+/// Sits above the [Navigator] (via [MaterialApp.builder]), so it covers
+/// every route, dialog, bottom sheet, and drawer the app pushes — not just
+/// the widget that happens to be focused. It consumes `viewInsets.bottom`
+/// itself (as padding) and zeroes it out in the [MediaQuery] handed to
+/// [child], so nested consumers — a `Scaffold`'s own
+/// `resizeToAvoidBottomInset`, or a modal's now-unnecessary manual
+/// `viewInsets.bottom` padding — see no keyboard inset left to react to and
+/// don't double-compensate.
+///
+class _KeyboardAvoider extends StatelessWidget {
+  final Widget? child;
+
+  const _KeyboardAvoider({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final mediaQuery = MediaQuery.of(context);
+    final viewInsets = mediaQuery.viewInsets;
+
+    return MediaQuery(
+      data: mediaQuery.copyWith(
+        viewInsets: EdgeInsets.only(
+          left: viewInsets.left,
+          top: viewInsets.top,
+          right: viewInsets.right,
+        ),
+      ),
+      /// Deliberately a plain [Padding], not an animated one — matching
+      /// `Scaffold`'s own (non-animated) body resize. Widgets elsewhere that
+      /// reposition themselves off a measured global position (e.g. the
+      /// searchable dropdowns' overlay panels, which re-measure on
+      /// `WidgetsBindingObserver.didChangeMetrics`) read that position the very
+      /// next frame after the keyboard inset changes; an `AnimatedPadding` here
+      /// would still be mid-animation at that point, so they'd measure a stale,
+      /// pre-shift position every time. The keyboard's own native slide
+      /// animation already makes the transition feel smooth regardless.
+      child: Padding(
+        padding: EdgeInsets.only(bottom: viewInsets.bottom),
+        child: child,
       ),
     );
   }
