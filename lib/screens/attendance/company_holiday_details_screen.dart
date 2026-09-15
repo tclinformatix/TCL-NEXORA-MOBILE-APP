@@ -140,47 +140,49 @@ class _CompanyHolidayDetailsScreenState
 
     return Scaffold(
       floatingActionButton: _fab(provider),
-      body: RefreshIndicator(
-        onRefresh: () => provider.fetchDetails(widget.holidayId, force: true),
-        child: CustomScrollView(
-          slivers: [
-            CustomSliverAppBar(
-              floating: true,
-              pinned: true,
-              leading: IconButton(
-                icon: const Icon(Icons.arrow_back_ios_new_rounded),
-                onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
+      body: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: () => provider.fetchDetails(widget.holidayId, force: true),
+          child: CustomScrollView(
+            slivers: [
+              CustomSliverAppBar(
+                floating: true,
+                pinned: true,
+                leading: IconButton(
+                  icon: const Icon(Icons.arrow_back_ios_new_rounded),
+                  onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
+                ),
+                title: 'Company Holiday Details',
+                subtitle: provider.details?.name,
               ),
-              title: 'Company Holiday Details',
-              subtitle: provider.details?.name,
-            ),
-            if (provider.detailsStatus == DataUiStatus.loading ||
-                provider.detailsStatus == DataUiStatus.initial)
-              const SliverFillRemaining(
-                child: GenericSkeletonLoader(itemCount: 5, itemHeight: 115),
-              )
-            else if (provider.detailsStatus == DataUiStatus.error)
-              SliverFillRemaining(
-                hasScrollBody: false,
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Text(
-                      provider.detailsError ?? 'Failed to load holiday details',
+              if (provider.detailsStatus == DataUiStatus.loading ||
+                  provider.detailsStatus == DataUiStatus.initial)
+                const SliverFillRemaining(
+                  child: GenericSkeletonLoader(itemCount: 5, itemHeight: 115),
+                )
+              else if (provider.detailsStatus == DataUiStatus.error)
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(
+                        provider.detailsError ?? 'Failed to load holiday details',
+                      ),
                     ),
                   ),
+                )
+              else if (provider.details case final details?)
+                SliverList.list(
+                  children: [
+                    _scheduleCard(details),
+                    _recurrenceCard(details),
+                    _auditCard(details),
+                    const SizedBox(height: 88),
+                  ],
                 ),
-              )
-            else if (provider.details case final details?)
-              SliverList.list(
-                children: [
-                  _scheduleCard(details),
-                  _recurrenceCard(details),
-                  _auditCard(details),
-                  const SizedBox(height: 88),
-                ],
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );

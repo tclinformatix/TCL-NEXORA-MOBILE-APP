@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -26,6 +25,23 @@ String holidayEmployeeDisplay(HolidayEmployeeOptionModel employee) {
   return name.isEmpty ? employee.employeeId : '$name (${employee.employeeId})';
 }
 
+const Map<String, String> _companyHolidayTypes = {
+  'none': 'One Time (default)',
+  'weekly': 'Weekly',
+  'monthly': 'Monthly',
+  'yearly': 'Yearly',
+};
+
+const Map<String, String> _companyHolidayWeekdays = {
+  'saturday': 'Saturday',
+  'sunday': 'Sunday',
+  'monday': 'Monday',
+  'tuesday': 'Tuesday',
+  'wednesday': 'Wednesday',
+  'thursday': 'Thursday',
+  'friday': 'Friday',
+};
+
 class CompanyHolidayFormModal extends StatefulWidget {
   final CompanyHolidayDetailModel? initialData;
   final int? defaultCompanyId;
@@ -48,7 +64,6 @@ class _CompanyHolidayFormModalState extends State<CompanyHolidayFormModal> {
   final _descriptionController = TextEditingController();
   final _dateController = TextEditingController();
   final _endDateController = TextEditingController();
-  final _intervalController = TextEditingController(text: '1');
   final _companySearchController = TextEditingController();
   final _locationSearchController = TextEditingController();
   Timer? _locationDebounce;
@@ -58,7 +73,7 @@ class _CompanyHolidayFormModalState extends State<CompanyHolidayFormModal> {
   DateTime? _date;
   DateTime? _endDate;
   String _holidayType = 'none';
-  String? _nonWorkingDay;
+  final Set<String> _nonWorkingDays = {};
 
   @override
   void initState() {
@@ -73,16 +88,18 @@ class _CompanyHolidayFormModalState extends State<CompanyHolidayFormModal> {
       _endDate = data.endDate;
       _dateController.text = _formatDate(_date);
       _endDateController.text = _formatDate(_endDate);
-      _nonWorkingDay = data.nonWorkingDays;
+      final nonWorkingDays = data.nonWorkingDays;
+      if (nonWorkingDays != null && nonWorkingDays.trim().isNotEmpty) {
+        _nonWorkingDays.addAll(
+          nonWorkingDays.split(',').map((day) => day.trim()),
+        );
+      }
       if (data.isRecurringWeekly) {
         _holidayType = 'weekly';
-        _intervalController.text = data.recurringWeekly.toString();
       } else if (data.isRecurringMonthly) {
         _holidayType = 'monthly';
-        _intervalController.text = data.recurringMonthly.toString();
       } else if (data.isRecurringYearly) {
         _holidayType = 'yearly';
-        _intervalController.text = data.recurringYearly.toString();
       }
     }
     _locationSearchController.addListener(_onLocationSearch);
@@ -102,7 +119,6 @@ class _CompanyHolidayFormModalState extends State<CompanyHolidayFormModal> {
     _descriptionController.dispose();
     _dateController.dispose();
     _endDateController.dispose();
-    _intervalController.dispose();
     _companySearchController.dispose();
     _locationSearchController.dispose();
     _locationDebounce?.cancel();
@@ -163,37 +179,39 @@ class _CompanyHolidayFormModalState extends State<CompanyHolidayFormModal> {
 
   void _submit() {
     final name = _nameController.text.trim();
-    final interval = int.tryParse(_intervalController.text.trim()) ?? 0;
+    final isWeekly = _holidayType == 'weekly';
     if (_companyId == null) return _warn('Select a company.');
     if (_locationId == null) return _warn('Select a location.');
     if (name.isEmpty) return _warn('Enter a holiday name.');
-    if (_date == null || _endDate == null) {
-      return _warn('Select both start and end dates.');
-    }
-    if (_endDate!.isBefore(_date!)) {
-      return _warn('End date cannot be before start date.');
-    }
-    if (_holidayType != 'none' && interval < 1) {
-      return _warn('Recurrence interval must be at least 1.');
-    }
-    if (_holidayType == 'weekly' && _nonWorkingDay == null) {
-      return _warn('Select a non-working day.');
+    if (isWeekly) {
+      if (_nonWorkingDays.isEmpty) {
+        return _warn('Select at least one non-working day.');
+      }
+    } else {
+      if (_date == null || _endDate == null) {
+        return _warn('Select both start and end dates.');
+      }
+      if (_endDate!.isBefore(_date!)) {
+        return _warn('End date cannot be before start date.');
+      }
     }
 
     Navigator.pop(context, <String, dynamic>{
       if (!widget.isEdit) 'company': _companyId,
       'location': _locationId,
       'name': name,
-      'date': _formatDate(_date),
-      'end_date': _formatDate(_endDate),
+      'date': isWeekly ? '' : _formatDate(_date),
+      'end_date': isWeekly ? '' : _formatDate(_endDate),
       'description': _descriptionController.text.trim(),
-      'is_recurring_weekly': _holidayType == 'weekly',
+      'is_recurring_weekly': isWeekly,
       'is_recurring_monthly': _holidayType == 'monthly',
       'is_recurring_yearly': _holidayType == 'yearly',
-      'recurring_weekly': _holidayType == 'weekly' ? interval : 0,
-      'recurring_monthly': _holidayType == 'monthly' ? interval : 0,
-      'recurring_yearly': _holidayType == 'yearly' ? interval : 0,
-      'non_working_days': _holidayType == 'weekly' ? _nonWorkingDay ?? '' : '',
+      'recurring_weekly': 0,
+      'recurring_monthly': 0,
+      'recurring_yearly': 0,
+      'non_working_days': isWeekly
+          ? _orderedDays(_companyHolidayWeekdays, _nonWorkingDays).join(',')
+          : '',
     });
   }
 
@@ -226,21 +244,6 @@ class _CompanyHolidayFormModalState extends State<CompanyHolidayFormModal> {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<CompanyHolidayProvider>();
-    const recurrenceTypes = {
-      'none': 'One Time',
-      'weekly': 'Weekly',
-      'monthly': 'Monthly',
-      'yearly': 'Yearly',
-    };
-    const weekdays = {
-      'monday': 'Monday',
-      'tuesday': 'Tuesday',
-      'wednesday': 'Wednesday',
-      'thursday': 'Thursday',
-      'friday': 'Friday',
-      'saturday': 'Saturday',
-      'sunday': 'Sunday',
-    };
 
     return SafeArea(
       child: Padding(
@@ -302,64 +305,47 @@ class _CompanyHolidayFormModalState extends State<CompanyHolidayFormModal> {
                     isRequired: true,
                   ),
                   const SizedBox(height: 16),
-                  _responsiveFields(
-                    CustomTextFormField(
-                      controller: _dateController,
-                      label: 'Start Date',
-                      hint: 'Select date',
-                      isRequired: true,
-                      isReadOnly: true,
-                      suffixIcon: const Icon(Icons.calendar_today_outlined),
-                      onTap: () => _pickDate(end: false),
-                    ),
-                    CustomTextFormField(
-                      controller: _endDateController,
-                      label: 'End Date',
-                      hint: 'Select date',
-                      isRequired: true,
-                      isReadOnly: true,
-                      suffixIcon: const Icon(Icons.event_outlined),
-                      onTap: () => _pickDate(end: true),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  EntityFilterDropdown<MapEntry<String, String>>(
-                    label: 'Holiday Type',
-                    icon: Icons.repeat_rounded,
-                    defaultValue: 'Select Holiday Type',
-                    items: recurrenceTypes.entries.toList(),
-                    displayText: (item) => item.value,
-                    idOf: (item) => item.key,
-                    selectedId: _holidayType,
-                    onChanged: (id) => setState(() {
-                      _holidayType = id as String? ?? 'none';
-                      if (_holidayType != 'weekly') _nonWorkingDay = null;
+                  _HolidayTypeField(
+                    value: _holidayType,
+                    onChanged: (value) => setState(() {
+                      _holidayType = value;
+                      if (_holidayType != 'weekly') _nonWorkingDays.clear();
                     }),
                   ),
-                  if (_holidayType != 'none') ...[
-                    const SizedBox(height: 16),
-                    CustomTextFormField(
-                      controller: _intervalController,
-                      label: 'Repeat Every',
-                      hint: 'Enter recurrence interval',
-                      isRequired: true,
-                      textInputType: TextInputType.number,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    ),
-                  ],
                   if (_holidayType == 'weekly') ...[
-                    const SizedBox(height: 16),
-                    EntityFilterDropdown<MapEntry<String, String>>(
-                      label: 'Non-working Day',
-                      icon: Icons.event_busy_outlined,
+                    const SizedBox(height: 20),
+                    _WeekdaysField(
+                      title: 'Non-working Days',
                       isRequired: true,
-                      defaultValue: 'Select Day',
-                      items: weekdays.entries.toList(),
-                      displayText: (item) => item.value,
-                      idOf: (item) => item.key,
-                      selectedId: _nonWorkingDay,
-                      onChanged: (id) =>
-                          setState(() => _nonWorkingDay = id as String?),
+                      choices: _companyHolidayWeekdays,
+                      selected: _nonWorkingDays,
+                      onToggle: (day) => setState(() {
+                        _nonWorkingDays.contains(day)
+                            ? _nonWorkingDays.remove(day)
+                            : _nonWorkingDays.add(day);
+                      }),
+                    ),
+                  ] else ...[
+                    const SizedBox(height: 16),
+                    _responsiveFields(
+                      CustomTextFormField(
+                        controller: _dateController,
+                        label: 'Start Date',
+                        hint: 'Select date',
+                        isRequired: true,
+                        isReadOnly: true,
+                        suffixIcon: const Icon(Icons.calendar_today_outlined),
+                        onTap: () => _pickDate(end: false),
+                      ),
+                      CustomTextFormField(
+                        controller: _endDateController,
+                        label: 'End Date',
+                        hint: 'Select date',
+                        isRequired: true,
+                        isReadOnly: true,
+                        suffixIcon: const Icon(Icons.event_outlined),
+                        onTap: () => _pickDate(end: true),
+                      ),
                     ),
                   ],
                   const SizedBox(height: 16),
@@ -616,7 +602,9 @@ class _EmployeeHolidayFormModalState extends State<EmployeeHolidayFormModal> {
                     _employeeField(provider),
                   ),
                   const SizedBox(height: 20),
-                  _HolidayDaysField(
+                  _WeekdaysField(
+                    title: 'Holiday Days',
+                    isRequired: true,
                     choices: provider.dayChoices,
                     selected: _days,
                     onToggle: (day) => setState(() {
@@ -990,7 +978,9 @@ class _EmployeeHolidayBulkUpdateModalState
                           ),
                   ),
                   const SizedBox(height: 20),
-                  _HolidayDaysField(
+                  _WeekdaysField(
+                    title: 'Holiday Days',
+                    isRequired: true,
                     choices: provider.dayChoices,
                     selected: _days,
                     onToggle: (day) => setState(() {
@@ -1064,12 +1054,61 @@ class _EmployeeHolidayBulkUpdateModalState
   }
 }
 
-class _HolidayDaysField extends StatelessWidget {
+class _HolidayTypeField extends StatelessWidget {
+  final String value;
+  final ValueChanged<String> onChanged;
+
+  const _HolidayTypeField({required this.value, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Holiday Type',
+          style: Theme.of(
+            context,
+          ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 8),
+        RadioGroup<String>(
+          groupValue: value,
+          onChanged: (selected) => onChanged(selected ?? 'none'),
+          child: Container(
+            decoration: BoxDecoration(
+              border: Border.all(color: Theme.of(context).dividerColor),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: _companyHolidayTypes.entries
+                  .map(
+                    (entry) => RadioListTile<String>(
+                      dense: true,
+                      value: entry.key,
+                      title: Text(entry.value),
+                    ),
+                  )
+                  .toList(growable: false),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _WeekdaysField extends StatelessWidget {
+  final String title;
+  final bool isRequired;
   final Map<String, String> choices;
   final Set<String> selected;
   final ValueChanged<String> onToggle;
 
-  const _HolidayDaysField({
+  const _WeekdaysField({
+    required this.title,
+    this.isRequired = false,
     required this.choices,
     required this.selected,
     required this.onToggle,
@@ -1081,13 +1120,14 @@ class _HolidayDaysField extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text.rich(
-          const TextSpan(
-            text: 'Holiday Days',
+          TextSpan(
+            text: title,
             children: [
-              TextSpan(
-                text: ' *',
-                style: TextStyle(color: AppTheme.dangerColor),
-              ),
+              if (isRequired)
+                const TextSpan(
+                  text: ' *',
+                  style: TextStyle(color: AppTheme.dangerColor),
+                ),
             ],
           ),
           style: Theme.of(
@@ -1095,18 +1135,25 @@ class _HolidayDaysField extends StatelessWidget {
           ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 4,
-          children: choices.entries
-              .map(
-                (item) => FilterChip(
-                  label: Text(item.value),
-                  selected: selected.contains(item.key),
-                  onSelected: (_) => onToggle(item.key),
-                ),
-              )
-              .toList(growable: false),
+        Container(
+          decoration: BoxDecoration(
+            border: Border.all(color: Theme.of(context).dividerColor),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: choices.entries
+                .map(
+                  (entry) => CheckboxListTile(
+                    dense: true,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    value: selected.contains(entry.key),
+                    title: Text(entry.value),
+                    onChanged: (_) => onToggle(entry.key),
+                  ),
+                )
+                .toList(growable: false),
+          ),
         ),
       ],
     );
