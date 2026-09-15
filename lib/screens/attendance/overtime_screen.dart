@@ -102,7 +102,7 @@ class _OvertimeScreenState extends State<OvertimeScreen>
               CustomSliverAppBar(
                 floating: true,
                 pinned: true,
-                title: 'Overtime',
+                title: 'Overtime Management',
                 appBarBottomWidget: PreferredSize(
                   preferredSize: const Size.fromHeight(kToolbarHeight - 14),
                   child: TabBar(
@@ -364,7 +364,14 @@ class _OvertimeTypeTabState extends State<OvertimeTypeTab> {
               ),
             ),
 
-            if (!provider.hasViewPermission) ...[
+            if (provider.actionPermissionStatus == DataUiStatus.initial ||
+                provider.actionPermissionStatus == DataUiStatus.loading ||
+                provider.utilsStatus == DataUiStatus.loading ||
+                provider.listStatus == DataUiStatus.loading) ...[
+              const SliverFillRemaining(
+                child: GenericSkeletonLoader(itemCount: 7, itemHeight: 110),
+              ),
+            ] else if (!provider.hasViewPermission) ...[
               SliverFillRemaining(
                 hasScrollBody: false,
                 child: NoPermissionDialog(
@@ -373,11 +380,6 @@ class _OvertimeTypeTabState extends State<OvertimeTypeTab> {
                     PermissionAction.view,
                   ),
                 ),
-              ),
-            ] else if (provider.utilsStatus == DataUiStatus.loading ||
-                provider.listStatus == DataUiStatus.loading) ...[
-              const SliverFillRemaining(
-                child: GenericSkeletonLoader(itemCount: 7, itemHeight: 110),
               ),
             ] else if (provider.utilsStatus == DataUiStatus.error) ...[
               SliverFillRemaining(
@@ -662,20 +664,26 @@ class OvertimeTypeCard extends StatelessWidget {
                                 SolidColorChip(
                                   label: item.overtimeCode,
                                   color: AppTheme.secondaryColor,
-                                  labelStyle: Theme.of(context).textTheme.labelLarge
+                                  labelStyle: Theme.of(context)
+                                      .textTheme
+                                      .labelLarge
                                       ?.copyWith(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.bold,
-                                  ),
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.bold,
+                                      ),
                                 ),
                                 SolidColorChip(
                                   label: item.isActive ? 'Active' : 'Inactive',
-                                  color: item.isActive ? Colors.green : Colors.grey,
-                                  labelStyle: Theme.of(context).textTheme.labelLarge
+                                  color: item.isActive
+                                      ? Colors.green
+                                      : Colors.grey,
+                                  labelStyle: Theme.of(context)
+                                      .textTheme
+                                      .labelLarge
                                       ?.copyWith(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.bold,
-                                  ),
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.bold,
+                                      ),
                                 ),
                               ],
                             ),
@@ -683,9 +691,8 @@ class OvertimeTypeCard extends StatelessWidget {
 
                           Text(
                             item.overtimeName,
-                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(fontWeight: FontWeight.bold),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -696,26 +703,27 @@ class OvertimeTypeCard extends StatelessWidget {
 
                   PopupMenuButton(
                     itemBuilder: (context) => [
-                      if (onView != null)...[
+                      if (onView != null) ...[
                         PopupMenuItem(onTap: onView, child: const Text('View')),
                       ],
 
-                      if (canEdit)...[PopupMenuItem(onTap: onEdit, child: const Text('Edit')),],
+                      if (canEdit) ...[
+                        PopupMenuItem(onTap: onEdit, child: const Text('Edit')),
+                      ],
 
-                      if (canDelete)...[
+                      if (canDelete) ...[
                         PopupMenuItem(
                           onTap: () => onDelete?.call(),
                           child: const Text('Delete'),
                         ),
                       ],
 
-                      if (canViewHistory)...[
+                      if (canViewHistory) ...[
                         PopupMenuItem(
                           onTap: onViewHistory,
                           child: const Text('Audit History'),
                         ),
                       ],
-
                     ],
                   ),
                 ],
@@ -726,9 +734,9 @@ class OvertimeTypeCard extends StatelessWidget {
                 padding: const EdgeInsets.all(6),
                 decoration: ShapeDecoration(
                   shape: RoundedSuperellipseBorder(
-                      borderRadius: BorderRadius.circular(8)
+                    borderRadius: BorderRadius.circular(8),
                   ),
-                  color: Colors.blueGrey.withAlpha(60)
+                  color: Colors.blueGrey.withAlpha(60),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

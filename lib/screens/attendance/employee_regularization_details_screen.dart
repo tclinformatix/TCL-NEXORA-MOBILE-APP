@@ -184,63 +184,65 @@ class _EmployeeRegularizationDetailsScreenState
     return DefaultTabController(
       length: hasSignatories ? 2 : 1,
       child: Scaffold(
-        body: NestedScrollView(
-          headerSliverBuilder: (context, innerBoxIsScrolled) => [
-            CustomSliverAppBar(
-              floating: true,
-              pinned: true,
-              leading: IconButton(
-                onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
-                icon: const Icon(Icons.arrow_back_ios_new_rounded),
-              ),
-              title: 'Employee Regularization Details',
-              subtitle: details == null
-                  ? null
-                  : '${details.employeeDetails.employeeFullName} [${details.employeeDetails.employeeId}] • ${_regularizationDate(details.regularizationDetails.date)}',
-              appBarBottomWidget: PreferredSize(
-                preferredSize: const Size.fromHeight(kToolbarHeight - 14),
-                child: TabBar(
-                  isScrollable: true,
-                  tabAlignment: TabAlignment.start,
-                  tabs: [
-                    const TabHeader(
-                      title: 'Details',
-                      icon: Icons.info_outline_rounded,
-                    ),
-                    if (hasSignatories)
+        body: SafeArea(
+          child: NestedScrollView(
+            headerSliverBuilder: (context, innerBoxIsScrolled) => [
+              CustomSliverAppBar(
+                floating: true,
+                pinned: true,
+                leading: IconButton(
+                  onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
+                  icon: const Icon(Icons.arrow_back_ios_new_rounded),
+                ),
+                title: 'Employee Regularization Details',
+                subtitle: details == null
+                    ? null
+                    : '${details.employeeDetails.employeeFullName} [${details.employeeDetails.employeeId}] • ${_regularizationDate(details.regularizationDetails.date)}',
+                appBarBottomWidget: PreferredSize(
+                  preferredSize: const Size.fromHeight(kToolbarHeight - 14),
+                  child: TabBar(
+                    isScrollable: true,
+                    tabAlignment: TabAlignment.start,
+                    tabs: [
                       const TabHeader(
-                        title: 'Signatories',
-                        icon: Icons.groups_rounded,
+                        title: 'Details',
+                        icon: Icons.info_outline_rounded,
                       ),
-                  ],
+                      if (hasSignatories)
+                        const TabHeader(
+                          title: 'Signatories',
+                          icon: Icons.groups_rounded,
+                        ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
-          body: TabBarView(
-            children: [
-              _EmployeeRegularizationDetailsTab(
-                regularizationId: widget.regularizationId,
-                openUpdateModal: _openUpdateModal,
-                openHistory: _openHistory,
-              ),
-              if (hasSignatories && details != null && signatories != null)
-                SignatoryDetailsSection(
-                  taskType: SignatoryTaskType.attendanceRegularizationRequest,
-                  taskObjectId: signatories.taskObjectId.isEmpty
-                      ? details.id.toString()
-                      : signatories.taskObjectId,
-                  title: 'Regularization Signatories',
-                  auditHistoryTitle: 'Signatory Audit History',
-                  signatories: signatories.layers,
-                  hasApprovePermission: provider.hasUpdatePermission,
-                  hasRejectPermission: provider.hasUpdatePermission,
-                  hasOverridePermission: false,
-                  hasAuditViewPermission: provider.hasAuditViewPermission,
-                  backend: BackendSource.hrm,
-                  refreshData: _refresh,
-                ),
             ],
+            body: TabBarView(
+              children: [
+                _EmployeeRegularizationDetailsTab(
+                  regularizationId: widget.regularizationId,
+                  openUpdateModal: _openUpdateModal,
+                  openHistory: _openHistory,
+                ),
+                if (hasSignatories && details != null && signatories != null)
+                  SignatoryDetailsSection(
+                    taskType: SignatoryTaskType.attendanceRegularizationRequest,
+                    taskObjectId: signatories.taskObjectId.isEmpty
+                        ? details.id.toString()
+                        : signatories.taskObjectId,
+                    title: 'Regularization Signatories',
+                    auditHistoryTitle: 'Signatory Audit History',
+                    signatories: signatories.layers,
+                    hasApprovePermission: provider.hasUpdatePermission,
+                    hasRejectPermission: provider.hasUpdatePermission,
+                    hasOverridePermission: false,
+                    hasAuditViewPermission: provider.hasAuditViewPermission,
+                    backend: BackendSource.hrm,
+                    refreshData: _refresh,
+                  ),
+              ],
+            ),
           ),
         ),
       ),

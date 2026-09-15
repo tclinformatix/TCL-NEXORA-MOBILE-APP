@@ -25,6 +25,7 @@ class CompanyHolidayProvider extends ChangeNotifier {
   bool _hasDeletePermission = false;
   bool _hasAuditViewPermission = false;
   bool _hasAuditViewModelPermission = false;
+  DataUiStatus _actionPermissionStatus = DataUiStatus.initial;
 
   bool get hasViewPermission => _hasViewPermission;
   bool get hasCreatePermission => _hasCreatePermission;
@@ -32,11 +33,14 @@ class CompanyHolidayProvider extends ChangeNotifier {
   bool get hasDeletePermission => _hasDeletePermission;
   bool get hasAuditViewPermission => _hasAuditViewPermission;
   bool get hasAuditViewModelPermission => _hasAuditViewModelPermission;
+  DataUiStatus get actionPermissionStatus => _actionPermissionStatus;
 
   Future<void> checkActionPermissions({
     required BuildContext context,
     bool forceRefresh = false,
   }) async {
+    _actionPermissionStatus = DataUiStatus.loading;
+    notifyListeners();
     final permissionProvider = context.read<PermissionsProvider>();
     final results = await permissionProvider.bulkCheckPermissions(
       requests: [
@@ -80,6 +84,7 @@ class CompanyHolidayProvider extends ChangeNotifier {
           _hasAuditViewModelPermission = result.allowed;
       }
     }
+    _actionPermissionStatus = DataUiStatus.loaded;
     notifyListeners();
   }
 
@@ -465,6 +470,7 @@ class CompanyHolidayProvider extends ChangeNotifier {
     _hasDeletePermission = false;
     _hasAuditViewPermission = false;
     _hasAuditViewModelPermission = false;
+    _actionPermissionStatus = DataUiStatus.initial;
     notifyListeners();
   }
 }

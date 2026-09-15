@@ -312,7 +312,14 @@ class _OvertimeRecordTabState extends State<OvertimeRecordTab> {
               ),
             ),
 
-            if (!provider.hasViewPermission) ...[
+            if (provider.actionPermissionStatus == DataUiStatus.initial ||
+                provider.actionPermissionStatus == DataUiStatus.loading ||
+                provider.utilsStatus == DataUiStatus.loading ||
+                provider.listStatus == DataUiStatus.loading) ...[
+              const SliverFillRemaining(
+                child: GenericSkeletonLoader(itemCount: 7, itemHeight: 120),
+              ),
+            ] else if (!provider.hasViewPermission) ...[
               SliverFillRemaining(
                 hasScrollBody: false,
                 child: NoPermissionDialog(
@@ -321,11 +328,6 @@ class _OvertimeRecordTabState extends State<OvertimeRecordTab> {
                     PermissionAction.view,
                   ),
                 ),
-              ),
-            ] else if (provider.utilsStatus == DataUiStatus.loading ||
-                provider.listStatus == DataUiStatus.loading) ...[
-              const SliverFillRemaining(
-                child: GenericSkeletonLoader(itemCount: 7, itemHeight: 120),
               ),
             ] else if (provider.utilsStatus == DataUiStatus.error) ...[
               SliverFillRemaining(
@@ -657,13 +659,14 @@ class OvertimeRecordCard extends StatelessWidget {
                                 SolidColorChip(
                                   label: statusLabel,
                                   color: overtimeRecordStatusColor(item.status),
-                                  labelStyle: Theme.of(context).textTheme.labelLarge
+                                  labelStyle: Theme.of(context)
+                                      .textTheme
+                                      .labelLarge
                                       ?.copyWith(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.bold,
-                                  ),
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.bold,
+                                      ),
                                 ),
-
                               ],
                             ),
                           ),
@@ -672,7 +675,6 @@ class OvertimeRecordCard extends StatelessWidget {
                             style: Theme.of(context).textTheme.bodySmall
                                 ?.copyWith(fontWeight: FontWeight.bold),
                           ),
-
                         ],
                       ),
                     ),
@@ -705,7 +707,7 @@ class OvertimeRecordCard extends StatelessWidget {
                 padding: const EdgeInsets.all(6),
                 decoration: ShapeDecoration(
                   shape: RoundedSuperellipseBorder(
-                      borderRadius: BorderRadius.circular(8)
+                    borderRadius: BorderRadius.circular(8),
                   ),
                   color: Colors.blueGrey.withAlpha(60),
                 ),
@@ -719,7 +721,8 @@ class OvertimeRecordCard extends StatelessWidget {
                       children: [
                         TitleValueText(
                           title: 'OT Type:',
-                          value: '${item.overtimeTypeName} (${item.overtimeCode})',
+                          value:
+                              '${item.overtimeTypeName} (${item.overtimeCode})',
                           style: Theme.of(context).textTheme.labelLarge,
                         ),
                         TitleValueText(

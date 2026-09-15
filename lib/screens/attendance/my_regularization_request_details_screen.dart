@@ -308,52 +308,54 @@ class _MyRegularizationRequestDetailsTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final provider = context.watch<MyRegularizationRequestDetailsProvider>();
     final details = provider.details;
-    return Scaffold(
-      resizeToAvoidBottomInset: false,
-      floatingActionButton: _buildFab(context, provider, details),
-      body: RefreshIndicator(
-        onRefresh: () => provider.fetchDetails(requestId, force: true),
-        child: CustomScrollView(
-          slivers: [
-            if (provider.detailsStatus == DataUiStatus.initial ||
-                provider.detailsStatus == DataUiStatus.loading)
-              const SliverFillRemaining(
-                child: GenericSkeletonLoader(itemCount: 3, itemHeight: 210),
-              )
-            else if (provider.detailsStatus == DataUiStatus.error)
-              SliverFillRemaining(
-                hasScrollBody: false,
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Text(
-                      provider.detailsError ?? 'Failed to load details',
-                      textAlign: TextAlign.center,
+    return SafeArea(
+      child: Scaffold(
+        resizeToAvoidBottomInset: false,
+        floatingActionButton: _buildFab(context, provider, details),
+        body: RefreshIndicator(
+          onRefresh: () => provider.fetchDetails(requestId, force: true),
+          child: CustomScrollView(
+            slivers: [
+              if (provider.detailsStatus == DataUiStatus.initial ||
+                  provider.detailsStatus == DataUiStatus.loading)
+                const SliverFillRemaining(
+                  child: GenericSkeletonLoader(itemCount: 3, itemHeight: 210),
+                )
+              else if (provider.detailsStatus == DataUiStatus.error)
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(
+                        provider.detailsError ?? 'Failed to load details',
+                        textAlign: TextAlign.center,
+                      ),
                     ),
                   ),
-                ),
-              )
-            else if (details == null)
-              const SliverFillRemaining(
-                hasScrollBody: false,
-                child: Center(child: Text('No details available')),
-              )
-            else
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
-                sliver: SliverList.list(
-                  children: [
-                    _employeeAttendanceCard(context, provider, details),
-                    const SizedBox(height: 12),
-                    _requestedChangesCard(context, provider, details),
-                    if (_hasApprovalActivity(details)) ...[
+                )
+              else if (details == null)
+                const SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Center(child: Text('No details available')),
+                )
+              else
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
+                  sliver: SliverList.list(
+                    children: [
+                      _employeeAttendanceCard(context, provider, details),
                       const SizedBox(height: 12),
-                      _approvalDetailsCard(context, provider, details),
+                      _requestedChangesCard(context, provider, details),
+                      if (_hasApprovalActivity(details)) ...[
+                        const SizedBox(height: 12),
+                        _approvalDetailsCard(context, provider, details),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );

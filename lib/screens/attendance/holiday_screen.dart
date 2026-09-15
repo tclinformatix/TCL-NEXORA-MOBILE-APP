@@ -367,6 +367,16 @@ class _CompanyHolidayTabState extends State<CompanyHolidayTab> {
   }
 
   List<Widget> _statusSlivers(CompanyHolidayProvider provider) {
+    if (provider.actionPermissionStatus == DataUiStatus.initial ||
+        provider.actionPermissionStatus == DataUiStatus.loading ||
+        provider.utilsStatus == DataUiStatus.loading ||
+        provider.listStatus == DataUiStatus.loading) {
+      return const [
+        SliverFillRemaining(
+          child: GenericSkeletonLoader(itemCount: 7, itemHeight: 112),
+        ),
+      ];
+    }
     if (!provider.hasViewPermission) {
       return [
         SliverFillRemaining(
@@ -376,14 +386,6 @@ class _CompanyHolidayTabState extends State<CompanyHolidayTab> {
               PermissionAction.view,
             ),
           ),
-        ),
-      ];
-    }
-    if (provider.utilsStatus == DataUiStatus.loading ||
-        provider.listStatus == DataUiStatus.loading) {
-      return const [
-        SliverFillRemaining(
-          child: GenericSkeletonLoader(itemCount: 7, itemHeight: 112),
         ),
       ];
     }
@@ -744,6 +746,16 @@ class _EmployeeSpecificHolidayTabState
   }
 
   List<Widget> _statusSlivers(EmployeeSpecificHolidayProvider provider) {
+    if (provider.actionPermissionStatus == DataUiStatus.initial ||
+        provider.actionPermissionStatus == DataUiStatus.loading ||
+        provider.utilsStatus == DataUiStatus.loading ||
+        provider.listStatus == DataUiStatus.loading) {
+      return const [
+        SliverFillRemaining(
+          child: GenericSkeletonLoader(itemCount: 7, itemHeight: 124),
+        ),
+      ];
+    }
     if (!provider.hasViewPermission) {
       return [
         SliverFillRemaining(
@@ -753,14 +765,6 @@ class _EmployeeSpecificHolidayTabState
               PermissionAction.view,
             ),
           ),
-        ),
-      ];
-    }
-    if (provider.utilsStatus == DataUiStatus.loading ||
-        provider.listStatus == DataUiStatus.loading) {
-      return const [
-        SliverFillRemaining(
-          child: GenericSkeletonLoader(itemCount: 7, itemHeight: 124),
         ),
       ];
     }
@@ -991,17 +995,32 @@ class CompanyHolidayCard extends StatelessWidget {
       child: Card(
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 6, 4, 12),
+          padding: const EdgeInsets.fromLTRB(8, 0, 0, 8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 4,
             children: [
               Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      item.name,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 8, right: 6),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: 4,
+                        children: [
+                          GenericChip(
+                            label: item.date == item.endDate
+                                ? formatHolidayDate(item.date)
+                                : '${formatHolidayDate(item.date)}  →  ${formatHolidayDate(item.endDate)}',
+                            color: Colors.grey.shade300,
+                          ),
+                          Text(
+                            item.name,
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(fontWeight: FontWeight.bold),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -1024,24 +1043,38 @@ class CompanyHolidayCard extends StatelessWidget {
                   ),
                 ],
               ),
-              Wrap(
-                spacing: 8,
-                runSpacing: 6,
-                children: [
-                  GenericChip(
-                    label: item.companyName,
-                    color: AppTheme.primaryColor,
+              Container(
+                margin: const EdgeInsets.only(right: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: ShapeDecoration(
+                  shape: RoundedSuperellipseBorder(
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                  GenericChip(label: item.locationName, color: Colors.teal),
-                ],
-              ),
-              const SizedBox(height: 10),
-              TitleValueText(
-                title: 'Date:',
-                value: item.date == item.endDate
-                    ? formatHolidayDate(item.date)
-                    : '${formatHolidayDate(item.date)} – ${formatHolidayDate(item.endDate)}',
-                style: Theme.of(context).textTheme.labelLarge,
+                  color: Colors.blueGrey.withAlpha(60),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    IconLeadingRow(
+                      icon: Icons.business_rounded,
+                      textChild: item.companyName,
+                      textStyle: Theme.of(context).textTheme.labelLarge,
+                      iconSize: Theme.of(
+                        context,
+                      ).textTheme.labelLarge?.fontSize,
+                      iconAlignment: CrossAxisAlignment.start,
+                    ),
+                    IconLeadingRow(
+                      icon: Icons.location_on_rounded,
+                      textChild: item.locationName,
+                      textStyle: Theme.of(context).textTheme.labelLarge,
+                      iconSize: Theme.of(
+                        context,
+                      ).textTheme.labelLarge?.fontSize,
+                      iconAlignment: CrossAxisAlignment.start,
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -1081,27 +1114,29 @@ class EmployeeHolidayCard extends StatelessWidget {
       child: Card(
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 6, 4, 12),
+          padding: const EdgeInsets.fromLTRB(10, 0, 0, 10),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 2,
             children: [
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
                     child: Padding(
-                      padding: const EdgeInsets.only(top: 8),
+                      padding: const EdgeInsets.only(top: 10),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: 2,
                         children: [
                           Text(
                             details.employeeName,
-                            style: Theme.of(context).textTheme.bodyMedium
+                            style: Theme.of(context).textTheme.bodySmall
                                 ?.copyWith(fontWeight: FontWeight.bold),
                           ),
                           Text(
-                            item.employeeId,
-                            style: Theme.of(context).textTheme.labelSmall,
+                            'ID: ${item.employeeId}',
+                            style: Theme.of(context).textTheme.labelLarge,
                           ),
                         ],
                       ),
@@ -1125,26 +1160,39 @@ class EmployeeHolidayCard extends StatelessWidget {
                   ),
                 ],
               ),
-              Text(
-                [
-                  details.designation,
-                  details.department,
-                  details.location,
-                ].where((value) => value.isNotEmpty).join(' • '),
-                style: Theme.of(context).textTheme.labelLarge,
-              ),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 6,
-                runSpacing: 4,
-                children: item.holidayDays
-                    .map(
-                      (day) => GenericChip(
-                        label: dayChoices[day] ?? day,
-                        color: Colors.deepPurple,
-                      ),
-                    )
-                    .toList(growable: false),
+              Padding(
+                padding: const EdgeInsets.only(right: 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 4,
+                  children: [
+                    IconLeadingRow(
+                      icon: Icons.badge_outlined,
+                      iconSize: Theme.of(
+                        context,
+                      ).textTheme.labelLarge?.fontSize,
+                      iconAlignment: CrossAxisAlignment.start,
+                      textChild: [
+                        details.department,
+                        details.designation,
+                        details.location,
+                      ].where((value) => value.isNotEmpty).join(' • '),
+                      textStyle: Theme.of(context).textTheme.labelLarge,
+                    ),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: item.holidayDays
+                          .map(
+                            (day) => GenericChip(
+                              label: dayChoices[day] ?? day,
+                              color: Colors.grey,
+                            ),
+                          )
+                          .toList(growable: false),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
