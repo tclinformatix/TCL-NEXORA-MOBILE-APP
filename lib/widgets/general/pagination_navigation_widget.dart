@@ -207,7 +207,7 @@ class _PaginationNavigationWidgetState
                     color: Colors.blueGrey.withAlpha(40),
                   ),
                   child: Text(
-                    'Page ${widget.currentPage}/${widget.totalPages}',
+                    'Pg: ${widget.currentPage}/${widget.totalPages}',
                     maxLines: 1,
                     style: Theme.of(context).textTheme.labelLarge,
                   ),

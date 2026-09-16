@@ -297,7 +297,7 @@ period report is a smaller `AppBarChart` example.
 |---|---|
 | `CustomSliverAppBar` | The app bar for every list/details screen — `title`, `subtitle`, `appBarBottomWidget` (search field, or a `TabBar` for details screens), `actions`. |
 | `ModalHeaderSliverAppBar` | The header inside every `showModalBottomSheet` form/modal — icon, title (or `titleWidget`), close button. |
-| `PaginationNavigationWidget` | The `bottomNavigationBar` for every paginated list — first/prev/next/last + jump-to-page field. Needs a `TextEditingController` (`jumpController`) and the provider's current/total page + nav callbacks. |
+| `PaginationNavigationWidget` | The `bottomNavigationBar` for every main paginated list — first/previous/next/last navigation, a page-size selector, and a compact current/total-page display that expands into the jump-to-page field. Pass the provider's `currentPage`, `totalPages`, `pageSize`, navigation callbacks, `onPageSizeChanged`, and a `jumpController`. |
 | `ExpandableFab` + `ActionButton` | Multi-action FAB (edit/delete/history/etc.) — pass 2+ `ActionButton`s as `children`. For exactly one available action, use a plain `FloatingActionButton` instead (see any `_buildFab` in the codebase for the "1 action → plain FAB, 2+ → ExpandableFab" branch). |
 | `NoPermissionDialog` | See [§3](#3-permissions). |
 | `GenericSkeletonLoader` / `SkeletonLoaderCard` | List/card loading placeholders. |
@@ -342,6 +342,21 @@ Shape (see `workshifts_screen.dart` / `attendance_settings_screen.dart` / `requi
 - List cards: wrap in `InkWell` with `onTap` pushing the details route if the feature has one (see
   [§4](#4-routing--navigation)); `PopupMenuButton` for Edit/Delete/View History, each item gated on
   its permission.
+
+#### Main-list pagination
+
+- Use `PaginationNavigationWidget` and the options in `PaginationUtils.pageSizeOptions`
+  (`5`, `10`, `20`, `50`, `100`); new provider/repository code should use
+  `PaginationUtils.defaultPageSize` rather than repeating the default value.
+- Main-list repositories accept `page` and `pageSize`, and always send `page_size` with the request.
+  Keep paginated utils/dropdown "Load More" handling separate — it follows the `next` URL/query-param
+  convention in [§5](#5-the-utils--filter-convention).
+- The provider owns and exposes `pageSize`, passes it to every list fetch, and implements
+  `changePageSize(int value)` by updating the value and fetching page 1. Page navigation, search,
+  filters, refreshes, and post-mutation reloads must retain the selected page size.
+- Paginated response models parse `count`, `total_pages`, `current_page`, `page_size`, `next`,
+  `previous`, and `results`. The screen passes `pageSize` and `onPageSizeChanged` alongside the
+  existing page-navigation callbacks.
 
 ### List tab (a paginated list hosted inside a screen's tab)
 
@@ -839,6 +854,40 @@ features again — not required reading for unrelated feature work.
   widget's own `bodySmall` default) — e.g.
   `labelStyle: Theme.of(context).textTheme.labelLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.bold)`.
   A per-feature style choice, not a change to `SolidColorChip`'s default.
+
+### Salary Advance Management (`lib/screens/salaryAdvance/salary_advance_management.dart`)
+
+- List-screen-only pass: filters (Company/Employee/Status/Pay Period/Start Date/End Date),
+  search, pagination, create, delete, and audit history. Update and the details/tabbed screen are
+  explicitly deferred (the API doc files the update endpoint under a "Details Screen" heading, not
+  the list screen), and Selection Mode / Bulk Disburse / Export Reports (also documented, also
+  explicitly deferred) are not built — the FAB has no "more menu", and list cards render as plain
+  `Card`s with no `InkWell`/navigation since there's no details route yet.
+- **No delete endpoint is documented anywhere in the API doc**, unlike every other endpoint for
+  this feature (and every delete endpoint elsewhere in the app), which all follow the
+  `{base}/{pk}/delete/` shape. Since the task explicitly asked for delete, and the list item/detail
+  responses both carry a `can_delete` flag implying deletion exists server-side,
+  `ApiEndpoints.salaryAdvanceManagementDelete` assumes that same shape as a documented judgment call
+  (see [§11](#11-known-gotchas--lessons-learned)) — verify against the backend before relying on it.
+- Employee is the string `employee_id` (e.g. `"TCL10126"`), not a numeric id — same shape/precedent
+  as Overtime Record's employee field. `recovery_start_period` is sent as an int (the pay period id)
+  despite the create sample showing it as a string `"37"` — every other place (utils, detail
+  response) uses an int, so the sample is treated as a documentation placeholder.
+- The create payload has no `company` field (confirmed by the doc's sample). Same pattern as
+  Overtime Record's form: the create modal has its own Company selector, defaulting to the list
+  filter's currently-selected company, used only to scope the Employee/Pay Period utils lookups —
+  never submitted.
+- Endpoints live under `/service_payroll/salary-advances/` (`.hrm` backend), a distinct base URL
+  from the pre-existing `salary_advances/*` block in `api_endpoints.dart` — that older block belongs
+  to the removed settings/signatory/approval placeholder screens (still referenced by other
+  `salary-advance` group sidebar entries like "My Advances"/"Salary Advance Settings" that aren't
+  built yet) and was left untouched.
+- List card shows a `LinearProgressIndicator` for `total_recovered / advance_amount` (clamped
+  `0..1`, `0` when the advance amount is `0`) — a new per-item visual not used by any other feature's
+  list card so far.
+- Status colors (`salaryAdvanceStatusColor`) are a fresh judgment-call palette (no design reference
+  given): DRAFT=blueGrey, PENDING=orange, APPROVED=teal, DISBURSED=blue, PAID=green,
+  RECOVERED=`AppTheme.primaryColor`, REJECTED=`AppTheme.dangerColor`, CANCELLED=grey.
 
 ### Attendance Records file split
 

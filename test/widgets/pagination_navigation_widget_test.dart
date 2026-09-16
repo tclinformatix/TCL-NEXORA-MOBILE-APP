@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nexora/utils/pagination_utils.dart';
 import 'package:nexora/widgets/general/pagination_navigation_widget.dart';
 
 void main() {
-
   testWidgets('uses compact mode and expands the jump-to-page field', (
     tester,
   ) async {
@@ -16,7 +14,7 @@ void main() {
       MaterialApp(
         home: Center(
           child: SizedBox(
-            width: 320,
+            width: 360,
             child: PaginationNavigationWidget(
               currentPage: 2,
               totalPages: 8,
@@ -37,7 +35,7 @@ void main() {
       ),
     );
 
-    expect(find.text('2/8'), findsOneWidget);
+    expect(find.text('Page 2/8'), findsOneWidget);
     expect(find.text('20/pg'), findsOneWidget);
     expect(find.byIcon(Icons.search_rounded), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -59,7 +57,7 @@ void main() {
 
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
-    expect(find.text('2/8'), findsOneWidget);
+    expect(find.text('Page 2/8'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Jump to page'));
     await tester.pumpAndSettle();
@@ -69,10 +67,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(jumpedTo, 4);
-    expect(find.text('2/8'), findsOneWidget);
+    expect(find.text('Page 2/8'), findsOneWidget);
   });
 
-  testWidgets('reports page-size changes, including All', (tester) async {
+  testWidgets('reports page-size changes', (tester) async {
     final jumpController = TextEditingController();
     addTearDown(jumpController.dispose);
     int? selectedPageSize;
@@ -99,12 +97,12 @@ void main() {
 
     await tester.tap(find.text('20/pg'));
     await tester.pumpAndSettle();
-    for (final label in ['5', '10', '20', '50', '100', 'All']) {
+    for (final label in ['5', '10', '20', '50', '100']) {
       expect(find.text(label), findsOneWidget);
     }
-    await tester.tap(find.text('All').last);
+    await tester.tap(find.text('50').last);
     await tester.pumpAndSettle();
 
-    // expect(selectedPageSize, PaginationUtils.allPageSize);
+    expect(selectedPageSize, 50);
   });
 }

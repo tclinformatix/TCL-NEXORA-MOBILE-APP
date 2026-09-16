@@ -376,6 +376,29 @@ class ApiEndpoints {
   static const String salaryAdvanceSignatoryCreate =
       '$salaryAdvanceSignatoryBaseUrl/create/';
 
+  // Salary Advance Management Endpoints (service_payroll backend — distinct
+  // from the salary_advances/* block above, which belongs to the older
+  // settings/signatory/approval placeholders).
+  static const String salaryAdvanceManagementBaseUrl =
+      '/service_payroll/salary-advances';
+  static const String salaryAdvanceManagementUtils =
+      '$salaryAdvanceManagementBaseUrl/utils/';
+  static const String salaryAdvanceManagementFetch =
+      '$salaryAdvanceManagementBaseUrl/fetch-all/';
+  static const String salaryAdvanceManagementCreate =
+      '$salaryAdvanceManagementBaseUrl/create/';
+  // NOTE: no delete endpoint is documented for this feature. Every other
+  // salary-advance-management endpoint (and every delete endpoint across the
+  // whole app) follows the `{base}/{pk}/delete/` shape, so it's assumed here
+  // too — see the Salary Advance Management case study in
+  // FEATURE_DEVELOPMENT_GUIDE.md.
+  static String salaryAdvanceManagementDelete(String pk) =>
+      '$salaryAdvanceManagementBaseUrl/$pk/delete/';
+  static const String salaryAdvanceManagementModelHistory =
+      '$salaryAdvanceManagementBaseUrl/history/';
+  static String salaryAdvanceManagementHistoryById(String pk) =>
+      '$salaryAdvanceManagementBaseUrl/$pk/history/';
+
   // Accounting Endpoints
   static const String accountingBaseUrl = '/accounting';
   static const String accountingUtilsBaseUrl =

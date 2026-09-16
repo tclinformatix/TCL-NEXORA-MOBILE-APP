@@ -39,6 +39,7 @@ import 'package:nexora/providers/attendanceProviders/holiday_provider.dart';
 import 'package:nexora/providers/attendanceProviders/company_holiday_provider.dart';
 import 'package:nexora/providers/attendanceProviders/company_holiday_details_provider.dart';
 import 'package:nexora/providers/attendanceProviders/employee_specific_holiday_provider.dart';
+import 'package:nexora/providers/salaryAdvanceProviders/salary_advance_management_provider.dart';
 import 'package:nexora/repositories/attendanceRepositories/attendance_settings_repository.dart';
 import 'package:nexora/repositories/attendanceRepositories/workshifts_repository.dart';
 import 'package:nexora/repositories/attendanceRepositories/manual_attendance_repository.dart';
@@ -46,6 +47,7 @@ import 'package:nexora/repositories/attendanceRepositories/employee_regularizati
 import 'package:nexora/repositories/attendanceRepositories/my_regularization_request_repository.dart';
 import 'package:nexora/repositories/attendanceRepositories/overtime_repository.dart';
 import 'package:nexora/repositories/attendanceRepositories/holiday_repository.dart';
+import 'package:nexora/repositories/salaryAdvanceRepositories/salary_advance_management_repository.dart';
 import 'package:nexora/providers/employeeProviders/employee_bulk_operations_provider.dart';
 import 'package:nexora/providers/employeeProviders/employee_export_data_provider.dart';
 import 'package:nexora/providers/accounting/accounting_configuration_provider.dart';
@@ -177,6 +179,11 @@ Future<void> main() async {
         Provider(
           create: (context) =>
               HolidayRepository(apiService: context.read<ApiService>()),
+        ),
+        Provider(
+          create: (context) => SalaryAdvanceManagementRepository(
+            apiService: context.read<ApiService>(),
+          ),
         ),
         Provider(
           create: (context) => ErpSignatoryApprovalsRepository(
@@ -350,6 +357,11 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => EmployeeSpecificHolidayProvider(
             repository: context.read<HolidayRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => SalaryAdvanceManagementProvider(
+            repository: context.read<SalaryAdvanceManagementRepository>(),
           ),
         ),
         ChangeNotifierProvider(
@@ -553,6 +565,7 @@ class _KeyboardAvoider extends StatelessWidget {
           right: viewInsets.right,
         ),
       ),
+
       /// Deliberately a plain [Padding], not an animated one — matching
       /// `Scaffold`'s own (non-animated) body resize. Widgets elsewhere that
       /// reposition themselves off a measured global position (e.g. the
