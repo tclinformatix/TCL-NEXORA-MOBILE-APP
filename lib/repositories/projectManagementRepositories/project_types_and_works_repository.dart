@@ -7,6 +7,7 @@ import '../../models/projectManagement/project/project_types_models.dart';
 import '../../models/projectManagement/project/project_works_models.dart';
 import '../../services/api_service.dart';
 import '../../utils/api_exception.dart';
+import '../../utils/pagination_utils.dart';
 
 
 class ProjectTypesAndWorksRepository {
@@ -38,13 +39,19 @@ class ProjectTypesAndWorksRepository {
     );
   }
 
-  Future<FetchProjectTypesResponse> fetchProjectTypes({required String companyId, String? search, int? page}) async {
+  Future<FetchProjectTypesResponse> fetchProjectTypes({
+    required String companyId,
+    String? search,
+    int? page,
+    int pageSize = PaginationUtils.defaultPageSize,
+  }) async {
     final response = await _apiService.get(
       ApiEndpoints.projectTypesFetch,
       queryParams: {
         'company_id': companyId,
         if (search != null && search.isNotEmpty) 'search': search,
-        'page': page ?? 1
+        'page': page ?? 1,
+        'page_size': pageSize,
       },
       requiresAuth: true,
       backend: backend,
@@ -207,10 +214,12 @@ class ProjectTypesAndWorksRepository {
     String? managerId,
     String? search,
     int? page,
+    int pageSize = PaginationUtils.defaultPageSize,
   }) async {
     final params = <String, dynamic>{
       'company_id': companyId,
       'page': page ?? 1,
+      'page_size': pageSize,
     };
     if (projectTypeId != null) params['project_type'] = projectTypeId;
     if (locationId != null) params['location'] = locationId;
@@ -355,11 +364,13 @@ class ProjectTypesAndWorksRepository {
     String? status,
     String? search,
     int? page,
+    int pageSize = PaginationUtils.defaultPageSize,
   }) async {
     final params = <String, dynamic>{
       'company_id': companyId,
       'project': projectCode,
       'page': page ?? 1,
+      'page_size': pageSize,
     };
     if (status != null && status.isNotEmpty) params['status'] = status;
     if (search != null && search.isNotEmpty) params['search'] = search;

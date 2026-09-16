@@ -3,6 +3,7 @@ import 'package:nexora/models/audit_history_models.dart';
 import 'package:nexora/services/api_service.dart';
 import 'package:nexora/utils/api_endpoints.dart';
 import 'package:nexora/utils/api_exception.dart';
+import 'package:nexora/utils/pagination_utils.dart';
 
 class AssetWorkLogRepository {
   final ApiService _apiService;
@@ -41,8 +42,11 @@ class AssetWorkLogRepository {
     String? dateTo,
     String? search,
     int? page,
+    int pageSize = PaginationUtils.defaultPageSize,
   }) async {
-    final params = <String, dynamic>{};
+    final params = <String, dynamic>{
+      'page_size': pageSize,
+    };
     if (companyId != null) params['company_id'] = companyId;
     if (assetId != null) params['asset_id'] = assetId;
     if (projectId != null) params['project_id'] = projectId;

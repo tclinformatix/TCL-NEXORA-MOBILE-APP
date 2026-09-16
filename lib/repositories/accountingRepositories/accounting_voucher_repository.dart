@@ -4,6 +4,7 @@ import '../../models/accounting/accounting_voucher_type_models.dart';
 import '../../services/api_service.dart';
 import '../../utils/api_endpoints.dart';
 import '../../utils/api_exception.dart';
+import '../../utils/pagination_utils.dart';
 
 class AccountingVoucherRepository {
   final ApiService _apiService;
@@ -421,6 +422,7 @@ class AccountingVoucherRepository {
     String? voucherEntryStatus,
     String? search,
     int? page,
+    int pageSize = PaginationUtils.defaultPageSize,
   }) async {
     final queryParams = {
       'company_id': companyUuid,
@@ -430,6 +432,7 @@ class AccountingVoucherRepository {
       if (voucherEntryStatus != null) 'status': voucherEntryStatus.toUpperCase(),
       if (search != null) 'search': search,
       if (page != null) 'page': page,
+      'page_size': pageSize,
     };
 
     final response = await _apiService.get(

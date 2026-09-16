@@ -872,6 +872,8 @@ class _MeterReadingsTabState extends State<_MeterReadingsTab> {
           ? PaginationNavigationWidget(
               currentPage: provider.meterCurrentPage!,
               totalPages: provider.meterTotalPages!,
+              pageSize: provider.meterPageSize,
+              onPageSizeChanged: provider.changeMeterPageSize,
               canGoPrevious: provider.meterCanGoPrevious,
               canGoNext: provider.meterCanGoNext,
               onPrevious: provider.goMeterPrevious,
@@ -1149,6 +1151,8 @@ class _FuelLogsTabState extends State<_FuelLogsTab> {
           ? PaginationNavigationWidget(
               currentPage: provider.fuelCurrentPage!,
               totalPages: provider.fuelTotalPages!,
+              pageSize: provider.fuelPageSize,
+              onPageSizeChanged: provider.changeFuelPageSize,
               canGoPrevious: provider.fuelCanGoPrevious,
               canGoNext: provider.fuelCanGoNext,
               onPrevious: provider.goFuelPrevious,
@@ -1420,6 +1424,8 @@ class _WorkLogsTabState extends State<_WorkLogsTab> {
           ? PaginationNavigationWidget(
               currentPage: provider.workCurrentPage!,
               totalPages: provider.workTotalPages!,
+              pageSize: provider.workPageSize,
+              onPageSizeChanged: provider.changeWorkPageSize,
               canGoPrevious: provider.workCanGoPrevious,
               canGoNext: provider.workCanGoNext,
               onPrevious: provider.goWorkPrevious,
@@ -1678,6 +1684,8 @@ class _MaintenancePlansTabState extends State<_MaintenancePlansTab> {
           ? PaginationNavigationWidget(
               currentPage: provider.planCurrentPage!,
               totalPages: provider.planTotalPages!,
+              pageSize: provider.planPageSize,
+              onPageSizeChanged: provider.changePlanPageSize,
               canGoPrevious: provider.planCanGoPrevious,
               canGoNext: provider.planCanGoNext,
               onPrevious: provider.goPlanPrevious,

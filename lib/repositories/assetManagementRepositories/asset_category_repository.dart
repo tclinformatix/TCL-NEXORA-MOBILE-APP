@@ -6,6 +6,7 @@ import '../../models/assetManagement/asset_models.dart';
 import '../../models/assetManagement/asset_subcategory_models.dart';
 import '../../services/api_service.dart';
 import '../../utils/api_endpoints.dart';
+import '../../utils/pagination_utils.dart';
 
 class AssetCategoryRepository {
   final ApiService _apiService;
@@ -16,9 +17,15 @@ class AssetCategoryRepository {
     this.backend = BackendSource.erp,
   }) : _apiService = apiService;
 
-  Future<AssetCategoryListFetchResponse> fetchAssetCategoryList({required String companyUuid, String? search, int? page}) async {
+  Future<AssetCategoryListFetchResponse> fetchAssetCategoryList({
+    required String companyUuid,
+    String? search,
+    int? page,
+    int pageSize = PaginationUtils.defaultPageSize,
+  }) async {
     final params = <String, dynamic>{
       'company_id': companyUuid,
+      'page_size': pageSize,
     };
 
     if (search != null) params['search'] = search;
@@ -261,9 +268,16 @@ class AssetCategoryRepository {
     }
   }
 
-  Future<AssetSubCategoryListFetchResponse> fetchAssetSubCategoryList({required String categoryId, required String companyUuid, String? search, int? page}) async {
+  Future<AssetSubCategoryListFetchResponse> fetchAssetSubCategoryList({
+    required String categoryId,
+    required String companyUuid,
+    String? search,
+    int? page,
+    int pageSize = PaginationUtils.defaultPageSize,
+  }) async {
     final params = <String, dynamic>{
       'company_id': companyUuid,
+      'page_size': pageSize,
     };
 
     if (search != null) params['search'] = search;
@@ -300,10 +314,12 @@ class AssetCategoryRepository {
     String? purchaseStartDate,
     String? purchaseEndDate,
     String? search,
-    int? page
+    int? page,
+    int pageSize = PaginationUtils.defaultPageSize,
   }) async {
     final params = <String, dynamic>{
       'company_id': companyUuid,
+      'page_size': pageSize,
     };
     
     if (status != null) params['status'] = status;

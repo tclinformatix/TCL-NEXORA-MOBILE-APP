@@ -313,6 +313,8 @@ class _ManualAttendanceScreenState extends State<ManualAttendanceScreen> {
           ? PaginationNavigationWidget(
               currentPage: provider.currentPage ?? 1,
               totalPages: provider.totalPages ?? 1,
+              pageSize: provider.pageSize,
+              onPageSizeChanged: provider.changePageSize,
               canGoPrevious: provider.canGoPrevious,
               canGoNext: provider.canGoNext,
               onPrevious: provider.goToPreviousPage,

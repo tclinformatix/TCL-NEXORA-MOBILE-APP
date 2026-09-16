@@ -198,8 +198,10 @@ class ManualAttendanceProvider extends ChangeNotifier {
 
   int? _currentPage;
   int? _totalPages;
+  int _pageSize = 20;
   int? get currentPage => _currentPage;
   int? get totalPages => _totalPages;
+  int get pageSize => _pageSize;
 
   bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
   bool get canGoNext =>
@@ -880,6 +882,13 @@ class ManualAttendanceProvider extends ChangeNotifier {
     await fetchList(page: page);
   }
 
+  Future<void> changePageSize(int pageSize) async {
+    if (_pageSize == pageSize) return;
+    _pageSize = pageSize;
+    notifyListeners();
+    await fetchList(page: 1);
+  }
+
   // ── List fetch ───────────────────────────────────────────────────────────
 
   Future<void> fetchList({int? page}) async {
@@ -898,6 +907,7 @@ class ManualAttendanceProvider extends ChangeNotifier {
         date: DateFormat('yyyy-MM-dd').format(_selectedDate),
         search: _searchQuery,
         page: page,
+        pageSize: _pageSize,
       );
       _items = response.paginatedData.results;
       _totalEmployees = response.totalEmployees;

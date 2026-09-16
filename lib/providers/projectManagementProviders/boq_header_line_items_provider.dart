@@ -187,9 +187,11 @@ class BoqHeaderLineItemsProvider extends ChangeNotifier {
   // Pagination
   int? _currentPage;
   int? _totalPages;
+  int _pageSize = 20;
 
   int? get currentPage => _currentPage;
   int? get totalPages => _totalPages;
+  int get pageSize => _pageSize;
 
   bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
   bool get canGoNext =>
@@ -607,7 +609,8 @@ class BoqHeaderLineItemsProvider extends ChangeNotifier {
           ? await _repository.fetchBoqLineItems(
               boqHeaderPk: id!,
               searchText: _currentSearchQuery,
-              page: page
+              page: page,
+              pageSize: _pageSize,
           )
           : await _repository.fetchBoqCompanyLineItems(
               companyId: _selectedCompanyId!,
@@ -615,7 +618,8 @@ class BoqHeaderLineItemsProvider extends ChangeNotifier {
               boqHeaderPk: id,
               workBreakdownId: _selectedWorkBreakdownId,
               searchText: _currentSearchQuery,
-              page: page
+              page: page,
+              pageSize: _pageSize,
           );
       _items = response.results;
       _currentPage = response.currentPage;
@@ -659,6 +663,13 @@ class BoqHeaderLineItemsProvider extends ChangeNotifier {
   Future<void> jumpToPage(int page) async {
     if (_totalPages == null || page < 1 || page > _totalPages!) return;
     await fetchLineItems(page: page);
+  }
+
+  Future<void> changePageSize(int pageSize) async {
+    if (_pageSize == pageSize) return;
+    _pageSize = pageSize;
+    notifyListeners();
+    await fetchLineItems(page: 1);
   }
 
   Future<BoqLineItemDetail?> fetchLineItemById(int id) async {

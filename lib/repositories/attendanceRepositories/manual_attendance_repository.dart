@@ -6,6 +6,7 @@ import '../../services/api_service.dart';
 import '../../services/download_manager.dart';
 import '../../utils/api_endpoints.dart';
 import '../../utils/api_exception.dart';
+import '../../utils/pagination_utils.dart';
 
 class ManualAttendanceRepository {
   final ApiService _apiService;
@@ -102,6 +103,7 @@ class ManualAttendanceRepository {
     required String date,
     String? search,
     int? page,
+    int pageSize = PaginationUtils.defaultPageSize,
   }) async {
     final params = <String, dynamic>{
       if (companyId != null) 'company_id': companyId,
@@ -113,6 +115,7 @@ class ManualAttendanceRepository {
       'date': date,
       if (search != null && search.isNotEmpty) 'search': search,
       if (page != null) 'page': page,
+      'page_size': pageSize,
     };
 
     final response = await _apiService.get(

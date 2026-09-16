@@ -3,6 +3,7 @@ import '../../models/audit_history_models.dart';
 import '../../services/api_service.dart';
 import '../../utils/api_endpoints.dart';
 import '../../utils/api_exception.dart';
+import '../../utils/pagination_utils.dart';
 
 class HolidayRepository {
   final ApiService _apiService;
@@ -58,6 +59,7 @@ class HolidayRepository {
     int? locationId,
     int? page,
     String? search,
+    int pageSize = PaginationUtils.defaultPageSize,
   }) async {
     final response = await _apiService.get(
       ApiEndpoints.companyHolidayFetch,
@@ -66,6 +68,7 @@ class HolidayRepository {
         if (locationId != null) 'location_id': locationId,
         if (page != null) 'page': page,
         if (search != null && search.isNotEmpty) 'search': search,
+        'page_size': pageSize,
       },
       backend: backend,
     );
@@ -235,6 +238,7 @@ class HolidayRepository {
     String? employeeId,
     int? page,
     String? search,
+    int pageSize = PaginationUtils.defaultPageSize,
   }) async {
     final response = await _apiService.get(
       ApiEndpoints.employeeSpecificHolidayFetch,
@@ -247,6 +251,7 @@ class HolidayRepository {
           'employee_id': employeeId,
         if (page != null) 'page': page,
         if (search != null && search.isNotEmpty) 'search': search,
+        'page_size': pageSize,
       },
       backend: backend,
     );

@@ -3,6 +3,7 @@ import 'package:nexora/models/requisitionManagement/requisition_list_models.dart
 import 'package:nexora/services/api_service.dart';
 import 'package:nexora/utils/api_endpoints.dart';
 import 'package:nexora/utils/api_exception.dart';
+import 'package:nexora/utils/pagination_utils.dart';
 
 class RequisitionListRepository {
   final ApiService _apiService;
@@ -54,8 +55,11 @@ class RequisitionListRepository {
     String? approvalDateTo,
     String? search,
     int? page,
+    int pageSize = PaginationUtils.defaultPageSize,
   }) async {
-    final params = <String, dynamic>{'page_size': 20};
+    final params = <String, dynamic>{
+      'page_size': pageSize,
+    };
     if (company != null) params['company'] = company;
     if (project != null) params['project'] = project;
     if (status != null) params['status'] = status;

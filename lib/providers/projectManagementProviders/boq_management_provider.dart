@@ -49,9 +49,11 @@ class BoqManagementProvider extends ChangeNotifier {
   // Pagination
   int? _currentPage;
   int? _totalPages;
+  int _pageSize = 20;
 
   int? get currentPage => _currentPage;
   int? get totalPages => _totalPages;
+  int get pageSize => _pageSize;
 
   bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
   bool get canGoNext => _currentPage != null && _totalPages != null && _currentPage! < _totalPages!;
@@ -374,6 +376,7 @@ class BoqManagementProvider extends ChangeNotifier {
         status: _selectedStatus,
         search: searchQuery ?? _currentSearchQuery,
         page: page,
+        pageSize: _pageSize,
       );
       _items = response.results;
       _currentPage = response.currentPage;
@@ -416,6 +419,13 @@ class BoqManagementProvider extends ChangeNotifier {
   Future<void> jumpToPage(int page) async {
     if (_totalPages == null || page < 1 || page > _totalPages!) return;
     await fetchBoqHeaders(page: page);
+  }
+
+  Future<void> changePageSize(int pageSize) async {
+    if (_pageSize == pageSize) return;
+    _pageSize = pageSize;
+    notifyListeners();
+    await fetchBoqHeaders(page: 1);
   }
 
   Future<BoqHeaderDetail?> fetchBoqHeaderById(int id) async {

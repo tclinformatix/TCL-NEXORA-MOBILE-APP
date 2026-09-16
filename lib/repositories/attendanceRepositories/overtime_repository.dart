@@ -3,6 +3,7 @@ import '../../models/audit_history_models.dart';
 import '../../services/api_service.dart';
 import '../../utils/api_endpoints.dart';
 import '../../utils/api_exception.dart';
+import '../../utils/pagination_utils.dart';
 
 class OvertimeRepository {
   final ApiService _apiService;
@@ -54,11 +55,13 @@ class OvertimeRepository {
     required int companyId,
     int? page,
     String? search,
+    int pageSize = PaginationUtils.defaultPageSize,
   }) async {
     final params = <String, dynamic>{
       'company_id': companyId,
       if (page != null) 'page': page,
       if (search != null && search.isNotEmpty) 'search': search,
+      'page_size': pageSize,
     };
 
     final response = await _apiService.get(
@@ -273,6 +276,7 @@ class OvertimeRepository {
     String? status,
     String? search,
     int? page,
+    int pageSize = PaginationUtils.defaultPageSize,
   }) async {
     final params = <String, dynamic>{
       if (companyId != null) 'company_id': companyId,
@@ -282,6 +286,7 @@ class OvertimeRepository {
       if (status != null && status.isNotEmpty) 'status': status,
       if (search != null && search.isNotEmpty) 'search': search,
       if (page != null) 'page': page,
+      'page_size': pageSize,
     };
 
     final response = await _apiService.get(

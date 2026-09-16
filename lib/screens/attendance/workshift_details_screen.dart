@@ -565,6 +565,9 @@ class _AssignedEmployeesTabState extends State<_AssignedEmployeesTab> {
           ? PaginationNavigationWidget(
               currentPage: provider.employeesCurrentPage!,
               totalPages: provider.employeesTotalPages!,
+              pageSize: provider.employeesPageSize,
+              onPageSizeChanged: (pageSize) => provider
+                  .changeEmployeesPageSize(widget.workshiftId, pageSize),
               canGoPrevious: provider.employeesCanGoPrevious,
               canGoNext: provider.employeesCanGoNext,
               onPrevious: () =>

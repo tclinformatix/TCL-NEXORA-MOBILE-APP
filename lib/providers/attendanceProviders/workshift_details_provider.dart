@@ -148,12 +148,14 @@ class WorkshiftDetailsProvider extends ChangeNotifier {
   String? _employeesSearchQuery;
   int? _employeesCurrentPage;
   int? _employeesTotalPages;
+  int _employeesPageSize = 20;
 
   DataUiStatus get employeesStatus => _employeesStatus;
   String? get employeesError => _employeesError;
   List<WorkshiftEmployeeModel> get employees => _employees;
   int? get employeesCurrentPage => _employeesCurrentPage;
   int? get employeesTotalPages => _employeesTotalPages;
+  int get employeesPageSize => _employeesPageSize;
 
   bool get employeesCanGoPrevious => _employeesCurrentPage != null && _employeesCurrentPage! > 1;
   bool get employeesCanGoNext =>
@@ -170,6 +172,7 @@ class WorkshiftDetailsProvider extends ChangeNotifier {
         workshiftId: workshiftId,
         search: _employeesSearchQuery,
         page: page,
+        pageSize: _employeesPageSize,
       );
       _employees = response.results;
       _employeesCurrentPage = response.currentPage;
@@ -214,6 +217,13 @@ class WorkshiftDetailsProvider extends ChangeNotifier {
   Future<void> jumpToEmployeesPage(int workshiftId, int page) async {
     if (_employeesTotalPages == null || page < 1 || page > _employeesTotalPages!) return;
     await fetchEmployees(workshiftId, page: page);
+  }
+
+  Future<void> changeEmployeesPageSize(int workshiftId, int pageSize) async {
+    if (_employeesPageSize == pageSize) return;
+    _employeesPageSize = pageSize;
+    notifyListeners();
+    await fetchEmployees(workshiftId, page: 1);
   }
 
   // ── History ───────────────────────────────────────────────────────────────

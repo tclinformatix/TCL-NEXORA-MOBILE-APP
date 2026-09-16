@@ -6,6 +6,7 @@ import '../../models/projectManagement/budget/budget_utils_models.dart';
 import '../../services/api_service.dart';
 import '../../utils/api_endpoints.dart';
 import '../../utils/api_exception.dart';
+import '../../utils/pagination_utils.dart';
 
 
 class BudgetRepository {
@@ -19,8 +20,19 @@ class BudgetRepository {
 
   // Budget Header Apis
 
-  Future<FetchBudgetHeadersResponse> fetchBudgetHeaders({required String companyId, String? projectCode, String? boqHeaderCode, String? status, String? searchText, int? page}) async {
-    final params = <String, dynamic>{'company_id': companyId};
+  Future<FetchBudgetHeadersResponse> fetchBudgetHeaders({
+    required String companyId,
+    String? projectCode,
+    String? boqHeaderCode,
+    String? status,
+    String? searchText,
+    int? page,
+    int pageSize = PaginationUtils.defaultPageSize,
+  }) async {
+    final params = <String, dynamic>{
+      'company_id': companyId,
+      'page_size': pageSize,
+    };
     if (projectCode != null) params['project_code'] = projectCode;
     if (boqHeaderCode != null) params['boq_budgeting_header_code'] = boqHeaderCode;
     if (status != null) params['status'] = status;
@@ -224,10 +236,21 @@ class BudgetRepository {
 
   // Budget Lines Apis
 
-  Future<BudgetLineFetchResponse> fetchBudgetLinesGeneric({required String companyId, String? projectCode, String? boqHeaderPk, String? boqLineItemPk, String? budgetHeaderId, String? versionId, String? search, int? page, int? pageSize}) async {
+  Future<BudgetLineFetchResponse> fetchBudgetLinesGeneric({
+    required String companyId,
+    String? projectCode,
+    String? boqHeaderPk,
+    String? boqLineItemPk,
+    String? budgetHeaderId,
+    String? versionId,
+    String? search,
+    int? page,
+    int pageSize = PaginationUtils.defaultPageSize,
+  }) async {
     final params = <String, dynamic>{
       'company_id': companyId,
       'page': page ?? 1,
+      'page_size': pageSize,
     };
     if (projectCode != null) params['project_code'] = projectCode;
     if (boqHeaderPk != null) params['boq_header_pk'] = boqHeaderPk;
@@ -235,7 +258,6 @@ class BudgetRepository {
     if (budgetHeaderId != null) params['boq_budgeting_header_id'] = budgetHeaderId;
     if (versionId != null) params['version_id'] = versionId;
     if (search != null) params['search'] = search;
-    if (pageSize != null) params['page_size'] = pageSize;
 
     final response = await _apiService.get(
       ApiEndpoints.budgetItemCompanyFetch,
@@ -257,15 +279,21 @@ class BudgetRepository {
     }
   }
 
-  Future<BudgetLineFetchResponse> fetchBudgetLines({required String budgetHeaderId, String? versionId, String? search, int? page, int? pageSize}) async {
+  Future<BudgetLineFetchResponse> fetchBudgetLines({
+    required String budgetHeaderId,
+    String? versionId,
+    String? search,
+    int? page,
+    int pageSize = PaginationUtils.defaultPageSize,
+  }) async {
     final params = <String, dynamic>{
       'boq_budgeting_header_id': budgetHeaderId,
       'page': page ?? 1,
+      'page_size': pageSize,
     };
 
     if (versionId != null) params['version_id'] = versionId;
     if (search != null) params['search'] = search;
-    if (pageSize != null) params['page_size'] = pageSize;
 
     final response = await _apiService.get(
       ApiEndpoints.budgetItemFetch,

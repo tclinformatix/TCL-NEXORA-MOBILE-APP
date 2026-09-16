@@ -760,6 +760,8 @@ class _SubCategoriesListState extends State<_SubCategoriesList> {
       PaginationNavigationWidget(
         currentPage: provider.currentPageSubCat ?? 1,
         totalPages: provider.totalPagesSubCat ?? 1,
+        pageSize: provider.pageSizeSubCat,
+        onPageSizeChanged: provider.changePageSizeSubCat,
         canGoPrevious: provider.canGoPreviousSubCat,
         canGoNext: provider.canGoNextSubCat,
         onPrevious: provider.goToPreviousPageSubCat,
@@ -987,6 +989,8 @@ class _AssetsListState extends State<_AssetsList> {
       PaginationNavigationWidget(
         currentPage: provider.currentPageAssets ?? 1,
         totalPages: provider.totalPagesAssets ?? 1,
+        pageSize: provider.pageSizeAssets,
+        onPageSizeChanged: provider.changePageSizeAssets,
         canGoPrevious: provider.canGoPreviousAssets,
         canGoNext: provider.canGoNextAssets,
         onPrevious: provider.goToPreviousPageAssets,

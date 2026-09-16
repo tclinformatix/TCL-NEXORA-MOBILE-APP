@@ -5,6 +5,7 @@ import '../../models/utils_paginated_list_model.dart';
 import '../../services/api_service.dart';
 import '../../utils/api_endpoints.dart';
 import '../../utils/api_exception.dart';
+import '../../utils/pagination_utils.dart';
 
 class MyRegularizationRequestRepository {
   final ApiService _apiService;
@@ -72,6 +73,7 @@ class MyRegularizationRequestRepository {
     DateTime? startDate,
     DateTime? endDate,
     int? page,
+    int pageSize = PaginationUtils.defaultPageSize,
   }) async {
     String apiDate(DateTime value) =>
         '${value.year.toString().padLeft(4, '0')}-'
@@ -88,6 +90,7 @@ class MyRegularizationRequestRepository {
         if (startDate != null) 'start_date': apiDate(startDate),
         if (endDate != null) 'end_date': apiDate(endDate),
         if (page != null) 'page': page,
+        'page_size': pageSize,
       },
       requiresAuth: true,
       backend: backend,

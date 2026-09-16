@@ -162,9 +162,11 @@ class AssetProvider extends ChangeNotifier {
   // Pagination
   int? _currentPage;
   int? _totalPages;
+  int _pageSize = 20;
 
   int? get currentPage => _currentPage;
   int? get totalPages => _totalPages;
+  int get pageSize => _pageSize;
 
   bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
   bool get canGoNext => _currentPage != null && _totalPages != null && _currentPage! < _totalPages!;
@@ -192,6 +194,13 @@ class AssetProvider extends ChangeNotifier {
   Future<void> jumpToPage(int page) async {
     if (_totalPages == null || page < 1 || page > _totalPages!) return;
     await fetchAssets(page: page);
+  }
+
+  Future<void> changePageSize(int pageSize) async {
+    if (_pageSize == pageSize) return;
+    _pageSize = pageSize;
+    notifyListeners();
+    await fetchAssets(page: 1);
   }
 
   // History
@@ -422,6 +431,7 @@ class AssetProvider extends ChangeNotifier {
         custodianId: _selectedCustodianId,
         search: searchQuery,
         page: page,
+        pageSize: _pageSize,
       );
       _assets = response.results;
       _currentPage = response.currentPage;

@@ -119,12 +119,14 @@ class AssetMeterReadingProvider extends ChangeNotifier {
   List<AssetMeterReadingListItem>? _localSearchResults;
   int? _currentPage;
   int? _totalPages;
+  int _pageSize = 20;
 
   DataUiStatus get listStatus => _listStatus;
   String? get listError => _listError;
   List<AssetMeterReadingListItem> get items => _localSearchResults ?? _items;
   int? get currentPage => _currentPage;
   int? get totalPages => _totalPages;
+  int get pageSize => _pageSize;
 
   bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
   bool get canGoNext => _currentPage != null && _totalPages != null && _currentPage! < _totalPages!;
@@ -267,6 +269,13 @@ class AssetMeterReadingProvider extends ChangeNotifier {
     await fetchList(page: page);
   }
 
+  Future<void> changePageSize(int pageSize) async {
+    if (_pageSize == pageSize) return;
+    _pageSize = pageSize;
+    notifyListeners();
+    await fetchList(page: 1);
+  }
+
   Future<void> handleSearch(String query) async {
     if (query.isEmpty) {
       _localSearchResults = null;
@@ -307,6 +316,7 @@ class AssetMeterReadingProvider extends ChangeNotifier {
         dateTo: _dateTo != null ? _formatDateParam(_dateTo!) : null,
         search: searchQuery,
         page: page,
+        pageSize: _pageSize,
       );
       _items = response.results;
       _currentPage = response.currentPage;

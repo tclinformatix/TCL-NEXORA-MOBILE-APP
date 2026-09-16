@@ -415,8 +415,10 @@ class AttendanceRecordProvider extends ChangeNotifier {
 
   int? _currentPage;
   int? _totalPages;
+  int _pageSize = 20;
   int? get currentPage => _currentPage;
   int? get totalPages => _totalPages;
+  int get pageSize => _pageSize;
 
   bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
   bool get canGoNext =>
@@ -803,6 +805,13 @@ class AttendanceRecordProvider extends ChangeNotifier {
     await fetchRecords(page: page);
   }
 
+  Future<void> changePageSize(int pageSize) async {
+    if (_pageSize == pageSize) return;
+    _pageSize = pageSize;
+    notifyListeners();
+    await fetchRecords(page: 1);
+  }
+
   // ── List fetch ────────────────────────────────────────────────────────────
 
   Future<void> fetchRecords({int? page}) async {
@@ -820,6 +829,7 @@ class AttendanceRecordProvider extends ChangeNotifier {
         date: DateFormat('yyyy-MM-dd').format(_selectedDate),
         search: _searchQuery,
         page: page,
+        pageSize: _pageSize,
       );
       _records = response.paginatedData.results;
       _currentPage = response.paginatedData.currentPage;

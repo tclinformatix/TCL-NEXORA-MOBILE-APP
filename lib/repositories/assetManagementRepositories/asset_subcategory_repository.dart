@@ -5,6 +5,7 @@ import 'package:nexora/models/audit_history_models.dart';
 import 'package:nexora/services/api_service.dart';
 import 'package:nexora/utils/api_endpoints.dart';
 import 'package:nexora/utils/api_exception.dart';
+import 'package:nexora/utils/pagination_utils.dart';
 
 class AssetSubCategoryRepository {
   final ApiService _apiService;
@@ -20,8 +21,12 @@ class AssetSubCategoryRepository {
     String? categoryId,
     String? search,
     int? page,
+    int pageSize = PaginationUtils.defaultPageSize,
   }) async {
-    final params = <String, dynamic>{'company_id': companyUuid};
+    final params = <String, dynamic>{
+      'company_id': companyUuid,
+      'page_size': pageSize,
+    };
     if (categoryId != null) params['category_id'] = categoryId;
     if (search != null) params['search'] = search;
     if (page != null) params['page'] = page;
@@ -204,9 +209,11 @@ class AssetSubCategoryRepository {
     required String subCategoryId,
     String? search,
     int? page,
+    int pageSize = PaginationUtils.defaultPageSize,
   }) async {
     final params = <String, dynamic>{
       'company_id': companyUuid,
+      'page_size': pageSize,
     };
     if (search != null) params['search'] = search;
     if (page != null) params['page'] = page;

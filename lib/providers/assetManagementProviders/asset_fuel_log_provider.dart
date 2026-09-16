@@ -121,6 +121,7 @@ class AssetFuelLogProvider extends ChangeNotifier {
   List<AssetFuelLogListItem>? _localSearchResults;
   int? _currentPage;
   int? _totalPages;
+  int _pageSize = 20;
   double _grandTotalCost = 0.0;
   double _filteredTotalCost = 0.0;
 
@@ -129,6 +130,7 @@ class AssetFuelLogProvider extends ChangeNotifier {
   List<AssetFuelLogListItem> get items => _localSearchResults ?? _items;
   int? get currentPage => _currentPage;
   int? get totalPages => _totalPages;
+  int get pageSize => _pageSize;
   double get grandTotalCost => _grandTotalCost;
   double get filteredTotalCost => _filteredTotalCost;
 
@@ -274,6 +276,13 @@ class AssetFuelLogProvider extends ChangeNotifier {
     await fetchList(page: page);
   }
 
+  Future<void> changePageSize(int pageSize) async {
+    if (_pageSize == pageSize) return;
+    _pageSize = pageSize;
+    notifyListeners();
+    await fetchList(page: 1);
+  }
+
   Future<void> handleSearch(String query) async {
     if (query.isEmpty) {
       _localSearchResults = null;
@@ -319,6 +328,7 @@ class AssetFuelLogProvider extends ChangeNotifier {
         dateTo: _dateTo != null ? _formatDateParam(_dateTo!) : null,
         search: searchQuery,
         page: page,
+        pageSize: _pageSize,
       );
       _items = response.results;
       _currentPage = response.currentPage;

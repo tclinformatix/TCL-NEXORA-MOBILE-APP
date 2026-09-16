@@ -166,8 +166,10 @@ class WorkshiftsProvider extends ChangeNotifier {
   String? _searchQuery;
   int? _currentPage;
   int? _totalPages;
+  int _pageSize = 20;
   int? get currentPage => _currentPage;
   int? get totalPages => _totalPages;
+  int get pageSize => _pageSize;
 
   bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
   bool get canGoNext => _currentPage != null && _totalPages != null && _currentPage! < _totalPages!;
@@ -542,6 +544,13 @@ class WorkshiftsProvider extends ChangeNotifier {
     await fetchWorkshifts(page: page);
   }
 
+  Future<void> changePageSize(int pageSize) async {
+    if (_pageSize == pageSize) return;
+    _pageSize = pageSize;
+    notifyListeners();
+    await fetchWorkshifts(page: 1);
+  }
+
   // ── List CRUD ─────────────────────────────────────────────────────────────
 
   Future<void> fetchWorkshifts({int? page}) async {
@@ -557,6 +566,7 @@ class WorkshiftsProvider extends ChangeNotifier {
         departmentId: _selectedDepartmentId,
         search: _searchQuery,
         page: page,
+        pageSize: _pageSize,
       );
       _workshifts = response.results;
       _currentPage = response.currentPage;

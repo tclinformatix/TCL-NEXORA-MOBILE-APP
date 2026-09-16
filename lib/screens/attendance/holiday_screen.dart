@@ -334,6 +334,8 @@ class _CompanyHolidayTabState extends State<CompanyHolidayTab> {
           : PaginationNavigationWidget(
               currentPage: provider.currentPage ?? 1,
               totalPages: provider.totalPages ?? 1,
+              pageSize: provider.pageSize,
+              onPageSizeChanged: provider.changePageSize,
               canGoPrevious: provider.canGoPrevious,
               canGoNext: provider.canGoNext,
               onPrevious: provider.goToPreviousPage,
@@ -713,6 +715,8 @@ class _EmployeeSpecificHolidayTabState
           : PaginationNavigationWidget(
               currentPage: provider.currentPage ?? 1,
               totalPages: provider.totalPages ?? 1,
+              pageSize: provider.pageSize,
+              onPageSizeChanged: provider.changePageSize,
               canGoPrevious: provider.canGoPrevious,
               canGoNext: provider.canGoNext,
               onPrevious: provider.goToPreviousPage,
@@ -1013,7 +1017,7 @@ class CompanyHolidayCard extends StatelessWidget {
                             label: item.date == item.endDate
                                 ? formatHolidayDate(item.date)
                                 : '${formatHolidayDate(item.date)}  →  ${formatHolidayDate(item.endDate)}',
-                            color: Colors.grey.shade300,
+                            color: Colors.grey,
                           ),
                           Text(
                             item.name,

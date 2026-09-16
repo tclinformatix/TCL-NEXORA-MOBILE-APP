@@ -8,6 +8,7 @@ import '../../models/attendance/attendance_records_models.dart';
 import '../../models/audit_history_models.dart';
 import '../../utils/api_endpoints.dart';
 import '../../utils/api_exception.dart';
+import '../../utils/pagination_utils.dart';
 
 enum AttendanceRecordType {
   daily,
@@ -403,6 +404,7 @@ class AttendanceRecordRepository {
     required String date,
     String? search,
     int? page,
+    int pageSize = PaginationUtils.defaultPageSize,
   }) async {
     final params = <String, dynamic>{
       if (companyId != null) 'company_id': companyId,
@@ -412,6 +414,7 @@ class AttendanceRecordRepository {
       'date': date,
       if (search != null && search.isNotEmpty) 'search': search,
       if (page != null) 'page': page,
+      'page_size': pageSize,
     };
 
     final response = await _apiService.get(

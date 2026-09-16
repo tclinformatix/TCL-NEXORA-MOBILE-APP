@@ -692,6 +692,8 @@ class _AssetsTabState extends State<_AssetsTab> {
           ? PaginationNavigationWidget(
               currentPage: provider.currentPageAssets ?? 1,
               totalPages: provider.totalPagesAssets ?? 1,
+              pageSize: provider.pageSizeAssets,
+              onPageSizeChanged: provider.changePageSizeAssets,
               canGoPrevious: provider.canGoPreviousAssets,
               canGoNext: provider.canGoNextAssets,
               onPrevious: provider.goToPreviousPageAssets,

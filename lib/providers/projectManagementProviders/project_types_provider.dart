@@ -46,9 +46,11 @@ class ProjectTypesProvider extends ChangeNotifier {
 
   int? _currentPage;
   int? _totalPages;
+  int _pageSize = 20;
 
   int? get currentPage => _currentPage;
   int? get totalPages => _totalPages;
+  int get pageSize => _pageSize;
 
   bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
   bool get canGoNext => _currentPage != null && _currentPage! < _totalPages!;
@@ -232,6 +234,7 @@ class ProjectTypesProvider extends ChangeNotifier {
         companyId: _selectedCompanyId ?? '',
         page: page,
         search: searchQuery,
+        pageSize: _pageSize,
       );
       _projectTypes = response.results;
       _currentPage = response.currentPage;
@@ -274,6 +277,13 @@ class ProjectTypesProvider extends ChangeNotifier {
   Future<void> jumpToPage(int page) async {
     if (page < 1 || page > _totalPages!) return;
     await fetchProjectTypes(page: page);
+  }
+
+  Future<void> changePageSize(int pageSize) async {
+    if (_pageSize == pageSize) return;
+    _pageSize = pageSize;
+    notifyListeners();
+    await fetchProjectTypes(page: 1);
   }
 
   // Fetch detail (for view modal)

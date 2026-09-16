@@ -123,9 +123,11 @@ class CompanyHolidayProvider extends ChangeNotifier {
   String? _search;
   int? _currentPage;
   int? _totalPages;
+  int _pageSize = 20;
   List<CompanyHolidayListItemModel> get holidays => _holidays;
   int? get currentPage => _currentPage;
   int? get totalPages => _totalPages;
+  int get pageSize => _pageSize;
   bool get canGoPrevious => (_currentPage ?? 1) > 1;
   bool get canGoNext =>
       _currentPage != null &&
@@ -274,6 +276,7 @@ class CompanyHolidayProvider extends ChangeNotifier {
         locationId: _selectedLocationId,
         page: page,
         search: _search,
+        pageSize: _pageSize,
       );
       _holidays = response.results;
       _currentPage = response.currentPage;
@@ -300,6 +303,13 @@ class CompanyHolidayProvider extends ChangeNotifier {
       fetchHolidays(page: (_currentPage ?? 0) + 1, force: true);
   Future<void> goToLastPage() => fetchHolidays(page: _totalPages, force: true);
   Future<void> jumpToPage(int page) => fetchHolidays(page: page, force: true);
+
+  Future<void> changePageSize(int pageSize) async {
+    if (_pageSize == pageSize) return;
+    _pageSize = pageSize;
+    notifyListeners();
+    await fetchHolidays(page: 1, force: true);
+  }
 
   Future<bool> createHoliday(Map<String, dynamic> data) async {
     return _mutate(

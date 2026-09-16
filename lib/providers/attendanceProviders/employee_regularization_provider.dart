@@ -111,12 +111,14 @@ class EmployeeRegularizationProvider extends ChangeNotifier {
   String? _search;
   int? _currentPage;
   int? _totalPages;
+  int _pageSize = 20;
 
   DataUiStatus get listStatus => _listStatus;
   String? get listError => _listError;
   List<EmployeeRegularizationListItemModel> get items => _items;
   int? get currentPage => _currentPage;
   int? get totalPages => _totalPages;
+  int get pageSize => _pageSize;
   bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
   bool get canGoNext =>
       _currentPage != null &&
@@ -180,6 +182,7 @@ class EmployeeRegularizationProvider extends ChangeNotifier {
         endDate: _selectedEndDate,
         search: _search,
         page: page,
+        pageSize: _pageSize,
       );
       _items = response.results;
       _currentPage = response.currentPage;
@@ -284,6 +287,13 @@ class EmployeeRegularizationProvider extends ChangeNotifier {
       _totalPages == null || page < 1 || page > _totalPages!
       ? Future.value()
       : fetchRegularizations(page: page);
+
+  Future<void> changePageSize(int pageSize) async {
+    if (_pageSize == pageSize) return;
+    _pageSize = pageSize;
+    notifyListeners();
+    await fetchRegularizations(page: 1);
+  }
 
   Future<void> fetchHistoryById({required int id, bool force = false}) async {
     if (!force &&

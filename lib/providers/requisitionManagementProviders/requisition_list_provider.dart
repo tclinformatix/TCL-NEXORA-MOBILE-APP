@@ -163,8 +163,10 @@ class RequisitionListProvider extends ChangeNotifier {
 
   int? _currentPage;
   int? _totalPages;
+  int _pageSize = 20;
   int? get currentPage => _currentPage;
   int? get totalPages => _totalPages;
+  int get pageSize => _pageSize;
 
   bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
   bool get canGoNext => _currentPage != null && _totalPages != null && _currentPage! < _totalPages!;
@@ -334,6 +336,13 @@ class RequisitionListProvider extends ChangeNotifier {
     await fetchRequisitions(page: page);
   }
 
+  Future<void> changePageSize(int pageSize) async {
+    if (_pageSize == pageSize) return;
+    _pageSize = pageSize;
+    notifyListeners();
+    await fetchRequisitions(page: 1);
+  }
+
   // ── CRUD ──────────────────────────────────────────────────────────────────
 
   Future<void> fetchRequisitions({String? searchQuery, int? page}) async {
@@ -352,6 +361,7 @@ class RequisitionListProvider extends ChangeNotifier {
         dateTo: _dateTo,
         search: searchQuery,
         page: page,
+        pageSize: _pageSize,
       );
       _requisitions = response.results;
       _statistics = response.statistics;

@@ -6,6 +6,7 @@ import '../../models/projectManagement/boq/boq_management_and_items_models.dart'
 import '../../models/projectManagement/boq/boq_utils_models.dart';
 import '../../services/api_service.dart';
 import '../../utils/api_exception.dart';
+import '../../utils/pagination_utils.dart';
 
 // ─── Repository ────────────────────────────────────────────────────────────────
 
@@ -75,8 +76,12 @@ class BoqManagementRepository {
     String? status,
     String? search,
     int? page,
+    int pageSize = PaginationUtils.defaultPageSize,
   }) async {
-    final params = <String, dynamic>{'company_id': companyId};
+    final params = <String, dynamic>{
+      'company_id': companyId,
+      'page_size': pageSize,
+    };
     if (projectCode != null) params['project_code'] = projectCode;
     if (projectWorkId != null) params['project_work_id'] = projectWorkId;
     if (status != null) params['status'] = status;
@@ -231,13 +236,19 @@ class BoqManagementRepository {
 
   // ─── BOQ Line Items ────────────────────────────────────────────────────────
 
-  Future<FetchBoqLineItemsResponse> fetchBoqLineItems({required int boqHeaderPk, String? searchText, int? page}) async {
+  Future<FetchBoqLineItemsResponse> fetchBoqLineItems({
+    required int boqHeaderPk,
+    String? searchText,
+    int? page,
+    int pageSize = PaginationUtils.defaultPageSize,
+  }) async {
     final response = await _apiService.get(
       ApiEndpoints.boqLineFetch,
       queryParams: {
         'boq_header_pk': boqHeaderPk,
         if (searchText != null && searchText.isNotEmpty) 'search': searchText,
-        if (page != null) 'page': page
+        if (page != null) 'page': page,
+        'page_size': pageSize,
       },
       requiresAuth: true,
       backend: backend,
@@ -256,7 +267,15 @@ class BoqManagementRepository {
     );
   }
 
-  Future<FetchBoqLineItemsResponse> fetchBoqCompanyLineItems({required String companyId, String? projectCode, int? boqHeaderPk, int? workBreakdownId, String? searchText, int? page}) async {
+  Future<FetchBoqLineItemsResponse> fetchBoqCompanyLineItems({
+    required String companyId,
+    String? projectCode,
+    int? boqHeaderPk,
+    int? workBreakdownId,
+    String? searchText,
+    int? page,
+    int pageSize = PaginationUtils.defaultPageSize,
+  }) async {
     final response = await _apiService.get(
       ApiEndpoints.boqCompanyLineFetch,
       queryParams: {
@@ -265,7 +284,8 @@ class BoqManagementRepository {
         if (projectCode != null) 'project_code': projectCode,
         if (workBreakdownId != null) 'work_breakdown_id': workBreakdownId,
         if (searchText != null && searchText.isNotEmpty) 'search': searchText,
-        if (page != null) 'page': page
+        if (page != null) 'page': page,
+        'page_size': pageSize,
       },
       requiresAuth: true,
       backend: backend,

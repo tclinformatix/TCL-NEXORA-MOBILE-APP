@@ -183,9 +183,11 @@ class AssetCategoryProvider extends ChangeNotifier {
   // Pagination
   int? _currentPage;
   int? _totalPages;
+  int _pageSize = 20;
 
   int? get currentPage => _currentPage;
   int? get totalPages => _totalPages;
+  int get pageSize => _pageSize;
 
   bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
   bool get canGoNext =>
@@ -216,6 +218,13 @@ class AssetCategoryProvider extends ChangeNotifier {
     await fetchAssetCategories(page: page);
   }
 
+  Future<void> changePageSize(int pageSize) async {
+    if (_pageSize == pageSize) return;
+    _pageSize = pageSize;
+    notifyListeners();
+    await fetchAssetCategories(page: 1);
+  }
+
   // History
   AuditHistoryByIdResponse<AssetCategoryHistoryByIdData>? _historyById;
   String? _lastHistoryByIdId;
@@ -233,6 +242,7 @@ class AssetCategoryProvider extends ChangeNotifier {
         companyUuid: _selectedCompanyId ?? '',
         search: searchQuery,
         page: page,
+        pageSize: _pageSize,
       );
       _assetCategories = response.results;
       _currentPage = response.currentPage;

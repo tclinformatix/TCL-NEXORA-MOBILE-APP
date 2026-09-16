@@ -125,12 +125,14 @@ class AssetMaintenancePlanProvider extends ChangeNotifier {
   List<AssetMaintenancePlanListItem>? _localSearchResults;
   int? _currentPage;
   int? _totalPages;
+  int _pageSize = 20;
 
   DataUiStatus get listStatus => _listStatus;
   String? get listError => _listError;
   List<AssetMaintenancePlanListItem> get items => _localSearchResults ?? _items;
   int? get currentPage => _currentPage;
   int? get totalPages => _totalPages;
+  int get pageSize => _pageSize;
 
   bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
   bool get canGoNext =>
@@ -271,6 +273,13 @@ class AssetMaintenancePlanProvider extends ChangeNotifier {
     await fetchList(page: page);
   }
 
+  Future<void> changePageSize(int pageSize) async {
+    if (_pageSize == pageSize) return;
+    _pageSize = pageSize;
+    notifyListeners();
+    await fetchList(page: 1);
+  }
+
   Future<void> handleSearch(String query) async {
     if (query.isEmpty) {
       _localSearchResults = null;
@@ -314,6 +323,7 @@ class AssetMaintenancePlanProvider extends ChangeNotifier {
         active: _selectedActive,
         search: searchQuery,
         page: page,
+        pageSize: _pageSize,
       );
       _items = response.results;
       _currentPage = response.currentPage;

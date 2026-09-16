@@ -3,6 +3,7 @@ import '../../models/audit_history_models.dart';
 import '../../services/api_service.dart';
 import '../../utils/api_endpoints.dart';
 import '../../utils/api_exception.dart';
+import '../../utils/pagination_utils.dart';
 
 class EmployeeRegularizationRepository {
   final ApiService _apiService;
@@ -48,6 +49,7 @@ class EmployeeRegularizationRepository {
     DateTime? endDate,
     String? search,
     int? page,
+    int pageSize = PaginationUtils.defaultPageSize,
   }) async {
     String apiDate(DateTime value) =>
         '${value.year.toString().padLeft(4, '0')}-'
@@ -67,6 +69,7 @@ class EmployeeRegularizationRepository {
         if (endDate != null) 'end_date': apiDate(endDate),
         if (search != null && search.isNotEmpty) 'search': search,
         if (page != null) 'page': page,
+        'page_size': pageSize,
       },
       requiresAuth: true,
       backend: backend,

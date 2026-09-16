@@ -208,9 +208,11 @@ class AssetCategoryDetailsProvider extends ChangeNotifier {
   // Sub Category Pagination
   int? _currentPageSubCat;
   int? _totalPagesSubCat;
+  int _pageSizeSubCat = 20;
 
   int? get currentPageSubCat => _currentPageSubCat;
   int? get totalPagesSubCat => _totalPagesSubCat;
+  int get pageSizeSubCat => _pageSizeSubCat;
 
   bool get canGoPreviousSubCat => _currentPageSubCat != null && _currentPageSubCat! > 1;
   bool get canGoNextSubCat =>
@@ -241,12 +243,21 @@ class AssetCategoryDetailsProvider extends ChangeNotifier {
     await fetchAssetCategorySubCategories(page: page);
   }
 
+  Future<void> changePageSizeSubCat(int pageSize) async {
+    if (_pageSizeSubCat == pageSize) return;
+    _pageSizeSubCat = pageSize;
+    notifyListeners();
+    await fetchAssetCategorySubCategories(page: 1);
+  }
+
   // Assets Pagination
   int? _currentPageAssets;
   int? _totalPagesAssets;
+  int _pageSizeAssets = 20;
 
   int? get currentPageAssets => _currentPageAssets;
   int? get totalPagesAssets => _totalPagesAssets;
+  int get pageSizeAssets => _pageSizeAssets;
 
   bool get canGoPreviousAssets => _currentPageAssets != null && _currentPageAssets! > 1;
   bool get canGoNextAssets =>
@@ -264,17 +275,24 @@ class AssetCategoryDetailsProvider extends ChangeNotifier {
 
   Future<void> goToNextPageAssets() async {
     if (!canGoNextAssets) return;
-    await fetchAssetCategorySubCategories(page: _currentPageAssets! + 1);
+    await fetchAssetCategoryAssets(page: _currentPageAssets! + 1);
   }
 
   Future<void> goToLastPageAssets() async {
     if (_currentPageAssets == _totalPagesAssets) return;
-    await fetchAssetCategorySubCategories(page: _totalPagesAssets);
+    await fetchAssetCategoryAssets(page: _totalPagesAssets);
   }
 
   Future<void> jumpToPageAssets(int page) async {
     if (_totalPagesAssets == null || page < 1 || page > _totalPagesAssets!) return;
-    await fetchAssetCategorySubCategories(page: page);
+    await fetchAssetCategoryAssets(page: page);
+  }
+
+  Future<void> changePageSizeAssets(int pageSize) async {
+    if (_pageSizeAssets == pageSize) return;
+    _pageSizeAssets = pageSize;
+    notifyListeners();
+    await fetchAssetCategoryAssets(page: 1);
   }
 
   // History
@@ -329,6 +347,7 @@ class AssetCategoryDetailsProvider extends ChangeNotifier {
         companyUuid: _companyId!,
         search: searchQuery,
         page: page,
+        pageSize: _pageSizeSubCat,
       );
       _assetCategorySubCategories = result.results;
       _currentPageSubCat = result.currentPage;
@@ -364,6 +383,7 @@ class AssetCategoryDetailsProvider extends ChangeNotifier {
         companyUuid: _companyId!,
         search: searchQuery,
         page: page,
+        pageSize: _pageSizeAssets,
       );
       _assetCategoryAssets = result.results;
       _currentPageAssets = result.currentPage;

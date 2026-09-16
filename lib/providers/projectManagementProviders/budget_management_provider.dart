@@ -294,9 +294,11 @@ class BudgetManagementProvider extends ChangeNotifier {
   // Pagination
   int? _currentPage;
   int? _totalPages;
+  int _pageSize = 20;
 
   int? get currentPage => _currentPage;
   int? get totalPages => _totalPages;
+  int get pageSize => _pageSize;
 
   bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
   bool get canGoNext =>
@@ -409,6 +411,7 @@ class BudgetManagementProvider extends ChangeNotifier {
         status: _selectedStatus,
         searchText: searchQuery,
         page: page,
+        pageSize: _pageSize,
       );
 
       _items = response.results;
@@ -452,6 +455,13 @@ class BudgetManagementProvider extends ChangeNotifier {
   Future<void> jumpToPage(int page) async {
     if (_totalPages == null || page < 1 || page > _totalPages!) return;
     await fetchBudgetHeaders(page: page);
+  }
+
+  Future<void> changePageSize(int pageSize) async {
+    if (_pageSize == pageSize) return;
+    _pageSize = pageSize;
+    notifyListeners();
+    await fetchBudgetHeaders(page: 1);
   }
 
   Future<void> createBudgetHeader({required String boqItemId, required String title}) async {

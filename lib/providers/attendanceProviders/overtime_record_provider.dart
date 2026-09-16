@@ -221,8 +221,10 @@ class OvertimeRecordProvider extends ChangeNotifier {
   String? _searchQuery;
   int? _currentPage;
   int? _totalPages;
+  int _pageSize = 20;
   int? get currentPage => _currentPage;
   int? get totalPages => _totalPages;
+  int get pageSize => _pageSize;
 
   bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
   bool get canGoNext =>
@@ -711,6 +713,13 @@ class OvertimeRecordProvider extends ChangeNotifier {
     await fetchRecords(page: page);
   }
 
+  Future<void> changePageSize(int pageSize) async {
+    if (_pageSize == pageSize) return;
+    _pageSize = pageSize;
+    notifyListeners();
+    await fetchRecords(page: 1);
+  }
+
   // ── List CRUD ─────────────────────────────────────────────────────────────
 
   Future<void> fetchRecords({int? page}) async {
@@ -727,6 +736,7 @@ class OvertimeRecordProvider extends ChangeNotifier {
         status: _selectedStatus,
         search: _searchQuery,
         page: page,
+        pageSize: _pageSize,
       );
       _records = response.results;
       _currentPage = response.currentPage;

@@ -133,6 +133,7 @@ class AssetWorkLogProvider extends ChangeNotifier {
   List<AssetWorkLogListItem>? _localSearchResults;
   int? _currentPage;
   int? _totalPages;
+  int _pageSize = 20;
   double _grandTotalRunHours = 0.0;
   double _filteredTotalRunHours = 0.0;
 
@@ -141,6 +142,7 @@ class AssetWorkLogProvider extends ChangeNotifier {
   List<AssetWorkLogListItem> get items => _localSearchResults ?? _items;
   int? get currentPage => _currentPage;
   int? get totalPages => _totalPages;
+  int get pageSize => _pageSize;
   double get grandTotalRunHours => _grandTotalRunHours;
   double get filteredTotalRunHours => _filteredTotalRunHours;
 
@@ -311,6 +313,13 @@ class AssetWorkLogProvider extends ChangeNotifier {
     await fetchList(page: page);
   }
 
+  Future<void> changePageSize(int pageSize) async {
+    if (_pageSize == pageSize) return;
+    _pageSize = pageSize;
+    notifyListeners();
+    await fetchList(page: 1);
+  }
+
   Future<void> handleSearch(String query) async {
     if (query.isEmpty) {
       _localSearchResults = null;
@@ -357,6 +366,7 @@ class AssetWorkLogProvider extends ChangeNotifier {
         dateTo: _dateTo != null ? _formatDateParam(_dateTo!) : null,
         search: searchQuery,
         page: page,
+        pageSize: _pageSize,
       );
       _items = response.results;
       _currentPage = response.currentPage;

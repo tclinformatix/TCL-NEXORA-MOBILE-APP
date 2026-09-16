@@ -404,6 +404,7 @@ class AssetDetailsProvider extends ChangeNotifier {
   List<AssetMeterReadingListItem> _meterItems = const [];
   int? _meterCurrentPage;
   int? _meterTotalPages;
+  int _meterPageSize = 20;
   Map<String, String> _meterTypes = const {};
 
   DataUiStatus _meterHistoryByIdStatus = DataUiStatus.initial;
@@ -416,6 +417,7 @@ class AssetDetailsProvider extends ChangeNotifier {
   List<AssetMeterReadingListItem> get meterItems => _meterItems;
   int? get meterCurrentPage => _meterCurrentPage;
   int? get meterTotalPages => _meterTotalPages;
+  int get meterPageSize => _meterPageSize;
   Map<String, String> get meterTypes => _meterTypes;
   bool get meterCanGoPrevious => (_meterCurrentPage ?? 0) > 1;
   bool get meterCanGoNext => _meterCurrentPage != null && _meterTotalPages != null && _meterCurrentPage! < _meterTotalPages!;
@@ -445,6 +447,7 @@ class AssetDetailsProvider extends ChangeNotifier {
         assetId: assetId,
         search: search,
         page: page,
+        pageSize: _meterPageSize,
       );
       _meterItems = response.results;
       _meterCurrentPage = response.currentPage;
@@ -553,6 +556,13 @@ class AssetDetailsProvider extends ChangeNotifier {
   Future<void> goMeterLast() async { if (_meterTotalPages != null) await fetchMeterReadings(page: _meterTotalPages); }
   Future<void> goMeterToPage(int page) async { if (_meterTotalPages != null && page >= 1 && page <= _meterTotalPages!) await fetchMeterReadings(page: page); }
 
+  Future<void> changeMeterPageSize(int pageSize) async {
+    if (_meterPageSize == pageSize) return;
+    _meterPageSize = pageSize;
+    notifyListeners();
+    await fetchMeterReadings(page: 1);
+  }
+
   // ── Fuel logs ─────────────────────────────────────────────────────────────
 
   DataUiStatus _fuelListStatus = DataUiStatus.initial;
@@ -560,6 +570,7 @@ class AssetDetailsProvider extends ChangeNotifier {
   List<AssetFuelLogListItem> _fuelItems = const [];
   int? _fuelCurrentPage;
   int? _fuelTotalPages;
+  int _fuelPageSize = 20;
   Map<String, String> _fuelTypes = const {};
   Map<String, String> _fuelUnits = const {};
 
@@ -573,6 +584,7 @@ class AssetDetailsProvider extends ChangeNotifier {
   List<AssetFuelLogListItem> get fuelItems => _fuelItems;
   int? get fuelCurrentPage => _fuelCurrentPage;
   int? get fuelTotalPages => _fuelTotalPages;
+  int get fuelPageSize => _fuelPageSize;
   Map<String, String> get fuelTypes => _fuelTypes;
   Map<String, String> get fuelUnits => _fuelUnits;
   bool get fuelCanGoPrevious => (_fuelCurrentPage ?? 0) > 1;
@@ -604,6 +616,7 @@ class AssetDetailsProvider extends ChangeNotifier {
         assetId: assetId,
         search: search,
         page: page,
+        pageSize: _fuelPageSize,
       );
       _fuelItems = response.results;
       _fuelCurrentPage = response.currentPage;
@@ -712,6 +725,13 @@ class AssetDetailsProvider extends ChangeNotifier {
   Future<void> goFuelLast() async { if (_fuelTotalPages != null) await fetchFuelLogs(page: _fuelTotalPages); }
   Future<void> goFuelToPage(int page) async { if (_fuelTotalPages != null && page >= 1 && page <= _fuelTotalPages!) await fetchFuelLogs(page: page); }
 
+  Future<void> changeFuelPageSize(int pageSize) async {
+    if (_fuelPageSize == pageSize) return;
+    _fuelPageSize = pageSize;
+    notifyListeners();
+    await fetchFuelLogs(page: 1);
+  }
+
   // ── Work logs ─────────────────────────────────────────────────────────────
 
   DataUiStatus _workListStatus = DataUiStatus.initial;
@@ -719,6 +739,7 @@ class AssetDetailsProvider extends ChangeNotifier {
   List<AssetWorkLogListItem> _workItems = const [];
   int? _workCurrentPage;
   int? _workTotalPages;
+  int _workPageSize = 20;
 
   DataUiStatus _workHistoryByIdStatus = DataUiStatus.initial;
   String? _workHistoryByIdError;
@@ -730,6 +751,7 @@ class AssetDetailsProvider extends ChangeNotifier {
   List<AssetWorkLogListItem> get workItems => _workItems;
   int? get workCurrentPage => _workCurrentPage;
   int? get workTotalPages => _workTotalPages;
+  int get workPageSize => _workPageSize;
   bool get workCanGoPrevious => (_workCurrentPage ?? 0) > 1;
   bool get workCanGoNext => _workCurrentPage != null && _workTotalPages != null && _workCurrentPage! < _workTotalPages!;
 
@@ -752,6 +774,7 @@ class AssetDetailsProvider extends ChangeNotifier {
         assetId: assetId,
         search: search,
         page: page,
+        pageSize: _workPageSize,
       );
       _workItems = response.results;
       _workCurrentPage = response.currentPage;
@@ -866,6 +889,13 @@ class AssetDetailsProvider extends ChangeNotifier {
   Future<void> goWorkLast() async { if (_workTotalPages != null) await fetchWorkLogs(page: _workTotalPages); }
   Future<void> goWorkToPage(int page) async { if (_workTotalPages != null && page >= 1 && page <= _workTotalPages!) await fetchWorkLogs(page: page); }
 
+  Future<void> changeWorkPageSize(int pageSize) async {
+    if (_workPageSize == pageSize) return;
+    _workPageSize = pageSize;
+    notifyListeners();
+    await fetchWorkLogs(page: 1);
+  }
+
   // ── Maintenance plans ─────────────────────────────────────────────────────
 
   DataUiStatus _planListStatus = DataUiStatus.initial;
@@ -873,6 +903,7 @@ class AssetDetailsProvider extends ChangeNotifier {
   List<AssetMaintenancePlanListItem> _planItems = const [];
   int? _planCurrentPage;
   int? _planTotalPages;
+  int _planPageSize = 20;
   Map<String, String> _planStatuses = const {};
 
   DataUiStatus _planHistoryByIdStatus = DataUiStatus.initial;
@@ -885,6 +916,7 @@ class AssetDetailsProvider extends ChangeNotifier {
   List<AssetMaintenancePlanListItem> get planItems => _planItems;
   int? get planCurrentPage => _planCurrentPage;
   int? get planTotalPages => _planTotalPages;
+  int get planPageSize => _planPageSize;
   Map<String, String> get planStatuses => _planStatuses;
   bool get planCanGoPrevious => (_planCurrentPage ?? 0) > 1;
   bool get planCanGoNext => _planCurrentPage != null && _planTotalPages != null && _planCurrentPage! < _planTotalPages!;
@@ -914,6 +946,7 @@ class AssetDetailsProvider extends ChangeNotifier {
         assetId: assetId,
         search: search,
         page: page,
+        pageSize: _planPageSize,
       );
       _planItems = response.results;
       _planCurrentPage = response.currentPage;
@@ -1021,6 +1054,13 @@ class AssetDetailsProvider extends ChangeNotifier {
   Future<void> goPlanNext() async { if (planCanGoNext) await fetchMaintenancePlans(page: _planCurrentPage! + 1); }
   Future<void> goPlanLast() async { if (_planTotalPages != null) await fetchMaintenancePlans(page: _planTotalPages); }
   Future<void> goPlanToPage(int page) async { if (_planTotalPages != null && page >= 1 && page <= _planTotalPages!) await fetchMaintenancePlans(page: page); }
+
+  Future<void> changePlanPageSize(int pageSize) async {
+    if (_planPageSize == pageSize) return;
+    _planPageSize = pageSize;
+    notifyListeners();
+    await fetchMaintenancePlans(page: 1);
+  }
 
   // ── Reset ─────────────────────────────────────────────────────────────────
 

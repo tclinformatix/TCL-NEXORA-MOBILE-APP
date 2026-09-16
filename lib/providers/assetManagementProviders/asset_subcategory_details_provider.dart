@@ -154,9 +154,11 @@ class AssetSubCategoryDetailsProvider extends ChangeNotifier {
   // Assets pagination
   int? _currentPageAssets;
   int? _totalPagesAssets;
+  int _pageSizeAssets = 20;
 
   int? get currentPageAssets => _currentPageAssets;
   int? get totalPagesAssets => _totalPagesAssets;
+  int get pageSizeAssets => _pageSizeAssets;
 
   bool get canGoPreviousAssets => _currentPageAssets != null && _currentPageAssets! > 1;
   bool get canGoNextAssets =>
@@ -185,6 +187,13 @@ class AssetSubCategoryDetailsProvider extends ChangeNotifier {
   Future<void> jumpToPageAssets(int page) async {
     if (_totalPagesAssets == null || page < 1 || page > _totalPagesAssets!) return;
     await fetchSubCategoryAssets(page: page);
+  }
+
+  Future<void> changePageSizeAssets(int pageSize) async {
+    if (_pageSizeAssets == pageSize) return;
+    _pageSizeAssets = pageSize;
+    notifyListeners();
+    await fetchSubCategoryAssets(page: 1);
   }
 
   // History
@@ -234,6 +243,7 @@ class AssetSubCategoryDetailsProvider extends ChangeNotifier {
         subCategoryId: _subCategoryDetails!.id.toString(),
         search: searchQuery,
         page: page,
+        pageSize: _pageSizeAssets,
       );
       _assets = result.results;
       _currentPageAssets = result.currentPage;

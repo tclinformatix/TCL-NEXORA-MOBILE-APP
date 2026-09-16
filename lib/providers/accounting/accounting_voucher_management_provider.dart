@@ -63,6 +63,7 @@ class AccountingVoucherManagementProvider extends ChangeNotifier {
 
   int? _currentPage;
   int? _totalPages;
+  int _pageSize = 20;
 
   List<VoucherModelBasic> _vouchers = const [];
 
@@ -132,6 +133,7 @@ class AccountingVoucherManagementProvider extends ChangeNotifier {
 
   int? get currentPage => _currentPage;
   int? get totalPages => _totalPages;
+  int get pageSize => _pageSize;
 
   bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
   bool get canGoNext => _currentPage != null && _currentPage! < _totalPages!;
@@ -463,6 +465,7 @@ class AccountingVoucherManagementProvider extends ChangeNotifier {
         voucherEntryStatus: _selectedVoucherEntryStatus,
         search: searchText,
         page: page,
+        pageSize: _pageSize,
       );
 
       _vouchers = response.results;
@@ -509,6 +512,13 @@ class AccountingVoucherManagementProvider extends ChangeNotifier {
   Future<void> jumpToPage(int page) async {
     if (page < 1 || page > _totalPages!) return;
     await fetchVouchers(page: page);
+  }
+
+  Future<void> changePageSize(int pageSize) async {
+    if (_pageSize == pageSize) return;
+    _pageSize = pageSize;
+    notifyListeners();
+    await fetchVouchers(page: 1);
   }
 
   Future<void> archiveVoucherEntry(String voucherUuid) async {

@@ -72,6 +72,7 @@ class ProjectWorksProvider extends ChangeNotifier {
   String? _worksError;
   int? _currentPage;
   int? _totalPages;
+  int _pageSize = 20;
 
   List<ProjectWorkListItem> get works => _localSearchResults ?? _works;
   String? get selectedStatus => _selectedStatus;
@@ -79,6 +80,7 @@ class ProjectWorksProvider extends ChangeNotifier {
   String? get worksError => _worksError;
   int? get currentPage => _currentPage;
   int? get totalPages => _totalPages;
+  int get pageSize => _pageSize;
   bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
   bool get canGoNext =>
       _currentPage != null && _totalPages != null && _currentPage! < _totalPages!;
@@ -305,6 +307,7 @@ class ProjectWorksProvider extends ChangeNotifier {
         status: _selectedStatus,
         search: searchQuery,
         page: page,
+        pageSize: _pageSize,
       );
       _works = response.results;
       _currentPage = response.currentPage;
@@ -391,6 +394,13 @@ class ProjectWorksProvider extends ChangeNotifier {
   Future<void> jumpToPage(int page) async {
     if (_totalPages == null || page < 1 || page > _totalPages!) return;
     await fetchWorks(page: page);
+  }
+
+  Future<void> changePageSize(int pageSize) async {
+    if (_pageSize == pageSize) return;
+    _pageSize = pageSize;
+    notifyListeners();
+    await fetchWorks(page: 1);
   }
 
   // CRUD
