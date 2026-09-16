@@ -12,8 +12,6 @@ import 'package:nexora/screens/projectManagement/budget_items_screen.dart';
 import 'package:nexora/screens/projectManagement/budget_management_screen.dart';
 import 'package:nexora/screens/projectManagement/project_types_screen.dart';
 import 'package:nexora/screens/projectManagement/projects_screen.dart';
-import 'package:nexora/screens/salaryAdvance/salary_advance_settings.dart';
-import 'package:nexora/screens/salaryAdvance/salary_advance_signatory_layers.dart';
 import 'package:nexora/screens/settings_screen.dart';
 import 'package:nexora/screens/splash_screen.dart';
 import 'package:nexora/screens/dashboards/dashboard_analytics_screen.dart';
@@ -34,7 +32,6 @@ import '../screens/projectManagement/boq_header_line_items_screen.dart';
 import '../screens/projectManagement/boq_management_screen.dart';
 import '../screens/projectManagement/project_works_screen.dart';
 import '../screens/requisitionManagement/requisition_details_screen.dart';
-import '../screens/salaryAdvance/salary_advance_approval.dart';
 import '../screens/salaryAdvance/salary_advance_management.dart';
 import '../screens/attendance/attendance_settings_screen.dart';
 import '../screens/attendance/workshifts_screen.dart';
@@ -197,10 +194,6 @@ class AppRoutes {
     }
     if (groupKey == 'salary-advance') {
       return switch (featureName) {
-        'salary-advance-settings' => AppRoutes.salaryAdvanceSettings,
-        'salary-advance-signatory-layer' =>
-          AppRoutes.salaryAdvanceSignatoryLayer,
-        'salary-advance-approval' => AppRoutes.salaryAdvanceApproval,
         'salary-advance-management' => AppRoutes.salaryAdvanceManagement,
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
       };
@@ -301,10 +294,6 @@ class AppRoutes {
     employeesEmployeeList: (context) => const EmployeeListScreen(),
     employeesAddEmployee: (context) => const AddEmployeeScreen(),
 
-    salaryAdvanceSettings: (context) => const SalaryAdvanceSettings(),
-    salaryAdvanceSignatoryLayer: (context) =>
-        const SalaryAdvanceSignatoryLayers(),
-    salaryAdvanceApproval: (context) => const SalaryAdvanceApproval(),
     salaryAdvanceManagement: (context) => const SalaryAdvanceManagement(),
 
     accountingConfiguration: (context) => const AccountingConfiguration(),

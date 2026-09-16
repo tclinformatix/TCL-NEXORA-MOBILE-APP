@@ -441,21 +441,33 @@ const Map<String, dynamic> featurePriorities = {
     'icon': Icons.attach_money_rounded,
     'label': 'Salary Advance',
     'children': {
-      'salary-advance-settings': {
+      'salary-advance-management': {
         'priority': 1,
+        'label': 'Salary Advance Management',
+      },
+      'my-advances': {
+        'priority': 2,
+        'label': 'My Advances',
+      },
+      'salary-advance-reports': {
+        'priority': 3,
+        'label': 'Salary Advance Reports',
+      },
+      'salary-advance-settings': {
+        'priority': 4,
         'label': 'Salary Advance Settings',
       },
-      'salary-advance-signatory-layer': {
-        'priority': 2,
-        'label': 'Salary Advance Signatory Layer',
+      'payroll-payment-collection-settings': {
+        'priority': 5,
+        'label': 'Early Payout Settings',
       },
-      'salary-advance-approval': {
-        'priority': 3,
-        'label': 'Salary Advance Approval',
+      'my-payroll-payment-collection': {
+        'priority': 6,
+        'label': 'My Early Payouts',
       },
-      'salary-advance-management': {
-        'priority': 4,
-        'label': 'Salary Advance Management',
+      'employee-payroll-payment-collection-request': {
+        'priority': 7,
+        'label': 'Employee Early Payouts',
       },
     },
   },
