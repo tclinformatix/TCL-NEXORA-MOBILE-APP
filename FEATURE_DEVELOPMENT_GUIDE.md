@@ -256,6 +256,7 @@ whole series.
 | `AppStackedBarChart` | One axis-free stacked composition bar. Its segments use the same `ChartDataPoint` list and can optionally render the shared legend. Values at or below zero are omitted. |
 | `AppDonutChart` | Donut/status split. It includes an optional shared legend; touching a sector expands it and shows that point plus tooltip metadata in the centre. Values at or below zero are omitted. |
 | `AppTrendChart` | A single-series line/trend. `swapAxes: true` switches category/value axes; `showDots`, `showArea`, and `isCurved` control the series presentation. Its value interval is calculated automatically from the resolved min/max range (roughly ten intervals, with a minimum of 2); pass `valueInterval` only to override it. |
+| `AppMultiTrendChart` + `ChartSeries` | Several named lines sharing one category axis (e.g. "Disbursed" vs "Recovered" over pay periods) — each `ChartSeries` supplies its own name/color/values, bounds are derived across every series together so they share one y-axis, and a legend is always shown. Use instead of `AppTrendChart` the moment a panel needs more than one comparable line. |
 
 Axis charts accept `minValue`, `maxValue`, `valueInterval`, category/value label styles, and a
 `valueFormatter`. Category labels default to
@@ -299,6 +300,7 @@ period report is a smaller `AppBarChart` example.
 | `ModalHeaderSliverAppBar` | The header inside every `showModalBottomSheet` form/modal — icon, title (or `titleWidget`), close button. |
 | `PaginationNavigationWidget` | The `bottomNavigationBar` for every main paginated list — first/previous/next/last navigation, a page-size selector, and a compact current/total-page display that expands into the jump-to-page field. Pass the provider's `currentPage`, `totalPages`, `pageSize`, navigation callbacks, `onPageSizeChanged`, and a `jumpController`. |
 | `ExpandableFab` + `ActionButton` | Multi-action FAB (edit/delete/history/etc.) — pass 2+ `ActionButton`s as `children`. For exactly one available action, use a plain `FloatingActionButton` instead (see any `_buildFab` in the codebase for the "1 action → plain FAB, 2+ → ExpandableFab" branch). |
+| `selection_mode_widgets.dart` (`SelectionModeBar`, `SelectableListItem`, `BulkActionBar`) | The UI half of the [selection-mode bulk-action pattern](#list-screen-with-selection-mode-bulk-actions) — pairs with the `SelectionModeMixin` provider mixin ([§9](#9-provider-patterns)). `SelectableListItem` wraps a list card to add its checkbox/long-press/tap-to-toggle from the *outside*, so the card itself never needs to know selection mode exists. |
 | `NoPermissionDialog` | See [§3](#3-permissions). |
 | `GenericSkeletonLoader` / `SkeletonLoaderCard` | List/card loading placeholders. |
 | `chips.dart` (`GenericChip`, `SolidColorChip`, `OutlinedChip`, `DualLabelChip`) | Status/label pills throughout cards and headers. |
@@ -357,6 +359,60 @@ Shape (see `workshifts_screen.dart` / `attendance_settings_screen.dart` / `requi
 - Paginated response models parse `count`, `total_pages`, `current_page`, `page_size`, `next`,
   `previous`, and `results`. The screen passes `pageSize` and `onPageSizeChanged` alongside the
   existing page-navigation callbacks.
+
+### List screen with selection mode (bulk actions)
+
+A "select several rows, then act on all of them at once" mode — long-press (or an app-bar menu
+entry) enters it; a checkbox per row toggles selection; a "Select All"/"Deselect All" control plus
+a running count and a Cancel button sit under the search field; the FAB slot is replaced by one or
+more bulk-action buttons. This will recur across features (bulk disburse, bulk approve, bulk
+export, …), so it's built as reusable pieces rather than a one-off — the first feature to use it is
+[Salary Advance Management](#salary-advance-management-libscreenssalaryadvance); read its case
+study for the concrete wiring alongside this general shape.
+
+- **State**: `SelectionModeMixin<T>` (`lib/providers/selection_mode_mixin.dart`), mixed into the
+  feature's existing list provider (`class XProvider extends ChangeNotifier with
+  SelectionModeMixin<int> { ... }` — `T` is the selected items' id type). It owns `isSelectionMode`,
+  `selectedIds`/`selectedCount`/`isSelected(id)`, and `enterSelectionMode([initialId])` /
+  `exitSelectionMode()` / `toggleSelection(id)` / `selectAll(ids)` / `deselectAll()` /
+  `resetSelectionMode()` (call the last one from the provider's own `resetDataAndState()`).
+  The mixin only owns the selection *set* — it has no notion of which ids are actually eligible for
+  the bulk action (e.g. "only `APPROVED` rows"); the feature provider adds its own
+  `selectableIds` getter and wraps entry points (`startSelectionMode(item)`,
+  `toggleItemSelection(item)`) with that eligibility check so an ineligible row can never end up
+  selected.
+- **UI**: `SelectionModeBar` + `SelectableListItem` + `BulkActionBar`
+  (`lib/widgets/general/selection_mode_widgets.dart`). `SelectionModeBar` is the extra row added
+  under the search field, inside the same `appbarBottomWidget`'s `PreferredSize` — bump that
+  `PreferredSize`'s height when `isSelectionMode` is true to make room for it. `BulkActionBar`
+  replaces the screen's `floatingActionButton` while selecting — a `SizedBox(width: screenWidth -
+  36)` Row of one or more action buttons (`Expanded` each), per the "screenSize.width - 36" spec;
+  this ships as a plain widget for that slot precisely so `AppShell` itself needed no changes.
+- **List card stays selection-*unaware***: don't thread a checkbox or `isSelectionMode` into the
+  card widget itself — wrap it in `SelectableListItem` at the call site instead:
+  ```dart
+  SelectableListItem(
+    isSelectionMode: provider.isSelectionMode,
+    isSelected: provider.isSelected(item.id),
+    isSelectable: provider.isItemSelectable(item),        // feature's own eligibility check
+    onLongPress: () => provider.startSelectionMode(item),
+    onToggleSelected: () => provider.toggleItemSelection(item),
+    child: XListCard(item: item, onDelete: isSelectionMode ? null : () => ...),
+  )
+  ```
+  `SelectableListItem` renders the checkbox *outside* (to the left of) `child`, at the same
+  `selectionModeLeadingInset` as `SelectionModeBar`'s own "Select All" checkbox so the two line up
+  in one column — the whole point is a feature's card can be a `Card`, a `ListTile`, or anything
+  else, without ever special-casing selection mode in its own layout. It also dims an ineligible
+  row (`isSelectable: false`) once selection mode is active, but still calls `onLongPress` for one —
+  don't silently no-op there; toast why (e.g. "only approved rows can be selected") so a long-press
+  that "does nothing" doesn't look broken. To hide a card's own `PopupMenuButton` while selecting
+  (avoids competing gestures), just pass its action callbacks as `null` at the call site — don't add
+  an `isSelectionMode` param to the card for this either.
+- **AppBar**: swap `title` to something like `'$selectedCount Selected'` and hide the normal
+  `actions` (filter/other icons) while selecting — `Cancel` in the `SelectionModeBar` already covers
+  exiting. The entry point itself (a "Bulk …" `PopupMenuItem`) belongs in the *normal* `actions`'
+  `PopupMenuButton`, gated on whatever permission the bulk action needs.
 
 ### List tab (a paginated list hosted inside a screen's tab)
 
@@ -553,6 +609,12 @@ See the [Attendance Records case study](#attendance-records-file-split) and
   via a base class/mixin — this was a deliberate scope decision made while building Workshifts (see
   the case study) to avoid touching already-shipped providers. If asked to generalize this further,
   extracting a shared mixin is the logical next step.
+- **Selection mode (bulk actions):** unlike the above, this *is* a shared mixin —
+  `SelectionModeMixin<T>` (`lib/providers/selection_mode_mixin.dart`). Mix it into a list provider
+  (`class XProvider extends ChangeNotifier with SelectionModeMixin<int> { ... }`) rather than
+  hand-rolling `isSelectionMode`/`selectedIds` state again. See
+  [§7 → List screen with selection mode](#list-screen-with-selection-mode-bulk-actions) for the full
+  pattern including its UI half, and the Salary Advance Management case study for a worked example.
 - **`resetDataAndState()` / `resetState()`:** every provider has one, called from the screen's
   `initState` before the first fetch — resets every field to its `initial` value. Keeps re-entering a
   screen (e.g. via bottom nav) from showing stale data from a previous visit while the fresh fetch is
@@ -855,20 +917,29 @@ features again — not required reading for unrelated feature work.
   `labelStyle: Theme.of(context).textTheme.labelLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.bold)`.
   A per-feature style choice, not a change to `SolidColorChip`'s default.
 
-### Salary Advance Management (`lib/screens/salaryAdvance/salary_advance_management.dart`)
+### Salary Advance Management (`lib/screens/salaryAdvance/`)
 
-- List-screen-only pass: filters (Company/Employee/Status/Pay Period/Start Date/End Date),
-  search, pagination, create, delete, and audit history. Update and the details/tabbed screen are
-  explicitly deferred (the API doc files the update endpoint under a "Details Screen" heading, not
-  the list screen), and Selection Mode / Bulk Disburse / Export Reports (also documented, also
-  explicitly deferred) are not built — the FAB has no "more menu", and list cards render as plain
-  `Card`s with no `InkWell`/navigation since there's no details route yet.
-- **No delete endpoint is documented anywhere in the API doc**, unlike every other endpoint for
-  this feature (and every delete endpoint elsewhere in the app), which all follow the
-  `{base}/{pk}/delete/` shape. Since the task explicitly asked for delete, and the list item/detail
-  responses both carry a `can_delete` flag implying deletion exists server-side,
-  `ApiEndpoints.salaryAdvanceManagementDelete` assumes that same shape as a documented judgment call
-  (see [§11](#11-known-gotchas--lessons-learned)) — verify against the backend before relying on it.
+Built in two passes. Pass 1 was the plain list screen (filters/search/pagination/create/delete/
+audit history), with Update, the details/tabbed screen, Selection Mode, Bulk Disburse, and Export
+Reports all explicitly deferred per the task. Pass 2 added Selection Mode + Bulk Disburse and an
+"Advance Overview" analytics modal, once the API doc was updated with the delete endpoint and the
+overview endpoint. Update and the details screen are still deferred.
+
+**File split** (done proactively per [§8](#8-screen-file-organization-splitting-large-screens),
+since bulk disburse + overview pushed this past three modals):
+
+| File | Contents |
+|---|---|
+| `salary_advance_management.dart` | Screen + `SalaryAdvanceListCard` (selection-mode-aware) + `_openXModal` handlers |
+| `modals/salary_advance_form_modal.dart` | `SalaryAdvanceFormModal` (create) |
+| `modals/salary_advance_disburse_modal.dart` | `SalaryAdvanceBulkDisburseModal` (payment method + ERP account pickers) |
+| `modals/salary_advance_overview_modal.dart` | `SalaryAdvanceOverviewModal` + its private KPI tile/section-card/list-row widgets |
+| `utils/salary_advance_utils.dart` | `formatDate`/`formatAmount`/`salaryAdvanceStatusColor`/`overviewVariantColor`/`employeeOptionDisplay`/`payPeriodOptionDisplay` |
+
+- The delete endpoint (`{pk}/delete/`, response `{"message": ...}` or `{"error": ...}`) was
+  initially undocumented; the doc was updated mid-build to add it, confirming the `{base}/{pk}/delete/`
+  shape already assumed from every other endpoint's convention (see [§11](#11-known-gotchas--lessons-learned)
+  on that kind of judgment call) — no code change was needed once confirmed.
 - Employee is the string `employee_id` (e.g. `"TCL10126"`), not a numeric id — same shape/precedent
   as Overtime Record's employee field. `recovery_start_period` is sent as an int (the pay period id)
   despite the create sample showing it as a string `"37"` — every other place (utils, detail
@@ -888,6 +959,68 @@ features again — not required reading for unrelated feature work.
 - Status colors (`salaryAdvanceStatusColor`) are a fresh judgment-call palette (no design reference
   given): DRAFT=blueGrey, PENDING=orange, APPROVED=teal, DISBURSED=blue, PAID=green,
   RECOVERED=`AppTheme.primaryColor`, REJECTED=`AppTheme.dangerColor`, CANCELLED=grey.
+
+#### Selection mode + Bulk Disburse
+
+This is the reference implementation for the generalized
+[Selection mode (bulk actions)](#list-screen-with-selection-mode-bulk-actions) pattern in
+[§7](#7-screen-patterns) — read that section for the reusable pieces
+(`SelectionModeMixin`/`SelectionModeBar`/`SelectableListItem`/`BulkActionBar`); this is just the
+feature-specific wiring on top of them. `SalaryAdvanceListCard` itself has no selection-mode
+awareness at all — `_buildListView` wraps it in `SelectableListItem`, passing
+`isSelectable: provider.isItemSelectable(item)` and suppressing the card's own
+`onDelete`/`onViewHistory` (→ `null`) while `provider.isSelectionMode` is true instead of the card
+taking an `isSelectionMode` flag.
+
+- Only `APPROVED` rows are selectable (per the doc) — `isItemSelectable(item)`. The provider's own
+  `selectableIds` getter (APPROVED ids on the currently-loaded page) is what "Select All" selects.
+  `toggleItemSelection` toasts ("Only approved salary advances can be selected for disbursement")
+  rather than silently no-opping for a non-`APPROVED` row — a silent no-op on a long-press with no
+  visible affordance reads as a bug, not as "this row isn't eligible".
+- Selection mode is entered two ways per the doc: long-press a row, or "Bulk Disburse" in the
+  AppBar's `PopupMenuButton`. Both ultimately call `startSelectionMode`/require
+  `hasDisbursePermission` (`salary-advance-management -> disburse`) — long-press silently no-ops
+  without that permission (no visible affordance to explain, same convention as hiding a gated
+  button elsewhere), while the *menu* entry is omitted outright when `!hasDisbursePermission`, and
+  additionally toasts + refuses to enter an empty selection mode when there are zero selectable rows
+  on the page. "Export Reports" is the documented placeholder — a toast only.
+- Selection persists across pagination/search/filter changes (still valid ids even off-screen) but
+  is cleared on company change (`selectCompany` calls `resetSelectionMode()`), since disbursement
+  is single-company per the doc ("All selected advances must belong to the same company").
+- The bulk disburse modal (`SalaryAdvanceBulkDisburseModal`) sends batch-wide values for
+  everything except a CHEQUE batch's per-item payee — `payee_name` comes straight from
+  `item.employeeName` (never user-entered), `cheque_number` stays empty so the backend consumes the
+  next available leaf, and `cheque_date` is omitted so it defaults to the disbursement date. This
+  means the modal needs no per-item date/payee editing UI at all, just a read-only confirmation
+  chip list of the selected employees.
+- `SalaryAdvanceManagementProvider.disburseSelected` exits selection mode and refetches the list on
+  success, per the doc's documented list-screen behavior.
+
+#### Advance Overview modal
+
+- Required permission is `salary-structures -> analysis` — a **different** `PermissionFeature` than
+  every other permission this provider checks (`salary-advance-management`). Both live in the same
+  `bulkCheckPermissions` call and are told apart purely by switching on `result.action` (`analysis`
+  doesn't collide with this feature's own action names) — see [§9](#9-provider-patterns) if adding a
+  second cross-feature permission ever risks a collision; at that point switch on `(result.feature,
+  result.action)` instead.
+- Built entirely from the shared chart wrappers (`lib/widgets/charts/app_charts.dart`) rather than
+  raw `fl_chart`, using `AppDonutChart`/`AppBarChart`/`AppTrendChart` plus a **new** wrapper,
+  `AppMultiTrendChart` (+ `ChartSeries`), added to that shared file for the "Disbursed vs Recovered"
+  panel — the existing `AppTrendChart` is single-series only, and this is the first place the app
+  needed two named lines sharing one category axis and a legend. Reuse it for the next
+  two-series-over-time chart rather than reaching for `fl_chart` directly or duplicating it.
+- The reference web screenshots' donut center ("Total Raised" / a fundraising-style "94.9%") and
+  the bar charts' abbreviated "893.3K"-style value labels read as leftovers from a fundraising-
+  dashboard template that was never fully re-labeled for salary advances. Treated as inconsistent
+  reference detail (per [§11](#11-known-gotchas--lessons-learned)) rather than replicated: the
+  donut uses `AppDonutChart`'s own default center (label + plain total), and every value label uses
+  plain comma-grouped numbers (`NumberFormat.decimalPattern()`), not K/M abbreviation.
+- KPI tiles and the section-card/chart-panel shell are a local, private re-derivation of the
+  Attendance Analytics modal's `AnalyticsKpiTile`/`_AnalyticsSectionCard` look
+  (see the [Attendance Records case study](#attendance-records-file-split) context) rather than a
+  cross-domain import — feature-owned widgets stay feature-owned per [§8](#8-screen-file-organization-splitting-large-screens)'s
+  folder scoping, even when the look is deliberately consistent.
 
 ### Attendance Records file split
 
@@ -937,3 +1070,5 @@ one file, then was broken up into:
 | Read-only detail display sections | `InfoCard`/`InfoRow` usage in `workshift_details_screen.dart` or `attendance_settings_screen.dart` |
 | Splitting a modal-heavy screen into `modals/` + `utils/` sub-folders | `lib/screens/attendance/` (screen + `modals/` + `utils/`) — see the [case study](#attendance-records-file-split) |
 | A top-level screen whose tabs are each independent standalone lists (own permissions/filters/CRUD) | `lib/screens/attendance/overtime_screen.dart` + `overtime_record_tab.dart` — see the [Overtime case study](#overtime) |
+| A list screen with selection mode for bulk actions | `SelectionModeMixin` (`lib/providers/selection_mode_mixin.dart`) + `SelectionModeBar`/`SelectableListItem`/`BulkActionBar` (`lib/widgets/general/selection_mode_widgets.dart`), wired up in `lib/screens/salaryAdvance/salary_advance_management.dart` — see [§7](#list-screen-with-selection-mode-bulk-actions) and the Salary Advance Management case study |
+| A multi-series (2+ named lines) trend chart | `AppMultiTrendChart` + `ChartSeries` in `lib/widgets/charts/app_charts.dart`, used by `modals/salary_advance_overview_modal.dart`'s "Disbursed vs Recovered" panel |

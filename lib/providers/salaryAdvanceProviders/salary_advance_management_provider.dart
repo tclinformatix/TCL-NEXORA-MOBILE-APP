@@ -12,8 +12,10 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import '../selection_mode_mixin.dart';
 
-class SalaryAdvanceManagementProvider extends ChangeNotifier {
+class SalaryAdvanceManagementProvider extends ChangeNotifier
+    with SelectionModeMixin<int> {
   final SalaryAdvanceManagementRepository _repository;
 
   SalaryAdvanceManagementProvider({
@@ -27,6 +29,14 @@ class SalaryAdvanceManagementProvider extends ChangeNotifier {
   bool _hasDeletePermission = false;
   bool _hasAuditViewPermission = false;
   bool _hasAuditViewModelPermission = false;
+  bool _hasDisbursePermission = false;
+  // `salary-structures -> analysis` — a different feature key than every
+  // other permission here (`salary-advance-management`), per the Advance
+  // Overview endpoint's documented required permission. Safe to fold into
+  // the same bulk-check call and switch purely on `result.action` below
+  // since `analysis` doesn't collide with any of this feature's own action
+  // names.
+  bool _hasOverviewPermission = false;
   DataUiStatus _actionPermissionStatus = DataUiStatus.initial;
 
   bool get hasViewPermission => _hasViewPermission;
@@ -34,6 +44,8 @@ class SalaryAdvanceManagementProvider extends ChangeNotifier {
   bool get hasDeletePermission => _hasDeletePermission;
   bool get hasAuditViewPermission => _hasAuditViewPermission;
   bool get hasAuditViewModelPermission => _hasAuditViewModelPermission;
+  bool get hasDisbursePermission => _hasDisbursePermission;
+  bool get hasOverviewPermission => _hasOverviewPermission;
   DataUiStatus get actionPermissionStatus => _actionPermissionStatus;
 
   Future<void> checkActionPermissions({
@@ -66,6 +78,14 @@ class SalaryAdvanceManagementProvider extends ChangeNotifier {
           PermissionFeature.salaryAdvanceManagement,
           PermissionAction.auditViewModel,
         ),
+        PermissionCheckRequest(
+          PermissionFeature.salaryAdvanceManagement,
+          PermissionAction.disburse,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.salaryStructures,
+          PermissionAction.analysis,
+        ),
       ],
       userId:
           permissionProvider.loadedUserId ??
@@ -89,6 +109,12 @@ class SalaryAdvanceManagementProvider extends ChangeNotifier {
           break;
         case PermissionAction.auditViewModel:
           _hasAuditViewModelPermission = result.allowed;
+          break;
+        case PermissionAction.disburse:
+          _hasDisbursePermission = result.allowed;
+          break;
+        case PermissionAction.analysis:
+          _hasOverviewPermission = result.allowed;
           break;
       }
     }
@@ -218,6 +244,241 @@ class SalaryAdvanceManagementProvider extends ChangeNotifier {
       _totalPages != null &&
       _currentPage! < _totalPages!;
 
+  // ── Selection mode (bulk disburse) ───────────────────────────────────────
+  //
+  // Selection state itself lives in SelectionModeMixin<int>; these are just
+  // this feature's own "which ids are eligible" + guarded entry points —
+  // only APPROVED rows can be selected for disburse, per the API doc.
+
+  /// The currently-loaded page's selectable (APPROVED) ids — what "Select
+  /// All" selects and what the checkbox's "all selected" state is measured
+  /// against.
+  List<int> get selectableIds => _salaryAdvances
+      .where((a) => a.status == 'APPROVED')
+      .map((a) => a.id)
+      .toList(growable: false);
+
+  /// Whether [item] is eligible for bulk disburse — passed to
+  /// `SelectableListItem.isSelectable` so its checkbox/gestures disable
+  /// themselves for ineligible rows without the card needing to know why.
+  bool isItemSelectable(SalaryAdvanceListItemModel item) =>
+      item.status == 'APPROVED';
+
+  /// Long-press entry point. Silently no-ops without `disburse` permission
+  /// (long-press has no visible affordance, so there's nothing to explain —
+  /// same convention as hiding a gated button elsewhere in the app), but
+  /// toasts (rather than silently doing nothing) for a non-APPROVED row,
+  /// since that's the expected, frequent case for an otherwise-authorized
+  /// user long-pressing the "wrong" row.
+  void startSelectionMode(SalaryAdvanceListItemModel item) {
+    if (!hasDisbursePermission) return;
+    if (!isItemSelectable(item)) {
+      CustomToast.showToast(
+        'Only approved salary advances can be selected for disbursement',
+        type: ToastType.warning,
+      );
+      return;
+    }
+    enterSelectionMode(item.id);
+  }
+
+  /// Row-tap-while-in-selection-mode entry point.
+  void toggleItemSelection(SalaryAdvanceListItemModel item) {
+    if (!isItemSelectable(item)) {
+      CustomToast.showToast(
+        'Only approved salary advances can be selected for disbursement',
+        type: ToastType.warning,
+      );
+      return;
+    }
+    toggleSelection(item.id);
+  }
+
+  void toggleSelectAll() {
+    if (selectedCount >= selectableIds.length) {
+      deselectAll();
+    } else {
+      selectAll(selectableIds);
+    }
+  }
+
+  double get selectedTotalAmount {
+    final ids = selectedIds;
+    double total = 0;
+    for (final advance in _salaryAdvances) {
+      if (ids.contains(advance.id)) {
+        total += double.tryParse(advance.advanceAmount) ?? 0;
+      }
+    }
+    return total;
+  }
+
+  List<SalaryAdvanceListItemModel> get selectedItems => _salaryAdvances
+      .where((a) => selectedIds.contains(a.id))
+      .toList(growable: false);
+
+  // ── Bulk Disburse (ERP accounts + submit) ────────────────────────────────
+
+  DataUiStatus _erpAccountsStatus = DataUiStatus.initial;
+  String? _erpAccountsError;
+  List<SalaryAdvanceErpBankAccountModel> _erpBankAccounts = const [];
+  List<SalaryAdvanceErpCashAccountModel> _erpCashAccounts = const [];
+
+  DataUiStatus _erpChequeBooksStatus = DataUiStatus.initial;
+  String? _erpChequeBooksError;
+  List<SalaryAdvanceErpChequeBookModel> _erpChequeBooks = const [];
+
+  DataUiStatus get erpAccountsStatus => _erpAccountsStatus;
+  String? get erpAccountsError => _erpAccountsError;
+  List<SalaryAdvanceErpBankAccountModel> get erpBankAccounts =>
+      _erpBankAccounts;
+  List<SalaryAdvanceErpCashAccountModel> get erpCashAccounts =>
+      _erpCashAccounts;
+
+  DataUiStatus get erpChequeBooksStatus => _erpChequeBooksStatus;
+  String? get erpChequeBooksError => _erpChequeBooksError;
+  List<SalaryAdvanceErpChequeBookModel> get erpChequeBooks => _erpChequeBooks;
+
+  /// Loads both the bank and cash account pickers for the bulk disburse
+  /// modal, scoped to [companyId] — batched since neither depends on the
+  /// other and both are needed regardless of the payment method chosen.
+  Future<void> loadErpAccounts({required int companyId}) async {
+    _erpAccountsStatus = DataUiStatus.loading;
+    _erpAccountsError = null;
+    notifyListeners();
+
+    try {
+      final bankAccountsFuture = _repository.fetchErpBankAccounts(
+        companyId: companyId,
+      );
+      final cashAccountsFuture = _repository.fetchErpCashAccounts(
+        companyId: companyId,
+      );
+      _erpBankAccounts = await bankAccountsFuture;
+      _erpCashAccounts = await cashAccountsFuture;
+      _erpAccountsStatus = DataUiStatus.loaded;
+    } on ApiException catch (e) {
+      _erpAccountsStatus = DataUiStatus.error;
+      _erpAccountsError = e.message ?? 'Failed to load ERP accounts';
+    } catch (_) {
+      _erpAccountsStatus = DataUiStatus.error;
+      _erpAccountsError =
+          'Network error. Please check your connection and try again.';
+    }
+    notifyListeners();
+  }
+
+  /// Re-scoped to [bankAccountId] once the CHEQUE method's bank account is
+  /// chosen — only that account's cheque books are valid for the batch.
+  Future<void> loadErpChequeBooks({
+    required int companyId,
+    required String bankAccountId,
+  }) async {
+    _erpChequeBooksStatus = DataUiStatus.loading;
+    _erpChequeBooksError = null;
+    _erpChequeBooks = const [];
+    notifyListeners();
+
+    try {
+      _erpChequeBooks = await _repository.fetchErpChequeBooks(
+        companyId: companyId,
+        bankAccountId: bankAccountId,
+      );
+      _erpChequeBooksStatus = DataUiStatus.loaded;
+    } on ApiException catch (e) {
+      _erpChequeBooksStatus = DataUiStatus.error;
+      _erpChequeBooksError = e.message ?? 'Failed to load cheque books';
+    } catch (_) {
+      _erpChequeBooksStatus = DataUiStatus.error;
+      _erpChequeBooksError =
+          'Network error. Please check your connection and try again.';
+    }
+    notifyListeners();
+  }
+
+  void clearErpChequeBooks() {
+    _erpChequeBooksStatus = DataUiStatus.initial;
+    _erpChequeBooksError = null;
+    _erpChequeBooks = const [];
+    notifyListeners();
+  }
+
+  /// On success, clears the selection and exits selection mode (per the
+  /// doc's documented list-screen behavior) and refetches the list so the
+  /// newly-DISBURSED rows show their new status.
+  Future<bool> disburseSelected(Map<String, dynamic> data) async {
+    bool success = false;
+    try {
+      final result = await _repository.disburseBatch(data);
+      CustomToast.showToast(
+        result.message.isNotEmpty
+            ? result.message
+            : 'Salary advances disbursed successfully',
+        type: ToastType.success,
+      );
+      success = true;
+    } on ApiException catch (e) {
+      CustomToast.showToast(
+        e.message ?? 'Failed to disburse selected salary advances',
+        type: ToastType.error,
+      );
+    } catch (_) {
+      CustomToast.showToast(
+        'Network error. Please check your connection and try again.',
+        type: ToastType.error,
+      );
+    }
+    if (success) {
+      exitSelectionMode();
+      await fetchSalaryAdvances();
+    }
+    return success;
+  }
+
+  // ── Advance Overview ─────────────────────────────────────────────────────
+
+  DataUiStatus _overviewStatus = DataUiStatus.initial;
+  String? _overviewError;
+  SalaryAdvanceOverviewResponse? _overview;
+
+  DataUiStatus get overviewStatus => _overviewStatus;
+  String? get overviewError => _overviewError;
+  SalaryAdvanceOverviewResponse? get overview => _overview;
+
+  Future<void> fetchOverview({
+    required int companyId,
+    bool force = false,
+  }) async {
+    if (!force &&
+        (_overviewStatus == DataUiStatus.loading ||
+            _overviewStatus == DataUiStatus.loaded)) {
+      return;
+    }
+
+    _overviewStatus = DataUiStatus.loading;
+    _overviewError = null;
+    notifyListeners();
+
+    try {
+      _overview = await _repository.fetchOverview(companyId: companyId);
+      _overviewStatus = DataUiStatus.loaded;
+    } on ApiException catch (e) {
+      _overviewStatus = DataUiStatus.error;
+      _overviewError = e.message ?? 'Failed to load advance overview';
+    } catch (_) {
+      _overviewStatus = DataUiStatus.error;
+      _overviewError =
+          'Network error. Please check your connection and try again.';
+    }
+    notifyListeners();
+  }
+
+  void clearOverview() {
+    _overviewStatus = DataUiStatus.initial;
+    _overviewError = null;
+    _overview = null;
+  }
+
   // ── History ───────────────────────────────────────────────────────────────
 
   AuditHistoryByIdResponse<SalaryAdvanceHistoryByIdData>? _historyById;
@@ -280,6 +541,9 @@ class SalaryAdvanceManagementProvider extends ChangeNotifier {
     _filterEmployeesPage = UtilsPaginatedList.initial();
     _filterPayPeriodsPage = UtilsPaginatedList.initial();
     clearHistoryById();
+    // Selection is scoped to the current page/company; switching companies
+    // invalidates it.
+    resetSelectionMode();
     notifyListeners();
 
     if (id != null) {
@@ -831,7 +1095,21 @@ class SalaryAdvanceManagementProvider extends ChangeNotifier {
     _hasDeletePermission = false;
     _hasAuditViewPermission = false;
     _hasAuditViewModelPermission = false;
+    _hasDisbursePermission = false;
+    _hasOverviewPermission = false;
     _actionPermissionStatus = DataUiStatus.initial;
+
+    resetSelectionMode();
+
+    _erpAccountsStatus = DataUiStatus.initial;
+    _erpAccountsError = null;
+    _erpBankAccounts = const [];
+    _erpCashAccounts = const [];
+    _erpChequeBooksStatus = DataUiStatus.initial;
+    _erpChequeBooksError = null;
+    _erpChequeBooks = const [];
+
+    clearOverview();
 
     notifyListeners();
   }

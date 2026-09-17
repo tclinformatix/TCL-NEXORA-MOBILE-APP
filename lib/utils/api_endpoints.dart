@@ -387,17 +387,22 @@ class ApiEndpoints {
       '$salaryAdvanceManagementBaseUrl/fetch-all/';
   static const String salaryAdvanceManagementCreate =
       '$salaryAdvanceManagementBaseUrl/create/';
-  // NOTE: no delete endpoint is documented for this feature. Every other
-  // salary-advance-management endpoint (and every delete endpoint across the
-  // whole app) follows the `{base}/{pk}/delete/` shape, so it's assumed here
-  // too — see the Salary Advance Management case study in
-  // FEATURE_DEVELOPMENT_GUIDE.md.
   static String salaryAdvanceManagementDelete(String pk) =>
       '$salaryAdvanceManagementBaseUrl/$pk/delete/';
   static const String salaryAdvanceManagementModelHistory =
       '$salaryAdvanceManagementBaseUrl/history/';
   static String salaryAdvanceManagementHistoryById(String pk) =>
       '$salaryAdvanceManagementBaseUrl/$pk/history/';
+  static const String salaryAdvanceManagementOverview =
+      '$salaryAdvanceManagementBaseUrl/dashboard/company-summary/';
+  static const String salaryAdvanceManagementErpBankAccounts =
+      '$salaryAdvanceManagementBaseUrl/erp-bank-accounts/';
+  static const String salaryAdvanceManagementErpCashAccounts =
+      '$salaryAdvanceManagementBaseUrl/erp-cash-accounts/';
+  static const String salaryAdvanceManagementErpChequeBooks =
+      '$salaryAdvanceManagementBaseUrl/erp-cheque-books/';
+  static const String salaryAdvanceManagementDisburseBatch =
+      '$salaryAdvanceManagementBaseUrl/disburse-batch/';
 
   // Accounting Endpoints
   static const String accountingBaseUrl = '/accounting';

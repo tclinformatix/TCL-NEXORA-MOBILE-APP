@@ -199,6 +199,29 @@ double _niceInterval(double range, {int targetTicks = 5}) {
   return (min: min.toDouble(), max: max.toDouble(), interval: interval);
 }
 
+({double min, double max, double interval}) _multiTrendBounds(
+  Iterable<num> allValues, {
+  double? minValue,
+  double? maxValue,
+  double? valueInterval,
+}) {
+  final values = allValues.map((v) => v.toDouble());
+  final dataMin = values.reduce(math.min);
+  final dataMax = values.reduce(math.max);
+  final intervalMin = minValue ?? dataMin;
+  final intervalMax = maxValue ?? dataMax;
+  final interval =
+      valueInterval ??
+      math.max(2, ((intervalMax - intervalMin) / 10).floor()).toDouble();
+  var min = minValue ?? (dataMin / interval).floor() * interval;
+  var max = maxValue ?? (dataMax / interval).ceil() * interval;
+  if (min == max) {
+    min -= interval;
+    max += interval;
+  }
+  return (min: min.toDouble(), max: max.toDouble(), interval: interval);
+}
+
 TextStyle _categoryStyle(BuildContext context, TextStyle? override) =>
     override ??
     Theme.of(context).textTheme.labelMedium ??
@@ -1065,6 +1088,303 @@ class AppTrendChart extends StatelessWidget {
           );
         },
       ),
+    );
+  }
+}
+
+/// One named line in an [AppMultiTrendChart], sharing that chart's category
+/// axis — `values[i]` corresponds to `categories[i]`.
+class ChartSeries {
+  final String name;
+  final Color color;
+  final List<num> values;
+
+  const ChartSeries({
+    required this.name,
+    required this.color,
+    required this.values,
+  });
+}
+
+class _SeriesLegend extends StatelessWidget {
+  final List<ChartSeries> series;
+  final TextStyle? labelStyle;
+
+  const _SeriesLegend({required this.series, this.labelStyle});
+
+  @override
+  Widget build(BuildContext context) {
+    final style = labelStyle ?? Theme.of(context).textTheme.labelLarge;
+    return Wrap(
+      spacing: 14,
+      runSpacing: 8,
+      alignment: WrapAlignment.center,
+      children: [
+        for (final s in series)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(
+                  color: s.color,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 5),
+              Text(s.name, style: style),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+/// A multi-series line/trend chart — several named lines sharing one
+/// category axis (e.g. "Disbursed" vs "Recovered" over pay periods).
+///
+/// Unlike [AppTrendChart] (one series, point-colored data ignored), each
+/// [ChartSeries] supplies its own color and is always shown with a legend.
+/// Bounds are derived across every series' values together, so the two
+/// lines share one y-axis scale.
+class AppMultiTrendChart extends StatelessWidget {
+  final List<String> categories;
+  final List<ChartSeries> series;
+  final bool swapAxes;
+  final ChartXAxisLabelRotation xAxisLabelRotation;
+  final double height;
+  final double lineWidth;
+  final bool isCurved;
+  final bool showDots;
+  final bool showArea;
+  final bool showGrid;
+  final bool showLegend;
+  final double? minValue;
+  final double? maxValue;
+  final double? valueInterval;
+  final double? categoryInterval;
+  final double? categoryAxisReservedSize;
+  final double valueAxisReservedSize;
+  final TextStyle? categoryLabelStyle;
+  final TextStyle? valueLabelStyle;
+  final TextStyle? tooltipTextStyle;
+  final TextStyle? legendLabelStyle;
+  final ChartValueFormatter valueFormatter;
+  final String emptyLabel;
+
+  const AppMultiTrendChart({
+    super.key,
+    required this.categories,
+    required this.series,
+    this.swapAxes = false,
+    this.xAxisLabelRotation = ChartXAxisLabelRotation.automatic,
+    this.height = 260,
+    this.lineWidth = 2.5,
+    this.isCurved = true,
+    this.showDots = false,
+    this.showArea = false,
+    this.showGrid = true,
+    this.showLegend = true,
+    this.minValue,
+    this.maxValue,
+    this.valueInterval,
+    this.categoryInterval,
+    this.categoryAxisReservedSize,
+    this.valueAxisReservedSize = 46,
+    this.categoryLabelStyle,
+    this.valueLabelStyle,
+    this.tooltipTextStyle,
+    this.legendLabelStyle,
+    this.valueFormatter = _defaultValueFormatter,
+    this.emptyLabel = 'No trend data available',
+  }) : assert(height > 0),
+       assert(lineWidth > 0),
+       assert(valueInterval == null || valueInterval > 0),
+       assert(categoryInterval == null || categoryInterval > 0);
+
+  @override
+  Widget build(BuildContext context) {
+    if (categories.isEmpty || series.isEmpty) {
+      return _EmptyChart(height: height, label: emptyLabel);
+    }
+
+    final categoryStyle = _categoryStyle(context, categoryLabelStyle);
+    final axisValueStyle = _valueStyle(context, valueLabelStyle);
+    final tooltipStyle = _tooltipStyle(context, tooltipTextStyle);
+    final bounds = _multiTrendBounds(
+      series.expand((s) => s.values),
+      minValue: minValue,
+      maxValue: maxValue,
+      valueInterval: valueInterval,
+    );
+    final dividerColor = Theme.of(context).dividerColor;
+    final direction = Directionality.of(context);
+    final widest = categories.isEmpty
+        ? 0.0
+        : categories
+              .map((c) => _measureTextWidth(c, categoryStyle, direction))
+              .reduce(math.max);
+
+    final chart = SizedBox(
+      height: height,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final rotate = _rotateLabels(
+            setting: xAxisLabelRotation,
+            swapAxes: swapAxes,
+            chartWidth: constraints.maxWidth,
+            itemCount: categories.length,
+            widestLabel: widest,
+          );
+          final rawSlot = categories.length < 2
+              ? constraints.maxWidth
+              : (constraints.maxWidth - valueAxisReservedSize) /
+                    categories.length;
+          final effectiveLabelWidth = rotate
+              ? categoryStyle.fontSize ?? 10
+              : widest;
+          final resolvedCategoryInterval =
+              categoryInterval ??
+              math
+                  .max(
+                    1,
+                    (effectiveLabelWidth / math.max(rawSlot * 0.85, 1)).ceil(),
+                  )
+                  .toDouble();
+          final categoryReserved =
+              categoryAxisReservedSize ??
+              (swapAxes
+                  ? (widest + 14).clamp(54, 160).toDouble()
+                  : rotate
+                  ? (widest + 12).clamp(48, 130).toDouble()
+                  : 32);
+
+          return LineChart(
+            LineChartData(
+              rotationQuarterTurns: swapAxes ? 1 : 0,
+              minX: 0,
+              maxX: math.max(1, categories.length - 1).toDouble(),
+              minY: bounds.min,
+              maxY: bounds.max,
+              clipData: const FlClipData.all(),
+              gridData: FlGridData(
+                show: showGrid,
+                drawVerticalLine: false,
+                horizontalInterval: bounds.interval,
+                getDrawingHorizontalLine: (_) =>
+                    FlLine(color: dividerColor.withAlpha(80), strokeWidth: 1),
+              ),
+              borderData: FlBorderData(
+                show: true,
+                border: Border(
+                  left: BorderSide(color: dividerColor),
+                  bottom: BorderSide(color: dividerColor),
+                ),
+              ),
+              titlesData: FlTitlesData(
+                topTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: false),
+                ),
+                rightTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: false),
+                ),
+                leftTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    reservedSize: valueAxisReservedSize,
+                    interval: bounds.interval,
+                    getTitlesWidget: (value, meta) => _valueTitle(
+                      value: value,
+                      meta: meta,
+                      style: axisValueStyle,
+                      formatter: valueFormatter,
+                    ),
+                  ),
+                ),
+                bottomTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    reservedSize: categoryReserved,
+                    interval: resolvedCategoryInterval,
+                    minIncluded: true,
+                    maxIncluded: true,
+                    getTitlesWidget: (value, meta) {
+                      final index = value.round();
+                      if ((value - index).abs() > 0.01 ||
+                          index < 0 ||
+                          index >= categories.length) {
+                        return const SizedBox.shrink();
+                      }
+                      return _categoryTitle(
+                        label: categories[index],
+                        meta: meta,
+                        style: categoryStyle,
+                        rotate: rotate,
+                      );
+                    },
+                  ),
+                ),
+              ),
+              lineTouchData: LineTouchData(
+                touchTooltipData: LineTouchTooltipData(
+                  fitInsideHorizontally: true,
+                  fitInsideVertically: true,
+                  tooltipBorder: BorderSide(color: dividerColor),
+                  getTooltipColor: (_) =>
+                      Theme.of(context).colorScheme.surfaceContainerHighest,
+                  getTooltipItems: (spots) => spots
+                      .map((spot) {
+                        final seriesIndex = spot.barIndex;
+                        if (seriesIndex < 0 || seriesIndex >= series.length) {
+                          return null;
+                        }
+                        final s = series[seriesIndex];
+                        final index = spot.spotIndex;
+                        if (index < 0 || index >= categories.length) {
+                          return null;
+                        }
+                        return LineTooltipItem(
+                          '${s.name}\n${valueFormatter(s.values[index])}',
+                          tooltipStyle.copyWith(color: s.color),
+                        );
+                      })
+                      .toList(growable: false),
+                ),
+              ),
+              lineBarsData: [
+                for (final s in series)
+                  LineChartBarData(
+                    spots: [
+                      for (var index = 0; index < categories.length; index++)
+                        FlSpot(index.toDouble(), s.values[index].toDouble()),
+                    ],
+                    color: s.color,
+                    barWidth: lineWidth,
+                    isCurved: isCurved,
+                    preventCurveOverShooting: true,
+                    isStrokeCapRound: true,
+                    dotData: FlDotData(show: showDots),
+                    belowBarData: BarAreaData(
+                      show: showArea,
+                      color: s.color.withAlpha(32),
+                    ),
+                  ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+
+    if (!showLegend) return chart;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        chart,
+        const SizedBox(height: 8),
+        _SeriesLegend(series: series, labelStyle: legendLabelStyle),
+      ],
     );
   }
 }

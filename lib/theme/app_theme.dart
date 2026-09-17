@@ -353,7 +353,16 @@ class AppTheme {
       return Colors.transparent;
     }),
     checkColor: WidgetStateProperty.all<Color>(Colors.white),
-    side: const BorderSide(color: primaryColor),
+    // side: const BorderSide(color: primaryColor),
+    side: WidgetStateBorderSide.resolveWith((states) {
+      if (states.contains(WidgetState.disabled)) {
+        return const BorderSide(color: Colors.grey);
+      }
+      if (states.contains(WidgetState.selected)) {
+        return const BorderSide(color: primaryColorActive);
+      }
+      return const BorderSide(color: primaryColor);
+    })
   );
 
   static final InputDecorationThemeData lightInputDecorationTheme = InputDecorationThemeData(
@@ -454,12 +463,13 @@ class AppTheme {
   );
 
   static ChipThemeData defaultChipTheme = ChipThemeData(
-    padding: const EdgeInsets.symmetric(horizontal: 8),
-    labelPadding: EdgeInsets.zero,
+    padding: EdgeInsets.zero,
+    labelPadding: const EdgeInsets.only(left:4, right: 8),
     disabledColor: Colors.grey.withAlpha(30),
     shape: RoundedSuperellipseBorder(
       borderRadius: BorderRadiusGeometry.circular(24),
-    )
+    ),
+    checkmarkColor: primaryColor,
   );
 
   static DatePickerThemeData defaultDatePickerTheme = DatePickerThemeData(

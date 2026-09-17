@@ -143,6 +143,8 @@ class SalaryAdvanceManagementRepository {
     }
   }
 
+  /// Response is `{"message": "..."}` on success or `{"error": "..."}` on
+  /// failure — both read by `ApiService.extractMessage`.
   Future<String?> deleteSalaryAdvance(int pk) async {
     final response = await _apiService.delete(
       ApiEndpoints.salaryAdvanceManagementDelete(pk.toString()),
@@ -155,10 +157,6 @@ class SalaryAdvanceManagementRepository {
     if (response.statusCode != null &&
         response.statusCode! >= 200 &&
         response.statusCode! < 300) {
-      if (decoded is Map<String, dynamic>) {
-        final success = decoded['success'];
-        if (success is String && success.isNotEmpty) return success;
-      }
       return _apiService.extractMessage(decoded);
     } else {
       throw ApiException(
@@ -200,6 +198,172 @@ class SalaryAdvanceManagementRepository {
         message:
             _apiService.extractMessage(decoded) ??
             'Failed to fetch salary advance history',
+        details: decoded is Map<String, dynamic> ? decoded : null,
+      );
+    }
+  }
+
+  // ── Bulk Disburse ─────────────────────────────────────────────────────────
+
+  Future<List<SalaryAdvanceErpBankAccountModel>> fetchErpBankAccounts({
+    required int companyId,
+  }) async {
+    final response = await _apiService.get(
+      ApiEndpoints.salaryAdvanceManagementErpBankAccounts,
+      queryParams: {'company_id': companyId},
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null &&
+        response.statusCode! >= 200 &&
+        response.statusCode! < 300) {
+      final raw = decoded is Map<String, dynamic>
+          ? decoded['bank_accounts'] as List<dynamic>?
+          : null;
+      return (raw ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(SalaryAdvanceErpBankAccountModel.fromJson)
+          .toList(growable: false);
+    } else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message:
+            _apiService.extractMessage(decoded) ??
+            'Failed to fetch ERP bank accounts',
+        details: decoded is Map<String, dynamic> ? decoded : null,
+      );
+    }
+  }
+
+  Future<List<SalaryAdvanceErpCashAccountModel>> fetchErpCashAccounts({
+    required int companyId,
+  }) async {
+    final response = await _apiService.get(
+      ApiEndpoints.salaryAdvanceManagementErpCashAccounts,
+      queryParams: {'company_id': companyId},
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null &&
+        response.statusCode! >= 200 &&
+        response.statusCode! < 300) {
+      final raw = decoded is Map<String, dynamic>
+          ? decoded['cash_accounts'] as List<dynamic>?
+          : null;
+      return (raw ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(SalaryAdvanceErpCashAccountModel.fromJson)
+          .toList(growable: false);
+    } else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message:
+            _apiService.extractMessage(decoded) ??
+            'Failed to fetch ERP cash accounts',
+        details: decoded is Map<String, dynamic> ? decoded : null,
+      );
+    }
+  }
+
+  Future<List<SalaryAdvanceErpChequeBookModel>> fetchErpChequeBooks({
+    required int companyId,
+    String? bankAccountId,
+  }) async {
+    final response = await _apiService.get(
+      ApiEndpoints.salaryAdvanceManagementErpChequeBooks,
+      queryParams: {
+        'company_id': companyId,
+        if (bankAccountId != null && bankAccountId.isNotEmpty)
+          'bank_account_id': bankAccountId,
+      },
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null &&
+        response.statusCode! >= 200 &&
+        response.statusCode! < 300) {
+      final raw = decoded is Map<String, dynamic>
+          ? decoded['cheque_books'] as List<dynamic>?
+          : null;
+      return (raw ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(SalaryAdvanceErpChequeBookModel.fromJson)
+          .toList(growable: false);
+    } else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message:
+            _apiService.extractMessage(decoded) ??
+            'Failed to fetch ERP cheque books',
+        details: decoded is Map<String, dynamic> ? decoded : null,
+      );
+    }
+  }
+
+  Future<SalaryAdvanceDisburseBatchResult> disburseBatch(
+    Map<String, dynamic> data,
+  ) async {
+    final response = await _apiService.post(
+      ApiEndpoints.salaryAdvanceManagementDisburseBatch,
+      data,
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null &&
+        response.statusCode! >= 200 &&
+        response.statusCode! < 300) {
+      return SalaryAdvanceDisburseBatchResult.fromJson(
+        decoded is Map<String, dynamic> ? decoded : {},
+      );
+    } else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message:
+            _apiService.extractMessage(decoded) ??
+            'Failed to disburse selected salary advances',
+        details: decoded is Map<String, dynamic> ? decoded : null,
+      );
+    }
+  }
+
+  // ── Advance Overview ─────────────────────────────────────────────────────
+
+  Future<SalaryAdvanceOverviewResponse> fetchOverview({
+    required int companyId,
+  }) async {
+    final response = await _apiService.get(
+      ApiEndpoints.salaryAdvanceManagementOverview,
+      queryParams: {'company_id': companyId},
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null &&
+        response.statusCode! >= 200 &&
+        response.statusCode! < 300) {
+      return SalaryAdvanceOverviewResponse.fromJson(
+        decoded is Map<String, dynamic> ? decoded : {},
+      );
+    } else {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message:
+            _apiService.extractMessage(decoded) ??
+            'Failed to fetch advance overview',
         details: decoded is Map<String, dynamic> ? decoded : null,
       );
     }

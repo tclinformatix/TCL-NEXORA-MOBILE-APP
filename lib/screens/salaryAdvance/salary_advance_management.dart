@@ -1,9 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
-import 'package:nexora/utils/input_formatting.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/permission_models.dart';
@@ -25,42 +23,16 @@ import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/general/chips.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
-import '../../widgets/general/modal_header_sliver_app_bar.dart';
 import '../../widgets/general/no_permission.dart';
 import '../../widgets/general/pagination_navigation_widget.dart';
+import '../../widgets/general/selection_mode_widgets.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
-
-final NumberFormat _amountFormat = NumberFormat.decimalPatternDigits(
-  decimalDigits: 2,
-);
-
-String _formatDate(DateTime? dt) {
-  if (dt == null) return 'N/A';
-  return DateFormat('MMM dd, yyyy').format(dt.toLocal());
-}
-
-String _formatAmount(String amount) {
-  return _amountFormat.format(double.tryParse(amount) ?? 0);
-}
-
-Color salaryAdvanceStatusColor(String status) => switch (status) {
-  'DRAFT' => Colors.blueGrey,
-  'PENDING' => Colors.orange,
-  'APPROVED' => Colors.teal,
-  'DISBURSED' => Colors.blue,
-  'PAID' => Colors.green,
-  'RECOVERED' => AppTheme.primaryColor,
-  'REJECTED' => AppTheme.dangerColor,
-  'CANCELLED' => Colors.grey,
-  _ => Colors.grey,
-};
-
-String employeeOptionDisplay(SalaryAdvanceEmployeeOptionModel e) =>
-    '${e.fullName} (${e.employeeId})';
-
-String payPeriodOptionDisplay(SalaryAdvancePayPeriodModel p) => p.periodName;
+import 'modals/salary_advance_disburse_modal.dart';
+import 'modals/salary_advance_form_modal.dart';
+import 'modals/salary_advance_overview_modal.dart';
+import 'utils/salary_advance_utils.dart';
 
 class SalaryAdvanceManagement extends StatefulWidget {
   const SalaryAdvanceManagement({super.key});
@@ -253,7 +225,7 @@ class _SalaryAdvanceManagementState extends State<SalaryAdvanceManagement> {
         title: 'Delete Salary Advance',
         subtitle: 'Are you sure you want to delete this salary advance?',
         content: Text(
-          '${item.employeeName} — ${_formatAmount(item.advanceAmount)}',
+          '${item.employeeName} — ${formatAmount(item.advanceAmount)}',
           style: Theme.of(
             context,
           ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
@@ -268,9 +240,56 @@ class _SalaryAdvanceManagementState extends State<SalaryAdvanceManagement> {
     );
   }
 
+  void _openOverviewModal(
+    BuildContext context,
+    SalaryAdvanceManagementProvider provider,
+  ) {
+    final companyId = provider.selectedCompanyId;
+    if (companyId == null) return;
+    showModalBottomSheet(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      requestFocus: false,
+      builder: (context) => SalaryAdvanceOverviewModal(companyId: companyId),
+    );
+  }
+
+  void _startBulkDisburse(SalaryAdvanceManagementProvider provider) {
+    if (!provider.hasDisbursePermission) return;
+    if (provider.selectableIds.isEmpty) {
+      CustomToast.showToast(
+        'No approved salary advances available to disburse',
+        type: ToastType.warning,
+      );
+      return;
+    }
+    provider.enterSelectionMode();
+  }
+
+  Future<void> _openDisburseModal(
+    BuildContext context,
+    SalaryAdvanceManagementProvider provider,
+  ) async {
+    final companyId = provider.selectedCompanyId;
+    if (companyId == null || !provider.hasSelection) return;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      requestFocus: false,
+      builder: (context) => SalaryAdvanceBulkDisburseModal(
+        companyId: companyId,
+        items: provider.selectedItems,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<SalaryAdvanceManagementProvider>();
+    final isSelecting = provider.isSelectionMode;
 
     return AppShell(
       currentRoute: AppRoutes.salaryAdvanceManagement,
@@ -292,7 +311,19 @@ class _SalaryAdvanceManagementState extends State<SalaryAdvanceManagement> {
               jumpController: _jumpController,
             )
           : null,
-      floatingActionButton: _buildFab(context, provider),
+      floatingActionButton: isSelecting
+          ? BulkActionBar(
+              actions: [
+                ElevatedButton.icon(
+                  onPressed: provider.hasSelection
+                      ? () => _openDisburseModal(context, provider)
+                      : null,
+                  icon: const Icon(Icons.payments_outlined),
+                  label: Text('Disburse Selected (${provider.selectedCount})'),
+                ),
+              ],
+            )
+          : _buildFab(context, provider),
       child: Builder(
         builder: (context) {
           return RefreshIndicator(
@@ -302,39 +333,82 @@ class _SalaryAdvanceManagementState extends State<SalaryAdvanceManagement> {
                 CustomSliverAppBar(
                   floating: true,
                   pinned: true,
-                  title: 'Salary Advance Management',
-                  subtitle: provider.selectedCompany?.name,
+                  title: isSelecting
+                      ? '${provider.selectedCount} Selected'
+                      : 'Salary Advance Management',
+                  subtitle: isSelecting ? null : provider.selectedCompany?.name,
                   appBarBottomWidget: PreferredSize(
-                    preferredSize: const Size.fromHeight(kToolbarHeight + 6),
-                    child: Padding(
-                      padding: const EdgeInsets.only(
-                        left: 16,
-                        right: 16,
-                        bottom: 8,
-                        top: 6,
-                      ),
-                      child: CustomTextFormField(
-                        controller: _searchController,
-                        hint: 'Search salary advances...',
-                        prefixIcon: const Icon(Icons.search_rounded),
-                        suffix: _searchController.text.isNotEmpty
-                            ? IconButton(
-                                onPressed: _clearSearch,
-                                icon: const Icon(Icons.close_rounded),
-                              )
-                            : null,
-                        onChanged: (v) => _onSearchChanged(v ?? ''),
-                        maxLines: 1,
-                      ),
+                    preferredSize: Size.fromHeight(
+                      kToolbarHeight + 6 + (isSelecting ? 28 : 0),
+                    ),
+                    child: Column(
+                      children: [
+                        Padding(
+                          padding: EdgeInsets.only(
+                            left: 16,
+                            right: 16,
+                            bottom: isSelecting ? 4 : 8,
+                            top: 6,
+                          ),
+                          child: CustomTextFormField(
+                            controller: _searchController,
+                            hint: 'Search salary advances...',
+                            prefixIcon: const Icon(Icons.search_rounded),
+                            suffix: _searchController.text.isNotEmpty
+                                ? IconButton(
+                                    onPressed: _clearSearch,
+                                    icon: const Icon(Icons.close_rounded),
+                                  )
+                                : null,
+                            onChanged: (v) => _onSearchChanged(v ?? ''),
+                            maxLines: 1,
+                          ),
+                        ),
+                        if (isSelecting)
+                          SelectionModeBar(
+                            selectedCount: provider.selectedCount,
+                            selectableCount: provider.selectableIds.length,
+                            onToggleSelectAll: provider.toggleSelectAll,
+                            onCancel: provider.exitSelectionMode,
+                          ),
+                      ],
                     ),
                   ),
-                  actions: [
-                    IconButton(
-                      tooltip: 'Salary Advance Filters',
-                      onPressed: () => Scaffold.of(context).openEndDrawer(),
-                      icon: const Icon(Icons.filter_alt_rounded),
-                    ),
-                  ],
+                  actions: isSelecting
+                      ? const []
+                      : [
+                          if (provider.hasOverviewPermission &&
+                              provider.selectedCompany != null)
+                            IconButton(
+                              tooltip: 'Advance Overview',
+                              onPressed: () =>
+                                  _openOverviewModal(context, provider),
+                              icon: const Icon(Icons.insights_rounded),
+                            ),
+                          IconButton(
+                            tooltip: 'Salary Advance Filters',
+                            onPressed: () =>
+                                Scaffold.of(context).openEndDrawer(),
+                            icon: const Icon(Icons.filter_alt_rounded),
+                          ),
+                          PopupMenuButton(
+                            tooltip: 'More',
+                            itemBuilder: (context) => [
+                              if (provider.hasDisbursePermission)
+                                PopupMenuItem(
+                                  onTap: () => _startBulkDisburse(provider),
+                                  child: const Text('Bulk Disburse'),
+                                ),
+                              PopupMenuItem(
+                                onTap: () => CustomToast.showToast(
+                                  'Export Reports — coming soon',
+                                  type: ToastType.info,
+                                ),
+                                child: const Text('Export Reports'),
+                              ),
+                            ],
+                          ),
+                        ],
                 ),
 
                 if (provider.actionPermissionStatus == DataUiStatus.initial ||
@@ -452,13 +526,28 @@ class _SalaryAdvanceManagementState extends State<SalaryAdvanceManagement> {
       padding: const EdgeInsets.only(bottom: 64),
       sliver: SliverList.builder(
         itemCount: items.length,
-        itemBuilder: (context, index) => SalaryAdvanceListCard(
-          item: items[index],
-          hasDeletePermission: provider.hasDeletePermission,
-          hasAuditViewPermission: provider.hasAuditViewPermission,
-          onDelete: () => _confirmDelete(context, items[index]),
-          onViewHistory: () => _openHistoryByIdModal(context, items[index].id),
-        ),
+        itemBuilder: (context, index) {
+          final item = items[index];
+          final isSelectionMode = provider.isSelectionMode;
+          return SelectableListItem(
+            isSelectionMode: isSelectionMode,
+            isSelected: provider.isSelected(item.id),
+            isSelectable: provider.isItemSelectable(item),
+            onLongPress: () => provider.startSelectionMode(item),
+            onToggleSelected: () => provider.toggleItemSelection(item),
+            child: SalaryAdvanceListCard(
+              item: item,
+              hasDeletePermission: provider.hasDeletePermission,
+              hasAuditViewPermission: provider.hasAuditViewPermission,
+              onDelete: isSelectionMode
+                  ? null
+                  : () => _confirmDelete(context, item),
+              onViewHistory: isSelectionMode
+                  ? null
+                  : () => _openHistoryByIdModal(context, item.id),
+            ),
+          );
+        },
       ),
     );
   }
@@ -712,6 +801,13 @@ class _SalaryAdvanceManagementState extends State<SalaryAdvanceManagement> {
 
 // ── Salary Advance List Card ───────────────────────────────────────────────
 
+/// Plain content card — deliberately has no idea selection mode exists.
+/// Selection (the checkbox, long-press-to-select, tap-to-toggle) is handled
+/// entirely by wrapping this in `SelectableListItem`
+/// (`lib/widgets/general/selection_mode_widgets.dart`) at the call site; to
+/// hide the popup menu while selecting, the caller just passes
+/// `onDelete`/`onViewHistory` as `null` rather than this widget taking an
+/// `isSelectionMode` flag.
 class SalaryAdvanceListCard extends StatelessWidget {
   final SalaryAdvanceListItemModel item;
   final bool hasDeletePermission;
@@ -734,7 +830,7 @@ class SalaryAdvanceListCard extends StatelessWidget {
     final canViewHistory = hasAuditViewPermission && onViewHistory != null;
 
     return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      margin: const EdgeInsets.symmetric(vertical: 6),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
         child: Row(
@@ -776,7 +872,7 @@ class SalaryAdvanceListCard extends StatelessWidget {
                         ),
                       if (item.createdAt != null)
                         GenericChip(
-                          label: 'Created ${_formatDate(item.createdAt)}',
+                          label: 'Created ${formatDate(item.createdAt)}',
                           color: Colors.blueGrey,
                           fontSize: Theme.of(
                             context,
@@ -786,11 +882,11 @@ class SalaryAdvanceListCard extends StatelessWidget {
                   ),
 
                   Text(
-                    'Advance: ${_formatAmount(item.advanceAmount)}  •  Installment: ${_formatAmount(item.installmentAmount)} × ${item.recoveryInstallments}',
+                    'Advance: ${formatAmount(item.advanceAmount)}  •  Installment: ${formatAmount(item.installmentAmount)} × ${item.recoveryInstallments}',
                     style: Theme.of(context).textTheme.labelLarge,
                   ),
                   Text(
-                    'Remaining Balance: ${_formatAmount(item.remainingBalance)}',
+                    'Remaining Balance: ${formatAmount(item.remainingBalance)}',
                     style: Theme.of(context).textTheme.labelLarge,
                   ),
 
@@ -805,7 +901,7 @@ class SalaryAdvanceListCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'Recovered: ${_formatAmount(item.totalRecovered)} / ${_formatAmount(item.advanceAmount)}',
+                    'Recovered: ${formatAmount(item.totalRecovered)} / ${formatAmount(item.advanceAmount)}',
                     style: Theme.of(context).textTheme.labelMedium,
                   ),
                 ],
@@ -829,349 +925,6 @@ class SalaryAdvanceListCard extends StatelessWidget {
               ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-// ── Salary Advance Form Modal (create only) ─────────────────────────────────
-
-class SalaryAdvanceFormModal extends StatefulWidget {
-  final int? defaultCompanyId;
-
-  const SalaryAdvanceFormModal({super.key, this.defaultCompanyId});
-
-  @override
-  State<SalaryAdvanceFormModal> createState() => _SalaryAdvanceFormModalState();
-}
-
-class _SalaryAdvanceFormModalState extends State<SalaryAdvanceFormModal> {
-  final _advanceAmountController = TextEditingController();
-  final _advanceDateController = TextEditingController();
-  final _recoveryInstallmentsController = TextEditingController(text: '1');
-  final _reasonController = TextEditingController();
-  final _remarksController = TextEditingController();
-  final _companySearchController = TextEditingController();
-  final _employeeSearchController = TextEditingController();
-  final _payPeriodSearchController = TextEditingController();
-
-  Timer? _employeeSearchDebounce;
-  Timer? _payPeriodSearchDebounce;
-
-  DateTime? _advanceDate;
-  int? _selectedCompanyId;
-  String? _selectedEmployeeId;
-  int? _selectedPayPeriodId;
-
-  @override
-  void initState() {
-    super.initState();
-    _selectedCompanyId = widget.defaultCompanyId;
-
-    // See the matching comment in _SalaryAdvanceManagementState.initState —
-    // SearchableDropdown's search box has no onChanged of its own, so the
-    // actual server-side search request is driven by listening on the
-    // controller directly.
-    _employeeSearchController.addListener(_onEmployeeSearchChanged);
-    _payPeriodSearchController.addListener(_onPayPeriodSearchChanged);
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final companyId = _selectedCompanyId;
-      if (companyId != null) {
-        context.read<SalaryAdvanceManagementProvider>().loadFormEntities(
-          companyId: companyId,
-        );
-      }
-    });
-  }
-
-  void _onEmployeeSearchChanged() {
-    final companyId = _selectedCompanyId;
-    if (companyId == null) return;
-    _employeeSearchDebounce?.cancel();
-    _employeeSearchDebounce = Timer(const Duration(milliseconds: 500), () {
-      if (!mounted) return;
-      context.read<SalaryAdvanceManagementProvider>().searchFormEmployees(
-        companyId: companyId,
-        query: _employeeSearchController.text,
-      );
-    });
-  }
-
-  void _onPayPeriodSearchChanged() {
-    final companyId = _selectedCompanyId;
-    if (companyId == null) return;
-    _payPeriodSearchDebounce?.cancel();
-    _payPeriodSearchDebounce = Timer(const Duration(milliseconds: 500), () {
-      if (!mounted) return;
-      context.read<SalaryAdvanceManagementProvider>().searchFormPayPeriods(
-        companyId: companyId,
-        query: _payPeriodSearchController.text,
-      );
-    });
-  }
-
-  @override
-  void dispose() {
-    _advanceAmountController.dispose();
-    _advanceDateController.dispose();
-    _recoveryInstallmentsController.dispose();
-    _reasonController.dispose();
-    _remarksController.dispose();
-    _companySearchController.dispose();
-    _employeeSearchController.dispose();
-    _payPeriodSearchController.dispose();
-    _employeeSearchDebounce?.cancel();
-    _payPeriodSearchDebounce?.cancel();
-    super.dispose();
-  }
-
-  Future<void> _onCompanyChanged(int? id) async {
-    if (id == _selectedCompanyId) return;
-    setState(() {
-      _selectedCompanyId = id;
-      _selectedEmployeeId = null;
-      _selectedPayPeriodId = null;
-    });
-    _employeeSearchController.clear();
-    _payPeriodSearchController.clear();
-    if (id != null) {
-      await context.read<SalaryAdvanceManagementProvider>().loadFormEntities(
-        companyId: id,
-      );
-    }
-  }
-
-  Future<void> _pickAdvanceDate() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _advanceDate ?? DateTime.now(),
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2100),
-    );
-    if (picked == null) return;
-    setState(() {
-      _advanceDate = picked;
-      _advanceDateController.text = DateFormat('yyyy-MM-dd').format(picked);
-    });
-  }
-
-  Map<String, dynamic> _buildPayload() {
-    return {
-      'employee': _selectedEmployeeId,
-      'advance_amount':
-          double.tryParse(_advanceAmountController.text.trim()) ?? 0,
-      'advance_date': _advanceDateController.text.trim(),
-      'recovery_installments':
-          int.tryParse(_recoveryInstallmentsController.text.trim()) ?? 1,
-      'recovery_start_period': _selectedPayPeriodId,
-      'reason': _reasonController.text.trim(),
-      'remarks': _remarksController.text.trim(),
-    };
-  }
-
-  void _submit() {
-    if (_selectedCompanyId == null) {
-      CustomToast.showToast('Please select a company', type: ToastType.warning);
-      return;
-    }
-    if (_selectedEmployeeId == null) {
-      CustomToast.showToast(
-        'Please select an employee',
-        type: ToastType.warning,
-      );
-      return;
-    }
-    final amount = double.tryParse(_advanceAmountController.text.trim());
-    if (amount == null || amount <= 0) {
-      CustomToast.showToast(
-        'Please enter a valid advance amount',
-        type: ToastType.warning,
-      );
-      return;
-    }
-    if (_advanceDate == null) {
-      CustomToast.showToast(
-        'Please select an advance date',
-        type: ToastType.warning,
-      );
-      return;
-    }
-    final installments = int.tryParse(
-      _recoveryInstallmentsController.text.trim(),
-    );
-    if (installments == null || installments < 1) {
-      CustomToast.showToast(
-        'Please enter valid recovery installments',
-        type: ToastType.warning,
-      );
-      return;
-    }
-    if (_selectedPayPeriodId == null) {
-      CustomToast.showToast(
-        'Please select a recovery start period',
-        type: ToastType.warning,
-      );
-      return;
-    }
-    if (_reasonController.text.trim().isEmpty) {
-      CustomToast.showToast('Please enter a reason', type: ToastType.warning);
-      return;
-    }
-
-    Navigator.pop(context, _buildPayload());
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.only(
-          left: 16,
-          right: 16,
-          top: 8,
-          bottom: MediaQuery.of(context).viewInsets.bottom + 8,
-        ),
-        child: CustomScrollView(
-          slivers: [
-            ModalHeaderSliverAppBar(
-              icon: Icons.add_circle_outline_rounded,
-              title: 'Create Salary Advance',
-              onClose: () => Navigator.pop(context),
-            ),
-            _buildFormBody(context),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildFormBody(BuildContext context) {
-    final provider = context.watch<SalaryAdvanceManagementProvider>();
-
-    return SliverPadding(
-      padding: const EdgeInsets.symmetric(vertical: 16),
-      sliver: SliverList.list(
-        children: [
-          CompanyFilterDropdown<SalaryAdvanceCompanyModel>(
-            isRequired: true,
-            items: provider.filterCompanies,
-            displayText: (c) => c.name,
-            idOf: (c) => c.id,
-            selectedId: _selectedCompanyId,
-            searchController: _companySearchController,
-            onChanged: (id) => _onCompanyChanged(id as int?),
-          ),
-          const SizedBox(height: 16),
-
-          EntityFilterDropdown<SalaryAdvanceEmployeeOptionModel>(
-            isRequired: true,
-            label: 'Employee',
-            icon: Icons.badge_outlined,
-            defaultValue: 'Select Employee',
-            enabled: _selectedCompanyId != null,
-            items: provider.formEmployees,
-            displayText: employeeOptionDisplay,
-            idOf: (e) => e.employeeId,
-            selectedId: _selectedEmployeeId,
-            searchController: _employeeSearchController,
-            isLoading: provider.formEmployeesLoading,
-            hasMore: provider.formEmployeesHasMore,
-            isLoadingMore: provider.formEmployeesLoadingMore,
-            onLoadMore: _selectedCompanyId == null
-                ? null
-                : () => provider.loadMoreFormEmployees(
-                    companyId: _selectedCompanyId!,
-                  ),
-            onChanged: (id) {
-              setState(() => _selectedEmployeeId = id as String?);
-              _employeeSearchController.clear();
-            },
-          ),
-          const SizedBox(height: 16),
-
-          CustomTextFormField(
-            isRequired: true,
-            controller: _advanceAmountController,
-            label: 'Advance Amount',
-            hint: 'e.g. 40000',
-            textInputType: const TextInputType.numberWithOptions(decimal: true),
-            inputFormatters: [InputFormatting.toDecimalPlaces(decimalPlaces: 3)],
-          ),
-          const SizedBox(height: 16),
-
-          CustomTextFormField(
-            isRequired: true,
-            controller: _advanceDateController,
-            label: 'Advance Date',
-            hint: 'Select date',
-            isReadOnly: true,
-            suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
-            onTap: _pickAdvanceDate,
-          ),
-          const SizedBox(height: 16),
-
-          EntityFilterDropdown<SalaryAdvancePayPeriodModel>(
-            isRequired: true,
-            label: 'Recovery Start Period',
-            icon: Icons.calendar_month_outlined,
-            defaultValue: 'Select Pay Period',
-            enabled: _selectedCompanyId != null,
-            items: provider.formPayPeriods,
-            displayText: payPeriodOptionDisplay,
-            idOf: (p) => p.id,
-            selectedId: _selectedPayPeriodId,
-            searchController: _payPeriodSearchController,
-            isLoading: provider.formPayPeriodsLoading,
-            hasMore: provider.formPayPeriodsHasMore,
-            isLoadingMore: provider.formPayPeriodsLoadingMore,
-            onLoadMore: _selectedCompanyId == null
-                ? null
-                : () => provider.loadMoreFormPayPeriods(
-                    companyId: _selectedCompanyId!,
-                  ),
-            onChanged: (id) {
-              setState(() => _selectedPayPeriodId = id as int?);
-              _payPeriodSearchController.clear();
-            },
-          ),
-          const SizedBox(height: 16),
-
-          CustomTextFormField(
-            isRequired: true,
-            controller: _recoveryInstallmentsController,
-            label: 'Recovery Installments',
-            hint: 'e.g. 1',
-            textInputType: TextInputType.number,
-            inputFormatters: [InputFormatting.digitsOnly],
-          ),
-          const SizedBox(height: 16),
-
-          CustomTextFormField(
-            isRequired: true,
-            controller: _reasonController,
-            label: 'Reason',
-            hint: 'e.g. Personal financial requirements',
-            minLines: 3,
-            maxLines: 7,
-          ),
-          const SizedBox(height: 16),
-
-          CustomTextFormField(
-            controller: _remarksController,
-            label: 'Remarks',
-            hint: 'Optional remarks',
-            minLines: 2,
-            maxLines: 5,
-          ),
-          const SizedBox(height: 24),
-
-          ElevatedButton.icon(
-            onPressed: _submit,
-            icon: const Icon(Icons.save_rounded),
-            label: const Text('Create Salary Advance'),
-          ),
-        ],
       ),
     );
   }

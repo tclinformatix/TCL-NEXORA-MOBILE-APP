@@ -279,3 +279,462 @@ class SalaryAdvanceHistoryByIdData {
     );
   }
 }
+
+// ── ERP Bank / Cash / Cheque Book (bulk disburse modal) ───────────────────────
+
+class SalaryAdvanceErpBankAccountModel {
+  final String id;
+  final String bankName;
+  final String? bankShort;
+  final String? accountName;
+  final String accountNumber;
+  final String? currency;
+  final bool isDefault;
+
+  SalaryAdvanceErpBankAccountModel({
+    required this.id,
+    required this.bankName,
+    this.bankShort,
+    this.accountName,
+    required this.accountNumber,
+    this.currency,
+    required this.isDefault,
+  });
+
+  String get displayName =>
+      '$bankName — $accountNumber${isDefault ? ' (Default)' : ''}';
+
+  factory SalaryAdvanceErpBankAccountModel.fromJson(Map<String, dynamic> json) {
+    return SalaryAdvanceErpBankAccountModel(
+      id: json['id']?.toString() ?? '',
+      bankName: json['bank_name'] as String? ?? '',
+      bankShort: json['bank_short']?.toString(),
+      accountName: json['account_name']?.toString(),
+      accountNumber: json['account_number']?.toString() ?? '',
+      currency: json['currency']?.toString(),
+      isDefault: json['is_default'] as bool? ?? false,
+    );
+  }
+}
+
+class SalaryAdvanceErpCashAccountModel {
+  final String id;
+  final String code;
+  final String name;
+  final String? accountType;
+  final bool isDefault;
+
+  SalaryAdvanceErpCashAccountModel({
+    required this.id,
+    required this.code,
+    required this.name,
+    this.accountType,
+    required this.isDefault,
+  });
+
+  String get displayName => '$name ($code)${isDefault ? ' (Default)' : ''}';
+
+  factory SalaryAdvanceErpCashAccountModel.fromJson(Map<String, dynamic> json) {
+    return SalaryAdvanceErpCashAccountModel(
+      id: json['id']?.toString() ?? '',
+      code: json['code']?.toString() ?? '',
+      name: json['name'] as String? ?? '',
+      accountType: json['account_type']?.toString(),
+      isDefault: json['is_default'] as bool? ?? false,
+    );
+  }
+}
+
+class SalaryAdvanceErpChequeBookModel {
+  final String id;
+  final String chequeBookNo;
+  final String? bankAccountId;
+  final String? bankName;
+  final String? accountNumber;
+  final int availableLeaves;
+  final String? nextChequeNumber;
+
+  SalaryAdvanceErpChequeBookModel({
+    required this.id,
+    required this.chequeBookNo,
+    this.bankAccountId,
+    this.bankName,
+    this.accountNumber,
+    required this.availableLeaves,
+    this.nextChequeNumber,
+  });
+
+  String get displayName => '$chequeBookNo ($availableLeaves leaves left)';
+
+  factory SalaryAdvanceErpChequeBookModel.fromJson(Map<String, dynamic> json) {
+    return SalaryAdvanceErpChequeBookModel(
+      id: json['id']?.toString() ?? '',
+      chequeBookNo: json['cheque_book_no']?.toString() ?? '',
+      bankAccountId: json['bank_account_id']?.toString(),
+      bankName: json['bank_name']?.toString(),
+      accountNumber: json['account_number']?.toString(),
+      availableLeaves: _asInt(json['available_leaves']),
+      nextChequeNumber: json['next_cheque_number']?.toString(),
+    );
+  }
+}
+
+// ── Bulk Disburse ─────────────────────────────────────────────────────────────
+
+class SalaryAdvanceDisburseResultItem {
+  final String id;
+  final String employeeId;
+  final String amount;
+  final String outcome;
+  final String detail;
+
+  SalaryAdvanceDisburseResultItem({
+    required this.id,
+    required this.employeeId,
+    required this.amount,
+    required this.outcome,
+    required this.detail,
+  });
+
+  factory SalaryAdvanceDisburseResultItem.fromJson(Map<String, dynamic> json) {
+    return SalaryAdvanceDisburseResultItem(
+      id: json['id']?.toString() ?? '',
+      employeeId: json['employee_id']?.toString() ?? '',
+      amount: json['amount']?.toString() ?? '0',
+      outcome: json['outcome']?.toString() ?? '',
+      detail: json['detail']?.toString() ?? '',
+    );
+  }
+}
+
+class SalaryAdvanceDisburseBatchResult {
+  final String message;
+  final int count;
+  final List<String> disbursementIds;
+  final String? voucherNo;
+  final String? voucherStatus;
+  final List<SalaryAdvanceDisburseResultItem> items;
+
+  SalaryAdvanceDisburseBatchResult({
+    required this.message,
+    required this.count,
+    required this.disbursementIds,
+    this.voucherNo,
+    this.voucherStatus,
+    required this.items,
+  });
+
+  factory SalaryAdvanceDisburseBatchResult.fromJson(Map<String, dynamic> json) {
+    final idsRaw = json['disbursement_ids'] as List<dynamic>? ?? const [];
+    final itemsRaw = json['items'] as List<dynamic>? ?? const [];
+    return SalaryAdvanceDisburseBatchResult(
+      message: json['message']?.toString() ?? '',
+      count: _asInt(json['count']),
+      disbursementIds: idsRaw.map((e) => e.toString()).toList(growable: false),
+      voucherNo: json['voucher_no']?.toString(),
+      voucherStatus: json['voucher_status']?.toString(),
+      items: itemsRaw
+          .whereType<Map<String, dynamic>>()
+          .map(SalaryAdvanceDisburseResultItem.fromJson)
+          .toList(growable: false),
+    );
+  }
+}
+
+// ── Advance Overview (dashboard/company-summary) ──────────────────────────────
+
+class SalaryAdvanceOverviewCompanyModel {
+  final int id;
+  final String name;
+
+  SalaryAdvanceOverviewCompanyModel({required this.id, required this.name});
+
+  factory SalaryAdvanceOverviewCompanyModel.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    return SalaryAdvanceOverviewCompanyModel(
+      id: _asInt(json['id']),
+      name: json['name'] as String? ?? '',
+    );
+  }
+}
+
+class SalaryAdvanceOverviewKpis {
+  final String outstanding;
+  final String disbursed;
+  final String collected;
+  final double collectionRate;
+  final int openCount;
+  final int pendingCount;
+  final String pendingAmount;
+  final int arrearsCount;
+  final String arrearsAmount;
+  final String dueNextPeriod;
+  final String nextPeriodName;
+  final int borrowerCount;
+
+  SalaryAdvanceOverviewKpis({
+    required this.outstanding,
+    required this.disbursed,
+    required this.collected,
+    required this.collectionRate,
+    required this.openCount,
+    required this.pendingCount,
+    required this.pendingAmount,
+    required this.arrearsCount,
+    required this.arrearsAmount,
+    required this.dueNextPeriod,
+    required this.nextPeriodName,
+    required this.borrowerCount,
+  });
+
+  factory SalaryAdvanceOverviewKpis.fromJson(Map<String, dynamic> json) {
+    return SalaryAdvanceOverviewKpis(
+      outstanding: json['outstanding']?.toString() ?? '0',
+      disbursed: json['disbursed']?.toString() ?? '0',
+      collected: json['collected']?.toString() ?? '0',
+      collectionRate: _asDouble(json['collection_rate']),
+      openCount: _asInt(json['open_count']),
+      pendingCount: _asInt(json['pending_count']),
+      pendingAmount: json['pending_amount']?.toString() ?? '0',
+      arrearsCount: _asInt(json['arrears_count']),
+      arrearsAmount: json['arrears_amount']?.toString() ?? '0',
+      dueNextPeriod: json['due_next_period']?.toString() ?? '0',
+      nextPeriodName: json['next_period_name'] as String? ?? '',
+      borrowerCount: _asInt(json['borrower_count']),
+    );
+  }
+}
+
+class SalaryAdvanceOverviewStatusSlice {
+  final String status;
+  final String label;
+  final String variant;
+  final int count;
+  final String value;
+
+  SalaryAdvanceOverviewStatusSlice({
+    required this.status,
+    required this.label,
+    required this.variant,
+    required this.count,
+    required this.value,
+  });
+
+  factory SalaryAdvanceOverviewStatusSlice.fromJson(Map<String, dynamic> json) {
+    return SalaryAdvanceOverviewStatusSlice(
+      status: json['status'] as String? ?? '',
+      label: json['label'] as String? ?? '',
+      variant: json['variant'] as String? ?? '',
+      count: _asInt(json['count']),
+      value: json['value']?.toString() ?? '0',
+    );
+  }
+}
+
+/// `by_department` / `by_purpose` entries — `count` is only present on some
+/// (e.g. `by_purpose`), so it stays nullable.
+class SalaryAdvanceOverviewLabelValue {
+  final String label;
+  final String value;
+  final int? count;
+
+  SalaryAdvanceOverviewLabelValue({
+    required this.label,
+    required this.value,
+    this.count,
+  });
+
+  factory SalaryAdvanceOverviewLabelValue.fromJson(Map<String, dynamic> json) {
+    return SalaryAdvanceOverviewLabelValue(
+      label: json['label'] as String? ?? '',
+      value: json['value']?.toString() ?? '0',
+      count: json['count'] == null ? null : _asInt(json['count']),
+    );
+  }
+}
+
+class SalaryAdvanceOverviewTrendPoint {
+  final String period;
+  final String disbursed;
+  final String collected;
+
+  SalaryAdvanceOverviewTrendPoint({
+    required this.period,
+    required this.disbursed,
+    required this.collected,
+  });
+
+  factory SalaryAdvanceOverviewTrendPoint.fromJson(Map<String, dynamic> json) {
+    return SalaryAdvanceOverviewTrendPoint(
+      period: json['period'] as String? ?? '',
+      disbursed: json['disbursed']?.toString() ?? '0',
+      collected: json['collected']?.toString() ?? '0',
+    );
+  }
+}
+
+class SalaryAdvanceOverviewForwardPoint {
+  final String period;
+  final String amount;
+  final int count;
+
+  SalaryAdvanceOverviewForwardPoint({
+    required this.period,
+    required this.amount,
+    required this.count,
+  });
+
+  factory SalaryAdvanceOverviewForwardPoint.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    return SalaryAdvanceOverviewForwardPoint(
+      period: json['period'] as String? ?? '',
+      amount: json['amount']?.toString() ?? '0',
+      count: _asInt(json['count']),
+    );
+  }
+}
+
+class SalaryAdvanceOverviewArrearsItem {
+  final int id;
+  final String employee;
+  final String employeeId;
+  final String shortfall;
+  final int periodsBehind;
+  final String ageingBucket;
+  final String outstanding;
+
+  SalaryAdvanceOverviewArrearsItem({
+    required this.id,
+    required this.employee,
+    required this.employeeId,
+    required this.shortfall,
+    required this.periodsBehind,
+    required this.ageingBucket,
+    required this.outstanding,
+  });
+
+  factory SalaryAdvanceOverviewArrearsItem.fromJson(Map<String, dynamic> json) {
+    return SalaryAdvanceOverviewArrearsItem(
+      id: _asInt(json['id']),
+      employee: json['employee'] as String? ?? '',
+      employeeId: json['employee_id'] as String? ?? '',
+      shortfall: json['shortfall']?.toString() ?? '0',
+      periodsBehind: _asInt(json['periods_behind']),
+      ageingBucket: json['ageing_bucket'] as String? ?? '',
+      outstanding: json['outstanding']?.toString() ?? '0',
+    );
+  }
+}
+
+class SalaryAdvanceOverviewPendingItem {
+  final int id;
+  final String employee;
+  final String employeeId;
+  final String amount;
+  final DateTime? raisedOn;
+  final int daysWaiting;
+  final String stage;
+
+  SalaryAdvanceOverviewPendingItem({
+    required this.id,
+    required this.employee,
+    required this.employeeId,
+    required this.amount,
+    this.raisedOn,
+    required this.daysWaiting,
+    required this.stage,
+  });
+
+  factory SalaryAdvanceOverviewPendingItem.fromJson(Map<String, dynamic> json) {
+    return SalaryAdvanceOverviewPendingItem(
+      id: _asInt(json['id']),
+      employee: json['employee'] as String? ?? '',
+      employeeId: json['employee_id'] as String? ?? '',
+      amount: json['amount']?.toString() ?? '0',
+      raisedOn: json['raised_on'] == null
+          ? null
+          : DateTime.tryParse(json['raised_on'].toString()),
+      daysWaiting: _asInt(json['days_waiting']),
+      stage: json['stage'] as String? ?? '',
+    );
+  }
+}
+
+class SalaryAdvanceOverviewResponse {
+  final SalaryAdvanceOverviewCompanyModel? company;
+  final DateTime? asOf;
+  final SalaryAdvanceOverviewKpis kpis;
+  final List<SalaryAdvanceOverviewStatusSlice> byStatus;
+  final List<SalaryAdvanceOverviewLabelValue> byDepartment;
+  final List<SalaryAdvanceOverviewLabelValue> byPurpose;
+  final List<SalaryAdvanceOverviewTrendPoint> trend;
+  final List<SalaryAdvanceOverviewForwardPoint> forward;
+  final List<SalaryAdvanceOverviewArrearsItem> arrears;
+  final List<SalaryAdvanceOverviewPendingItem> pending;
+
+  SalaryAdvanceOverviewResponse({
+    this.company,
+    this.asOf,
+    required this.kpis,
+    required this.byStatus,
+    required this.byDepartment,
+    required this.byPurpose,
+    required this.trend,
+    required this.forward,
+    required this.arrears,
+    required this.pending,
+  });
+
+  factory SalaryAdvanceOverviewResponse.fromJson(Map<String, dynamic> json) {
+    final companyRaw = json['company'];
+    final byStatusRaw = json['by_status'] as List<dynamic>? ?? const [];
+    final byDepartmentRaw = json['by_department'] as List<dynamic>? ?? const [];
+    final byPurposeRaw = json['by_purpose'] as List<dynamic>? ?? const [];
+    final trendRaw = json['trend'] as List<dynamic>? ?? const [];
+    final forwardRaw = json['forward'] as List<dynamic>? ?? const [];
+    final arrearsRaw = json['arrears'] as List<dynamic>? ?? const [];
+    final pendingRaw = json['pending'] as List<dynamic>? ?? const [];
+
+    return SalaryAdvanceOverviewResponse(
+      company: companyRaw is Map<String, dynamic>
+          ? SalaryAdvanceOverviewCompanyModel.fromJson(companyRaw)
+          : null,
+      asOf: json['as_of'] == null
+          ? null
+          : DateTime.tryParse(json['as_of'].toString()),
+      kpis: SalaryAdvanceOverviewKpis.fromJson(
+        json['kpis'] is Map<String, dynamic> ? json['kpis'] : const {},
+      ),
+      byStatus: byStatusRaw
+          .whereType<Map<String, dynamic>>()
+          .map(SalaryAdvanceOverviewStatusSlice.fromJson)
+          .toList(growable: false),
+      byDepartment: byDepartmentRaw
+          .whereType<Map<String, dynamic>>()
+          .map(SalaryAdvanceOverviewLabelValue.fromJson)
+          .toList(growable: false),
+      byPurpose: byPurposeRaw
+          .whereType<Map<String, dynamic>>()
+          .map(SalaryAdvanceOverviewLabelValue.fromJson)
+          .toList(growable: false),
+      trend: trendRaw
+          .whereType<Map<String, dynamic>>()
+          .map(SalaryAdvanceOverviewTrendPoint.fromJson)
+          .toList(growable: false),
+      forward: forwardRaw
+          .whereType<Map<String, dynamic>>()
+          .map(SalaryAdvanceOverviewForwardPoint.fromJson)
+          .toList(growable: false),
+      arrears: arrearsRaw
+          .whereType<Map<String, dynamic>>()
+          .map(SalaryAdvanceOverviewArrearsItem.fromJson)
+          .toList(growable: false),
+      pending: pendingRaw
+          .whereType<Map<String, dynamic>>()
+          .map(SalaryAdvanceOverviewPendingItem.fromJson)
+          .toList(growable: false),
+    );
+  }
+}

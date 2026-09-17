@@ -175,6 +175,7 @@ class PermissionAction {
   static const locationPermission = "location-permission";
   static const auditView = "audit-view";
   static const auditViewModel = "audit-view-model";
+  static const disburse = "disburse";
   static const accountCodeEdit = "account_code_edit";
   static const submit = "submit";
   static const resubmit = "resubmit";
