@@ -20,6 +20,7 @@ import '../../models/permission_models.dart';
 import '../../routes/app_routes.dart';
 import '../../utils/api_endpoints.dart';
 import '../../utils/color_utils.dart';
+import '../../utils/input_formatting.dart';
 import 'asset_details_screen.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/common_primitives.dart';
@@ -1506,7 +1507,7 @@ class _AssetFormModalState extends State<AssetFormModal> {
         return null;
       } : null,
       textInputType: TextInputType.number,
-      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+      inputFormatters: [InputFormatting.digitsOnly],
     );
   }
 

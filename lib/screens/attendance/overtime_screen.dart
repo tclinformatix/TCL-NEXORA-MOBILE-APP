@@ -16,6 +16,7 @@ import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/api_endpoints.dart';
 import '../../utils/common_primitives.dart';
+import '../../utils/input_formatting.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/dialogs/confirmation_dialogs.dart';
 import '../../widgets/filters/company_filter_dropdown.dart';
@@ -966,9 +967,7 @@ class _OvertimeTypeFormModalState extends State<OvertimeTypeFormModal> {
                           decimal: true,
                         ),
                         inputFormatters: [
-                          FilteringTextInputFormatter.allow(
-                            RegExp(r'^\d*\.?\d{0,2}'),
-                          ),
+                          InputFormatting.toDecimalPlaces(decimalPlaces: 3),
                         ],
                       ),
                       const SizedBox(height: 16),

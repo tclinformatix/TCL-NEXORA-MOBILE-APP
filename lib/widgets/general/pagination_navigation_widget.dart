@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:nexora/theme/app_theme.dart';
 
+import '../../utils/input_formatting.dart';
 import '../../utils/pagination_utils.dart';
 
 class PaginationNavigationWidget extends StatefulWidget {
@@ -182,7 +183,7 @@ class _PaginationNavigationWidgetState
                   controller: widget.jumpController,
                   keyboardType: TextInputType.number,
                   textInputAction: TextInputAction.go,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  inputFormatters: [InputFormatting.digitsOnly],
                   style: Theme.of(context).textTheme.bodySmall,
                   textAlign: TextAlign.center,
                   onFieldSubmitted: _submitJump,

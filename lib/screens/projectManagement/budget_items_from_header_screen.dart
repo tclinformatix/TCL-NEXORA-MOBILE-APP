@@ -29,6 +29,7 @@ import '../../models/projectManagement/budget/budget_items_models.dart';
 import '../../models/projectManagement/budget/budget_management_models.dart';
 import '../../utils/api_endpoints.dart';
 import '../../utils/common_primitives.dart';
+import '../../utils/input_formatting.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/general/no_permission.dart';
 import 'budget_items_screen.dart';
@@ -1307,7 +1308,7 @@ class _BudgetItemFromHeaderFormModalState extends State<_BudgetItemFromHeaderFor
                         hint: 'e.g. 10',
                         isRequired: true,
                         textInputType: const TextInputType.numberWithOptions(decimal: true),
-                        inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
+                        inputFormatters: [InputFormatting.toDecimalPlaces(decimalPlaces: 3)],
                         validator: (v) => (v == null || v.trim().isEmpty) ? 'This field is required' : null,
                         maxLines: 1,
                         onChanged: (_) => _recalcCost(),
@@ -1320,7 +1321,7 @@ class _BudgetItemFromHeaderFormModalState extends State<_BudgetItemFromHeaderFor
                         hint: 'e.g. 8.00',
                         isRequired: true,
                         textInputType: const TextInputType.numberWithOptions(decimal: true),
-                        inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
+                        inputFormatters: [InputFormatting.toDecimalPlaces(decimalPlaces: 3)],
                         validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
                         maxLines: 1,
                         onChanged: (_) => _recalcCost(),

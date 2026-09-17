@@ -3,6 +3,7 @@ import 'dart:developer';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:nexora/theme/app_theme.dart';
+import 'package:nexora/utils/input_formatting.dart';
 
 import '../../models/accounting/configuration/accounting_config_model.dart';
 import '../../models/accounting/configuration/currency_model.dart';
@@ -382,7 +383,7 @@ class _AccountingConfigurationFormModalState extends State<AccountingConfigurati
               textInputType: TextInputType.number,
               label: "Sync Depth",
               controller: _syncDepthController,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              inputFormatters: [InputFormatting.digitsOnly],
               validator: (value) {
                 if (value == null || value.isEmpty) {
                   WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -457,7 +458,7 @@ class _AccountingConfigurationFormModalState extends State<AccountingConfigurati
             textInputType: TextInputType.number,
             label: "Max Hierarchy Depth",
             controller: _maxHierarchyDepthController,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            inputFormatters: [InputFormatting.digitsOnly],
             validator: (value) {
               if (value == null || value.isEmpty) {
                 WidgetsBinding.instance.addPostFrameCallback((_) {

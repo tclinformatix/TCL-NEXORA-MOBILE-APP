@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
+import 'package:nexora/utils/input_formatting.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/attendance/workshifts_models.dart';
@@ -1356,7 +1357,7 @@ class _WorkshiftFormModalState extends State<WorkshiftFormModal> {
             label: 'Repeat Late Schedule (Count)',
             hint: 'e.g. 0',
             textInputType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            inputFormatters: [InputFormatting.digitsOnly],
           ),
           const SizedBox(height: 16),
 

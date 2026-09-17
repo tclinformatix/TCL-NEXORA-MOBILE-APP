@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:nexora/providers/projectManagementProviders/projects_provider.dart';
 import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/screens/app_shell.dart';
+import 'package:nexora/utils/input_formatting.dart';
 import 'package:nexora/widgets/dialogs/confirmation_dialogs.dart';
 import 'package:nexora/widgets/filters/searchable_dropdown.dart';
 import 'package:nexora/widgets/general/chips.dart';
@@ -1078,7 +1079,7 @@ class _ProjectFormModalState extends State<ProjectFormModal> {
                       label: 'Project Value',
                       hint: 'e.g: 5000000.00',
                       textInputType: const TextInputType.numberWithOptions(decimal: true),
-                      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*'))],
+                      inputFormatters: [InputFormatting.toDecimalPlaces(decimalPlaces: 3)],
                       onChanged: (_) => setState(() {}),
                     ),
 

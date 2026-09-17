@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
+import 'package:nexora/utils/input_formatting.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/permission_models.dart';
@@ -1094,6 +1096,7 @@ class _SalaryAdvanceFormModalState extends State<SalaryAdvanceFormModal> {
             label: 'Advance Amount',
             hint: 'e.g. 40000',
             textInputType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [InputFormatting.toDecimalPlaces(decimalPlaces: 3)],
           ),
           const SizedBox(height: 16),
 
@@ -1105,15 +1108,6 @@ class _SalaryAdvanceFormModalState extends State<SalaryAdvanceFormModal> {
             isReadOnly: true,
             suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
             onTap: _pickAdvanceDate,
-          ),
-          const SizedBox(height: 16),
-
-          CustomTextFormField(
-            isRequired: true,
-            controller: _recoveryInstallmentsController,
-            label: 'Recovery Installments',
-            hint: 'e.g. 1',
-            textInputType: TextInputType.number,
           ),
           const SizedBox(height: 16),
 
@@ -1145,10 +1139,21 @@ class _SalaryAdvanceFormModalState extends State<SalaryAdvanceFormModal> {
 
           CustomTextFormField(
             isRequired: true,
+            controller: _recoveryInstallmentsController,
+            label: 'Recovery Installments',
+            hint: 'e.g. 1',
+            textInputType: TextInputType.number,
+            inputFormatters: [InputFormatting.digitsOnly],
+          ),
+          const SizedBox(height: 16),
+
+          CustomTextFormField(
+            isRequired: true,
             controller: _reasonController,
             label: 'Reason',
             hint: 'e.g. Personal financial requirements',
-            maxLines: 2,
+            minLines: 3,
+            maxLines: 7,
           ),
           const SizedBox(height: 16),
 
@@ -1156,7 +1161,8 @@ class _SalaryAdvanceFormModalState extends State<SalaryAdvanceFormModal> {
             controller: _remarksController,
             label: 'Remarks',
             hint: 'Optional remarks',
-            maxLines: 2,
+            minLines: 2,
+            maxLines: 5,
           ),
           const SizedBox(height: 24),
 

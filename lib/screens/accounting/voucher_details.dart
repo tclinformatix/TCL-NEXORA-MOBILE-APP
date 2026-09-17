@@ -18,6 +18,7 @@ import 'package:provider/provider.dart';
 import '../../models/accounting/accounting_voucher_type_models.dart';
 import '../../models/accounting/configuration/accounting_config_fiscal_models.dart';
 import '../../utils/common_primitives.dart';
+import '../../utils/input_formatting.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 
 class VoucherDetails extends StatefulWidget {
@@ -956,7 +957,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
                       controller: _newLineDebitController,
                       label: 'Debit',
                       textInputType: TextInputType.number,
-                      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*'))],
+                      inputFormatters: [InputFormatting.toDecimalPlaces(decimalPlaces: 3)],
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -965,7 +966,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
                       controller: _newLineCreditController,
                       label: 'Credit',
                       textInputType: TextInputType.number,
-                      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*'))],
+                      inputFormatters: [InputFormatting.toDecimalPlaces(decimalPlaces: 3)],
                     ),
                   ),
                 ],

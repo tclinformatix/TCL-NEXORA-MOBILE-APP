@@ -27,6 +27,7 @@ import '../../routes/app_routes.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/api_endpoints.dart';
 import '../../utils/color_utils.dart';
+import '../../utils/input_formatting.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/cards/outlined_cards.dart';
 import '../../widgets/dialogs/confirmation_dialogs.dart';
@@ -1207,7 +1208,7 @@ class _AssetMeterReadingModalState extends State<AssetMeterReadingModal> {
             hint: 'e.g: 123.456',
             isRequired: true,
             textInputType: const TextInputType.numberWithOptions(decimal: true),
-            inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*'))],
+            inputFormatters: [InputFormatting.toDecimalPlaces(decimalPlaces: 3)],
             validator: (v) {
               if (v == null || v.isEmpty) return 'Reading value is required';
               if (double.tryParse(v) == null) return 'Enter a valid number';

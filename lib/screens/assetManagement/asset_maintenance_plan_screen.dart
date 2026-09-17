@@ -27,6 +27,7 @@ import '../../routes/app_routes.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/api_endpoints.dart';
 import '../../utils/color_utils.dart';
+import '../../utils/input_formatting.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/cards/outlined_cards.dart';
 import '../../widgets/dialogs/confirmation_dialogs.dart';
@@ -1443,7 +1444,7 @@ class _AssetMaintenancePlanModalState
             hint: 'e.g: 30',
             enabled: _intervalHoursController.text.trim().isEmpty,
             textInputType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            inputFormatters: [InputFormatting.digitsOnly],
             onChanged: (v) {
               setState(() => _intervalHoursController.text = '');
             },
@@ -1470,10 +1471,7 @@ class _AssetMaintenancePlanModalState
               enabled: _isCreate && _intervalDaysController.text.trim().isEmpty,
               textInputType:
                   const TextInputType.numberWithOptions(decimal: true),
-              inputFormatters: [
-                FilteringTextInputFormatter.allow(
-                    RegExp(r'^\d*\.?\d*'))
-              ],
+              inputFormatters: [InputFormatting.toDecimalPlaces(decimalPlaces: 3)],
               onChanged: (v) {
                 setState(() => _intervalDaysController.text = '');
               },
@@ -1534,9 +1532,7 @@ class _AssetMaintenancePlanModalState
             hint: 'e.g: 123.400',
             textInputType:
                 const TextInputType.numberWithOptions(decimal: true),
-            inputFormatters: [
-              FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*'))
-            ],
+            inputFormatters: [InputFormatting.toDecimalPlaces(decimalPlaces: 3)],
             validator: (v) {
               if (v != null &&
                   v.isNotEmpty &&

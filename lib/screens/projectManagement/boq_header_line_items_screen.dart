@@ -29,6 +29,7 @@ import '../../routes/app_routes.dart';
 import '../../utils/api_endpoints.dart';
 import '../../utils/color_utils.dart';
 import '../../utils/common_primitives.dart';
+import '../../utils/input_formatting.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/cards/info_cards.dart';
 import '../../widgets/cards/outlined_cards.dart';
@@ -1656,7 +1657,7 @@ class _BoqLineItemFormModalState extends State<_BoqLineItemFormModal> {
                         isRequired: !_isView,
                         hint: 'Enter quantity',
                         textInputType: const TextInputType.numberWithOptions(decimal: true),
-                        inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*'))],
+                        inputFormatters: [InputFormatting.toDecimalPlaces(decimalPlaces: 3)],
                         onChanged: (_) {
                           setState(() {});
                           _updateEstimatedCost();
@@ -1682,7 +1683,7 @@ class _BoqLineItemFormModalState extends State<_BoqLineItemFormModal> {
                         isRequired: !_isView,
                         hint: 'Enter rate',
                         textInputType: const TextInputType.numberWithOptions(decimal: true),
-                        inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*'))],
+                        inputFormatters: [InputFormatting.toDecimalPlaces(decimalPlaces: 3)],
                         onChanged: (_) {
                           setState(() {});
                           _updateEstimatedCost();

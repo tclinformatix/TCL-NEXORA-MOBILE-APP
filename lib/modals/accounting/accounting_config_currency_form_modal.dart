@@ -3,6 +3,7 @@ import 'dart:developer';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:nexora/providers/accounting/accounting_configuration_provider.dart';
+import 'package:nexora/utils/input_formatting.dart';
 import 'package:nexora/widgets/general/bullet_list.dart';
 import 'package:provider/provider.dart';
 
@@ -135,7 +136,7 @@ class _AccountingConfigCurrencyFormModalState extends State<AccountingConfigCurr
                         isRequired: true,
                         isReadOnly: widget.mode == AccountingConfigurationCurrencyFormMode.view,
                         textInputType: TextInputType.number,
-                        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                        inputFormatters: [InputFormatting.digitsOnly],
                         label: "Precision",
                         controller: _precisionController,
                         validator: (value) {

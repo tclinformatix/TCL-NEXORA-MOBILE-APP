@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
+import 'package:nexora/utils/input_formatting.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/attendance/employee_regularization_models.dart';
@@ -838,7 +839,7 @@ class _EmployeeRegularizationUpdateModalState
                       hint: 'Enter leave policy ID',
                       isRequired: true,
                       textInputType: TextInputType.number,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      inputFormatters: [InputFormatting.digitsOnly],
                     ),
                   ],
                   const SizedBox(height: 16),

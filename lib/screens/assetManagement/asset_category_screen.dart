@@ -8,6 +8,7 @@ import 'package:nexora/providers/assetManagementProviders/asset_category_provide
 import 'package:nexora/screens/app_shell.dart';
 import 'package:nexora/screens/assetManagement/asset_screen.dart';
 import 'package:nexora/screens/assetManagement/asset_subcategory_screen.dart';
+import 'package:nexora/utils/input_formatting.dart';
 import 'package:nexora/widgets/filters/searchable_dropdown.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
@@ -863,7 +864,7 @@ class _AssetCategoryFormModalState extends State<AssetCategoryFormModal> {
                       controller: _defaultUsefulLifeMonthsController,
                       label: 'Default Useful Life (Months)',
                       textInputType: TextInputType.number,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      inputFormatters: [InputFormatting.digitsOnly],
                     ),
 
                     const SizedBox(height: 16),
@@ -873,7 +874,7 @@ class _AssetCategoryFormModalState extends State<AssetCategoryFormModal> {
                       controller: _defaultResidualPercentController,
                       label: 'Default Residual Percent (%)',
                       textInputType: TextInputType.number,
-                      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*'))],
+                      inputFormatters: [InputFormatting.toDecimalPlaces(decimalPlaces: 3)],
                     ),
 
                     const SizedBox(height: 16),
@@ -923,7 +924,7 @@ class _AssetCategoryFormModalState extends State<AssetCategoryFormModal> {
                       label: 'Depreciation Rate (Annual)',
                       hint: _selectedDepreciationMethodKey == 'REDUCING_BALANCE' || _selectedDepreciationMethodKey == 'FIXED_PERCENTAGE' ? 'e.g: 10' : 'N/A',
                       textInputType: TextInputType.number,
-                      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*'))],
+                      inputFormatters: [InputFormatting.toDecimalPlaces(decimalPlaces: 3)],
                     ),
 
                     const SizedBox(height: 16),
