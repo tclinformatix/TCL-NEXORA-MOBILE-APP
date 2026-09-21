@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:nexora/widgets/general/chips.dart';
+import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
 
 import '../../../models/salaryAdvance/salary_advance_management_models.dart';
 import '../../../providers/salaryAdvanceProviders/salary_advance_management_provider.dart';
 import '../../../theme/app_theme.dart';
 import '../../../utils/common_primitives.dart';
+import '../../../widgets/cards/outlined_cards.dart';
 import '../../../widgets/charts/app_charts.dart';
 import '../../../widgets/general/modal_header_sliver_app_bar.dart';
 import '../utils/salary_advance_utils.dart';
@@ -177,21 +180,21 @@ class _OverviewContent extends StatelessWidget {
         ),
         const SizedBox(height: 16),
 
-        _SectionCard(
+        OutlinedSectionCard(
           title: 'Advances by Status',
           icon: Icons.pie_chart_outline_rounded,
           child: _StatusDonut(byStatus: overview.byStatus),
         ),
         const SizedBox(height: 16),
 
-        _SectionCard(
+        OutlinedSectionCard(
           title: 'Disbursed vs Recovered',
           icon: Icons.show_chart_rounded,
           child: _DisbursedVsRecoveredChart(trend: overview.trend),
         ),
         const SizedBox(height: 16),
 
-        _SectionCard(
+        OutlinedSectionCard(
           title: 'Outstanding by Department',
           icon: Icons.groups_outlined,
           child: _LabelValueBarChart(
@@ -201,7 +204,7 @@ class _OverviewContent extends StatelessWidget {
         ),
         const SizedBox(height: 16),
 
-        _SectionCard(
+        OutlinedSectionCard(
           title: 'Borrowed by Purpose',
           icon: Icons.sell_outlined,
           child: _LabelValueBarChart(
@@ -211,22 +214,24 @@ class _OverviewContent extends StatelessWidget {
         ),
         const SizedBox(height: 16),
 
-        _SectionCard(
+        OutlinedSectionCard(
           title: 'Committed Recovery Ahead',
           icon: Icons.event_available_outlined,
           child: _ForwardTrendChart(forward: overview.forward),
         ),
         const SizedBox(height: 16),
 
-        _SectionCard(
+        OutlinedSectionCard(
           title: 'Needs Attention',
           icon: Icons.notification_important_outlined,
+          titleColor: AppTheme.dangerColor,
           child: _NeedsAttentionSection(kpis: kpis, arrears: overview.arrears),
         ),
         const SizedBox(height: 16),
 
-        _SectionCard(
+        OutlinedSectionCard(
           title: 'Awaiting Approval',
+          titleColor: Colors.orange,
           icon: Icons.hourglass_empty_rounded,
           child: _AwaitingApprovalSection(pending: overview.pending),
         ),
@@ -336,55 +341,6 @@ class _KpiWrap extends StatelessWidget {
   }
 }
 
-// ── Section shell ──────────────────────────────────────────────────────────
-
-class _SectionCard extends StatelessWidget {
-  final String title;
-  final IconData icon;
-  final Widget child;
-
-  const _SectionCard({
-    required this.title,
-    required this.icon,
-    required this.child,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: ShapeDecoration(
-        color: Theme.of(context).cardTheme.color,
-        shape: RoundedSuperellipseBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: Theme.of(context).dividerColor),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(icon, size: 19, color: AppTheme.primaryColor),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  title,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          child,
-        ],
-      ),
-    );
-  }
-}
-
 // ── Charts ──────────────────────────────────────────────────────────────────
 
 class _StatusDonut extends StatelessWidget {
@@ -460,13 +416,16 @@ class _LabelValueBarChart extends StatelessWidget {
     return AppBarChart(
       data: [
         for (final d in data)
-          ChartDataPoint(name: d.label, value: double.tryParse(d.value) ?? 0),
+          ChartDataPoint(
+            name: d.label,
+            value: double.tryParse(d.value) ?? 0
+          ),
       ],
       fallbackColor: fallbackColor,
       swapAxes: true,
       dataOrder: ChartDataOrder.highestFirst,
       itemLimit: 8,
-      valueFormatter: (v) => _axisValue(v),
+      valueFormatter: (v) => NumberFormat.compact().format(v),
     );
   }
 }
@@ -535,7 +494,22 @@ class _NeedsAttentionSection extends StatelessWidget {
             style: Theme.of(context).textTheme.labelMedium,
           ),
           const SizedBox(height: 8),
-          for (final item in arrears) _ArrearsRow(item: item),
+          for (int i=0; i<arrears.length; i++)...[
+            _KpiRow(
+              title: arrears[i].employee,
+              subtitle: arrears[i].employeeId,
+              value: formatAmount(arrears[i].shortfall),
+              valueColor: Colors.orange,
+              subvalue: '${arrears[i].periodsBehind} period(s) behind · ${arrears[i].ageingBucket}',
+              subvalueColor: AppTheme.dangerColor,
+            ),
+            if (i < arrears.length-1)...[
+              Divider(
+                height: 6,
+                color: Theme.of(context).dividerColor.withAlpha(120),
+              ),
+            ],
+          ],
         ],
       ],
     );
@@ -584,56 +558,6 @@ class _AttentionStat extends StatelessWidget {
   }
 }
 
-class _ArrearsRow extends StatelessWidget {
-  final SalaryAdvanceOverviewArrearsItem item;
-
-  const _ArrearsRow({required this.item});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  item.employee,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
-                ),
-                Text(
-                  item.employeeId,
-                  style: Theme.of(context).textTheme.labelMedium,
-                ),
-              ],
-            ),
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                formatAmount(item.shortfall),
-                style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  color: AppTheme.dangerColor,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              Text(
-                '${item.periodsBehind} period(s) behind · ${item.ageingBucket}',
-                style: Theme.of(context).textTheme.labelMedium,
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _AwaitingApprovalSection extends StatelessWidget {
   final List<SalaryAdvanceOverviewPendingItem> pending;
 
@@ -652,57 +576,76 @@ class _AwaitingApprovalSection extends StatelessWidget {
       children: [
         Text('OLDEST FIRST', style: Theme.of(context).textTheme.labelMedium),
         const SizedBox(height: 8),
-        for (final item in pending) _PendingRow(item: item),
+        for (int i=0; i<pending.length; i++)...[
+          _KpiRow(
+            title: pending[i].employee,
+            subtitle: pending[i].employeeId,
+            value: formatAmount(pending[i].amount),
+            subvalue: '${pending[i].daysWaiting} day(s) waiting · ${pending[i].stage}',
+          ),
+          if (i < pending.length-1)...[
+            Divider(
+              height: 6,
+              color: Theme.of(context).dividerColor.withAlpha(120),
+            ),
+          ],
+        ],
       ],
     );
   }
 }
 
-class _PendingRow extends StatelessWidget {
-  final SalaryAdvanceOverviewPendingItem item;
+class _KpiRow extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final String value;
+  final Color valueColor;
+  final String subvalue;
+  final Color? subvalueColor;
 
-  const _PendingRow({required this.item});
+  const _KpiRow({
+    required this.title,
+    required this.subtitle,
+    required this.value,
+    this.valueColor = Colors.teal,
+    required this.subvalue,
+    this.subvalueColor,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Column(
+        spacing: 2,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  item.employee,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
-                ),
-                Text(
-                  item.employeeId,
-                  style: Theme.of(context).textTheme.labelMedium,
-                ),
-              ],
+          TitleValueEquitablySpaced(
+            title: title,
+            widgetValue: OutlinedChip(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+              label: value,
+              fontSize: textTheme.labelLarge?.fontSize,
+              color: valueColor,
+            ),
+            style: textTheme.bodySmall?.copyWith(
+              color: textTheme.bodyMedium?.color,
+              fontWeight: FontWeight.bold
             ),
           ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                formatAmount(item.amount),
-                style: Theme.of(
-                  context,
-                ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.bold),
-              ),
-              Text(
-                '${item.daysWaiting} day(s) waiting · ${item.stage}',
-                style: Theme.of(context).textTheme.labelMedium,
-              ),
-            ],
+
+          TitleValueEquitablySpaced(
+            title: subtitle,
+            value: subvalue,
+            valueStyle: textTheme.labelMedium?.copyWith(
+              color: subvalueColor,
+              fontWeight: FontWeight.bold,
+            ),
+            style: textTheme.labelMedium,
           ),
         ],
       ),
     );
   }
 }
+

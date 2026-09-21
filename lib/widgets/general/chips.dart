@@ -144,7 +144,7 @@ class OutlinedChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = Theme.of(context).brightness == Brightness.dark
-        ? this.color.toMaterialColor.shade200
+        ? this.color.toMaterialColor.shade300
         : this.color.toMaterialColor.shade700;
     return Container(
       padding: padding ?? const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -153,7 +153,7 @@ class OutlinedChip extends StatelessWidget {
           side: BorderSide(color: color.withAlpha(100)),
           borderRadius: BorderRadius.circular(borderRadius ?? 8)
         ),
-        color: color.withAlpha(10),
+        color: color.withAlpha(20),
       ),
       child: Text(
         label,

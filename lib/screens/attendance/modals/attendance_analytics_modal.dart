@@ -9,6 +9,7 @@ import '../../../providers/attendanceProviders/attendance_record_provider.dart';
 import '../../../theme/app_theme.dart';
 import '../../../utils/color_resolver.dart';
 import '../../../utils/common_primitives.dart';
+import '../../../widgets/cards/outlined_cards.dart';
 import '../../../widgets/charts/app_charts.dart';
 import '../../../widgets/general/chips.dart';
 import '../../../widgets/general/modal_header_sliver_app_bar.dart';
@@ -165,28 +166,25 @@ class _AnalyticsContent extends StatelessWidget {
         _ResponsiveAnalyticsGrid(
           maxColumns: 3,
           children: [
-            _AnalyticsSectionCard(
+            OutlinedSectionCard(
               title: 'Day composition',
               icon: Icons.layers_outlined,
-              minHeight: 320,
               child: _DayComposition(
                 analytics: analytics,
                 statusPoints: statusPoints,
               ),
             ),
-            _AnalyticsSectionCard(
+            OutlinedSectionCard(
               title: 'Status split',
               icon: Icons.pie_chart_outline_rounded,
-              minHeight: 320,
               child: _StatusSplit(
                 total: analytics.headcount.total,
                 statusPoints: statusPoints,
               ),
             ),
-            _AnalyticsSectionCard(
+            OutlinedSectionCard(
               title: 'Attendance rate trend',
               icon: Icons.monitor_heart_outlined,
-              minHeight: 320,
               child: _AttendanceTrend(trend: analytics.trend),
             ),
           ],
@@ -196,19 +194,17 @@ class _AnalyticsContent extends StatelessWidget {
           maxColumns: 2,
           wideBreakpoint: 980,
           children: [
-            _AnalyticsSectionCard(
+            OutlinedSectionCard(
               title: 'Absences by department (top 8)',
               icon: Icons.corporate_fare_outlined,
-              minHeight: 320,
               child: _DepartmentAbsences(
                 departments: analytics.departmentBreakdown,
               ),
             ),
-            _AnalyticsSectionCard(
+            OutlinedSectionCard(
               title: 'Needs attention',
               icon: Icons.notifications_active_outlined,
               titleColor: AppTheme.dangerColor,
-              minHeight: 320,
               child: _NeedsAttention(analytics: analytics),
             ),
           ],
@@ -428,60 +424,6 @@ class _ResponsiveAnalyticsGrid extends StatelessWidget {
           ],
         );
       },
-    );
-  }
-}
-
-class _AnalyticsSectionCard extends StatelessWidget {
-  final String title;
-  final IconData icon;
-  final Widget child;
-  final double minHeight;
-  final Color? titleColor;
-
-  const _AnalyticsSectionCard({
-    required this.title,
-    required this.icon,
-    required this.child,
-    required this.minHeight,
-    this.titleColor,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final accent = titleColor ?? AppTheme.primaryColor;
-    return Container(
-      constraints: BoxConstraints(minHeight: minHeight),
-      padding: const EdgeInsets.all(16),
-      decoration: ShapeDecoration(
-        color: Theme.of(context).cardTheme.color,
-        shape: RoundedSuperellipseBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: Theme.of(context).dividerColor),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(icon, size: 19, color: accent),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  title,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: titleColor,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          child,
-        ],
-      ),
     );
   }
 }
