@@ -254,15 +254,23 @@ class _SalaryAdvanceBulkDisburseModalState
           Wrap(
             spacing: 8,
             runSpacing: 8,
-            children: [
-              for (final method in _PaymentMethod.values)
-                ChoiceChip(
-                  avatar: Icon(method.icon, size: 16),
-                  label: Text(method.label),
-                  selected: _paymentMethod == method,
-                  onSelected: (_) => _onPaymentMethodChanged(method),
+            children: _PaymentMethod.values.map((method) {
+              final isSelected = _paymentMethod == method;
+
+              return ChoiceChip(
+                avatar: Icon(
+                  isSelected ? Icons.check : method.icon,
+                  size: isSelected ? 20 : 16,
+                  color: isSelected
+                      ? Theme.of(context).chipTheme.checkmarkColor
+                      : null,
                 ),
-            ],
+                label: Text(method.label),
+                selected: isSelected,
+                showCheckmark: false,
+                onSelected: (_) => _onPaymentMethodChanged(method),
+              );
+            }).toList(),
           ),
           const SizedBox(height: 16),
 
@@ -340,11 +348,11 @@ class _SalaryAdvanceBulkDisburseModalState
       case _PaymentMethod.bank:
         return [
           EntityFilterDropdown<SalaryAdvanceErpBankAccountModel>(
-            label: 'Bank Account',
+            label: 'Paid From',
             icon: Icons.account_balance_outlined,
             defaultValue: 'Use Company Default',
             items: provider.erpBankAccounts,
-            displayText: (b) => b.displayName,
+            displayText: (b) => '${b.displayName}',
             idOf: (b) => b.id,
             selectedId: _selectedBankAccountId,
             onChanged: (id) => _onBankAccountChanged(id as String?),
@@ -370,9 +378,9 @@ class _SalaryAdvanceBulkDisburseModalState
         return [
           EntityFilterDropdown<SalaryAdvanceErpBankAccountModel>(
             isRequired: true,
-            label: 'Bank Account',
+            label: 'Drawn On',
             icon: Icons.account_balance_outlined,
-            defaultValue: 'Select Bank Account',
+            defaultValue: 'Company Default Payroll Account',
             items: provider.erpBankAccounts,
             displayText: (b) => b.displayName,
             idOf: (b) => b.id,

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/permission_models.dart';
@@ -832,97 +833,152 @@ class SalaryAdvanceListCard extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 6),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
-        child: Row(
+        padding: const EdgeInsets.fromLTRB(12, 0, 0, 12),
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 2,
           children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                spacing: 4,
-                children: [
-                  Text(
-                    '${item.employeeName} (${item.employeeId})',
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 4,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      SolidColorChip(
-                        label: item.status,
-                        color: salaryAdvanceStatusColor(item.status),
-                        fontSize: Theme.of(
-                          context,
-                        ).textTheme.labelMedium?.fontSize,
-                      ),
-                      if (item.recoveryPeriodName.isNotEmpty)
-                        GenericChip(
-                          label: 'Recovery: ${item.recoveryPeriodName}',
-                          color: Colors.blueGrey,
-                          fontSize: Theme.of(
-                            context,
-                          ).textTheme.labelMedium?.fontSize,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 12, right: 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 2,
+                      children: [
+                        SizedBox(
+                          width: double.infinity,
+                          child: Wrap(
+                            spacing: 16,
+                            runSpacing: 4,
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              GenericChip(
+                                label: item.employeeId,
+                                color: AppTheme.secondaryColor,
+                                fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
+                              ),
+
+                              SolidColorChip(
+                                label: item.status,
+                                color: salaryAdvanceStatusColor(item.status),
+                                fontSize: Theme.of(
+                                  context,
+                                ).textTheme.labelMedium?.fontSize,
+                              ),
+
+
+                            ],
+                          ),
                         ),
-                      if (item.createdAt != null)
-                        GenericChip(
-                          label: 'Created ${formatDate(item.createdAt)}',
-                          color: Colors.blueGrey,
-                          fontSize: Theme.of(
-                            context,
-                          ).textTheme.labelMedium?.fontSize,
+                        Text(
+                          '${item.employeeName}',
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+
+                      ],
+                    ),
+                  ),
+                ),
+
+                if (canDelete || canViewHistory)
+                  PopupMenuButton(
+                    itemBuilder: (context) => [
+                      if (canDelete)
+                        PopupMenuItem(
+                          onTap: () => onDelete?.call(),
+                          child: const Text('Delete'),
+                        ),
+                      if (canViewHistory)
+                        PopupMenuItem(
+                          onTap: onViewHistory,
+                          child: const Text('View History'),
                         ),
                     ],
+                  ),
+              ],
+            ),
+
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 2,
+                children: [
+                  // Wrap(
+                  //   spacing: 8,
+                  //   runSpacing: 4,
+                  //   crossAxisAlignment: WrapCrossAlignment.center,
+                  //   children: [
+                  //     if (item.recoveryPeriodName.isNotEmpty)
+                  //       GenericChip(
+                  //         label: 'Recovery: ${item.recoveryPeriodName}',
+                  //         color: Colors.blueGrey,
+                  //         fontSize: Theme.of(
+                  //           context,
+                  //         ).textTheme.labelMedium?.fontSize,
+                  //       ),
+                  //     if (item.createdAt != null)
+                  //       GenericChip(
+                  //         label: 'Created ${formatDate(item.createdAt)}',
+                  //         color: Colors.blueGrey,
+                  //         fontSize: Theme.of(
+                  //           context,
+                  //         ).textTheme.labelMedium?.fontSize,
+                  //       ),
+                  //   ],
+                  // ),
+
+                  Text(
+                    'Recovery: ${item.recoveryPeriodName}  •  Created: ${formatDate(item.createdAt)}',
+                    style: Theme.of(context).textTheme.labelLarge,
                   ),
 
                   Text(
                     'Advance: ${formatAmount(item.advanceAmount)}  •  Installment: ${formatAmount(item.installmentAmount)} × ${item.recoveryInstallments}',
                     style: Theme.of(context).textTheme.labelLarge,
                   ),
-                  Text(
-                    'Remaining Balance: ${formatAmount(item.remainingBalance)}',
-                    style: Theme.of(context).textTheme.labelLarge,
-                  ),
 
                   const SizedBox(height: 2),
-                  ClipRRect(
+                  LinearProgressIndicator(
                     borderRadius: BorderRadius.circular(6),
-                    child: LinearProgressIndicator(
-                      value: item.recoveredFraction,
-                      minHeight: 6,
-                      backgroundColor: Theme.of(context).dividerColor,
-                    ),
+                    value: item.recoveredFraction,
+                    minHeight: 6,
+                    color: AppTheme.primaryColor,
                   ),
                   const SizedBox(height: 2),
-                  Text(
-                    'Recovered: ${formatAmount(item.totalRecovered)} / ${formatAmount(item.advanceAmount)}',
-                    style: Theme.of(context).textTheme.labelMedium,
+                  SizedBox(
+                    width: double.infinity,
+                    child: Wrap(
+                      spacing: 16,
+                      runSpacing: 4,
+                      alignment: WrapAlignment.spaceBetween,
+                      children: [
+                        TitleValueText(
+                          title: 'Recovered: ',
+                          value: formatAmount(item.totalRecovered),
+                          style: Theme.of(context).textTheme.labelMedium,
+                        ),
+                        TitleValueText(
+                          title: 'Remaining Balance: ',
+                          value: formatAmount(item.remainingBalance),
+                          style: Theme.of(context).textTheme.labelMedium,
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
             ),
 
-            if (canDelete || canViewHistory)
-              PopupMenuButton(
-                itemBuilder: (context) => [
-                  if (canDelete)
-                    PopupMenuItem(
-                      onTap: () => onDelete?.call(),
-                      child: const Text('Delete'),
-                    ),
-                  if (canViewHistory)
-                    PopupMenuItem(
-                      onTap: onViewHistory,
-                      child: const Text('View History'),
-                    ),
-                ],
-              ),
           ],
         ),
       ),

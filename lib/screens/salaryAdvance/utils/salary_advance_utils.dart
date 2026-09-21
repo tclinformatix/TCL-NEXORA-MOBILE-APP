@@ -4,7 +4,8 @@ import 'package:intl/intl.dart';
 import '../../../models/salaryAdvance/salary_advance_management_models.dart';
 import '../../../theme/app_theme.dart';
 
-final NumberFormat _amountFormat = NumberFormat.decimalPatternDigits(
+final NumberFormat _amountFormat = NumberFormat.currency(
+  symbol: '৳',
   decimalDigits: 2,
 );
 

@@ -286,32 +286,50 @@ class SalaryAdvanceErpBankAccountModel {
   final String id;
   final String bankName;
   final String? bankShort;
+  final String? swiftCode;
+  final String? branchName;
+  final String? routingNumber;
   final String? accountName;
   final String accountNumber;
+  final String? accountType;
   final String? currency;
+  final String? ledgerAccountCode;
+  final String? ledgerAccountName;
   final bool isDefault;
 
   SalaryAdvanceErpBankAccountModel({
     required this.id,
     required this.bankName,
     this.bankShort,
+    this.swiftCode,
+    this.branchName,
+    this.routingNumber,
     this.accountName,
     required this.accountNumber,
+    this.accountType,
     this.currency,
+    this.ledgerAccountCode,
+    this.ledgerAccountName,
     required this.isDefault,
   });
 
   String get displayName =>
-      '$bankName — $accountNumber${isDefault ? ' (Default)' : ''}';
+      '$bankName  •  $accountNumber${isDefault ? ' (Default)' : ''}${ledgerAccountCode != null ? ' → $ledgerAccountCode' : ''}';
 
   factory SalaryAdvanceErpBankAccountModel.fromJson(Map<String, dynamic> json) {
     return SalaryAdvanceErpBankAccountModel(
       id: json['id']?.toString() ?? '',
       bankName: json['bank_name'] as String? ?? '',
       bankShort: json['bank_short']?.toString(),
+      swiftCode: json['swift_code'] as String? ?? '',
+      branchName: json['branch_name'] as String? ?? '',
+      routingNumber: json['routing_number'] as String? ?? '',
       accountName: json['account_name']?.toString(),
       accountNumber: json['account_number']?.toString() ?? '',
+      accountType: json['account_type'] as String? ?? '',
       currency: json['currency']?.toString(),
+      ledgerAccountCode: json['ledger_account_code'] as String? ?? '',
+      ledgerAccountName: json['ledger_account_name'] as String? ?? '',
       isDefault: json['is_default'] as bool? ?? false,
     );
   }

@@ -9,6 +9,7 @@ import '../providers/authProviders/auth_provider.dart';
 import '../routes/app_routes.dart';
 import '../theme/theme_provider.dart';
 import '../utils/common_primitives.dart';
+import '../widgets/loaders/image_spinner.dart';
 
 const _hrmSectionKeys = {
   'dashboards',
@@ -327,8 +328,16 @@ class _AppShellState extends State<AppShell> {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      CircularProgressIndicator(
-                        color: Theme.of(context).colorScheme.primary,
+                      // CircularProgressIndicator(
+                      //   color: Theme.of(context).colorScheme.primary,
+                      // ),
+                      ImageSpinner(
+                        speed: 0.4,
+                        child: Image.asset(
+                          'assets/logos/nexora_logo_no_text.png',
+                          width: 80,
+                          height: 80,
+                        ),
                       ),
                       const SizedBox(height: 16),
                       const Text(

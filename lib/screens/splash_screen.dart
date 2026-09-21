@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:nexora/theme/app_theme.dart';
 import 'package:nexora/theme/theme_provider.dart';
+import 'package:nexora/widgets/loaders/image_spinner.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/providers/authProviders/auth_provider.dart';
 import 'package:nexora/routes/app_routes.dart';
@@ -55,13 +56,23 @@ class _SplashScreenState extends State<SplashScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Image.asset(
-              'assets/logos/nexora_logo.png',
-              width: 150,
-              height: 150,
+            ImageSpinner(
+              speed: 0.4,
+              child: Image.asset(
+                'assets/logos/nexora_logo_no_text.png',
+                width: 150,
+                height: 150,
+              ),
             ),
+
             const SizedBox(height: 24),
-            const CircularProgressIndicator(),
+
+            Image.asset(
+              'assets/logos/nexora_logo_only_text.png',
+              width: 150,
+            )
+            // const SizedBox(height: 24),
+            // const CircularProgressIndicator(),
           ],
         ),
       ),
