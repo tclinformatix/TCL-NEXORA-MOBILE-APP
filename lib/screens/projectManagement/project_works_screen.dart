@@ -291,7 +291,7 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
                 tabAlignment: TabAlignment.start,
                 tabs: const [
                   TabHeader(title: 'Project Works', icon: Icons.work_outline_rounded),
-                  TabHeader(title: 'Statistics', icon: Icons.bar_chart_rounded),
+                  TabHeader(title: 'Statistics', icon: Icons.insert_chart_outlined_rounded),
                 ],
               ),
             ),

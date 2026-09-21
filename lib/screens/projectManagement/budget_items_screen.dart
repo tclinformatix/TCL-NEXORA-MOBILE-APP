@@ -206,18 +206,16 @@ class _BudgetItemsScreenState extends State<BudgetItemsScreen> {
                               icon: const Icon(Icons.close_rounded),
                             )
                           : null,
+                      suffixIcon: IconButton(
+                        tooltip: 'Filters',
+                        onPressed: () => Scaffold.of(context).openEndDrawer(),
+                        icon: const Icon(Icons.filter_alt_rounded),
+                      ),
                       onChanged: (v) => _onSearchChanged(v ?? ''),
                       maxLines: 1,
                     ),
                   ),
                 ),
-                actions: [
-                  IconButton(
-                    tooltip: 'Filters',
-                    onPressed: () => Scaffold.of(context).openEndDrawer(),
-                    icon: const Icon(Icons.filter_alt_rounded),
-                  ),
-                ],
               ),
 
               if (!provider.hasViewPermission) ...[

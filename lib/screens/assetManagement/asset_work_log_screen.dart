@@ -277,13 +277,6 @@ class _AssetWorkLogScreenState extends State<AssetWorkLogScreen> {
                 pinned: true,
                 title: 'Asset Work Logs',
                 subtitle: provider.selectedCompany?.companyName,
-                actions: [
-                  IconButton(
-                    tooltip: 'Filters',
-                    onPressed: () => Scaffold.of(context).openEndDrawer(),
-                    icon: const Icon(Icons.filter_alt_rounded),
-                  ),
-                ],
                 appBarBottomWidget: PreferredSize(
                   preferredSize: const Size.fromHeight(kToolbarHeight + 6),
                   child: Padding(
@@ -298,6 +291,11 @@ class _AssetWorkLogScreenState extends State<AssetWorkLogScreen> {
                               icon: const Icon(Icons.close_rounded),
                             )
                           : null,
+                      suffixIcon: IconButton(
+                        tooltip: 'Filters',
+                        onPressed: () => Scaffold.of(context).openEndDrawer(),
+                        icon: const Icon(Icons.filter_alt_rounded),
+                      ),
                       onChanged: (v) => _onSearchChanged(v ?? ''),
                       maxLines: 1,
                     ),

@@ -216,18 +216,16 @@ class _AssetSubCategoryScreenState extends State<AssetSubCategoryScreen> {
                                 icon: const Icon(Icons.close_rounded),
                               )
                             : null,
+                        suffixIcon: IconButton(
+                          tooltip: 'Sub-Category Filters',
+                          onPressed: () => Scaffold.of(context).openEndDrawer(),
+                          icon: const Icon(Icons.filter_alt_rounded),
+                        ),
                         onChanged: (v) => _onSearchChanged(v ?? ''),
                         maxLines: 1,
                       ),
                     ),
                   ),
-                  actions: [
-                    IconButton(
-                      tooltip: 'Sub-Category Filters',
-                      onPressed: () => Scaffold.of(context).openEndDrawer(),
-                      icon: const Icon(Icons.filter_alt_rounded),
-                    ),
-                  ],
                 ),
 
                 if (!provider.hasViewPermission) ...[

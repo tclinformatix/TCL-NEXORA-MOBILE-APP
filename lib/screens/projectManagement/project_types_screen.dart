@@ -249,18 +249,16 @@ class _ProjectTypesScreenState extends State<ProjectTypesScreen> {
                           onPressed: _clearSearch,
                           icon: const Icon(Icons.close_rounded),
                         ) : null,
+                        suffixIcon: IconButton(
+                          tooltip: 'Project Type Filters',
+                          onPressed: () => Scaffold.of(context).openEndDrawer(),
+                          icon: const Icon(Icons.filter_alt_rounded),
+                        ),
                         onChanged: (value) => _onSearchChanged(value ?? ''),
                         maxLines: 1
                       ),
                     ),
                   ),
-                  actions: [
-                    IconButton(
-                      tooltip: 'Project Type Filters',
-                      onPressed: () => Scaffold.of(context).openEndDrawer(),
-                      icon: const Icon(Icons.filter_alt_rounded),
-                    ),
-                  ],
                 ),
                 if (!provider.hasViewPermission)...[
                   SliverFillRemaining(

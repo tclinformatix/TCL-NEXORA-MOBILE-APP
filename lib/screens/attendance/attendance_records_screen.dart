@@ -370,6 +370,11 @@ class _AttendanceRecordsScreenState extends State<AttendanceRecordsScreen> {
                                 icon: const Icon(Icons.close_rounded),
                               )
                             : null,
+                        suffixIcon: IconButton(
+                          tooltip: 'Attendance Records Filters',
+                          onPressed: () => Scaffold.of(context).openEndDrawer(),
+                          icon: const Icon(Icons.filter_alt_rounded),
+                        ),
                         onChanged: (v) => _onSearchChanged(v ?? ''),
                         maxLines: 1,
                       ),
@@ -379,12 +384,7 @@ class _AttendanceRecordsScreenState extends State<AttendanceRecordsScreen> {
                     IconButton(
                       tooltip: 'View Analytics',
                       onPressed: () => _openAnalyticsModal(context),
-                      icon: const Icon(Icons.bar_chart_rounded),
-                    ),
-                    IconButton(
-                      tooltip: 'Attendance Records Filters',
-                      onPressed: () => Scaffold.of(context).openEndDrawer(),
-                      icon: const Icon(Icons.filter_alt_rounded),
+                      icon: const Icon(Icons.insert_chart_outlined_rounded),
                     ),
                   ],
                 ),

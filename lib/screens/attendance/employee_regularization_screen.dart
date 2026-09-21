@@ -256,18 +256,16 @@ class _EmployeeRegularizationScreenState
                               onPressed: _clearSearch,
                               icon: const Icon(Icons.close_rounded),
                             ),
+                      suffixIcon: IconButton(
+                        tooltip: 'Employee Regularization Filters',
+                        onPressed: () => Scaffold.of(context).openEndDrawer(),
+                        icon: const Icon(Icons.filter_alt_rounded),
+                      ),
                       onChanged: (value) => _onSearchChanged(value ?? ''),
                       maxLines: 1,
                     ),
                   ),
                 ),
-                actions: [
-                  IconButton(
-                    tooltip: 'Employee Regularization Filters',
-                    onPressed: () => Scaffold.of(context).openEndDrawer(),
-                    icon: const Icon(Icons.filter_alt_rounded),
-                  ),
-                ],
               ),
               ..._buildBody(provider),
             ],

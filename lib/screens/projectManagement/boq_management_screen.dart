@@ -274,18 +274,16 @@ class _BoqManagementScreenState extends State<BoqManagementScreen> {
                                 icon: const Icon(Icons.close_rounded),
                               )
                             : null,
+                        suffixIcon: IconButton(
+                          tooltip: 'BOQ Filters',
+                          onPressed: () => Scaffold.of(context).openEndDrawer(),
+                          icon: const Icon(Icons.filter_alt_rounded),
+                        ),
                         onChanged: (v) => _onSearchChanged(v ?? ''),
                         maxLines: 1,
                       ),
                     ),
                   ),
-                  actions: [
-                    IconButton(
-                      tooltip: 'BOQ Filters',
-                      onPressed: () => Scaffold.of(context).openEndDrawer(),
-                      icon: const Icon(Icons.filter_alt_rounded),
-                    ),
-                  ],
                 ),
 
                 if (!provider.hasViewPermission) ...[

@@ -691,20 +691,18 @@ class _VoucherManagementState extends State<VoucherManagement> {
                         },
                         icon: const Icon(Icons.close_rounded),
                       ) : null,
+                      suffixIcon: IconButton(
+                        tooltip: 'Voucher Filters',
+                        onPressed: () {
+                          Scaffold.of(context).openEndDrawer();
+                        },
+                        icon: const Icon(Icons.filter_alt_rounded,)
+                      ),
                       onFieldSubmitted: _onSearch,
                       maxLines: 1
                     ),
                   ),
                 ),
-                actions: [
-                  IconButton(
-                    tooltip: 'Voucher Filters',
-                    onPressed: () {
-                      Scaffold.of(context).openEndDrawer();
-                    },
-                    icon: const Icon(Icons.filter_alt_rounded,)
-                  ),
-                ],
               ),
 
               !provider.hasViewPermission ?

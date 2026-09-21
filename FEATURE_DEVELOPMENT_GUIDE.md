@@ -345,6 +345,55 @@ Shape (see `workshifts_screen.dart` / `attendance_settings_screen.dart` / `requi
   [§4](#4-routing--navigation)); `PopupMenuButton` for Edit/Delete/View History, each item gated on
   its permission.
 
+#### Search bar & filters (top-level list screens)
+
+The filter icon lives in the search bar's `suffixIcon`, not the app bar's `actions` — see
+`salary_advance_management.dart` for the reference shape, now applied across the plain (non-tabbed)
+list screens (`requisition_list_screen.dart`, `asset_screen.dart`, `workshifts_screen.dart`, etc.):
+
+```dart
+appBarBottomWidget: PreferredSize(
+  preferredSize: const Size.fromHeight(kToolbarHeight + 6),
+  child: Padding(
+    padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8, top: 6),
+    child: CustomTextFormField(
+      controller: _searchController,
+      hint: 'Search X...',
+      prefixIcon: const Icon(Icons.search_rounded),
+      suffix: _searchController.text.isNotEmpty
+          ? IconButton(onPressed: _clearSearch, icon: const Icon(Icons.close_rounded))
+          : null,
+      suffixIcon: IconButton(
+        tooltip: 'X Filters',
+        onPressed: () => Scaffold.of(context).openEndDrawer(),
+        icon: const Icon(Icons.filter_alt_rounded),
+      ),
+      onChanged: (v) => _onSearchChanged(v ?? ''),
+      maxLines: 1,
+    ),
+  ),
+),
+```
+
+`suffix` (the conditional clear button) renders before `suffixIcon` (the permanent filter button) —
+both can be present at once, see `custom_text_form_field.dart`. `actions` on the `CustomSliverAppBar`
+is then reserved for whatever else the screen needs (analytics, overview, a `PopupMenuButton`, …), or
+dropped entirely if the filter icon was the only thing in it.
+
+This applies to a **single standalone paginated list with no tabs**. Other shapes keep filters
+elsewhere, on purpose:
+- **A screen whose tabs are each their own independent list** (Overtime Management, Holiday
+  Management): each tab's filters open as a modal bottom sheet, not an end drawer — see
+  [List tab](#list-tab-a-paginated-list-hosted-inside-a-screens-tab).
+- **A screen with tabs that share one common filter** (Accounting Configuration): the shared filter
+  stays as an app-bar `actions` icon, since it isn't scoped to any single tab's search bar. Existing
+  tab-specific filters there already collapse under the search field rather than using a bottom
+  sheet — that whole feature is due a larger refactor once its backend settles, so don't change its
+  filter chrome incidentally while touching something else in it.
+- **A screen with no search field at all** (`attendance_settings_screen.dart`,
+  `my_regularization_request_screen.dart`, `voucher_type_management.dart`): there's nowhere to put a
+  `suffixIcon`, so the filter icon stays in the app bar's `actions`.
+
 #### Main-list pagination
 
 - Use `PaginationNavigationWidget` and the options in `PaginationUtils.pageSizeOptions`
@@ -410,9 +459,11 @@ study for the concrete wiring alongside this general shape.
   (avoids competing gestures), just pass its action callbacks as `null` at the call site — don't add
   an `isSelectionMode` param to the card for this either.
 - **AppBar**: swap `title` to something like `'$selectedCount Selected'` and hide the normal
-  `actions` (filter/other icons) while selecting — `Cancel` in the `SelectionModeBar` already covers
-  exiting. The entry point itself (a "Bulk …" `PopupMenuItem`) belongs in the *normal* `actions`'
-  `PopupMenuButton`, gated on whatever permission the bulk action needs.
+  `actions` (analytics/overview/other icons) while selecting — `Cancel` in the `SelectionModeBar`
+  already covers exiting. The search bar's filter `suffixIcon` stays put; it isn't part of `actions`
+  (see [Search bar & filters](#search-bar--filters-top-level-list-screens)). The entry point itself
+  (a "Bulk …" `PopupMenuItem`) belongs in the *normal* `actions`' `PopupMenuButton`, gated on whatever
+  permission the bulk action needs.
 
 ### List tab (a paginated list hosted inside a screen's tab)
 

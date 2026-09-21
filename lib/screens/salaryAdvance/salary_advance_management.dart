@@ -360,6 +360,12 @@ class _SalaryAdvanceManagementState extends State<SalaryAdvanceManagement> {
                                     icon: const Icon(Icons.close_rounded),
                                   )
                                 : null,
+                            suffixIcon: IconButton(
+                              tooltip: 'Salary Advance Filters',
+                              onPressed: () =>
+                                  Scaffold.of(context).openEndDrawer(),
+                              icon: const Icon(Icons.filter_alt_rounded),
+                            ),
                             onChanged: (v) => _onSearchChanged(v ?? ''),
                             maxLines: 1,
                           ),
@@ -383,14 +389,8 @@ class _SalaryAdvanceManagementState extends State<SalaryAdvanceManagement> {
                               tooltip: 'Advance Overview',
                               onPressed: () =>
                                   _openOverviewModal(context, provider),
-                              icon: const Icon(Icons.insights_rounded),
+                              icon: const Icon(Icons.insert_chart_outlined_rounded),
                             ),
-                          IconButton(
-                            tooltip: 'Salary Advance Filters',
-                            onPressed: () =>
-                                Scaffold.of(context).openEndDrawer(),
-                            icon: const Icon(Icons.filter_alt_rounded),
-                          ),
                           PopupMenuButton(
                             tooltip: 'More',
                             itemBuilder: (context) => [

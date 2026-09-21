@@ -446,7 +446,7 @@ class _PeriodReportBody extends StatelessWidget {
         const SizedBox(height: 16),
         _ReportSection(
           title: '${monthly ? 'Monthly' : 'Weekly'} Attendance Overview',
-          icon: Icons.bar_chart_rounded,
+          icon: Icons.insert_chart_outlined_rounded,
           child: _AttendanceOverviewChart(
             present: summary.presentDays,
             late: summary.lateDays,

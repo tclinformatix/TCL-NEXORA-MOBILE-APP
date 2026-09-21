@@ -227,37 +227,36 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
                                 icon: const Icon(Icons.close_rounded),
                               )
                             : null,
+                        suffixIcon: IconButton(
+                          tooltip: 'Requisition Filters',
+                          onPressed: () => Scaffold.of(context).openEndDrawer(),
+                          icon: const Icon(Icons.filter_alt_rounded),
+                        ),
                         onChanged: (v) => _onSearchChanged(v ?? ''),
                         maxLines: 1,
                       ),
                     ),
                   ),
-                  actions: [
-                    if (provider.statistics != null)...[
-                      IconButton(
-                        tooltip: 'View Analytics',
-                        onPressed: () {
-                          showModalBottomSheet(
-                            context: context,
-                            useSafeArea: true,
-                            requestFocus: false,
-                            enableDrag: false,
-                            scrollControlDisabledMaxHeightRatio: 0.6,
-                            builder: (context) => const RequisitionAnalyticsModal(
-                              analyticsContext: RequisitionAnalyticsContext.list,
-                            ),
-                          );
-                        },
-                        icon: const Icon(Icons.bar_chart_rounded),
-                      ),
-                    ],
-
-                    IconButton(
-                      tooltip: 'Requisition Filters',
-                      onPressed: () => Scaffold.of(context).openEndDrawer(),
-                      icon: const Icon(Icons.filter_alt_rounded),
-                    ),
-                  ],
+                  actions: provider.statistics != null
+                      ? [
+                          IconButton(
+                            tooltip: 'View Analytics',
+                            onPressed: () {
+                              showModalBottomSheet(
+                                context: context,
+                                useSafeArea: true,
+                                requestFocus: false,
+                                enableDrag: false,
+                                scrollControlDisabledMaxHeightRatio: 0.6,
+                                builder: (context) => const RequisitionAnalyticsModal(
+                                  analyticsContext: RequisitionAnalyticsContext.list,
+                                ),
+                              );
+                            },
+                            icon: const Icon(Icons.insert_chart_outlined_rounded),
+                          ),
+                        ]
+                      : null,
                 ),
 
                 if (!provider.hasViewPermission) ...[
