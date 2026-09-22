@@ -200,6 +200,42 @@ class AuthRepository {
     );
   }
 
+  /// Changes the logged-in user's password.
+  ///
+  /// If the change is successful, it returns the success message from the
+  /// backend. Otherwise, it throws an [ApiException] with the appropriate
+  /// error message.
+  Future<String> changePassword({
+    required String currentPassword,
+    required String newPassword,
+    required String confirmNewPassword,
+  }) async {
+    final response = await _apiService.post(
+      ApiEndpoints.changePassword,
+      {
+        'current_password': currentPassword,
+        'new_password': newPassword,
+        'confirm_new_password': confirmNewPassword,
+      },
+      requiresAuth: true,
+    );
+
+    final decoded = _safeDecode(response.data);
+
+    if (response.statusCode! >= 200 && response.statusCode! < 300) {
+      final message = decoded['message'];
+      return message is String && message.isNotEmpty
+          ? message
+          : 'Password changed successfully';
+    }
+
+    throw ApiException(
+      statusCode: response.statusCode,
+      message: _extractMessage(decoded) ?? 'Failed to change password',
+      details: decoded,
+    );
+  }
+
   /// Retrieves the cached user data from the storage.
   ///
   /// Returns null if the user data is not found.

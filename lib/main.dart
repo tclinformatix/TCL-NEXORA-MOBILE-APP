@@ -23,6 +23,8 @@ import 'package:nexora/repositories/assetManagementRepositories/asset_meter_read
 import 'package:nexora/repositories/assetManagementRepositories/asset_repository.dart';
 import 'package:nexora/providers/permissions_provider.dart';
 import 'package:nexora/providers/common_properties_provider.dart';
+import 'package:nexora/providers/profile_provider.dart';
+import 'package:nexora/repositories/profile_repository.dart';
 import 'package:nexora/providers/attendanceProviders/attendance_record_provider.dart';
 import 'package:nexora/providers/attendanceProviders/attendance_settings_provider.dart';
 import 'package:nexora/providers/attendanceProviders/workshifts_provider.dart';
@@ -123,6 +125,11 @@ Future<void> main() async {
         ),
         Provider(
           create: (context) => CommonPropertiesRepository(
+            apiService: context.read<ApiService>(),
+          ),
+        ),
+        Provider(
+          create: (context) => ProfileRepository(
             apiService: context.read<ApiService>(),
           ),
         ),
@@ -259,6 +266,11 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => CommonPropertiesProvider(
             repository: context.read<CommonPropertiesRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => ProfileProvider(
+            repository: context.read<ProfileRepository>(),
           ),
         ),
         ChangeNotifierProvider(
@@ -540,7 +552,9 @@ class MyApp extends StatelessWidget {
         initialRoute: AppRoutes.splash,
         routes: AppRoutes.routes,
         onGenerateRoute: AppRoutes.onGenerateRoute,
-        builder: (context, child) => _KeyboardAvoider(child: child),
+        builder: (context, child) => _TextScaleOverride(
+          child: _KeyboardAvoider(child: child),
+        ),
       ),
     );
   }
@@ -559,6 +573,26 @@ class MyApp extends StatelessWidget {
 /// `viewInsets.bottom` padding — see no keyboard inset left to react to and
 /// don't double-compensate.
 ///
+/// Applies [ThemeProvider.textScaler] app-wide, when the user has opted
+/// into a custom font scale — otherwise leaves the platform's own text
+/// scale setting untouched.
+class _TextScaleOverride extends StatelessWidget {
+  final Widget? child;
+
+  const _TextScaleOverride({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final textScaler = context.watch<ThemeProvider>().textScaler;
+    if (textScaler == null) return child ?? const SizedBox.shrink();
+
+    return MediaQuery(
+      data: MediaQuery.of(context).copyWith(textScaler: textScaler),
+      child: child ?? const SizedBox.shrink(),
+    );
+  }
+}
+
 class _KeyboardAvoider extends StatelessWidget {
   final Widget? child;
 

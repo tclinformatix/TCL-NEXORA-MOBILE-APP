@@ -291,6 +291,47 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  /// The function that handles the change-password process for an already
+  /// authenticated user.
+  ///
+  /// Reuses [AuthStatus.authenticating] as the in-flight state, returning to
+  /// [AuthStatus.authenticated] once the request settles either way, since
+  /// the user's session remains active regardless of the outcome.
+  Future<bool> changePassword({
+    required String currentPassword,
+    required String newPassword,
+    required String confirmNewPassword,
+  }) async {
+    _status = AuthStatus.authenticating;
+    _errorMessage = null;
+    _fieldErrors = {};
+    _infoMessage = null;
+    notifyListeners();
+
+    try {
+      final message = await _authRepository.changePassword(
+        currentPassword: currentPassword,
+        newPassword: newPassword,
+        confirmNewPassword: confirmNewPassword,
+      );
+      _infoMessage = message;
+      _status = AuthStatus.authenticated;
+      notifyListeners();
+      return true;
+    } on ApiException catch (e) {
+      _errorMessage = e.message;
+      _fieldErrors = e.details ?? {};
+      _status = AuthStatus.authenticated;
+      notifyListeners();
+      return false;
+    } catch (_) {
+      _errorMessage = 'Network error. Please check your connection and try again.';
+      _status = AuthStatus.authenticated;
+      notifyListeners();
+      return false;
+    }
+  }
+
   /// The function that handles the sign-out process.
   ///
   /// It clears the tokens and user data from the storage.

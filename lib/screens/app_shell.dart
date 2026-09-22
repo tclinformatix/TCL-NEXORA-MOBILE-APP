@@ -822,12 +822,6 @@ class _AppDrawerState extends State<AppDrawer> {
     );
   }
 
-  void _showComingSoon(BuildContext context, String feature) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text('$feature is coming soon.')));
-  }
-
   Future<void> _confirmLogout(BuildContext context) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -843,7 +837,7 @@ class _AppDrawerState extends State<AppDrawer> {
       ),
     );
 
-    if (confirmed != true || !mounted) return;
+    if (confirmed != true || !context.mounted) return;
     context.read<CommonPropertiesProvider>().clear();
     await context.read<AuthProvider>().signOut();
   }
@@ -864,7 +858,7 @@ class _AppDrawerState extends State<AppDrawer> {
               icon: Icons.person_outline_rounded,
               label: 'My Profile',
               onTap: () => _runAccountAction(
-                () => _showComingSoon(context, 'My Profile'),
+                () => _navigate(context, AppRoutes.myProfile),
               ),
             ),
             _buildAccountAction(
@@ -880,7 +874,7 @@ class _AppDrawerState extends State<AppDrawer> {
               icon: Icons.password_rounded,
               label: 'Change Password',
               onTap: () => _runAccountAction(
-                () => _showComingSoon(context, 'Change Password'),
+                () => _navigate(context, AppRoutes.changePassword),
               ),
             ),
             _buildAccountAction(

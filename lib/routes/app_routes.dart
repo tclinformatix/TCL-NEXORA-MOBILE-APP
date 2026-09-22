@@ -13,6 +13,8 @@ import 'package:nexora/screens/projectManagement/budget_management_screen.dart';
 import 'package:nexora/screens/projectManagement/project_types_screen.dart';
 import 'package:nexora/screens/projectManagement/projects_screen.dart';
 import 'package:nexora/screens/settings_screen.dart';
+import 'package:nexora/screens/my_profile_screen.dart';
+import 'package:nexora/screens/change_password_screen.dart';
 import 'package:nexora/screens/splash_screen.dart';
 import 'package:nexora/screens/dashboards/dashboard_analytics_screen.dart';
 import 'package:nexora/screens/employees/employee_list_screen.dart';
@@ -146,6 +148,8 @@ class AppRoutes {
 
   // General
   static const String settings = '/settings';
+  static const String myProfile = '/my-profile';
+  static const String changePassword = '/change-password';
 
   static String featureRoute({required String groupKey, String? featureName}) {
     return '$groupKey/${featureName ?? ''}';
@@ -369,5 +373,7 @@ class AppRoutes {
     approvedRequisitionList: (context) => const ApprovedRequisitionListScreen(),
 
     settings: (context) => const SettingsScreen(),
+    myProfile: (context) => const MyProfileScreen(),
+    changePassword: (context) => const ChangePasswordScreen(),
   };
 }

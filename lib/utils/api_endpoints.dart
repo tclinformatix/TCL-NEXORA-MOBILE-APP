@@ -20,6 +20,10 @@ class ApiEndpoints {
   // Common app properties
   static const String commonProperties =
       '/system_manager/common-properties/common-properties/';
+  static const String myProfile =
+      '/system_manager/common-properties/my-profile/';
+  static const String myProfilePicture =
+      '/system_manager/common-properties/my-profile/picture/';
 
   static const String logout = '$authBaseUrl/logout/';
 
