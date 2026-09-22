@@ -29,8 +29,17 @@ class NotFoundScreen extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
+                      "404",
+                      style: Theme.of(context).textTheme.displayLarge?.apply(
+                        fontSizeFactor: 2,
+                        fontWeightDelta: 2,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 24),
+                    Text(
                       "NOT FOUND",
-                      style: Theme.of(context).textTheme.displayLarge,
+                      style: Theme.of(context).textTheme.displayMedium,
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 12),
@@ -40,11 +49,12 @@ class NotFoundScreen extends StatelessWidget {
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 16),
-                    FilledButton(
+                    ElevatedButton.icon(
                       onPressed: () {
                         Navigator.pushReplacementNamed(context, AppRoutes.home);
                       },
-                      child: const Text('Back to Home'),
+                      icon: const Icon(Icons.home),
+                      label: const Text('Back to Home'),
                     )
                   ],
                 ),

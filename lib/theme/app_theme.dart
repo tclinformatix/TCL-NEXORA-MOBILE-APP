@@ -435,6 +435,11 @@ class AppTheme {
     // suffixIconColor: AppTheme.secondaryForegroundColorDark,
   );
 
+  static DrawerThemeData defaultDrawerTheme = DrawerThemeData(
+    backgroundColor: ThemeData.light().colorScheme.surface.withAlpha(100),
+    scrimColor: Colors.white54
+  );
+
   static final CardThemeData defaultCardTheme = CardThemeData(
     shadowColor: Colors.black.withAlpha(100),
     color: tertiaryBackgroundColor,
@@ -522,6 +527,8 @@ class AppTheme {
 
     scaffoldBackgroundColor: primaryBackgroundColor,
 
+    drawerTheme: defaultDrawerTheme,
+
     checkboxTheme: defaultCheckboxTheme,
     chipTheme: defaultChipTheme,
 
@@ -588,6 +595,11 @@ class AppTheme {
     textButtonTheme: defaultTextButtonTheme,
 
     scaffoldBackgroundColor: primaryBackgroundColorDark,
+
+    drawerTheme: defaultDrawerTheme.copyWith(
+      backgroundColor: ThemeData.dark().colorScheme.surface.withAlpha(100),
+      scrimColor: Colors.black45
+    ),
 
     checkboxTheme: defaultCheckboxTheme,
     chipTheme: defaultChipTheme,
