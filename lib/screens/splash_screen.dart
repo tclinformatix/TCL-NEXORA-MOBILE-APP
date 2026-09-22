@@ -6,6 +6,7 @@ import 'package:nexora/theme/theme_provider.dart';
 import 'package:nexora/widgets/loaders/image_spinner.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/providers/authProviders/auth_provider.dart';
+import 'package:nexora/providers/common_properties_provider.dart';
 import 'package:nexora/routes/app_routes.dart';
 
 /// The splash screen.
@@ -33,6 +34,14 @@ class _SplashScreenState extends State<SplashScreen> {
   Future<void> _initializeApp() async {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     await authProvider.checkAuth();
+
+    if (!mounted) return;
+    final commonPropertiesProvider = context.read<CommonPropertiesProvider>();
+    if (authProvider.isAuthenticated) {
+      await commonPropertiesProvider.fetch(force: true);
+    } else {
+      commonPropertiesProvider.clear();
+    }
 
     Timer(const Duration(seconds: 1), () {
       if (mounted) {

@@ -17,6 +17,10 @@ class ApiEndpoints {
       '$authBaseUrl/password-reset/confirm/';
   static const String changePassword = '$authBaseUrl/change-password/';
 
+  // Common app properties
+  static const String commonProperties =
+      '/system_manager/common-properties/common-properties/';
+
   static const String logout = '$authBaseUrl/logout/';
 
   static const String getUserDetails = '$authBaseUrl/get-user-details/';

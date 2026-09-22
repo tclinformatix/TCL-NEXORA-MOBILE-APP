@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:nexora/utils/form_validators.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/providers/authProviders/auth_provider.dart';
+import 'package:nexora/providers/common_properties_provider.dart';
 import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/theme/app_theme.dart';
 
@@ -53,6 +54,8 @@ class _LoginScreenState extends State<LoginScreen> {
     );
 
     if (success && mounted) {
+      await context.read<CommonPropertiesProvider>().fetch(force: true);
+      if (!mounted) return;
       CustomToast.showToast(
         'Signed in successfully',
         type: ToastType.success,

@@ -92,8 +92,24 @@ class ActionConfirmationDialog extends StatelessWidget {
   final GlobalKey<FormState>? formKey;
   final Function()? onConfirm;
   final Function()? onCancel;
+  final String confirmLabel;
+  final IconData confirmIcon;
 
-  const ActionConfirmationDialog({super.key, this.icon, this.primaryColor = Colors.grey, required this.title, this.subtitle, this.content, this.isContentBoxed = false, required this.isIrreversible, this.onConfirm, this.onCancel, this.formKey});
+  const ActionConfirmationDialog({
+    super.key,
+    this.icon,
+    this.primaryColor = Colors.grey,
+    required this.title,
+    this.subtitle,
+    this.content,
+    this.isContentBoxed = false,
+    required this.isIrreversible,
+    this.onConfirm,
+    this.onCancel,
+    this.formKey,
+    this.confirmLabel = 'Submit',
+    this.confirmIcon = Icons.delete_rounded,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -159,8 +175,8 @@ class ActionConfirmationDialog extends StatelessWidget {
             onConfirm?.call();
           },
           style: ElevatedButton.styleFrom(backgroundColor: primaryColor, foregroundColor: Colors.white),
-          icon: const Icon(Icons.delete_rounded),
-          label: const Text('Submit'),
+          icon: Icon(confirmIcon),
+          label: Text(confirmLabel),
         ),
       ],
     );

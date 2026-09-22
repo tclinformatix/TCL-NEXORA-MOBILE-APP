@@ -22,6 +22,7 @@ import 'package:nexora/repositories/assetManagementRepositories/asset_maintenanc
 import 'package:nexora/repositories/assetManagementRepositories/asset_meter_reading_repository.dart';
 import 'package:nexora/repositories/assetManagementRepositories/asset_repository.dart';
 import 'package:nexora/providers/permissions_provider.dart';
+import 'package:nexora/providers/common_properties_provider.dart';
 import 'package:nexora/providers/attendanceProviders/attendance_record_provider.dart';
 import 'package:nexora/providers/attendanceProviders/attendance_settings_provider.dart';
 import 'package:nexora/providers/attendanceProviders/workshifts_provider.dart';
@@ -61,6 +62,7 @@ import 'package:nexora/repositories/assetManagementRepositories/asset_subcategor
 import 'package:nexora/repositories/attendanceRepositories/attendance_record_repository.dart';
 import 'package:nexora/repositories/erpSignatoryRepositories/erp_signatory_approvals_repository.dart';
 import 'package:nexora/repositories/permissions_repository.dart';
+import 'package:nexora/repositories/common_properties_repository.dart';
 import 'package:nexora/repositories/projectManagementRepositories/budget_repository.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/theme/app_theme.dart';
@@ -117,6 +119,11 @@ Future<void> main() async {
           create: (context) => AuthRepository(
             apiService: context.read<ApiService>(),
             authStorage: context.read<AuthStorage>(),
+          ),
+        ),
+        Provider(
+          create: (context) => CommonPropertiesRepository(
+            apiService: context.read<ApiService>(),
           ),
         ),
         Provider(
@@ -247,6 +254,11 @@ Future<void> main() async {
           create: (context) => AuthProvider(
             authRepository: context.read<AuthRepository>(),
             apiService: context.read<ApiService>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => CommonPropertiesProvider(
+            repository: context.read<CommonPropertiesRepository>(),
           ),
         ),
         ChangeNotifierProvider(

@@ -1,9 +1,14 @@
 
 import 'dart:ui';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:minimize_flutter_app/minimize_flutter_app.dart';
+import 'package:nexora/providers/common_properties_provider.dart';
 import 'package:nexora/providers/permissions_provider.dart';
+import 'package:nexora/theme/app_theme.dart';
+import 'package:nexora/utils/name_utils.dart';
+import 'package:nexora/widgets/dialogs/confirmation_dialogs.dart';
 import 'package:nexora/widgets/loaders/skeleton/app_shell_drawer_skeleton_loader.dart';
 import 'package:provider/provider.dart';
 import '../models/feature_models.dart';
@@ -302,6 +307,229 @@ class _AppShellState extends State<AppShell> {
   }
 }
 
+/// Horizontal offset (from the drawer's left edge) at which a primary
+/// item's leading icon is centered. Child items align their left guide
+/// line to this same offset.
+const double _kDrawerChildIndent = 29;
+
+/// Expandable primary drawer item, built on [Expansible] instead of
+/// [ExpansionTile] so its expanded state can get a custom rounded,
+/// tinted background instead of ExpansionTile's default top/bottom
+/// border.
+class _PrimaryDrawerExpansionTile extends StatefulWidget {
+  const _PrimaryDrawerExpansionTile({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.initiallyExpanded,
+    required this.children,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool initiallyExpanded;
+  final List<Widget> children;
+
+  @override
+  State<_PrimaryDrawerExpansionTile> createState() =>
+      _PrimaryDrawerExpansionTileState();
+}
+
+class _PrimaryDrawerExpansionTileState
+    extends State<_PrimaryDrawerExpansionTile> {
+  late final ExpansibleController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = ExpansibleController();
+    if (widget.initiallyExpanded) {
+      _controller.expand();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Widget _buildHeader(BuildContext context, Animation<double> animation) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: _controller.toggle,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: Color.lerp(
+                Colors.transparent,
+                AppTheme.primaryColor.withAlpha(30),
+                animation.value,
+              ),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 20,
+                  child: Icon(widget.icon, size: 20),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Text(
+                    widget.label,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      fontWeight: FontWeight.bold
+                    ),
+                  ),
+                ),
+                RotationTransition(
+                  turns: Tween<double>(begin: 0, end: 0.5).animate(animation),
+                  child: const Icon(
+                    Icons.keyboard_arrow_down_rounded,
+                    size: 20,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Expansible(
+      controller: _controller,
+      headerBuilder: _buildHeader,
+      bodyBuilder: (context, animation) => SizedBox(
+        width: double.infinity,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: widget.children,
+        ),
+      ),
+    );
+  }
+}
+
+/// A secondary (child) drawer item, indented under its parent with a
+/// left guide line that aligns to the parent's icon center. The line and
+/// label are highlighted in [AppTheme.primaryColor] when [selected].
+class _DrawerChildTile extends StatelessWidget {
+  const _DrawerChildTile({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final lineColor = selected
+        ? AppTheme.primaryColor
+        : Theme.of(context).dividerColor.withAlpha(100);
+
+    return Container(
+      margin: const EdgeInsets.only(left: _kDrawerChildIndent, right: 8),
+      width: double.infinity,
+      decoration: BoxDecoration(
+        border: Border(left: BorderSide(color: lineColor, width: 2)),
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 10, 16, 10),
+            child: Text(
+              label,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: selected ? AppTheme.primaryColor : null,
+                    fontWeight: selected ? FontWeight.w600 : null,
+                  ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Floating account menu shown above the drawer's user tile, positioned
+/// and sized like a dropdown/popup menu via [CompositedTransformFollower].
+class _AccountMenuOverlay extends StatefulWidget {
+  const _AccountMenuOverlay({
+    required this.link,
+    required this.width,
+    required this.onDismiss,
+    required this.child,
+  });
+
+  final LayerLink link;
+  final double width;
+  final VoidCallback onDismiss;
+  final Widget child;
+
+  @override
+  State<_AccountMenuOverlay> createState() => _AccountMenuOverlayState();
+}
+
+class _AccountMenuOverlayState extends State<_AccountMenuOverlay>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 160),
+  )..forward();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onTap: widget.onDismiss,
+          ),
+        ),
+        CompositedTransformFollower(
+          link: widget.link,
+          targetAnchor: Alignment.topCenter,
+          followerAnchor: Alignment.bottomCenter,
+          offset: const Offset(0, -8),
+          showWhenUnlinked: false,
+          child: FadeTransition(
+            opacity: _controller,
+            child: ScaleTransition(
+              alignment: Alignment.bottomCenter,
+              scale: Tween<double>(begin: 0.9, end: 1).animate(
+                CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic),
+              ),
+              child: SizedBox(width: widget.width, child: widget.child),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class AppDrawer extends StatefulWidget {
   final String currentRoute;
   const AppDrawer({super.key, required this.currentRoute});
@@ -311,10 +539,56 @@ class AppDrawer extends StatefulWidget {
 }
 
 class _AppDrawerState extends State<AppDrawer> {
+  final LayerLink _accountMenuLink = LayerLink();
+  final GlobalKey _accountTileKey = GlobalKey();
+  OverlayEntry? _accountMenuEntry;
+  bool _isAccountMenuOpen = false;
 
   void _navigate(BuildContext context, String route) {
-    if (route == widget.currentRoute) return;
+    if (route == widget.currentRoute) {
+      Navigator.pop(context);
+      return;
+    }
     Navigator.pushReplacementNamed(context, route);
+  }
+
+  void _toggleAccountMenu() {
+    if (_accountMenuEntry != null) {
+      _closeAccountMenu();
+    } else {
+      _openAccountMenu();
+    }
+  }
+
+  void _openAccountMenu() {
+    final renderBox = _accountTileKey.currentContext?.findRenderObject();
+    if (renderBox is! RenderBox) return;
+    final width = renderBox.size.width;
+
+    final entry = OverlayEntry(
+      builder: (_) => _AccountMenuOverlay(
+        link: _accountMenuLink,
+        width: width,
+        onDismiss: _closeAccountMenu,
+        child: _buildAccountMenuContent(context),
+      ),
+    );
+    _accountMenuEntry = entry;
+    Overlay.of(context).insert(entry);
+    setState(() => _isAccountMenuOpen = true);
+  }
+
+  void _closeAccountMenu() {
+    _accountMenuEntry?.remove();
+    _accountMenuEntry = null;
+    if (mounted) {
+      setState(() => _isAccountMenuOpen = false);
+    }
+  }
+
+  void _runAccountAction(VoidCallback action) {
+    _closeAccountMenu();
+    action();
   }
 
   final Map<String, GlobalKey> _childItemKeys = {};
@@ -322,12 +596,11 @@ class _AppDrawerState extends State<AppDrawer> {
   Widget _buildSectionHeader(BuildContext context, String label) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical:  12),
-      color: Colors.blueGrey.withAlpha(30),
+      color: Colors.blueGrey.withAlpha(20),
       child: Text(
         label,
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-          fontWeight: FontWeight.bold,
-          letterSpacing: 1.5,
+          letterSpacing: 2,
         ),
       ),
     );
@@ -362,32 +635,20 @@ class _AppDrawerState extends State<AppDrawer> {
       final children = primary.children ?? const <SecondaryFeatureModel>[];
       final routes = children.map((c) => AppRoutes.resolveRoute(groupKey, c.name ?? '')).toList();
 
-      items.add(ExpansionTile(
-        dense: true,
+      items.add(_PrimaryDrawerExpansionTile(
         key: ValueKey('${primary.key}_${features.length}'),
-        visualDensity: VisualDensity.compact,
-        shape: Border.symmetric(
-          horizontal: BorderSide(
-            color: Theme.of(context).dividerColor.withAlpha(80)
-          ),
-        ),
+        icon: primary.icon,
+        label: primary.label ?? groupKey,
         initiallyExpanded: routes.contains(currentRoute),
-        title: Text(
-          primary.label ?? groupKey,
-          style: Theme.of(context).textTheme.bodyMedium,
-        ),
-        leading: Icon(primary.icon, size: 20),
         children: children.map((childFeature) {
           if (childFeature.hasPermission != true) return const SizedBox.shrink();
           final route = AppRoutes.resolveRoute(groupKey, childFeature.name ?? '');
           final key = _childItemKeys.putIfAbsent(route, () => GlobalKey());
-          return ListTile(
-            dense: true,
+          final selected = currentRoute == route;
+          return _DrawerChildTile(
             key: key,
-            visualDensity: VisualDensity.compact,
-            titleTextStyle: Theme.of(context).textTheme.bodySmall,
-            title: Text(childFeature.label ?? (childFeature.name ?? 'Feature')),
-            leading: const SizedBox(width: 16),
+            label: childFeature.label ?? (childFeature.name ?? 'Feature'),
+            selected: selected,
             onTap: () {
               final args = {'title': childFeature.label};
               if (AppRoutes.isUnknownRoute(route)) {
@@ -396,25 +657,324 @@ class _AppDrawerState extends State<AppDrawer> {
               }
               _navigate(context, route);
             },
-            selected: currentRoute == route,
           );
         }).toList(),
       ));
     }
 
-    // Settings always appears under System
-    if (lastSection != 'System') {
-      items.add(_buildSectionHeader(context, 'System'));
-    }
-    items.add(ListTile(
-      dense: true,
-      visualDensity: VisualDensity.compact,
-      title: Text('Settings', style: Theme.of(context).textTheme.bodyMedium),
-      leading: const Icon(Icons.settings_rounded, size: 20),
-      onTap: () => _navigate(context, AppRoutes.settings),
-    ));
-
     return items;
+  }
+
+  Widget _buildCompanyMark(
+    BuildContext context,
+    CommonPropertiesProvider commonProperties,
+  ) {
+    final company = commonProperties.company;
+    final shortName = company?.shortName;
+
+    Widget fallback() {
+      if (shortName != null && shortName.isNotEmpty) {
+        return Center(
+          child: Text(
+            shortName,
+            maxLines: 1,
+            overflow: TextOverflow.fade,
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  color: AppTheme.primaryColor,
+                  fontWeight: FontWeight.w800,
+                ),
+          ),
+        );
+      }
+
+      return Image.asset(
+        'assets/logos/nexora_logo_no_text.png',
+        fit: BoxFit.contain,
+      );
+    }
+
+    Widget networkLogo(String imageUrl, {String? fallbackUrl}) {
+      return CachedNetworkImage(
+        imageUrl: imageUrl,
+        fit: BoxFit.contain,
+        placeholder: (_, _) => const Center(
+          child: SizedBox.square(
+            dimension: 20,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+        ),
+        errorWidget: (_, _, _) => fallbackUrl != null
+            ? CachedNetworkImage(
+                imageUrl: fallbackUrl,
+                fit: BoxFit.contain,
+                errorWidget: (_, _, _) => fallback(),
+              )
+            : fallback(),
+      );
+    }
+
+    final logo = company?.logo;
+    final smallLogo = company?.smallLogo;
+
+    return SizedBox.square(
+      dimension: 48,
+      child: Padding(
+        padding: const EdgeInsets.all(4),
+        child: logo != null
+            ? networkLogo(logo, fallbackUrl: smallLogo)
+            : smallLogo != null
+                ? networkLogo(smallLogo)
+                : fallback(),
+      ),
+    );
+  }
+
+  Widget _buildBrandingHeader(
+    BuildContext context,
+    CommonPropertiesProvider commonProperties,
+    ThemeProvider themeProvider,
+  ) {
+    final companyName = commonProperties.company?.name;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
+      child: Row(
+        children: [
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: _buildCompanyMark(context, commonProperties),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              companyName != null && companyName.isNotEmpty
+                  ? companyName
+                  : 'Nexora',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+            ),
+          ),
+          IconButton(
+            tooltip: themeProvider.isDarkMode ? 'Use light theme' : 'Use dark theme',
+            icon: Icon(
+              themeProvider.isDarkMode ? Icons.light_mode : Icons.dark_mode,
+            ),
+            onPressed: () =>
+                themeProvider.toggleTheme(!themeProvider.isDarkMode),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildUserAvatar(BuildContext context, String name, String? photoUrl) {
+    final initials = getInitials(name);
+
+    Widget initialsAvatar() => Center(
+          child: Text(
+            initials.isEmpty ? 'U' : initials,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: AppTheme.primaryColor,
+                  fontWeight: FontWeight.w700,
+                ),
+          ),
+        );
+
+    return CircleAvatar(
+      radius: 23,
+      backgroundColor: AppTheme.primaryColor.withAlpha(30),
+      child: ClipOval(
+        child: SizedBox.expand(
+          child: photoUrl == null
+              ? initialsAvatar()
+              : CachedNetworkImage(
+                  imageUrl: photoUrl,
+                  fit: BoxFit.cover,
+                  placeholder: (_, _) => initialsAvatar(),
+                  errorWidget: (_, _, _) => initialsAvatar(),
+                ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAccountAction({
+    required BuildContext context,
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+    Color? color,
+  }) {
+    return ListTile(
+      visualDensity: VisualDensity.compact,
+      leading: Icon(icon, size: 20, color: color),
+      title: Text(
+        label,
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(color: color),
+      ),
+      onTap: onTap,
+    );
+  }
+
+  void _showComingSoon(BuildContext context, String feature) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text('$feature is coming soon.')));
+  }
+
+  Future<void> _confirmLogout(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => ActionConfirmationDialog(
+        icon: Icons.logout_rounded,
+        primaryColor: AppTheme.dangerColor,
+        title: 'Log out?',
+        subtitle: 'Are you sure you want to log out of your account?',
+        isIrreversible: false,
+        confirmLabel: 'Logout',
+        confirmIcon: Icons.logout_rounded,
+        onConfirm: () => Navigator.pop(dialogContext, true),
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+    context.read<CommonPropertiesProvider>().clear();
+    await context.read<AuthProvider>().signOut();
+  }
+
+  Widget _buildAccountMenuContent(BuildContext context) {
+    return Material(
+      elevation: 12,
+      color: Theme.of(context).cardColor,
+      borderRadius: BorderRadius.circular(12),
+      surfaceTintColor: Colors.transparent,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _buildAccountAction(
+              context: context,
+              icon: Icons.person_outline_rounded,
+              label: 'My Profile',
+              onTap: () => _runAccountAction(
+                () => _showComingSoon(context, 'My Profile'),
+              ),
+            ),
+            _buildAccountAction(
+              context: context,
+              icon: Icons.settings_outlined,
+              label: 'Settings',
+              onTap: () => _runAccountAction(
+                () => _navigate(context, AppRoutes.settings),
+              ),
+            ),
+            _buildAccountAction(
+              context: context,
+              icon: Icons.password_rounded,
+              label: 'Change Password',
+              onTap: () => _runAccountAction(
+                () => _showComingSoon(context, 'Change Password'),
+              ),
+            ),
+            _buildAccountAction(
+              context: context,
+              icon: Icons.logout_rounded,
+              label: 'Logout',
+              color: AppTheme.dangerColor,
+              onTap: () => _runAccountAction(() => _confirmLogout(context)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildUserTile(
+    BuildContext context,
+    AuthProvider authProvider,
+    CommonPropertiesProvider commonProperties,
+  ) {
+    final user = commonProperties.user;
+    final name = user?.fullName.isNotEmpty == true
+        ? user!.fullName
+        : (authProvider.userName ?? 'User');
+    final employeeId = user?.employeeId.isNotEmpty == true
+        ? user!.employeeId
+        : 'Employee ID unavailable';
+    final designation = user?.designation.isNotEmpty == true
+        ? user!.designation
+        : 'Designation unavailable';
+
+    return CompositedTransformTarget(
+      link: _accountMenuLink,
+      child: DecoratedBox(
+        key: _accountTileKey,
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.blueGrey.withAlpha(100)),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(11),
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              onTap: _toggleAccountMenu,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(10, 12, 6, 12),
+                child: Row(
+                  children: [
+                    _buildUserAvatar(context, name, user?.profilePhotoUrl),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            employeeId,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.labelLarge,
+                          ),
+                          Text(
+                            designation,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.labelMedium,
+                          ),
+                        ],
+                      ),
+                    ),
+                    AnimatedRotation(
+                      turns: _isAccountMenuOpen ? 0 : 0.5,
+                      duration: const Duration(milliseconds: 160),
+                      child: const Icon(Icons.keyboard_arrow_down_rounded),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -433,79 +993,68 @@ class _AppDrawerState extends State<AppDrawer> {
   }
 
   @override
+  void dispose() {
+    _accountMenuEntry?.remove();
+    _accountMenuEntry = null;
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final authProvider = context.watch<AuthProvider>();
+    final commonProperties = context.watch<CommonPropertiesProvider>();
+    final permissionsProvider = context.watch<PermissionsProvider>();
     final themeProvider = context.watch<ThemeProvider>();
     final currentRoute = widget.currentRoute;
+    final features = permissionsProvider.features;
 
-    return Consumer<PermissionsProvider>(
-        builder: (context, permissionsProvider, _) {
-          final features = permissionsProvider.features;
-          return Drawer(
-            width: MediaQuery.of(context).size.width * 0.7,
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-              child: SafeArea(
+    return Drawer(
+      width: (MediaQuery.sizeOf(context).width * 0.75)
+          .clamp(250.0, 380.0)
+          .toDouble(),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+        child: SafeArea(
+          child: Column(
+            children: [
+              _buildBrandingHeader(context, commonProperties, themeProvider),
+              const Divider(height: 1),
+              Expanded(
                 child: ListView(
                   padding: EdgeInsets.zero,
                   children: [
-                    DrawerHeader(
-                      margin: EdgeInsets.zero,
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Text(
-                                  'Nexora',
-                                  style: Theme.of(context).textTheme.headlineSmall,
-                                ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  authProvider.userName ?? 'User',
-                                  style: Theme.of(context).textTheme.bodySmall,
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          IconButton(
-                            icon: Icon(themeProvider.isDarkMode ? Icons.light_mode : Icons.dark_mode),
-                            onPressed: () => themeProvider.toggleTheme(!themeProvider.isDarkMode),
-                          ),
-                          IconButton(
-                            icon: const Icon(Icons.logout),
-                            onPressed: () async {
-                              await authProvider.signOut();
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    if (permissionsProvider.featureDataUiStatus == DataUiStatus.loading)
+                    if (permissionsProvider.featureDataUiStatus ==
+                        DataUiStatus.loading)
                       const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        padding:
+                            EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                         child: AppShellDrawerSkeletonLoader(),
                       ),
-                    if (permissionsProvider.featureDataUiStatus == DataUiStatus.error)
+                    if (permissionsProvider.featureDataUiStatus ==
+                        DataUiStatus.error)
                       Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
+                        ),
                         child: Text(
-                          permissionsProvider.featurePermissionsErrorMessage ?? 'Failed to load permissions',
+                          permissionsProvider.featurePermissionsErrorMessage ??
+                              'Failed to load permissions',
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                       ),
-
                     ..._buildSectionedItems(context, features, currentRoute),
                   ],
                 ),
               ),
-            ),
-          );
-        }
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+                child: _buildUserTile(context, authProvider, commonProperties),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
