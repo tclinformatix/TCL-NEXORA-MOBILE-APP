@@ -8,6 +8,8 @@ class InfoCardDetailed extends StatelessWidget {
   final IconData icon;
   final Color color;
   final String title;
+  final String? subtitle;
+  final double? fontSizeFactor;
   final List<Widget> rows;
   final EdgeInsetsGeometry? margin;
 
@@ -16,6 +18,8 @@ class InfoCardDetailed extends StatelessWidget {
     required this.icon,
     required this.color,
     required this.title,
+    this.subtitle,
+    this.fontSizeFactor,
     required this.rows,
     this.margin,
   });
@@ -46,11 +50,27 @@ class InfoCardDetailed extends StatelessWidget {
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: Text(
-                    title,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 2,
+                    children: [
+                      Text(
+                        title,
+                        style: Theme.of(context).textTheme.bodyMedium?.apply(
+                          // fontWeight: FontWeight.bold,
+                          fontWeightDelta: 3,
+                          fontSizeFactor: fontSizeFactor ?? 1,
+                        ),
+                      ),
+                      if (subtitle != null)...[
+                        Text(
+                          subtitle!,
+                          style: Theme.of(context).textTheme.labelLarge?.apply(
+                            fontSizeFactor: fontSizeFactor ?? 1,
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
               ],

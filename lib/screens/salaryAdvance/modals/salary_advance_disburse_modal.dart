@@ -352,7 +352,7 @@ class _SalaryAdvanceBulkDisburseModalState
             icon: Icons.account_balance_outlined,
             defaultValue: 'Use Company Default',
             items: provider.erpBankAccounts,
-            displayText: (b) => '${b.displayName}',
+            displayText: (b) => b.displayName,
             idOf: (b) => b.id,
             selectedId: _selectedBankAccountId,
             onChanged: (id) => _onBankAccountChanged(id as String?),

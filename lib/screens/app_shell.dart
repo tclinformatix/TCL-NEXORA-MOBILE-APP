@@ -14,7 +14,6 @@ import 'package:provider/provider.dart';
 import '../models/feature_models.dart';
 import '../providers/authProviders/auth_provider.dart';
 import '../routes/app_routes.dart';
-import '../theme/theme_provider.dart';
 import '../utils/common_primitives.dart';
 import '../widgets/loaders/image_spinner.dart';
 
@@ -732,12 +731,11 @@ class _AppDrawerState extends State<AppDrawer> {
   Widget _buildBrandingHeader(
     BuildContext context,
     CommonPropertiesProvider commonProperties,
-    ThemeProvider themeProvider,
   ) {
     final companyName = commonProperties.company?.name;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       child: Row(
         children: [
           DecoratedBox(
@@ -759,14 +757,6 @@ class _AppDrawerState extends State<AppDrawer> {
                     fontWeight: FontWeight.w700,
                   ),
             ),
-          ),
-          IconButton(
-            tooltip: themeProvider.isDarkMode ? 'Use light theme' : 'Use dark theme',
-            icon: Icon(
-              themeProvider.isDarkMode ? Icons.light_mode : Icons.dark_mode,
-            ),
-            onPressed: () =>
-                themeProvider.toggleTheme(!themeProvider.isDarkMode),
           ),
         ],
       ),
@@ -998,7 +988,6 @@ class _AppDrawerState extends State<AppDrawer> {
     final authProvider = context.watch<AuthProvider>();
     final commonProperties = context.watch<CommonPropertiesProvider>();
     final permissionsProvider = context.watch<PermissionsProvider>();
-    final themeProvider = context.watch<ThemeProvider>();
     final currentRoute = widget.currentRoute;
     final features = permissionsProvider.features;
 
@@ -1011,7 +1000,7 @@ class _AppDrawerState extends State<AppDrawer> {
         child: SafeArea(
           child: Column(
             children: [
-              _buildBrandingHeader(context, commonProperties, themeProvider),
+              _buildBrandingHeader(context, commonProperties),
               const Divider(height: 1),
               Expanded(
                 child: ListView(

@@ -876,7 +876,7 @@ class SalaryAdvanceListCard extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          '${item.employeeName}',
+                          item.employeeName,
                           style: Theme.of(context).textTheme.bodySmall?.copyWith(
                             fontWeight: FontWeight.bold,
                           ),

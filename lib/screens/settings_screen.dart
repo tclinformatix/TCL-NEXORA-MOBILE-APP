@@ -1,4 +1,6 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:nexora/widgets/cards/info_card.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/theme/app_theme.dart';
 import 'package:nexora/theme/theme_provider.dart';
@@ -10,63 +12,13 @@ import 'app_shell.dart';
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
-  Widget _sectionCard({
-    required BuildContext context,
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required List<Widget> children,
-  }) {
-    return Card(
-      shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: AppTheme.primaryColor.withAlpha(30),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(icon, size: 18, color: AppTheme.primaryColor),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        title,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
-                      ),
-                      Text(subtitle, style: Theme.of(context).textTheme.labelLarge),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const Divider(height: 24),
-            ...children,
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _themeSection(BuildContext context, ThemeProvider themeProvider) {
-    return _sectionCard(
-      context: context,
+    return InfoCardDetailed(
+      color: AppTheme.primaryColor,
       icon: Icons.palette_outlined,
       title: 'Theme',
       subtitle: 'Choose how Nexora looks on this device',
-      children: [
+      rows: [
         SegmentedButton<ThemeMode>(
           segments: const [
             ButtonSegment(
@@ -99,12 +51,12 @@ class SettingsScreen extends StatelessWidget {
   Widget _fontSizeSection(BuildContext context, ThemeProvider themeProvider) {
     final isCustom = themeProvider.fontSizeMode == FontSizeMode.custom;
 
-    return _sectionCard(
-      context: context,
+    return InfoCardDetailed(
+      color: AppTheme.primaryColor,
       icon: Icons.format_size_rounded,
       title: 'Font Size',
       subtitle: 'Use the system text size, or set your own scale',
-      children: [
+      rows: [
         SegmentedButton<FontSizeMode>(
           segments: const [
             ButtonSegment(
