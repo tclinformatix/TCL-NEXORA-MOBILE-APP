@@ -27,10 +27,10 @@ class InfoCardDetailed extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
-      margin: margin,
+      margin: margin ?? EdgeInsets.zero,
       shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
@@ -56,8 +56,9 @@ class InfoCardDetailed extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        style: Theme.of(context).textTheme.bodyMedium?.apply(
+                        style: Theme.of(context).textTheme.bodySmall?.apply(
                           // fontWeight: FontWeight.bold,
+                          color: Theme.of(context).textTheme.bodyMedium?.color,
                           fontWeightDelta: 3,
                           fontSizeFactor: fontSizeFactor ?? 1,
                         ),
@@ -75,7 +76,8 @@ class InfoCardDetailed extends StatelessWidget {
                 ),
               ],
             ),
-            const Divider(height: 24),
+            const Divider(height: 18),
+            const SizedBox(height: 4),
             ...rows,
           ],
         ),
@@ -129,7 +131,7 @@ class InfoRow extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             flex: labelFlex,
-            child: Text(label, style: Theme.of(context).textTheme.bodySmall),
+            child: Text(label, style: Theme.of(context).textTheme.labelLarge),
           ),
           const SizedBox(width: 12),
           valueWidget ??
@@ -140,7 +142,7 @@ class InfoRow extends StatelessWidget {
                   child: Text(
                     value ?? '-',
                     textAlign: TextAlign.end,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
                   ),

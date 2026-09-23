@@ -3,6 +3,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
+import 'package:nexora/widgets/general/chips.dart';
 import 'package:provider/provider.dart';
 
 import '../models/profile_model.dart';
@@ -126,122 +127,128 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
       profile.department?.name,
     ].where((s) => s != null && s.isNotEmpty).join(' • ');
 
-    return Card(
-      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-      shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    CircleAvatar(
-                      radius: 40,
-                      backgroundColor: AppTheme.primaryColor.withAlpha(30),
-                      child: ClipOval(
-                        child: SizedBox.square(
-                          dimension: 80,
-                          child: profile.picture == null
-                              ? _initialsAvatar(context, profile.fullName)
-                              : CachedNetworkImage(
-                                  imageUrl: profile.picture!,
-                                  fit: BoxFit.cover,
-                                  placeholder: (_, _) =>
-                                      _initialsAvatar(context, profile.fullName),
-                                  errorWidget: (_, _, _) =>
-                                      _initialsAvatar(context, profile.fullName),
-                                ),
-                        ),
-                      ),
+    const imageRadius = 60.0;
+
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        children: [
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              CircleAvatar(
+                radius: imageRadius,
+                backgroundColor: AppTheme.primaryColor.withAlpha(30),
+                child: ClipOval(
+                  child: SizedBox.square(
+                    dimension: imageRadius * 2,
+                    child: profile.picture == null
+                        ? _initialsAvatar(context, profile.fullName)
+                        : CachedNetworkImage(
+                      imageUrl: profile.picture!,
+                      fit: BoxFit.cover,
+                      placeholder: (_, _) =>
+                          _initialsAvatar(context, profile.fullName),
+                      errorWidget: (_, _, _) =>
+                          _initialsAvatar(context, profile.fullName),
                     ),
-                    if (profileProvider.isUploadingPicture)
-                      Positioned.fill(
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: Colors.black.withAlpha(120),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Center(
-                            child: SizedBox.square(
-                              dimension: 24,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    Positioned(
-                      bottom: -2,
-                      right: -2,
-                      child: Material(
-                        color: AppTheme.primaryColor,
-                        shape: const CircleBorder(),
-                        child: InkWell(
-                          customBorder: const CircleBorder(),
-                          onTap: profileProvider.isUploadingPicture
-                              ? null
-                              : _pickAndUploadPicture,
-                          child: const Padding(
-                            padding: EdgeInsets.all(6),
-                            child: Icon(
-                              Icons.camera_alt_rounded,
-                              size: 16,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        profile.fullName,
-                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
-                      ),
-                      if (designationDepartment.isNotEmpty) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          designationDepartment,
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ],
-                    ],
                   ),
                 ),
-              ],
+              ),
+              if (profileProvider.isUploadingPicture)
+                Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: Colors.black.withAlpha(120),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Center(
+                      child: SizedBox.square(
+                        dimension: 24,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              Positioned(
+                bottom: 0,
+                right: 0,
+                child: Material(
+                  color: AppTheme.primaryColor,
+                  shape: const CircleBorder(),
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: profileProvider.isUploadingPicture
+                        ? null
+                        : _pickAndUploadPicture,
+                    child: const Padding(
+                      padding: EdgeInsets.all(6),
+                      child: Icon(
+                        Icons.camera_alt_rounded,
+                        size: 16,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Text(
+            profile.fullName,
+            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+              fontWeight: FontWeight.bold,
             ),
-            const SizedBox(height: 14),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                if (profile.employeeId.isNotEmpty)
-                  _badge(context, 'ID: ${profile.employeeId}', Colors.blueGrey),
-                if (profile.employeeStatus.isNotEmpty)
-                  _badge(context, profile.employeeStatus, _employeeStatusColor(profile.employeeStatus)),
-                if (profile.workingLocation?.name.isNotEmpty == true)
-                  _badge(context, profile.workingLocation!.name, Colors.blueGrey),
-                if (profile.company?.shortName?.isNotEmpty == true)
-                  _badge(context, profile.company!.shortName!, AppTheme.primaryColor),
-              ],
+          ),
+
+          if (profile.employeeId.isNotEmpty)...[
+            const SizedBox(height: 2),
+            Text(
+              profile.employeeId,
+              style: Theme.of(context).textTheme.bodySmall,
             ),
           ],
-        ),
+
+          const SizedBox(height: 2),
+
+          if (designationDepartment.isNotEmpty) ...[
+            const SizedBox(height: 2),
+            Text(
+              designationDepartment,
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
+          ],
+
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              if (profile.employeeStatus.isNotEmpty)...[
+                OutlinedChip(
+                  label: profile.employeeStatus,
+                  color: _employeeStatusColor(profile.employeeStatus)
+                )
+              ],
+              if (profile.workingLocation?.name.isNotEmpty == true)...[
+                OutlinedChip(
+                  label: profile.workingLocation!.name,
+                  color: Colors.blueGrey
+                )
+              ],
+              if (profile.company?.shortName?.isNotEmpty == true)...[
+                OutlinedChip(
+                  label: profile.company!.shortName!,
+                  color: AppTheme.primaryColor
+                )
+              ],
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -252,24 +259,6 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
         getInitials(name).isEmpty ? 'U' : getInitials(name),
         style: Theme.of(context).textTheme.titleMedium?.copyWith(
               color: AppTheme.primaryColor,
-              fontWeight: FontWeight.w700,
-            ),
-      ),
-    );
-  }
-
-  Widget _badge(BuildContext context, String label, Color color) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: color.withAlpha(30),
-        border: Border.all(color: color.withAlpha(130)),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        label,
-        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-              color: color,
               fontWeight: FontWeight.w700,
             ),
       ),
@@ -300,7 +289,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
 
   Widget _personalInformationCard(BuildContext context, UserProfileModel profile) {
     return InfoCardDetailed(
-      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6,),
       icon: Icons.badge_outlined,
       color: AppTheme.primaryColor,
       title: 'Personal Information',
@@ -334,7 +323,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
             icon: Icons.bloodtype_outlined,
             iconColor: AppTheme.primaryColor,
             label: 'Blood Group',
-            valueWidget: _badge(context, profile.bloodGroup, AppTheme.dangerColor),
+            valueWidget: OutlinedChip(label: profile.bloodGroup, color: AppTheme.dangerColor),
           ),
       ],
     );
@@ -342,7 +331,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
 
   Widget _employmentCard(BuildContext context, UserProfileModel profile) {
     return InfoCardDetailed(
-      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6,),
       icon: Icons.apartment_rounded,
       color: Colors.deepPurple,
       title: 'Employment & Organization',
@@ -352,6 +341,12 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
           iconColor: Colors.deepPurple,
           label: 'Company',
           value: profile.company?.name.isNotEmpty == true ? profile.company!.name : '-',
+        ),
+        InfoRow(
+          icon: Icons.business_outlined,
+          iconColor: Colors.deepPurple,
+          label: 'Company Short Name',
+          value: profile.company?.shortName?.isNotEmpty == true ? profile.company!.shortName : '-',
         ),
         InfoRow(
           icon: Icons.groups_outlined,
@@ -377,10 +372,9 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
           icon: Icons.verified_user_outlined,
           iconColor: Colors.deepPurple,
           label: 'User Role',
-          valueWidget: _badge(
-            context,
-            profile.isSuperuser ? 'Super Admin' : (profile.isEmployee ? 'Employee' : 'User'),
-            AppTheme.primaryColor,
+          valueWidget: OutlinedChip(
+            label: profile.isSuperuser ? 'Super Admin' : (profile.isEmployee ? 'Employee' : 'User'),
+            color:AppTheme.primaryColor,
           ),
         ),
       ],
@@ -394,42 +388,37 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
     required String value,
   }) {
     final hasValue = value.isNotEmpty;
-    return InfoRow(
-      icon: icon,
-      iconColor: Colors.teal,
-      label: label,
-      valueWidget: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Flexible(
-            child: Text(
-              hasValue ? value : '-',
-              textAlign: TextAlign.end,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+
+      children: [
+        Expanded(
+          child: InfoRow(
+            icon: icon,
+            iconColor: Colors.teal,
+            label: label,
+            value: hasValue ? value : '-',
+          ),
+        ),
+
+        if (hasValue) ...[
+          const SizedBox(width: 4),
+          InkWell(
+            onTap: () => _copyToClipboard(value, label),
+            child: const Padding(
+              padding: EdgeInsets.all(4),
+              child: Icon(Icons.copy_rounded, size: 14),
             ),
           ),
-          if (hasValue) ...[
-            const SizedBox(width: 4),
-            InkWell(
-              onTap: () => _copyToClipboard(value, label),
-              child: const Padding(
-                padding: EdgeInsets.all(4),
-                child: Icon(Icons.copy_rounded, size: 14),
-              ),
-            ),
-          ],
         ],
-      ),
+      ],
     );
   }
 
   Widget _contactInformationCard(BuildContext context, UserProfileModel profile) {
     final contact = profile.contactInformation;
     return InfoCardDetailed(
-      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6,),
       icon: Icons.contact_phone_outlined,
       color: Colors.teal,
       title: 'Contact Information',
@@ -471,7 +460,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
   Widget _addressInformationCard(BuildContext context, UserProfileModel profile) {
     final contact = profile.contactInformation;
     return InfoCardDetailed(
-      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6,),
       icon: Icons.home_outlined,
       color: Colors.orange,
       title: 'Address Information',

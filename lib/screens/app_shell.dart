@@ -9,8 +9,12 @@ import 'package:nexora/providers/permissions_provider.dart';
 import 'package:nexora/theme/app_theme.dart';
 import 'package:nexora/utils/name_utils.dart';
 import 'package:nexora/widgets/dialogs/confirmation_dialogs.dart';
+import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:nexora/widgets/loaders/skeleton/app_shell_drawer_skeleton_loader.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
+import 'package:shimmer/shimmer.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../models/feature_models.dart';
 import '../providers/authProviders/auth_provider.dart';
 import '../routes/app_routes.dart';
@@ -43,6 +47,13 @@ const _erpSectionKeys = {
 const _systemSectionKeys = {
   'permissions',
 };
+
+/// Horizontal offset (from the drawer's left edge) at which a primary
+/// item's leading icon is centered. Child items align their left guide
+/// line to this same offset.
+const double _kDrawerChildIndent = 29;
+
+final selectedItemColor =  AppTheme.primaryColor.withAlpha(30);
 
 class AppShell extends StatefulWidget {
   final String currentRoute;
@@ -306,11 +317,6 @@ class _AppShellState extends State<AppShell> {
   }
 }
 
-/// Horizontal offset (from the drawer's left edge) at which a primary
-/// item's leading icon is centered. Child items align their left guide
-/// line to this same offset.
-const double _kDrawerChildIndent = 29;
-
 /// Expandable primary drawer item, built on [Expansible] instead of
 /// [ExpansionTile] so its expanded state can get a custom rounded,
 /// tinted background instead of ExpansionTile's default top/bottom
@@ -366,7 +372,7 @@ class _PrimaryDrawerExpansionTileState
             decoration: BoxDecoration(
               color: Color.lerp(
                 Colors.transparent,
-                AppTheme.primaryColor.withAlpha(30),
+                selectedItemColor,
                 animation.value,
               ),
               borderRadius: BorderRadius.circular(10),
@@ -605,6 +611,43 @@ class _AppDrawerState extends State<AppDrawer> {
     );
   }
 
+  Widget _buildGeneralItems({required IconData icon, String? currentRoute, required String label, required VoidCallback onTap}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: () => onTap(),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: currentRoute != null && currentRoute == widget.currentRoute ? selectedItemColor : null,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 20,
+                  child: Icon(icon, size: 20),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      fontWeight: FontWeight.bold
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   List<Widget> _buildSectionedItems(
     BuildContext context,
     List<PrimaryFeatureModel> features,
@@ -661,6 +704,28 @@ class _AppDrawerState extends State<AppDrawer> {
       ));
     }
 
+    items.addAll([
+      _buildGeneralItems(
+        icon: Icons.settings,
+        currentRoute: currentRoute,
+        label: 'Settings',
+        onTap: () => Navigator.pushNamed(context, AppRoutes.settings)
+      ),
+      _buildGeneralItems(
+        icon: Icons.info_outline_rounded,
+        label: 'About App',
+        onTap: () {
+
+          showDialog(
+            context: context,
+            builder: (context) {
+              return const AboutAppDialog();
+            }
+          );
+        }
+      ),
+    ]);
+
     return items;
   }
 
@@ -679,9 +744,9 @@ class _AppDrawerState extends State<AppDrawer> {
             maxLines: 1,
             overflow: TextOverflow.fade,
             style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  color: AppTheme.primaryColor,
-                  fontWeight: FontWeight.w800,
-                ),
+              color: AppTheme.primaryColor,
+              fontWeight: FontWeight.w800,
+            ),
           ),
         );
       }
@@ -696,12 +761,7 @@ class _AppDrawerState extends State<AppDrawer> {
       return CachedNetworkImage(
         imageUrl: imageUrl,
         fit: BoxFit.contain,
-        placeholder: (_, _) => const Center(
-          child: SizedBox.square(
-            dimension: 20,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          ),
-        ),
+        placeholder: (_, _) => fallback(),
         errorWidget: (_, _, _) => fallbackUrl != null
             ? CachedNetworkImage(
                 imageUrl: fallbackUrl,
@@ -719,9 +779,9 @@ class _AppDrawerState extends State<AppDrawer> {
       dimension: 48,
       child: Padding(
         padding: const EdgeInsets.all(4),
-        child: logo != null
+        child: logo != null && logo.isNotEmpty
             ? networkLogo(logo, fallbackUrl: smallLogo)
-            : smallLogo != null
+            : smallLogo != null && smallLogo.isNotEmpty
                 ? networkLogo(smallLogo)
                 : fallback(),
       ),
@@ -750,7 +810,7 @@ class _AppDrawerState extends State<AppDrawer> {
             child: Text(
               companyName != null && companyName.isNotEmpty
                   ? companyName
-                  : 'Nexora',
+                  : 'N E X O R A',
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
@@ -1031,7 +1091,7 @@ class _AppDrawerState extends State<AppDrawer> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4,),
                 child: _buildUserTile(context, authProvider, commonProperties),
               ),
             ],
@@ -1042,5 +1102,140 @@ class _AppDrawerState extends State<AppDrawer> {
   }
 }
 
+class AboutAppDialog extends StatefulWidget {
+  const AboutAppDialog({super.key});
 
+  @override
+  State<AboutAppDialog> createState() => _AboutAppDialogState();
+}
+
+class _AboutAppDialogState extends State<AboutAppDialog> {
+
+  String? appName;
+  String? version;
+  String? buildNumber;
+
+  bool isLoading = false;
+
+  final animationDuration = const Duration(milliseconds: 150);
+
+  Future<void> getAppInfo() async {
+    setState(() {
+      isLoading = true;
+    });
+    PackageInfo packageInfo = await PackageInfo.fromPlatform();
+    appName = packageInfo.appName;
+    version = packageInfo.version;
+    buildNumber = packageInfo.buildNumber;
+
+    setState(() {
+      isLoading = false;
+    });
+  }
+
+  Future<void> _launchUrl(Uri url) async {
+    if (!await launchUrl(url)) {
+      throw Exception('Could not launch $url');
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await getAppInfo();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      icon: Image.asset(
+        'assets/logos/nexora_logo_no_text.png',
+        width: 60,
+        height: 60,
+        fit: BoxFit.contain,
+      ),
+      title: AnimatedSize(
+        duration: animationDuration,
+        child: appName != null ? Text(appName!) : const SizedBox.shrink()
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 8,
+        children: [
+          AnimatedSize(
+            duration: animationDuration,
+            child: !isLoading ?
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(8),
+              decoration: ShapeDecoration(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                color: Colors.blueGrey.withAlpha(40),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 6,
+                children: [
+                  TitleValueEquitablySpaced(
+                    title: 'Version',
+                    value: version,
+                  ),
+                  TitleValueEquitablySpaced(
+                    title: 'Build',
+                    value: buildNumber,
+                  ),
+
+
+                ],
+              ),
+            ) :
+            SizedBox.shrink(),
+          ),
+
+          Padding(
+            padding: const EdgeInsets.only(top: 8.0),
+            child: RichText(
+              text: TextSpan(
+                children: [
+                  TextSpan(
+                    text: '2026 © All rights reserved by TCL Informatix  ',
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        color: Colors.blue
+                    ),
+                  ),
+                  WidgetSpan(
+                    alignment: PlaceholderAlignment.middle,
+                    child: InkWell(
+                      onTap: () {
+                        _launchUrl(Uri.parse('https://site.tclinformatix.com/'));
+                      },
+                      child: Image.asset(
+                        'assets/logos/tcl_informatix_logo_no_padding.png',
+                        width: 24,
+                        height: 24,
+                      ),
+                    ),
+                  )
+                ]
+              ),
+            ),
+          )
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () {
+            Navigator.of(context).pop();
+          },
+          child: const Text('Close'),
+        )
+      ],
+    );
+  }
+}
 

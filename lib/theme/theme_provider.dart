@@ -19,7 +19,7 @@ class ThemeProvider extends ChangeNotifier {
   static const String _fontSizeModeKey = "font_size_mode";
   static const String _fontScaleFactorKey = "font_scale_factor";
 
-  ThemeMode _themeMode = ThemeMode.dark;
+  ThemeMode _themeMode = ThemeMode.system;
   FontSizeMode _fontSizeMode = FontSizeMode.system;
   double _fontScaleFactor = 1.0;
 

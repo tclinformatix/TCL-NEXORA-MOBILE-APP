@@ -12,6 +12,37 @@ import 'app_shell.dart';
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
+  Widget _buildSegment(
+    BuildContext context, {
+    required IconData icon,
+    required String label,
+    Color? iconColor,
+  }) {
+    final color = Theme.of(context).brightness == Brightness.dark ? Colors.white : null;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 18, color: iconColor ?? color),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: color,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _themeSection(BuildContext context, ThemeProvider themeProvider) {
     return InfoCardDetailed(
       color: AppTheme.primaryColor,
@@ -19,28 +50,37 @@ class SettingsScreen extends StatelessWidget {
       title: 'Theme',
       subtitle: 'Choose how Nexora looks on this device',
       rows: [
-        SegmentedButton<ThemeMode>(
-          segments: const [
-            ButtonSegment(
-              value: ThemeMode.light,
-              label: Text('Light'),
-              icon: Icon(Icons.light_mode_outlined, size: 18),
-            ),
-            ButtonSegment(
-              value: ThemeMode.dark,
-              label: Text('Dark'),
-              icon: Icon(Icons.dark_mode_outlined, size: 18),
-            ),
-            ButtonSegment(
-              value: ThemeMode.system,
-              label: Text('System'),
-              icon: Icon(Icons.brightness_auto_outlined, size: 18),
-            ),
-          ],
-          selected: {themeProvider.themeMode},
-          showSelectedIcon: false,
-          onSelectionChanged: (selection) =>
-              themeProvider.setThemeMode(selection.first),
+        SizedBox(
+          width: double.infinity,
+          child: CupertinoSlidingSegmentedControl<ThemeMode>(
+            groupValue: themeProvider.themeMode,
+            // thumbColor: Theme.of(context).brightness == Brightness.dark ? Colors.grey.shade700 : Colors.white,
+            children: {
+              ThemeMode.light: _buildSegment(
+                context,
+                icon: Icons.light_mode_rounded,
+                iconColor: Colors.amber,
+                label: 'Light',
+              ),
+              ThemeMode.dark: _buildSegment(
+                context,
+                icon: Icons.dark_mode,
+                iconColor: Theme.of(context).brightness == Brightness.dark ? Colors.white : AppTheme.primaryColor,
+                label: 'Dark',
+              ),
+              ThemeMode.system: _buildSegment(
+                context,
+                icon: Icons.brightness_auto_outlined,
+                iconColor: Colors.blue,
+                label: 'System',
+              ),
+            },
+            onValueChanged: (mode) {
+              if (mode != null) {
+                themeProvider.setThemeMode(mode);
+              }
+            },
+          ),
         ),
       ],
     );
@@ -52,31 +92,37 @@ class SettingsScreen extends StatelessWidget {
     final isCustom = themeProvider.fontSizeMode == FontSizeMode.custom;
 
     return InfoCardDetailed(
+
       color: AppTheme.primaryColor,
       icon: Icons.format_size_rounded,
       title: 'Font Size',
       subtitle: 'Use the system text size, or set your own scale',
       rows: [
-        SegmentedButton<FontSizeMode>(
-          segments: const [
-            ButtonSegment(
-              value: FontSizeMode.system,
-              label: Text('System Default'),
-              icon: Icon(Icons.phone_iphone_rounded, size: 18),
-            ),
-            ButtonSegment(
-              value: FontSizeMode.custom,
-              label: Text('Custom'),
-              icon: Icon(Icons.tune_rounded, size: 18),
-            ),
-          ],
-          selected: {themeProvider.fontSizeMode},
-          showSelectedIcon: false,
-          onSelectionChanged: (selection) =>
-              themeProvider.setFontSizeMode(selection.first),
+        SizedBox(
+          width: double.infinity,
+          child: CupertinoSlidingSegmentedControl<FontSizeMode>(
+            groupValue: themeProvider.fontSizeMode,
+            children: {
+              FontSizeMode.system: _buildSegment(
+                context,
+                icon: Icons.phone_iphone_rounded,
+                label: 'System Default',
+              ),
+              FontSizeMode.custom: _buildSegment(
+                context,
+                icon: Icons.tune_rounded,
+                label: 'Custom',
+              ),
+            },
+            onValueChanged: (mode) {
+              if (mode != null) {
+                themeProvider.setFontSizeMode(mode);
+              }
+            },
+          ),
         ),
         AnimatedSize(
-          duration: const Duration(milliseconds: 200),
+          duration: const Duration(milliseconds: 300),
           curve: Curves.easeOutCubic,
           alignment: Alignment.topCenter,
           child: !isCustom
@@ -118,7 +164,7 @@ class SettingsScreen extends StatelessWidget {
                         child: Text(
                           'The quick brown fox jumps over the lazy dog.',
                           textScaler: TextScaler.linear(themeProvider.fontScaleFactor),
-                          style: Theme.of(context).textTheme.bodyMedium,
+                          style: Theme.of(context).textTheme.bodySmall,
                         ),
                       ),
                     ],
@@ -140,12 +186,29 @@ class SettingsScreen extends StatelessWidget {
           const CustomSliverAppBar(title: 'Settings'),
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-            sliver: SliverList.list(
-              children: [
-                _themeSection(context, themeProvider),
-                const SizedBox(height: 16),
-                _fontSizeSection(context, themeProvider),
-              ],
+            sliver: SliverToBoxAdapter(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final isWide = constraints.maxWidth >= 600;
+                  if (isWide) {
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: _themeSection(context, themeProvider)),
+                        const SizedBox(width: 12),
+                        Expanded(child: _fontSizeSection(context, themeProvider)),
+                      ],
+                    );
+                  }
+                  return Column(
+                    children: [
+                      _themeSection(context, themeProvider),
+                      const SizedBox(height: 12),
+                      _fontSizeSection(context, themeProvider),
+                    ],
+                  );
+                },
+              ),
             ),
           ),
         ],

@@ -144,7 +144,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
         slivers: [
           const CustomSliverAppBar(title: 'Change Password'),
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
             sliver: SliverToBoxAdapter(
               child: Form(
                 key: _formKey,
@@ -153,13 +153,13 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _headerCard(context),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 12),
                     _fieldsCard(context, isSubmitting),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 12),
                     _passwordCriteriaCard(context),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 12),
                     _securityRecommendationsCard(context),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 16),
                     _actionButtons(context, isSubmitting),
                   ],
                 ),
@@ -173,13 +173,14 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
 
   Widget _headerCard(BuildContext context) {
     return Card(
+      margin: EdgeInsets.zero,
       shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(12),
         child: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
                 color: AppTheme.primaryColor.withAlpha(30),
                 borderRadius: BorderRadius.circular(14),
@@ -189,7 +190,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                 color: AppTheme.primaryColor,
               ),
             ),
-            const SizedBox(width: 14),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -197,14 +198,14 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                 children: [
                   Text(
                     'Change Password',
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           fontWeight: FontWeight.bold,
                         ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     'Update your credentials to keep your account safe and secure.',
-                    style: Theme.of(context).textTheme.bodySmall,
+                    style: Theme.of(context).textTheme.labelLarge,
                   ),
                 ],
               ),
@@ -217,6 +218,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
 
   Widget _fieldsCard(BuildContext context, bool isSubmitting) {
     return Card(
+      margin: EdgeInsets.zero,
       shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -275,6 +277,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   Widget _passwordCriteriaCard(BuildContext context) {
     final metCount = _metCriteriaCount;
     return Card(
+      margin: EdgeInsets.zero,
       shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -345,6 +348,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
     ];
 
     return Card(
+      margin: EdgeInsets.zero,
       shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
         padding: const EdgeInsets.all(16),

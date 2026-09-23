@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import 'package:nexora/providers/authProviders/auth_provider.dart';
 import 'package:nexora/providers/common_properties_provider.dart';
 import 'package:nexora/routes/app_routes.dart';
+import 'package:shimmer/shimmer.dart';
 
 /// The splash screen.
 ///
@@ -65,20 +66,21 @@ class _SplashScreenState extends State<SplashScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            ImageSpinner(
-              speed: 0.4,
-              child: Image.asset(
-                'assets/logos/nexora_logo_no_text.png',
-                width: 150,
-                height: 150,
-              ),
+            Image.asset(
+              'assets/logos/nexora_logo_no_text.png',
+              width: 150,
+              height: 150,
             ),
 
             const SizedBox(height: 24),
 
-            Image.asset(
-              'assets/logos/nexora_logo_only_text.png',
-              width: 150,
+            Shimmer.fromColors(
+              baseColor: Theme.of(context).brightness == Brightness.dark ? Colors.white38 : Colors.black12,
+              highlightColor: Theme.of(context).brightness == Brightness.dark ? Colors.white70 : Colors.black45,
+              child: Image.asset(
+                'assets/logos/nexora_logo_only_text.png',
+                width: 150,
+              ),
             )
             // const SizedBox(height: 24),
             // const CircularProgressIndicator(),
