@@ -436,6 +436,8 @@ class AppTheme {
   );
 
   static DrawerThemeData defaultDrawerTheme = DrawerThemeData(
+    shape: Border(right: BorderSide(color: Colors.grey.withAlpha(60))),
+    endShape: Border(left: BorderSide(color: Colors.grey.withAlpha(60))),
     backgroundColor: ThemeData.light().colorScheme.surface.withAlpha(100),
     scrimColor: Colors.white54
   );
@@ -475,6 +477,8 @@ class AppTheme {
       borderRadius: BorderRadiusGeometry.circular(24),
     ),
     checkmarkColor: primaryColor,
+    backgroundColor: ThemeData.light().colorScheme.surfaceContainer,
+    selectedColor: Colors.blue.shade800.withAlpha(60),
   );
 
   static DatePickerThemeData defaultDatePickerTheme = DatePickerThemeData(
@@ -602,7 +606,10 @@ class AppTheme {
     ),
 
     checkboxTheme: defaultCheckboxTheme,
-    chipTheme: defaultChipTheme,
+    chipTheme: defaultChipTheme.copyWith(
+      backgroundColor: ThemeData.dark().colorScheme.surfaceContainer,
+      selectedColor: Colors.blue.shade300.withAlpha(60),
+    ),
 
     textSelectionTheme: TextSelectionThemeData(
       cursorColor: primaryForegroundColorDark,

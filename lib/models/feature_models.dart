@@ -277,50 +277,58 @@ const Map<String, dynamic> featurePriorities = {
     'icon': Icons.event_available_outlined,
     'label': 'Leave Management',
     'children': {
-      'employee-encashment': {
+      'employee-leave-management': {
         'priority': 1,
-        'label': 'Employee Encashment',
-      },
-      'employee-leave': {
-        'priority': 2,
-        'label': 'Employee Leave',
-      },
-      'encashment-approval': {
-        'priority': 3,
-        'label': 'Encashment Approval',
-      },
-      'encashment-signatory-layers': {
-        'priority': 4,
-        'label': 'Encashment Signatory Layers'
-      },
-      'hr-encashment': {
-        'priority': 5,
-        'label': 'HR Encashment',
-      },
-      'hr-leave-requests': {
-        'priority': 6,
-        'label': 'HR Leave Requests',
-      },
-      'leave-approval': {
-        'priority': 7,
-        'label': 'Leave Approval',
-      },
-      'leave-balance': {
-        'priority': 8,
-        'label': 'Leave Balance',
+        'label': 'Employee Leave Management',
       },
       'leave-policy': {
+        'priority': 2,
+        'label': 'Leave Policies',
+      },
+      'leave-balance': {
+        'priority': 3,
+        'label': 'Leave Balances',
+      },
+      'signatory-layers': {
+        'priority': 4,
+        'label': 'Signatory Layers',
+      },
+      'my-leave-requests': {
+        'priority': 5,
+        'label': 'My Leave Requests',
+      },
+      'encashment-signatory-layers': {
+        'priority': 6,
+        'label': 'Encashment Signatory Layers'
+      },
+      'employee-encashment': {
+        'priority': 7,
+        'label': 'Employee Encashment',
+      },
+      'encashment-approval': {
+        'priority': 8,
+        'label': 'Encashment Approval',
+      },
+      'hr-encashment': {
         'priority': 9,
-        'label': 'Leave Policy',
+        'label': 'Encashment by HR',
       },
       'leave-reports': {
         'priority': 10,
         'label': 'Leave Reports',
       },
-      'signatory-layers': {
-        'priority': 11,
-        'label': 'Signatory Layers',
-      },
+      // 'employee-leave': {
+      //   'priority': 2,
+      //   'label': 'Employee Leave',
+      // },
+      // 'hr-leave-requests': {
+      //   'priority': 6,
+      //   'label': 'HR Leave Requests',
+      // },
+      // 'leave-approval': {
+      //   'priority': 7,
+      //   'label': 'Leave Approval',
+      // },
     }
   },
   'payroll': {

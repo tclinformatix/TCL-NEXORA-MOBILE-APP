@@ -961,7 +961,7 @@ class _AppDrawerState extends State<AppDrawer> {
       child: DecoratedBox(
         key: _accountTileKey,
         decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surface,
+          color: Colors.blueGrey.withAlpha(40),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: Colors.blueGrey.withAlpha(100)),
         ),

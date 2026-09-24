@@ -69,6 +69,9 @@ class MultiSelectSearchableDropdown<T> extends StatefulWidget {
   /// Whether to render the "Selected: N" badge on the label row.
   final bool showSelectedCount;
 
+  /// Whether to render a separator between options.
+  final bool showItemSeparator;
+
   /// Max height of the selected-chips area in the closed field before it
   /// starts scrolling.
   final double chipsAreaMaxHeight;
@@ -97,6 +100,7 @@ class MultiSelectSearchableDropdown<T> extends StatefulWidget {
     this.isLoadingMore = false,
     this.onLoadMore,
     this.showSelectedCount = true,
+    this.showItemSeparator = false,
     this.chipsAreaMaxHeight = 140,
     this.disabledHint,
   });
@@ -449,6 +453,7 @@ class _MultiSelectSearchableDropdownState<T>
                 visibleCount: visibleOptions.length,
                 onSelectAll: showSelectAll ? _selectAllLoaded : null,
                 onDeselectAll: showDeselectAll ? _deselectAllLoaded : null,
+                showItemSeparator: widget.showItemSeparator,
                 isLoading: widget.isLoading,
                 hasMore: widget.hasMore,
                 isLoadingMore: widget.isLoadingMore,
@@ -529,6 +534,7 @@ class _MultiSelectPanel extends StatefulWidget {
   final int visibleCount;
   final VoidCallback? onSelectAll;
   final VoidCallback? onDeselectAll;
+  final bool showItemSeparator;
   final bool isLoading;
   final bool hasMore;
   final bool isLoadingMore;
@@ -545,6 +551,7 @@ class _MultiSelectPanel extends StatefulWidget {
     required this.visibleCount,
     required this.onSelectAll,
     required this.onDeselectAll,
+    this.showItemSeparator = false,
     required this.isLoading,
     required this.hasMore,
     required this.isLoadingMore,
@@ -592,7 +599,7 @@ class _MultiSelectPanelState extends State<_MultiSelectPanel> {
                   controller: searchController,
                   hint: widget.searchHint,
                   isDense: true,
-                  autoFocus: true,
+                  autoFocus: false,
                   prefixIcon: const Icon(Icons.search_rounded, size: 18),
                   onChanged: (v) => widget.onSearchChanged?.call(v ?? ''),
                   suffix: searchController.text.isNotEmpty
@@ -685,12 +692,23 @@ class _MultiSelectPanelState extends State<_MultiSelectPanel> {
     return Scrollbar(
       controller: _scrollController,
       thumbVisibility: true,
-      child: ListView.builder(
+      child: ListView.separated(
         controller: _scrollController,
         shrinkWrap: true,
         padding: EdgeInsets.zero,
         itemCount: widget.optionCount,
         itemBuilder: widget.optionTileBuilder,
+        separatorBuilder: (context, index) {
+          if (widget.showItemSeparator) {
+            return Divider(
+              color: Theme.of(context).dividerColor.withAlpha(60),
+              height: 4,
+            );
+          }
+          else {
+            return const SizedBox.shrink();
+          }
+        },
       ),
     );
   }

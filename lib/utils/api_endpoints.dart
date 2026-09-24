@@ -345,6 +345,22 @@ class ApiEndpoints {
   static String employeeSpecificHolidayHistoryById(String pk) =>
       '$employeeSpecificHolidayBaseUrl/$pk/history/';
 
+  // Employee Leave Management
+  static const String employeeLeaveManagementBaseUrl =
+      '/service_leave_management/leave-management';
+  static const String employeeLeaveManagementUtils =
+      '$employeeLeaveManagementBaseUrl/utils/';
+  static const String employeeLeaveManagementFetch =
+      '$employeeLeaveManagementBaseUrl/fetch/';
+  static const String employeeLeaveManagementDownloadSummary =
+      '$employeeLeaveManagementBaseUrl/download_leave_request_summary/';
+  static const String employeeLeaveManagementBulkAction =
+      '$employeeLeaveManagementBaseUrl/bulk-action/';
+  static const String employeeLeaveManagementModelHistory =
+      '$employeeLeaveManagementBaseUrl/model-history/';
+  static String employeeLeaveManagementHistoryById(String pk) =>
+      '$employeeLeaveManagementBaseUrl/$pk/history/';
+
   // Salary Advance Endpoints
   static const String salaryAdvanceBaseUrl = '/salary_advances';
   static const String salaryAdvanceEmployeeBaseUrl =

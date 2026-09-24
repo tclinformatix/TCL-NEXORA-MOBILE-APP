@@ -249,6 +249,24 @@ class _SalaryAdvanceBulkDisburseModalState
           ),
           const SizedBox(height: 16),
 
+          CustomTextFormField(
+            isRequired: true,
+            controller: _disbursementDateController,
+            label: 'Disbursement Date',
+            hint: 'Select date',
+            isReadOnly: true,
+            suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
+            onTap: _pickDisbursementDate,
+          ),
+          const SizedBox(height: 16),
+
+          CustomTextFormField(
+            controller: _referenceNoController,
+            label: 'Reference No',
+            hint: 'Optional',
+          ),
+          const SizedBox(height: 16),
+
           Text('Payment Method', style: Theme.of(context).textTheme.labelLarge),
           const SizedBox(height: 8),
           Wrap(
@@ -274,33 +292,6 @@ class _SalaryAdvanceBulkDisburseModalState
           ),
           const SizedBox(height: 16),
 
-          CustomTextFormField(
-            isRequired: true,
-            controller: _disbursementDateController,
-            label: 'Disbursement Date',
-            hint: 'Select date',
-            isReadOnly: true,
-            suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
-            onTap: _pickDisbursementDate,
-          ),
-          const SizedBox(height: 16),
-
-          CustomTextFormField(
-            controller: _referenceNoController,
-            label: 'Reference No',
-            hint: 'Optional',
-          ),
-          const SizedBox(height: 16),
-
-          CustomTextFormField(
-            controller: _remarksController,
-            label: 'Remarks',
-            hint: 'Optional',
-            minLines: 2,
-            maxLines: 4,
-          ),
-          const SizedBox(height: 16),
-
           if (provider.erpAccountsStatus == DataUiStatus.loading) ...[
             const Center(
               child: Padding(
@@ -322,6 +313,15 @@ class _SalaryAdvanceBulkDisburseModalState
           ] else ...[
             ..._buildMethodFields(context, provider),
           ],
+          const SizedBox(height: 16),
+
+          CustomTextFormField(
+            controller: _remarksController,
+            label: 'Remarks',
+            hint: 'Optional',
+            minLines: 2,
+            maxLines: 4,
+          ),
           const SizedBox(height: 24),
 
           ElevatedButton.icon(
@@ -350,12 +350,20 @@ class _SalaryAdvanceBulkDisburseModalState
           EntityFilterDropdown<SalaryAdvanceErpBankAccountModel>(
             label: 'Paid From',
             icon: Icons.account_balance_outlined,
-            defaultValue: 'Use Company Default',
+            defaultValue: 'Company Default Payroll Account',
             items: provider.erpBankAccounts,
             displayText: (b) => b.displayName,
             idOf: (b) => b.id,
             selectedId: _selectedBankAccountId,
             onChanged: (id) => _onBankAccountChanged(id as String?),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              "Which account the money leaves — this is what next month's bank "
+              "reconciliation is done against. Leave blank to use the company default.",
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
           ),
           const SizedBox(height: 16),
         ];
@@ -364,13 +372,21 @@ class _SalaryAdvanceBulkDisburseModalState
           EntityFilterDropdown<SalaryAdvanceErpCashAccountModel>(
             label: 'Cash Account',
             icon: Icons.payments_outlined,
-            defaultValue: 'Use Company Default',
+            defaultValue: 'Company Default Cash Account',
             items: provider.erpCashAccounts,
             displayText: (c) => c.displayName,
             idOf: (c) => c.id,
             selectedId: _selectedCashAccountId,
             onChanged: (id) =>
                 setState(() => _selectedCashAccountId = id as String?),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              "Which float the money comes out of. A site office's cash is not head "
+              "office's, and posting both to one account makes neither countable.",
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
           ),
           const SizedBox(height: 16),
         ];
@@ -386,6 +402,14 @@ class _SalaryAdvanceBulkDisburseModalState
             idOf: (b) => b.id,
             selectedId: _selectedBankAccountId,
             onChanged: (id) => _onBankAccountChanged(id as String?),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              "Which account the money leaves — this is what next month's bank "
+              "reconciliation is done against. Leave blank to use the company default.",
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
           ),
           const SizedBox(height: 16),
           if (provider.erpChequeBooksStatus == DataUiStatus.loading) ...[
@@ -426,7 +450,7 @@ class _SalaryAdvanceBulkDisburseModalState
           const SizedBox(height: 8),
           Text(
             'Each employee below will receive their own cheque (next available leaf), payee-named automatically:',
-            style: Theme.of(context).textTheme.labelMedium,
+            style: Theme.of(context).textTheme.labelLarge,
           ),
           const SizedBox(height: 8),
           Wrap(

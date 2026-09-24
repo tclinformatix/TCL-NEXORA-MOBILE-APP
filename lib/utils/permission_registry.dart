@@ -37,6 +37,7 @@ class PermissionFeature {
   static const companyHoliday = "company-holiday";
   static const employeeSpecificHoliday = "employee-specific-holiday";
   static const leaveManagement = "leave-management";
+  static const employeeLeaveManagement = "employee-leave-management";
   static const leavePolicy = "leave-policy";
   static const leaveApproval = "leave-approval";
   static const leaveBalance = "leave-balance";
@@ -176,6 +177,7 @@ class PermissionAction {
   static const auditView = "audit-view";
   static const auditViewModel = "audit-view-model";
   static const disburse = "disburse";
+  static const bulk = "bulk";
   static const accountCodeEdit = "account_code_edit";
   static const submit = "submit";
   static const resubmit = "resubmit";

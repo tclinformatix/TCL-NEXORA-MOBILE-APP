@@ -35,6 +35,7 @@ import '../screens/projectManagement/boq_management_screen.dart';
 import '../screens/projectManagement/project_works_screen.dart';
 import '../screens/requisitionManagement/requisition_details_screen.dart';
 import '../screens/salaryAdvance/salary_advance_management.dart';
+import '../screens/leaveManagement/employee_leave_management_screen.dart';
 import '../screens/attendance/attendance_settings_screen.dart';
 import '../screens/attendance/workshifts_screen.dart';
 import '../screens/attendance/workshift_details_screen.dart';
@@ -80,6 +81,10 @@ class AppRoutes {
       '/salary-advance/salary-advance-approval';
   static const String salaryAdvanceManagement =
       '/salary-advance/salary-advance-management';
+
+  // Leave Management Routes
+  static const String employeeLeaveManagement =
+      '/leave-management/employee-leave-management';
 
   // Accounting Routes
   static const String accountingConfiguration =
@@ -202,6 +207,12 @@ class AppRoutes {
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
       };
     }
+    if (groupKey == 'leave-management') {
+      return switch (featureName) {
+        'employee-leave-management' => AppRoutes.employeeLeaveManagement,
+        _ => featureRoute(groupKey: groupKey, featureName: featureName),
+      };
+    }
     if (groupKey == 'accounting') {
       return switch (featureName) {
         'accounting-configuration' => AppRoutes.accountingConfiguration,
@@ -299,6 +310,7 @@ class AppRoutes {
     employeesAddEmployee: (context) => const AddEmployeeScreen(),
 
     salaryAdvanceManagement: (context) => const SalaryAdvanceManagement(),
+    employeeLeaveManagement: (context) => const EmployeeLeaveManagementScreen(),
 
     accountingConfiguration: (context) => const AccountingConfiguration(),
     accountingChartOfAccounts: (context) => const ChartOfAccounts(),

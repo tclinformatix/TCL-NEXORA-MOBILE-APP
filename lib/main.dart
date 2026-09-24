@@ -43,6 +43,7 @@ import 'package:nexora/providers/attendanceProviders/company_holiday_provider.da
 import 'package:nexora/providers/attendanceProviders/company_holiday_details_provider.dart';
 import 'package:nexora/providers/attendanceProviders/employee_specific_holiday_provider.dart';
 import 'package:nexora/providers/salaryAdvanceProviders/salary_advance_management_provider.dart';
+import 'package:nexora/providers/leaveManagementProviders/employee_leave_management_provider.dart';
 import 'package:nexora/repositories/attendanceRepositories/attendance_settings_repository.dart';
 import 'package:nexora/repositories/attendanceRepositories/workshifts_repository.dart';
 import 'package:nexora/repositories/attendanceRepositories/manual_attendance_repository.dart';
@@ -51,6 +52,7 @@ import 'package:nexora/repositories/attendanceRepositories/my_regularization_req
 import 'package:nexora/repositories/attendanceRepositories/overtime_repository.dart';
 import 'package:nexora/repositories/attendanceRepositories/holiday_repository.dart';
 import 'package:nexora/repositories/salaryAdvanceRepositories/salary_advance_management_repository.dart';
+import 'package:nexora/repositories/leaveManagementRepositories/employee_leave_management_repository.dart';
 import 'package:nexora/providers/employeeProviders/employee_bulk_operations_provider.dart';
 import 'package:nexora/providers/employeeProviders/employee_export_data_provider.dart';
 import 'package:nexora/providers/accounting/accounting_configuration_provider.dart';
@@ -197,6 +199,12 @@ Future<void> main() async {
         Provider(
           create: (context) => SalaryAdvanceManagementRepository(
             apiService: context.read<ApiService>(),
+          ),
+        ),
+        Provider(
+          create: (context) => EmployeeLeaveManagementRepository(
+            apiService: context.read<ApiService>(),
+            downloadManager: context.read<DownloadManager>(),
           ),
         ),
         Provider(
@@ -386,6 +394,11 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => SalaryAdvanceManagementProvider(
             repository: context.read<SalaryAdvanceManagementRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => EmployeeLeaveManagementProvider(
+            repository: context.read<EmployeeLeaveManagementRepository>(),
           ),
         ),
         ChangeNotifierProvider(
