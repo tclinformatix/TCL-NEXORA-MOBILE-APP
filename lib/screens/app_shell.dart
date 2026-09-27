@@ -13,7 +13,6 @@ import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:nexora/widgets/loaders/skeleton/app_shell_drawer_skeleton_loader.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
-import 'package:shimmer/shimmer.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../models/feature_models.dart';
 import '../providers/authProviders/auth_provider.dart';
@@ -596,7 +595,18 @@ class _AppDrawerState extends State<AppDrawer> {
     action();
   }
 
-  final Map<String, GlobalKey> _childItemKeys = {};
+  final Map<String, GlobalKey> _routeItemKeys = {};
+
+  GlobalKey _keyForRoute(String route) =>
+      _routeItemKeys.putIfAbsent(route, () => GlobalKey());
+
+  void _scrollToCurrentItem() {
+    if (!mounted) return;
+    final itemContext = _routeItemKeys[widget.currentRoute]?.currentContext;
+    if (itemContext != null) {
+      Scrollable.ensureVisible(itemContext, alignment: 0.5);
+    }
+  }
 
   Widget _buildSectionHeader(BuildContext context, String label) {
     return Container(
@@ -611,8 +621,14 @@ class _AppDrawerState extends State<AppDrawer> {
     );
   }
 
-  Widget _buildGeneralItems({required IconData icon, String? currentRoute, required String label, required VoidCallback onTap}) {
+  Widget _buildGeneralItems({
+    required IconData icon,
+    String? route,
+    required String label,
+    required VoidCallback onTap,
+  }) {
     return Padding(
+      key: route == null ? null : _keyForRoute(route),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       child: Material(
         type: MaterialType.transparency,
@@ -622,7 +638,7 @@ class _AppDrawerState extends State<AppDrawer> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
-              color: currentRoute != null && currentRoute == widget.currentRoute ? selectedItemColor : null,
+              color: route != null && route == widget.currentRoute ? selectedItemColor : null,
               borderRadius: BorderRadius.circular(10),
             ),
             child: Row(
@@ -685,10 +701,9 @@ class _AppDrawerState extends State<AppDrawer> {
         children: children.map((childFeature) {
           if (childFeature.hasPermission != true) return const SizedBox.shrink();
           final route = AppRoutes.resolveRoute(groupKey, childFeature.name ?? '');
-          final key = _childItemKeys.putIfAbsent(route, () => GlobalKey());
           final selected = currentRoute == route;
           return _DrawerChildTile(
-            key: key,
+            key: _keyForRoute(route),
             label: childFeature.label ?? (childFeature.name ?? 'Feature'),
             selected: selected,
             onTap: () {
@@ -707,7 +722,7 @@ class _AppDrawerState extends State<AppDrawer> {
     items.addAll([
       _buildGeneralItems(
         icon: Icons.settings,
-        currentRoute: currentRoute,
+        route: AppRoutes.settings,
         label: 'Settings',
         onTap: () => Navigator.pushNamed(context, AppRoutes.settings)
       ),
@@ -1024,16 +1039,7 @@ class _AppDrawerState extends State<AppDrawer> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final key = _childItemKeys[widget.currentRoute];
-
-      if (key?.currentContext != null) {
-        Scrollable.ensureVisible(
-          key!.currentContext!,
-          alignment: 0.5,
-        );
-      }
-    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToCurrentItem());
   }
 
   @override
@@ -1063,31 +1069,36 @@ class _AppDrawerState extends State<AppDrawer> {
               _buildBrandingHeader(context, commonProperties),
               const Divider(height: 1),
               Expanded(
-                child: ListView(
-                  padding: EdgeInsets.zero,
-                  children: [
-                    if (permissionsProvider.featureDataUiStatus ==
-                        DataUiStatus.loading)
-                      const Padding(
-                        padding:
-                            EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                        child: AppShellDrawerSkeletonLoader(),
-                      ),
-                    if (permissionsProvider.featureDataUiStatus ==
-                        DataUiStatus.error)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 8,
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (permissionsProvider.featureDataUiStatus ==
+                          DataUiStatus.loading)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 8,
+                          ),
+                          child: AppShellDrawerSkeletonLoader(),
                         ),
-                        child: Text(
-                          permissionsProvider.featurePermissionsErrorMessage ??
-                              'Failed to load permissions',
-                          style: Theme.of(context).textTheme.bodySmall,
+                      if (permissionsProvider.featureDataUiStatus ==
+                          DataUiStatus.error)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 8,
+                          ),
+                          child: Text(
+                            permissionsProvider
+                                    .featurePermissionsErrorMessage ??
+                                'Failed to load permissions',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
                         ),
-                      ),
-                    ..._buildSectionedItems(context, features, currentRoute),
-                  ],
+                      ..._buildSectionedItems(context, features, currentRoute),
+                    ],
+                  ),
                 ),
               ),
               Padding(
@@ -1194,7 +1205,7 @@ class _AboutAppDialogState extends State<AboutAppDialog> {
                 ],
               ),
             ) :
-            SizedBox.shrink(),
+            const SizedBox.shrink(),
           ),
 
           Padding(

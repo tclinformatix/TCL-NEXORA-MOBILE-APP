@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:nexora/theme/app_theme.dart';
 import 'package:nexora/theme/theme_provider.dart';
-import 'package:nexora/widgets/loaders/image_spinner.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/providers/authProviders/auth_provider.dart';
 import 'package:nexora/providers/common_properties_provider.dart';

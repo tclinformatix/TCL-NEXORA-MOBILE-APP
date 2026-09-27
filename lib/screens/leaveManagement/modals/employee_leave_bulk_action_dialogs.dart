@@ -42,7 +42,7 @@ class _EmployeeLeaveBulkActionConfirmationModalState
     final isReject = widget.action == EmployeeLeaveBulkAction.reject;
     final actionLabel = isReject ? 'Reject' : 'Approve';
     final actionColor = isReject ? AppTheme.dangerColor : Colors.green.shade700;
-    final viewInsets = MediaQuery.viewInsetsOf(context);
+    MediaQuery.viewInsetsOf(context);
 
     return SafeArea(
       child: Padding(
