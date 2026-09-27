@@ -1,3 +1,4 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -906,6 +907,238 @@ class EmployeeLeaveManagementProvider extends ChangeNotifier
     }
   }
 
+  // ── Create Form ──────────────────────────────────────────────────────────
+  //
+  // The create-request form is opened from the list screen's FAB. It has its
+  // own company/employee-scoped state, independent of the filter drawer's
+  // (the form lets the user pick a different company than the one currently
+  // filtered) — same pattern as Workshifts' `formLocations`/`formDepartments`.
+
+  UtilsPaginatedList<EmployeeLeaveEmployeeOptionModel> _formEmployeesPage =
+      UtilsPaginatedList.initial();
+  bool _formEmployeesLoading = false;
+  bool _formEmployeesLoadingMore = false;
+  String _formEmployeeSearch = '';
+
+  List<EmployeeLeaveEmployeeOptionModel> get formEmployees =>
+      _formEmployeesPage.results;
+  bool get formEmployeesLoading => _formEmployeesLoading;
+  bool get formEmployeesLoadingMore => _formEmployeesLoadingMore;
+  bool get formEmployeesHasMore => _formEmployeesPage.hasMore;
+
+  Future<void> loadFormEmployees({required int companyId}) async {
+    _formEmployeesLoading = true;
+    notifyListeners();
+    try {
+      final result = await _repository.fetchUtils(
+        companyId: companyId,
+        employee: true,
+        employeeSearch: _formEmployeeSearch.isEmpty
+            ? null
+            : _formEmployeeSearch,
+      );
+      _formEmployeesPage = result.employees ?? UtilsPaginatedList.initial();
+    } catch (_) {
+    } finally {
+      _formEmployeesLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> searchFormEmployees({
+    required int companyId,
+    required String query,
+  }) async {
+    _formEmployeeSearch = query;
+    await loadFormEmployees(companyId: companyId);
+  }
+
+  Future<void> loadMoreFormEmployees({required int companyId}) async {
+    if (_formEmployeesLoadingMore || !_formEmployeesPage.hasMore) return;
+    _formEmployeesLoadingMore = true;
+    notifyListeners();
+    try {
+      final result = await _repository.fetchUtils(
+        companyId: companyId,
+        employee: true,
+        employeeSearch: _formEmployeeSearch.isEmpty
+            ? null
+            : _formEmployeeSearch,
+        employeePageParams: _formEmployeesPage.nextPageQueryParams,
+      );
+      _formEmployeesPage = _formEmployeesPage.appendPage(
+        result.employees ?? UtilsPaginatedList.initial(),
+      );
+    } catch (_) {
+    } finally {
+      _formEmployeesLoadingMore = false;
+      notifyListeners();
+    }
+  }
+
+  DataUiStatus _eligiblePoliciesStatus = DataUiStatus.initial;
+  List<EmployeeLeaveEligiblePolicyModel> _eligiblePolicies = const [];
+
+  DataUiStatus get eligiblePoliciesStatus => _eligiblePoliciesStatus;
+  List<EmployeeLeaveEligiblePolicyModel> get eligiblePolicies =>
+      _eligiblePolicies;
+
+  Future<void> fetchEligiblePolicies({
+    required int companyId,
+    required String employeeId,
+  }) async {
+    _eligiblePoliciesStatus = DataUiStatus.loading;
+    notifyListeners();
+    try {
+      final result = await _repository.fetchEligiblePolicies(
+        companyId: companyId,
+        employeeId: employeeId,
+      );
+      _eligiblePolicies = result.results;
+      _eligiblePoliciesStatus = DataUiStatus.loaded;
+    } catch (_) {
+      _eligiblePolicies = const [];
+      _eligiblePoliciesStatus = DataUiStatus.error;
+    } finally {
+      notifyListeners();
+    }
+  }
+
+  DataUiStatus _policyBreakdownStatus = DataUiStatus.initial;
+  EmployeeLeavePolicyBreakdownModel? _policyBreakdown;
+
+  DataUiStatus get policyBreakdownStatus => _policyBreakdownStatus;
+  EmployeeLeavePolicyBreakdownModel? get policyBreakdown => _policyBreakdown;
+
+  Future<void> fetchPolicyBreakdown({
+    required int companyId,
+    required int leavePolicyId,
+    required String employeeId,
+  }) async {
+    _policyBreakdownStatus = DataUiStatus.loading;
+    notifyListeners();
+    try {
+      _policyBreakdown = await _repository.fetchPolicyBreakdown(
+        companyId: companyId,
+        leavePolicyId: leavePolicyId,
+        employeeId: employeeId,
+      );
+      _policyBreakdownStatus = DataUiStatus.loaded;
+    } catch (_) {
+      _policyBreakdown = null;
+      _policyBreakdownStatus = DataUiStatus.error;
+    } finally {
+      notifyListeners();
+    }
+  }
+
+  void clearPolicyBreakdown() {
+    _policyBreakdown = null;
+    _policyBreakdownStatus = DataUiStatus.initial;
+    notifyListeners();
+  }
+
+  DataUiStatus _previewStatus = DataUiStatus.initial;
+  EmployeeLeaveRequestPreviewModel? _requestPreview;
+
+  DataUiStatus get previewStatus => _previewStatus;
+  EmployeeLeaveRequestPreviewModel? get requestPreview => _requestPreview;
+
+  Future<void> fetchPreview({
+    required int leavePolicyId,
+    required String employeeId,
+    required String leaveStartDate,
+    required String leaveEndDate,
+    int? leaveRequestId,
+  }) async {
+    _previewStatus = DataUiStatus.loading;
+    notifyListeners();
+    try {
+      _requestPreview = await _repository.fetchPreview(
+        leavePolicyId: leavePolicyId,
+        employeeId: employeeId,
+        leaveStartDate: leaveStartDate,
+        leaveEndDate: leaveEndDate,
+        leaveRequestId: leaveRequestId,
+      );
+      _previewStatus = DataUiStatus.loaded;
+    } catch (_) {
+      _requestPreview = null;
+      _previewStatus = DataUiStatus.error;
+    } finally {
+      notifyListeners();
+    }
+  }
+
+  void clearPreview() {
+    _requestPreview = null;
+    _previewStatus = DataUiStatus.initial;
+    notifyListeners();
+  }
+
+  DataUiStatus _createStatus = DataUiStatus.initial;
+  DataUiStatus get createStatus => _createStatus;
+
+  Future<bool> createLeaveRequest({
+    required String employeeId,
+    required int leavePolicyId,
+    required String leaveStartDate,
+    required String leaveEndDate,
+    required String leaveReason,
+    List<PlatformFile> documents = const [],
+  }) async {
+    _createStatus = DataUiStatus.loading;
+    notifyListeners();
+    try {
+      await _repository.createLeaveRequest(
+        employeeId: employeeId,
+        leavePolicyId: leavePolicyId,
+        leaveStartDate: leaveStartDate,
+        leaveEndDate: leaveEndDate,
+        leaveReason: leaveReason,
+        documents: documents,
+      );
+      _createStatus = DataUiStatus.loaded;
+      CustomToast.showToast(
+        'Leave request created successfully',
+        type: ToastType.success,
+      );
+      notifyListeners();
+      await fetchLeaveRequests(page: 1);
+      return true;
+    } on ApiException catch (error) {
+      _createStatus = DataUiStatus.error;
+      CustomToast.showToast(
+        error.message ?? 'Failed to create leave request',
+        type: ToastType.error,
+      );
+      notifyListeners();
+      return false;
+    } catch (_) {
+      _createStatus = DataUiStatus.error;
+      CustomToast.showToast(
+        'Network error. Please check your connection and try again.',
+        type: ToastType.error,
+      );
+      notifyListeners();
+      return false;
+    }
+  }
+
+  void resetFormState() {
+    _formEmployeesPage = UtilsPaginatedList.initial();
+    _formEmployeesLoading = false;
+    _formEmployeesLoadingMore = false;
+    _formEmployeeSearch = '';
+    _eligiblePolicies = const [];
+    _eligiblePoliciesStatus = DataUiStatus.initial;
+    _policyBreakdown = null;
+    _policyBreakdownStatus = DataUiStatus.initial;
+    _requestPreview = null;
+    _previewStatus = DataUiStatus.initial;
+    _createStatus = DataUiStatus.initial;
+  }
+
   void resetDataAndState() {
     _hasViewPermission = false;
     _hasCreatePermission = false;
@@ -948,6 +1181,7 @@ class EmployeeLeaveManagementProvider extends ChangeNotifier
     _exportLocationsLoadingMore = false;
     _exportLocationSearch = '';
     _exportCompanyId = null;
+    resetFormState();
     notifyListeners();
   }
 }

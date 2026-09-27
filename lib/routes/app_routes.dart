@@ -35,6 +35,7 @@ import '../screens/projectManagement/boq_management_screen.dart';
 import '../screens/projectManagement/project_works_screen.dart';
 import '../screens/requisitionManagement/requisition_details_screen.dart';
 import '../screens/salaryAdvance/salary_advance_management.dart';
+import '../screens/leaveManagement/employee_leave_management_details_screen.dart';
 import '../screens/leaveManagement/employee_leave_management_screen.dart';
 import '../screens/attendance/attendance_settings_screen.dart';
 import '../screens/attendance/workshifts_screen.dart';
@@ -85,6 +86,8 @@ class AppRoutes {
   // Leave Management Routes
   static const String employeeLeaveManagement =
       '/leave-management/employee-leave-management';
+  static const String employeeLeaveManagementDetails =
+      '/leave-management/employee-leave-management-details';
 
   // Accounting Routes
   static const String accountingConfiguration =
@@ -311,6 +314,10 @@ class AppRoutes {
 
     salaryAdvanceManagement: (context) => const SalaryAdvanceManagement(),
     employeeLeaveManagement: (context) => const EmployeeLeaveManagementScreen(),
+    employeeLeaveManagementDetails: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments as int;
+      return EmployeeLeaveManagementDetailsScreen(leaveRequestId: args);
+    },
 
     accountingConfiguration: (context) => const AccountingConfiguration(),
     accountingChartOfAccounts: (context) => const ChartOfAccounts(),

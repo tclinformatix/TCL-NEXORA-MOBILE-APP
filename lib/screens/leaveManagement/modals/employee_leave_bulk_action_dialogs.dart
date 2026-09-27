@@ -84,9 +84,7 @@ class _EmployeeLeaveBulkActionConfirmationModalState
                           color: actionColor.withAlpha(24),
                           shape: RoundedSuperellipseBorder(
                             borderRadius: BorderRadius.circular(10),
-                            side: BorderSide(
-                              color: actionColor.withAlpha(70),
-                            ),
+                            side: BorderSide(color: actionColor.withAlpha(70)),
                           ),
                         ),
                         child: Row(
@@ -114,8 +112,9 @@ class _EmployeeLeaveBulkActionConfirmationModalState
                       const SizedBox(height: 16),
                       Text(
                         'Selected Requests (${widget.requests.length})',
-                        style: Theme.of(context).textTheme.labelLarge
-                            ?.copyWith(fontWeight: FontWeight.bold),
+                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                       const SizedBox(height: 8),
                       for (final request in widget.requests) ...[
@@ -131,9 +130,7 @@ class _EmployeeLeaveBulkActionConfirmationModalState
             const SizedBox(height: 8),
             CustomTextFormField(
               controller: _commentsController,
-              label: isReject
-                  ? 'Rejection Reason'
-                  : 'Comments (Optional)',
+              label: isReject ? 'Rejection Reason' : 'Comments (Optional)',
               hint: isReject
                   ? 'Enter reason for rejecting these leave requests...'
                   : 'Add comments for approving these leave requests...',
@@ -142,8 +139,8 @@ class _EmployeeLeaveBulkActionConfirmationModalState
               maxLines: 5,
               validator: isReject
                   ? (value) => value == null || value.trim().isEmpty
-                  ? 'Rejection reason is required'
-                  : null
+                        ? 'Rejection reason is required'
+                        : null
                   : null,
             ),
 

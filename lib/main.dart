@@ -43,6 +43,7 @@ import 'package:nexora/providers/attendanceProviders/company_holiday_provider.da
 import 'package:nexora/providers/attendanceProviders/company_holiday_details_provider.dart';
 import 'package:nexora/providers/attendanceProviders/employee_specific_holiday_provider.dart';
 import 'package:nexora/providers/salaryAdvanceProviders/salary_advance_management_provider.dart';
+import 'package:nexora/providers/leaveManagementProviders/employee_leave_management_details_provider.dart';
 import 'package:nexora/providers/leaveManagementProviders/employee_leave_management_provider.dart';
 import 'package:nexora/repositories/attendanceRepositories/attendance_settings_repository.dart';
 import 'package:nexora/repositories/attendanceRepositories/workshifts_repository.dart';
@@ -131,9 +132,8 @@ Future<void> main() async {
           ),
         ),
         Provider(
-          create: (context) => ProfileRepository(
-            apiService: context.read<ApiService>(),
-          ),
+          create: (context) =>
+              ProfileRepository(apiService: context.read<ApiService>()),
         ),
         Provider(
           create: (context) =>
@@ -277,9 +277,8 @@ Future<void> main() async {
           ),
         ),
         ChangeNotifierProvider(
-          create: (context) => ProfileProvider(
-            repository: context.read<ProfileRepository>(),
-          ),
+          create: (context) =>
+              ProfileProvider(repository: context.read<ProfileRepository>()),
         ),
         ChangeNotifierProvider(
           create: (context) => PermissionsProvider(
@@ -398,6 +397,11 @@ Future<void> main() async {
         ),
         ChangeNotifierProvider(
           create: (context) => EmployeeLeaveManagementProvider(
+            repository: context.read<EmployeeLeaveManagementRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => EmployeeLeaveManagementDetailsProvider(
             repository: context.read<EmployeeLeaveManagementRepository>(),
           ),
         ),
@@ -565,9 +569,8 @@ class MyApp extends StatelessWidget {
         initialRoute: AppRoutes.splash,
         routes: AppRoutes.routes,
         onGenerateRoute: AppRoutes.onGenerateRoute,
-        builder: (context, child) => _TextScaleOverride(
-          child: _KeyboardAvoider(child: child),
-        ),
+        builder: (context, child) =>
+            _TextScaleOverride(child: _KeyboardAvoider(child: child)),
       ),
     );
   }

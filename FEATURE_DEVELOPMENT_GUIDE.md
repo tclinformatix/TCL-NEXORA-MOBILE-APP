@@ -1073,6 +1073,59 @@ taking an `isSelectionMode` flag.
   cross-domain import — feature-owned widgets stay feature-owned per [§8](#8-screen-file-organization-splitting-large-screens)'s
   folder scoping, even when the look is deliberately consistent.
 
+### Employee Leave Management (`lib/screens/leaveManagement/`)
+
+Built in two passes: list screen first (filters/search/pagination/bulk approve-reject/export/audit
+history), details screen + create/edit form modal added second, once the detail/create/update API
+shapes were confirmed.
+
+- **Signatory approval deliberately not built.** The detail response's `approvals` array is shaped
+  differently from the established [Signatory approval tab](#signatory-approval-tab) pattern
+  (`SignatoryDetailsSection` / `Map<int, List<SignatoryDetailModel>>`), and per explicit instruction
+  this feature (plus others expected to reuse the same divergent shape) leaves it alone for now.
+  `EmployeeLeaveRequestDetailModel` does not parse `approvals` at all — don't add a Signatories tab
+  here until that normalization work happens.
+- **Update endpoint pk placement is a judgment call.** The doc gives `.../leave-management/update/`
+  with no `{pk}` segment and no id in the sample body, unlike every other per-record endpoint in the
+  same doc (`{pk}/detail/`, `{pk}/cancel/`, `{pk}/history/`, `{pk}/download_leave_request_pdf/`).
+  Treated as a documentation omission (see [§11](#11-known-gotchas--lessons-learned)) — implemented as
+  `{pk}/update/` to match the rest. Revisit if the backend actually expects the pk elsewhere (e.g. body
+  or query param).
+- **Document upload/removal is built by hand with `FormData()`**, not `FormData.fromMap` —
+  `EmployeeLeaveManagementRepository._postMultipart` appends `fields` and repeated `documents`
+  file parts, plus one `removed_docs` field per removed id, giving exact control over the multipart
+  shape the doc's raw sample shows. Falls back to a plain JSON body (matching the doc's non-file
+  samples exactly) whenever no *new* files are attached — `removed_docs` alone (edit, no new uploads)
+  still goes over JSON. This is the first feature in the app to need document attach **and** remove in
+  one form; reuse this shape (not `ManualAttendanceRepository.bulkUpload`'s single-file
+  `FormData.fromMap`) for the next feature that needs multi-file attach/remove.
+- **Create and edit are two different modals in practice**, exposed as named constructors
+  (`EmployeeLeaveFormModal.create` / `.edit`) on one widget rather than one constructor with an
+  `isEdit` bool + a pile of optional params — the two modes need different required data
+  (`defaultCompanyId` vs. `leaveRequestId` + `initialDetails`) and show almost entirely different
+  fields (per the doc's explicit instruction, employee/leave-policy are fixed and hidden in edit mode).
+  Create is a list-screen FAB action (`EmployeeLeaveManagementProvider.createLeaveRequest`); edit is a
+  details-screen-only FAB action (`EmployeeLeaveManagementDetailsProvider.updateLeaveRequest`) gated on
+  `can_update` from the detail response — there is no edit entry point from the list card.
+- **Balance breakdown** (`leave-policy-breakdown`) and **duration/eligibility preview**
+  (`leave-request-preview`) map directly to the reference screenshots' "Balance year …" strip and
+  "Requested duration (working days)" banner. Both fetches live on `EmployeeLeaveManagementProvider`
+  (used by the create modal, which needs company/employee/policy cascading dropdowns too) and are
+  duplicated as thin GET wrappers on `EmployeeLeaveManagementDetailsProvider` (used by the edit modal,
+  which only needs the preview call when dates change) — same small-duplication tradeoff as Workshift's
+  double detail-fetch, kept so each provider stays self-sufficient rather than reaching across screens.
+- **Details screen has no tabs.** Unlike the default [tabbed details screen](#details-screen-with-tabs)
+  shape, there's no Signatories tab (deferred, see above) and no other paginated related list, so it's
+  a single-section `Scaffold` (status/employee/leave-policy/reason/documents/audit `InfoCardDetailed`
+  sections) — closer to the [singular-record](#attendance-settings-libscreensattendanceattendance_settings_screendart)
+  shape than to Workshift's two-tab pattern. Add tabs back if a Signatories tab is built later.
+- Cancel (`{pk}/cancel/`, PATCH) is the feature's "delete" — gated on the standard `delete` permission
+  plus `can_cancel` from the detail response, surfaced as a FAB action using `ActionConfirmationDialog`
+  (not `DeleteDialog`) since it isn't a destructive record delete.
+- Download PDF (`{pk}/download_leave_request_pdf/`) is gated on `export` permission and lives as an
+  app-bar icon action on the details screen (not the FAB), since it's non-mutating — same placement
+  precedent as other export actions elsewhere in the app.
+
 ### Attendance Records file split
 
 `lib/screens/attendance/` — reference example of the
@@ -1123,3 +1176,4 @@ one file, then was broken up into:
 | A top-level screen whose tabs are each independent standalone lists (own permissions/filters/CRUD) | `lib/screens/attendance/overtime_screen.dart` + `overtime_record_tab.dart` — see the [Overtime case study](#overtime) |
 | A list screen with selection mode for bulk actions | `SelectionModeMixin` (`lib/providers/selection_mode_mixin.dart`) + `SelectionModeBar`/`SelectableListItem`/`BulkActionBar` (`lib/widgets/general/selection_mode_widgets.dart`), wired up in `lib/screens/salaryAdvance/salary_advance_management.dart` — see [§7](#list-screen-with-selection-mode-bulk-actions) and the Salary Advance Management case study |
 | A multi-series (2+ named lines) trend chart | `AppMultiTrendChart` + `ChartSeries` in `lib/widgets/charts/app_charts.dart`, used by `modals/salary_advance_overview_modal.dart`'s "Disbursed vs Recovered" panel |
+| A form that attaches **and** removes multiple files (existing + new) | `EmployeeLeaveFormModal` (`lib/screens/leaveManagement/modals/employee_leave_form_modal.dart`) + `EmployeeLeaveManagementRepository._postMultipart` — see the [Employee Leave Management case study](#employee-leave-management-libscreensleavemanagement) |

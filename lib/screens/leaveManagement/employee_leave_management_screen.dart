@@ -32,6 +32,7 @@ import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import 'modals/employee_leave_bulk_action_dialogs.dart';
 import 'modals/employee_leave_export_modal.dart';
+import 'modals/employee_leave_form_modal.dart';
 import 'utils/employee_leave_management_utils.dart';
 
 enum _EmployeeLeaveMenuAction { exportSummary, bulkApproveReject }
@@ -251,8 +252,36 @@ class _EmployeeLeaveManagementScreenState
     );
   }
 
-  // The create/edit flow is intentionally deferred until the details page.
-  void _createLeaveRequestStub() {}
+  Future<void> _openCreateModal(
+    EmployeeLeaveManagementProvider provider,
+  ) async {
+    provider.resetFormState();
+    final result = await showModalBottomSheet<EmployeeLeaveFormResult>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      requestFocus: false,
+      builder: (_) => EmployeeLeaveFormModal.create(
+        defaultCompanyId: provider.selectedCompanyId,
+      ),
+    );
+    if (result == null || !mounted) return;
+    await provider.createLeaveRequest(
+      employeeId: result.employeeId,
+      leavePolicyId: result.leavePolicyId,
+      leaveStartDate: result.leaveStartDate,
+      leaveEndDate: result.leaveEndDate,
+      leaveReason: result.leaveReason,
+      documents: result.newDocuments,
+    );
+  }
+
+  void _openDetails(int leaveRequestId) {
+    AppRoutes.navigatorKey.currentState?.pushNamed(
+      AppRoutes.employeeLeaveManagementDetails,
+      arguments: leaveRequestId,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -480,7 +509,9 @@ class _EmployeeLeaveManagementScreenState
         shape: RoundedSuperellipseBorder(
           borderRadius: BorderRadius.circular(16),
         ),
-        onPressed: canCreate ? _createLeaveRequestStub : _openModelHistory,
+        onPressed: canCreate
+            ? () => _openCreateModal(provider)
+            : _openModelHistory,
         tooltip: canCreate ? 'Create Leave Request' : 'View Audit History',
         child: Icon(canCreate ? Icons.add_rounded : Icons.history_rounded),
       );
@@ -495,7 +526,7 @@ class _EmployeeLeaveManagementScreenState
           tooltip: 'View Employee Leave Audit History',
         ),
         ActionButton(
-          onPressed: _createLeaveRequestStub,
+          onPressed: () => _openCreateModal(provider),
           icon: Icons.add_rounded,
           color: AppTheme.primaryColor,
           tooltip: 'Create Leave Request',
@@ -516,6 +547,7 @@ class _EmployeeLeaveManagementScreenState
             isSelectionMode: isSelectionMode,
             isSelected: provider.isSelected(request.id),
             isSelectable: provider.isItemSelectable(request),
+            onTap: () => _openDetails(request.id),
             onLongPress: () => provider.startSelectionMode(request),
             onToggleSelected: () => provider.toggleItemSelection(request),
             child: EmployeeLeaveRequestListCard(
@@ -779,7 +811,7 @@ class _EmployeeLeaveManagementScreenState
               if (!filtered && provider.hasCreatePermission) ...[
                 const SizedBox(height: 16),
                 ElevatedButton.icon(
-                  onPressed: _createLeaveRequestStub,
+                  onPressed: () => _openCreateModal(provider),
                   icon: const Icon(Icons.add_rounded),
                   label: const Text('Create Leave Request'),
                 ),
@@ -836,7 +868,9 @@ class EmployeeLeaveRequestListCard extends StatelessWidget {
                               SolidColorChip(
                                 label: request.status,
                                 color: employeeLeaveStatusColor(request.status),
-                                fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
+                                fontSize: Theme.of(
+                                  context,
+                                ).textTheme.labelLarge?.fontSize,
                               ),
                             ],
                           ),
@@ -871,16 +905,17 @@ class EmployeeLeaveRequestListCard extends StatelessWidget {
                 children: [
                   if (request.employee.designation.isNotEmpty ||
                       request.employee.department.isNotEmpty ||
-                      request.employee.workingLocation.isNotEmpty)...[
-
+                      request.employee.workingLocation.isNotEmpty) ...[
                     IconLeadingRow(
                       icon: Icons.badge_outlined,
                       iconAlignment: CrossAxisAlignment.start,
-                      iconSize: Theme.of(context).textTheme.labelLarge?.fontSize,
+                      iconSize: Theme.of(
+                        context,
+                      ).textTheme.labelLarge?.fontSize,
                       textChild: [
                         request.employee.designation,
                         request.employee.department,
-                        request.employee.workingLocation
+                        request.employee.workingLocation,
                       ].where((part) => part.isNotEmpty).join('  •  '),
                       textStyle: Theme.of(context).textTheme.labelLarge,
                     ),
@@ -888,22 +923,24 @@ class EmployeeLeaveRequestListCard extends StatelessWidget {
 
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
                     decoration: ShapeDecoration(
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      color: Colors.blueGrey.withAlpha(40)
+                      color: Colors.blueGrey.withAlpha(40),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           '${request.leavePolicy.leaveType}  •  '
-                              '${request.leaveDays} day${request.leaveDays == 1 ? '' : 's'}',
-                          style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
+                          '${request.leaveDays} day${request.leaveDays == 1 ? '' : 's'}',
+                          style: Theme.of(context).textTheme.labelLarge
+                              ?.copyWith(fontWeight: FontWeight.bold),
                         ),
                         TitleValueText(
                           title: 'Leave Period:',

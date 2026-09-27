@@ -379,6 +379,294 @@ class EmployeeLeaveBulkActionResult {
   }
 }
 
+class EmployeeLeavePolicyDetailModel {
+  final int id;
+  final String leaveType;
+  final int leaveDaysPerYear;
+  final String termsAndConditions;
+  final bool includeHolidays;
+  final int? numberOfDays;
+  final bool isSpecialLeave;
+  final bool allowDocumentUpload;
+  final bool allowPreviousDate;
+
+  const EmployeeLeavePolicyDetailModel({
+    required this.id,
+    required this.leaveType,
+    required this.leaveDaysPerYear,
+    required this.termsAndConditions,
+    required this.includeHolidays,
+    required this.numberOfDays,
+    required this.isSpecialLeave,
+    required this.allowDocumentUpload,
+    required this.allowPreviousDate,
+  });
+
+  factory EmployeeLeavePolicyDetailModel.fromJson(Map<String, dynamic> json) {
+    return EmployeeLeavePolicyDetailModel(
+      id: _asInt(json['id']),
+      leaveType: json['leave_type']?.toString() ?? '',
+      leaveDaysPerYear: _asInt(json['leave_days_per_year']),
+      termsAndConditions: json['terms_and_conditions']?.toString() ?? '',
+      includeHolidays: json['include_holidays'] as bool? ?? false,
+      numberOfDays: json['number_of_days'] == null
+          ? null
+          : _asInt(json['number_of_days']),
+      isSpecialLeave: json['is_special_leave'] as bool? ?? false,
+      allowDocumentUpload: json['allow_document_upload'] as bool? ?? false,
+      allowPreviousDate: json['allow_previous_date'] as bool? ?? false,
+    );
+  }
+}
+
+class EmployeeLeaveDocumentModel {
+  final int id;
+  final String documentUrl;
+  final DateTime? uploadedAt;
+
+  const EmployeeLeaveDocumentModel({
+    required this.id,
+    required this.documentUrl,
+    required this.uploadedAt,
+  });
+
+  String get fileName {
+    final decoded = Uri.tryParse(documentUrl)?.pathSegments.lastOrNull;
+    return decoded == null || decoded.isEmpty
+        ? 'Document $id'
+        : Uri.decodeComponent(decoded);
+  }
+
+  factory EmployeeLeaveDocumentModel.fromJson(Map<String, dynamic> json) {
+    return EmployeeLeaveDocumentModel(
+      id: _asInt(json['id']),
+      documentUrl: json['document']?.toString() ?? '',
+      uploadedAt: DateTime.tryParse(json['uploaded_at']?.toString() ?? ''),
+    );
+  }
+}
+
+class EmployeeLeaveRequestDetailModel {
+  final int id;
+  final EmployeeLeavePersonModel employee;
+  final EmployeeLeavePolicyDetailModel leavePolicy;
+  final DateTime? leaveStartDate;
+  final DateTime? leaveEndDate;
+  final int leaveDays;
+  final String leaveReason;
+  final String status;
+  final EmployeeLeavePersonModel createdBy;
+  final List<EmployeeLeaveDocumentModel> documents;
+  final bool canUpdate;
+  final bool canCancel;
+  final DateTime? createdAt;
+
+  const EmployeeLeaveRequestDetailModel({
+    required this.id,
+    required this.employee,
+    required this.leavePolicy,
+    required this.leaveStartDate,
+    required this.leaveEndDate,
+    required this.leaveDays,
+    required this.leaveReason,
+    required this.status,
+    required this.createdBy,
+    required this.documents,
+    required this.canUpdate,
+    required this.canCancel,
+    required this.createdAt,
+  });
+
+  factory EmployeeLeaveRequestDetailModel.fromJson(Map<String, dynamic> json) {
+    final rawEmployee = json['employee'];
+    final rawPolicy = json['leave_policy'];
+    final rawCreatedBy = json['created_by'];
+    final rawDocuments = json['documents'];
+    return EmployeeLeaveRequestDetailModel(
+      id: _asInt(json['id']),
+      employee: EmployeeLeavePersonModel.fromJson(
+        rawEmployee is Map<String, dynamic> ? rawEmployee : const {},
+      ),
+      leavePolicy: EmployeeLeavePolicyDetailModel.fromJson(
+        rawPolicy is Map<String, dynamic> ? rawPolicy : const {},
+      ),
+      leaveStartDate: DateTime.tryParse(
+        json['leave_start_date']?.toString() ?? '',
+      ),
+      leaveEndDate: DateTime.tryParse(json['leave_end_date']?.toString() ?? ''),
+      leaveDays: _asInt(json['leave_days']),
+      leaveReason: json['leave_reason']?.toString() ?? '',
+      status: json['status']?.toString() ?? '',
+      createdBy: EmployeeLeavePersonModel.fromJson(
+        rawCreatedBy is Map<String, dynamic> ? rawCreatedBy : const {},
+      ),
+      documents: rawDocuments is List
+          ? rawDocuments
+                .whereType<Map<String, dynamic>>()
+                .map(EmployeeLeaveDocumentModel.fromJson)
+                .toList(growable: false)
+          : const [],
+      canUpdate: json['can_update'] as bool? ?? false,
+      canCancel: json['can_cancel'] as bool? ?? false,
+      createdAt: DateTime.tryParse(json['created_at']?.toString() ?? ''),
+    );
+  }
+}
+
+class EmployeeLeaveEligiblePolicyModel {
+  final int id;
+  final String leaveType;
+  final String termsAndConditions;
+  final int leaveDaysPerYear;
+  final bool allowDocumentUpload;
+  final bool allowPreviousDate;
+
+  const EmployeeLeaveEligiblePolicyModel({
+    required this.id,
+    required this.leaveType,
+    required this.termsAndConditions,
+    required this.leaveDaysPerYear,
+    required this.allowDocumentUpload,
+    required this.allowPreviousDate,
+  });
+
+  factory EmployeeLeaveEligiblePolicyModel.fromJson(Map<String, dynamic> json) {
+    return EmployeeLeaveEligiblePolicyModel(
+      id: _asInt(json['id']),
+      leaveType: json['leave_type']?.toString() ?? '',
+      termsAndConditions: json['terms_and_conditions']?.toString() ?? '',
+      leaveDaysPerYear: _asInt(json['leave_days_per_year']),
+      allowDocumentUpload: json['allow_document_upload'] as bool? ?? false,
+      allowPreviousDate: json['allow_previous_date'] as bool? ?? false,
+    );
+  }
+}
+
+class EmployeeLeavePolicyBreakdownModel {
+  final int annualLeaveEntitlement;
+  final int carryForwardBalance;
+  final int totalUsedDays;
+  final int currentLeaveBalance;
+  final int pendingLeaveDays;
+  final int year;
+  final int usableLeaveDays;
+
+  const EmployeeLeavePolicyBreakdownModel({
+    required this.annualLeaveEntitlement,
+    required this.carryForwardBalance,
+    required this.totalUsedDays,
+    required this.currentLeaveBalance,
+    required this.pendingLeaveDays,
+    required this.year,
+    required this.usableLeaveDays,
+  });
+
+  factory EmployeeLeavePolicyBreakdownModel.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    return EmployeeLeavePolicyBreakdownModel(
+      annualLeaveEntitlement: _asInt(json['annual_leave_entitlement']),
+      carryForwardBalance: _asInt(json['carry_forward_balance']),
+      totalUsedDays: _asInt(json['total_used_days']),
+      currentLeaveBalance: _asInt(json['current_leave_balance']),
+      pendingLeaveDays: _asInt(json['pending_leave_days']),
+      year: _asInt(json['year']),
+      usableLeaveDays: _asInt(json['usable_leave_days']),
+    );
+  }
+}
+
+class EmployeeLeaveRequestPreviewYearModel {
+  final int year;
+  final int daysInYear;
+  final int annualLeaveEntitlement;
+  final int carryForwardBalance;
+  final int totalUsedDays;
+  final int currentLeaveBalance;
+  final int pendingLeaveDays;
+  final int usableLeaveDays;
+  final bool fits;
+  final int shortfall;
+  final String? reason;
+
+  const EmployeeLeaveRequestPreviewYearModel({
+    required this.year,
+    required this.daysInYear,
+    required this.annualLeaveEntitlement,
+    required this.carryForwardBalance,
+    required this.totalUsedDays,
+    required this.currentLeaveBalance,
+    required this.pendingLeaveDays,
+    required this.usableLeaveDays,
+    required this.fits,
+    required this.shortfall,
+    required this.reason,
+  });
+
+  factory EmployeeLeaveRequestPreviewYearModel.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    return EmployeeLeaveRequestPreviewYearModel(
+      year: _asInt(json['year']),
+      daysInYear: _asInt(json['days_in_year']),
+      annualLeaveEntitlement: _asInt(json['annual_leave_entitlement']),
+      carryForwardBalance: _asInt(json['carry_forward_balance']),
+      totalUsedDays: _asInt(json['total_used_days']),
+      currentLeaveBalance: _asInt(json['current_leave_balance']),
+      pendingLeaveDays: _asInt(json['pending_leave_days']),
+      usableLeaveDays: _asInt(json['usable_leave_days']),
+      fits: json['fits'] as bool? ?? true,
+      shortfall: _asInt(json['shortfall']),
+      reason: json['reason']?.toString(),
+    );
+  }
+}
+
+class EmployeeLeaveRequestPreviewModel {
+  final int leaveDays;
+  final DateTime? leaveStartDate;
+  final DateTime? leaveEndDate;
+  final bool spansMultipleYears;
+  final bool canSubmit;
+  final String? blockingReason;
+  final int? overlappingRequestId;
+  final List<EmployeeLeaveRequestPreviewYearModel> years;
+
+  const EmployeeLeaveRequestPreviewModel({
+    required this.leaveDays,
+    required this.leaveStartDate,
+    required this.leaveEndDate,
+    required this.spansMultipleYears,
+    required this.canSubmit,
+    required this.blockingReason,
+    required this.overlappingRequestId,
+    required this.years,
+  });
+
+  factory EmployeeLeaveRequestPreviewModel.fromJson(Map<String, dynamic> json) {
+    final rawYears = json['years'];
+    return EmployeeLeaveRequestPreviewModel(
+      leaveDays: _asInt(json['leave_days']),
+      leaveStartDate: DateTime.tryParse(
+        json['leave_start_date']?.toString() ?? '',
+      ),
+      leaveEndDate: DateTime.tryParse(json['leave_end_date']?.toString() ?? ''),
+      spansMultipleYears: json['spans_multiple_years'] as bool? ?? false,
+      canSubmit: json['can_submit'] as bool? ?? true,
+      blockingReason: json['blocking_reason']?.toString(),
+      overlappingRequestId: json['overlapping_request_id'] == null
+          ? null
+          : _asInt(json['overlapping_request_id']),
+      years: rawYears is List
+          ? rawYears
+                .whereType<Map<String, dynamic>>()
+                .map(EmployeeLeaveRequestPreviewYearModel.fromJson)
+                .toList(growable: false)
+          : const [],
+    );
+  }
+}
+
 class EmployeeLeaveHistoryByIdData {
   final String? modelName;
   final String? employeeName;

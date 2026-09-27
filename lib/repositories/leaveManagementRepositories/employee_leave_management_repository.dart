@@ -1,11 +1,14 @@
 import 'package:dio/dio.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:file_saver/file_saver.dart';
+import 'package:flutter/foundation.dart';
 
 import '../../models/audit_history_models.dart';
 import '../../models/leaveManagement/employee_leave_management_models.dart';
 import '../../services/api_service.dart';
 import '../../services/download_manager.dart';
 import '../../utils/api_endpoints.dart';
+import '../../models/utils_paginated_list_model.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/pagination_utils.dart';
 
@@ -250,6 +253,328 @@ class EmployeeLeaveManagementRepository {
         details: decoded is Map<String, dynamic> ? decoded : null,
       );
     }
+  }
+
+  Future<EmployeeLeaveRequestDetailModel> fetchDetail(
+    int leaveRequestId,
+  ) async {
+    final response = await _apiService.get(
+      ApiEndpoints.employeeLeaveManagementDetail(leaveRequestId.toString()),
+      requiresAuth: true,
+      backend: backend,
+    );
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (_isSuccessful(response.statusCode)) {
+      return EmployeeLeaveRequestDetailModel.fromJson(
+        decoded is Map<String, dynamic> ? decoded : const {},
+      );
+    }
+    throw ApiException(
+      statusCode: response.statusCode,
+      message:
+          _apiService.extractMessage(decoded) ??
+          'Failed to fetch leave request details',
+      details: decoded is Map<String, dynamic> ? decoded : null,
+    );
+  }
+
+  Future<UtilsPaginatedList<EmployeeLeaveEligiblePolicyModel>>
+  fetchEligiblePolicies({
+    required int companyId,
+    required String employeeId,
+  }) async {
+    final response = await _apiService.get(
+      ApiEndpoints.employeeLeaveManagementEligiblePolicies,
+      queryParams: {'company_id': companyId, 'employee_id': employeeId},
+      requiresAuth: true,
+      backend: backend,
+    );
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (_isSuccessful(response.statusCode)) {
+      final raw = decoded is Map<String, dynamic> ? decoded['leave'] : null;
+      return UtilsPaginatedList.fromJson(
+        raw,
+        EmployeeLeaveEligiblePolicyModel.fromJson,
+      );
+    }
+    throw ApiException(
+      statusCode: response.statusCode,
+      message:
+          _apiService.extractMessage(decoded) ??
+          'Failed to fetch eligible leave policies',
+      details: decoded is Map<String, dynamic> ? decoded : null,
+    );
+  }
+
+  Future<EmployeeLeavePolicyBreakdownModel> fetchPolicyBreakdown({
+    required int companyId,
+    required int leavePolicyId,
+    required String employeeId,
+  }) async {
+    final response = await _apiService.get(
+      ApiEndpoints.employeeLeaveManagementPolicyBreakdown,
+      queryParams: {
+        'company_id': companyId,
+        'leave_policy_id': leavePolicyId,
+        'employee_id': employeeId,
+      },
+      requiresAuth: true,
+      backend: backend,
+    );
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (_isSuccessful(response.statusCode)) {
+      return EmployeeLeavePolicyBreakdownModel.fromJson(
+        decoded is Map<String, dynamic> ? decoded : const {},
+      );
+    }
+    throw ApiException(
+      statusCode: response.statusCode,
+      message:
+          _apiService.extractMessage(decoded) ??
+          'Failed to fetch leave policy breakdown',
+      details: decoded is Map<String, dynamic> ? decoded : null,
+    );
+  }
+
+  Future<EmployeeLeaveRequestPreviewModel> fetchPreview({
+    required int leavePolicyId,
+    required String employeeId,
+    required String leaveStartDate,
+    required String leaveEndDate,
+    int? leaveRequestId,
+  }) async {
+    final response = await _apiService.get(
+      ApiEndpoints.employeeLeaveManagementPreview,
+      queryParams: {
+        'leave_policy_id': leavePolicyId,
+        'employee_id': employeeId,
+        'leave_start_date': leaveStartDate,
+        'leave_end_date': leaveEndDate,
+        if (leaveRequestId != null) 'leave_request_id': leaveRequestId,
+      },
+      requiresAuth: true,
+      backend: backend,
+    );
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (_isSuccessful(response.statusCode)) {
+      return EmployeeLeaveRequestPreviewModel.fromJson(
+        decoded is Map<String, dynamic> ? decoded : const {},
+      );
+    }
+    throw ApiException(
+      statusCode: response.statusCode,
+      message:
+          _apiService.extractMessage(decoded) ??
+          'Failed to fetch leave request preview',
+      details: decoded is Map<String, dynamic> ? decoded : null,
+    );
+  }
+
+  Future<EmployeeLeaveRequestDetailModel> createLeaveRequest({
+    required String employeeId,
+    required int leavePolicyId,
+    required String leaveStartDate,
+    required String leaveEndDate,
+    required String leaveReason,
+    List<PlatformFile> documents = const [],
+  }) async {
+    final response = documents.isEmpty
+        ? await _apiService.post(
+            ApiEndpoints.employeeLeaveManagementCreate,
+            {
+              'employee': employeeId,
+              'leave_policy': leavePolicyId,
+              'leave_start_date': leaveStartDate,
+              'leave_end_date': leaveEndDate,
+              'leave_reason': leaveReason,
+              'documents': [],
+            },
+            requiresAuth: true,
+            backend: backend,
+          )
+        : await _postMultipart(
+            endpoint: ApiEndpoints.employeeLeaveManagementCreate,
+            fields: {
+              'employee': employeeId,
+              'leave_policy': leavePolicyId.toString(),
+              'leave_start_date': leaveStartDate,
+              'leave_end_date': leaveEndDate,
+              'leave_reason': leaveReason,
+            },
+            documents: documents,
+          );
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (_isSuccessful(response.statusCode)) {
+      return EmployeeLeaveRequestDetailModel.fromJson(
+        decoded is Map<String, dynamic> ? decoded : const {},
+      );
+    }
+    throw ApiException(
+      statusCode: response.statusCode,
+      message:
+          _apiService.extractMessage(decoded) ??
+          'Failed to create leave request',
+      details: decoded is Map<String, dynamic> ? decoded : null,
+    );
+  }
+
+  Future<EmployeeLeaveRequestDetailModel> updateLeaveRequest({
+    required int leaveRequestId,
+    required String employeeId,
+    required int leavePolicyId,
+    required String leaveStartDate,
+    required String leaveEndDate,
+    required String leaveReason,
+    List<int> removedDocumentIds = const [],
+    List<PlatformFile> newDocuments = const [],
+  }) async {
+    final fields = {
+      'employee': employeeId,
+      'leave_policy': leavePolicyId.toString(),
+      'leave_start_date': leaveStartDate,
+      'leave_end_date': leaveEndDate,
+      'leave_reason': leaveReason,
+    };
+
+    final response = newDocuments.isEmpty
+        ? await _apiService.patch(
+            ApiEndpoints.employeeLeaveManagementUpdate(
+              leaveRequestId.toString(),
+            ),
+            data: {
+              'employee': employeeId,
+              'leave_policy': leavePolicyId,
+              'leave_start_date': leaveStartDate,
+              'leave_end_date': leaveEndDate,
+              'leave_reason': leaveReason,
+              if (removedDocumentIds.isNotEmpty)
+                'removed_docs': removedDocumentIds,
+            },
+            requiresAuth: true,
+            backend: backend,
+          )
+        : await _postMultipart(
+            endpoint: ApiEndpoints.employeeLeaveManagementUpdate(
+              leaveRequestId.toString(),
+            ),
+            fields: fields,
+            documents: newDocuments,
+            removedDocumentIds: removedDocumentIds,
+            method: 'PATCH',
+          );
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (_isSuccessful(response.statusCode)) {
+      return EmployeeLeaveRequestDetailModel.fromJson(
+        decoded is Map<String, dynamic> ? decoded : const {},
+      );
+    }
+    throw ApiException(
+      statusCode: response.statusCode,
+      message:
+          _apiService.extractMessage(decoded) ??
+          'Failed to update leave request',
+      details: decoded is Map<String, dynamic> ? decoded : null,
+    );
+  }
+
+  Future<EmployeeLeaveRequestDetailModel> cancelLeaveRequest(
+    int leaveRequestId,
+  ) async {
+    final response = await _apiService.patch(
+      ApiEndpoints.employeeLeaveManagementCancel(leaveRequestId.toString()),
+      requiresAuth: true,
+      backend: backend,
+    );
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (_isSuccessful(response.statusCode)) {
+      return EmployeeLeaveRequestDetailModel.fromJson(
+        decoded is Map<String, dynamic> ? decoded : const {},
+      );
+    }
+    throw ApiException(
+      statusCode: response.statusCode,
+      message:
+          _apiService.extractMessage(decoded) ??
+          'Failed to cancel leave request',
+      details: decoded is Map<String, dynamic> ? decoded : null,
+    );
+  }
+
+  Future<DownloadResult> downloadLeaveRequestPdf(int leaveRequestId) async {
+    final url = _apiService.absoluteUrl(
+      backend: backend,
+      endpoint: ApiEndpoints.employeeLeaveManagementDownloadPdf(
+        leaveRequestId.toString(),
+      ),
+    );
+    final timestamp = DateTime.now().millisecondsSinceEpoch;
+    try {
+      return await _downloadManager.downloadToDownloads(
+        url: url,
+        fileName: 'leave_request_${leaveRequestId}_$timestamp.pdf',
+        mimeType: MimeType.pdf,
+      );
+    } on DioException catch (error) {
+      final decoded = _apiService.safeDecode(error.response?.data);
+      throw ApiException(
+        statusCode: error.response?.statusCode,
+        message:
+            _apiService.extractMessage(decoded) ??
+            'Failed to download leave request PDF',
+        details: decoded is Map<String, dynamic> ? decoded : null,
+      );
+    }
+  }
+
+  Future<Response<dynamic>> _postMultipart({
+    required String endpoint,
+    required Map<String, String> fields,
+    required List<PlatformFile> documents,
+    List<int> removedDocumentIds = const [],
+    String method = 'POST',
+  }) async {
+    final url = _apiService.absoluteUrl(backend: backend, endpoint: endpoint);
+    final formData = FormData();
+    formData.fields.addAll(
+      fields.entries.map((entry) => MapEntry(entry.key, entry.value)),
+    );
+    for (final id in removedDocumentIds) {
+      formData.fields.add(MapEntry('removed_docs', id.toString()));
+    }
+    for (final file in documents) {
+      formData.files.add(MapEntry('documents', await _toMultipartFile(file)));
+    }
+
+    final options = Options(
+      contentType: 'multipart/form-data',
+      extra: const {'requiresAuth': true},
+    );
+    return method == 'PATCH'
+        ? _apiService.dio.patch<dynamic>(url, data: formData, options: options)
+        : _apiService.dio.post<dynamic>(url, data: formData, options: options);
+  }
+
+  Future<MultipartFile> _toMultipartFile(PlatformFile file) async {
+    final filename = file.name;
+    if (kIsWeb) {
+      final bytes = file.bytes;
+      if (bytes == null) {
+        throw Exception('Unable to read the selected file: $filename');
+      }
+      return MultipartFile.fromBytes(bytes, filename: filename);
+    }
+    final path = file.path;
+    if (path == null || path.isEmpty) {
+      throw Exception('Unable to read the selected file: $filename');
+    }
+    return MultipartFile.fromFile(path, filename: filename);
   }
 
   bool _isSuccessful(int? statusCode) =>

@@ -360,6 +360,26 @@ class ApiEndpoints {
       '$employeeLeaveManagementBaseUrl/model-history/';
   static String employeeLeaveManagementHistoryById(String pk) =>
       '$employeeLeaveManagementBaseUrl/$pk/history/';
+  static String employeeLeaveManagementDetail(String pk) =>
+      '$employeeLeaveManagementBaseUrl/$pk/detail/';
+  static const String employeeLeaveManagementCreate =
+      '$employeeLeaveManagementBaseUrl/create/';
+  // The API doc gives this endpoint with no `{pk}` segment, unlike every
+  // other per-record endpoint in this feature (`{pk}/detail/`, `{pk}/cancel/`,
+  // `{pk}/history/`, `{pk}/download_leave_request_pdf/`) — treated as a
+  // documentation omission and given the `{pk}/update/` shape to match.
+  static String employeeLeaveManagementUpdate(String pk) =>
+      '$employeeLeaveManagementBaseUrl/$pk/update/';
+  static const String employeeLeaveManagementEligiblePolicies =
+      '$employeeLeaveManagementBaseUrl/eligible-leave-policies/';
+  static const String employeeLeaveManagementPolicyBreakdown =
+      '$employeeLeaveManagementBaseUrl/leave-policy-breakdown/';
+  static const String employeeLeaveManagementPreview =
+      '$employeeLeaveManagementBaseUrl/leave-request-preview/';
+  static String employeeLeaveManagementCancel(String pk) =>
+      '$employeeLeaveManagementBaseUrl/$pk/cancel/';
+  static String employeeLeaveManagementDownloadPdf(String pk) =>
+      '$employeeLeaveManagementBaseUrl/$pk/download_leave_request_pdf/';
 
   // Salary Advance Endpoints
   static const String salaryAdvanceBaseUrl = '/salary_advances';
