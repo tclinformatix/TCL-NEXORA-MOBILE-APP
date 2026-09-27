@@ -27,6 +27,7 @@ import '../../widgets/general/no_permission.dart';
 import '../../widgets/general/pagination_navigation_widget.dart';
 import '../../widgets/general/selection_mode_widgets.dart';
 import '../../widgets/general/show_toast_message.dart';
+import '../../widgets/general/text_item_display_widgets.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import 'modals/employee_leave_bulk_action_dialogs.dart';
@@ -806,20 +807,19 @@ class EmployeeLeaveRequestListCard extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 6),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 0, 0, 12),
+        padding: const EdgeInsets.fromLTRB(10, 0, 0, 10),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 4,
           children: [
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
                   child: Padding(
-                    padding: const EdgeInsets.only(top: 12, right: 8),
+                    padding: const EdgeInsets.only(top: 10, right: 6),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: 4,
+                      spacing: 2,
                       children: [
                         SizedBox(
                           width: double.infinity,
@@ -836,6 +836,7 @@ class EmployeeLeaveRequestListCard extends StatelessWidget {
                               SolidColorChip(
                                 label: request.status,
                                 color: employeeLeaveStatusColor(request.status),
+                                fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
                               ),
                             ],
                           ),
@@ -863,49 +864,59 @@ class EmployeeLeaveRequestListCard extends StatelessWidget {
               ],
             ),
             Padding(
-              padding: const EdgeInsets.only(right: 12),
+              padding: const EdgeInsets.only(right: 10),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 4,
+                spacing: 2,
                 children: [
-                  Text(
-                    '${request.leavePolicy.leaveType}  •  '
-                    '${request.leaveDays} day${request.leaveDays == 1 ? '' : 's'}',
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  Text(
-                    employeeLeavePeriod(
-                      request.leaveStartDate,
-                      request.leaveEndDate,
-                    ),
-                    style: Theme.of(context).textTheme.labelLarge,
-                  ),
                   if (request.employee.designation.isNotEmpty ||
-                      request.employee.department.isNotEmpty)
-                    Text(
-                      [
+                      request.employee.department.isNotEmpty ||
+                      request.employee.workingLocation.isNotEmpty)...[
+
+                    IconLeadingRow(
+                      icon: Icons.badge_outlined,
+                      iconAlignment: CrossAxisAlignment.start,
+                      iconSize: Theme.of(context).textTheme.labelLarge?.fontSize,
+                      textChild: [
                         request.employee.designation,
                         request.employee.department,
+                        request.employee.workingLocation
                       ].where((part) => part.isNotEmpty).join('  •  '),
-                      style: Theme.of(context).textTheme.labelMedium,
+                      textStyle: Theme.of(context).textTheme.labelLarge,
                     ),
-                  if (request.employee.workingLocation.isNotEmpty)
-                    Row(
+                  ],
+
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: ShapeDecoration(
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      color: Colors.blueGrey.withAlpha(40)
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(Icons.location_on_outlined, size: 15),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            request.employee.workingLocation,
-                            style: Theme.of(context).textTheme.labelMedium,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                        Text(
+                          '${request.leavePolicy.leaveType}  •  '
+                              '${request.leaveDays} day${request.leaveDays == 1 ? '' : 's'}',
+                          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                            fontWeight: FontWeight.bold,
                           ),
+                        ),
+                        TitleValueText(
+                          title: 'Leave Period:',
+                          value: employeeLeavePeriod(
+                            request.leaveStartDate,
+                            request.leaveEndDate,
+                          ),
+                          style: Theme.of(context).textTheme.labelLarge,
                         ),
                       ],
                     ),
+                  ),
+
                   Text(
                     'Created ${formatEmployeeLeaveDateTime(request.createdAt)}'
                     '${request.createdBy.fullName.isEmpty ? '' : ' by ${request.createdBy.fullName}'}',
