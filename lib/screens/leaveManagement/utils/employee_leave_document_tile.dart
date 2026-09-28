@@ -81,14 +81,14 @@ class EmployeeLeaveDocumentTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       decoration: ShapeDecoration(
-        color: colorScheme.surfaceContainerLow,
+        color: theme.colorScheme.surfaceContainer,
         shape: RoundedSuperellipseBorder(
           borderRadius: BorderRadius.circular(14),
-          side: BorderSide(color: colorScheme.outlineVariant),
+          side: BorderSide(color: theme.dividerColor.withAlpha(60)),
         ),
       ),
       child: Row(
@@ -124,7 +124,7 @@ class EmployeeLeaveDocumentTile extends StatelessWidget {
                         Text(
                           subtitle!,
                           style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
+                            color: theme.textTheme.bodySmall?.color,
                           ),
                         ),
                       if (trailingBadge != null) trailingBadge!,

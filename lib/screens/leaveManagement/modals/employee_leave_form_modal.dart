@@ -219,6 +219,10 @@ class _EmployeeLeaveFormModalState extends State<EmployeeLeaveFormModal> {
     if (leavePolicyId == _selectedLeavePolicyId) return;
     setState(() {
       _selectedLeavePolicyId = leavePolicyId;
+      _startDate = null;
+      _endDate = null;
+      _startDateController.clear();
+      _endDateController.clear();
       _showPolicyTerms = false;
     });
     final provider = context.read<EmployeeLeaveManagementProvider>();
@@ -503,11 +507,17 @@ class _EmployeeLeaveFormModalState extends State<EmployeeLeaveFormModal> {
       ],
       const SizedBox(height: 16),
 
-      if (provider.policyBreakdownStatus == DataUiStatus.loaded &&
-          provider.policyBreakdown != null) ...[
-        _balanceCard(context, provider.policyBreakdown!),
-        const SizedBox(height: 8),
-      ],
+      AnimatedSize(
+        duration: const Duration(milliseconds: 200),
+        child: (provider.policyBreakdownStatus == DataUiStatus.loaded &&
+            provider.policyBreakdown != null && _selectedLeavePolicyId != null) ?
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: _balanceCard(context, provider.policyBreakdown!),
+          ) :
+          const SizedBox.shrink(),
+      ),
+
       if (_termsAndConditions != null && _termsAndConditions!.isNotEmpty) ...[
         _policyTermsToggle(context),
         const SizedBox(height: 16),
@@ -520,6 +530,7 @@ class _EmployeeLeaveFormModalState extends State<EmployeeLeaveFormModal> {
             controller: _startDateController,
             label: 'Start Date',
             hint: 'Select date',
+            enabled: _selectedLeavePolicyId != null,
             isReadOnly: true,
             suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
             onTap: _pickStartDate,
@@ -529,6 +540,7 @@ class _EmployeeLeaveFormModalState extends State<EmployeeLeaveFormModal> {
             controller: _endDateController,
             label: 'End Date',
             hint: 'Select date',
+            enabled: _selectedLeavePolicyId != null && _startDate != null,
             isReadOnly: true,
             suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
             onTap: _pickEndDate,
@@ -766,23 +778,29 @@ class _EmployeeLeaveFormModalState extends State<EmployeeLeaveFormModal> {
             ],
           ),
         ),
-        if (_showPolicyTerms) ...[
-          const SizedBox(height: 8),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(12),
-            decoration: ShapeDecoration(
-              color: Theme.of(context).colorScheme.surfaceContainerHighest,
-              shape: RoundedSuperellipseBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-            child: Text(
-              _termsAndConditions ?? '',
-              style: Theme.of(context).textTheme.labelLarge,
-            ),
+        SizedBox(
+          width: double.infinity,
+          child: AnimatedSize(
+            duration: const Duration(milliseconds: 200),
+            child: _showPolicyTerms
+              ? Container(
+                  margin: const EdgeInsets.only(top: 8),
+                  padding: const EdgeInsets.all(12),
+                  decoration: ShapeDecoration(
+                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                    shape: RoundedSuperellipseBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: Text(
+                    _termsAndConditions ?? '',
+                    style: Theme.of(context).textTheme.labelLarge,
+                  ),
+                )
+              : const SizedBox.shrink(),
           ),
-        ],
+        ),
+
       ],
     );
   }
@@ -892,21 +910,31 @@ class _EmployeeLeaveFormModalState extends State<EmployeeLeaveFormModal> {
         ),
         const SizedBox(height: 8),
         if (widget.isEdit) ...[
-          for (final doc in _existingDocuments)
-            EmployeeLeaveDocumentTile(
-              fileName: doc.fileName,
-              extension: employeeLeaveFileExtension(doc.fileName),
-              networkImageUrl: doc.documentUrl,
-              trailingBadge: GenericChip(
-                label: 'Existing',
-                color: Colors.blue,
-                fontSize: Theme.of(context).textTheme.labelMedium?.fontSize,
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              ),
-              onView: () => _viewExistingDocument(doc),
-              onRemove: () => _removeExistingDocument(doc),
-              isOpening: _openingDocumentKeys.contains('existing-${doc.id}'),
-            ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 200),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final doc in _existingDocuments)...[
+                  EmployeeLeaveDocumentTile(
+                    fileName: doc.fileName,
+                    extension: employeeLeaveFileExtension(doc.fileName),
+                    networkImageUrl: doc.documentUrl,
+                    trailingBadge: GenericChip(
+                      label: 'Existing',
+                      color: Colors.blue,
+                      fontSize: Theme.of(context).textTheme.labelMedium?.fontSize,
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    ),
+                    onView: () => _viewExistingDocument(doc),
+                    onRemove: () => _removeExistingDocument(doc),
+                    isOpening: _openingDocumentKeys.contains('existing-${doc.id}'),
+                  ),
+                ],
+              ],
+            )
+          ),
+
           if (_existingDocuments.isEmpty)
             Text(
               'No existing documents',
@@ -960,25 +988,33 @@ class _EmployeeLeaveFormModalState extends State<EmployeeLeaveFormModal> {
           label: const Text('Choose Files'),
         ),
         const SizedBox(height: 8),
-        for (final file in _newDocuments)
-          EmployeeLeaveDocumentTile(
-            fileName: file.name,
-            extension: file.extension ?? '',
-            subtitle: _formatFileSize(file.size),
-            trailingBadge: GenericChip(
-              label: 'New',
-              color: Colors.green,
-              fontSize: Theme.of(context).textTheme.labelMedium?.fontSize,
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-            ),
-            localImageBytes: file.bytes,
-            localImagePath: file.path,
-            onView: () => _viewNewDocument(file),
-            onRemove: () => _removeNewDocument(file),
-            isOpening: _openingDocumentKeys.contains(
-              'new-${identityHashCode(file)}',
-            ),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 200),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final file in _newDocuments)
+                EmployeeLeaveDocumentTile(
+                  fileName: file.name,
+                  extension: file.extension ?? '',
+                  subtitle: _formatFileSize(file.size),
+                  trailingBadge: GenericChip(
+                    label: 'New',
+                    color: Colors.green,
+                    fontSize: Theme.of(context).textTheme.labelMedium?.fontSize,
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  ),
+                  localImageBytes: file.bytes,
+                  localImagePath: file.path,
+                  onView: () => _viewNewDocument(file),
+                  onRemove: () => _removeNewDocument(file),
+                  isOpening: _openingDocumentKeys.contains(
+                    'new-${identityHashCode(file)}',
+                  ),
+                ),
+            ],
           ),
+        ),
       ],
     );
   }
