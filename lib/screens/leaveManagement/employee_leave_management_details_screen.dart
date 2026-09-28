@@ -552,7 +552,7 @@ class _EmployeeLeaveManagementDetailsScreenState
         ),
       );
     }
-    if (provider.hasDeletePermission && details.canCancel) {
+    if (provider.hasCancelPermission && details.canCancel) {
       actions.add(
         ActionButton(
           onPressed: () => _confirmCancel(context, details),

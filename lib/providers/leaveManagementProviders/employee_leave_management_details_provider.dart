@@ -28,13 +28,13 @@ class EmployeeLeaveManagementDetailsProvider extends ChangeNotifier {
 
   bool _hasViewPermission = false;
   bool _hasUpdatePermission = false;
-  bool _hasDeletePermission = false;
+  bool _hasCancelPermission = false;
   bool _hasAuditViewPermission = false;
   bool _hasExportPermission = false;
 
   bool get hasViewPermission => _hasViewPermission;
   bool get hasUpdatePermission => _hasUpdatePermission;
-  bool get hasDeletePermission => _hasDeletePermission;
+  bool get hasCancelPermission => _hasCancelPermission;
   bool get hasAuditViewPermission => _hasAuditViewPermission;
   bool get hasExportPermission => _hasExportPermission;
 
@@ -51,7 +51,7 @@ class EmployeeLeaveManagementDetailsProvider extends ChangeNotifier {
       requests: [
         PermissionCheckRequest(feature, PermissionAction.view),
         PermissionCheckRequest(feature, PermissionAction.update),
-        PermissionCheckRequest(feature, PermissionAction.delete),
+        PermissionCheckRequest(feature, PermissionAction.cancel),
         PermissionCheckRequest(feature, PermissionAction.auditView),
         PermissionCheckRequest(feature, PermissionAction.export),
       ],
@@ -69,8 +69,8 @@ class EmployeeLeaveManagementDetailsProvider extends ChangeNotifier {
         case PermissionAction.update:
           _hasUpdatePermission = result.allowed;
           break;
-        case PermissionAction.delete:
-          _hasDeletePermission = result.allowed;
+        case PermissionAction.cancel:
+          _hasCancelPermission = result.allowed;
           break;
         case PermissionAction.auditView:
           _hasAuditViewPermission = result.allowed;
@@ -303,7 +303,7 @@ class EmployeeLeaveManagementDetailsProvider extends ChangeNotifier {
     _permissionStatus = DataUiStatus.initial;
     _hasViewPermission = false;
     _hasUpdatePermission = false;
-    _hasDeletePermission = false;
+    _hasCancelPermission = false;
     _hasAuditViewPermission = false;
     _hasExportPermission = false;
 

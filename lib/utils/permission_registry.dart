@@ -181,4 +181,5 @@ class PermissionAction {
   static const accountCodeEdit = "account_code_edit";
   static const submit = "submit";
   static const resubmit = "resubmit";
+  static const cancel = "cancel";
 }
