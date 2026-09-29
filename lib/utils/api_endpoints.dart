@@ -398,6 +398,25 @@ class ApiEndpoints {
   static const String leavePolicyModelHistory =
       '$leavePolicyBaseUrl/model-history/';
 
+  // Leave Balance
+  static const String leaveBalanceBaseUrl =
+      '/service_leave_management/employee-leave-balances';
+  static const String leaveBalanceUtils = '$leaveBalanceBaseUrl/utils/';
+  static const String leaveBalanceFetch = '$leaveBalanceBaseUrl/fetch/';
+  static String leaveBalanceDetail(String pk) =>
+      '$leaveBalanceBaseUrl/$pk/detail/';
+  static const String leaveBalanceCreate = '$leaveBalanceBaseUrl/create/';
+  static String leaveBalanceUpdate(String pk) =>
+      '$leaveBalanceBaseUrl/$pk/update/';
+  static String leaveBalanceCarryForward(String pk) =>
+      '$leaveBalanceBaseUrl/$pk/carry-forward/';
+  static const String leaveBalanceBulkCarryForward =
+      '$leaveBalanceBaseUrl/bulk-carry-forward/';
+  static String leaveBalanceHistoryById(String pk) =>
+      '$leaveBalanceBaseUrl/$pk/history/';
+  static const String leaveBalanceModelHistory =
+      '$leaveBalanceBaseUrl/model-history/';
+
   // Salary Advance Endpoints
   static const String salaryAdvanceBaseUrl = '/salary_advances';
   static const String salaryAdvanceEmployeeBaseUrl =

@@ -45,6 +45,8 @@ import 'package:nexora/providers/attendanceProviders/employee_specific_holiday_p
 import 'package:nexora/providers/salaryAdvanceProviders/salary_advance_management_provider.dart';
 import 'package:nexora/providers/leaveManagementProviders/employee_leave_management_details_provider.dart';
 import 'package:nexora/providers/leaveManagementProviders/employee_leave_management_provider.dart';
+import 'package:nexora/providers/leaveManagementProviders/leave_balance_details_provider.dart';
+import 'package:nexora/providers/leaveManagementProviders/leave_balance_provider.dart';
 import 'package:nexora/providers/leaveManagementProviders/leave_policy_details_provider.dart';
 import 'package:nexora/providers/leaveManagementProviders/leave_policy_provider.dart';
 import 'package:nexora/repositories/attendanceRepositories/attendance_settings_repository.dart';
@@ -56,6 +58,7 @@ import 'package:nexora/repositories/attendanceRepositories/overtime_repository.d
 import 'package:nexora/repositories/attendanceRepositories/holiday_repository.dart';
 import 'package:nexora/repositories/salaryAdvanceRepositories/salary_advance_management_repository.dart';
 import 'package:nexora/repositories/leaveManagementRepositories/employee_leave_management_repository.dart';
+import 'package:nexora/repositories/leaveManagementRepositories/leave_balance_repository.dart';
 import 'package:nexora/repositories/leaveManagementRepositories/leave_policy_repository.dart';
 import 'package:nexora/providers/employeeProviders/employee_bulk_operations_provider.dart';
 import 'package:nexora/providers/employeeProviders/employee_export_data_provider.dart';
@@ -213,6 +216,10 @@ Future<void> main() async {
         Provider(
           create: (context) =>
               LeavePolicyRepository(apiService: context.read<ApiService>()),
+        ),
+        Provider(
+          create: (context) =>
+              LeaveBalanceRepository(apiService: context.read<ApiService>()),
         ),
         Provider(
           create: (context) => ErpSignatoryApprovalsRepository(
@@ -420,6 +427,16 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => LeavePolicyDetailsProvider(
             repository: context.read<LeavePolicyRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => LeaveBalanceProvider(
+            repository: context.read<LeaveBalanceRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => LeaveBalanceDetailsProvider(
+            repository: context.read<LeaveBalanceRepository>(),
           ),
         ),
         ChangeNotifierProvider(

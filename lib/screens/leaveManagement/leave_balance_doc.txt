@@ -1,0 +1,206 @@
+Permissions required for list page: view, create, audit-view, audit-view-model
+Permissions required for detail page: view, update, audit-view
+
+Filters for list page:
+ - Company
+ - Year (Show 6 years in total, start from 5 years before current year and end 1 year after current year)
+ - Leave Policy
+ - Employee
+
+
+Fetch Utils:
+
+endpoint: $baseUrl/api/service_leave_management/employee-leave-balances/utils/
+method: GET
+permission required: view
+query params:
+ - static
+ - company_id
+ - leave
+ - leave_search
+ - employee
+ - employees_page
+sample response (static data):
+{
+    "companies": [
+        {
+            "id": 1,
+            "name": "Tanvir Constructions Limited",
+            "short_name": "TCL"
+        }
+    ]
+}
+sample response (company_id=$company_id, leave=true, employee=true):
+{
+    "leave": {
+        "count": 6,
+        "next": null,
+        "results": [
+            {
+                "id": 1,
+                "leave_type": "Casual Leave"
+            },
+            ...
+        ]
+    },
+    "employees": {
+        "count": 353,
+        "next": "http://localhost:8000/api/service_leave_management/employee-leave-balances/utils/?employee=true&employees_page=2&company_id=1",
+        "results": [
+            {
+                "employee_id": "TCL99999",
+                "employee_first_name": "TCL",
+                "employee_middle_name": "Informatix",
+                "employee_last_name": "Ltd Admin",
+                "employee_department__name": "test 4",
+                "employee_designation__title": "test-1"
+            },
+            ...
+        ]
+    }
+}
+
+
+Fetch Leave Balances (for list page):
+
+endpoint: $baseUrl/api/service_leave_management/employee-leave-balances/fetch/
+method: GET
+permission required: view
+query params:
+ - company_id
+ - year
+ - leave_policy_id
+ - employee_id
+ - page
+ - page_size
+ - search
+sample response:
+{
+    "count": 3668,
+    "total_pages": 184,
+    "current_page": 1,
+    "page_size": 20,
+    "next": "http://localhost:8000/api/service_leave_management/employee-leave-balances/fetch/?company_id=1&company_id=1&page=2&page_size=20",
+    "previous": null,
+    "results": [
+        {
+            "id": 3892,
+            "employee": {
+                "employee_id": "TCL10126",
+                "employee_full_name": "Syed Saurav Anwar Niloy",
+                "employee_designation": "Junior Software Engineer",
+                "employee_department": "Information and Technology (IT)"
+            },
+            "leave_policy": {
+                "id": 2,
+                "leave_type": "Medical Leave",
+                "is_active": true
+            },
+            "year": 2025,
+            "total_used_days": 0,
+            "carry_forward_balance": 0,
+            "leave_balance": 14,
+            "available_balance": 14,
+            "created_at": "2026-09-24T13:42:07.853425+06:00"
+        },
+        ...
+    ]
+}
+
+
+Fetch Leave Balance detail (for detail page):
+
+endpoint: $baseUrl/api/service_leave_management/employee-leave-balances/${leave_balance_id}/detail
+method: GET
+permission required: view
+sample response:
+{
+    "id": 2681,
+    "company_id": 1,
+    "employee": {
+        "employee_id": "TCL10126",
+        "employee_full_name": "Syed Saurav Anwar Niloy",
+        "employee_designation": "Junior Software Engineer",
+        "employee_department": "Information and Technology (IT)"
+    },
+    "leave_policy": {
+        "id": 2,
+        "leave_type": "Medical Leave",
+        "leave_days_per_year": 14,
+        "max_carry_forward_days": 0,
+        "include_earned_leave": false,
+        "is_special_leave": false,
+        "is_active": true
+    },
+    "available_balance": 13,
+    "year": 2026,
+    "total_used_days": 1,
+    "leave_balance": 13,
+    "carry_forward_balance": 0,
+    "created_at": "2026-01-11T16:43:16.855653+06:00",
+    "updated_at": "2026-09-27T14:00:59.944428+06:00"
+}
+
+
+Create Leave Balance (for list page):
+
+endpoint: $baseUrl/api/service_leave_management/employee-leave-balances/create/
+method: POST
+permission required: create
+sample request:
+{
+  "employee": 12,       // can't be changed after creation
+  "leave_policy": 3,    // can't be changed after creation
+  "year": 2026,         // can't be changed after creation
+  "total_used_days": 0,
+  "carry_forward_balance": 0
+}
+sample response: same structure as detail response
+
+
+Update Leave Balance (for detail page):
+
+endpoint: $baseUrl/api/service_leave_management/employee-leave-balances/${leave_balance_id}/update/
+method: PATCH
+permission required: update
+sample request:
+{
+  "total_used_days": 4,
+  "carry_forward_balance": 2
+}
+sample response: same structure as detail response
+
+
+Carry Forward (for both list and detail page):
+
+endpoint: $baseUrl/api/service_leave_management/employee-leave-balances/${leave_balance_id}/carry-forward/
+method: POST
+permission required: update
+sample response: same structure as detail response
+
+
+Bulk Carry Forward (for list page):
+
+endpoint: $baseUrl/api/service_leave_management/employee-leave-balances/bulk-carry-forward/
+method: POST
+permission required: update
+sample request: {"company_id":1,"year":2025}
+sample response: same structure as detail response
+
+Note: Might take some time to process, set the dialog's barrierDismissible to false while waiting for response
+
+
+Fetch Leave Balance Audit history by id  (for both list and detail page):
+
+endpoint: $baseUrl/api/service_leave_management/employee-leave-balances/${leave_balance_id}/history/
+method: GET
+permission required: audit-view
+sample response: same as all other audit history by id responses
+
+
+Fetch Leave Balance audit model history (for list page):
+
+endpoint: $baseUrl/api/service_leave_management/employee-leave-balances/model-history/
+method: GET
+permission required: audit-view-model
+sample response: same as all other audit model history responses

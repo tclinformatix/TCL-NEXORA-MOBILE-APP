@@ -37,6 +37,8 @@ import '../screens/requisitionManagement/requisition_details_screen.dart';
 import '../screens/salaryAdvance/salary_advance_management.dart';
 import '../screens/leaveManagement/employee_leave_management_details_screen.dart';
 import '../screens/leaveManagement/employee_leave_management_screen.dart';
+import '../screens/leaveManagement/leave_balance_details_screen.dart';
+import '../screens/leaveManagement/leave_balance_screen.dart';
 import '../screens/leaveManagement/leave_policy_details_screen.dart';
 import '../screens/leaveManagement/leave_policy_screen.dart';
 import '../screens/attendance/attendance_settings_screen.dart';
@@ -93,6 +95,9 @@ class AppRoutes {
   static const String leavePolicy = '/leave-management/leave-policy';
   static const String leavePolicyDetails =
       '/leave-management/leave-policy-details';
+  static const String leaveBalance = '/leave-management/leave-balance';
+  static const String leaveBalanceDetails =
+      '/leave-management/leave-balance-details';
 
   // Accounting Routes
   static const String accountingConfiguration =
@@ -219,6 +224,7 @@ class AppRoutes {
       return switch (featureName) {
         'employee-leave-management' => AppRoutes.employeeLeaveManagement,
         'leave-policy' => AppRoutes.leavePolicy,
+        'leave-balance' => AppRoutes.leaveBalance,
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
       };
     }
@@ -328,6 +334,11 @@ class AppRoutes {
     leavePolicyDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return LeavePolicyDetailsScreen(leavePolicyId: args);
+    },
+    leaveBalance: (context) => const LeaveBalanceScreen(),
+    leaveBalanceDetails: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments as int;
+      return LeaveBalanceDetailsScreen(leaveBalanceId: args);
     },
 
     accountingConfiguration: (context) => const AccountingConfiguration(),
