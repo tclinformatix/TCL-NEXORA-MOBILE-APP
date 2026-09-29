@@ -564,14 +564,13 @@ class LeaveBalanceListCard extends StatelessWidget {
                             runSpacing: 2,
                             alignment: WrapAlignment.spaceBetween,
                             children: [
-
                               OutlinedChip(
                                 label: balance.employee.employeeId,
                                 color: AppTheme.secondaryColor,
-                                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                               ),
 
-                              OutlinedChip(
+                              GenericChip(
                                 label: balance.leavePolicy.leaveType,
                                 color: Colors.teal,
                               ),
