@@ -1,6 +1,4 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 
 import '../../../theme/app_theme.dart';
 import '../../../widgets/general/chips.dart';
