@@ -45,6 +45,8 @@ import 'package:nexora/providers/attendanceProviders/employee_specific_holiday_p
 import 'package:nexora/providers/salaryAdvanceProviders/salary_advance_management_provider.dart';
 import 'package:nexora/providers/leaveManagementProviders/employee_leave_management_details_provider.dart';
 import 'package:nexora/providers/leaveManagementProviders/employee_leave_management_provider.dart';
+import 'package:nexora/providers/leaveManagementProviders/leave_policy_details_provider.dart';
+import 'package:nexora/providers/leaveManagementProviders/leave_policy_provider.dart';
 import 'package:nexora/repositories/attendanceRepositories/attendance_settings_repository.dart';
 import 'package:nexora/repositories/attendanceRepositories/workshifts_repository.dart';
 import 'package:nexora/repositories/attendanceRepositories/manual_attendance_repository.dart';
@@ -54,6 +56,7 @@ import 'package:nexora/repositories/attendanceRepositories/overtime_repository.d
 import 'package:nexora/repositories/attendanceRepositories/holiday_repository.dart';
 import 'package:nexora/repositories/salaryAdvanceRepositories/salary_advance_management_repository.dart';
 import 'package:nexora/repositories/leaveManagementRepositories/employee_leave_management_repository.dart';
+import 'package:nexora/repositories/leaveManagementRepositories/leave_policy_repository.dart';
 import 'package:nexora/providers/employeeProviders/employee_bulk_operations_provider.dart';
 import 'package:nexora/providers/employeeProviders/employee_export_data_provider.dart';
 import 'package:nexora/providers/accounting/accounting_configuration_provider.dart';
@@ -206,6 +209,10 @@ Future<void> main() async {
             apiService: context.read<ApiService>(),
             downloadManager: context.read<DownloadManager>(),
           ),
+        ),
+        Provider(
+          create: (context) =>
+              LeavePolicyRepository(apiService: context.read<ApiService>()),
         ),
         Provider(
           create: (context) => ErpSignatoryApprovalsRepository(
@@ -406,6 +413,16 @@ Future<void> main() async {
           ),
         ),
         ChangeNotifierProvider(
+          create: (context) => LeavePolicyProvider(
+            repository: context.read<LeavePolicyRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => LeavePolicyDetailsProvider(
+            repository: context.read<LeavePolicyRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
           create: (context) => AccountingConfigurationProvider(
             repository: context.read<AcountingConfigurationRepository>(),
           ),
@@ -565,6 +582,8 @@ class MyApp extends StatelessWidget {
         navigatorObservers: [ClearFocusObserver()],
         themeMode: themeProvider.themeMode,
         theme: AppTheme.lightTheme,
+        themeAnimationCurve: Curves.easeInOut,
+        themeAnimationDuration: const Duration(milliseconds: 400),
         darkTheme: AppTheme.darkTheme,
         initialRoute: AppRoutes.splash,
         routes: AppRoutes.routes,

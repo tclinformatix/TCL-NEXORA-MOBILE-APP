@@ -365,6 +365,15 @@ class AppTheme {
     })
   );
 
+  static final SwitchThemeData defaultSwitchTheme = SwitchThemeData(
+    trackOutlineWidth: WidgetStateProperty.resolveWith<double?>((Set<WidgetState> states) {
+      if (states.contains(WidgetState.disabled)) {
+        return 2;
+      }
+      return 1;
+    }),
+  );
+
   static final InputDecorationThemeData lightInputDecorationTheme = InputDecorationThemeData(
     hintStyle: AppTheme.defaultTextTheme.bodySmall?.copyWith(
       color: AppTheme.secondaryForegroundColor.withAlpha(120),
@@ -534,6 +543,7 @@ class AppTheme {
     drawerTheme: defaultDrawerTheme,
 
     checkboxTheme: defaultCheckboxTheme,
+    switchTheme: defaultSwitchTheme,
     chipTheme: defaultChipTheme,
 
     textSelectionTheme: TextSelectionThemeData(
@@ -606,6 +616,7 @@ class AppTheme {
     ),
 
     checkboxTheme: defaultCheckboxTheme,
+    switchTheme: defaultSwitchTheme,
     chipTheme: defaultChipTheme.copyWith(
       backgroundColor: ThemeData.dark().colorScheme.surfaceContainer,
       selectedColor: Colors.blue.shade300.withAlpha(60),

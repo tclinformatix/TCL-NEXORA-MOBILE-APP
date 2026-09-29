@@ -381,6 +381,23 @@ class ApiEndpoints {
   static String employeeLeaveManagementDownloadPdf(String pk) =>
       '$employeeLeaveManagementBaseUrl/$pk/download_leave_request_pdf/';
 
+  // Leave Policy
+  static const String leavePolicyBaseUrl =
+      '/service_leave_management/leave-policies';
+  static const String leavePolicyUtils = '$leavePolicyBaseUrl/utils/';
+  static const String leavePolicyFetch = '$leavePolicyBaseUrl/fetch/';
+  static String leavePolicyDetail(String pk) =>
+      '$leavePolicyBaseUrl/$pk/detail/';
+  static const String leavePolicyCreate = '$leavePolicyBaseUrl/create/';
+  static String leavePolicyUpdate(String pk) =>
+      '$leavePolicyBaseUrl/$pk/update/';
+  static String leavePolicyDelete(String pk) =>
+      '$leavePolicyBaseUrl/$pk/delete/';
+  static String leavePolicyHistoryById(String pk) =>
+      '$leavePolicyBaseUrl/$pk/history/';
+  static const String leavePolicyModelHistory =
+      '$leavePolicyBaseUrl/model-history/';
+
   // Salary Advance Endpoints
   static const String salaryAdvanceBaseUrl = '/salary_advances';
   static const String salaryAdvanceEmployeeBaseUrl =

@@ -147,7 +147,7 @@ class OutlinedChip extends StatelessWidget {
         ? color.toMaterialColor.shade500
         : color.toMaterialColor.shade800;
     return Container(
-      padding: padding ?? const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      padding: padding ?? const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
       decoration: ShapeDecoration(
         shape: RoundedSuperellipseBorder(
           side: BorderSide(color: resolvedColor.withAlpha(100)),
