@@ -41,6 +41,8 @@ import '../screens/leaveManagement/leave_balance_details_screen.dart';
 import '../screens/leaveManagement/leave_balance_screen.dart';
 import '../screens/leaveManagement/leave_policy_details_screen.dart';
 import '../screens/leaveManagement/leave_policy_screen.dart';
+import '../screens/leaveManagement/signatory_layer_details_screen.dart';
+import '../screens/leaveManagement/signatory_layers_screen.dart';
 import '../screens/attendance/attendance_settings_screen.dart';
 import '../screens/attendance/workshifts_screen.dart';
 import '../screens/attendance/workshift_details_screen.dart';
@@ -98,6 +100,9 @@ class AppRoutes {
   static const String leaveBalance = '/leave-management/leave-balance';
   static const String leaveBalanceDetails =
       '/leave-management/leave-balance-details';
+  static const String signatoryLayers = '/leave-management/signatory-layers';
+  static const String signatoryLayerDetails =
+      '/leave-management/signatory-layer-details';
 
   // Accounting Routes
   static const String accountingConfiguration =
@@ -225,6 +230,7 @@ class AppRoutes {
         'employee-leave-management' => AppRoutes.employeeLeaveManagement,
         'leave-policy' => AppRoutes.leavePolicy,
         'leave-balance' => AppRoutes.leaveBalance,
+        'signatory-layers' => AppRoutes.signatoryLayers,
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
       };
     }
@@ -339,6 +345,11 @@ class AppRoutes {
     leaveBalanceDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return LeaveBalanceDetailsScreen(leaveBalanceId: args);
+    },
+    signatoryLayers: (context) => const SignatoryLayersScreen(),
+    signatoryLayerDetails: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments as int;
+      return SignatoryLayerDetailsScreen(signatoryLayerId: args);
     },
 
     accountingConfiguration: (context) => const AccountingConfiguration(),

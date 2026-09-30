@@ -41,6 +41,7 @@ dependencies:
   fl_chart: ^1.2.0
   package_info_plus: ^9.0.1
   url_launcher: ^6.3.2
+  fading_edge_scrollview: ^4.1.1
 
 dev_dependencies:
   flutter_test:

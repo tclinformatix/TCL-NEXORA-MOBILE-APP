@@ -49,6 +49,9 @@ import 'package:nexora/providers/leaveManagementProviders/leave_balance_details_
 import 'package:nexora/providers/leaveManagementProviders/leave_balance_provider.dart';
 import 'package:nexora/providers/leaveManagementProviders/leave_policy_details_provider.dart';
 import 'package:nexora/providers/leaveManagementProviders/leave_policy_provider.dart';
+import 'package:nexora/providers/leaveManagementProviders/signatory_layer_details_provider.dart';
+import 'package:nexora/providers/leaveManagementProviders/signatory_layer_form_provider.dart';
+import 'package:nexora/providers/leaveManagementProviders/signatory_layers_provider.dart';
 import 'package:nexora/repositories/attendanceRepositories/attendance_settings_repository.dart';
 import 'package:nexora/repositories/attendanceRepositories/workshifts_repository.dart';
 import 'package:nexora/repositories/attendanceRepositories/manual_attendance_repository.dart';
@@ -60,6 +63,7 @@ import 'package:nexora/repositories/salaryAdvanceRepositories/salary_advance_man
 import 'package:nexora/repositories/leaveManagementRepositories/employee_leave_management_repository.dart';
 import 'package:nexora/repositories/leaveManagementRepositories/leave_balance_repository.dart';
 import 'package:nexora/repositories/leaveManagementRepositories/leave_policy_repository.dart';
+import 'package:nexora/repositories/leaveManagementRepositories/signatory_layer_repository.dart';
 import 'package:nexora/providers/employeeProviders/employee_bulk_operations_provider.dart';
 import 'package:nexora/providers/employeeProviders/employee_export_data_provider.dart';
 import 'package:nexora/providers/accounting/accounting_configuration_provider.dart';
@@ -220,6 +224,10 @@ Future<void> main() async {
         Provider(
           create: (context) =>
               LeaveBalanceRepository(apiService: context.read<ApiService>()),
+        ),
+        Provider(
+          create: (context) =>
+              SignatoryLayerRepository(apiService: context.read<ApiService>()),
         ),
         Provider(
           create: (context) => ErpSignatoryApprovalsRepository(
@@ -437,6 +445,21 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => LeaveBalanceDetailsProvider(
             repository: context.read<LeaveBalanceRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => SignatoryLayersProvider(
+            repository: context.read<SignatoryLayerRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => SignatoryLayerDetailsProvider(
+            repository: context.read<SignatoryLayerRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => SignatoryLayerFormProvider(
+            repository: context.read<SignatoryLayerRepository>(),
           ),
         ),
         ChangeNotifierProvider(

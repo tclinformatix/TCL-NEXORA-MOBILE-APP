@@ -493,6 +493,30 @@ than the screen as a whole. Instead:
   `width`/`isDense`-for-drawer-width plumbing (`LayoutBuilder` computing a max drawer width) since the
   sheet is already full-width.
 
+### Step-by-step list screen (a chain of dependent selections)
+
+For a feature whose main list endpoint has **several mandatory scope params** (e.g. Signatory Layers needs
+`company_id` + `location_id` + `policy_id`), don't cram them into one filter drawer. Make the screen a
+sequence of paginated lists — one per param — each step's pick feeding the next, ending on the real list.
+Reference: `signatory_layers_screen.dart` + `SignatoryLayersProvider`.
+
+- **One provider, one shared status/pagination/search state.** Only one step is ever on screen, so a single
+  `listStatus`/`currentPage`/`totalPages`/`searchQuery` (plus one item list per step and the selected item of
+  each step) is enough. `enum XStep { … }` names the steps. `_enterStep(step)` resets search/page/filters,
+  clears the lists from that step on, sets `listStatus = loading` **synchronously** (so the screen never
+  renders the new step with the previous step's status), then fetches.
+- **Guard against out-of-order responses** with a `_fetchToken` incremented per fetch and re-checked after
+  every `await` — unlike a single list, the user can leave a step while its request is in flight, and a late
+  response must not overwrite the step they moved to.
+- **Breadcrumb:** `SignatoryLayerStepBreadcrumb` renders every step from the start; the current one is a
+  highlighted container, earlier ones are tappable, later ones are dimmed and inert. Each step's label becomes
+  the picked item's name (`provider.labelFor(step)`). It lives in the app bar's `appBarBottomWidget` under the
+  search field (bump the `PreferredSize` height by the breadcrumb's height).
+- **Going back** (`goToStep`) only allows *earlier* steps and clears the selections from that step onwards —
+  they'd be stale once an earlier choice can change. The screen clears its search box on every step change.
+- Create/bulk-create/audit actions (FAB) and the filter icon only appear on the **last** step; earlier steps
+  are search-only.
+
 ### Details screen (with tabs)
 
 Shape (see `workshift_details_screen.dart`, or `asset_details_screen.dart` for a version with
@@ -668,6 +692,16 @@ See the [Attendance Records case study](#attendance-records-file-split) and
   hand-rolling `isSelectionMode`/`selectedIds` state again. See
   [§7 → List screen with selection mode](#list-screen-with-selection-mode-bulk-actions) for the full
   pattern including its UI half, and the Salary Advance Management case study for a worked example.
+- **Paginated utils dropdown state:** `PagedOptionList<T>`
+  (`lib/providers/leaveManagementProviders/paged_option_list.dart`) bundles one paginated `utils` list with
+  its server-side search text, "Load More" flag and stale-response handling (a search/page that lands after a
+  newer search or a `reset()` is discarded). A provider holds one per dropdown and calls
+  `list.search(query, fetch, notifyListeners)` / `list.loadMore(fetch, notifyListeners)` with a
+  `PagedOptionFetcher` (returns `null` on failure). Prefer it over hand-rolling the
+  `_xPage`/`_xLoadingMore`/`_xSearch` trio per list — `SignatoryLayerFormProvider` and
+  `SignatoryLayersProvider` (filter) are the references. Where several *independent* pickers share one option
+  source (one employee picker per layer in bulk create), keep the `PagedOptionList` in the picker widget's own
+  state instead (`SignatoryEmployeePicker`) so one picker's search can't change another's options.
 - **`resetDataAndState()` / `resetState()`:** every provider has one, called from the screen's
   `initState` before the first fetch — resets every field to its `initial` value. Keeps re-entering a
   screen (e.g. via bottom nav) from showing stale data from a previous visit while the fresh fetch is
@@ -1128,6 +1162,48 @@ shapes were confirmed.
   app-bar icon action on the details screen (not the FAB), since it's non-mutating — same placement
   precedent as other export actions elsewhere in the app.
 
+### Signatory Layers (`lib/screens/leaveManagement/signatory_layers_screen.dart`, `signatory_layer_details_screen.dart`)
+
+Reference for the [step-by-step list screen](#step-by-step-list-screen-a-chain-of-dependent-selections):
+Company → Location → Leave Type → Signatory Layers, because `fetch/` needs `company_id`, `location_id` and
+`policy_id`. Three providers: `SignatoryLayersProvider` (steps, layer list, department filter, create /
+bulk-create / update / delete, audit), `SignatoryLayerDetailsProvider` (own permissions + record), and
+`SignatoryLayerFormProvider` (option lists for the create / bulk-create / edit modals only — separate so the
+modals work identically from the list screen and the details screen without disturbing either one's state).
+Files: `modals/signatory_layer_form_modals.dart` (create, bulk create, edit + a private `_FormScope` that holds
+the company → location → department cascade and their server-side search wiring, shared by all three, each
+modal keeping its own layout), `modals/signatory_layer_signatories_sheet.dart` (the "`+N more`" viewer),
+`utils/signatory_employee_picker.dart`, `utils/signatory_layer_step_breadcrumb.dart`,
+`utils/signatory_layer_utils.dart`.
+
+- **Judgment calls (the API doc is silent) — revisit if the backend disagrees:**
+  - The doc lists plain `view` as the permission for **both** audit endpoints (by-id and model history),
+    unlike Leave Policy / Leave Balance which say `audit-view` / `audit-view-model`. Treated as a shorthand and
+    gated on `auditView` / `auditViewModel` like every other feature (fail-closed; the shared audit modals
+    don't check permissions themselves, so the caller decides). If the backend really only wants `view`,
+    change the two `PermissionAction` gates in `SignatoryLayersProvider` / `SignatoryLayerDetailsProvider`.
+  - The layer list's department filter is sent as `department_id`; `fetch/`'s documented params don't list
+    one, so it's assumed by analogy with `company_id`/`location_id`/`policy_id`.
+  - Update (PUT) **always includes** `signatory_department` (`null` = all departments). A PUT that merely
+    omits it may leave the old department in place. Create/bulk-create omit it when unset, per the doc.
+  - Bulk create ignores the response body (the doc says "same as detail", which can't hold for many layers)
+    and only checks the status.
+  - The bulk form lists layers newest-first like the web form but **sends them oldest-first** — the API
+    treats array position as the layer number.
+- **The company is never submitted.** As with Overtime Record / Salary Advance, the modals' Company field only
+  scopes the policy / location / department / employee lookups. Company, leave policy and location default
+  to the list screen's step selections and can be changed; a selected value that isn't on the loaded first
+  page is kept displayable by prepending it (`_withExtra`).
+- **Edit modal input is a `SignatoryLayerEditSeed`**, built from a list item (needs the company id supplied by
+  the step selection, since the list response has none) or from the detail response (`company_id`). The list
+  item already carries every assigned signatory, so editing from the list needs no extra fetch.
+- The signatory picker is `MultiSelectSearchableDropdown` (chips + search + select-all + load more) rather than
+  the web's inline checkbox grid. Employee lists come from `employee=true` with `employee_search`.
+- **Testing notes:** `CustomToast` does not render under `flutter test`, so widget tests can only assert the
+  *effect* of a failed validation (modal still open, nothing popped), not the toast text.
+  `test/helpers/fake_signatory_layer_repository.dart` is a fake repository (`implements` + `noSuchMethod`,
+  swap the per-list closures to delay or fail a response) reusable for provider and modal tests.
+
 ### Attendance Records file split
 
 `lib/screens/attendance/` — reference example of the
@@ -1179,3 +1255,7 @@ one file, then was broken up into:
 | A list screen with selection mode for bulk actions | `SelectionModeMixin` (`lib/providers/selection_mode_mixin.dart`) + `SelectionModeBar`/`SelectableListItem`/`BulkActionBar` (`lib/widgets/general/selection_mode_widgets.dart`), wired up in `lib/screens/salaryAdvance/salary_advance_management.dart` — see [§7](#list-screen-with-selection-mode-bulk-actions) and the Salary Advance Management case study |
 | A multi-series (2+ named lines) trend chart | `AppMultiTrendChart` + `ChartSeries` in `lib/widgets/charts/app_charts.dart`, used by `modals/salary_advance_overview_modal.dart`'s "Disbursed vs Recovered" panel |
 | A form that attaches **and** removes multiple files (existing + new) | `EmployeeLeaveFormModal` (`lib/screens/leaveManagement/modals/employee_leave_form_modal.dart`) + `EmployeeLeaveManagementRepository._postMultipart` — see the [Employee Leave Management case study](#employee-leave-management-libscreensleavemanagement) |
+| A list that needs several mandatory scope params → a chain of paginated step lists with a breadcrumb | `SignatoryLayersProvider` + `signatory_layers_screen.dart` + `utils/signatory_layer_step_breadcrumb.dart` — see [§7](#step-by-step-list-screen-a-chain-of-dependent-selections) and the [Signatory Layers case study](#signatory-layers-libscreensleavemanagementsignatory_layers_screendart-signatory_layer_details_screendart) |
+| A paginated utils dropdown with server-side search + Load More (several per provider) | `PagedOptionList` (`lib/providers/leaveManagementProviders/paged_option_list.dart`) — see [§9](#9-provider-patterns) |
+| Several independent multi-select pickers (one per row/layer) with their own search/pagination | `SignatoryEmployeePicker` (`lib/screens/leaveManagement/utils/signatory_employee_picker.dart`) used by `SignatoryLayerBulkCreateModal` |
+| A fake repository for provider / modal widget tests | `test/helpers/fake_signatory_layer_repository.dart` |

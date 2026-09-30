@@ -417,6 +417,34 @@ class ApiEndpoints {
   static const String leaveBalanceModelHistory =
       '$leaveBalanceBaseUrl/model-history/';
 
+  // Leave Signatory Layers
+  static const String leaveSignatoryLayerBaseUrl =
+      '/service_leave_management/leave-signatory-layers';
+  static const String leaveSignatoryLayerUtils =
+      '$leaveSignatoryLayerBaseUrl/utils/';
+  static const String leaveSignatoryLayerFetchCompanies =
+      '$leaveSignatoryLayerBaseUrl/fetch-companies/';
+  static const String leaveSignatoryLayerFetchLocations =
+      '$leaveSignatoryLayerBaseUrl/fetch-locations/';
+  static const String leaveSignatoryLayerFetchLeaveTypes =
+      '$leaveSignatoryLayerBaseUrl/fetch-leave-types/';
+  static const String leaveSignatoryLayerFetch =
+      '$leaveSignatoryLayerBaseUrl/fetch/';
+  static String leaveSignatoryLayerDetail(String pk) =>
+      '$leaveSignatoryLayerBaseUrl/$pk/detail/';
+  static const String leaveSignatoryLayerCreate =
+      '$leaveSignatoryLayerBaseUrl/create/';
+  static const String leaveSignatoryLayerBulkCreate =
+      '$leaveSignatoryLayerBaseUrl/bulk-create/';
+  static String leaveSignatoryLayerUpdate(String pk) =>
+      '$leaveSignatoryLayerBaseUrl/$pk/update/';
+  static String leaveSignatoryLayerDelete(String pk) =>
+      '$leaveSignatoryLayerBaseUrl/$pk/delete/';
+  static String leaveSignatoryLayerHistoryById(String pk) =>
+      '$leaveSignatoryLayerBaseUrl/$pk/history/';
+  static const String leaveSignatoryLayerModelHistory =
+      '$leaveSignatoryLayerBaseUrl/model-history/';
+
   // Salary Advance Endpoints
   static const String salaryAdvanceBaseUrl = '/salary_advances';
   static const String salaryAdvanceEmployeeBaseUrl =

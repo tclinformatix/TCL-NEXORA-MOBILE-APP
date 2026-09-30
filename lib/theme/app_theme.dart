@@ -319,6 +319,7 @@ class AppTheme {
         secondaryColor,
       );
     }),
+    textStyle: WidgetStateProperty.all<TextStyle>(defaultTextTheme.bodyMedium!)
   );
 
   static const IconButtonThemeData defaultIconButtonTheme = IconButtonThemeData(
