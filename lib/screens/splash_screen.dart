@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'package:nexora/providers/authProviders/auth_provider.dart';
 import 'package:nexora/providers/common_properties_provider.dart';
 import 'package:nexora/routes/app_routes.dart';
+import 'package:nexora/screens/auth/login_screen.dart';
 import 'package:shimmer/shimmer.dart';
 
 /// The splash screen.
@@ -48,7 +49,23 @@ class _SplashScreenState extends State<SplashScreen> {
         if (authProvider.isAuthenticated) {
           Navigator.pushReplacementNamed(context, AppRoutes.myLeaveRequests);
         } else {
-          Navigator.pushReplacementNamed(context, AppRoutes.login);
+          // Slow fade so the shared logo Hero flight is clearly visible.
+          Navigator.pushReplacement(
+            context,
+            PageRouteBuilder(
+              settings: const RouteSettings(name: AppRoutes.login),
+              transitionDuration: const Duration(milliseconds: 800),
+              reverseTransitionDuration: const Duration(milliseconds: 400),
+              pageBuilder: (_, _, _) => const LoginScreen(),
+              transitionsBuilder: (_, animation, _, child) => FadeTransition(
+                opacity: CurvedAnimation(
+                  parent: animation,
+                  curve: Curves.easeInOut,
+                ),
+                child: child,
+              ),
+            ),
+          );
         }
       }
     });
@@ -56,34 +73,36 @@ class _SplashScreenState extends State<SplashScreen> {
 
   @override
   Widget build(BuildContext context) {
-    ThemeProvider themeProvider = context.watch<ThemeProvider>();
-
     return Scaffold(
-      backgroundColor: themeProvider.isDarkMode ?
-      AppTheme.tertiaryBackgroundColorDark : AppTheme.tertiaryBackgroundColor,
+      backgroundColor: Theme.of(context).brightness == Brightness.dark ?
+        AppTheme.tertiaryBackgroundColorDark : AppTheme.tertiaryBackgroundColor,
       body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Image.asset(
-              'assets/logos/nexora_logo_no_text.png',
-              width: 150,
-              height: 150,
-            ),
-
-            const SizedBox(height: 24),
-
-            Shimmer.fromColors(
-              baseColor: Theme.of(context).brightness == Brightness.dark ? Colors.white38 : Colors.black12,
-              highlightColor: Theme.of(context).brightness == Brightness.dark ? Colors.white70 : Colors.black45,
-              child: Image.asset(
-                'assets/logos/nexora_logo_only_text.png',
+        child: Hero(
+          tag: 'nexora-logo',
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Image.asset(
+                'assets/logos/nexora_logo_no_text.png',
                 width: 150,
+                height: 150,
               ),
-            )
-            // const SizedBox(height: 24),
-            // const CircularProgressIndicator(),
-          ],
+
+              const SizedBox(height: 24),
+
+              Shimmer.fromColors(
+                baseColor: Theme.of(context).brightness == Brightness.dark ? Colors.white38 : Colors.black12,
+                highlightColor: Theme.of(context).brightness == Brightness.dark ? Colors.white70 : Colors.black45,
+                child: Image.asset(
+                  'assets/logos/nexora_logo_only_text.png',
+                  width: 180,
+                ),
+              )
+              // const SizedBox(height: 24),
+              // const CircularProgressIndicator(),
+            ],
+          ),
         ),
       ),
     );

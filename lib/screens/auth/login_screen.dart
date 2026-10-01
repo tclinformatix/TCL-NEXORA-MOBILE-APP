@@ -83,11 +83,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final themeProvider = context.watch<ThemeProvider>();
-
     return Scaffold(
-      backgroundColor: themeProvider.isDarkMode ?
-      AppTheme.tertiaryBackgroundColorDark : AppTheme.secondaryBackgroundColor,
+      backgroundColor: Theme.of(context).brightness == Brightness.dark ?
+        AppTheme.tertiaryBackgroundColorDark : AppTheme.tertiaryBackgroundColor,
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -95,18 +93,41 @@ class _LoginScreenState extends State<LoginScreen> {
               child: Center(
                 child: Container(
                   width: constraints.maxWidth > 600 ? 600 : constraints.maxWidth,
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 60),
                   child: Form(
                     autovalidateMode: AutovalidateMode.onUserInteraction,
                     key: _formKey,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        const SizedBox(height: 60),
-                        Image.asset(
-                          'assets/logos/nexora_logo.png',
-                          height: 100,
+
+                        Hero(
+                          tag: 'nexora-logo',
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Image.asset(
+                                'assets/logos/nexora_logo_no_text.png',
+                                width: 100,
+                                height: 100,
+                              ),
+
+                              const SizedBox(height: 12),
+
+                              ColorFiltered(
+                                colorFilter: ColorFilter.mode(
+                                  Theme.of(context).brightness == Brightness.dark ? Colors.white70 : Colors.black54,
+                                  BlendMode.srcIn,
+                                ),
+                                child: Image.asset(
+                                  'assets/logos/nexora_logo_only_text.png',
+                                  width: 120,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
+
                         const SizedBox(height: 32),
                         Text(
                           'SIGN IN',
@@ -125,7 +146,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           label: 'Employee ID or Email',
                           hint: 'Enter Employee ID or Email',
                           controller: _emailController,
-                          autoFocus: true,
+                          autoFocus: false,
                           validator: EmailAndIdValidation.validate,
                           onFieldSubmitted: (value) {
                             _handleSignIn();
@@ -168,8 +189,9 @@ class _LoginScreenState extends State<LoginScreen> {
                             child: Text(
                               'Reset password?',
                               style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                                // color: AppTheme.secondaryForegroundColorDark,
+                                color: Colors.blue,
                                 decoration: TextDecoration.underline,
+                                decorationColor: Colors.blue,
                               ),
                             ),
                           ),
@@ -180,18 +202,18 @@ class _LoginScreenState extends State<LoginScreen> {
                           height: 50,
                           child: ElevatedButton(
                             onPressed: _handleSignIn,
-                            style: Theme.of(context).elevatedButtonTheme.style?.copyWith(
-                              backgroundColor: WidgetStateProperty.all<Color>(
-                                AppTheme.dangerColor,
-                              ),
-                              overlayColor: WidgetStateProperty.all<Color>(AppTheme.dangerColorActive),
-                              shape: WidgetStateProperty.all<RoundedSuperellipseBorder>(
-                                const RoundedSuperellipseBorder(
-                                  borderRadius: BorderRadius.all(Radius.circular(8)),
-                                  side: BorderSide(color: AppTheme.dangerColor),
-                                ),
-                              ),
-                            ),
+                            // style: Theme.of(context).elevatedButtonTheme.style?.copyWith(
+                            //   backgroundColor: WidgetStateProperty.all<Color>(
+                            //     AppTheme.dangerColor,
+                            //   ),
+                            //   overlayColor: WidgetStateProperty.all<Color>(AppTheme.dangerColorActive),
+                            //   shape: WidgetStateProperty.all<RoundedSuperellipseBorder>(
+                            //     const RoundedSuperellipseBorder(
+                            //       borderRadius: BorderRadius.all(Radius.circular(8)),
+                            //       side: BorderSide(color: AppTheme.dangerColor),
+                            //     ),
+                            //   ),
+                            // ),
                             child: context.watch<AuthProvider>().status == AuthStatus.authenticating
                                 ? const CircularProgressIndicator(color: Colors.white)
                                 : Text(
@@ -217,13 +239,14 @@ class _LoginScreenState extends State<LoginScreen> {
                                 'Sign Up',
                                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                   fontWeight: FontWeight.bold,
+                                  color: Colors.blue,
                                   decoration: TextDecoration.underline,
+                                  decorationColor: Colors.blue,
                                 ),
                               ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 24),
                       ],
                     ),
                   ),

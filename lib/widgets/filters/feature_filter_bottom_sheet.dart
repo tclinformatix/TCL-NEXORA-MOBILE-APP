@@ -1,3 +1,4 @@
+import 'package:fading_edge_scrollview/fading_edge_scrollview.dart';
 import 'package:flutter/material.dart';
 
 import '../../utils/common_primitives.dart';
@@ -16,7 +17,7 @@ import '../loaders/skeleton/filters_list_skeleton_loader.dart';
 /// present this instead. Same utils-status-driven skeleton/error/reset shell
 /// as [FeatureFilterDrawer], just shown as a sheet capped to at most half the
 /// screen height (it shrinks to fit when there are only one or two filters).
-class FeatureFilterBottomSheet extends StatelessWidget {
+class FeatureFilterBottomSheet extends StatefulWidget {
   final String title;
   final DataUiStatus utilsStatus;
   final String? utilsError;
@@ -37,14 +38,30 @@ class FeatureFilterBottomSheet extends StatelessWidget {
   });
 
   @override
+  State<FeatureFilterBottomSheet> createState() => _FeatureFilterBottomSheet2State();
+}
+
+class _FeatureFilterBottomSheet2State extends State<FeatureFilterBottomSheet> {
+  final _controller = ScrollController();
+
+  @override
+  void dispose() {
+    super.dispose();
+    _controller.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final canReset =
-        onReset != null &&
-        utilsStatus != DataUiStatus.loading &&
-        utilsStatus != DataUiStatus.error;
+        widget.onReset != null &&
+            widget.utilsStatus != DataUiStatus.loading &&
+            widget.utilsStatus != DataUiStatus.error;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+      padding: EdgeInsets.only(
+        left: 16, top: 10, right: 16,
+        bottom: MediaQuery.of(context).padding.bottom + 6
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -53,7 +70,6 @@ class FeatureFilterBottomSheet extends StatelessWidget {
             child: Container(
               width: 36,
               height: 4,
-              margin: const EdgeInsets.only(bottom: 12),
               decoration: BoxDecoration(
                 color: Theme.of(context).dividerColor,
                 borderRadius: BorderRadius.circular(4),
@@ -64,7 +80,7 @@ class FeatureFilterBottomSheet extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  title,
+                  widget.title,
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),
@@ -74,22 +90,28 @@ class FeatureFilterBottomSheet extends StatelessWidget {
               ),
             ],
           ),
-          const Divider(height: 20),
+
+          const Divider(height: 8,),
+          const SizedBox(height: 8,),
+
           Flexible(
-            child: SingleChildScrollView(
-              child: utilsStatus == DataUiStatus.loading
-                  ? FiltersListSkeletonLoader(itemCount: skeletonItemCount)
-                  : utilsStatus == DataUiStatus.error
-                  ? OutlinedErrorCard(
-                      title: 'Filter Data Error',
-                      message: utilsError ?? 'Failed to load filter data',
-                      isExpanded: true,
-                    )
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: 12,
-                      children: children,
-                    ),
+            child: FadingEdgeScrollView.fromSingleChildScrollView(
+              child: SingleChildScrollView(
+                controller: _controller,
+                child: widget.utilsStatus == DataUiStatus.loading
+                    ? FiltersListSkeletonLoader(itemCount: widget.skeletonItemCount)
+                    : widget.utilsStatus == DataUiStatus.error
+                    ? OutlinedErrorCard(
+                  title: 'Filter Data Error',
+                  message: widget.utilsError ?? 'Failed to load filter data',
+                  isExpanded: true,
+                )
+                    : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 12,
+                  children: widget.children,
+                ),
+              ),
             ),
           ),
           if (canReset) ...[
@@ -97,8 +119,8 @@ class FeatureFilterBottomSheet extends StatelessWidget {
             Align(
               alignment: AlignmentDirectional.centerEnd,
               child: ElevatedButton(
-                onPressed: onReset,
-                child: Text(resetLabel),
+                onPressed: widget.onReset,
+                child: Text(widget.resetLabel),
               ),
             ),
           ],
@@ -107,6 +129,7 @@ class FeatureFilterBottomSheet extends StatelessWidget {
     );
   }
 }
+
 
 /// Opens [builder] (typically returning a [FeatureFilterBottomSheet]) as a
 /// modal bottom sheet capped to at most half the screen's height.
@@ -120,7 +143,7 @@ Future<T?> showFeatureFilterBottomSheet<T>(
     isScrollControlled: true,
     requestFocus: false,
     constraints: BoxConstraints(
-      maxHeight: MediaQuery.sizeOf(context).height * 0.5,
+      maxHeight: MediaQuery.sizeOf(context).height * 0.55,
     ),
     builder: builder,
   );
