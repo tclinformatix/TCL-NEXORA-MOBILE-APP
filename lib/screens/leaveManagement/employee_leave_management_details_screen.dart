@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/leaveManagement/employee_leave_management_models.dart';
@@ -8,21 +7,16 @@ import '../../modals/audit_history_by_id_modal.dart';
 import '../../providers/leaveManagementProviders/employee_leave_management_details_provider.dart';
 import '../../providers/leaveManagementProviders/employee_leave_management_provider.dart';
 import '../../routes/app_routes.dart';
-import '../../services/download_manager.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
-import '../../widgets/cards/info_card.dart';
 import '../../widgets/dialogs/confirmation_dialogs.dart';
-import '../../widgets/general/chips.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
-import '../../widgets/general/show_toast_message.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'modals/employee_leave_form_modal.dart';
-import 'utils/employee_leave_document_tile.dart';
-import 'utils/employee_leave_management_utils.dart';
+import 'utils/leave_request_details_sections.dart';
 
 class EmployeeLeaveManagementDetailsScreen extends StatefulWidget {
   final int leaveRequestId;
@@ -39,9 +33,6 @@ class EmployeeLeaveManagementDetailsScreen extends StatefulWidget {
 
 class _EmployeeLeaveManagementDetailsScreenState
     extends State<EmployeeLeaveManagementDetailsScreen> {
-  final Set<int> _openingDocumentIds = {};
-  final Set<int> _downloadingDocumentIds = {};
-
   @override
   void initState() {
     super.initState();
@@ -144,40 +135,6 @@ class _EmployeeLeaveManagementDetailsScreenState
     );
   }
 
-  Future<void> _viewDocument(EmployeeLeaveDocumentModel document) async {
-    if (_openingDocumentIds.contains(document.id)) return;
-    setState(() => _openingDocumentIds.add(document.id));
-    try {
-      await context.read<DownloadManager>().openRemoteFile(
-        url: document.documentUrl,
-        fileName: document.fileName,
-      );
-    } catch (_) {
-      CustomToast.showToast('Unable to open document', type: ToastType.error);
-    } finally {
-      if (mounted) setState(() => _openingDocumentIds.remove(document.id));
-    }
-  }
-
-  Future<void> _downloadDocument(EmployeeLeaveDocumentModel document) async {
-    if (_downloadingDocumentIds.contains(document.id)) return;
-    setState(() => _downloadingDocumentIds.add(document.id));
-    try {
-      await context.read<DownloadManager>().downloadFileToDownloads(
-        url: document.documentUrl,
-        fileName: document.fileName,
-      );
-      CustomToast.showToast(
-        '${document.fileName} downloaded successfully',
-        type: ToastType.success,
-      );
-    } catch (_) {
-      // DownloadManager reports the failure and updates the system notification.
-    } finally {
-      if (mounted) setState(() => _downloadingDocumentIds.remove(document.id));
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<EmployeeLeaveManagementDetailsProvider>();
@@ -242,11 +199,14 @@ class _EmployeeLeaveManagementDetailsScreenState
                     onPressed: provider.detailsStatus == DataUiStatus.loaded
                         ? () => _downloadPdf(context)
                         : null,
-                    icon: const Icon(Icons.picture_as_pdf_rounded, color: Colors.redAccent,),
+                    icon: const Icon(
+                      Icons.picture_as_pdf_rounded,
+                      color: Colors.redAccent,
+                    ),
                   ),
               ],
             ),
-            ..._buildBodySlivers(context, provider, details),
+            ..._buildBodySlivers(provider, details),
           ],
         ),
       ),
@@ -254,7 +214,6 @@ class _EmployeeLeaveManagementDetailsScreenState
   }
 
   List<Widget> _buildBodySlivers(
-    BuildContext context,
     EmployeeLeaveManagementDetailsProvider provider,
     EmployeeLeaveRequestDetailModel? details,
   ) {
@@ -293,244 +252,11 @@ class _EmployeeLeaveManagementDetailsScreenState
     return [
       SliverPadding(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
-        sliver: SliverList.list(
-          children: [
-            _statusCard(context, details),
-            const SizedBox(height: 12),
-            _employeeCard(context, details),
-            const SizedBox(height: 12),
-            _leavePolicyCard(context, details),
-            const SizedBox(height: 12),
-            _reasonCard(context, details),
-            const SizedBox(height: 12),
-            _documentsCard(context, details),
-            const SizedBox(height: 12),
-            _auditCard(context, details),
-          ],
+        sliver: SliverToBoxAdapter(
+          child: LeaveRequestDetailsSections(details: details),
         ),
       ),
     ];
-  }
-
-  Widget _statusCard(
-    BuildContext context,
-    EmployeeLeaveRequestDetailModel details,
-  ) {
-    return InfoCardDetailed(
-      icon: Icons.event_available_rounded,
-      color: employeeLeaveStatusColor(details.status),
-      title: details.leavePolicy.leaveType,
-      subtitle: employeeLeavePeriod(
-        details.leaveStartDate,
-        details.leaveEndDate,
-      ),
-      rows: [
-        InfoRow(
-          icon: Icons.flag_outlined,
-          iconColor: employeeLeaveStatusColor(details.status),
-          label: 'Status',
-          valueWidget: SolidColorChip(
-            label: details.status,
-            color: employeeLeaveStatusColor(details.status),
-          ),
-        ),
-        InfoRow(
-          icon: Icons.calendar_today_outlined,
-          label: 'Leave Days',
-          value: '${details.leaveDays} day${details.leaveDays == 1 ? '' : 's'}',
-        ),
-      ],
-    );
-  }
-
-  Widget _employeeCard(
-    BuildContext context,
-    EmployeeLeaveRequestDetailModel details,
-  ) {
-    final employee = details.employee;
-    return InfoCardDetailed(
-      icon: Icons.badge_outlined,
-      color: AppTheme.secondaryColor,
-      title: 'Employee',
-      rows: [
-        InfoRow(
-          icon: Icons.badge_outlined,
-          iconColor: AppTheme.secondaryColor,
-          label: 'Employee ID',
-          value: employee.employeeId,
-        ),
-        InfoRow(
-          icon: Icons.person_outline_rounded,
-          iconColor: AppTheme.secondaryColor,
-          label: 'Name',
-          value: employee.fullName.isEmpty ? 'N/A' : employee.fullName,
-        ),
-        InfoRow(
-          icon: Icons.work_outline_rounded,
-          iconColor: AppTheme.secondaryColor,
-          label: 'Designation',
-          value: employee.designation.isEmpty ? 'N/A' : employee.designation,
-        ),
-        InfoRow(
-          icon: Icons.groups_2_outlined,
-          iconColor: AppTheme.secondaryColor,
-          label: 'Department',
-          value: employee.department.isEmpty ? 'N/A' : employee.department,
-        ),
-      ],
-    );
-  }
-
-  Widget _leavePolicyCard(
-    BuildContext context,
-    EmployeeLeaveRequestDetailModel details,
-  ) {
-    final policy = details.leavePolicy;
-    return InfoCardDetailed(
-      icon: Icons.event_note_rounded,
-      color: Colors.teal,
-      title: 'Leave Policy',
-      rows: [
-        InfoRow(
-          icon: Icons.label_outline_rounded,
-          iconColor: Colors.teal,
-          label: 'Leave Type',
-          value: policy.leaveType,
-        ),
-        InfoRow(
-          icon: Icons.calendar_month_outlined,
-          iconColor: Colors.teal,
-          label: 'Days / Year',
-          value: policy.leaveDaysPerYear.toString(),
-        ),
-        InfoRow(
-          icon: Icons.beach_access_outlined,
-          iconColor: Colors.teal,
-          label: 'Include Holidays',
-          valueWidget: _boolChip(policy.includeHolidays),
-        ),
-        InfoRow(
-          icon: Icons.star_outline_rounded,
-          iconColor: Colors.teal,
-          label: 'Special Leave',
-          valueWidget: _boolChip(policy.isSpecialLeave),
-        ),
-        InfoRow(
-          icon: Icons.attach_file_rounded,
-          iconColor: Colors.teal,
-          label: 'Document Upload Allowed',
-          valueWidget: _boolChip(policy.allowDocumentUpload),
-        ),
-        if (policy.termsAndConditions.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: ExpansionTile(
-              tilePadding: EdgeInsets.zero,
-              title: Text(
-                'Terms & Conditions',
-                style: Theme.of(context).textTheme.labelLarge,
-              ),
-              childrenPadding: const EdgeInsets.only(bottom: 8),
-              expandedAlignment: Alignment.centerLeft,
-              children: [
-                Text(
-                  policy.termsAndConditions,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ],
-            ),
-          ),
-      ],
-    );
-  }
-
-  Widget _boolChip(bool value) {
-    return GenericChip(
-      label: value ? 'Yes' : 'No',
-      color: value ? Colors.green : Colors.grey,
-    );
-  }
-
-  Widget _reasonCard(
-    BuildContext context,
-    EmployeeLeaveRequestDetailModel details,
-  ) {
-    return InfoCardDetailed(
-      icon: Icons.notes_rounded,
-      color: Colors.indigo,
-      title: 'Reason for Leave',
-      rows: [
-        Text(
-          details.leaveReason.isEmpty ? 'N/A' : details.leaveReason,
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
-      ],
-    );
-  }
-
-  Widget _documentsCard(
-    BuildContext context,
-    EmployeeLeaveRequestDetailModel details,
-  ) {
-    return InfoCardDetailed(
-      icon: Icons.folder_outlined,
-      color: Colors.brown,
-      title: 'Supporting Documents',
-      rows: [
-        if (details.documents.isEmpty)
-          Text(
-            'No documents attached',
-            style: Theme.of(context).textTheme.bodySmall,
-          )
-        else
-          for (final document in details.documents)
-            EmployeeLeaveDocumentTile(
-              fileName: document.fileName,
-              extension: employeeLeaveFileExtension(document.fileName),
-              subtitle: document.uploadedAt == null
-                  ? null
-                  : 'Uploaded ${DateFormat('dd MMM yyyy').format(document.uploadedAt!.toLocal())}',
-              trailingBadge: GenericChip(
-                label: 'Attached',
-                color: Colors.blue,
-                fontSize: Theme.of(context).textTheme.labelSmall?.fontSize,
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              ),
-              networkImageUrl: document.documentUrl,
-              onView: () => _viewDocument(document),
-              onDownload: () => _downloadDocument(document),
-              isOpening: _openingDocumentIds.contains(document.id),
-              isDownloading: _downloadingDocumentIds.contains(document.id),
-            ),
-      ],
-    );
-  }
-
-  Widget _auditCard(
-    BuildContext context,
-    EmployeeLeaveRequestDetailModel details,
-  ) {
-    return InfoCardDetailed(
-      icon: Icons.event_note_rounded,
-      color: Colors.blueGrey,
-      title: 'Audit',
-      rows: [
-        InfoRow(
-          icon: Icons.person_add_alt_outlined,
-          iconColor: Colors.blueGrey,
-          label: 'Created By',
-          value: details.createdBy.fullName.isEmpty
-              ? 'N/A'
-              : details.createdBy.fullName,
-        ),
-        InfoRow(
-          icon: Icons.add_circle_outline_rounded,
-          iconColor: Colors.blueGrey,
-          label: 'Created At',
-          value: formatEmployeeLeaveDateTime(details.createdAt),
-        ),
-      ],
-    );
   }
 
   Widget? _buildFab(

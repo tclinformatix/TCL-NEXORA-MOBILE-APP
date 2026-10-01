@@ -381,6 +381,29 @@ class ApiEndpoints {
   static String employeeLeaveManagementDownloadPdf(String pk) =>
       '$employeeLeaveManagementBaseUrl/$pk/download_leave_request_pdf/';
 
+  // My Leave Requests (self-service counterpart of Employee Leave Management)
+  static const String myLeaveRequestBaseUrl =
+      '/service_leave_management/employee-leave-request';
+  static const String myLeaveRequestUtils = '$myLeaveRequestBaseUrl/utils/';
+  static const String myLeaveRequestFetch = '$myLeaveRequestBaseUrl/fetch/';
+  static String myLeaveRequestDetail(String pk) =>
+      '$myLeaveRequestBaseUrl/$pk/detail/';
+  static const String myLeaveRequestCreate = '$myLeaveRequestBaseUrl/create/';
+  static String myLeaveRequestUpdate(String pk) =>
+      '$myLeaveRequestBaseUrl/$pk/update/';
+  static const String myLeaveRequestPolicyBreakdown =
+      '$myLeaveRequestBaseUrl/leave-policy-breakdown/';
+  // The API doc writes this as `$baseUrlapi/...` (missing slash) — treated as a
+  // typo for the same base URL every other endpoint uses.
+  static const String myLeaveRequestPreview =
+      '$myLeaveRequestBaseUrl/leave-request-preview/';
+  static String myLeaveRequestCancel(String pk) =>
+      '$myLeaveRequestBaseUrl/$pk/cancel/';
+  static String myLeaveRequestExport(String pk) =>
+      '$myLeaveRequestBaseUrl/$pk/export/';
+  static const String myLeaveRequestLeaveBalance =
+      '$myLeaveRequestBaseUrl/leave-balance/';
+
   // Leave Policy
   static const String leavePolicyBaseUrl =
       '/service_leave_management/leave-policies';

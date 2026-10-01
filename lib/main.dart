@@ -49,6 +49,10 @@ import 'package:nexora/providers/leaveManagementProviders/leave_balance_details_
 import 'package:nexora/providers/leaveManagementProviders/leave_balance_provider.dart';
 import 'package:nexora/providers/leaveManagementProviders/leave_policy_details_provider.dart';
 import 'package:nexora/providers/leaveManagementProviders/leave_policy_provider.dart';
+import 'package:nexora/providers/leaveManagementProviders/my_leave_balance_provider.dart';
+import 'package:nexora/providers/leaveManagementProviders/my_leave_request_details_provider.dart';
+import 'package:nexora/providers/leaveManagementProviders/my_leave_request_form_provider.dart';
+import 'package:nexora/providers/leaveManagementProviders/my_leave_requests_provider.dart';
 import 'package:nexora/providers/leaveManagementProviders/signatory_layer_details_provider.dart';
 import 'package:nexora/providers/leaveManagementProviders/signatory_layer_form_provider.dart';
 import 'package:nexora/providers/leaveManagementProviders/signatory_layers_provider.dart';
@@ -63,6 +67,7 @@ import 'package:nexora/repositories/salaryAdvanceRepositories/salary_advance_man
 import 'package:nexora/repositories/leaveManagementRepositories/employee_leave_management_repository.dart';
 import 'package:nexora/repositories/leaveManagementRepositories/leave_balance_repository.dart';
 import 'package:nexora/repositories/leaveManagementRepositories/leave_policy_repository.dart';
+import 'package:nexora/repositories/leaveManagementRepositories/my_leave_request_repository.dart';
 import 'package:nexora/repositories/leaveManagementRepositories/signatory_layer_repository.dart';
 import 'package:nexora/providers/employeeProviders/employee_bulk_operations_provider.dart';
 import 'package:nexora/providers/employeeProviders/employee_export_data_provider.dart';
@@ -213,6 +218,12 @@ Future<void> main() async {
         ),
         Provider(
           create: (context) => EmployeeLeaveManagementRepository(
+            apiService: context.read<ApiService>(),
+            downloadManager: context.read<DownloadManager>(),
+          ),
+        ),
+        Provider(
+          create: (context) => MyLeaveRequestRepository(
             apiService: context.read<ApiService>(),
             downloadManager: context.read<DownloadManager>(),
           ),
@@ -425,6 +436,26 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => EmployeeLeaveManagementDetailsProvider(
             repository: context.read<EmployeeLeaveManagementRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => MyLeaveRequestsProvider(
+            repository: context.read<MyLeaveRequestRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => MyLeaveRequestDetailsProvider(
+            repository: context.read<MyLeaveRequestRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => MyLeaveBalanceProvider(
+            repository: context.read<MyLeaveRequestRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => MyLeaveRequestFormProvider(
+            repository: context.read<MyLeaveRequestRepository>(),
           ),
         ),
         ChangeNotifierProvider(

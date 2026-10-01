@@ -20,20 +20,19 @@ import '../../widgets/filters/entity_filter_dropdown.dart';
 import '../../widgets/filters/feature_filter_drawer.dart';
 import '../../widgets/filters/multi_select_searchable_dropdown.dart';
 import '../../widgets/forms/custom_text_form_field.dart';
-import '../../widgets/general/chips.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
 import '../../widgets/general/pagination_navigation_widget.dart';
 import '../../widgets/general/selection_mode_widgets.dart';
 import '../../widgets/general/show_toast_message.dart';
-import '../../widgets/general/text_item_display_widgets.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import 'modals/employee_leave_bulk_action_dialogs.dart';
 import 'modals/employee_leave_export_modal.dart';
 import 'modals/employee_leave_form_modal.dart';
-import 'utils/employee_leave_management_utils.dart';
+import 'utils/employee_leave_request_list_card.dart';
+import 'utils/leave_filter_date_field.dart';
 
 enum _EmployeeLeaveMenuAction { exportSummary, bulkApproveReject }
 
@@ -696,7 +695,7 @@ class _EmployeeLeaveManagementScreenState
                 selectedId: provider.selectedStatus,
                 onChanged: (value) => provider.selectStatus(value as String?),
               ),
-              _filterDateField(
+              LeaveFilterDateField(
                 controller: _startDateController,
                 label: 'Start Date',
                 selectedDate: _startDate,
@@ -707,7 +706,7 @@ class _EmployeeLeaveManagementScreenState
                   );
                 },
               ),
-              _filterDateField(
+              LeaveFilterDateField(
                 controller: _endDateController,
                 label: 'End Date',
                 selectedDate: _endDate,
@@ -721,42 +720,6 @@ class _EmployeeLeaveManagementScreenState
             ],
           ),
         );
-      },
-    );
-  }
-
-  Widget _filterDateField({
-    required TextEditingController controller,
-    required String label,
-    required DateTime? selectedDate,
-    required ValueChanged<DateTime?> onChanged,
-  }) {
-    return CustomTextFormField(
-      isDense: true,
-      controller: controller,
-      label: label,
-      hint: 'Select date',
-      isReadOnly: true,
-      suffixIcon: selectedDate == null
-          ? const Icon(Icons.calendar_today_outlined, size: 18)
-          : IconButton(
-              tooltip: 'Clear $label',
-              onPressed: () {
-                controller.clear();
-                onChanged(null);
-              },
-              icon: const Icon(Icons.close_rounded, size: 18),
-            ),
-      onTap: () async {
-        final picked = await showDatePicker(
-          context: context,
-          initialDate: selectedDate ?? DateTime.now(),
-          firstDate: DateTime(2000),
-          lastDate: DateTime(2100),
-        );
-        if (picked == null) return;
-        controller.text = DateFormat('yyyy-MM-dd').format(picked);
-        onChanged(picked);
       },
     );
   }
@@ -818,151 +781,6 @@ class _EmployeeLeaveManagementScreenState
               ],
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class EmployeeLeaveRequestListCard extends StatelessWidget {
-  final EmployeeLeaveRequestListItemModel request;
-  final VoidCallback? onViewHistory;
-
-  const EmployeeLeaveRequestListCard({
-    super.key,
-    required this.request,
-    this.onViewHistory,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 6),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(10, 0, 0, 10),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 10, right: 6),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: 2,
-                      children: [
-                        SizedBox(
-                          width: double.infinity,
-                          child: Wrap(
-                            spacing: 12,
-                            runSpacing: 6,
-                            alignment: WrapAlignment.spaceBetween,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              GenericChip(
-                                label: request.employee.employeeId,
-                                color: AppTheme.secondaryColor,
-                              ),
-                              SolidColorChip(
-                                label: request.status,
-                                color: employeeLeaveStatusColor(request.status),
-                                fontSize: Theme.of(
-                                  context,
-                                ).textTheme.labelLarge?.fontSize,
-                              ),
-                            ],
-                          ),
-                        ),
-                        Text(
-                          request.employee.fullName,
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(fontWeight: FontWeight.bold),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                if (onViewHistory != null)
-                  PopupMenuButton<void>(
-                    itemBuilder: (context) => [
-                      PopupMenuItem(
-                        onTap: onViewHistory,
-                        child: const Text('View History'),
-                      ),
-                    ],
-                  ),
-              ],
-            ),
-            Padding(
-              padding: const EdgeInsets.only(right: 10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 2,
-                children: [
-                  if (request.employee.designation.isNotEmpty ||
-                      request.employee.department.isNotEmpty ||
-                      request.employee.workingLocation.isNotEmpty) ...[
-                    IconLeadingRow(
-                      icon: Icons.badge_outlined,
-                      iconAlignment: CrossAxisAlignment.start,
-                      iconSize: Theme.of(
-                        context,
-                      ).textTheme.labelLarge?.fontSize,
-                      textChild: [
-                        request.employee.designation,
-                        request.employee.department,
-                        request.employee.workingLocation,
-                      ].where((part) => part.isNotEmpty).join('  •  '),
-                      textStyle: Theme.of(context).textTheme.labelLarge,
-                    ),
-                  ],
-
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    decoration: ShapeDecoration(
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      color: Colors.blueGrey.withAlpha(40),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${request.leavePolicy.leaveType}  •  '
-                          '${request.leaveDays} day${request.leaveDays == 1 ? '' : 's'}',
-                          style: Theme.of(context).textTheme.labelLarge
-                              ?.copyWith(fontWeight: FontWeight.bold),
-                        ),
-                        TitleValueText(
-                          title: 'Leave Period:',
-                          value: employeeLeavePeriod(
-                            request.leaveStartDate,
-                            request.leaveEndDate,
-                          ),
-                          style: Theme.of(context).textTheme.labelLarge,
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  Text(
-                    'Created ${formatEmployeeLeaveDateTime(request.createdAt)}'
-                    '${request.createdBy.fullName.isEmpty ? '' : ' by ${request.createdBy.fullName}'}',
-                    style: Theme.of(context).textTheme.labelMedium,
-                  ),
-                ],
-              ),
-            ),
-          ],
         ),
       ),
     );

@@ -41,6 +41,8 @@ import '../screens/leaveManagement/leave_balance_details_screen.dart';
 import '../screens/leaveManagement/leave_balance_screen.dart';
 import '../screens/leaveManagement/leave_policy_details_screen.dart';
 import '../screens/leaveManagement/leave_policy_screen.dart';
+import '../screens/leaveManagement/my_leave_request_details_screen.dart';
+import '../screens/leaveManagement/my_leave_requests_screen.dart';
 import '../screens/leaveManagement/signatory_layer_details_screen.dart';
 import '../screens/leaveManagement/signatory_layers_screen.dart';
 import '../screens/attendance/attendance_settings_screen.dart';
@@ -94,6 +96,9 @@ class AppRoutes {
       '/leave-management/employee-leave-management';
   static const String employeeLeaveManagementDetails =
       '/leave-management/employee-leave-management-details';
+  static const String myLeaveRequests = '/leave-management/my-leave-requests';
+  static const String myLeaveRequestDetails =
+      '/leave-management/my-leave-request-details';
   static const String leavePolicy = '/leave-management/leave-policy';
   static const String leavePolicyDetails =
       '/leave-management/leave-policy-details';
@@ -231,6 +236,7 @@ class AppRoutes {
         'leave-policy' => AppRoutes.leavePolicy,
         'leave-balance' => AppRoutes.leaveBalance,
         'signatory-layers' => AppRoutes.signatoryLayers,
+        'my-leave-requests' => AppRoutes.myLeaveRequests,
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
       };
     }
@@ -335,6 +341,11 @@ class AppRoutes {
     employeeLeaveManagementDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return EmployeeLeaveManagementDetailsScreen(leaveRequestId: args);
+    },
+    myLeaveRequests: (context) => const MyLeaveRequestsScreen(),
+    myLeaveRequestDetails: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments as int;
+      return MyLeaveRequestDetailsScreen(leaveRequestId: args);
     },
     leavePolicy: (context) => const LeavePolicyScreen(),
     leavePolicyDetails: (context) {

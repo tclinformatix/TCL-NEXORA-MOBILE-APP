@@ -1,7 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:file_saver/file_saver.dart';
-import 'package:flutter/foundation.dart';
 
 import '../../models/audit_history_models.dart';
 import '../../models/leaveManagement/employee_leave_management_models.dart';
@@ -11,6 +10,7 @@ import '../../utils/api_endpoints.dart';
 import '../../models/utils_paginated_list_model.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/pagination_utils.dart';
+import 'leave_multipart_request.dart';
 
 class EmployeeLeaveManagementRepository {
   final ApiService _apiService;
@@ -539,42 +539,16 @@ class EmployeeLeaveManagementRepository {
     required List<PlatformFile> documents,
     List<int> removedDocumentIds = const [],
     String method = 'POST',
-  }) async {
-    final url = _apiService.absoluteUrl(backend: backend, endpoint: endpoint);
-    final formData = FormData();
-    formData.fields.addAll(
-      fields.entries.map((entry) => MapEntry(entry.key, entry.value)),
+  }) {
+    return sendLeaveMultipart(
+      apiService: _apiService,
+      backend: backend,
+      endpoint: endpoint,
+      fields: fields,
+      documents: documents,
+      removedDocumentIds: removedDocumentIds,
+      method: method,
     );
-    for (final id in removedDocumentIds) {
-      formData.fields.add(MapEntry('removed_docs', id.toString()));
-    }
-    for (final file in documents) {
-      formData.files.add(MapEntry('documents', await _toMultipartFile(file)));
-    }
-
-    final options = Options(
-      contentType: 'multipart/form-data',
-      extra: const {'requiresAuth': true},
-    );
-    return method == 'PATCH'
-        ? _apiService.dio.patch<dynamic>(url, data: formData, options: options)
-        : _apiService.dio.post<dynamic>(url, data: formData, options: options);
-  }
-
-  Future<MultipartFile> _toMultipartFile(PlatformFile file) async {
-    final filename = file.name;
-    if (kIsWeb) {
-      final bytes = file.bytes;
-      if (bytes == null) {
-        throw Exception('Unable to read the selected file: $filename');
-      }
-      return MultipartFile.fromBytes(bytes, filename: filename);
-    }
-    final path = file.path;
-    if (path == null || path.isEmpty) {
-      throw Exception('Unable to read the selected file: $filename');
-    }
-    return MultipartFile.fromFile(path, filename: filename);
   }
 
   bool _isSuccessful(int? statusCode) =>

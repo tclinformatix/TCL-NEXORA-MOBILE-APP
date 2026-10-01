@@ -1128,7 +1128,8 @@ shapes were confirmed.
   `{pk}/update/` to match the rest. Revisit if the backend actually expects the pk elsewhere (e.g. body
   or query param).
 - **Document upload/removal is built by hand with `FormData()`**, not `FormData.fromMap` —
-  `EmployeeLeaveManagementRepository._postMultipart` appends `fields` and repeated `documents`
+  `sendLeaveMultipart` (`lib/repositories/leaveManagementRepositories/leave_multipart_request.dart`,
+  shared with My Leave Requests; the repository's `_postMultipart` just delegates to it) appends `fields` and repeated `documents`
   file parts, plus one `removed_docs` field per removed id, giving exact control over the multipart
   shape the doc's raw sample shows. Falls back to a plain JSON body (matching the doc's non-file
   samples exactly) whenever no *new* files are attached — `removed_docs` alone (edit, no new uploads)
@@ -1161,6 +1162,59 @@ shapes were confirmed.
 - Download PDF (`{pk}/download_leave_request_pdf/`) is gated on `export` permission and lives as an
   app-bar icon action on the details screen (not the FAB), since it's non-mutating — same placement
   precedent as other export actions elsewhere in the app.
+
+### My Leave Requests (`lib/screens/leaveManagement/my_leave_requests_screen.dart`, `my_leave_requests_list_tab.dart`, `my_leave_request_details_screen.dart`)
+
+Self-service counterpart of Employee Leave Management (`employee-leave-request/` endpoints, feature key
+`my-leave-requests`). Two tabs — **My Requests** and **Leave Balance** — in the [Overtime](#overtime) shape:
+a thin `MyLeaveRequestsScreen` shell (`TabBar` + `TabBarView`) whose tabs are each their own nested
+`Scaffold` with their own permissions/state, so the list tab's filters are a bottom sheet
+([List tab](#list-tab-a-paginated-list-hosted-inside-a-screens-tab)).
+
+- **Reuse is the point of this feature.** The list/detail/preview/breakdown responses are the same shapes as
+  Employee Leave Management's (`employee` / `created_by` just lack `employee_working_location`, which
+  `EmployeeLeavePersonModel` already defaults to `''`), so **no new list/detail models** —
+  `my_leave_request_models.dart` only adds the utils response. Shared pieces, all in
+  `lib/screens/leaveManagement/utils/` unless noted:
+  `EmployeeLeaveRequestListCard` (moved out of the Employee screen; `onViewHistory: null` = no history menu),
+  `LeaveRequestDetailsSections` (the whole read-only details body incl. document open/download),
+  `LeaveFilterDateField`, and `leave_request_form_widgets.dart` — `LeaveBalanceBreakdownCard`,
+  `LeavePolicyTermsToggle` (give it `ValueKey(policyId)` so it re-collapses), `LeaveDateRangeFields`,
+  `LeaveDurationBanner`, `LeaveDocumentsSection` (parent owns the lists, the widget renders/opens/reports),
+  `LeaveFixedSummaryCard`, `pickLeaveDocuments()`. `EmployeeLeaveFormModal` and the details screen were
+  refactored onto them. Repository-side, `sendLeaveMultipart` is the shared multipart sender.
+  **Reach for these before writing another leave-request form/details widget.**
+- **Providers are split three ways:** `MyLeaveRequestsProvider` (list tab: permissions `view`/`create`, filters,
+  pagination, create), `MyLeaveRequestDetailsProvider` (`view`/`update`/`cancel`/`export`, detail, update,
+  cancel, PDF) and `MyLeaveRequestFormProvider` (policy options, balance breakdown, duration preview) — the last
+  one so the same `MyLeaveRequestFormModal` (`.create` / `.edit`) works from the list *and* the details screen,
+  as with `SignatoryLayerFormProvider`. Policy dropdowns use `PagedOptionList`.
+- **The company is not a list scope** (`fetch/` has no `company_id`); it only scopes the leave-policy options in
+  the filter sheet and the create form, so changing it clears the policy filter and it is never submitted. The
+  list loads even when the account has no company.
+- **Judgment calls / deviations from Employee Leave Management:** no audit history, no export summary, no bulk
+  approve/reject (per the doc), and **no Signatories tab** — same deferral as Employee Leave Management, because
+  `approvals` doesn't match the `SignatoryDetailsSection` shape. Edit fixes the leave policy (the doc's update
+  sample includes `leave_policy`, but Employee's edit fixes it too; revisit if the web lets it change). Update
+  always sends `documents: []` and `removed_docs` like the doc's sample. The preview endpoint is written
+  `$baseUrlapi/...` in the doc — treated as a missing slash. Create's `leave` utils list is the same rich shape
+  as Employee's eligible-policies list, so `EmployeeLeaveEligiblePolicyModel` serves both the filter and the form.
+- **Leave Balance tab** (`my_leave_balance_tab.dart` + `MyLeaveBalanceProvider` + `utils/my_leave_balance_widgets.dart`):
+  a read-only dashboard — header card, four KPI tiles (usable / utilized / pending / policy count), one quota
+  card per policy, and a horizontally scrollable "Comprehensive Leave Balance Matrix". The response is a bare
+  JSON **array** of per-policy rows (`MyLeaveBalanceModel.listFromJson`; day counts are doubles). **No search
+  and no pagination**, so the Company + Year filters open as a bottom sheet from an icon in the header card
+  (there is no search field to host the filter icon) next to a Refresh button. The taken/pending/usable bars
+  use `AppStackedBarChart`. KPI totals are derived in the provider: utilized % = total taken / combined
+  entitlement. Year options are the same 6-year window as the Leave Balance management screen and default to the
+  current year. Judgment call: the doc lists only `year` as a query param but the tab is "filtered by
+  company", so `company_id` is sent as well — drop it from `fetchLeaveBalances` if the backend rejects it.
+  Bookable % = usable ÷ entitlement; the bar's three labels sit in equal-width `FittedBox` slots because they
+  overflowed a 360px phone otherwise (caught by `test/widgets/my_leave_balance_widgets_test.dart`).
+- Tests: `test/models/my_leave_request_models_test.dart`, `test/providers/my_leave_requests_provider_test.dart`
+  (fake repository via `implements` + `noSuchMethod`), `test/providers/my_leave_balance_provider_test.dart`, `test/widgets/my_leave_request_form_modal_test.dart`
+  (wrap the host in `ToastificationWrapper` or any validation toast throws; required-field labels are
+  `RichText`, so find them with `find.text('Label *', findRichText: true)`).
 
 ### Signatory Layers (`lib/screens/leaveManagement/signatory_layers_screen.dart`, `signatory_layer_details_screen.dart`)
 
@@ -1254,7 +1308,8 @@ one file, then was broken up into:
 | A top-level screen whose tabs are each independent standalone lists (own permissions/filters/CRUD) | `lib/screens/attendance/overtime_screen.dart` + `overtime_record_tab.dart` — see the [Overtime case study](#overtime) |
 | A list screen with selection mode for bulk actions | `SelectionModeMixin` (`lib/providers/selection_mode_mixin.dart`) + `SelectionModeBar`/`SelectableListItem`/`BulkActionBar` (`lib/widgets/general/selection_mode_widgets.dart`), wired up in `lib/screens/salaryAdvance/salary_advance_management.dart` — see [§7](#list-screen-with-selection-mode-bulk-actions) and the Salary Advance Management case study |
 | A multi-series (2+ named lines) trend chart | `AppMultiTrendChart` + `ChartSeries` in `lib/widgets/charts/app_charts.dart`, used by `modals/salary_advance_overview_modal.dart`'s "Disbursed vs Recovered" panel |
-| A form that attaches **and** removes multiple files (existing + new) | `EmployeeLeaveFormModal` (`lib/screens/leaveManagement/modals/employee_leave_form_modal.dart`) + `EmployeeLeaveManagementRepository._postMultipart` — see the [Employee Leave Management case study](#employee-leave-management-libscreensleavemanagement) |
+| A form that attaches **and** removes multiple files (existing + new) | `EmployeeLeaveFormModal` (`lib/screens/leaveManagement/modals/employee_leave_form_modal.dart`) + `sendLeaveMultipart` (`lib/repositories/leaveManagementRepositories/leave_multipart_request.dart`) — see the [Employee Leave Management case study](#employee-leave-management-libscreensleavemanagement) |
+| A second feature that shares another feature's list/detail/form UI (self-service vs. HR view of the same record) | My Leave Requests: `MyLeaveRequestFormModal` + `LeaveRequestDetailsSections` + `leave_request_form_widgets.dart` — see the [My Leave Requests case study](#my-leave-requests-libscreensleavemanagementmy_leave_requests_screendart-my_leave_requests_list_tabdart-my_leave_request_details_screendart) |
 | A list that needs several mandatory scope params → a chain of paginated step lists with a breadcrumb | `SignatoryLayersProvider` + `signatory_layers_screen.dart` + `utils/signatory_layer_step_breadcrumb.dart` — see [§7](#step-by-step-list-screen-a-chain-of-dependent-selections) and the [Signatory Layers case study](#signatory-layers-libscreensleavemanagementsignatory_layers_screendart-signatory_layer_details_screendart) |
 | A paginated utils dropdown with server-side search + Load More (several per provider) | `PagedOptionList` (`lib/providers/leaveManagementProviders/paged_option_list.dart`) — see [§9](#9-provider-patterns) |
 | Several independent multi-select pickers (one per row/layer) with their own search/pagination | `SignatoryEmployeePicker` (`lib/screens/leaveManagement/utils/signatory_employee_picker.dart`) used by `SignatoryLayerBulkCreateModal` |
