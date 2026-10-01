@@ -647,22 +647,22 @@ class LeaveBalanceListCard extends StatelessWidget {
                         ),
                         TitleValueText(
                           title: 'Balance:',
-                          value: '${balance.leaveBalance.toStringAsFixed(0)} days',
+                          value: '${_formatBalance(balance.leaveBalance)} days',
                           style: Theme.of(context).textTheme.labelLarge,
                         ),
                         TitleValueText(
                           title: 'Available:',
-                          value: '${balance.availableBalance.toStringAsFixed(0)} days',
+                          value: '${_formatBalance(balance.availableBalance)} days',
                           style: Theme.of(context).textTheme.labelLarge,
                         ),
                         TitleValueText(
                           title: 'Used:',
-                          value: '${balance.totalUsedDays.toStringAsFixed(0)} days',
+                          value: '${_formatBalance(balance.totalUsedDays)} days',
                           style: Theme.of(context).textTheme.labelLarge,
                         ),
                         TitleValueText(
                           title: 'Carry Forward:',
-                          value: '${balance.carryForwardBalance.toStringAsFixed(0)} days',
+                          value: '${_formatBalance(balance.carryForwardBalance)} days',
                           style: Theme.of(context).textTheme.labelLarge,
                         ),
                       ],
@@ -674,25 +674,6 @@ class LeaveBalanceListCard extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-
-  Widget _metric(
-    BuildContext context,
-    String label,
-    double value,
-    IconData icon,
-  ) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 14),
-        const SizedBox(width: 4),
-        Text(
-          '$label: ${_formatBalance(value)}',
-          style: Theme.of(context).textTheme.labelMedium,
-        ),
-      ],
     );
   }
 }

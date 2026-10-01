@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:nexora/screens/attendance/widgets/analytics_kpi_tile.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/leaveManagement/employee_leave_management_models.dart';
@@ -199,48 +200,43 @@ class _MyLeaveBalanceTabState extends State<MyLeaveBalanceTab> {
   Widget _buildHeader(MyLeaveBalanceProvider provider) {
     final textTheme = Theme.of(context).textTheme;
     final company = provider.selectedCompany?.name;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-      child: Card(
-        margin: EdgeInsets.zero,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
-          child: Row(
-            children: [
-              const Icon(Icons.account_balance_wallet_outlined, size: 28),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Leave Balance & Quota Breakdown',
-                      style: textTheme.bodySmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+        child: Row(
+          children: [
+            const Icon(Icons.account_balance_wallet_outlined, size: 28),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Leave Balance & Quota Breakdown',
+                    style: textTheme.bodySmall?.copyWith(
+                      fontWeight: FontWeight.bold,
                     ),
+                  ),
+                  Text(
+                    'Calendar Year ${provider.selectedYear}',
+                    style: textTheme.labelMedium,
+                  ),
+                  if (company != null)...[
                     Text(
-                      'Calendar Year ${provider.selectedYear}'
-                      '${company == null ? '' : ' · $company'}',
+                      company,
                       style: textTheme.labelMedium,
                     ),
                   ],
-                ),
+                ],
               ),
-              IconButton(
-                tooltip: 'Leave Balance Filters',
-                onPressed: _openFiltersSheet,
-                icon: const Icon(Icons.filter_alt_rounded),
-              ),
-              IconButton(
-                tooltip: 'Refresh',
-                onPressed: provider.balanceStatus == DataUiStatus.loading
-                    ? null
-                    : _refresh,
-                icon: const Icon(Icons.refresh_rounded),
-              ),
-            ],
-          ),
+            ),
+            IconButton(
+              tooltip: 'Leave Balance Filters',
+              onPressed: _openFiltersSheet,
+              icon: const Icon(Icons.filter_alt_rounded),
+            ),
+          ],
         ),
       ),
     );
@@ -251,62 +247,65 @@ class _MyLeaveBalanceTabState extends State<MyLeaveBalanceTab> {
     final year = provider.selectedYear;
 
     final tiles = [
-      LeaveBalanceKpiTile(
-        label: 'Usable Now',
-        value: formatLeaveDaysLabel(provider.totalUsable),
-        caption:
-            '${formatLeaveDays(provider.totalBalance)} days balance, '
-            '${formatLeaveDays(provider.totalPending)} held by pending requests',
-        color: const Color(0xFF22C55E),
+      AnalyticsKpiTile(
         icon: Icons.account_balance_wallet_outlined,
+        label: 'Usable Now',
+        detail:
+        '${formatLeaveDays(provider.totalBalance)} days balance, '
+            '${formatLeaveDays(provider.totalPending)} held by pending requests',
+        value: formatLeaveDaysLabel(provider.totalUsable),
+        color: const Color(0xFF22C55E),
       ),
-      LeaveBalanceKpiTile(
-        label: 'Total Utilized',
-        value: formatLeaveDaysLabel(provider.totalUtilized),
-        caption:
-            '${provider.utilizationPercent.toStringAsFixed(1)}% utilized of quota',
-        color: const Color(0xFFF5B301),
+      AnalyticsKpiTile(
         icon: Icons.event_available_outlined,
+        label: 'Total Utilized',
+        detail:
+          '${provider.utilizationPercent.toStringAsFixed(1)}% utilized of quota',
+        value: formatLeaveDaysLabel(provider.totalUtilized),
+        color: const Color(0xFFF5B301),
       ),
-      LeaveBalanceKpiTile(
-        label: 'Pending Approval',
-        value: formatLeaveDaysLabel(provider.totalPending),
-        caption: 'Reserved until approved',
-        color: const Color(0xFF12B7D4),
+      AnalyticsKpiTile(
         icon: Icons.hourglass_bottom_rounded,
+        label: 'Pending Approval',
+        detail: 'Reserved until approved',
+        value: formatLeaveDaysLabel(provider.totalPending),
+        color: const Color(0xFF12B7D4),
       ),
-      LeaveBalanceKpiTile(
-        label: 'Leave Policies',
-        value:
-            '${balances.length} ${balances.length == 1 ? 'Policy' : 'Policies'}',
-        caption: 'Active for Year $year',
-        color: const Color(0xFF4A9BFF),
+      AnalyticsKpiTile(
         icon: Icons.verified_user_outlined,
+        label: 'Leave Policies',
+        detail: 'Active for Year $year',
+        value:
+          '${balances.length} ${balances.length == 1 ? 'Policy' : 'Policies'}',
+        color: const Color(0xFF4A9BFF),
       ),
     ];
 
+    const gap = 10.0;
+
+    final displaySizeRatio = 2.875 / MediaQuery.of(context).devicePixelRatio;
+    final fontSizeRatio = 16 / MediaQuery.of(context).textScaler.scale(
+      Theme.of(context).textTheme.bodyMedium!.fontSize!,
+    );
+
     return LayoutBuilder(
       builder: (context, constraints) {
-        const gap = 12.0;
-        // 4 across on wide layouts, otherwise 2x2.
-        final tileColumns = constraints.maxWidth >= 900 ? 4 : 2;
-        final tileWidth =
-            (constraints.maxWidth - gap * (tileColumns - 1)) / tileColumns;
-        final cardColumns = constraints.maxWidth >= 700 ? 2 : 1;
+        final tileColumns = constraints.maxWidth >= 600 ? 4 : 2;
+        final cardColumns = constraints.maxWidth >= 600 ? 2 : 1;
         final cardWidth =
             (constraints.maxWidth - gap * (cardColumns - 1)) / cardColumns;
-
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: gap,
           children: [
-            Wrap(
-              spacing: gap,
-              runSpacing: gap,
-              children: [
-                for (final tile in tiles)
-                  SizedBox(width: tileWidth, child: tile),
-              ],
+            GridView.count(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              crossAxisSpacing: gap,
+              mainAxisSpacing: gap,
+              childAspectRatio: 1.32 * displaySizeRatio * fontSizeRatio,
+              crossAxisCount: tileColumns,
+              children: tiles,
             ),
             Wrap(
               spacing: gap,
@@ -325,7 +324,7 @@ class _MyLeaveBalanceTabState extends State<MyLeaveBalanceTab> {
             LeaveBalanceMatrix(balances: balances, year: year),
           ],
         );
-      },
+      }
     );
   }
 }

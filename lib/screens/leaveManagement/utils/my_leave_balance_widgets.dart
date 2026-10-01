@@ -56,7 +56,7 @@ Color _policyColor(int index) => _policyPalette[index % _policyPalette.length];
 ShapeDecoration _surface(BuildContext context, {double radius = 12}) {
   final theme = Theme.of(context);
   return ShapeDecoration(
-    color: theme.cardColor,
+    color: theme.cardTheme.color,
     shape: RoundedSuperellipseBorder(
       borderRadius: BorderRadius.circular(radius),
       side: BorderSide(color: theme.dividerColor.withAlpha(90)),
@@ -191,7 +191,7 @@ class LeavePolicyBalanceCard extends StatelessWidget {
         : _usableColor;
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(12),
       decoration: _surface(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -396,20 +396,26 @@ class LeaveBalanceMatrix extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+            padding: const EdgeInsets.all(12),
             child: Row(
               children: [
-                const Icon(Icons.table_rows_outlined, size: 18),
+                const Icon(Icons.table_rows_outlined, size: 22),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text(
-                    'Comprehensive Leave Balance Matrix',
-                    style: textTheme.bodySmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Comprehensive Leave Balance Matrix',
+                        style: textTheme.bodySmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      Text('Year $year', style: textTheme.labelMedium),
+                    ],
                   ),
                 ),
-                Text('Year $year', style: textTheme.labelMedium),
+
               ],
             ),
           ),
@@ -546,7 +552,7 @@ class _StatTile extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
         decoration: ShapeDecoration(
-          color: Theme.of(context).colorScheme.surfaceContainerHighest,
+          color: Colors.blueGrey.withAlpha(40),
           shape: RoundedSuperellipseBorder(
             borderRadius: BorderRadius.circular(8),
           ),
@@ -556,7 +562,7 @@ class _StatTile extends StatelessWidget {
           children: [
             FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text(label, style: textTheme.labelSmall),
+              child: Text(label, style: textTheme.labelMedium),
             ),
             FittedBox(
               fit: BoxFit.scaleDown,

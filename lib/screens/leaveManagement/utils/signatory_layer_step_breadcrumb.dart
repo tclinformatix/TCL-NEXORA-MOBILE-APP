@@ -49,6 +49,12 @@ class _SignatoryLayerStepBreadcrumbState extends State<SignatoryLayerStepBreadcr
   }
 
   @override
+  void dispose() {
+    super.dispose();
+    _controller.dispose();
+  }
+
+  @override
   void didUpdateWidget(covariant SignatoryLayerStepBreadcrumb oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.currentStep != widget.currentStep) _scrollToCurrent();

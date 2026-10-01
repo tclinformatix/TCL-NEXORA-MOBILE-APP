@@ -22,6 +22,7 @@ class EmployeeLeaveRequestListCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final hasOptions = onViewHistory != null;
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 6),
       child: Padding(
@@ -34,7 +35,7 @@ class EmployeeLeaveRequestListCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: Padding(
-                    padding: const EdgeInsets.only(top: 10, right: 6),
+                    padding: EdgeInsets.only(top: 10, right: hasOptions ? 0 : 12),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       spacing: 2,
@@ -72,15 +73,20 @@ class EmployeeLeaveRequestListCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (onViewHistory != null)
+
+                if (hasOptions)...[
                   PopupMenuButton<void>(
                     itemBuilder: (context) => [
-                      PopupMenuItem(
-                        onTap: onViewHistory,
-                        child: const Text('View History'),
-                      ),
+                      if (onViewHistory != null)...[
+                        PopupMenuItem(
+                          onTap: onViewHistory,
+                          child: const Text('View History'),
+                        ),
+                      ],
                     ],
                   ),
+                ],
+
               ],
             ),
             Padding(
