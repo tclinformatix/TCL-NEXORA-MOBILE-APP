@@ -440,6 +440,20 @@ class ApiEndpoints {
   static const String leaveBalanceModelHistory =
       '$leaveBalanceBaseUrl/model-history/';
 
+  // Leave Reports
+  static const String leaveReportsBaseUrl =
+      '/service_leave_management/reports';
+  static const String leaveReportsCatalogue =
+      '$leaveReportsBaseUrl/catalogue/list/';
+  static const String leaveReportsUtils =
+      '$leaveReportsBaseUrl/catalogue/utils/';
+  static String leaveReportPreview(String slug) =>
+      '$leaveReportsBaseUrl/$slug/preview/';
+  static String leaveReportPdf(String slug) =>
+      '$leaveReportsBaseUrl/$slug/pdf/';
+  static String leaveReportExcel(String slug) =>
+      '$leaveReportsBaseUrl/$slug/excel/';
+
   // Leave Signatory Layers
   static const String leaveSignatoryLayerBaseUrl =
       '/service_leave_management/leave-signatory-layers';

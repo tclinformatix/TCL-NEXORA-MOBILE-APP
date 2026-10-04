@@ -347,6 +347,46 @@ Shape (see `workshifts_screen.dart` / `attendance_settings_screen.dart` / `requi
   [§4](#4-routing--navigation)); `PopupMenuButton` for Edit/Delete/View History, each item gated on
   its permission.
 
+### Reports catalogue screen
+
+Use the shared `ReportCatalogueScreen` in
+`lib/screens/reports/report_catalogue_screen.dart` for every feature's reports landing page. It is a
+page-scoped `ReportCatalogueProvider` over the root-registered `ReportCatalogueRepository`; this is
+intentional because the endpoint, backend and permission feature are configuration supplied by each
+catalogue instance. A feature wrapper only supplies `title`, `currentRoute`, `permissionFeature`,
+`catalogueEndpoint`, `backend`, and (when its report renderer exists) `onReportSelected`. The shared
+screen owns permission-first loading, pull-to-refresh, skeleton/error/retry/empty/access-denied
+states, the report-count subtitle, grouped responsive cards, and Material-icon fallbacks for API icon
+names such as `solar:clipboard-list-broken`.
+
+The catalogue response is parsed by `lib/models/reports/report_catalogue_models.dart` as
+`ReportCatalogueResponse(groups, reportCount)` → `ReportCatalogueGroup(key, label, description,
+icon, reports)` → `ReportCatalogueItem(slug, group, title, subtitle, description, icon, orientation,
+filters)`. Each `ReportFilterDefinition` retains `key`, `label`, `type`, optional `source`, and
+optional `placeholder`; parsing is defensive, and a missing `report_count` is derived from the
+groups. Do not discard this metadata: the selected item is the contract passed through
+`onReportSelected` to the feature's report page. If no callback is supplied, cards are deliberately
+non-interactive and omit the navigation arrow rather than navigating to an unimplemented page.
+
+Only `view` and `export` permissions are checked for reports. The catalogue itself is gated by
+`view`; the provider retains `hasExportPermission` for the selected report flow. Catalogue list URLs
+follow `.../reports/catalogue/list/`. The corresponding report page uses
+`.../reports/catalogue/utils/?company_id=...` for select options, where each source named by a
+filter maps to `[{id, name}]` (employee options may also have `code`), then
+`.../reports/<slug>/preview/` with mandatory `company_id` plus pagination/search/filter query params.
+Keep a text `search` filter under the report app bar; put all other filters in an end drawer or
+bottom sheet, with its filter button inside the search field when search exists and in app-bar
+actions otherwise. PDF view and Excel download belong in the report app-bar overflow menu, use
+`.../reports/<slug>/pdf/` and `.../reports/<slug>/excel/`, pass the same filters, and are gated by
+`export`. Surface backend errors (including PDF row-limit 404 responses) verbatim where practical.
+
+Leave Reports is the reference integration: `LeaveReportsScreen` configures the HRM backend,
+`PermissionFeature.leaveReports`, `AppRoutes.leaveReports`, and
+`ApiEndpoints.leaveReportsCatalogue`. Its endpoint family is declared in `api_endpoints.dart` as
+`leaveReportsCatalogue`, `leaveReportsUtils`, `leaveReportPreview(slug)`, `leaveReportPdf(slug)`, and
+`leaveReportExcel(slug)`. The sidebar entry already lives under `leave-management` as
+`leave-reports`; routing must include both the `resolveRoute()` mapping and routes-map builder.
+
 #### Search bar & filters (top-level list screens)
 
 The filter icon lives in the search bar's `suffixIcon`, not the app bar's `actions` — see
@@ -1287,6 +1327,10 @@ one file, then was broken up into:
 ---
 
 ## 13. Exemplar File Map
+
+For a grouped, API-driven reports landing page shared across features, use
+`ReportCatalogueScreen` + `ReportCatalogueProvider`; `LeaveReportsScreen` is the reference
+configuration. See [Reports catalogue screen](#reports-catalogue-screen).
 
 | Building... | Look at |
 |---|---|
