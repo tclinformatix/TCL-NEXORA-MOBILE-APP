@@ -78,6 +78,9 @@ void main() {
 
   test('parses mixed string and integer option identifiers', () {
     final utils = ReportUtilsResponse.fromJson({
+      'companies': [
+        {'id': 1, 'name': 'Tanvir Constructions Limited'},
+      ],
       'years': [
         {'id': 2026, 'name': '2026'},
       ],
@@ -87,6 +90,11 @@ void main() {
       'ignored': 'not-a-list',
     });
 
+    expect(utils.optionsBySource['companies']?.single.id, 1);
+    expect(
+      utils.optionsBySource['companies']?.single.name,
+      'Tanvir Constructions Limited',
+    );
     expect(utils.optionsBySource['years']?.single.id, 2026);
     expect(
       utils.optionsBySource['employees']?.single.displayName,

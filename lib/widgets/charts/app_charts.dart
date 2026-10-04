@@ -23,7 +23,10 @@ typedef ChartValueFormatter = String Function(num value);
 /// Controls ordering before an optional [AppBarChart.itemLimit] is applied.
 enum ChartDataOrder { input, highestFirst, lowestFirst }
 
-/// Controls category-label orientation on the visual x-axis.
+/// Controls label orientation on a visual chart axis.
+///
+/// The historical name is retained for source compatibility. Both the
+/// `xAxisLabelRotation` and `yAxisLabelRotation` chart properties use it.
 enum ChartXAxisLabelRotation { automatic, horizontal, vertical }
 
 List<ChartDataPoint> _selectData(
@@ -98,17 +101,38 @@ double _widestLabel(
 
 bool _rotateLabels({
   required ChartXAxisLabelRotation setting,
-  required bool swapAxes,
+  required bool isVerticalAxis,
   required double chartWidth,
   required int itemCount,
   required double widestLabel,
+  required double reservedSize,
 }) {
-  if (swapAxes || setting == ChartXAxisLabelRotation.horizontal) return false;
+  if (setting == ChartXAxisLabelRotation.horizontal) return false;
   if (setting == ChartXAxisLabelRotation.vertical) return true;
+  if (isVerticalAxis) {
+    return widestLabel > math.max(1, reservedSize - 12);
+  }
   if (itemCount < 2 || !chartWidth.isFinite) return false;
   final slotWidth = math.max(1, (chartWidth - 48) / itemCount);
   return widestLabel > slotWidth * 0.9;
 }
+
+double _widestValueLabel({
+  required double min,
+  required double max,
+  required TextStyle style,
+  required TextDirection direction,
+  required ChartValueFormatter formatter,
+}) {
+  final values = <double>{min, max};
+  if (min < 0 && max > 0) values.add(0);
+  return values
+      .map((value) => _measureTextWidth(formatter(value), style, direction))
+      .reduce(math.max);
+}
+
+int _valueTickCount(double min, double max, double interval) =>
+    (((max - min).abs() / interval).ceil() + 1).clamp(2, 20).toInt();
 
 Widget _categoryTitle({
   required String label,
@@ -132,12 +156,11 @@ Widget _valueTitle({
   required TitleMeta meta,
   required TextStyle style,
   required ChartValueFormatter formatter,
+  required bool rotate,
 }) {
-  return SideTitleWidget(
-    meta: meta,
-    space: 6,
-    child: Text(formatter(value), style: style),
-  );
+  Widget child = Text(formatter(value), style: style);
+  if (rotate) child = RotatedBox(quarterTurns: 3, child: child);
+  return SideTitleWidget(meta: meta, space: 6, child: child);
 }
 
 double _niceInterval(double range, {int targetTicks = 5}) {
@@ -324,6 +347,7 @@ class AppBarChart extends StatelessWidget {
   final int? itemLimit;
   final bool swapAxes;
   final ChartXAxisLabelRotation xAxisLabelRotation;
+  final ChartXAxisLabelRotation yAxisLabelRotation;
   final double? height;
   final double barWidth;
   final double barBorderRadius;
@@ -349,6 +373,7 @@ class AppBarChart extends StatelessWidget {
     this.itemLimit,
     this.swapAxes = false,
     this.xAxisLabelRotation = ChartXAxisLabelRotation.automatic,
+    this.yAxisLabelRotation = ChartXAxisLabelRotation.horizontal,
     this.height,
     this.barWidth = 24,
     this.barBorderRadius = 6,
@@ -391,25 +416,51 @@ class AppBarChart extends StatelessWidget {
     final dividerColor = Theme.of(context).dividerColor;
     final direction = Directionality.of(context);
     final widest = _widestLabel(selected, categoryStyle, direction);
+    final widestValue = _widestValueLabel(
+      min: bounds.min,
+      max: bounds.max,
+      style: axisValueStyle,
+      direction: direction,
+      formatter: valueFormatter,
+    );
 
     return SizedBox(
       height: resolvedHeight,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final rotate = _rotateLabels(
-            setting: xAxisLabelRotation,
-            swapAxes: swapAxes,
+          final rotateCategory = _rotateLabels(
+            setting: swapAxes ? yAxisLabelRotation : xAxisLabelRotation,
+            isVerticalAxis: swapAxes,
             chartWidth: constraints.maxWidth,
             itemCount: selected.length,
             widestLabel: widest,
+            reservedSize: categoryAxisReservedSize ?? 160,
+          );
+          final rotateValue = _rotateLabels(
+            setting: swapAxes ? xAxisLabelRotation : yAxisLabelRotation,
+            isVerticalAxis: !swapAxes,
+            chartWidth: constraints.maxWidth,
+            itemCount: _valueTickCount(bounds.min, bounds.max, bounds.interval),
+            widestLabel: widestValue,
+            reservedSize: valueAxisReservedSize,
           );
           final categoryReserved =
               categoryAxisReservedSize ??
               (swapAxes
-                  ? (widest + 14).clamp(54, 160).toDouble()
-                  : rotate
+                  ? rotateCategory
+                        ? 40
+                        : (widest + 14).clamp(54, 160).toDouble()
+                  : rotateCategory
                   ? (widest + 12).clamp(48, 130).toDouble()
                   : 32);
+          final valueReserved = rotateValue && swapAxes
+              ? math
+                    .max(
+                      valueAxisReservedSize,
+                      (widestValue + 12).clamp(48, 130),
+                    )
+                    .toDouble()
+              : valueAxisReservedSize;
 
           return BarChart(
             BarChartData(
@@ -441,13 +492,14 @@ class AppBarChart extends StatelessWidget {
                 leftTitles: AxisTitles(
                   sideTitles: SideTitles(
                     showTitles: true,
-                    reservedSize: valueAxisReservedSize,
+                    reservedSize: valueReserved,
                     interval: bounds.interval,
                     getTitlesWidget: (value, meta) => _valueTitle(
                       value: value,
                       meta: meta,
                       style: axisValueStyle,
                       formatter: valueFormatter,
+                      rotate: rotateValue,
                     ),
                   ),
                 ),
@@ -469,7 +521,7 @@ class AppBarChart extends StatelessWidget {
                         label: selected[index].name,
                         meta: meta,
                         style: categoryStyle,
-                        rotate: rotate,
+                        rotate: rotateCategory,
                       );
                     },
                   ),
@@ -879,6 +931,7 @@ class AppTrendChart extends StatelessWidget {
   final Color fallbackColor;
   final bool swapAxes;
   final ChartXAxisLabelRotation xAxisLabelRotation;
+  final ChartXAxisLabelRotation yAxisLabelRotation;
   final double height;
   final double lineWidth;
   final bool isCurved;
@@ -904,6 +957,7 @@ class AppTrendChart extends StatelessWidget {
     required this.fallbackColor,
     this.swapAxes = false,
     this.xAxisLabelRotation = ChartXAxisLabelRotation.automatic,
+    this.yAxisLabelRotation = ChartXAxisLabelRotation.horizontal,
     this.height = 260,
     this.lineWidth = 2.5,
     this.isCurved = true,
@@ -943,22 +997,46 @@ class AppTrendChart extends StatelessWidget {
     final dividerColor = Theme.of(context).dividerColor;
     final direction = Directionality.of(context);
     final widest = _widestLabel(data, categoryStyle, direction);
+    final widestValue = _widestValueLabel(
+      min: bounds.min,
+      max: bounds.max,
+      style: axisValueStyle,
+      direction: direction,
+      formatter: valueFormatter,
+    );
 
     return SizedBox(
       height: height,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final rotate = _rotateLabels(
-            setting: xAxisLabelRotation,
-            swapAxes: swapAxes,
+          final rotateCategory = _rotateLabels(
+            setting: swapAxes ? yAxisLabelRotation : xAxisLabelRotation,
+            isVerticalAxis: swapAxes,
             chartWidth: constraints.maxWidth,
             itemCount: data.length,
             widestLabel: widest,
+            reservedSize: categoryAxisReservedSize ?? 160,
           );
+          final rotateValue = _rotateLabels(
+            setting: swapAxes ? xAxisLabelRotation : yAxisLabelRotation,
+            isVerticalAxis: !swapAxes,
+            chartWidth: constraints.maxWidth,
+            itemCount: _valueTickCount(bounds.min, bounds.max, bounds.interval),
+            widestLabel: widestValue,
+            reservedSize: valueAxisReservedSize,
+          );
+          final valueReserved = rotateValue && swapAxes
+              ? math
+                    .max(
+                      valueAxisReservedSize,
+                      (widestValue + 12).clamp(48, 130),
+                    )
+                    .toDouble()
+              : valueAxisReservedSize;
           final rawSlot = data.length < 2
               ? constraints.maxWidth
-              : (constraints.maxWidth - valueAxisReservedSize) / data.length;
-          final effectiveLabelWidth = rotate
+              : (constraints.maxWidth - valueReserved) / data.length;
+          final effectiveLabelWidth = rotateCategory
               ? categoryStyle.fontSize ?? 10
               : widest;
           final resolvedCategoryInterval =
@@ -972,8 +1050,10 @@ class AppTrendChart extends StatelessWidget {
           final categoryReserved =
               categoryAxisReservedSize ??
               (swapAxes
-                  ? (widest + 14).clamp(54, 160).toDouble()
-                  : rotate
+                  ? rotateCategory
+                        ? 40
+                        : (widest + 14).clamp(54, 160).toDouble()
+                  : rotateCategory
                   ? (widest + 12).clamp(48, 130).toDouble()
                   : 32);
 
@@ -1009,13 +1089,14 @@ class AppTrendChart extends StatelessWidget {
                 leftTitles: AxisTitles(
                   sideTitles: SideTitles(
                     showTitles: true,
-                    reservedSize: valueAxisReservedSize,
+                    reservedSize: valueReserved,
                     interval: bounds.interval,
                     getTitlesWidget: (value, meta) => _valueTitle(
                       value: value,
                       meta: meta,
                       style: axisValueStyle,
                       formatter: valueFormatter,
+                      rotate: rotateValue,
                     ),
                   ),
                 ),
@@ -1037,7 +1118,7 @@ class AppTrendChart extends StatelessWidget {
                         label: data[index].name,
                         meta: meta,
                         style: categoryStyle,
-                        rotate: rotate,
+                        rotate: rotateCategory,
                       );
                     },
                   ),
@@ -1153,6 +1234,7 @@ class AppMultiTrendChart extends StatelessWidget {
   final List<ChartSeries> series;
   final bool swapAxes;
   final ChartXAxisLabelRotation xAxisLabelRotation;
+  final ChartXAxisLabelRotation yAxisLabelRotation;
   final double height;
   final double lineWidth;
   final bool isCurved;
@@ -1179,6 +1261,7 @@ class AppMultiTrendChart extends StatelessWidget {
     required this.series,
     this.swapAxes = false,
     this.xAxisLabelRotation = ChartXAxisLabelRotation.automatic,
+    this.yAxisLabelRotation = ChartXAxisLabelRotation.horizontal,
     this.height = 260,
     this.lineWidth = 2.5,
     this.isCurved = true,
@@ -1225,23 +1308,46 @@ class AppMultiTrendChart extends StatelessWidget {
         : categories
               .map((c) => _measureTextWidth(c, categoryStyle, direction))
               .reduce(math.max);
+    final widestValue = _widestValueLabel(
+      min: bounds.min,
+      max: bounds.max,
+      style: axisValueStyle,
+      direction: direction,
+      formatter: valueFormatter,
+    );
 
     final chart = SizedBox(
       height: height,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final rotate = _rotateLabels(
-            setting: xAxisLabelRotation,
-            swapAxes: swapAxes,
+          final rotateCategory = _rotateLabels(
+            setting: swapAxes ? yAxisLabelRotation : xAxisLabelRotation,
+            isVerticalAxis: swapAxes,
             chartWidth: constraints.maxWidth,
             itemCount: categories.length,
             widestLabel: widest,
+            reservedSize: categoryAxisReservedSize ?? 160,
           );
+          final rotateValue = _rotateLabels(
+            setting: swapAxes ? xAxisLabelRotation : yAxisLabelRotation,
+            isVerticalAxis: !swapAxes,
+            chartWidth: constraints.maxWidth,
+            itemCount: _valueTickCount(bounds.min, bounds.max, bounds.interval),
+            widestLabel: widestValue,
+            reservedSize: valueAxisReservedSize,
+          );
+          final valueReserved = rotateValue && swapAxes
+              ? math
+                    .max(
+                      valueAxisReservedSize,
+                      (widestValue + 12).clamp(48, 130),
+                    )
+                    .toDouble()
+              : valueAxisReservedSize;
           final rawSlot = categories.length < 2
               ? constraints.maxWidth
-              : (constraints.maxWidth - valueAxisReservedSize) /
-                    categories.length;
-          final effectiveLabelWidth = rotate
+              : (constraints.maxWidth - valueReserved) / categories.length;
+          final effectiveLabelWidth = rotateCategory
               ? categoryStyle.fontSize ?? 10
               : widest;
           final resolvedCategoryInterval =
@@ -1255,8 +1361,10 @@ class AppMultiTrendChart extends StatelessWidget {
           final categoryReserved =
               categoryAxisReservedSize ??
               (swapAxes
-                  ? (widest + 14).clamp(54, 160).toDouble()
-                  : rotate
+                  ? rotateCategory
+                        ? 40
+                        : (widest + 14).clamp(54, 160).toDouble()
+                  : rotateCategory
                   ? (widest + 12).clamp(48, 130).toDouble()
                   : 32);
 
@@ -1292,13 +1400,14 @@ class AppMultiTrendChart extends StatelessWidget {
                 leftTitles: AxisTitles(
                   sideTitles: SideTitles(
                     showTitles: true,
-                    reservedSize: valueAxisReservedSize,
+                    reservedSize: valueReserved,
                     interval: bounds.interval,
                     getTitlesWidget: (value, meta) => _valueTitle(
                       value: value,
                       meta: meta,
                       style: axisValueStyle,
                       formatter: valueFormatter,
+                      rotate: rotateValue,
                     ),
                   ),
                 ),
@@ -1320,7 +1429,7 @@ class AppMultiTrendChart extends StatelessWidget {
                         label: categories[index],
                         meta: meta,
                         style: categoryStyle,
-                        rotate: rotate,
+                        rotate: rotateCategory,
                       );
                     },
                   ),

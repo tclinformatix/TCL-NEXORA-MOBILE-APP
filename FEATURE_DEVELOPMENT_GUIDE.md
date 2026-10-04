@@ -259,10 +259,12 @@ whole series.
 | `AppMultiTrendChart` + `ChartSeries` | Several named lines sharing one category axis (e.g. "Disbursed" vs "Recovered" over pay periods) — each `ChartSeries` supplies its own name/color/values, bounds are derived across every series together so they share one y-axis, and a legend is always shown. Use instead of `AppTrendChart` the moment a panel needs more than one comparable line. |
 
 Axis charts accept `minValue`, `maxValue`, `valueInterval`, category/value label styles, and a
-`valueFormatter`. Category labels default to
-`xAxisLabelRotation: ChartXAxisLabelRotation.automatic`, which measures labels against the
-available slot and rotates them 90 degrees when crowded. Use `.horizontal` or `.vertical` to force
-the behaviour. `categoryInterval` on `AppTrendChart` can thin a dense date series further.
+`valueFormatter`. `AppBarChart`, `AppTrendChart`, and `AppMultiTrendChart` expose independent
+`xAxisLabelRotation` and `yAxisLabelRotation` controls using `ChartXAxisLabelRotation`; use
+`.automatic` to rotate labels 90 degrees only when they exceed their available space, or
+`.horizontal`/`.vertical` to force the behaviour. Rotation follows the visual axes when
+`swapAxes: true`. X defaults to `.automatic` and Y to `.horizontal`. `categoryInterval` on the
+trend charts can thin a dense date series further.
 
 Tooltip metadata is a map keyed by the exact point name, with a second map for the rows to display:
 
@@ -377,7 +379,14 @@ filter maps to `[{id, name}]` (employee options may also have `code`), then
 `.../reports/<slug>/preview/` with mandatory `company_id` plus pagination/search/filter query params.
 Keep a text `search` filter under the report app bar; put all other filters in an end drawer or
 bottom sheet, with its filter button inside the search field when search exists and in app-bar
-actions otherwise. PDF view and Excel download belong in the report app-bar overflow menu, use
+actions otherwise. The drawer must always begin with `CompanyFilterDropdown`, populated from the
+utils response's `companies: [{id, name}]` list and selected with the page's current company id;
+therefore it and its filter button remain available even when the catalogue declares no other
+filters. Treat company as this implicit page-level filter and suppress any duplicate catalogue
+definition keyed as `company`/`company_id` or sourced from `companies`. Changing company clears
+search and all report-specific filters, returns pagination to page one, and reloads both
+company-scoped utils and preview data. Resetting filters does not change the selected company. PDF
+view and Excel download belong in the report app-bar overflow menu, use
 `.../reports/<slug>/pdf/` and `.../reports/<slug>/excel/`, pass the same filters, and are gated by
 `export`. Surface backend errors (including PDF row-limit 404 responses) verbatim where practical.
 

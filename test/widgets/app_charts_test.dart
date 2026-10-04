@@ -60,6 +60,7 @@ void main() {
               data: data,
               fallbackColor: Colors.teal,
               swapAxes: true,
+              yAxisLabelRotation: ChartXAxisLabelRotation.vertical,
               tooltipData: {
                 'Second category': {'Target': 10},
               },
@@ -74,6 +75,27 @@ void main() {
     expect(find.byType(AppStackedBarChart), findsOneWidget);
     expect(find.byType(AppDonutChart), findsOneWidget);
     expect(find.byType(AppTrendChart), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('bar chart supports independent y-axis label rotation', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        const AppBarChart(
+          data: [
+            ChartDataPoint(name: 'Large value', value: 123456789),
+            ChartDataPoint(name: 'Another value', value: 987654321),
+          ],
+          fallbackColor: Colors.blue,
+          yAxisLabelRotation: ChartXAxisLabelRotation.vertical,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(RotatedBox), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 

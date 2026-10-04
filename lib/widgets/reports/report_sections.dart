@@ -230,6 +230,7 @@ class _ReportSectionWidget extends StatelessWidget {
       'line' || 'trend' => AppTrendChart(
         data: data,
         fallbackColor: fallback,
+        yAxisLabelRotation: ChartXAxisLabelRotation.automatic,
         height: (chart.size?.toDouble() ?? 260).clamp(180, 420),
         showDots: true,
       ),
@@ -238,6 +239,7 @@ class _ReportSectionWidget extends StatelessWidget {
         fallbackColor: fallback,
         swapAxes: true,
         height: chart.size?.toDouble(),
+        categoryAxisReservedSize: 90,
         showValueLabels: true,
       ),
     };

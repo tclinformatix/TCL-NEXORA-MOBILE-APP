@@ -13,6 +13,7 @@ import '../../routes/app_routes.dart';
 import '../../services/api_service.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
+import '../../widgets/filters/company_filter_dropdown.dart';
 import '../../widgets/filters/entity_filter_dropdown.dart';
 import '../../widgets/filters/feature_filter_drawer.dart';
 import '../../widgets/forms/custom_text_form_field.dart';
@@ -95,7 +96,14 @@ class _ReportViewState extends State<_ReportView> {
   Timer? _filterDebounce;
 
   Iterable<ReportFilterDefinition> get _drawerFilters =>
-      widget.report.filters.where((filter) => filter.key != 'search');
+      widget.report.filters.where((filter) {
+        final key = filter.key.toLowerCase();
+        final source = filter.source?.toLowerCase();
+        return key != 'search' &&
+            key != 'company' &&
+            key != 'company_id' &&
+            source != 'companies';
+      });
 
   @override
   void initState() {
@@ -165,6 +173,23 @@ class _ReportViewState extends State<_ReportView> {
     await context.read<ReportProvider>().resetFilters();
   }
 
+  Future<void> _onCompanyChanged(Object? value) async {
+    final provider = context.read<ReportProvider>();
+    final companyId = value is int
+        ? value
+        : int.tryParse(value?.toString() ?? '');
+    if (companyId == null || companyId == provider.companyId) return;
+
+    _searchDebounce?.cancel();
+    _filterDebounce?.cancel();
+    _searchController.clear();
+    for (final controller in _filterControllers.values) {
+      controller.clear();
+    }
+    setState(() {});
+    await provider.selectCompany(companyId);
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<ReportProvider>();
@@ -172,7 +197,7 @@ class _ReportViewState extends State<_ReportView> {
     return AppShell(
       canPop: true,
       currentRoute: widget.currentRoute,
-      endDrawer: _drawerFilters.isEmpty ? null : _buildFilters(provider),
+      endDrawer: _buildFilters(provider),
       bottomNavBar:
           provider.previewStatus == DataUiStatus.loaded &&
               provider.totalPages > 1
@@ -213,7 +238,7 @@ class _ReportViewState extends State<_ReportView> {
                     ? null
                     : widget.report.subtitle,
                 actions: [
-                  if (!hasSearch && _drawerFilters.isNotEmpty)
+                  if (!hasSearch)
                     IconButton(
                       tooltip: 'Report filters',
                       onPressed: () =>
@@ -246,15 +271,12 @@ class _ReportViewState extends State<_ReportView> {
                                     onPressed: _clearSearch,
                                     icon: const Icon(Icons.close_rounded),
                                   ),
-                            suffixIcon: _drawerFilters.isEmpty
-                                ? null
-                                : IconButton(
-                                    tooltip: 'Report filters',
-                                    onPressed: () => Scaffold.of(
-                                      scaffoldContext,
-                                    ).openEndDrawer(),
-                                    icon: const Icon(Icons.filter_alt_rounded),
-                                  ),
+                            suffixIcon: IconButton(
+                              tooltip: 'Report filters',
+                              onPressed: () =>
+                                  Scaffold.of(scaffoldContext).openEndDrawer(),
+                              icon: const Icon(Icons.filter_alt_rounded),
+                            ),
                             onChanged: (value) => _onSearchChanged(value ?? ''),
                           ),
                         ),
@@ -360,9 +382,22 @@ class _ReportViewState extends State<_ReportView> {
       maxHeight: size.height,
       utilsStatus: provider.utilsStatus,
       utilsError: provider.utilsError,
-      skeletonItemCount: _drawerFilters.length,
+      skeletonItemCount: _drawerFilters.length + 1,
       onReset: _resetFilters,
       children: [
+        CompanyFilterDropdown<ReportFilterOption>(
+          isDense: true,
+          isRequired: true,
+          items: provider.optionsFor('companies'),
+          displayText: (company) => company.name,
+          idOf: (company) => company.id is int
+              ? company.id
+              : int.tryParse(company.id.toString()),
+          selectedId: provider.companyId,
+          onChanged: _onCompanyChanged,
+          isLoading: provider.utilsStatus == DataUiStatus.loading,
+        ),
+        if (_drawerFilters.isNotEmpty) const Divider(height: 1),
         for (final filter in _drawerFilters) _filter(filter, provider),
       ],
     );

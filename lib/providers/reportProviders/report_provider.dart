@@ -213,6 +213,25 @@ class ReportProvider extends ChangeNotifier {
     await fetchPreview(page: 1, force: true);
   }
 
+  Future<void> selectCompany(Object? value) async {
+    final companyId = value is int
+        ? value
+        : int.tryParse(value?.toString() ?? '');
+    if (companyId == null || companyId == _companyId) return;
+
+    _companyId = companyId;
+    _search = null;
+    _selectedFilters.clear();
+    _page = 1;
+    _preview = null;
+    notifyListeners();
+
+    await Future.wait([
+      fetchUtils(force: true),
+      fetchPreview(page: 1, force: true),
+    ]);
+  }
+
   Future<void> setFilter(String key, dynamic value) async {
     if (value == null || value.toString().trim().isEmpty) {
       _selectedFilters.remove(key);
