@@ -22,7 +22,7 @@ class OutlinedInfoCard extends StatelessWidget {
           side: BorderSide(color: color ?? AppTheme.primaryColor),
           borderRadius: BorderRadius.circular(10),
         ),
-        color: color == null ? AppTheme.primaryColor.withAlpha(40) : color?.withAlpha(40),
+        color: (color ?? AppTheme.primaryColor).withAlpha(30),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -129,58 +129,61 @@ class OutlinedErrorCard extends StatelessWidget {
     );
   }
 }
+//
+// class SectionCard extends StatelessWidget {
+//   final String title;
+//   final IconData icon;
+//   final Widget child;
+//   final double? minHeight;
+//   final Color? backgroundColor;
+//   final Color? titleColor;
+//
+//   const SectionCard({
+//     super.key,
+//     required this.title,
+//     required this.icon,
+//     required this.child,
+//     this.minHeight,
+//     this.backgroundColor,
+//     this.titleColor,
+//   });
+//
+//   @override
+//   Widget build(BuildContext context) {
+//     final accent = titleColor ?? AppTheme.primaryColor;
+//     return Container(
+//       constraints: BoxConstraints(minHeight: minHeight ?? 100),
+//       padding: const EdgeInsets.all(16),
+//       decoration: ShapeDecoration(
+//         color: backgroundColor ?? Theme.of(context).cardTheme.color,
+//         shape: RoundedSuperellipseBorder(
+//           borderRadius: BorderRadius.circular(16),
+//           side: BorderSide(color: Theme.of(context).dividerColor),
+//         ),
+//       ),
+//       child: Column(
+//         crossAxisAlignment: CrossAxisAlignment.start,
+//         children: [
+//           Row(
+//             children: [
+//               Icon(icon, size: 19, color: accent),
+//               const SizedBox(width: 8),
+//               Expanded(
+//                 child: Text(
+//                   title,
+//                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
+//                     fontWeight: FontWeight.bold,
+//                     color: titleColor,
+//                   ),
+//                 ),
+//               ),
+//             ],
+//           ),
+//           const SizedBox(height: 16),
+//           child,
+//         ],
+//       ),
+//     );
+//   }
+// }
 
-class OutlinedSectionCard extends StatelessWidget {
-  final String title;
-  final IconData icon;
-  final Widget child;
-  final double? minHeight;
-  final Color? titleColor;
-
-  const OutlinedSectionCard({
-    super.key,
-    required this.title,
-    required this.icon,
-    required this.child,
-    this.minHeight,
-    this.titleColor,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final accent = titleColor ?? AppTheme.primaryColor;
-    return Container(
-      constraints: BoxConstraints(minHeight: minHeight ?? 100),
-      padding: const EdgeInsets.all(16),
-      decoration: ShapeDecoration(
-        color: Theme.of(context).cardTheme.color,
-        shape: RoundedSuperellipseBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: Theme.of(context).dividerColor),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(icon, size: 19, color: accent),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  title,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: titleColor,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          child,
-        ],
-      ),
-    );
-  }
-}

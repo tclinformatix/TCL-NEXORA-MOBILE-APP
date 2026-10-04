@@ -9,7 +9,7 @@ import '../../../providers/attendanceProviders/attendance_record_provider.dart';
 import '../../../theme/app_theme.dart';
 import '../../../utils/color_resolver.dart';
 import '../../../utils/common_primitives.dart';
-import '../../../widgets/cards/outlined_cards.dart';
+import '../../../widgets/cards/sections.dart';
 import '../../../widgets/charts/app_charts.dart';
 import '../../../widgets/general/chips.dart';
 import '../../../widgets/general/modal_header_sliver_app_bar.dart';
@@ -166,7 +166,7 @@ class _AnalyticsContent extends StatelessWidget {
         _ResponsiveAnalyticsGrid(
           maxColumns: 3,
           children: [
-            OutlinedSectionCard(
+            SectionCard(
               title: 'Day composition',
               icon: Icons.layers_outlined,
               child: _DayComposition(
@@ -174,7 +174,7 @@ class _AnalyticsContent extends StatelessWidget {
                 statusPoints: statusPoints,
               ),
             ),
-            OutlinedSectionCard(
+            SectionCard(
               title: 'Status split',
               icon: Icons.pie_chart_outline_rounded,
               child: _StatusSplit(
@@ -182,7 +182,7 @@ class _AnalyticsContent extends StatelessWidget {
                 statusPoints: statusPoints,
               ),
             ),
-            OutlinedSectionCard(
+            SectionCard(
               title: 'Attendance rate trend',
               icon: Icons.monitor_heart_outlined,
               child: _AttendanceTrend(trend: analytics.trend),
@@ -194,14 +194,14 @@ class _AnalyticsContent extends StatelessWidget {
           maxColumns: 2,
           wideBreakpoint: 980,
           children: [
-            OutlinedSectionCard(
+            SectionCard(
               title: 'Absences by department (top 8)',
               icon: Icons.corporate_fare_outlined,
               child: _DepartmentAbsences(
                 departments: analytics.departmentBreakdown,
               ),
             ),
-            OutlinedSectionCard(
+            SectionCard(
               title: 'Needs attention',
               icon: Icons.notifications_active_outlined,
               titleColor: AppTheme.dangerColor,

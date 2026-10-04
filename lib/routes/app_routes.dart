@@ -40,6 +40,8 @@ import '../screens/leaveManagement/employee_leave_management_screen.dart';
 import '../screens/leaveManagement/leave_balance_details_screen.dart';
 import '../screens/leaveManagement/leave_balance_screen.dart';
 import '../screens/leaveManagement/leave_reports_screen.dart';
+import '../screens/leaveManagement/leave_report_screen.dart';
+import '../models/reports/report_catalogue_models.dart';
 import '../screens/leaveManagement/leave_policy_details_screen.dart';
 import '../screens/leaveManagement/leave_policy_screen.dart';
 import '../screens/leaveManagement/my_leave_request_details_screen.dart';
@@ -107,6 +109,7 @@ class AppRoutes {
   static const String leaveBalanceDetails =
       '/leave-management/leave-balance-details';
   static const String leaveReports = '/leave-management/leave-reports';
+  static const String leaveReport = '/leave-management/leave-reports/report';
   static const String signatoryLayers = '/leave-management/signatory-layers';
   static const String signatoryLayerDetails =
       '/leave-management/signatory-layer-details';
@@ -357,6 +360,11 @@ class AppRoutes {
     },
     leaveBalance: (context) => const LeaveBalanceScreen(),
     leaveReports: (context) => const LeaveReportsScreen(),
+    leaveReport: (context) {
+      final report =
+          ModalRoute.of(context)?.settings.arguments as ReportCatalogueItem;
+      return LeaveReportScreen(report: report);
+    },
     leaveBalanceDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return LeaveBalanceDetailsScreen(leaveBalanceId: args);

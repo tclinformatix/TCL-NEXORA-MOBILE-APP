@@ -1,0 +1,541 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
+
+import '../../models/permission_models.dart';
+import '../../models/reports/report_catalogue_models.dart';
+import '../../models/reports/report_models.dart';
+import '../../providers/reportProviders/report_provider.dart';
+import '../../repositories/reportRepositories/report_catalogue_repository.dart';
+import '../../routes/app_routes.dart';
+import '../../services/api_service.dart';
+import '../../utils/common_primitives.dart';
+import '../../utils/permission_registry.dart';
+import '../../widgets/filters/entity_filter_dropdown.dart';
+import '../../widgets/filters/feature_filter_drawer.dart';
+import '../../widgets/forms/custom_text_form_field.dart';
+import '../../widgets/general/custom_sliver_app_bar.dart';
+import '../../widgets/general/no_permission.dart';
+import '../../widgets/general/pagination_navigation_widget.dart';
+import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
+import '../../widgets/reports/report_sections.dart';
+import '../app_shell.dart';
+
+class ReportScreen extends StatelessWidget {
+  final ReportCatalogueItem report;
+  final String currentRoute;
+  final String permissionFeature;
+  final int? companyId;
+  final String utilsEndpoint;
+  final String previewEndpoint;
+  final String pdfEndpoint;
+  final String excelEndpoint;
+  final BackendSource backend;
+
+  const ReportScreen({
+    super.key,
+    required this.report,
+    required this.currentRoute,
+    required this.permissionFeature,
+    required this.companyId,
+    required this.utilsEndpoint,
+    required this.previewEndpoint,
+    required this.pdfEndpoint,
+    required this.excelEndpoint,
+    required this.backend,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ChangeNotifierProvider(
+      create: (_) => ReportProvider(
+        repository: context.read<ReportCatalogueRepository>(),
+        reportDefinition: report,
+        permissionFeature: permissionFeature,
+        utilsEndpoint: utilsEndpoint,
+        previewEndpoint: previewEndpoint,
+        pdfEndpoint: pdfEndpoint,
+        excelEndpoint: excelEndpoint,
+        backend: backend,
+      ),
+      child: _ReportView(
+        report: report,
+        currentRoute: currentRoute,
+        permissionFeature: permissionFeature,
+        companyId: companyId,
+      ),
+    );
+  }
+}
+
+class _ReportView extends StatefulWidget {
+  final ReportCatalogueItem report;
+  final String currentRoute;
+  final String permissionFeature;
+  final int? companyId;
+
+  const _ReportView({
+    required this.report,
+    required this.currentRoute,
+    required this.permissionFeature,
+    required this.companyId,
+  });
+
+  @override
+  State<_ReportView> createState() => _ReportViewState();
+}
+
+class _ReportViewState extends State<_ReportView> {
+  final _searchController = TextEditingController();
+  final _jumpController = TextEditingController();
+  final Map<String, TextEditingController> _filterControllers = {};
+  Timer? _searchDebounce;
+  Timer? _filterDebounce;
+
+  Iterable<ReportFilterDefinition> get _drawerFilters =>
+      widget.report.filters.where((filter) => filter.key != 'search');
+
+  @override
+  void initState() {
+    super.initState();
+    for (final filter in _drawerFilters) {
+      if (filter.type == 'date' || filter.type == 'text') {
+        _filterControllers[filter.key] = TextEditingController();
+      }
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) => _initialize());
+  }
+
+  @override
+  void dispose() {
+    _searchDebounce?.cancel();
+    _filterDebounce?.cancel();
+    _searchController.dispose();
+    _jumpController.dispose();
+    for (final controller in _filterControllers.values) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _initialize() async {
+    final companyId = widget.companyId;
+    if (companyId == null) return;
+    await context.read<ReportProvider>().initialize(
+      context: context,
+      companyId: companyId,
+    );
+  }
+
+  Future<void> _refresh() async {
+    final provider = context.read<ReportProvider>();
+    await provider.checkActionPermissions(context: context, forceRefresh: true);
+    if (!mounted || !provider.hasViewPermission) return;
+    await Future.wait([
+      provider.fetchUtils(force: true),
+      provider.fetchPreview(force: true),
+    ]);
+  }
+
+  void _onSearchChanged(String value) {
+    _searchDebounce?.cancel();
+    setState(() {});
+    _searchDebounce = Timer(const Duration(milliseconds: 700), () {
+      if (mounted) context.read<ReportProvider>().setSearch(value);
+    });
+  }
+
+  void _clearSearch() {
+    _searchDebounce?.cancel();
+    _searchController.clear();
+    setState(() {});
+    context.read<ReportProvider>().setSearch('');
+  }
+
+  Future<void> _resetFilters() async {
+    _searchDebounce?.cancel();
+    _filterDebounce?.cancel();
+    _searchController.clear();
+    for (final controller in _filterControllers.values) {
+      controller.clear();
+    }
+    setState(() {});
+    await context.read<ReportProvider>().resetFilters();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<ReportProvider>();
+    final hasSearch = widget.report.hasSearchFilter;
+    return AppShell(
+      canPop: true,
+      currentRoute: widget.currentRoute,
+      endDrawer: _drawerFilters.isEmpty ? null : _buildFilters(provider),
+      bottomNavBar:
+          provider.previewStatus == DataUiStatus.loaded &&
+              provider.totalPages > 1
+          ? PaginationNavigationWidget(
+              currentPage: provider.currentPage,
+              totalPages: provider.totalPages,
+              pageSize: provider.pageSize,
+              canGoPrevious: provider.canGoPrevious,
+              canGoNext: provider.canGoNext,
+              onPrevious: provider.goToPreviousPage,
+              onNext: provider.goToNextPage,
+              onFirst: provider.goToFirstPage,
+              onLast: provider.goToLastPage,
+              jumpToPage: provider.jumpToPage,
+              onPageSizeChanged: provider.changePageSize,
+              isLoading: provider.previewStatus == DataUiStatus.loading,
+              jumpController: _jumpController,
+            )
+          : null,
+      child: Builder(
+        builder: (scaffoldContext) => RefreshIndicator(
+          onRefresh: _refresh,
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              CustomSliverAppBar(
+                floating: true,
+                pinned: true,
+                leading: IconButton(
+                  tooltip: 'Back to reports',
+                  onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
+                  icon: const Icon(Icons.arrow_back_ios_new_rounded),
+                ),
+                title: provider.preview?.report ?? widget.report.title,
+                subtitle: provider.preview?.subTitle.isNotEmpty == true
+                    ? provider.preview!.subTitle
+                    : widget.report.subtitle.isEmpty
+                    ? null
+                    : widget.report.subtitle,
+                actions: [
+                  if (!hasSearch && _drawerFilters.isNotEmpty)
+                    IconButton(
+                      tooltip: 'Report filters',
+                      onPressed: () =>
+                          Scaffold.of(scaffoldContext).openEndDrawer(),
+                      icon: const Icon(Icons.filter_alt_rounded),
+                    ),
+                  if (provider.hasExportPermission)
+                    _ExportMenu(provider: provider),
+                ],
+                appBarBottomWidget: hasSearch
+                    ? PreferredSize(
+                        preferredSize: const Size.fromHeight(
+                          kToolbarHeight + 6,
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+                          child: CustomTextFormField(
+                            controller: _searchController,
+                            hint:
+                                widget.report.filters
+                                    .where((filter) => filter.key == 'search')
+                                    .firstOrNull
+                                    ?.placeholder ??
+                                'Search report...',
+                            prefixIcon: const Icon(Icons.search_rounded),
+                            suffix: _searchController.text.isEmpty
+                                ? null
+                                : IconButton(
+                                    tooltip: 'Clear search',
+                                    onPressed: _clearSearch,
+                                    icon: const Icon(Icons.close_rounded),
+                                  ),
+                            suffixIcon: _drawerFilters.isEmpty
+                                ? null
+                                : IconButton(
+                                    tooltip: 'Report filters',
+                                    onPressed: () => Scaffold.of(
+                                      scaffoldContext,
+                                    ).openEndDrawer(),
+                                    icon: const Icon(Icons.filter_alt_rounded),
+                                  ),
+                            onChanged: (value) => _onSearchChanged(value ?? ''),
+                          ),
+                        ),
+                      )
+                    : null,
+              ),
+              ..._body(provider),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _body(ReportProvider provider) {
+    if (widget.companyId == null) {
+      return const [
+        _ReportMessage(
+          icon: Icons.apartment_outlined,
+          title: 'Company unavailable',
+          message: 'A company is required to load this report.',
+        ),
+      ];
+    }
+    if (provider.permissionStatus == DataUiStatus.initial ||
+        provider.permissionStatus == DataUiStatus.loading ||
+        provider.previewStatus == DataUiStatus.loading) {
+      return const [
+        SliverFillRemaining(
+          child: GenericSkeletonLoader(itemCount: 6, itemHeight: 150),
+        ),
+      ];
+    }
+    if (provider.permissionStatus == DataUiStatus.error) {
+      return [
+        _ReportMessage(
+          icon: Icons.gpp_bad_outlined,
+          title: 'Unable to verify access',
+          message: provider.permissionError ?? 'Failed to verify access.',
+          actionLabel: 'Try again',
+          onAction: _initialize,
+        ),
+      ];
+    }
+    if (!provider.hasViewPermission) {
+      return [
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: NoPermissionDialog(
+            requiredPermission: PermissionCheckRequest(
+              widget.permissionFeature,
+              PermissionAction.view,
+            ),
+          ),
+        ),
+      ];
+    }
+    if (provider.previewStatus == DataUiStatus.error) {
+      return [
+        _ReportMessage(
+          icon: Icons.error_outline_rounded,
+          title: 'Unable to load report',
+          message:
+              provider.previewError ?? 'Failed to load the report preview.',
+          actionLabel: 'Try again',
+          onAction: () => provider.fetchPreview(force: true),
+        ),
+      ];
+    }
+    if (provider.previewStatus == DataUiStatus.empty) {
+      return const [
+        _ReportMessage(
+          icon: Icons.description_outlined,
+          title: 'No report data',
+          message: 'No data matched the selected report filters.',
+        ),
+      ];
+    }
+    final preview = provider.preview;
+    if (preview == null) {
+      return const [SliverToBoxAdapter(child: SizedBox.shrink())];
+    }
+    return [
+      SliverToBoxAdapter(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1400),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 48),
+              child: ReportSections(preview: preview),
+            ),
+          ),
+        ),
+      ),
+    ];
+  }
+
+  Widget _buildFilters(ReportProvider provider) {
+    final size = MediaQuery.sizeOf(context);
+    return FeatureFilterDrawer(
+      title: '${widget.report.title} Filters',
+      width: (size.width * 0.85).clamp(280, 420).toDouble(),
+      maxHeight: size.height,
+      utilsStatus: provider.utilsStatus,
+      utilsError: provider.utilsError,
+      skeletonItemCount: _drawerFilters.length,
+      onReset: _resetFilters,
+      children: [
+        for (final filter in _drawerFilters) _filter(filter, provider),
+      ],
+    );
+  }
+
+  Widget _filter(ReportFilterDefinition filter, ReportProvider provider) {
+    switch (filter.type.toLowerCase()) {
+      case 'select':
+        final options = provider.optionsFor(filter.source);
+        return EntityFilterDropdown<ReportFilterOption>(
+          label: filter.label,
+          defaultValue: filter.placeholder ?? 'All ${filter.label}',
+          items: options,
+          displayText: (option) => option.displayName,
+          idOf: (option) => option.id,
+          selectedId: provider.filterValue(filter.key),
+          onChanged: (value) => provider.setFilter(filter.key, value),
+          isLoading: provider.utilsStatus == DataUiStatus.loading,
+        );
+      case 'date':
+        final controller = _filterControllers[filter.key]!;
+        final selected = DateTime.tryParse(
+          provider.filterValue(filter.key)?.toString() ?? '',
+        );
+        return CustomTextFormField(
+          controller: controller,
+          label: filter.label,
+          hint: filter.placeholder ?? 'Select date',
+          isDense: true,
+          isReadOnly: true,
+          suffixIcon: selected == null
+              ? const Icon(Icons.calendar_today_outlined, size: 18)
+              : IconButton(
+                  tooltip: 'Clear ${filter.label}',
+                  onPressed: () {
+                    controller.clear();
+                    provider.setFilter(filter.key, null);
+                  },
+                  icon: const Icon(Icons.close_rounded, size: 18),
+                ),
+          onTap: () => _pickDate(filter, provider, selected),
+        );
+      default:
+        final controller = _filterControllers[filter.key]!;
+        return CustomTextFormField(
+          controller: controller,
+          label: filter.label,
+          hint: filter.placeholder ?? filter.label,
+          isDense: true,
+          onChanged: (value) {
+            _filterDebounce?.cancel();
+            _filterDebounce = Timer(const Duration(milliseconds: 700), () {
+              if (mounted) provider.setFilter(filter.key, value);
+            });
+          },
+        );
+    }
+  }
+
+  Future<void> _pickDate(
+    ReportFilterDefinition filter,
+    ReportProvider provider,
+    DateTime? selected,
+  ) async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: selected ?? DateTime.now(),
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+    );
+    if (picked == null || !mounted) return;
+    final value = DateFormat('yyyy-MM-dd').format(picked);
+    _filterControllers[filter.key]!.text = value;
+    await provider.setFilter(filter.key, value);
+  }
+}
+
+class _ExportMenu extends StatelessWidget {
+  final ReportProvider provider;
+
+  const _ExportMenu({required this.provider});
+
+  @override
+  Widget build(BuildContext context) {
+    return PopupMenuButton<String>(
+      tooltip: 'Report actions',
+      enabled: !provider.viewingPdf && !provider.downloadingExcel,
+      onSelected: (value) {
+        if (value == 'pdf') provider.viewPdf();
+        if (value == 'excel') provider.downloadExcel();
+      },
+      itemBuilder: (_) => [
+        PopupMenuItem(
+          value: 'pdf',
+          child: ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: provider.viewingPdf
+                ? const SizedBox.square(
+                    dimension: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.picture_as_pdf_outlined),
+            title: const Text('View PDF'),
+          ),
+        ),
+        PopupMenuItem(
+          value: 'excel',
+          child: ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: provider.downloadingExcel
+                ? const SizedBox.square(
+                    dimension: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.table_view_outlined),
+            title: const Text('Download Excel'),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ReportMessage extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String message;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  const _ReportMessage({
+    required this.icon,
+    required this.title,
+    required this.message,
+    this.actionLabel,
+    this.onAction,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SliverFillRemaining(
+      hasScrollBody: false,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: 52,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+              const SizedBox(height: 12),
+              Text(title, style: Theme.of(context).textTheme.titleSmall),
+              const SizedBox(height: 6),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              if (actionLabel != null && onAction != null) ...[
+                const SizedBox(height: 16),
+                ElevatedButton.icon(
+                  onPressed: onAction,
+                  icon: const Icon(Icons.refresh_rounded),
+                  label: Text(actionLabel!),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

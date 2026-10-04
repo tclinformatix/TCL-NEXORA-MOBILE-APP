@@ -106,7 +106,7 @@ class ReportFilterDefinition {
     return ReportFilterDefinition(
       key: _asString(json['key']),
       label: _asString(json['label']),
-      type: _asString(json['type'], 'text'),
+      type: _asString(json['type'], 'text').toLowerCase(),
       source: _asNullableString(json['source']),
       placeholder: _asNullableString(json['placeholder']),
     );

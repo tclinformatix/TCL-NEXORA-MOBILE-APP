@@ -6,7 +6,6 @@ import 'package:nexora/providers/common_properties_provider.dart';
 import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/theme/app_theme.dart';
 
-import '../../theme/theme_provider.dart';
 import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/general/show_toast_message.dart';
 

@@ -57,6 +57,7 @@ final selectedItemColor =  AppTheme.primaryColor.withAlpha(30);
 class AppShell extends StatefulWidget {
   final String currentRoute;
   final Widget child;
+  final bool canPop;
   final Widget? endDrawer;
   final Widget? floatingActionButton;
   final Widget? bottomNavBar;
@@ -65,6 +66,7 @@ class AppShell extends StatefulWidget {
     super.key,
     required this.currentRoute,
     required this.child,
+    this.canPop = false,
     this.endDrawer,
     this.floatingActionButton,
     this.bottomNavBar
@@ -117,8 +119,9 @@ class _AppShellState extends State<AppShell> {
     // }
 
     return PopScope(
-      canPop: false,
+      canPop: widget.canPop,
       onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
         final textButtonStyle = TextButton.styleFrom(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         );

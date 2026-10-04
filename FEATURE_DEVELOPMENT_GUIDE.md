@@ -347,14 +347,14 @@ Shape (see `workshifts_screen.dart` / `attendance_settings_screen.dart` / `requi
   [§4](#4-routing--navigation)); `PopupMenuButton` for Edit/Delete/View History, each item gated on
   its permission.
 
-### Reports catalogue screen
+### Reports catalogue and report screens
 
 Use the shared `ReportCatalogueScreen` in
 `lib/screens/reports/report_catalogue_screen.dart` for every feature's reports landing page. It is a
 page-scoped `ReportCatalogueProvider` over the root-registered `ReportCatalogueRepository`; this is
 intentional because the endpoint, backend and permission feature are configuration supplied by each
 catalogue instance. A feature wrapper only supplies `title`, `currentRoute`, `permissionFeature`,
-`catalogueEndpoint`, `backend`, and (when its report renderer exists) `onReportSelected`. The shared
+`catalogueEndpoint`, `backend`, and `onReportSelected`. The shared
 screen owns permission-first loading, pull-to-refresh, skeleton/error/retry/empty/access-denied
 states, the report-count subtitle, grouped responsive cards, and Material-icon fallbacks for API icon
 names such as `solar:clipboard-list-broken`.
@@ -365,8 +365,9 @@ icon, reports)` → `ReportCatalogueItem(slug, group, title, subtitle, descripti
 filters)`. Each `ReportFilterDefinition` retains `key`, `label`, `type`, optional `source`, and
 optional `placeholder`; parsing is defensive, and a missing `report_count` is derived from the
 groups. Do not discard this metadata: the selected item is the contract passed through
-`onReportSelected` to the feature's report page. If no callback is supplied, cards are deliberately
-non-interactive and omit the navigation arrow rather than navigating to an unimplemented page.
+`onReportSelected` to the feature's report page. Supply the callback in every finished feature so
+cards navigate to its report route; the nullable callback exists only to keep the catalogue reusable
+during incremental feature development.
 
 Only `view` and `export` permissions are checked for reports. The catalogue itself is gated by
 `view`; the provider retains `hasExportPermission` for the selected report flow. Catalogue list URLs
@@ -386,6 +387,31 @@ Leave Reports is the reference integration: `LeaveReportsScreen` configures the 
 `leaveReportsCatalogue`, `leaveReportsUtils`, `leaveReportPreview(slug)`, `leaveReportPdf(slug)`, and
 `leaveReportExcel(slug)`. The sidebar entry already lives under `leave-management` as
 `leave-reports`; routing must include both the `resolveRoute()` mapping and routes-map builder.
+
+The shared detail renderer is `ReportScreen` (`lib/screens/reports/report_screen.dart`), hosted in an
+`AppShell` with a pinned `CustomSliverAppBar`. Its page-scoped `ReportProvider` owns permission,
+utils, active filters/search, preview pagination, and export state; configure it with the selected
+`ReportCatalogueItem`, current company id, backend, permission key, and the four detail endpoints.
+It renders preview sections in server order through `ReportSections`: `cards` uses the existing KPI
+tiles, `info` uses an outlined section plus reusable label/value fields, `breakdown` uses the shared
+donut/bar/trend charts plus a table, `table` uses `ReportDataTable`, and `note` uses
+`OutlinedInfoCard`. Unknown section kinds display an explicit unsupported-section card instead of
+crashing or silently disappearing.
+
+`ReportDataTable` (`lib/widgets/reports/report_data_table.dart`) is the reusable dynamic table for
+both breakdowns and record tables. It honors API column order, `fmt`, `align`, `serial`,
+`share_column`, and `totals`; supports `__group__` rows with `__meta__` and `__subtotal__` rows;
+computes serial offsets, shares, and requested sums; formats null/text/date/datetime/int/number/
+currency/percentage/boolean values; and provides horizontal scrolling for wide reports. Preview
+pagination uses the app's `PaginationNavigationWidget`; on-screen repeat headers are unnecessary in
+one continuous table, while the API's `repeat_header` remains available for document exporters.
+
+`LeaveReportScreen` is the feature wrapper and obtains the current `company_id` from
+`CommonPropertiesProvider`. `LeaveReportsScreen` passes the selected catalogue item through
+`AppRoutes.leaveReport`; the detail wrapper derives preview/PDF/Excel URLs from its slug. Search and
+all selected filters are preserved across pages and sent identically to preview and export calls.
+Changing or resetting a filter returns to page 1, pull-to-refresh rechecks permission and reloads
+utils/preview, and PDF/Excel actions expose busy state and user-visible backend errors.
 
 #### Search bar & filters (top-level list screens)
 
@@ -1330,7 +1356,7 @@ one file, then was broken up into:
 
 For a grouped, API-driven reports landing page shared across features, use
 `ReportCatalogueScreen` + `ReportCatalogueProvider`; `LeaveReportsScreen` is the reference
-configuration. See [Reports catalogue screen](#reports-catalogue-screen).
+configuration. See [Reports catalogue and report screens](#reports-catalogue-and-report-screens).
 
 | Building... | Look at |
 |---|---|

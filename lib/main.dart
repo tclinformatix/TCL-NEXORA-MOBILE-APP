@@ -150,6 +150,7 @@ Future<void> main() async {
         Provider(
           create: (context) => ReportCatalogueRepository(
             apiService: context.read<ApiService>(),
+            downloadManager: context.read<DownloadManager>(),
           ),
         ),
         Provider(

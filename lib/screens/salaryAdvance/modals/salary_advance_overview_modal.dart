@@ -8,7 +8,7 @@ import '../../../models/salaryAdvance/salary_advance_management_models.dart';
 import '../../../providers/salaryAdvanceProviders/salary_advance_management_provider.dart';
 import '../../../theme/app_theme.dart';
 import '../../../utils/common_primitives.dart';
-import '../../../widgets/cards/outlined_cards.dart';
+import '../../../widgets/cards/sections.dart';
 import '../../../widgets/charts/app_charts.dart';
 import '../../../widgets/general/modal_header_sliver_app_bar.dart';
 import '../utils/salary_advance_utils.dart';
@@ -180,21 +180,21 @@ class _OverviewContent extends StatelessWidget {
         ),
         const SizedBox(height: 16),
 
-        OutlinedSectionCard(
+        SectionCard(
           title: 'Advances by Status',
           icon: Icons.pie_chart_outline_rounded,
           child: _StatusDonut(byStatus: overview.byStatus),
         ),
         const SizedBox(height: 16),
 
-        OutlinedSectionCard(
+        SectionCard(
           title: 'Disbursed vs Recovered',
           icon: Icons.show_chart_rounded,
           child: _DisbursedVsRecoveredChart(trend: overview.trend),
         ),
         const SizedBox(height: 16),
 
-        OutlinedSectionCard(
+        SectionCard(
           title: 'Outstanding by Department',
           icon: Icons.groups_outlined,
           child: _LabelValueBarChart(
@@ -204,7 +204,7 @@ class _OverviewContent extends StatelessWidget {
         ),
         const SizedBox(height: 16),
 
-        OutlinedSectionCard(
+        SectionCard(
           title: 'Borrowed by Purpose',
           icon: Icons.sell_outlined,
           child: _LabelValueBarChart(
@@ -214,14 +214,14 @@ class _OverviewContent extends StatelessWidget {
         ),
         const SizedBox(height: 16),
 
-        OutlinedSectionCard(
+        SectionCard(
           title: 'Committed Recovery Ahead',
           icon: Icons.event_available_outlined,
           child: _ForwardTrendChart(forward: overview.forward),
         ),
         const SizedBox(height: 16),
 
-        OutlinedSectionCard(
+        SectionCard(
           title: 'Needs Attention',
           icon: Icons.notification_important_outlined,
           titleColor: AppTheme.dangerColor,
@@ -229,7 +229,7 @@ class _OverviewContent extends StatelessWidget {
         ),
         const SizedBox(height: 16),
 
-        OutlinedSectionCard(
+        SectionCard(
           title: 'Awaiting Approval',
           titleColor: Colors.orange,
           icon: Icons.hourglass_empty_rounded,

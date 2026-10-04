@@ -1,0 +1,327 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../models/permission_models.dart';
+import '../../models/reports/report_catalogue_models.dart';
+import '../../models/reports/report_models.dart';
+import '../../repositories/reportRepositories/report_catalogue_repository.dart';
+import '../../services/api_service.dart';
+import '../../utils/api_exception.dart';
+import '../../utils/common_primitives.dart';
+import '../../utils/pagination_utils.dart';
+import '../../utils/permission_registry.dart';
+import '../../widgets/general/show_toast_message.dart';
+import '../authProviders/auth_provider.dart';
+import '../permissions_provider.dart';
+
+class ReportProvider extends ChangeNotifier {
+  final ReportCatalogueRepository _repository;
+  final ReportCatalogueItem reportDefinition;
+  final String permissionFeature;
+  final String utilsEndpoint;
+  final String previewEndpoint;
+  final String pdfEndpoint;
+  final String excelEndpoint;
+  final BackendSource backend;
+
+  ReportProvider({
+    required ReportCatalogueRepository repository,
+    required this.reportDefinition,
+    required this.permissionFeature,
+    required this.utilsEndpoint,
+    required this.previewEndpoint,
+    required this.pdfEndpoint,
+    required this.excelEndpoint,
+    required this.backend,
+  }) : _repository = repository;
+
+  DataUiStatus _permissionStatus = DataUiStatus.initial;
+  String? _permissionError;
+  bool _hasViewPermission = false;
+  bool _hasExportPermission = false;
+
+  DataUiStatus get permissionStatus => _permissionStatus;
+  String? get permissionError => _permissionError;
+  bool get hasViewPermission => _hasViewPermission;
+  bool get hasExportPermission => _hasExportPermission;
+
+  DataUiStatus _utilsStatus = DataUiStatus.initial;
+  String? _utilsError;
+  ReportUtilsResponse? _utils;
+
+  DataUiStatus get utilsStatus => _utilsStatus;
+  String? get utilsError => _utilsError;
+  List<ReportFilterOption> optionsFor(String? source) =>
+      source == null ? const [] : _utils?.optionsBySource[source] ?? const [];
+
+  DataUiStatus _previewStatus = DataUiStatus.initial;
+  String? _previewError;
+  ReportPreviewResponse? _preview;
+
+  DataUiStatus get previewStatus => _previewStatus;
+  String? get previewError => _previewError;
+  ReportPreviewResponse? get preview => _preview;
+
+  int? _companyId;
+  String? _search;
+  final Map<String, dynamic> _selectedFilters = {};
+  int _page = 1;
+  int _pageSize = PaginationUtils.defaultPageSize;
+
+  int? get companyId => _companyId;
+  String? get search => _search;
+  Map<String, dynamic> get selectedFilters =>
+      Map<String, dynamic>.unmodifiable(_selectedFilters);
+  dynamic filterValue(String key) => _selectedFilters[key];
+  int get currentPage => _preview?.page ?? _page;
+  int get totalPages => _preview?.totalPages ?? 1;
+  int get pageSize => _pageSize;
+  bool get canGoPrevious => currentPage > 1;
+  bool get canGoNext => currentPage < totalPages;
+
+  bool _viewingPdf = false;
+  bool _downloadingExcel = false;
+  bool get viewingPdf => _viewingPdf;
+  bool get downloadingExcel => _downloadingExcel;
+
+  Future<void> initialize({
+    required BuildContext context,
+    required int companyId,
+  }) async {
+    resetDataAndState();
+    _companyId = companyId;
+    await checkActionPermissions(context: context, forceRefresh: true);
+    if (!_hasViewPermission) return;
+    await Future.wait([fetchUtils(), fetchPreview()]);
+  }
+
+  Future<void> checkActionPermissions({
+    required BuildContext context,
+    bool forceRefresh = false,
+  }) async {
+    _permissionStatus = DataUiStatus.loading;
+    _permissionError = null;
+    notifyListeners();
+    try {
+      final permissions = context.read<PermissionsProvider>();
+      final results = await permissions.bulkCheckPermissions(
+        requests: [
+          PermissionCheckRequest(permissionFeature, PermissionAction.view),
+          PermissionCheckRequest(permissionFeature, PermissionAction.export),
+        ],
+        userId:
+            permissions.loadedUserId ??
+            context.read<AuthProvider>().currentUser!.username,
+        forceRefresh: forceRefresh,
+      );
+      _hasViewPermission = false;
+      _hasExportPermission = false;
+      for (final result in results) {
+        switch (result.action) {
+          case PermissionAction.view:
+            _hasViewPermission = result.allowed;
+            break;
+          case PermissionAction.export:
+            _hasExportPermission = result.allowed;
+            break;
+        }
+      }
+      _permissionStatus = DataUiStatus.loaded;
+    } on ApiException catch (error) {
+      _permissionStatus = DataUiStatus.error;
+      _permissionError = error.message ?? 'Failed to verify report access';
+    } catch (_) {
+      _permissionStatus = DataUiStatus.error;
+      _permissionError =
+          'Network error. Please check your connection and try again.';
+    } finally {
+      notifyListeners();
+    }
+  }
+
+  Future<void> fetchUtils({bool force = false}) async {
+    final companyId = _companyId;
+    if (companyId == null ||
+        (!force &&
+            (_utilsStatus == DataUiStatus.loading ||
+                _utilsStatus == DataUiStatus.loaded))) {
+      return;
+    }
+    _utilsStatus = DataUiStatus.loading;
+    _utilsError = null;
+    notifyListeners();
+    try {
+      _utils = await _repository.fetchUtils(
+        endpoint: utilsEndpoint,
+        backend: backend,
+        companyId: companyId,
+      );
+      _utilsStatus = DataUiStatus.loaded;
+    } on ApiException catch (error) {
+      _utilsStatus = DataUiStatus.error;
+      _utilsError = error.message ?? 'Failed to load report filters';
+    } catch (_) {
+      _utilsStatus = DataUiStatus.error;
+      _utilsError =
+          'Network error. Please check your connection and try again.';
+    } finally {
+      notifyListeners();
+    }
+  }
+
+  Future<void> fetchPreview({int? page, bool force = false}) async {
+    final companyId = _companyId;
+    if (companyId == null ||
+        (!force && _previewStatus == DataUiStatus.loading)) {
+      return;
+    }
+    _page = page ?? _page;
+    _previewStatus = DataUiStatus.loading;
+    _previewError = null;
+    notifyListeners();
+    try {
+      _preview = await _repository.fetchPreview(
+        endpoint: previewEndpoint,
+        backend: backend,
+        companyId: companyId,
+        page: _page,
+        pageSize: _pageSize,
+        search: _search,
+        filters: _selectedFilters,
+      );
+      _page = _preview!.page;
+      if (PaginationUtils.pageSizeOptions.contains(_preview!.pageSize)) {
+        _pageSize = _preview!.pageSize;
+      }
+      _previewStatus = _preview!.sections.isEmpty
+          ? DataUiStatus.empty
+          : DataUiStatus.loaded;
+    } on ApiException catch (error) {
+      _previewStatus = DataUiStatus.error;
+      _previewError = error.message ?? 'Failed to load the report preview';
+    } catch (_) {
+      _previewStatus = DataUiStatus.error;
+      _previewError =
+          'Network error. Please check your connection and try again.';
+    } finally {
+      notifyListeners();
+    }
+  }
+
+  Future<void> setSearch(String value) async {
+    _search = value.trim().isEmpty ? null : value.trim();
+    await fetchPreview(page: 1, force: true);
+  }
+
+  Future<void> setFilter(String key, dynamic value) async {
+    if (value == null || value.toString().trim().isEmpty) {
+      _selectedFilters.remove(key);
+    } else {
+      _selectedFilters[key] = value;
+    }
+    notifyListeners();
+    await fetchPreview(page: 1, force: true);
+  }
+
+  Future<void> resetFilters() async {
+    _selectedFilters.clear();
+    _search = null;
+    notifyListeners();
+    await fetchPreview(page: 1, force: true);
+  }
+
+  Future<void> goToFirstPage() => fetchPreview(page: 1, force: true);
+  Future<void> goToPreviousPage() =>
+      fetchPreview(page: currentPage - 1, force: true);
+  Future<void> goToNextPage() =>
+      fetchPreview(page: currentPage + 1, force: true);
+  Future<void> goToLastPage() => fetchPreview(page: totalPages, force: true);
+  Future<void> jumpToPage(int page) => fetchPreview(page: page, force: true);
+
+  Future<void> changePageSize(int value) async {
+    if (_pageSize == value) return;
+    _pageSize = value;
+    await fetchPreview(page: 1, force: true);
+  }
+
+  Future<void> viewPdf() async {
+    final companyId = _companyId;
+    if (companyId == null || _viewingPdf) return;
+    _viewingPdf = true;
+    notifyListeners();
+    try {
+      await _repository.viewPdf(
+        endpoint: pdfEndpoint,
+        backend: backend,
+        companyId: companyId,
+        fileName: _preview?.fileName ?? reportDefinition.slug,
+        search: _search,
+        filters: _selectedFilters,
+      );
+    } on ApiException catch (error) {
+      CustomToast.showToast(
+        error.message ?? 'Failed to open the report PDF',
+        type: ToastType.error,
+      );
+    } catch (_) {
+      CustomToast.showToast(
+        'Failed to open the report PDF',
+        type: ToastType.error,
+      );
+    } finally {
+      _viewingPdf = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> downloadExcel() async {
+    final companyId = _companyId;
+    if (companyId == null || _downloadingExcel) return;
+    _downloadingExcel = true;
+    notifyListeners();
+    try {
+      final result = await _repository.downloadExcel(
+        endpoint: excelEndpoint,
+        backend: backend,
+        companyId: companyId,
+        fileName: _preview?.fileName ?? reportDefinition.slug,
+        search: _search,
+        filters: _selectedFilters,
+      );
+      CustomToast.showToast(
+        '${result.fileName} downloaded successfully',
+        type: ToastType.success,
+      );
+    } on ApiException catch (error) {
+      CustomToast.showToast(
+        error.message ?? 'Failed to download the report spreadsheet',
+        type: ToastType.error,
+      );
+    } catch (_) {
+      // DownloadManager already reports transport and file-system failures.
+    } finally {
+      _downloadingExcel = false;
+      notifyListeners();
+    }
+  }
+
+  void resetDataAndState() {
+    _permissionStatus = DataUiStatus.initial;
+    _permissionError = null;
+    _hasViewPermission = false;
+    _hasExportPermission = false;
+    _utilsStatus = DataUiStatus.initial;
+    _utilsError = null;
+    _utils = null;
+    _previewStatus = DataUiStatus.initial;
+    _previewError = null;
+    _preview = null;
+    _companyId = null;
+    _search = null;
+    _selectedFilters.clear();
+    _page = 1;
+    _pageSize = PaginationUtils.defaultPageSize;
+    _viewingPdf = false;
+    _downloadingExcel = false;
+  }
+}
