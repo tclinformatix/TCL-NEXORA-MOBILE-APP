@@ -44,10 +44,8 @@ Future<Response<dynamic>> sendLeaveMultipart({
 Future<MultipartFile> _toMultipartFile(PlatformFile file) async {
   final filename = file.name;
   if (kIsWeb) {
-    final bytes = file.bytes;
-    if (bytes == null) {
-      throw Exception('Unable to read the selected file: $filename');
-    }
+    final bytes = await file.readAsBytes();
+
     return MultipartFile.fromBytes(bytes, filename: filename);
   }
   final path = file.path;

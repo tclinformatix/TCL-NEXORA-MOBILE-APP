@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:nexora/models/accounting/configuration/accounting_config_model.dart';
 import 'package:nexora/models/permission_models.dart';
 import 'package:nexora/providers/accounting/accounting_configuration_provider.dart';

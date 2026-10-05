@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 import '../../models/reports/report_models.dart';
@@ -300,12 +300,12 @@ class _ReportDataTableState extends State<ReportDataTable> {
   double _columnWidth(ReportColumn column) {
     if (column.key == '__serial__') return 54;
     if (column.key == '__share__') return 82;
-    if (column.format == 'date' || column.format == 'datetime') return 112;
-    if (column.align == 'right' || column.format == 'int') return 92;
+    if (column.format == 'date' || column.format == 'datetime') return 100;
+    if (column.align == 'right' || column.format == 'int') return 120;
     if (column.key.contains('name') || column.key.contains('reason')) {
-      return 160;
+      return 140;
     }
-    return 124;
+    return 120;
   }
 
   Alignment _alignment(String value) => switch (value.toLowerCase()) {

@@ -2,8 +2,8 @@
 import 'dart:ui';
 
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter/material.dart';
-import 'package:minimize_flutter_app/minimize_flutter_app.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_app_minimizer_plus/flutter_app_minimizer_plus.dart';
 import 'package:nexora/providers/common_properties_provider.dart';
 import 'package:nexora/providers/permissions_provider.dart';
 import 'package:nexora/theme/app_theme.dart';
@@ -140,9 +140,9 @@ class _AppShellState extends State<AppShell> {
                 ),
                 TextButton(
                   style: textButtonStyle,
-                  onPressed: () async {
+                  onPressed: () {
                     Navigator.pop(context);
-                    await MinimizeFlutterApp.minimizeApp();
+                    FlutterAppMinimizerPlus.minimizeApp();
                   },
                   child: const Text('Yes'),
                 ),

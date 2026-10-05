@@ -76,18 +76,21 @@ class EmployeeBulkOperationsProvider extends ChangeNotifier {
 
     _errorMessage = null;
 
-    final res = await FilePicker.pickFiles(
-      allowMultiple: false,
-      withData: kIsWeb,
+    final file = await FilePicker.pickFile(
       type: FileType.custom,
       allowedExtensions: const ['xlsx', 'xls', 'csv'],
     );
 
-    if (res == null || res.files.isEmpty) return null;
+    if (file == null) return null;
 
-    final file = res.files.first;
     final maxBytes = uploadSizeLimitMb * 1024 * 1024;
-    if ((file.size) > maxBytes) {
+    final pickedFileSize = await file.length();
+    if (pickedFileSize == null) {
+      _errorMessage = 'Failed to get file size';
+      notifyListeners();
+      return null;
+    }
+    if (pickedFileSize > maxBytes) {
       _errorMessage = 'File is too large. Max size is ${uploadSizeLimitMb}MB';
       notifyListeners();
       return null;
@@ -232,10 +235,7 @@ class EmployeeBulkOperationsProvider extends ChangeNotifier {
     final filename = file.name;
 
     if (kIsWeb) {
-      final bytes = file.bytes;
-      if (bytes == null) {
-        throw Exception('Unable to read file');
-      }
+      final bytes = await file.readAsBytes();
       return MultipartFile.fromBytes(bytes, filename: filename);
     }
 

@@ -1,6 +1,6 @@
 import 'dart:developer';
 
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:nexora/models/assetManagement/asset_fuel_log_models.dart';
 import 'package:nexora/models/assetManagement/asset_maintenance_plan_models.dart';
 import 'package:nexora/models/assetManagement/asset_meter_reading_models.dart';

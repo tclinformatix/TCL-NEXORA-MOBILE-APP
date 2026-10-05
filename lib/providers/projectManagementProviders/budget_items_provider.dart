@@ -1,6 +1,6 @@
 import 'dart:developer';
 
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:nexora/repositories/projectManagementRepositories/budget_repository.dart';
 import 'package:provider/provider.dart';
 

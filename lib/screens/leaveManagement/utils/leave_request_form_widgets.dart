@@ -1,6 +1,7 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:nexora/widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'package:provider/provider.dart';
 
 import '../../../models/leaveManagement/employee_leave_management_models.dart';
@@ -20,7 +21,8 @@ import 'employee_leave_document_tile.dart';
 const leaveDocumentExtensions = ['pdf', 'png', 'jpg', 'jpeg', 'doc', 'docx'];
 const leaveDocumentMaxBytes = 5 * 1024 * 1024;
 
-String formatLeaveFileSize(int bytes) {
+String formatLeaveFileSize(int? bytes) {
+  if (bytes == null) return 'Error reading size';
   if (bytes < 1024) return '$bytes B';
   if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
   return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
@@ -29,18 +31,21 @@ String formatLeaveFileSize(int bytes) {
 /// Lets the user pick supporting documents and returns the ones within the
 /// size limit; oversized files are skipped with a warning toast.
 Future<List<PlatformFile>> pickLeaveDocuments() async {
-  final result = await FilePicker.pickFiles(
-    allowMultiple: true,
-    withData: kIsWeb,
+  final files = await FilePicker.pickFiles(
     type: FileType.custom,
     allowedExtensions: leaveDocumentExtensions,
   );
-  if (result == null || result.files.isEmpty) return const [];
+  if (files.isEmpty) return const [];
 
   final oversized = <String>[];
   final accepted = <PlatformFile>[];
-  for (final file in result.files) {
-    if (file.size > leaveDocumentMaxBytes) {
+  for (final file in files) {
+    final pickedFileSize = await file.length();
+    if (pickedFileSize == null) {
+      CustomToast.showToast('Failed to get file size', type: ToastType.error);
+      return const [];
+    }
+    if (pickedFileSize > leaveDocumentMaxBytes) {
       oversized.add(file.name);
     } else {
       accepted.add(file);
@@ -498,7 +503,7 @@ class _LeaveDocumentsSectionState extends State<LeaveDocumentsSection> {
       await context.read<DownloadManager>().openLocalFile(
         fileName: file.name,
         filePath: file.path,
-        bytes: file.bytes,
+        bytes: await file.readAsBytes(),
       );
     } catch (_) {
       CustomToast.showToast('Unable to open document', type: ToastType.error);
@@ -617,28 +622,42 @@ class _LeaveDocumentsSectionState extends State<LeaveDocumentsSection> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (final file in widget.newDocuments)
-                EmployeeLeaveDocumentTile(
-                  fileName: file.name,
-                  extension: file.extension ?? '',
-                  subtitle: formatLeaveFileSize(file.size),
-                  trailingBadge: GenericChip(
-                    label: 'New',
-                    color: Colors.green,
-                    fontSize: Theme.of(context).textTheme.labelMedium?.fontSize,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 2,
-                    ),
-                  ),
-                  localImageBytes: file.bytes,
-                  localImagePath: file.path,
-                  onView: () => _viewNew(file),
-                  onRemove: () => widget.onRemoveNew(file),
-                  isOpening: _openingKeys.contains(
-                    'new-${identityHashCode(file)}',
-                  ),
+              for (final file in widget.newDocuments)...[
+                FutureBuilder(
+                  future: file.readAsBytes(),
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const SkeletonLoaderCard(height: 80,);
+                    }
+                    else if (snapshot.connectionState == ConnectionState.done) {
+                      return EmployeeLeaveDocumentTile(
+                        fileName: file.name,
+                        extension: file.extension ?? '',
+                        subtitle: formatLeaveFileSize(file.lengthSync()),
+                        trailingBadge: GenericChip(
+                          label: 'New',
+                          color: Colors.green,
+                          fontSize: Theme.of(context).textTheme.labelMedium?.fontSize,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                        ),
+                        localImageBytes: snapshot.data,
+                        localImagePath: file.path,
+                        onView: () => _viewNew(file),
+                        onRemove: () => widget.onRemoveNew(file),
+                        isOpening: _openingKeys.contains(
+                          'new-${identityHashCode(file)}',
+                        ),
+                      );
+                    }
+                    else {
+                      return const SizedBox.shrink();
+                    }
+                  }
                 ),
+              ],
             ],
           ),
         ),

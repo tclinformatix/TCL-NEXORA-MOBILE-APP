@@ -1,5 +1,5 @@
 import 'package:fading_edge_scrollview/fading_edge_scrollview.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../utils/common_primitives.dart';
 import '../cards/outlined_cards.dart';

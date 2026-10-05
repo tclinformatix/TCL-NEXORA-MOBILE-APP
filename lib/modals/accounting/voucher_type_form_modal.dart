@@ -1,6 +1,6 @@
 import 'dart:developer';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:nexora/models/accounting/configuration/currency_model.dart';
 import 'package:nexora/providers/accounting/accounting_voucher_type_provider.dart';
 import 'package:nexora/theme/app_theme.dart';

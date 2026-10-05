@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:nexora/theme/app_theme.dart';
 
 class OutlinedInfoCard extends StatelessWidget {
@@ -40,7 +40,7 @@ class OutlinedInfoCard extends StatelessWidget {
                 if (title != null)...[
                   Text(
                     title!,
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: color ?? AppTheme.primaryColor,
                       fontWeight: FontWeight.bold,
                     ),

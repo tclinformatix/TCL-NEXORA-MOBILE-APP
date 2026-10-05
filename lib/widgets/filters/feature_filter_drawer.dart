@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../utils/common_primitives.dart';
 import '../cards/outlined_cards.dart';

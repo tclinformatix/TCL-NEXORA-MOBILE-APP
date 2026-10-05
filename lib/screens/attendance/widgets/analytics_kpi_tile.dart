@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Compact metric tile used by the attendance analytics modal and the employee
 /// period (weekly/monthly) report body.

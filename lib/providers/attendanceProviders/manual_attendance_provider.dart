@@ -1,7 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -1124,18 +1124,22 @@ class ManualAttendanceProvider extends ChangeNotifier {
   Future<PlatformFile?> pickBulkFile({int uploadSizeLimitMb = 10}) async {
     _bulkUploadError = null;
 
-    final res = await FilePicker.pickFiles(
-      allowMultiple: false,
-      withData: kIsWeb,
+    final file = await FilePicker.pickFile(
       type: FileType.custom,
       allowedExtensions: const ['xlsx', 'xls', 'csv'],
     );
 
-    if (res == null || res.files.isEmpty) return null;
+    if (file == null) return null;
 
-    final file = res.files.first;
     final maxBytes = uploadSizeLimitMb * 1024 * 1024;
-    if (file.size > maxBytes) {
+    final pickedFileSize = await file.length();
+
+    if (pickedFileSize == null) {
+      _bulkUploadError = 'Failed to get file size';
+      notifyListeners();
+      return null;
+    }
+    if (pickedFileSize > maxBytes) {
       _bulkUploadError =
           'File is too large. Max size is ${uploadSizeLimitMb}MB';
       notifyListeners();
@@ -1209,8 +1213,7 @@ class ManualAttendanceProvider extends ChangeNotifier {
   Future<MultipartFile> _toMultipartFile(PlatformFile file) async {
     final filename = file.name;
     if (kIsWeb) {
-      final bytes = file.bytes;
-      if (bytes == null) throw Exception('Unable to read file');
+      final bytes = await file.readAsBytes();
       return MultipartFile.fromBytes(bytes, filename: filename);
     }
     final path = file.path;

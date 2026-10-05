@@ -310,8 +310,6 @@ class ApiEndpoints {
       '$attendanceBaseUrl/company-holiday';
   static const String companyHolidayUtils = '$companyHolidayBaseUrl/utils/';
   static const String companyHolidayFetch = '$companyHolidayBaseUrl/fetch-all/';
-  // The API document accidentally names the overtime-type create endpoint;
-  // every other company-holiday endpoint and response uses this resource.
   static const String companyHolidayCreate = '$companyHolidayBaseUrl/create/';
   static String companyHolidayDetails(String pk) =>
       '$companyHolidayBaseUrl/$pk/details/';
@@ -326,8 +324,6 @@ class ApiEndpoints {
 
   static const String employeeSpecificHolidayBaseUrl =
       '$attendanceBaseUrl/employee-specific-holiday';
-  // The documented utils sample's own pagination URL establishes this path;
-  // the preceding overtime-record URL is a copy/paste error.
   static const String employeeSpecificHolidayUtils =
       '$employeeSpecificHolidayBaseUrl/utils/';
   static const String employeeSpecificHolidayFetch =
@@ -344,6 +340,20 @@ class ApiEndpoints {
       '$employeeSpecificHolidayBaseUrl/model-history/';
   static String employeeSpecificHolidayHistoryById(String pk) =>
       '$employeeSpecificHolidayBaseUrl/$pk/history/';
+
+  // Attendance Reports
+  static const String attendanceReportsBaseUrl =
+      '/service_attendance/reports';
+  static const String attendanceReportsCatalogue =
+      '$attendanceReportsBaseUrl/catalogue/list/';
+  static const String attendanceReportsUtils =
+      '$attendanceReportsBaseUrl/catalogue/utils/';
+  static String attendanceReportPreview(String slug) =>
+      '$attendanceReportsBaseUrl/$slug/preview/';
+  static String attendanceReportPdf(String slug) =>
+      '$attendanceReportsBaseUrl/$slug/pdf/';
+  static String attendanceReportExcel(String slug) =>
+      '$attendanceReportsBaseUrl/$slug/excel/';
 
   // Employee Leave Management
   static const String employeeLeaveManagementBaseUrl =

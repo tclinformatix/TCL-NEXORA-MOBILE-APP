@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class PrimaryFeatureModel {
   final String? key;
@@ -269,6 +269,10 @@ const Map<String, dynamic> featurePriorities = {
       'holiday': {
         'priority': 8,
         'label': 'Holiday',
+      },
+      'attendance-reports': {
+        'priority': 9,
+        'label': 'Attendance Reports',
       },
     },
   },

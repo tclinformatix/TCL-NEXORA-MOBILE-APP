@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Leading inset before the checkbox in both [SelectionModeBar] and
 /// [SelectableListItem], so the "Select All" checkbox and every row's own

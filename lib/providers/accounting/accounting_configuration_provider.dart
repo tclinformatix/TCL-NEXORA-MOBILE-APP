@@ -1,6 +1,6 @@
 import 'dart:developer';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:nexora/models/accounting/configuration/accounting_config_company_model.dart';
 import 'package:nexora/models/accounting/configuration/accounting_config_fxrate_model.dart';
 import 'package:nexora/models/accounting/configuration/accounting_config_history_models.dart';

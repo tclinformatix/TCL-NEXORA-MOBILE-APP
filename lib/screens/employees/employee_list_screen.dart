@@ -1,5 +1,5 @@
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:nexora/modals/employees/employeeList/bulk_add_bank_information_modal.dart';
 import 'package:nexora/modals/employees/employeeList/bulk_add_contact_information_modal.dart';
 import 'package:nexora/modals/employees/employeeList/bulk_add_employees_modal.dart';

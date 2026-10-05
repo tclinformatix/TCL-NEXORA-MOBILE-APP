@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:nexora/services/api_service.dart';
 import 'package:nexora/widgets/general/chips.dart';
 import 'package:provider/provider.dart';

@@ -1,6 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:nexora/widgets/general/chips.dart';
@@ -37,18 +37,23 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
   }
 
   Future<void> _pickAndUploadPicture() async {
-    final result = await FilePicker.pickFiles(
+    final file = await FilePicker.pickFile(
       type: FileType.image,
-      allowMultiple: false,
     );
-    if (result == null || result.files.isEmpty || !mounted) return;
+    if (file == null || !mounted) return;
 
-    final file = result.files.first;
     const maxBytes = 5 * 1024 * 1024;
-    if (file.size > maxBytes) {
+    final pickedFileSize = await file.length();
+    if (pickedFileSize == null) {
+      CustomToast.showToast('Failed to get file size', type: ToastType.error);
+      return;
+    }
+    if (pickedFileSize > maxBytes) {
       CustomToast.showToast('Image must be 5MB or smaller', type: ToastType.error);
       return;
     }
+
+    if (!mounted) return;
 
     final profileProvider = context.read<ProfileProvider>();
     final success = await profileProvider.uploadProfilePicture(file);

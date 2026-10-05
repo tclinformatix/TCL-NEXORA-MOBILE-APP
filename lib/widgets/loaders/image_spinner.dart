@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ImageSpinner extends StatefulWidget {
   /// The widget to be used as the spinning object, preferably an image.

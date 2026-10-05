@@ -75,10 +75,7 @@ class ProfileRepository {
     final filename = file.name;
 
     if (kIsWeb) {
-      final bytes = file.bytes;
-      if (bytes == null) {
-        throw Exception('Unable to read the selected image');
-      }
+      final bytes = await file.readAsBytes();
       return MultipartFile.fromBytes(bytes, filename: filename);
     }
 

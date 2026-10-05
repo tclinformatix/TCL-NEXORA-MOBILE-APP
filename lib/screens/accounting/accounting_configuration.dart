@@ -1,6 +1,6 @@
 import 'dart:developer';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/screens/accounting/tabs/configuration.dart';
 import 'package:nexora/screens/accounting/tabs/currency.dart';

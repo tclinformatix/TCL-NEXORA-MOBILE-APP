@@ -36,6 +36,7 @@ class PermissionFeature {
   static const holiday = "holiday";
   static const companyHoliday = "company-holiday";
   static const employeeSpecificHoliday = "employee-specific-holiday";
+  static const attendanceReports = "attendance-reports";
   static const leaveManagement = "leave-management";
   static const employeeLeaveManagement = "employee-leave-management";
   static const myLeaveRequests = "my-leave-requests";

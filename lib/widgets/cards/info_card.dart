@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Card that groups a title + icon with a list of [InfoRow]s.
 ///

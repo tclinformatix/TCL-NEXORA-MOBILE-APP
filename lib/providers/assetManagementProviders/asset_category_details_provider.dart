@@ -1,6 +1,6 @@
 import 'dart:developer';
 
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:nexora/models/assetManagement/asset_category_models.dart';
 import 'package:nexora/utils/common_primitives.dart';
 import 'package:provider/provider.dart';

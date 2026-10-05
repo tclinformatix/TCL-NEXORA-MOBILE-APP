@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../models/reports/report_catalogue_models.dart';
 import '../../routes/app_routes.dart';

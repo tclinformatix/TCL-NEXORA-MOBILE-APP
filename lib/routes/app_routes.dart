@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:nexora/screens/accounting/accounting_configuration.dart';
 import 'package:nexora/screens/accounting/chart_of_accounts.dart';
 import 'package:nexora/screens/accounting/voucher_management.dart';
@@ -28,6 +28,8 @@ import '../screens/assetManagement/asset_work_log_screen.dart';
 import '../screens/assetManagement/asset_maintenance_plan_screen.dart';
 import '../screens/assetManagement/asset_subcategory_screen.dart';
 import '../screens/assetManagement/asset_screen.dart';
+import '../screens/attendance/attendance_report_screen.dart';
+import '../screens/attendance/attendance_reports_screen.dart';
 import '../screens/requisitionManagement/approved_requisition_list_screen.dart';
 import '../screens/requisitionManagement/requisition_list_screen.dart';
 import '../screens/projectManagement/boq_header_line_items_screen.dart';
@@ -156,6 +158,8 @@ class AppRoutes {
   static const String attendanceHoliday = '/attendance/holiday';
   static const String attendanceCompanyHolidayDetails =
       '/attendance/company-holiday-details';
+  static const String attendanceReports = '/attendance/attendance-reports';
+  static const String attendanceReport = '/attendance/attendance-reports/report';
 
   // Requisition Management Routes
   static const String requisitionList =
@@ -280,6 +284,7 @@ class AppRoutes {
           AppRoutes.attendanceMyRegularizationRequest,
         'overtime' => AppRoutes.attendanceOvertime,
         'holiday' => AppRoutes.attendanceHoliday,
+        'attendance-reports' => AppRoutes.attendanceReports,
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
       };
     }
@@ -360,11 +365,7 @@ class AppRoutes {
     },
     leaveBalance: (context) => const LeaveBalanceScreen(),
     leaveReports: (context) => const LeaveReportsScreen(),
-    leaveReport: (context) {
-      final report =
-          ModalRoute.of(context)?.settings.arguments as ReportCatalogueItem;
-      return LeaveReportScreen(report: report);
-    },
+    leaveReport: (context) => const LeaveReportScreen(),
     leaveBalanceDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return LeaveBalanceDetailsScreen(leaveBalanceId: args);
@@ -439,6 +440,8 @@ class AppRoutes {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return CompanyHolidayDetailsScreen(holidayId: args);
     },
+    attendanceReports: (context) => const AttendanceReportsScreen(),
+    attendanceReport: (context) => const AttendanceReportScreen(),
 
     requisitionList: (context) => const RequisitionListScreen(),
     requisitionDetails: (context) {

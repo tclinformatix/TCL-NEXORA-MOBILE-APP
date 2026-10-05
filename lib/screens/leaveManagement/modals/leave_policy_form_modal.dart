@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:nexora/utils/input_formatting.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 
