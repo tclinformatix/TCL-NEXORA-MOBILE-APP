@@ -49,6 +49,8 @@ import 'package:nexora/providers/leaveManagementProviders/leave_balance_details_
 import 'package:nexora/providers/leaveManagementProviders/leave_balance_provider.dart';
 import 'package:nexora/providers/leaveManagementProviders/leave_policy_details_provider.dart';
 import 'package:nexora/providers/leaveManagementProviders/leave_policy_provider.dart';
+import 'package:nexora/providers/leaveManagementProviders/my_encashment_request_details_provider.dart';
+import 'package:nexora/providers/leaveManagementProviders/my_encashment_requests_provider.dart';
 import 'package:nexora/providers/leaveManagementProviders/my_leave_balance_provider.dart';
 import 'package:nexora/providers/leaveManagementProviders/my_leave_request_details_provider.dart';
 import 'package:nexora/providers/leaveManagementProviders/my_leave_request_form_provider.dart';
@@ -67,6 +69,7 @@ import 'package:nexora/repositories/salaryAdvanceRepositories/salary_advance_man
 import 'package:nexora/repositories/leaveManagementRepositories/employee_leave_management_repository.dart';
 import 'package:nexora/repositories/leaveManagementRepositories/leave_balance_repository.dart';
 import 'package:nexora/repositories/leaveManagementRepositories/leave_policy_repository.dart';
+import 'package:nexora/repositories/leaveManagementRepositories/my_encashment_request_repository.dart';
 import 'package:nexora/repositories/leaveManagementRepositories/my_leave_request_repository.dart';
 import 'package:nexora/repositories/leaveManagementRepositories/signatory_layer_repository.dart';
 import 'package:nexora/repositories/reportRepositories/report_catalogue_repository.dart';
@@ -233,6 +236,11 @@ Future<void> main() async {
           create: (context) => MyLeaveRequestRepository(
             apiService: context.read<ApiService>(),
             downloadManager: context.read<DownloadManager>(),
+          ),
+        ),
+        Provider(
+          create: (context) => MyEncashmentRequestRepository(
+            apiService: context.read<ApiService>(),
           ),
         ),
         Provider(
@@ -453,6 +461,16 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => MyLeaveRequestDetailsProvider(
             repository: context.read<MyLeaveRequestRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => MyEncashmentRequestsProvider(
+            repository: context.read<MyEncashmentRequestRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => MyEncashmentRequestDetailsProvider(
+            repository: context.read<MyEncashmentRequestRepository>(),
           ),
         ),
         ChangeNotifierProvider(

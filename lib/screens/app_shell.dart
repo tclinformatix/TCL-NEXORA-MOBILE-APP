@@ -232,8 +232,8 @@ class _AppShellState extends State<AppShell> {
                         speed: 0.4,
                         child: Image.asset(
                           'assets/logos/nexora_logo_no_text.png',
-                          width: 80,
-                          height: 80,
+                          width: 60,
+                          height: 60,
                         ),
                       ),
                       const SizedBox(height: 16),

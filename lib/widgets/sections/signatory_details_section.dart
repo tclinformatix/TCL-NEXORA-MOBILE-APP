@@ -22,12 +22,14 @@ enum SignatoryTaskType {
   boqbudgetingversion,
   requisition,
   attendanceRegularizationRequest,
+  leaveEncashment,
 }
 
 extension SignatoryTaskTypeApiName on SignatoryTaskType {
   String get apiName => switch (this) {
     SignatoryTaskType.attendanceRegularizationRequest =>
       'attendance_regularization_request',
+    SignatoryTaskType.leaveEncashment => 'leave_encashment',
     _ => name,
   };
 }

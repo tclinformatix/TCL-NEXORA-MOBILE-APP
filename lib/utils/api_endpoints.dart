@@ -414,6 +414,21 @@ class ApiEndpoints {
   static const String myLeaveRequestLeaveBalance =
       '$myLeaveRequestBaseUrl/leave-balance/';
 
+  // My Encashment Requests (self-service leave encashment)
+  static const String myEncashmentBaseUrl =
+      '/service_leave_management/leave-encashment-requests';
+  static const String myEncashmentUtils = '$myEncashmentBaseUrl/utils/';
+  static const String myEncashmentFetch = '$myEncashmentBaseUrl/fetch/';
+  static String myEncashmentDetail(String pk) =>
+      '$myEncashmentBaseUrl/$pk/details/';
+  static const String myEncashmentCreate = '$myEncashmentBaseUrl/create/';
+  static String myEncashmentUpdate(String pk) =>
+      '$myEncashmentBaseUrl/$pk/update/';
+  static String myEncashmentCancel(String pk) =>
+      '$myEncashmentBaseUrl/$pk/cancel/';
+  static String myEncashmentSubmit(String pk) =>
+      '$myEncashmentBaseUrl/$pk/submit/';
+
   // Leave Policy
   static const String leavePolicyBaseUrl =
       '/service_leave_management/leave-policies';

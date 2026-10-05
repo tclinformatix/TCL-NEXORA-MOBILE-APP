@@ -301,21 +301,13 @@ const Map<String, dynamic> featurePriorities = {
         'priority': 5,
         'label': 'My Leave Requests',
       },
-      'encashment-signatory-layers': {
+      'my-encashment-requests': {
         'priority': 6,
-        'label': 'Encashment Signatory Layers'
+        'label': 'My Encashment Requests'
       },
       'employee-encashment': {
         'priority': 7,
-        'label': 'Employee Encashment',
-      },
-      'encashment-approval': {
-        'priority': 8,
-        'label': 'Encashment Approval',
-      },
-      'hr-encashment': {
-        'priority': 9,
-        'label': 'Encashment by HR',
+        'label': 'Employee Encashment Management',
       },
       'leave-reports': {
         'priority': 10,

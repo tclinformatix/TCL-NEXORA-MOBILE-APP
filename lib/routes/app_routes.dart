@@ -43,9 +43,10 @@ import '../screens/leaveManagement/leave_balance_details_screen.dart';
 import '../screens/leaveManagement/leave_balance_screen.dart';
 import '../screens/leaveManagement/leave_reports_screen.dart';
 import '../screens/leaveManagement/leave_report_screen.dart';
-import '../models/reports/report_catalogue_models.dart';
 import '../screens/leaveManagement/leave_policy_details_screen.dart';
 import '../screens/leaveManagement/leave_policy_screen.dart';
+import '../screens/leaveManagement/my_encashment_request_details_screen.dart';
+import '../screens/leaveManagement/my_encashment_requests_screen.dart';
 import '../screens/leaveManagement/my_leave_request_details_screen.dart';
 import '../screens/leaveManagement/my_leave_requests_screen.dart';
 import '../screens/leaveManagement/signatory_layer_details_screen.dart';
@@ -104,6 +105,10 @@ class AppRoutes {
   static const String myLeaveRequests = '/leave-management/my-leave-requests';
   static const String myLeaveRequestDetails =
       '/leave-management/my-leave-request-details';
+  static const String myEncashmentRequests =
+      '/leave-management/my-encashment-requests';
+  static const String myEncashmentRequestDetails =
+      '/leave-management/my-encashment-request-details';
   static const String leavePolicy = '/leave-management/leave-policy';
   static const String leavePolicyDetails =
       '/leave-management/leave-policy-details';
@@ -247,6 +252,7 @@ class AppRoutes {
         'leave-reports' => AppRoutes.leaveReports,
         'signatory-layers' => AppRoutes.signatoryLayers,
         'my-leave-requests' => AppRoutes.myLeaveRequests,
+        'my-encashment-requests' => AppRoutes.myEncashmentRequests,
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
       };
     }
@@ -357,6 +363,11 @@ class AppRoutes {
     myLeaveRequestDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return MyLeaveRequestDetailsScreen(leaveRequestId: args);
+    },
+    myEncashmentRequests: (context) => const MyEncashmentRequestsScreen(),
+    myEncashmentRequestDetails: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments as int;
+      return MyEncashmentRequestDetailsScreen(requestId: args);
     },
     leavePolicy: (context) => const LeavePolicyScreen(),
     leavePolicyDetails: (context) {
