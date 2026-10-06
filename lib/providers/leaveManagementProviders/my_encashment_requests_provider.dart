@@ -100,12 +100,7 @@ class MyEncashmentRequestsProvider extends ChangeNotifier {
   String? get selectedStatus => _selectedStatus;
   int? get selectedYear => _selectedYear;
 
-  /// Six choices: the five years up to now plus next year (same window as the
-  /// Leave Balance screens' year filter).
-  List<int> get years {
-    final current = DateTime.now().year;
-    return List.generate(6, (index) => current + 1 - index);
-  }
+  List<int> get years => encashmentFilterYears();
 
   bool get hasActiveFilters => _selectedStatus != null || _selectedYear != null;
 

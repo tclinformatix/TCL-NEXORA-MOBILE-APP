@@ -1,25 +1,32 @@
 import '../../models/leaveManagement/my_encashment_request_models.dart';
 import '../../services/api_service.dart';
-import '../../utils/api_endpoints.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/pagination_utils.dart';
+import 'encashment_request_repository_base.dart';
 
 /// HTTP client for the self-service My Encashment Requests endpoints
 /// (`/api/service_leave_management/leave-encashment-requests/`, HRM backend).
-class MyEncashmentRequestRepository {
-  final ApiService _apiService;
-  final BackendSource backend;
-
+///
+/// Loading a request and the update / cancel / submit actions come from
+/// [EncashmentRequestRepositoryBase]; this class adds the list, the create and
+/// the utils lookups, which are specific to the signed-in employee.
+class MyEncashmentRequestRepository extends EncashmentRequestRepositoryBase {
   MyEncashmentRequestRepository({
     required ApiService apiService,
-    this.backend = BackendSource.hrm,
-  }) : _apiService = apiService;
+    BackendSource backend = BackendSource.hrm,
+  }) : super(
+         apiService: apiService,
+         endpoints: EncashmentEndpoints.self,
+         backend: backend,
+       );
 
   /// `utils/?static=true` — the status choices for the list filter.
-  Future<MyEncashmentUtilsResponse> fetchStaticUtils() {
-    return _fetchUtils(
-      params: const {'static': true},
-      failureMessage: 'Failed to fetch encashment filters',
+  Future<MyEncashmentUtilsResponse> fetchStaticUtils() async {
+    return MyEncashmentUtilsResponse.fromJson(
+      await fetchUtilsJson(
+        params: const {'static': true},
+        failureMessage: 'Failed to fetch encashment filters',
+      ),
     );
   }
 
@@ -30,13 +37,15 @@ class MyEncashmentRequestRepository {
     int? year,
     int? encashmentId,
   }) async {
-    final result = await _fetchUtils(
-      params: {
-        'encashable': true,
-        if (year != null) 'year': year,
-        if (encashmentId != null) 'encashment_id': encashmentId,
-      },
-      failureMessage: 'Failed to fetch encashment summary',
+    final result = MyEncashmentUtilsResponse.fromJson(
+      await fetchUtilsJson(
+        params: {
+          'encashable': true,
+          if (year != null) 'year': year,
+          if (encashmentId != null) 'encashment_id': encashmentId,
+        },
+        failureMessage: 'Failed to fetch encashment summary',
+      ),
     );
     final encashable = result.encashable;
     if (encashable == null) {
@@ -51,8 +60,8 @@ class MyEncashmentRequestRepository {
     int? page,
     int pageSize = PaginationUtils.defaultPageSize,
   }) async {
-    final response = await _apiService.get(
-      ApiEndpoints.myEncashmentFetch,
+    final response = await apiService.get(
+      endpoints.fetch,
       queryParams: {
         if (status != null && status.isNotEmpty) 'status': status,
         if (year != null) 'year': year,
@@ -62,33 +71,15 @@ class MyEncashmentRequestRepository {
       requiresAuth: true,
       backend: backend,
     );
-    final decoded = _apiService.safeDecode(response.data);
+    final decoded = apiService.safeDecode(response.data);
 
-    if (_isSuccessful(response.statusCode)) {
-      return MyEncashmentListResponse.fromJson(_asMap(decoded));
+    if (isSuccessful(response.statusCode)) {
+      return MyEncashmentListResponse.fromJson(asMap(decoded));
     }
-    throw _error(
+    throw error(
       response.statusCode,
       decoded,
       'Failed to fetch your encashment requests',
-    );
-  }
-
-  Future<MyEncashmentDetailModel> fetchDetail(int requestId) async {
-    final response = await _apiService.get(
-      ApiEndpoints.myEncashmentDetail(requestId.toString()),
-      requiresAuth: true,
-      backend: backend,
-    );
-    final decoded = _apiService.safeDecode(response.data);
-
-    if (_isSuccessful(response.statusCode)) {
-      return MyEncashmentDetailModel.fromJson(_asMap(decoded));
-    }
-    throw _error(
-      response.statusCode,
-      decoded,
-      'Failed to fetch encashment request details',
     );
   }
 
@@ -96,8 +87,8 @@ class MyEncashmentRequestRepository {
     required int numberOfDays,
     required String employeeComments,
   }) async {
-    final response = await _apiService.post(
-      ApiEndpoints.myEncashmentCreate,
+    final response = await apiService.post(
+      endpoints.create,
       data: {
         'number_of_days_requested': numberOfDays,
         'employee_comments': employeeComments,
@@ -105,106 +96,15 @@ class MyEncashmentRequestRepository {
       requiresAuth: true,
       backend: backend,
     );
-    final decoded = _apiService.safeDecode(response.data);
+    final decoded = apiService.safeDecode(response.data);
 
-    if (_isSuccessful(response.statusCode)) {
-      return MyEncashmentDetailModel.fromJson(_asMap(decoded));
+    if (isSuccessful(response.statusCode)) {
+      return MyEncashmentDetailModel.fromJson(asMap(decoded));
     }
-    throw _error(
+    throw error(
       response.statusCode,
       decoded,
       'Failed to create encashment request',
     );
   }
-
-  Future<MyEncashmentDetailModel> updateRequest({
-    required int requestId,
-    required int numberOfDays,
-    required String employeeComments,
-  }) async {
-    final response = await _apiService.patch(
-      ApiEndpoints.myEncashmentUpdate(requestId.toString()),
-      data: {
-        'number_of_days_requested': numberOfDays,
-        'employee_comments': employeeComments,
-      },
-      requiresAuth: true,
-      backend: backend,
-    );
-    final decoded = _apiService.safeDecode(response.data);
-
-    if (_isSuccessful(response.statusCode)) {
-      return MyEncashmentDetailModel.fromJson(_asMap(decoded));
-    }
-    throw _error(
-      response.statusCode,
-      decoded,
-      'Failed to update encashment request',
-    );
-  }
-
-  /// The response is only `{"successful": "..."}`, so nothing is returned.
-  Future<void> cancelRequest(int requestId) async {
-    final response = await _apiService.patch(
-      ApiEndpoints.myEncashmentCancel(requestId.toString()),
-      requiresAuth: true,
-      backend: backend,
-    );
-    if (_isSuccessful(response.statusCode)) return;
-    throw _error(
-      response.statusCode,
-      _apiService.safeDecode(response.data),
-      'Failed to cancel encashment request',
-    );
-  }
-
-  Future<MyEncashmentDetailModel> submitRequest(int requestId) async {
-    final response = await _apiService.post(
-      ApiEndpoints.myEncashmentSubmit(requestId.toString()),
-      requiresAuth: true,
-      backend: backend,
-    );
-    final decoded = _apiService.safeDecode(response.data);
-
-    if (_isSuccessful(response.statusCode)) {
-      return MyEncashmentDetailModel.fromJson(_asMap(decoded));
-    }
-    throw _error(
-      response.statusCode,
-      decoded,
-      'Failed to submit encashment request',
-    );
-  }
-
-  Future<MyEncashmentUtilsResponse> _fetchUtils({
-    required Map<String, dynamic> params,
-    required String failureMessage,
-  }) async {
-    final response = await _apiService.get(
-      ApiEndpoints.myEncashmentUtils,
-      queryParams: params,
-      requiresAuth: true,
-      backend: backend,
-    );
-    final decoded = _apiService.safeDecode(response.data);
-
-    if (_isSuccessful(response.statusCode)) {
-      return MyEncashmentUtilsResponse.fromJson(_asMap(decoded));
-    }
-    throw _error(response.statusCode, decoded, failureMessage);
-  }
-
-  ApiException _error(int? statusCode, dynamic decoded, String fallback) {
-    return ApiException(
-      statusCode: statusCode,
-      message: _apiService.extractMessage(decoded) ?? fallback,
-      details: decoded is Map<String, dynamic> ? decoded : null,
-    );
-  }
-
-  Map<String, dynamic> _asMap(dynamic decoded) =>
-      decoded is Map<String, dynamic> ? decoded : const {};
-
-  bool _isSuccessful(int? statusCode) =>
-      statusCode != null && statusCode >= 200 && statusCode < 300;
 }

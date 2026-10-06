@@ -1,0 +1,272 @@
+Feature is almost the same as my encashment request feature. My encashment request feature is for the user's own encashment requests, and this feature is for managing other employees' encashment requests.
+The differences between this and my encashment request feature are:
+ - Additional Company and employee selectors in filters section and create/update modal
+ - A searchbar in the list page, with placeholder "Search by Name, Employee id..."
+ - The title of create/update modal are "Create Employee Encashment Request" and "Update Employee Encashment Request" respectively
+
+Notes:
+ - Despite its name, the feature key the backend recognizes it by is "hr-encashment"
+ - The Number of Days Requested field should be disabled until an employee is selected
+
+Permissions details:
+For list page:
+ - slug: hr-encashment
+ - actions: view, create, audit-view, audit-view-model
+
+For details page:
+ - slug: hr-encashment
+ - actions: view, update, cancel, submit, audit-view
+
+Filters for list page: Company, Employee, Status, Year
+
+Note: Update, Submit, and Cancel can only be done from the details page
+
+Fetch utils:
+
+endpoint: $baseUrl/api/service_leave_management/leave-encashment-management/utils/
+method: GET
+query params:
+ - static
+ - company_id
+ - employee
+ - employee_search
+ - encashable
+sample response (static):
+{
+    "companies": [
+        {
+            "id": 1,
+            "name": "Tanvir Constructions Limited",
+            "short_name": "TCL"
+        }
+    ],
+    "status": {
+        "Draft": "Draft",
+        "Pending": "Pending",
+        "Approved": "Approved",
+        "Rejected": "Rejected",
+        "Cancelled": "Cancelled"
+    }
+}
+sample response (company_id + employee):
+{
+    "employees": {
+        "count": 353,
+        "next": "http://localhost:8000/api/service_leave_management/leave-encashment-management/utils/?employee=true&employees_page=2&company_id=1",
+        "results": [
+            {
+                "employee_id": "TCL99999",
+                "employee_first_name": "TCL",
+                "employee_middle_name": "Informatix",
+                "employee_last_name": "Ltd Admin",
+                "employee_department__name": "test 4",
+                "employee_designation__title": "test-1"
+            },
+            ...
+        ]
+    }
+}
+sample response (encashable): // will be needed for create/update on employee select
+{
+    "encashable": {
+        "year": 2026,
+        "earned_leave_policy": {
+            "id": 4,
+            "leave_type": "Earned Leave"
+        },
+        "eligibility_months_required": 12,
+        "months_of_service": 8,
+        "earned_leave_balance": 0,
+        "pending_leave_days": 0,
+        "usable_balance": 0,
+        "encashment_percentage": 10.0,
+        "max_encashable_days": 0,
+        "requests_allowed_per_year": 2,
+        "requests_used_this_year": 0,
+        "requests_remaining": 2,
+        "open_request_id": null,
+        "salary_per_day": 5000.0,
+        "estimated_max_amount": 0.0,
+        "can_encash": false,
+        "reasons": [
+            "Earned leave becomes available after 12 months of service; 8 months completed.",
+            "Not enough earned leave balance to encash under the company policy. The policy allows encashing 10.00% of the usable balance, so at least 10 days are required to encash 1 day; usable balance is 0 days."
+        ]
+    }
+}
+
+
+Fetch employee encashment requests:
+
+endpoint: $baseUrl/api/service_leave_management/leave-encashment-management/fetch/
+method: GET
+query params:
+ - company_id
+ - status
+ - employee_id
+ - year
+ - page
+ - page_size
+ - search
+sample response:
+{
+    "count": 6,
+    "total_pages": 1,
+    "current_page": 1,
+    "page_size": 20,
+    "next": null,
+    "previous": null,
+    "results": [
+        {
+            "id": 6,
+            "employee_details": {
+                "employee_id": "TCL10002",
+                "employee_full_name": "Md. Masudur Rahman",
+                "employee_status": "Active",
+                "employee_department_name": "Top Management",
+                "employee_designation_name": "Director"
+            },
+            "number_of_days_requested": 1,
+            "total_amount_encashed": "0.00",
+            "status": "Pending",
+            "status_display": "Pending",
+            "created_by_hr": false,
+            "created_at": "2026-10-05T17:23:15.551103+06:00",
+            "can_edit": false,
+            "can_cancel": false
+        },
+        ...
+    ]
+}
+
+
+Fetch employee encashment request details:
+
+endpoint: $baseUrl/api/service_leave_management/leave-encashment-management/${requestId}/details/
+method: GET
+sample response:
+{
+    "id": 6,
+    "employee_details": {
+        "employee_id": "TCL10002",
+        "employee_full_name": "Md. Masudur Rahman",
+        "employee_status": "Active",
+        "employee_department_name": "Top Management",
+        "employee_designation_name": "Director"
+    },
+    "number_of_days_requested": 1,
+    "total_amount_encashed": "0.00",
+    "employee_comments": null,
+    "status": "Pending",
+    "status_display": "Pending",
+    "created_by_hr": false,
+    "created_at": "2026-10-05T17:23:15.551103+06:00",
+    "updated_at": "2026-10-05T17:23:15.551103+06:00",
+    "signatory_details": {      // can be null
+        "success": true,
+        "overall_status": "Pending",
+        "final_actor": null,
+        "snapshot_status": "pending",
+        "task_type": "leave_encashment",
+        "task_content_type_id": 355,
+        "task_object_id": "6",
+        "data": {
+            "1": [
+                {
+                    "pk": 1602,
+                    "layer_final_status": "Pending",
+                    "sequence_no": 1,
+                    "status": "Pending",
+                    "role": "signatory",
+                    "can_approve": false,
+                    "can_reject": false,
+                    "can_override_approve": false,
+                    "can_override_reject": false,
+                    "sequence_approver_informtion": {
+                        "id": "TCL99999",
+                        "full_name": "TCL Informatix Admin",
+                        "department_name": "Information and Technology (IT)",
+                        "designation_title": "Head of IT",
+                        "comments": "",
+                        "layer_status": "Pending"
+                    },
+                    "action_by_information": {},
+                    "action_at": null,
+                    "extra_informations": {
+                        "original_approver_employee_id": "TCL99999",
+                        "original_approver_name": "TCL Informatix Admin",
+                        "original_approver_company": "Tanvir Constructions Limited",
+                        "original_action_by_employee_id": null,
+                        "original_action_by_name": null
+                    }
+                }
+            ]
+        }
+    },
+    "signatory_history": {      // can be null
+        "count": 0,
+        "total_pages": 0,
+        "current_page": 1,
+        "page_size": 20,
+        "next": null,
+        "previous": null,
+        "results": []
+    },
+    "can_edit": false,
+    "can_cancel": false,
+    "can_submit": false
+}
+
+
+Create employee encashment request:
+
+endpoint: $baseUrl/api/service_leave_management/leave-encashment-management/create/
+method: POST
+sample request:
+{
+    "employee": "TCL10002",
+    "number_of_days_requested": 1,
+    "employee_comments": ""
+}
+sample response: same structure as details response
+
+
+Update employee encashment request:
+
+endpoint: $baseUrl/api/service_leave_management/leave-encashment-management/${requestId}/update/
+method: PATCH
+sample request:
+{
+    "number_of_days_requested": 1,
+    "employee_comments": "test reason"
+}
+sample response: same structure as details response
+
+
+Cancel employee encashment request:
+
+endpoint: $baseUrl/api/service_leave_management/leave-encashment-management/${requestId}/cancel/
+method: PATCH
+sample response:
+{"successful":"Encashment Request Cancelled Successfully"}
+
+
+Submit employee encashment request:
+
+endpoint: $baseUrl/api/service_leave_management/leave-encashment-management/${requestId}/submit/
+method: PATCH
+sample response: same structure as details response
+
+
+Fetch employee encashment request audit history by id:
+
+endpoint: $baseUrl/api/service_leave_management/leave-encashment-management/${requestId}/history/
+method: GET
+sample response: same structure as all audit history by id response
+
+
+Fetch employee encashment management audit model history:
+
+endpoint: $baseUrl/api/service_leave_management/leave-encashment-management/model-history/
+method: GET
+sample response: same structure as all audit model history responses

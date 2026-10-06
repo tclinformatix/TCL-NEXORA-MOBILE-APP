@@ -1294,13 +1294,16 @@ a thin `MyLeaveRequestsScreen` shell (`TabBar` + `TabBarView`) whose tabs are ea
 ### My Encashment Requests (`lib/screens/leaveManagement/my_encashment_requests_screen.dart`, `my_encashment_request_details_screen.dart`)
 
 Self-service earned-leave encashment (`leave-encashment-requests/` endpoints, HRM backend). The name of the feature is `My Encashment Requests` but the
-Sidebar key is and the **permission feature is `employee-encashment`** (`PermissionFeature.employeeEncashment`,
-per the doc) for both screens — the same key the not-yet-built HR "Employee Encashment Management" entry will use.
-Files: `models/leaveManagement/my_encashment_request_models.dart`, `MyEncashmentRequestRepository`,
-`MyEncashmentRequestsProvider` (list: `view`/`create`) and `MyEncashmentRequestDetailsProvider`
-(`view`/`update`/`cancel`/`submit`), `modals/my_encashment_request_form_modal.dart`,
-`utils/my_encashment_widgets.dart`. Tests: `test/models/my_encashment_request_models_test.dart`,
-`test/providers/my_encashment_requests_provider_test.dart`, `test/widgets/my_encashment_request_form_modal_test.dart`.
+sidebar key and the **permission feature are `employee-encashment`** (`PermissionFeature.myEncashmentRequests`) for both
+screens. The HR counterpart, [Employee Encashment Management](#employee-encashment-management-libscreensleavemanagementemployee_encashment_management_screendart-employee_encashment_details_screendart),
+uses its own `hr-encashment` key and reuses most of this feature's code.
+Files: `models/leaveManagement/my_encashment_request_models.dart`, `MyEncashmentRequestRepository`
+(extends `EncashmentRequestRepositoryBase`), `MyEncashmentRequestsProvider` (list: `view`/`create`) and
+`MyEncashmentRequestDetailsProvider` (extends `EncashmentRequestDetailsProviderBase`; `view`/`update`/`cancel`/`submit`),
+`modals/my_encashment_request_form_modal.dart`, `utils/my_encashment_widgets.dart`,
+`utils/encashment_request_form_widgets.dart`, `utils/encashment_request_details_view.dart`. Tests:
+`test/models/my_encashment_request_models_test.dart`, `test/providers/my_encashment_requests_provider_test.dart`,
+`test/widgets/my_encashment_request_form_modal_test.dart`.
 
 - **A year summary above the list, not a separate dialog.** `utils/?encashable=true` returns the employee's
   position for a year (usable balance, max encashable days, daily rate, requests remaining, an in-progress
@@ -1333,6 +1336,52 @@ Files: `models/leaveManagement/my_encashment_request_models.dart`, `MyEncashment
   permission check would flip the page to its spinner and reset the tab).
 - Ignoring `signatory_history` (the shared section fetches signatory audit itself) and any audit-history modal: the doc
   lists no audit endpoints or permissions for this feature.
+- **Submit is a POST, not the PATCH the doc lists.** Commit `bb8e04c` switched it deliberately ("fixes the encashment
+  submit request flow"); `EncashmentRequestRepositoryBase.submitRequest` keeps that for both encashment features.
+
+### Employee Encashment Management (`lib/screens/leaveManagement/employee_encashment_management_screen.dart`, `employee_encashment_details_screen.dart`)
+
+HR raising and managing **other employees'** encashment requests (`leave-encashment-management/` endpoints, HRM backend,
+permission feature `hr-encashment` = `PermissionFeature.hrEncashment`, sidebar entry `hr-encashment`, priority 7). The API
+is My Encashment Requests' with a company/employee scope, so the feature is mostly reuse — read this alongside the
+[My Encashment Requests case study](#my-encashment-requests-libscreensleavemanagementmy_encashment_requests_screendart-my_encashment_request_details_screendart).
+
+- **What is shared** (change these and both features move): the list / detail / encashable models
+  (`my_encashment_request_models.dart` — responses are byte-identical), `EncashmentRequestRepositoryBase`
+  (`fetchDetail` / `updateRequest` / `cancelRequest` / `submitRequest` + the HTTP helpers, parameterised by an
+  `EncashmentEndpoints` set — `.self` / `.management`), `EncashmentRequestDetailsProviderBase` (permissions, record,
+  mutations; a subclass names the permission feature, adds actions and says how the edit form loads its summary),
+  `EncashmentRequestDetailsView` (the whole details page — cards, tabs, FAB, signatories, confirm dialogs),
+  `EncashmentRequestFormFields` / `EncashmentSummaryLoadView` / `encashmentDaysError` (the form body and its day
+  validation), and from `utils/my_encashment_widgets.dart` `MyEncashmentListCard` (`showEmployee` + `onViewHistory`
+  opt-ins), `EncashmentMessageSliver`, `EncashmentEmptySliver` and `encashmentStatusYearFilters`. Companies and employee
+  options reuse `EmployeeLeaveCompanyModel` / `EmployeeLeaveEmployeeOptionModel` (same utils JSON as Employee Leave).
+- **What is HR-only:** `EmployeeEncashmentManagementRepository` (company/employee-scoped list, `create` with `employee`,
+  paginated `employee=true` lookup, `encashable` for a given employee, audit history), `EmployeeEncashmentManagementProvider`
+  (list: `view`/`create`/`audit-view`/`audit-view-model`; Company → Employee filter chain, search, `PagedOptionList`s for the
+  filter and the form's employees, per-record history) and `EmployeeEncashmentDetailsProvider`
+  (`view`/`update`/`cancel`/`submit`/`audit-view` + history), `modals/employee_encashment_form_modal.dart`.
+  Tests: `test/models/employee_encashment_management_models_test.dart`,
+  `test/providers/employee_encashment_management_provider_test.dart`, `test/widgets/employee_encashment_form_modal_test.dart`.
+- **Company is mandatory:** `fetchUtils` is the §5 two-step (static → first company → that company's employees → list), and
+  `company_id` is always sent. Changing company clears the Employee filter and reloads its employees; status / year / search
+  persist. There is no year summary card (the summary belongs to one employee) — it only appears in the create / update form.
+- **`encashable` takes `employee_id`** — the doc lists no param that names the employee (`employee=true` already means
+  "list employees"), so `?encashable=true&employee_id=…&company_id=…` was confirmed with the product owner. Editing also
+  passes `year` (from `created_at`) and `encashment_id`, as My Encashment does. If the backend ever disagrees, it is one
+  line in `EmployeeEncashmentManagementRepository.fetchEncashable`.
+- **Create form:** Company → Employee (independent of the filter drawer's, so it has its own `PagedOptionList`) with the
+  summary loaded when an employee is picked; **Number of Days Requested stays disabled until then**
+  (`EncashmentRequestFormFields(encashable: null)`). Creating only produces a Draft and opens the details page, as in My
+  Encashment. **Update** can't change the employee (the payload is days + remarks only), so it shows them read-only
+  (`LeaveFixedSummaryCard`) and has no company field — the details response carries no company and nothing in the form
+  depends on one. Titles are "Create / Update Employee Encashment Request".
+- **List:** search ("Search by Name, Employee id...") + filter icon in its suffix per [§7](#search-bar--filters-top-level-list-screens);
+  FAB = create (`create`) and model audit history (`audit-view-model`); each card's popup offers "View History" (`audit-view`).
+  Update / submit / cancel exist on the details page only. Signatories are read-only for HR too — the doc grants no
+  approve / reject / override.
+- **Audit module data** (`EmployeeEncashmentHistoryByIdData`) is parsed defensively from `model_name` and the employee's
+  name (flat or nested) — the doc only says "same structure as all audit history by id responses".
 
 ### Signatory Layers (`lib/screens/leaveManagement/signatory_layers_screen.dart`, `signatory_layer_details_screen.dart`)
 
@@ -1433,6 +1482,7 @@ configuration. See [Reports catalogue and report screens](#reports-catalogue-and
 | A form that attaches **and** removes multiple files (existing + new) | `EmployeeLeaveFormModal` (`lib/screens/leaveManagement/modals/employee_leave_form_modal.dart`) + `sendLeaveMultipart` (`lib/repositories/leaveManagementRepositories/leave_multipart_request.dart`) — see the [Employee Leave Management case study](#employee-leave-management-libscreensleavemanagement) |
 | A second feature that shares another feature's list/detail/form UI (self-service vs. HR view of the same record) | My Leave Requests: `MyLeaveRequestFormModal` + `LeaveRequestDetailsSections` + `leave_request_form_widgets.dart` — see the [My Leave Requests case study](#my-leave-requests-libscreensleavemanagementmy_leave_requests_screendart-my_leave_requests_list_tabdart-my_leave_request_details_screendart) |
 | A list headed by a year summary card, with a create flow that produces a Draft submitted from the details page (+ read-only Signatories tab) | `MyEncashmentRequestsProvider` + `my_encashment_requests_screen.dart` + `my_encashment_request_details_screen.dart` — see the [My Encashment Requests case study](#my-encashment-requests-libscreensleavemanagementmy_encashment_requests_screendart-my_encashment_request_details_screendart) |
+| An HR twin of a self-service feature (same rows / details / form, plus Company + Employee scope, search and audit) built by sharing a repository base, a details-provider base, a details view and form fields | `EmployeeEncashmentManagementProvider` + `employee_encashment_management_screen.dart` + `employee_encashment_details_screen.dart` over `EncashmentRequestRepositoryBase` / `EncashmentRequestDetailsProviderBase` / `EncashmentRequestDetailsView` — see the [Employee Encashment Management case study](#employee-encashment-management-libscreensleavemanagementemployee_encashment_management_screendart-employee_encashment_details_screendart) |
 | A list that needs several mandatory scope params → a chain of paginated step lists with a breadcrumb | `SignatoryLayersProvider` + `signatory_layers_screen.dart` + `utils/signatory_layer_step_breadcrumb.dart` — see [§7](#step-by-step-list-screen-a-chain-of-dependent-selections) and the [Signatory Layers case study](#signatory-layers-libscreensleavemanagementsignatory_layers_screendart-signatory_layer_details_screendart) |
 | A paginated utils dropdown with server-side search + Load More (several per provider) | `PagedOptionList` (`lib/providers/leaveManagementProviders/paged_option_list.dart`) — see [§9](#9-provider-patterns) |
 | Several independent multi-select pickers (one per row/layer) with their own search/pagination | `SignatoryEmployeePicker` (`lib/screens/leaveManagement/utils/signatory_employee_picker.dart`) used by `SignatoryLayerBulkCreateModal` |

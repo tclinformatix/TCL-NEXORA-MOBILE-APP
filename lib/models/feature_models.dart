@@ -310,7 +310,7 @@ const Map<String, dynamic> featurePriorities = {
         'label': 'My Encashment Requests',
       },
       'hr-encashment': {
-        'priority': 6,
+        'priority': 7,
         'label': 'Employee Encashment Management',
       },
       'leave-reports': {

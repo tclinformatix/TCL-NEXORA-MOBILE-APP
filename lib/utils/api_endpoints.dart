@@ -342,8 +342,7 @@ class ApiEndpoints {
       '$employeeSpecificHolidayBaseUrl/$pk/history/';
 
   // Attendance Reports
-  static const String attendanceReportsBaseUrl =
-      '/service_attendance/reports';
+  static const String attendanceReportsBaseUrl = '/service_attendance/reports';
   static const String attendanceReportsCatalogue =
       '$attendanceReportsBaseUrl/catalogue/list/';
   static const String attendanceReportsUtils =
@@ -429,6 +428,28 @@ class ApiEndpoints {
   static String myEncashmentSubmit(String pk) =>
       '$myEncashmentBaseUrl/$pk/submit/';
 
+  // Employee Encashment Management (HR counterpart of My Encashment Requests)
+  static const String employeeEncashmentBaseUrl =
+      '/service_leave_management/leave-encashment-management';
+  static const String employeeEncashmentUtils =
+      '$employeeEncashmentBaseUrl/utils/';
+  static const String employeeEncashmentFetch =
+      '$employeeEncashmentBaseUrl/fetch/';
+  static String employeeEncashmentDetail(String pk) =>
+      '$employeeEncashmentBaseUrl/$pk/details/';
+  static const String employeeEncashmentCreate =
+      '$employeeEncashmentBaseUrl/create/';
+  static String employeeEncashmentUpdate(String pk) =>
+      '$employeeEncashmentBaseUrl/$pk/update/';
+  static String employeeEncashmentCancel(String pk) =>
+      '$employeeEncashmentBaseUrl/$pk/cancel/';
+  static String employeeEncashmentSubmit(String pk) =>
+      '$employeeEncashmentBaseUrl/$pk/submit/';
+  static const String employeeEncashmentModelHistory =
+      '$employeeEncashmentBaseUrl/model-history/';
+  static String employeeEncashmentHistoryById(String pk) =>
+      '$employeeEncashmentBaseUrl/$pk/history/';
+
   // Leave Policy
   static const String leavePolicyBaseUrl =
       '/service_leave_management/leave-policies';
@@ -466,8 +487,7 @@ class ApiEndpoints {
       '$leaveBalanceBaseUrl/model-history/';
 
   // Leave Reports
-  static const String leaveReportsBaseUrl =
-      '/service_leave_management/reports';
+  static const String leaveReportsBaseUrl = '/service_leave_management/reports';
   static const String leaveReportsCatalogue =
       '$leaveReportsBaseUrl/catalogue/list/';
   static const String leaveReportsUtils =

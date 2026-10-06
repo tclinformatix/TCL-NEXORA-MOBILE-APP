@@ -19,6 +19,13 @@ String? _nullableString(dynamic value) {
   return text == null || text.isEmpty ? null : text;
 }
 
+/// The Year filter's choices, shared by both encashment lists: the five years
+/// up to now plus next year (same window as the Leave Balance screens).
+List<int> encashmentFilterYears() {
+  final current = DateTime.now().year;
+  return List.generate(6, (index) => current + 1 - index);
+}
+
 /// Response of `leave-encashment-requests/utils/`. `static=true` fills
 /// [statuses]; `encashable=true` fills [encashable].
 class MyEncashmentUtilsResponse {

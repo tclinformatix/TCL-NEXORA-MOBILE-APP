@@ -284,11 +284,6 @@ class _MyLeaveBalanceTabState extends State<MyLeaveBalanceTab> {
 
     const gap = 10.0;
 
-    final displaySizeRatio = 2.875 / MediaQuery.of(context).devicePixelRatio;
-    final fontSizeRatio = 16 / MediaQuery.of(context).textScaler.scale(
-      Theme.of(context).textTheme.bodyMedium!.fontSize!,
-    );
-
     return LayoutBuilder(
       builder: (context, constraints) {
         final cardColumns = constraints.maxWidth >= 600 ? 2 : 1;

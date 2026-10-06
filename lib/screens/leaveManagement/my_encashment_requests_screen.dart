@@ -7,7 +7,6 @@ import '../../routes/app_routes.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/cards/outlined_cards.dart';
-import '../../widgets/filters/entity_filter_dropdown.dart';
 import '../../widgets/filters/feature_filter_drawer.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/no_permission.dart';
@@ -117,7 +116,10 @@ class _MyEncashmentRequestsScreenState
       floatingActionButton: _buildFab(provider),
       child: Builder(
         builder: (context) {
-          final canEncash = context.read<MyEncashmentRequestsProvider>().encashable?.canEncash;
+          final canEncash = context
+              .read<MyEncashmentRequestsProvider>()
+              .encashable
+              ?.canEncash;
           return RefreshIndicator(
             onRefresh: _refresh,
             child: CustomScrollView(
@@ -132,7 +134,11 @@ class _MyEncashmentRequestsScreenState
                       onPressed: _openSummaryDialog,
                       icon: Icon(
                         Icons.account_balance_wallet_outlined,
-                        color: canEncash == null ? null : canEncash ? Colors.green : Colors.orange,
+                        color: canEncash == null
+                            ? null
+                            : canEncash
+                            ? Colors.green
+                            : Colors.orange,
                       ),
                     ),
                     IconButton(
@@ -197,7 +203,9 @@ class _MyEncashmentRequestsScreenState
     }
     if (provider.utilsStatus == DataUiStatus.error) {
       return [
-        _messageSliver(provider.utilsError ?? 'Failed to load filter data'),
+        EncashmentMessageSliver(
+          message: provider.utilsError ?? 'Failed to load filter data',
+        ),
       ];
     }
 
@@ -251,10 +259,16 @@ class _MyEncashmentRequestsScreenState
                   spacing: 8,
                   children: [
                     Expanded(
-                      child: SkeletonLoaderCard(height: 80, margin: EdgeInsets.zero,),
+                      child: SkeletonLoaderCard(
+                        height: 80,
+                        margin: EdgeInsets.zero,
+                      ),
                     ),
                     Expanded(
-                      child: SkeletonLoaderCard(height: 80, margin: EdgeInsets.zero,),
+                      child: SkeletonLoaderCard(
+                        height: 80,
+                        margin: EdgeInsets.zero,
+                      ),
                     ),
                   ],
                 ),
@@ -262,10 +276,16 @@ class _MyEncashmentRequestsScreenState
                   spacing: 8,
                   children: [
                     Expanded(
-                      child: SkeletonLoaderCard(height: 80, margin: EdgeInsets.zero,),
+                      child: SkeletonLoaderCard(
+                        height: 80,
+                        margin: EdgeInsets.zero,
+                      ),
                     ),
                     Expanded(
-                      child: SkeletonLoaderCard(height: 80, margin: EdgeInsets.zero,),
+                      child: SkeletonLoaderCard(
+                        height: 80,
+                        margin: EdgeInsets.zero,
+                      ),
                     ),
                   ],
                 ),
@@ -320,12 +340,17 @@ class _MyEncashmentRequestsScreenState
         ];
       case DataUiStatus.error:
         return [
-          _messageSliver(
-            provider.listError ?? 'Failed to load encashment requests',
+          EncashmentMessageSliver(
+            message: provider.listError ?? 'Failed to load encashment requests',
           ),
         ];
       case DataUiStatus.empty:
-        return [_emptySliver(provider.hasActiveFilters)];
+        return [
+          EncashmentEmptySliver(
+            filtered: provider.hasActiveFilters,
+            emptyMessage: 'You have not raised any encashment requests yet.',
+          ),
+        ];
       case DataUiStatus.loaded:
         return [
           SliverPadding(
@@ -345,54 +370,6 @@ class _MyEncashmentRequestsScreenState
     }
   }
 
-  SliverFillRemaining _emptySliver(bool filtered) {
-    final textTheme = Theme.of(context).textTheme;
-    return SliverFillRemaining(
-      hasScrollBody: false,
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              filtered
-                  ? Icons.search_off_rounded
-                  : Icons.account_balance_wallet_outlined,
-              size: 60,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              filtered ? 'No Results Found' : 'No Encashment Requests',
-              style: textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              filtered
-                  ? 'Try adjusting your filters.'
-                  : 'You have not raised any encashment requests yet.',
-              textAlign: TextAlign.center,
-              style: textTheme.bodySmall,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  SliverFillRemaining _messageSliver(String message) {
-    return SliverFillRemaining(
-      hasScrollBody: false,
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(message, textAlign: TextAlign.center),
-        ),
-      ),
-    );
-  }
-
   Widget _buildFilters() {
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -407,29 +384,14 @@ class _MyEncashmentRequestsScreenState
               skeletonItemCount: 2,
               onReset: provider.resetFilters,
               children: [
-                EntityFilterDropdown<MapEntry<String, String>>(
-                  isDense: true,
-                  label: 'Status',
-                  icon: Icons.flag_outlined,
+                ...encashmentStatusYearFilters(
                   width: width,
-                  defaultValue: 'All Statuses',
-                  items: provider.statuses.entries.toList(),
-                  displayText: (entry) => entry.value,
-                  idOf: (entry) => entry.key,
-                  selectedId: provider.selectedStatus,
-                  onChanged: (id) => provider.selectStatus(id as String?),
-                ),
-                EntityFilterDropdown<int>(
-                  isDense: true,
-                  label: 'Year',
-                  icon: Icons.calendar_month_outlined,
-                  width: width,
-                  defaultValue: 'All Years',
-                  items: provider.years,
-                  displayText: (year) => year.toString(),
-                  idOf: (year) => year,
-                  selectedId: provider.selectedYear,
-                  onChanged: (id) => provider.selectYear(id as int?),
+                  statuses: provider.statuses,
+                  selectedStatus: provider.selectedStatus,
+                  onStatusChanged: provider.selectStatus,
+                  years: provider.years,
+                  selectedYear: provider.selectedYear,
+                  onYearChanged: provider.selectYear,
                 ),
               ],
             );

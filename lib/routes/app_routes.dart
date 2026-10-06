@@ -42,6 +42,8 @@ import '../screens/leaveManagement/employee_leave_management_screen.dart';
 import '../screens/leaveManagement/leave_balance_details_screen.dart';
 import '../screens/leaveManagement/leave_balance_screen.dart';
 import '../screens/leaveManagement/leave_reports_screen.dart';
+import '../screens/leaveManagement/employee_encashment_details_screen.dart';
+import '../screens/leaveManagement/employee_encashment_management_screen.dart';
 import '../screens/leaveManagement/leave_report_screen.dart';
 import '../screens/leaveManagement/leave_policy_details_screen.dart';
 import '../screens/leaveManagement/leave_policy_screen.dart';
@@ -109,6 +111,10 @@ class AppRoutes {
       '/leave-management/employee-encashment';
   static const String myEncashmentRequestDetails =
       '/leave-management/my-encashment-request-details';
+  static const String employeeEncashmentManagement =
+      '/leave-management/hr-encashment';
+  static const String employeeEncashmentDetails =
+      '/leave-management/employee-encashment-details';
   static const String leavePolicy = '/leave-management/leave-policy';
   static const String leavePolicyDetails =
       '/leave-management/leave-policy-details';
@@ -164,7 +170,8 @@ class AppRoutes {
   static const String attendanceCompanyHolidayDetails =
       '/attendance/company-holiday-details';
   static const String attendanceReports = '/attendance/attendance-reports';
-  static const String attendanceReport = '/attendance/attendance-reports/report';
+  static const String attendanceReport =
+      '/attendance/attendance-reports/report';
 
   // Requisition Management Routes
   static const String requisitionList =
@@ -253,6 +260,7 @@ class AppRoutes {
         'signatory-layers' => AppRoutes.signatoryLayers,
         'my-leave-requests' => AppRoutes.myLeaveRequests,
         'employee-encashment' => AppRoutes.myEncashmentRequests,
+        'hr-encashment' => AppRoutes.employeeEncashmentManagement,
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
       };
     }
@@ -368,6 +376,12 @@ class AppRoutes {
     myEncashmentRequestDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return MyEncashmentRequestDetailsScreen(requestId: args);
+    },
+    employeeEncashmentManagement: (context) =>
+        const EmployeeEncashmentManagementScreen(),
+    employeeEncashmentDetails: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments as int;
+      return EmployeeEncashmentDetailsScreen(requestId: args);
     },
     leavePolicy: (context) => const LeavePolicyScreen(),
     leavePolicyDetails: (context) {
