@@ -111,7 +111,7 @@ class PermissionsRepository {
 
     final response = await _apiService.post(
       ApiEndpoints.checkSpecificPermission,
-      {
+      data: {
         'user_name': userId,
         'company_id': companyId,
         'feature_name': request.feature,
@@ -142,7 +142,7 @@ class PermissionsRepository {
     // log(requests.map((e) => e.toJson()).toList(growable: false).toString(), name: 'PermissionsRepository.bulkCheckPermissions.requests');
     final response = await _apiService.post(
       ApiEndpoints.checkBulkPermissions,
-      {
+      data: {
         'user_name': userId,
         'company_id': companyId,
         'checks': requests.map((e) => e.toJson()).toList(growable: false),

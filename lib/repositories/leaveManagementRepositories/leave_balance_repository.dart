@@ -104,7 +104,7 @@ class LeaveBalanceRepository {
   Future<LeaveBalanceDetailModel> create(Map<String, dynamic> data) async {
     final response = await _apiService.post(
       ApiEndpoints.leaveBalanceCreate,
-      data,
+      data: data,
       requiresAuth: true,
       backend: backend,
     );
@@ -135,7 +135,6 @@ class LeaveBalanceRepository {
   Future<LeaveBalanceDetailModel> carryForward(int id) async {
     final response = await _apiService.post(
       ApiEndpoints.leaveBalanceCarryForward(id.toString()),
-      const {},
       requiresAuth: true,
       backend: backend,
     );
@@ -152,7 +151,7 @@ class LeaveBalanceRepository {
   }) async {
     final response = await _apiService.post(
       ApiEndpoints.leaveBalanceBulkCarryForward,
-      {'company_id': companyId, 'year': year},
+      data: {'company_id': companyId, 'year': year},
       requiresAuth: true,
       backend: backend,
     );

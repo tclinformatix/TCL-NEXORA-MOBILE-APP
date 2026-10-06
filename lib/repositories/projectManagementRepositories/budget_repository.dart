@@ -82,7 +82,7 @@ class BudgetRepository {
   Future<BudgetHeaderDetail> createBudgetHeader({required Map<String, dynamic> data}) async {
     final response = await _apiService.post(
       ApiEndpoints.budgetHeaderCreate,
-      data,
+      data: data,
       requiresAuth: true,
       backend: backend,
     );
@@ -167,7 +167,6 @@ class BudgetRepository {
   Future<String?> submitBudgetHeader({required String id}) async {
     final response = await _apiService.post(
       ApiEndpoints.budgetHeaderSubmit(id),
-      const <String, dynamic>{},
       requiresAuth: true,
       backend: backend,
     );
@@ -188,7 +187,6 @@ class BudgetRepository {
   Future<String?> resubmitBudgetHeader({required String id}) async {
     final response = await _apiService.post(
       ApiEndpoints.budgetHeaderResubmit(id),
-      const <String, dynamic>{},
       requiresAuth: true,
       backend: backend,
     );
@@ -338,7 +336,7 @@ class BudgetRepository {
   Future<BudgetLineDetail> createBudgetLine({required Map<String, dynamic> data}) async {
     final response = await _apiService.post(
       ApiEndpoints.budgetItemCreate,
-      data,
+      data: data,
       requiresAuth: true,
       backend: backend,
     );

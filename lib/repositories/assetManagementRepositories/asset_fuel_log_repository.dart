@@ -84,7 +84,7 @@ class AssetFuelLogRepository {
   Future<AssetFuelLogDetail> create(Map<String, dynamic> data) async {
     final response = await _apiService.post(
       ApiEndpoints.assetFuelLogCreate,
-      data,
+      data: data,
       requiresAuth: true,
       backend: backend,
     );

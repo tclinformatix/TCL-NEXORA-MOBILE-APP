@@ -196,7 +196,7 @@ class MyLeaveRequestRepository {
     final response = documents.isEmpty
         ? await _apiService.post(
             ApiEndpoints.myLeaveRequestCreate,
-            {
+            data: {
               'leave_policy': leavePolicyId,
               'leave_start_date': leaveStartDate,
               'leave_end_date': leaveEndDate,

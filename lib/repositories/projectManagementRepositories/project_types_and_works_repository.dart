@@ -93,7 +93,7 @@ class ProjectTypesAndWorksRepository {
   Future<ProjectTypeDetail> createProjectType({required Map<String, dynamic> data}) async {
     final response = await _apiService.post(
       ApiEndpoints.projectTypesCreate,
-      data,
+      data: data,
       requiresAuth: true,
       backend: backend,
     );
@@ -269,7 +269,7 @@ class ProjectTypesAndWorksRepository {
   Future<ProjectDetail> createProject({required Map<String, dynamic> data}) async {
     final response = await _apiService.post(
       ApiEndpoints.projectsCreate,
-      data,
+      data: data,
       requiresAuth: true,
       backend: backend,
     );
@@ -418,7 +418,7 @@ class ProjectTypesAndWorksRepository {
   Future<ProjectWorkDetail> createProjectWork({required Map<String, dynamic> data}) async {
     final response = await _apiService.post(
       ApiEndpoints.projectWorksCreate,
-      data,
+      data: data,
       requiresAuth: true,
       backend: backend,
     );
@@ -508,7 +508,7 @@ class ProjectTypesAndWorksRepository {
   Future<BoqHeaderDetail> createBoqHeader({required Map<String, dynamic> data}) async {
     final response = await _apiService.post(
       ApiEndpoints.boqHeaderCreate,
-      data,
+      data: data,
       requiresAuth: true,
       backend: backend,
     );
@@ -529,7 +529,7 @@ class ProjectTypesAndWorksRepository {
   Future<String?> previewBoqHeaderCode({required Map<String, dynamic> data}) async {
     final response = await _apiService.post(
       ApiEndpoints.boqHeaderPreviewCode,
-      data,
+      data: data,
       requiresAuth: true,
       backend: backend,
     );

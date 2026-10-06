@@ -123,7 +123,7 @@ class SalaryAdvanceManagementRepository {
   Future<void> createSalaryAdvance(Map<String, dynamic> data) async {
     final response = await _apiService.post(
       ApiEndpoints.salaryAdvanceManagementCreate,
-      data,
+      data: data,
       requiresAuth: true,
       backend: backend,
     );
@@ -314,7 +314,7 @@ class SalaryAdvanceManagementRepository {
   ) async {
     final response = await _apiService.post(
       ApiEndpoints.salaryAdvanceManagementDisburseBatch,
-      data,
+      data: data,
       requiresAuth: true,
       backend: backend,
     );

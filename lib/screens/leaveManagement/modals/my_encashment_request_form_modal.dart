@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 
 import '../../../models/leaveManagement/my_encashment_request_models.dart';
 import '../../../theme/app_theme.dart';
@@ -288,22 +289,36 @@ class _PolicyBalancePanel extends StatelessWidget {
     final theme = Theme.of(context);
     final textTheme = theme.textTheme;
 
-    Widget stat(String label, String value, {Color? color}) => Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 2,
-        children: [
-          Text(label, style: textTheme.labelMedium),
-          Text(
-            value,
-            style: textTheme.bodySmall?.copyWith(
-              color: color,
-              fontWeight: FontWeight.bold,
-            ),
+    Widget stat(String label, String value, {Color? color}) {
+      return ConstrainedBox(
+        constraints: const BoxConstraints(
+          maxWidth: 200,
+        ),
+        child: LabelValueText(
+          label: label,
+          value: value,
+          // labelFontSize: textTheme.labelMedium?.fontSize,
+          valueStyle: textTheme.bodySmall?.copyWith(
+            color: color,
+            fontWeight: FontWeight.bold,
           ),
-        ],
-      ),
-    );
+        ),
+        // child: Column(
+        //   crossAxisAlignment: CrossAxisAlignment.start,
+        //   spacing: 2,
+        //   children: [
+        //     Text(label, style: textTheme.labelMedium),
+        //     Text(
+        //       value,
+        //       style: textTheme.bodySmall?.copyWith(
+        //         color: color,
+        //         fontWeight: FontWeight.bold,
+        //       ),
+        //     ),
+        //   ],
+        // ),
+      );
+    }
 
     return Container(
       width: double.infinity,
@@ -330,24 +345,29 @@ class _PolicyBalancePanel extends StatelessWidget {
               EncashmentEligibilityChip(canEncash: encashable.canEncash),
             ],
           ),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 8,
-            children: [
-              stat(
-                'Usable Earned Balance',
-                formatLeaveDaysLabel(encashable.usableBalance),
-              ),
-              stat(
-                'Max Encashable',
-                formatLeaveDaysLabel(encashable.maxEncashableDays),
-                color: Colors.blue,
-              ),
-              stat(
-                'Daily Rate',
-                formatEncashmentAmount(encashable.salaryPerDay),
-              ),
-            ],
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              crossAxisAlignment: WrapCrossAlignment.start,
+              alignment: WrapAlignment.spaceBetween,
+              spacing: 16,
+              runSpacing: 8,
+              children: [
+                stat(
+                  'Usable Earned Balance',
+                  formatLeaveDaysLabel(encashable.usableBalance),
+                ),
+                stat(
+                  'Max Encashable',
+                  formatLeaveDaysLabel(encashable.maxEncashableDays),
+                  color: Colors.blue,
+                ),
+                stat(
+                  'Daily Rate',
+                  formatEncashmentAmount(encashable.salaryPerDay),
+                ),
+              ],
+            ),
           ),
         ],
       ),

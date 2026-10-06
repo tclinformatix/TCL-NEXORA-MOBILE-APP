@@ -82,7 +82,7 @@ class LeavePolicyRepository {
   Future<LeavePolicyDetailModel> create(Map<String, dynamic> data) async {
     final response = await _apiService.post(
       ApiEndpoints.leavePolicyCreate,
-      data,
+      data: data,
       requiresAuth: true,
       backend: backend,
     );

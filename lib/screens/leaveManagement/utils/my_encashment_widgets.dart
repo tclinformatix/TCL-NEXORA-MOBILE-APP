@@ -1,10 +1,13 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/screens/attendance/widgets/analytics_kpi_tile.dart';
+import 'package:nexora/widgets/general/bullet_list.dart';
 
 import '../../../models/leaveManagement/my_encashment_request_models.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/cards/outlined_cards.dart';
 import '../../../widgets/general/chips.dart';
+import '../../../widgets/general/kpi_grid.dart';
 import '../../../widgets/general/text_item_display_widgets.dart';
 import 'employee_leave_management_utils.dart';
 import 'my_leave_balance_widgets.dart';
@@ -68,25 +71,12 @@ class EncashmentReasonsCard extends StatelessWidget {
         children: [
           Text(
             'Encashment Conditions:',
-            style: textTheme.bodyMedium?.copyWith(
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
               color: color,
               fontWeight: FontWeight.bold,
             ),
           ),
-          for (final reason in reasons)
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 8,
-              children: [
-                Text('•', style: textTheme.labelLarge?.copyWith(color: color)),
-                Expanded(
-                  child: Text(
-                    reason,
-                    style: textTheme.labelLarge?.copyWith(color: color),
-                  ),
-                ),
-              ],
-            ),
+          BulletList(items: reasons, color: color),
         ],
       ),
     );
@@ -115,155 +105,108 @@ class EncashmentSummaryCard extends StatelessWidget {
         ? percentage.toInt().toString()
         : percentage.toStringAsFixed(2);
 
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: ShapeDecoration(
-        color: theme.cardTheme.color,
-        shape: RoundedSuperellipseBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: theme.dividerColor.withAlpha(90)),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 12,
-        children: [
-          Row(
-            spacing: 12,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 12,
+      children: [
+        SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.end,
+            spacing: 24,
+            runSpacing: 6,
             children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: AppTheme.primaryColor.withAlpha(36),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(
-                  Icons.account_balance_wallet_outlined,
-                  color: AppTheme.primaryColor,
-                ),
-              ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${encashable.leaveType} Encashment Summary '
-                      '(${encashable.year})',
-                      style: textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    Text(
-                      'Policy: ${encashable.leaveType} • '
-                      'Encashable Rate: $rate%',
-                      style: textTheme.labelMedium,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: EncashmentEligibilityChip(canEncash: encashable.canEncash),
-          ),
-          _KpiGrid(
-            tiles: [
-              LeaveBalanceKpiTile(
-                label: 'Usable Earned Balance',
-                value: formatLeaveDaysLabel(encashable.usableBalance),
-                caption: 'Balance less pending leave',
-                color: _balanceColor,
-                icon: Icons.beach_access_outlined,
-              ),
-              LeaveBalanceKpiTile(
-                label: 'Max Encashable',
-                value: formatLeaveDaysLabel(encashable.maxEncashableDays),
-                caption: '$rate% of usable balance',
-                color: _usableColor,
-                icon: Icons.payments_outlined,
-              ),
-              LeaveBalanceKpiTile(
-                label: 'Daily Valuation Rate',
-                value: formatEncashmentAmount(encashable.salaryPerDay),
-                caption: 'Per encashed day',
-                color: _rateColor,
-                icon: Icons.sell_outlined,
-              ),
-              LeaveBalanceKpiTile(
-                label: 'Requests Remaining',
-                value:
-                    '${encashable.requestsRemaining} / '
-                    '${encashable.requestsAllowedPerYear}',
-                caption: '${encashable.requestsUsedThisYear} used this year',
-                color: _requestsColor,
-                icon: Icons.pending_actions_rounded,
-              ),
-            ],
-          ),
-          if (encashable.openRequestId != null)
-            OutlinedInfoCard(
-              icon: Icons.timelapse_rounded,
-              color: Colors.cyan,
-              isExpanded: true,
-              child: Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 8,
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text.rich(
-                    TextSpan(
-                      text: 'You have an open encashment request in progress: ',
-                      style: textTheme.labelLarge?.copyWith(color: Colors.cyan),
-                      children: [
-                        TextSpan(
-                          text: 'Request #${encashable.openRequestId}',
-                          style: const TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                      ],
+                  Text(
+                    '${encashable.leaveType} Encashment Summary '
+                        '(${encashable.year})',
+                    style: textTheme.bodySmall?.copyWith(
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
-                  if (onViewOpenRequest != null)
-                    TextButton.icon(
+                  Text(
+                    'Policy: ${encashable.leaveType} • '
+                        'Encashable Rate: $rate%',
+                    style: textTheme.labelMedium,
+                  ),
+                ],
+              ),
+              EncashmentEligibilityChip(canEncash: encashable.canEncash),
+            ],
+          ),
+        ),
+
+        KpiGrid(
+          tiles: [
+            AnalyticsKpiTile(
+              icon: Icons.beach_access_outlined,
+              label: 'Usable Earned Balance',
+              value: formatLeaveDaysLabel(encashable.usableBalance),
+              color: _balanceColor
+            ),
+            AnalyticsKpiTile(
+              icon: Icons.payments_outlined,
+              label: 'Max Encashable',
+              value: formatLeaveDaysLabel(encashable.maxEncashableDays),
+              color: _usableColor
+            ),
+            AnalyticsKpiTile(
+              icon: Icons.sell_outlined,
+              label: 'Daily Valuation Rate',
+              value: formatEncashmentAmount(encashable.salaryPerDay),
+              color: _rateColor
+            ),
+            AnalyticsKpiTile(
+              icon: Icons.pending_actions_rounded,
+              label: 'Requests Remaining',
+              value: '${encashable.requestsRemaining} / '
+                  '${encashable.requestsAllowedPerYear}',
+              color: _requestsColor
+            ),
+          ],
+        ),
+        if (encashable.openRequestId != null)
+          OutlinedInfoCard(
+            icon: Icons.timelapse_rounded,
+            color: Colors.cyan,
+            isExpanded: true,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              children: [
+                Text.rich(
+                  TextSpan(
+                    text: 'You have an open encashment request in progress: ',
+                    style: textTheme.labelLarge?.copyWith(color: Colors.cyan),
+                    children: [
+                      TextSpan(
+                        text: 'Request #${encashable.openRequestId}',
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ],
+                  ),
+                ),
+                if (onViewOpenRequest != null)
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton.icon(
                       onPressed: onViewOpenRequest,
                       icon: const Icon(Icons.arrow_forward_rounded, size: 16),
                       iconAlignment: IconAlignment.end,
                       label: const Text('View Request'),
                     ),
-                ],
-              ),
+                  ),
+              ],
             ),
-          if (encashable.reasons.isNotEmpty)
-            EncashmentReasonsCard(reasons: encashable.reasons),
-        ],
-      ),
-    );
-  }
-}
+          ),
+        if (encashable.reasons.isNotEmpty)
+          EncashmentReasonsCard(reasons: encashable.reasons),
 
-/// Two columns of tiles on a phone, one row of four on a wide screen.
-class _KpiGrid extends StatelessWidget {
-  final List<Widget> tiles;
-
-  const _KpiGrid({required this.tiles});
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final columns = constraints.maxWidth >= 720 ? 4 : 2;
-        const spacing = 10.0;
-        final width =
-            (constraints.maxWidth - spacing * (columns - 1)) / columns;
-        return Wrap(
-          spacing: spacing,
-          runSpacing: spacing,
-          children: [
-            for (final tile in tiles) SizedBox(width: width, child: tile),
-          ],
-        );
-      },
+      ],
     );
   }
 }
@@ -289,10 +232,10 @@ class MyEncashmentListCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(10),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 8,
+            spacing: 6,
             children: [
               SizedBox(
                 width: double.infinity,

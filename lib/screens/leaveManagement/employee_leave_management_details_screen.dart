@@ -93,7 +93,6 @@ class _EmployeeLeaveManagementDetailsScreenState
         confirmLabel: 'Cancel Request',
         confirmIcon: Icons.block_rounded,
         onConfirm: () => Navigator.pop(context, true),
-        onCancel: () => Navigator.pop(context, false),
       ),
     );
     if (confirmed != true || !context.mounted) return;

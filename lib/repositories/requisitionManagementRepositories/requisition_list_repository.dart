@@ -131,7 +131,7 @@ class RequisitionListRepository {
     };
     final response = await _apiService.post(
       ApiEndpoints.requisitionRaiseForPo,
-      data,
+      data: data,
       requiresAuth: true,
       backend: backend,
     );
@@ -177,7 +177,7 @@ class RequisitionListRepository {
   ) async {
     final response = await _apiService.post(
       ApiEndpoints.requisitionsCreate,
-      data,
+      data: data,
       requiresAuth: true,
       backend: backend,
     );
@@ -246,7 +246,6 @@ class RequisitionListRepository {
   submitRequisition(String pk) async {
     final response = await _apiService.post(
       ApiEndpoints.requisitionSubmit(pk),
-      const {},
       requiresAuth: true,
       backend: backend,
     );
@@ -438,7 +437,7 @@ class RequisitionListRepository {
   ) async {
     await _apiService.post(
       ApiEndpoints.requisitionLineItemCreate,
-      {...data, 'requisition': requisitionId},
+      data: {...data, 'requisition': requisitionId},
       requiresAuth: true,
       backend: backend,
     );

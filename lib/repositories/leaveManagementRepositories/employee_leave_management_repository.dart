@@ -131,7 +131,7 @@ class EmployeeLeaveManagementRepository {
   }) async {
     final response = await _apiService.post(
       ApiEndpoints.employeeLeaveManagementBulkAction,
-      {
+      data: {
         'action': action.apiValue,
         'leave_request_ids': leaveRequestIds,
         if (comments != null && comments.trim().isNotEmpty)
@@ -385,7 +385,7 @@ class EmployeeLeaveManagementRepository {
     final response = documents.isEmpty
         ? await _apiService.post(
             ApiEndpoints.employeeLeaveManagementCreate,
-            {
+            data: {
               'employee': employeeId,
               'leave_policy': leavePolicyId,
               'leave_start_date': leaveStartDate,

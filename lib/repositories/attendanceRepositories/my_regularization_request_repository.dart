@@ -160,7 +160,7 @@ class MyRegularizationRequestRepository {
   ) async {
     final response = await _apiService.post(
       ApiEndpoints.myRegularizationRequestCreate,
-      data,
+      data: data,
       requiresAuth: true,
       backend: backend,
     );

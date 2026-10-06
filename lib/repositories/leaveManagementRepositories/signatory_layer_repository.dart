@@ -168,7 +168,7 @@ class SignatoryLayerRepository {
   Future<SignatoryLayerDetailModel> create(Map<String, dynamic> data) async {
     final response = await _apiService.post(
       ApiEndpoints.leaveSignatoryLayerCreate,
-      data,
+      data: data,
       requiresAuth: true,
       backend: backend,
     );
@@ -184,7 +184,7 @@ class SignatoryLayerRepository {
   Future<void> bulkCreate(Map<String, dynamic> data) async {
     final response = await _apiService.post(
       ApiEndpoints.leaveSignatoryLayerBulkCreate,
-      data,
+      data: data,
       requiresAuth: true,
       backend: backend,
     );

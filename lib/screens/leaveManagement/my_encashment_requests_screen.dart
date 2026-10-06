@@ -116,26 +116,37 @@ class _MyEncashmentRequestsScreenState
             ),
       floatingActionButton: _buildFab(provider),
       child: Builder(
-        builder: (context) => RefreshIndicator(
-          onRefresh: _refresh,
-          child: CustomScrollView(
-            slivers: [
-              CustomSliverAppBar(
-                floating: true,
-                pinned: true,
-                title: 'My Encashment Requests',
-                actions: [
-                  IconButton(
-                    tooltip: 'Filters',
-                    onPressed: () => Scaffold.of(context).openEndDrawer(),
-                    icon: const Icon(Icons.filter_alt_rounded),
-                  ),
-                ],
-              ),
-              ..._buildBody(provider),
-            ],
-          ),
-        ),
+        builder: (context) {
+          final canEncash = context.read<MyEncashmentRequestsProvider>().encashable?.canEncash;
+          return RefreshIndicator(
+            onRefresh: _refresh,
+            child: CustomScrollView(
+              slivers: [
+                CustomSliverAppBar(
+                  floating: true,
+                  pinned: true,
+                  title: 'My Encashment Requests',
+                  actions: [
+                    IconButton(
+                      tooltip: 'Encashment Summary',
+                      onPressed: _openSummaryDialog,
+                      icon: Icon(
+                        Icons.account_balance_wallet_outlined,
+                        color: canEncash == null ? null : canEncash ? Colors.green : Colors.orange,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Filters',
+                      onPressed: () => Scaffold.of(context).openEndDrawer(),
+                      icon: const Icon(Icons.filter_alt_rounded),
+                    ),
+                  ],
+                ),
+                ..._buildBody(provider),
+              ],
+            ),
+          );
+        },
       ),
     );
   }
@@ -169,7 +180,7 @@ class _MyEncashmentRequestsScreenState
           hasScrollBody: false,
           child: NoPermissionDialog(
             requiredPermission: PermissionCheckRequest(
-              PermissionFeature.employeeEncashment,
+              PermissionFeature.myEncashmentRequests,
               PermissionAction.view,
             ),
           ),
@@ -190,21 +201,78 @@ class _MyEncashmentRequestsScreenState
       ];
     }
 
-    return [
-      SliverPadding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
-        sliver: SliverToBoxAdapter(child: _buildSummary(provider)),
-      ),
-      ..._buildList(provider),
-    ];
+    return _buildList(provider);
   }
 
-  Widget _buildSummary(MyEncashmentRequestsProvider provider) {
+  void _openSummaryDialog() {
+    showDialog<void>(
+      context: context,
+      builder: (_) => Consumer<MyEncashmentRequestsProvider>(
+        builder: (dialogContext, provider, _) => Dialog(
+          elevation: 0,
+          constraints: BoxConstraints(
+            maxWidth: (MediaQuery.of(context).size.width * 0.9).clamp(300, 640),
+          ),
+          insetPadding: const EdgeInsets.all(16),
+          child: SingleChildScrollView(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: _buildSummary(
+                provider,
+                onViewOpenRequest: (id) {
+                  Navigator.of(dialogContext).pop();
+                  _openDetails(id);
+                },
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSummary(
+    MyEncashmentRequestsProvider provider, {
+    required void Function(int id) onViewOpenRequest,
+  }) {
     final encashable = provider.encashable;
     switch (provider.summaryStatus) {
       case DataUiStatus.initial:
       case DataUiStatus.loading:
-        return const SkeletonLoaderCard(height: 360);
+        return Card(
+          margin: EdgeInsets.zero,
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            child: const Column(
+              spacing: 8,
+              children: [
+                SkeletonLoaderCard(height: 80, margin: EdgeInsets.zero),
+                Row(
+                  spacing: 8,
+                  children: [
+                    Expanded(
+                      child: SkeletonLoaderCard(height: 80, margin: EdgeInsets.zero,),
+                    ),
+                    Expanded(
+                      child: SkeletonLoaderCard(height: 80, margin: EdgeInsets.zero,),
+                    ),
+                  ],
+                ),
+                Row(
+                  spacing: 8,
+                  children: [
+                    Expanded(
+                      child: SkeletonLoaderCard(height: 80, margin: EdgeInsets.zero,),
+                    ),
+                    Expanded(
+                      child: SkeletonLoaderCard(height: 80, margin: EdgeInsets.zero,),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
       case DataUiStatus.error:
         return Column(
           crossAxisAlignment: CrossAxisAlignment.end,
@@ -231,7 +299,7 @@ class _MyEncashmentRequestsScreenState
           encashable: encashable,
           onViewOpenRequest: openRequestId == null
               ? null
-              : () => _openDetails(openRequestId),
+              : () => onViewOpenRequest(openRequestId),
         );
     }
   }
@@ -261,7 +329,7 @@ class _MyEncashmentRequestsScreenState
       case DataUiStatus.loaded:
         return [
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 88),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 88),
             sliver: SliverList.builder(
               itemCount: provider.items.length,
               itemBuilder: (context, index) {
@@ -277,12 +345,14 @@ class _MyEncashmentRequestsScreenState
     }
   }
 
-  SliverToBoxAdapter _emptySliver(bool filtered) {
+  SliverFillRemaining _emptySliver(bool filtered) {
     final textTheme = Theme.of(context).textTheme;
-    return SliverToBoxAdapter(
+    return SliverFillRemaining(
+      hasScrollBody: false,
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
               filtered

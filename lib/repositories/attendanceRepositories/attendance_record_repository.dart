@@ -547,7 +547,7 @@ class AttendanceRecordRepository {
   }) async {
     final response = await _apiService.post(
       ApiEndpoints.attendanceRecordsSyncBiotime,
-      {
+      data: {
         'company_id': companyId.toString(),
         if (locationId != null) 'location_id': locationId.toString(),
         'start_date': startDate,

@@ -301,12 +301,16 @@ const Map<String, dynamic> featurePriorities = {
         'priority': 5,
         'label': 'My Leave Requests',
       },
-      'my-encashment-requests': {
-        'priority': 6,
-        'label': 'My Encashment Requests'
-      },
+      // 'my-encashment-requests': {
+      //   'priority': 6,
+      //   'label': 'My Encashment Requests'
+      // },
       'employee-encashment': {
-        'priority': 7,
+        'priority': 6,
+        'label': 'My Encashment Requests',
+      },
+      'hr-encashment': {
+        'priority': 6,
         'label': 'Employee Encashment Management',
       },
       'leave-reports': {

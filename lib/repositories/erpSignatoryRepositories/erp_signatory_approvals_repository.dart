@@ -22,7 +22,7 @@ class ErpSignatoryApprovalsRepository {
   }) async {
     final response = await _apiService.post(
       ApiEndpoints.erpSignatoryApprove(signatoryLayerId),
-      <String, String>{'comments': comments},
+      data: <String, String>{'comments': comments},
       requiresAuth: true,
       backend: backendOverride ?? backend,
     );
@@ -47,7 +47,7 @@ class ErpSignatoryApprovalsRepository {
   }) async {
     final response = await _apiService.post(
       ApiEndpoints.erpSignatoryReject(signatoryLayerId),
-      <String, String>{'comments': comments},
+      data: <String, String>{'comments': comments},
       requiresAuth: true,
       backend: backendOverride ?? backend,
     );
@@ -134,7 +134,7 @@ class ErpSignatoryApprovalsRepository {
 
     final response = await _apiService.post(
       ApiEndpoints.erpSignatoryOverrideApprove,
-      requestData,
+      data: requestData,
       requiresAuth: true,
       backend: backendOverride ?? backend,
     );
@@ -172,7 +172,7 @@ class ErpSignatoryApprovalsRepository {
 
     final response = await _apiService.post(
       ApiEndpoints.erpSignatoryOverrideReject,
-      requestData,
+      data: requestData,
       requiresAuth: true,
       backend: backendOverride ?? backend,
     );

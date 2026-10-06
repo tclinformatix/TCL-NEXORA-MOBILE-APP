@@ -84,7 +84,7 @@ class AssetMeterReadingRepository {
   Future<AssetMeterReadingDetail> create(Map<String, dynamic> data) async {
     final response = await _apiService.post(
       ApiEndpoints.assetMeterReadingCreate,
-      data,
+      data: data,
       requiresAuth: true,
       backend: backend,
     );

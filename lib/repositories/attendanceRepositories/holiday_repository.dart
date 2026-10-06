@@ -104,7 +104,7 @@ class HolidayRepository {
   ) async {
     final response = await _apiService.post(
       ApiEndpoints.companyHolidayCreate,
-      data,
+      data: data,
       requiresAuth: true,
       backend: backend,
     );
@@ -271,7 +271,7 @@ class HolidayRepository {
   ) async {
     final response = await _apiService.post(
       ApiEndpoints.employeeSpecificHolidayCreate,
-      data,
+      data: data,
       requiresAuth: true,
       backend: backend,
     );
@@ -327,7 +327,7 @@ class HolidayRepository {
   ) async {
     final response = await _apiService.post(
       ApiEndpoints.employeeSpecificHolidayBulkUpdate,
-      data,
+      data: data,
       requiresAuth: true,
       backend: backend,
     );

@@ -98,7 +98,7 @@ class MyEncashmentRequestRepository {
   }) async {
     final response = await _apiService.post(
       ApiEndpoints.myEncashmentCreate,
-      {
+      data: {
         'number_of_days_requested': numberOfDays,
         'employee_comments': employeeComments,
       },
@@ -159,7 +159,7 @@ class MyEncashmentRequestRepository {
   }
 
   Future<MyEncashmentDetailModel> submitRequest(int requestId) async {
-    final response = await _apiService.patch(
+    final response = await _apiService.post(
       ApiEndpoints.myEncashmentSubmit(requestId.toString()),
       requiresAuth: true,
       backend: backend,

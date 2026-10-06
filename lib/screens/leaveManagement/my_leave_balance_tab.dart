@@ -10,6 +10,7 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/filters/company_filter_dropdown.dart';
 import '../../widgets/filters/entity_filter_dropdown.dart';
 import '../../widgets/filters/feature_filter_bottom_sheet.dart';
+import '../../widgets/general/kpi_grid.dart';
 import '../../widgets/general/no_permission.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'utils/my_leave_balance_widgets.dart';
@@ -290,7 +291,6 @@ class _MyLeaveBalanceTabState extends State<MyLeaveBalanceTab> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final tileColumns = constraints.maxWidth >= 600 ? 4 : 2;
         final cardColumns = constraints.maxWidth >= 600 ? 2 : 1;
         final cardWidth =
             (constraints.maxWidth - gap * (cardColumns - 1)) / cardColumns;
@@ -298,14 +298,10 @@ class _MyLeaveBalanceTabState extends State<MyLeaveBalanceTab> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: gap,
           children: [
-            GridView.count(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              crossAxisSpacing: gap,
-              mainAxisSpacing: gap,
-              childAspectRatio: 1.32 * displaySizeRatio * fontSizeRatio,
-              crossAxisCount: tileColumns,
-              children: tiles,
+            KpiGrid(
+              spacing: gap,
+              baseRatio: 1.15,
+              tiles: tiles,
             ),
             Wrap(
               spacing: gap,

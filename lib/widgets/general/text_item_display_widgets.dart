@@ -168,20 +168,23 @@ class TitleValueEquitablySpaced extends StatelessWidget {
     int totalLength = title.length;
     int titleFlex = 1, valueFlex = 1;
 
+    final defaultFont = Theme.of(context).textTheme.bodySmall;
+
     if (value != null) {
       totalLength = totalLength + value!.length;
-      final titleFraction = (title.length) / totalLength;
+      final titleFraction = (title.length) / totalLength.clamp(0.2, 1);
       titleFlex = (1 / titleFraction).floor();
       valueFlex = 1 - titleFlex;
     }
     return Row(
-      spacing: 16,
+      spacing: 24,
+      crossAxisAlignment: widgetValue != null ? CrossAxisAlignment.center : CrossAxisAlignment.start,
       children: [
         Expanded(
           flex: widgetValue != null ? 1 : titleFlex,
           child: Text(
             title,
-            style: style ?? Theme.of(context).textTheme.bodySmall,
+            style: style ?? defaultFont,
           ),
         ),
 
@@ -194,11 +197,9 @@ class TitleValueEquitablySpaced extends StatelessWidget {
             child: Text(
               value!,
               style: valueStyle ?? (
-                style != null ? style?.copyWith(fontWeight: FontWeight.bold,) :
-                Theme.of(context).textTheme.bodySmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                )
+                (style ?? defaultFont)?.copyWith(fontWeight: FontWeight.bold,)
               ),
+              textAlign: TextAlign.right,
             ),
           ),
         ],

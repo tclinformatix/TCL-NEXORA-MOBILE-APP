@@ -55,7 +55,7 @@ class AssetRepository {
   Future<AssetDetailModel> createAsset(Map<String, dynamic> data) async {
     final response = await _apiService.post(
       ApiEndpoints.assetCreate,
-      data,
+      data: data,
       requiresAuth: true,
       backend: backend,
     );
@@ -132,7 +132,7 @@ class AssetRepository {
   Future<void> changeAssetStatus(String pk, Map<String, dynamic> data) async {
     final response = await _apiService.post(
       ApiEndpoints.assetChangeStatus(pk),
-      data,
+      data: data,
       requiresAuth: true,
       backend: backend,
     );

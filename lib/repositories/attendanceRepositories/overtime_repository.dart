@@ -95,7 +95,7 @@ class OvertimeRepository {
   ) async {
     final response = await _apiService.post(
       ApiEndpoints.overtimeTypeCreate,
-      data,
+      data: data,
       requiresAuth: true,
       backend: backend,
     );
@@ -346,7 +346,7 @@ class OvertimeRepository {
   ) async {
     final response = await _apiService.post(
       ApiEndpoints.overtimeRecordCreate,
-      data,
+      data: data,
       requiresAuth: true,
       backend: backend,
     );

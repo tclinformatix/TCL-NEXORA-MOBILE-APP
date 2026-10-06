@@ -42,7 +42,7 @@ class AccountingVoucherRepository {
   Future<String?> reverseVoucherEntry({required String voucherUuid, required String reason}) async {
     final response = await _apiService.post(
       ApiEndpoints.accountingJournalEntriesReverse(voucherUuid),
-      <String, dynamic>{
+      data: <String, dynamic>{
         'reason': reason,
         'reversal_date': DateTime.now().toIso8601String().split('T').first,
       },
@@ -66,7 +66,7 @@ class AccountingVoucherRepository {
   Future<String?> submitVoucherEntry({required String voucherUuid}) async {
     final response = await _apiService.post(
       ApiEndpoints.accountingJournalEntriesSubmit(voucherUuid),
-      const <String, dynamic>{},
+      data: const <String, dynamic>{},
       requiresAuth: true,
       backend: backend,
     );
@@ -87,7 +87,7 @@ class AccountingVoucherRepository {
   Future<String?> resubmitVoucherEntry({required String voucherUuid}) async {
     final response = await _apiService.post(
       ApiEndpoints.accountingJournalEntriesResubmit(voucherUuid),
-      const <String, dynamic>{},
+      data: const <String, dynamic>{},
       requiresAuth: true,
       backend: backend,
     );
@@ -145,7 +145,7 @@ class AccountingVoucherRepository {
 
     final response = await _apiService.post(
       ApiEndpoints.accountingJournalEntryLinesCreate,
-      payload,
+      data: payload,
       requiresAuth: true,
       backend: backend,
     );
@@ -182,7 +182,7 @@ class AccountingVoucherRepository {
 
     final response = await _apiService.post(
       ApiEndpoints.accountingJournalEntryLinesUpdate(voucherLineUuid),
-      payload,
+      data: payload,
       requiresAuth: true,
       backend: backend,
     );
@@ -248,7 +248,7 @@ class AccountingVoucherRepository {
     data.removeWhere((key, value) => value == null);
     final response = await _apiService.post(
       ApiEndpoints.accountingJournalEntriesCreate,
-      data,
+      data: data,
       requiresAuth: true,
       backend: backend,
     );
@@ -326,7 +326,7 @@ class AccountingVoucherRepository {
     data.removeWhere((key, value) => value == null);
     final response = await _apiService.post(
       ApiEndpoints.accountingJournalTypeCreate,
-      data,
+      data: data,
       requiresAuth: true,
       backend: backend,
     );

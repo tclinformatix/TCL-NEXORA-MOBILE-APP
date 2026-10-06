@@ -45,7 +45,7 @@ class MyEncashmentRequestsProvider extends ChangeNotifier {
     notifyListeners();
 
     final permissionsProvider = context.read<PermissionsProvider>();
-    const feature = PermissionFeature.employeeEncashment;
+    const feature = PermissionFeature.myEncashmentRequests;
     final results = await permissionsProvider.bulkCheckPermissions(
       requests: [
         PermissionCheckRequest(feature, PermissionAction.view),

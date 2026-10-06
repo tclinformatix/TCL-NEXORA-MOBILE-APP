@@ -1293,8 +1293,8 @@ a thin `MyLeaveRequestsScreen` shell (`TabBar` + `TabBarView`) whose tabs are ea
 
 ### My Encashment Requests (`lib/screens/leaveManagement/my_encashment_requests_screen.dart`, `my_encashment_request_details_screen.dart`)
 
-Self-service earned-leave encashment (`leave-encashment-requests/` endpoints, HRM backend). Sidebar key is
-`my-encashment-requests` but the **permission feature is `employee-encashment`** (`PermissionFeature.employeeEncashment`,
+Self-service earned-leave encashment (`leave-encashment-requests/` endpoints, HRM backend). The name of the feature is `My Encashment Requests` but the
+Sidebar key is and the **permission feature is `employee-encashment`** (`PermissionFeature.employeeEncashment`,
 per the doc) for both screens — the same key the not-yet-built HR "Employee Encashment Management" entry will use.
 Files: `models/leaveManagement/my_encashment_request_models.dart`, `MyEncashmentRequestRepository`,
 `MyEncashmentRequestsProvider` (list: `view`/`create`) and `MyEncashmentRequestDetailsProvider`

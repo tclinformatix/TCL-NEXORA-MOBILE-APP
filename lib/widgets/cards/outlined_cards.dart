@@ -19,10 +19,10 @@ class OutlinedInfoCard extends StatelessWidget {
       padding: const EdgeInsets.all(10),
       decoration: ShapeDecoration(
         shape: RoundedSuperellipseBorder(
-          side: BorderSide(color: color ?? AppTheme.primaryColor),
+          side: BorderSide(color: (color ?? AppTheme.primaryColor).withAlpha(160)),
           borderRadius: BorderRadius.circular(10),
         ),
-        color: (color ?? AppTheme.primaryColor).withAlpha(30),
+        color: (color ?? AppTheme.primaryColor).withAlpha(20),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

@@ -99,7 +99,7 @@ class PermissionFeature {
       "company-salary-appraisal-settings";
   static const autoCreatedAppraisals = "auto-created-appraisals";
   static const encashmentSignatoryLayers = "encashment-signatory-layers";
-  static const employeeEncashment = "employee-encashment";
+  static const myEncashmentRequests = "employee-encashment";
   static const encashmentApproval = "encashment-approval";
   static const employeeSpecificHolidays = "employee-specific-holidays";
   static const hrEncashment = "hr-encashment";

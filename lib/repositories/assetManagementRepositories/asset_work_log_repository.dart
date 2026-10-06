@@ -87,7 +87,7 @@ class AssetWorkLogRepository {
   Future<AssetWorkLogDetail> create(Map<String, dynamic> data) async {
     final response = await _apiService.post(
       ApiEndpoints.assetWorkLogCreate,
-      data,
+      data: data,
       requiresAuth: true,
       backend: backend,
     );

@@ -155,7 +155,7 @@ class WorkshiftsRepository {
   Future<WorkshiftDetailModel> createWorkshift(Map<String, dynamic> data) async {
     final response = await _apiService.post(
       ApiEndpoints.attendanceWorkshiftsCreate,
-      data,
+      data: data,
       requiresAuth: true,
       backend: backend,
     );

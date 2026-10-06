@@ -106,7 +106,7 @@ class AppRoutes {
   static const String myLeaveRequestDetails =
       '/leave-management/my-leave-request-details';
   static const String myEncashmentRequests =
-      '/leave-management/my-encashment-requests';
+      '/leave-management/employee-encashment';
   static const String myEncashmentRequestDetails =
       '/leave-management/my-encashment-request-details';
   static const String leavePolicy = '/leave-management/leave-policy';
@@ -252,7 +252,7 @@ class AppRoutes {
         'leave-reports' => AppRoutes.leaveReports,
         'signatory-layers' => AppRoutes.signatoryLayers,
         'my-leave-requests' => AppRoutes.myLeaveRequests,
-        'my-encashment-requests' => AppRoutes.myEncashmentRequests,
+        'employee-encashment' => AppRoutes.myEncashmentRequests,
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
       };
     }

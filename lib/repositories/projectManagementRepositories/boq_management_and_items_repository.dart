@@ -131,7 +131,7 @@ class BoqManagementRepository {
   Future<String?> previewBoqHeaderCode({required Map<String, dynamic> data}) async {
     final response = await _apiService.post(
       ApiEndpoints.boqHeaderPreviewCode,
-      data,
+      data: data,
       requiresAuth: true,
       backend: backend,
     );
@@ -152,7 +152,7 @@ class BoqManagementRepository {
   Future<BoqHeaderDetail> createBoqHeader({required Map<String, dynamic> data}) async {
     final response = await _apiService.post(
       ApiEndpoints.boqHeaderCreate,
-      data,
+      data: data,
       requiresAuth: true,
       backend: backend,
     );
@@ -327,7 +327,7 @@ class BoqManagementRepository {
   Future<BoqLineItemDetail> createBoqLineItem({required Map<String, dynamic> data}) async {
     final response = await _apiService.post(
       ApiEndpoints.boqLineCreate,
-      data,
+      data: data,
       requiresAuth: true,
       backend: backend,
     );

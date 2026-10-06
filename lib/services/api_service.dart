@@ -105,7 +105,8 @@ class ApiService {
   /// If [requiresAuth] is true, it includes the access token in the headers.
   Future<Response<dynamic>> post(
     String endpoint,
-    Map<String, dynamic> data, {
+    {
+      Map<String, dynamic>? data,
       Map<String, dynamic>? queryParams,
       bool requiresAuth = false,
       BackendSource? backend,

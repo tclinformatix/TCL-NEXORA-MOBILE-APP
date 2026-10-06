@@ -27,7 +27,7 @@ class AuthRepository {
   Future<VerifyEmailResult> verifyEmail({required String userId, required String verificationCode}) async {
     final response = await _apiService.post(
       ApiEndpoints.verifyEmail,
-      {
+      data: {
         'user_id': userId,
         'verification_code': verificationCode,
       },
@@ -58,7 +58,7 @@ class AuthRepository {
   Future<ResendVerificationResult> resendVerification({required String userId}) async {
     final response = await _apiService.post(
       ApiEndpoints.resendVerification,
-      {
+      data: {
         'user_id': userId,
       },
       requiresAuth: false,
@@ -87,7 +87,7 @@ class AuthRepository {
   Future<LoginResult> signIn({required String identifier, required String password}) async {
     final response = await _apiService.post(
       ApiEndpoints.login,
-      {
+      data: {
         'identifier': identifier,
         'password': password,
       },
@@ -147,7 +147,7 @@ class AuthRepository {
   }) async {
     final response = await _apiService.post(
       ApiEndpoints.signup,
-      {
+      data: {
         'employee_id_or_email': employeeIdOrEmail,
         'password': password,
         'password_confirm': passwordConfirm,
@@ -179,7 +179,7 @@ class AuthRepository {
   Future<PasswordResetRequestResult> requestPasswordReset({required String identifier}) async {
     final response = await _apiService.post(
       ApiEndpoints.passwordResetRequest,
-      {'identifier': identifier},
+      data: {'identifier': identifier},
       requiresAuth: false,
     );
 
@@ -212,7 +212,7 @@ class AuthRepository {
   }) async {
     final response = await _apiService.post(
       ApiEndpoints.changePassword,
-      {
+      data: {
         'current_password': currentPassword,
         'new_password': newPassword,
         'confirm_new_password': confirmNewPassword,

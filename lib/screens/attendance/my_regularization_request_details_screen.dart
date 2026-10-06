@@ -130,7 +130,6 @@ class _MyRegularizationRequestDetailsScreenState
             'Submit this regularization request for approval? You will not be able to edit it afterwards.',
         isIrreversible: true,
         onConfirm: () => Navigator.pop(context, true),
-        onCancel: () => Navigator.pop(context, false),
       ),
     );
     if (confirmed != true || !context.mounted) return;

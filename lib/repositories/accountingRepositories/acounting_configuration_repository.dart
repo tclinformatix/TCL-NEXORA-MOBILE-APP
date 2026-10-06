@@ -228,7 +228,7 @@ class AcountingConfigurationRepository {
     createMap.remove('id');
     final response = await _apiService.post(
       ApiEndpoints.accountingCurrenciesCreate,
-      createMap,
+      data: createMap,
       requiresAuth: true,
       backend: backend,
     );
@@ -341,7 +341,7 @@ class AcountingConfigurationRepository {
   Future<AccountingConfig> createConfig(AccountingConfig config) async {
     final response = await _apiService.post(
       ApiEndpoints.accountingConfigurationCreateConfig,
-      Map.fromEntries(
+      data: Map.fromEntries(
         config.toJson().entries
         .where((entry) => entry.value != null)
         .map((entry) => MapEntry(entry.key, entry.value!))
@@ -457,7 +457,7 @@ class AcountingConfigurationRepository {
 
     final response = await _apiService.post(
       ApiEndpoints.accountingFxRatesCreate,
-      createFxData,
+      data: createFxData,
       requiresAuth: true,
       backend: backend,
     );
@@ -552,7 +552,7 @@ class AcountingConfigurationRepository {
   }) async {
     final response = await _apiService.post(
       ApiEndpoints.accountingFiscalYearCreate,
-      {
+      data: {
         'company': companyUuid,
         'start_date': startDate.toIso8601String().split('T').first,
         'end_date': endDate.toIso8601String().split('T').first,
@@ -673,7 +673,7 @@ class AcountingConfigurationRepository {
   }) async {
     final response = await _apiService.post(
       ApiEndpoints.accountingFiscalPeriodCreate,
-      {
+      data: {
         'company': companyUuid,
         'fiscal_year': fiscalYearUuid,
         'start_date': startDate.toIso8601String().split('T').first,

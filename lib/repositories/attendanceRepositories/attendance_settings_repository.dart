@@ -76,7 +76,7 @@ class AttendanceSettingsRepository {
   Future<AttendanceSettingsModel> createSettings(AttendanceSettingsModel settings) async {
     final response = await _apiService.post(
       ApiEndpoints.attendanceSettingsCreate,
-      settings.toJson(),
+      data: settings.toJson(),
       requiresAuth: true,
       backend: backend,
     );

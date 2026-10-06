@@ -1,3 +1,4 @@
+import 'package:flutter_auto_size_text/flutter_auto_size_text.dart';
 import 'package:material_ui/material_ui.dart';
 
 class CustomSliverAppBar extends StatelessWidget {
@@ -26,26 +27,28 @@ class CustomSliverAppBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    TextStyle? titleStyle = title.length > 18
-        ? Theme.of(context).textTheme.titleSmall
-        : title.length > 12 && title.length <= 18
-        ? Theme.of(context).textTheme.titleMedium
-        : Theme.of(context).textTheme.titleLarge;
+    // TextStyle? titleStyle = title.length > 18
+    //     ? Theme.of(context).textTheme.titleSmall
+    //     : title.length > 12 && title.length <= 18
+    //     ? Theme.of(context).textTheme.titleMedium
+    //     : Theme.of(context).textTheme.titleLarge;
 
-    if (actions != null) {
-      switch (actions!.length) {
-        case 0: break;
-        case 1:
-          titleStyle = titleStyle?.apply(fontSizeDelta: -2);
-          break;
-        case 2:
-          titleStyle = titleStyle?.apply(fontSizeDelta: -4);
-          break;
-        default:
-          titleStyle = titleStyle?.apply(fontSizeDelta: -6);
-          break;
-      }
-    }
+    TextStyle? titleStyle = Theme.of(context).textTheme.titleLarge;
+
+    // if (actions != null) {
+    //   switch (actions!.length) {
+    //     case 0: break;
+    //     case 1:
+    //       titleStyle = titleStyle?.apply(fontSizeDelta: -2);
+    //       break;
+    //     case 2:
+    //       titleStyle = titleStyle?.apply(fontSizeDelta: -4);
+    //       break;
+    //     default:
+    //       titleStyle = titleStyle?.apply(fontSizeDelta: -6);
+    //       break;
+    //   }
+    // }
 
     if (subtitle != null) {
       titleStyle = titleStyle?.copyWith(
@@ -57,29 +60,36 @@ class CustomSliverAppBar extends StatelessWidget {
       pinned: pinned ?? false,
       snap: snap ?? true,
       leading: leading,
-      title: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            title,
-            style: titleStyle,
-          ),
-
-          // FittedBox(
-          //   child:
-            AnimatedOpacity(
-              duration: const Duration(milliseconds: 300),
-              curve: Curves.easeInOut,
-              opacity: subtitle != null ? 1 : 0,
-              child: subtitle != null ? Text(
-                subtitle!,
-                style: Theme.of(context).textTheme.labelLarge,
-                maxLines: 2,
-              ) : null,
+      title: Padding(
+        padding: actions != null && actions!.isNotEmpty
+            ? EdgeInsets.zero
+            : const EdgeInsets.only(right: 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            FittedBox(
+              child: Text(
+                title,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
             ),
-          // ),
-        ],
+
+            // FittedBox(
+            //   child:
+              AnimatedOpacity(
+                duration: const Duration(milliseconds: 300),
+                curve: Curves.easeInOut,
+                opacity: subtitle != null ? 1 : 0,
+                child: subtitle != null ? AutoSizeText(
+                  subtitle!,
+                  style: Theme.of(context).textTheme.labelLarge,
+                  maxLines: 2,
+                ) : null,
+              ),
+            // ),
+          ],
+        ),
       ),
       titleSpacing: 0,
       actionsIconTheme: Theme.of(context).iconTheme.copyWith(size: 24),

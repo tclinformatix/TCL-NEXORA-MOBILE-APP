@@ -144,7 +144,7 @@ class ManualAttendanceRepository {
   Future<String?> createAttendance(Map<String, dynamic> data) async {
     final response = await _apiService.post(
       ApiEndpoints.manualAttendanceCreate,
-      data,
+      data: data,
       requiresAuth: true,
       backend: backend,
     );

@@ -405,6 +405,7 @@ class _EmployeeRegularizationDetailsTab extends StatelessWidget {
                 provider.attendanceChoices[attendance.status] ??
                 attendance.status,
             color: ColorResolver.attendanceStatusColor(attendance.status),
+            fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
           ),
         ),
         _row(
@@ -453,6 +454,7 @@ class _EmployeeRegularizationDetailsTab extends StatelessWidget {
                 provider.attendanceChoices[request.requestedStatus] ??
                 request.requestedStatus,
             color: ColorResolver.attendanceStatusColor(request.requestedStatus),
+            fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
           ),
         ),
         _row(
@@ -463,6 +465,7 @@ class _EmployeeRegularizationDetailsTab extends StatelessWidget {
             color: ColorResolver.attendanceRegularizationStatusColor(
               request.status,
             ),
+            fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
           ),
         ),
         _row(
@@ -518,6 +521,7 @@ class _EmployeeRegularizationDetailsTab extends StatelessWidget {
             color: ColorResolver.attendanceStatusColor(
               approval.approvedRequestedStatus,
             ),
+            fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
           ),
         ),
         _row(
@@ -593,7 +597,6 @@ class _EmployeeRegularizationDetailsTab extends StatelessWidget {
       title: title,
       value: value,
       widgetValue: widgetValue,
-      style: Theme.of(context).textTheme.bodySmall,
     );
   }
 }

@@ -48,7 +48,8 @@ class GenericSkeletonLoader extends StatelessWidget {
 
 class SkeletonLoaderCard extends StatelessWidget {
   final double? height;
-  const SkeletonLoaderCard({super.key, this.height});
+  final EdgeInsets? margin;
+  const SkeletonLoaderCard({super.key, this.height, this.margin});
 
   @override
   Widget build(BuildContext context) {
@@ -57,7 +58,7 @@ class SkeletonLoaderCard extends StatelessWidget {
       shape: RoundedSuperellipseBorder(
         borderRadius: BorderRadius.circular(16),
       ),
-      margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
+      margin: margin ?? const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
       child: Shimmer.fromColors(
         baseColor: Colors.grey.withAlpha(140),
         highlightColor: Colors.grey.withAlpha(50),

@@ -96,7 +96,7 @@ class _MyEncashmentRequestDetailsScreenState
       context: context,
       builder: (_) => ActionConfirmationDialog(
         icon: Icons.send_rounded,
-        primaryColor: AppTheme.primaryColor,
+        primaryColor: Colors.teal,
         title: 'Submit Encashment Request',
         subtitle:
             'Submit this encashment request for approval? You will not be able to edit it afterwards.',
@@ -104,7 +104,6 @@ class _MyEncashmentRequestDetailsScreenState
         confirmLabel: 'Submit',
         confirmIcon: Icons.send_rounded,
         onConfirm: () => Navigator.pop(context, true),
-        onCancel: () => Navigator.pop(context, false),
       ),
     );
     if (confirmed != true || !context.mounted) return;
@@ -126,7 +125,6 @@ class _MyEncashmentRequestDetailsScreenState
         confirmLabel: 'Cancel Request',
         confirmIcon: Icons.block_rounded,
         onConfirm: () => Navigator.pop(context, true),
-        onCancel: () => Navigator.pop(context, false),
       ),
     );
     if (confirmed != true || !context.mounted) return;
@@ -166,7 +164,7 @@ class _MyEncashmentRequestDetailsScreenState
             padding: const EdgeInsets.all(16),
             child: NoPermissionDialog(
               requiredPermission: PermissionCheckRequest(
-                PermissionFeature.employeeEncashment,
+                PermissionFeature.myEncashmentRequests,
                 PermissionAction.view,
               ),
             ),
@@ -300,7 +298,7 @@ class _EncashmentDetailsTab extends StatelessWidget {
                 )
               else
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 88),
                   sliver: SliverList.list(
                     children: [
                       _requestCard(details),
@@ -483,6 +481,6 @@ class _EncashmentDetailsTab extends StatelessWidget {
         child: Icon(actions.first.icon),
       );
     }
-    return ExpandableFab(distance: 90, children: actions);
+    return ExpandableFab(distance: 112, children: actions);
   }
 }

@@ -74,7 +74,7 @@ class AssetCategoryRepository {
   Future<AssetCategoryDetail> createAssetCategory(Map<String, dynamic> data) async {
     final response = await _apiService.post(
       ApiEndpoints.assetCategoryCreate,
-      data,
+      data: data,
       requiresAuth: true,
       backend: backend,
     );
@@ -136,7 +136,7 @@ class AssetCategoryRepository {
   Future<AssetCategoryFieldRequirement> setAssetFieldRequirement(String categoryPk, Map<String, dynamic> data) async {
     final response = await _apiService.post(
       ApiEndpoints.setAssetCategoryFieldRequirement(categoryPk),
-      data,
+      data: data,
       requiresAuth: true,
       backend: backend,
     );
