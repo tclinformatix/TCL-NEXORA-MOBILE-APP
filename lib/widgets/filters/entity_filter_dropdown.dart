@@ -2,6 +2,23 @@ import 'package:material_ui/material_ui.dart';
 
 import 'searchable_dropdown.dart';
 
+/// The item last picked through an [EntityFilterDropdown], remembered per
+/// search controller.
+///
+/// Keyed weakly on the host's search [TextEditingController] rather than held
+/// in the widget's own state: filter drawers / bottom sheets dispose their
+/// dropdowns on close, but the controller is a field of the host screen's
+/// `State`, so it (and this entry) survive until the screen itself goes away,
+/// and are garbage-collected with it.
+final Expando<_PickedItem> _pickedItems = Expando('EntityFilterDropdown pick');
+
+class _PickedItem {
+  final Object? id;
+  final Object item;
+
+  const _PickedItem(this.id, this.item);
+}
+
 /// Generic single-select filter field bound to a list of typed items.
 ///
 /// Consolidates the "match the picked display string back to the model /
@@ -13,6 +30,13 @@ import 'searchable_dropdown.dart';
 /// (and now location/department) filters all follow the identical
 /// "pick by display text, resolve to id" shape, one generic widget covers
 /// all of them instead of re-deriving matches by hand per feature.
+///
+/// Server-side search: pass a [searchController] that lives as long as the
+/// host screen (a `State` field, not one created inside a drawer / sheet
+/// builder), and give every dropdown its own. The picked item is remembered
+/// against it, so the selection still displays after the host clears the
+/// search (reloading [items] without the picked item) and after the drawer /
+/// sheet holding the field is closed and reopened.
 class EntityFilterDropdown<T> extends StatelessWidget {
   final String label;
   final IconData? icon;
@@ -59,20 +83,35 @@ class EntityFilterDropdown<T> extends StatelessWidget {
     this.loadMoreLabel = 'Load More',
   });
 
+  /// [selectedId]'s item: from the loaded [items] when present, otherwise the
+  /// remembered pick (see [_pickedItems]) if it is still the selected one.
+  T? _resolveSelectedItem() {
+    final id = selectedId;
+    if (id == null) return null;
+    for (final item in items) {
+      if (idOf(item) == id) return item;
+    }
+    final controller = searchController;
+    final picked = controller == null ? null : _pickedItems[controller];
+    if (picked != null && picked.id == id) {
+      final item = picked.item;
+      if (item is T) return item as T;
+    }
+    return null;
+  }
+
+  void _remember(T? item) {
+    final controller = searchController;
+    if (controller == null) return;
+    _pickedItems[controller] = item == null
+        ? null
+        : _PickedItem(idOf(item), item as Object);
+  }
+
   @override
   Widget build(BuildContext context) {
     final values = items.map(displayText).toList(growable: false);
-
-    T? selectedItem;
-    final id = selectedId;
-    if (id != null) {
-      for (final item in items) {
-        if (idOf(item) == id) {
-          selectedItem = item;
-          break;
-        }
-      }
-    }
+    final selectedItem = _resolveSelectedItem();
 
     return SearchableDropdown(
       label: label,
@@ -94,6 +133,7 @@ class EntityFilterDropdown<T> extends StatelessWidget {
       loadMoreLabel: loadMoreLabel,
       onChanged: (value) {
         if (value == null) {
+          _remember(null);
           onChanged(null);
           return;
         }
@@ -104,6 +144,7 @@ class EntityFilterDropdown<T> extends StatelessWidget {
             break;
           }
         }
+        _remember(match);
         onChanged(match != null ? idOf(match) : null);
       },
     );

@@ -75,6 +75,7 @@ Future<bool> confirmEncashmentCancel(BuildContext context) async {
 class EncashmentRequestDetailsView extends StatelessWidget {
   final EncashmentRequestDetailsProviderBase provider;
   final int requestId;
+  final bool isOwnDetails;
   final Future<void> Function(
     BuildContext context,
     MyEncashmentDetailModel details,
@@ -88,6 +89,7 @@ class EncashmentRequestDetailsView extends StatelessWidget {
     super.key,
     required this.provider,
     required this.requestId,
+    required this.isOwnDetails,
     required this.onEdit,
     required this.onSubmit,
     required this.onCancel,
@@ -136,8 +138,8 @@ class EncashmentRequestDetailsView extends StatelessWidget {
                 onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
                 icon: const Icon(Icons.arrow_back_ios_new_rounded),
               ),
-              title: 'Encashment Request Details',
-              subtitle: details == null ? null : '#${details.id}',
+              title: 'Encashment Request ${details == null ? 'Details' : '#${details.id}'}',
+              subtitle: details == null ? null : '${!isOwnDetails ? 'Employee: ${details.employee.fullName}\n' : ''}Requested: ${formatEmployeeLeaveDateTime(details.createdAt)}',
               appBarBottomWidget: PreferredSize(
                 preferredSize: const Size.fromHeight(kToolbarHeight - 14),
                 child: TabBar(

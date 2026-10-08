@@ -235,7 +235,7 @@ All under `lib/widgets/`. **Check this list before writing a new filter/dropdown
 | Widget | Use for |
 |---|---|
 | `SearchableDropdown` | Base single-select dropdown w/ optional search box and pagination (`hasMore`/`isLoadingMore`/`onLoadMore` → appends a "Load More" row). Read the gotcha in [§11](#11-known-gotchas--lessons-learned) before using its search box for anything server-side. |
-| `EntityFilterDropdown<T>` | Generic single-select filter field bound to a `List<T>` — wraps `SearchableDropdown` and does the "match picked display string back to the model, extract its id" work via `displayText`/`idOf`/`onChanged(Object? id)`. Use for location/department/project/employee/etc. filters. |
+| `EntityFilterDropdown<T>` | Generic single-select filter field bound to a `List<T>` — wraps `SearchableDropdown` and does the "match picked display string back to the model, extract its id" work via `displayText`/`idOf`/`onChanged(Object? id)`. Use for location/department/project/employee/etc. filters. **Remembers the last item picked through it, per `searchController`**, so a server-searched pick keeps displaying after the host clears the search (which reloads `items` without it) and after a filter drawer / bottom sheet is closed and reopened — see the gotcha in [§11](#11-known-gotchas--lessons-learned) for what that requires of the controller. |
 | `CompanyFilterDropdown<T>` | Specialized `EntityFilterDropdown<T>` for company selectors specifically — **use this, not a raw `EntityFilterDropdown`, for every company dropdown** (filter drawer *and* forms). Auto-disables when `items.length <= 1`; defaults `label`/`icon`/`defaultValue` to `'Company'`/`Icons.apartment_rounded`/`'Select Company'`. Optional `enabled` (default `true`, ANDed with the auto-disable check) lets a caller force it read-only, e.g. a view-mode form — see the Overtime case study. |
 | `FeatureFilterDrawer` | The `Scaffold.endDrawer` chrome every filter drawer needs — header/close button, skeleton while utils load, error card on failure, optional "Reset Filters" button. Pass your dropdowns as `children`. |
 | `FeatureFilterBottomSheet` + `showFeatureFilterBottomSheet()` | Modal-bottom-sheet counterpart to `FeatureFilterDrawer`, for a paginated list hosted inside a screen's **tab** rather than as its own routed screen — capped to at most half the screen height. See [§7 → List tab](#list-tab-a-paginated-list-hosted-inside-a-screens-tab). |
@@ -334,7 +334,9 @@ period report is a smaller `AppBarChart` example.
 Shape (see `workshifts_screen.dart` / `attendance_settings_screen.dart` / `requisition_list_screen.dart`):
 
 - `StatefulWidget` with a search `TextEditingController` (+ debounce `Timer`, ~800ms) and one
-  `TextEditingController` per filter that has a search box.
+  `TextEditingController` per filter that has a search box. Declare these as `State` fields (disposed in
+  `dispose()`), **one per dropdown, never created inside the drawer / sheet builder and never shared between
+  two dropdowns** — `EntityFilterDropdown` keys its remembered selection on that controller.
 - `initState`'s post-frame callback: `provider.resetDataAndState()` → `checkActionPermissions(forceRefresh: true)`
   → bail if `!hasViewPermission` → `fetchUtils()`.
 - `build()`: `AppShell(currentRoute:, endDrawer: _buildFilters(), bottomNavBar: <PaginationNavigationWidget if non-empty>, floatingActionButton: _buildFab(), child: RefreshIndicator(child: CustomScrollView(slivers: [CustomSliverAppBar(...), ...status-driven sliver...])))`.
@@ -567,6 +569,10 @@ than the screen as a whole. Instead:
   is identical to what would have gone in a `FeatureFilterDrawer`; only the shell changed. Drop the
   `width`/`isDense`-for-drawer-width plumbing (`LayoutBuilder` computing a max drawer width) since the
   sheet is already full-width.
+- Like a drawer, the sheet's contents are disposed when it closes, so the search `TextEditingController`s must
+  be fields of the **tab's** `State` (as in `OvertimeRecordTab`), not of anything built inside the sheet's
+  `builder`. That is what lets `EntityFilterDropdown` keep showing a server-searched selection when the sheet
+  is reopened.
 
 ### Step-by-step list screen (a chain of dependent selections)
 
@@ -811,20 +817,35 @@ See the [Attendance Records case study](#attendance-records-file-split) and
 
 ## 11. Known Gotchas & Lessons Learned
 
+- **A server-searched `EntityFilterDropdown` selection used to vanish.** The dropdown only knows the options
+  in `items`; a server search replaces `items` with the matches, and the host then typically clears the
+  search box (`controller.clear()` in `onChanged`), which reloads the unfiltered first page — usually without
+  the item just picked. Resolving `selectedId` against `items` alone then fails, so the field fell back to
+  its default value (and hid "Clear") while the provider still held the id and any UI that depends on the
+  selection stayed visible. Closing a filter drawer / bottom sheet made it worse by throwing away any state
+  kept in the widget itself. `EntityFilterDropdown` now remembers the last picked item in a weak cache
+  (`Expando`) keyed on its `searchController`, and uses it when `selectedId` isn't found in `items`. Rules
+  that follow from this: give each searchable dropdown **its own** controller that lives in the host
+  screen's `State` (not created in a drawer / sheet / `Consumer` builder), and don't rely on it for a
+  `selectedId` that was set from outside the dropdown (e.g. restored from a saved filter) — that item still
+  has to be in `items` (insert it yourself, as `OvertimeRecordFormModal` does with its `_edit*Ref`s). A
+  dropdown with no `searchController` never has its `items` replaced by a search, so needs none of this.
+  Keep the "remember it in the provider" alternative (pinning the picked model next to its
+  `PagedOptionList`) in mind only if a selection must outlive its screen.
 - **`SearchableDropdown`'s search box has no `onChanged`/`onSearchChanged` hook.** The
-  `TextEditingController` you pass is only used internally by `dropdown_button2` to client-side-filter
-  whatever page is *already loaded*. If you need the search text to actually hit a server-side
+  `TextEditingController` you pass only backs the text field in the open panel; nothing filters
+  the already-loaded options client-side. If you need the search text to actually hit a server-side
   `?xxx_search=` param (which is the whole point once a list is paginated), attach your own
   `controller.addListener(...)` in `initState` and debounce a provider call from there — see
   `_onFilterLocationSearchChanged` / `_onLocationSearchChanged` in `workshifts_screen.dart`. This was
   a real shipped bug in the first version of the Workshifts filters (the debounce `Timer` fields
   existed, nothing ever triggered them) — don't repeat it.
-- **`SearchableDropdown`'s "Load More" pagination closes the menu on tap**, same as selecting any
-  other item — `dropdown_button2`'s menu is a `Navigator` route that snapshots its items when it
-  opens, so newly-appended items only show up the *next* time the dropdown is reopened, not live.
-  Accepted limitation for single-select filter/form dropdowns. If you need a picker that appends live
-  while staying open, use `MultiSelectPickerSheet` instead (a bottom sheet, not a dropdown route) —
-  wrap its `builder` in a `Consumer<YourProvider>`.
+- **`SearchableDropdown`'s "Load More" does not close the menu.** The panel is a live `OverlayPortal`
+  (not a routed menu, as it was when it sat on `dropdown_button2`), so tapping "Load More" only calls
+  `onLoadMore` and newly-appended `values` show up in the open panel, scroll position kept. Only picking
+  a row (or tapping outside) closes it. For multi-select that appends live, see
+  `MultiSelectSearchableDropdown` / `MultiSelectPickerSheet` (wrap the sheet's `builder` in a
+  `Consumer<YourProvider>`).
 - **`Card`'s default `margin`** applies unless you pass `margin: null` explicitly or the widget you're
   using (like `InfoCard`) exposes its own `margin` param defaulting to `null`. If cards need to stack
   in a plain vertical list (no outer `Row`/`Column` providing spacing), pass an explicit margin.

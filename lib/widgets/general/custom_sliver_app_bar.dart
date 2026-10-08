@@ -56,14 +56,17 @@ class CustomSliverAppBar extends StatelessWidget {
       );
     }
     return SliverAppBar(
+      elevation: 8,
+      shadowColor: Colors.black54,
       floating: floating ?? true,
       pinned: pinned ?? false,
       snap: snap ?? true,
       leading: leading,
-      title: Padding(
+      title: Container(
         padding: actions != null && actions!.isNotEmpty
             ? EdgeInsets.zero
-            : const EdgeInsets.only(right: 16),
+            : const EdgeInsets.only(right: 20,),
+        margin: const EdgeInsets.only(bottom: 2),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,

@@ -127,6 +127,7 @@ class _EmployeeEncashmentDetailsScreenState
     return EncashmentRequestDetailsView(
       provider: provider,
       requestId: widget.requestId,
+      isOwnDetails: false,
       onEdit: _openEditModal,
       onSubmit: _confirmSubmit,
       onCancel: _confirmCancel,

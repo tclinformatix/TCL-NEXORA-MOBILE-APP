@@ -246,29 +246,60 @@ class MyEncashmentListCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(10),
+          padding: const EdgeInsets.fromLTRB(10, 0, 0, 10),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 6,
+            spacing: 4,
             children: [
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
-                    child: Wrap(
-                      spacing: 12,
-                      runSpacing: 6,
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 2,
                       children: [
-                        GenericChip(
-                          label: 'Request #${request.id}',
-                          color: AppTheme.secondaryColor,
+                        Container(
+                          margin: const EdgeInsets.only(top: 10, right: 10),
+                          width: double.infinity,
+                          child: Wrap(
+                            spacing: 12,
+                            runSpacing: 6,
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              GenericChip(
+                                label: 'Request #${request.id}',
+                                color: AppTheme.secondaryColor,
+                              ),
+                              SolidColorChip(
+                                label: request.statusDisplay,
+                                color: encashmentStatusColor(request.status),
+                                fontSize: textTheme.labelLarge?.fontSize,
+                              ),
+                            ],
+                          ),
                         ),
-                        SolidColorChip(
-                          label: request.statusDisplay,
-                          color: encashmentStatusColor(request.status),
-                          fontSize: textTheme.labelLarge?.fontSize,
-                        ),
+
+                        if (showEmployee)...[
+                          if (employee.fullName.isNotEmpty)
+                            Text(
+                              employee.fullName,
+                              style: textTheme.bodySmall?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          if (employeeDetails.isNotEmpty)
+                            IconLeadingRow(
+                              icon: Icons.badge_outlined,
+                              iconAlignment: CrossAxisAlignment.start,
+                              iconSize: textTheme.labelLarge?.fontSize,
+                              textChild: employeeDetails,
+                              textStyle: textTheme.labelLarge,
+                            ),
+                        ],
                       ],
                     ),
                   ),
@@ -283,32 +314,10 @@ class MyEncashmentListCard extends StatelessWidget {
                     ),
                 ],
               ),
-              if (showEmployee)
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 2,
-                  children: [
-                    if (employee.fullName.isNotEmpty)
-                      Text(
-                        employee.fullName,
-                        style: textTheme.bodySmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    if (employeeDetails.isNotEmpty)
-                      IconLeadingRow(
-                        icon: Icons.badge_outlined,
-                        iconAlignment: CrossAxisAlignment.start,
-                        iconSize: textTheme.labelLarge?.fontSize,
-                        textChild: employeeDetails,
-                        textStyle: textTheme.labelLarge,
-                      ),
-                  ],
-                ),
+
               Container(
                 width: double.infinity,
+                margin: const EdgeInsets.only(right: 10),
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                 decoration: ShapeDecoration(
                   shape: RoundedRectangleBorder(
