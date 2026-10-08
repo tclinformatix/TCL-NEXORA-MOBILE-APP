@@ -1,4 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/screens/attendance/widgets/analytics_kpi_tile.dart';
+import 'package:nexora/utils/string_transformations.dart';
+import 'package:nexora/widgets/general/kpi_grid.dart';
 
 import '../../models/reports/report_models.dart';
 import '../../theme/app_theme.dart';
@@ -24,7 +27,7 @@ class ReportSections extends StatelessWidget {
             section: preview.sections[index],
             preview: preview,
           ),
-          if (index < preview.sections.length - 1) const SizedBox(height: 16),
+          if (index < preview.sections.length - 1) const SizedBox(height: 12),
         ],
       ],
     );
@@ -68,36 +71,20 @@ class _ReportSectionWidget extends StatelessWidget {
           ),
           const SizedBox(height: 10),
         ],
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final columns = constraints.maxWidth >= 1000
-                ? 4
-                : constraints.maxWidth >= 640
-                ? 3
-                : 2;
-            const spacing = 10.0;
-            final width =
-                (constraints.maxWidth - (columns - 1) * spacing) / columns;
-            return Wrap(
-              spacing: spacing,
-              runSpacing: spacing,
-              children: [
-                for (final item in section.items)
-                  SizedBox(
-                    width: width,
-                    child: TotalsHeaderKpiTiles(
-                      label: item.label,
-                      value: ReportValueFormatter.format(
-                        item.value,
-                        item.format,
-                      ),
-                      icon: _metricIcon(item.label),
-                      color: _metricColor(item.color),
-                    ),
+        KpiGrid(
+          baseRatio: 1.5,
+          tiles: [
+            for (final item in section.items)
+              AnalyticsKpiTile(
+                  icon: _metricIcon(item.label),
+                  label: item.label,
+                  value: ReportValueFormatter.format(
+                    item.value,
+                    item.format,
                   ),
-              ],
-            );
-          },
+                  color: _metricColor(item.color)
+              ),
+          ],
         ),
       ],
     );
@@ -105,6 +92,13 @@ class _ReportSectionWidget extends StatelessWidget {
 
   Widget _info(BuildContext context) {
     final entries = section.data.entries.toList(growable: false);
+    String normalizeKey(String key) {
+      return key
+          .trim()
+          .replaceAll(RegExp(r'[^a-zA-Z0-9_]+'), '')
+          .replaceAll('_', ' ')
+          .capitalizeEach();
+    }
     return SectionCard(
       elevation: 12,
       title: section.header.isEmpty ? 'Information' : section.header,
@@ -124,7 +118,7 @@ class _ReportSectionWidget extends StatelessWidget {
                 SizedBox(
                   width: width,
                   child: LabelValueText(
-                    label: entry.key,
+                    label: normalizeKey(entry.key),
                     value: ReportValueFormatter.format(entry.value, 'text'),
                     fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
                   ),

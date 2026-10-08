@@ -94,12 +94,20 @@ class ReportFilterDefinition {
   final String? source;
   final String? placeholder;
 
+  /// Initial state of a `boolean` filter; unused by other filter types.
+  final bool defaultValue;
+
+  /// The report can't run until this filter has a value.
+  final bool isRequired;
+
   const ReportFilterDefinition({
     required this.key,
     required this.label,
     required this.type,
     required this.source,
     required this.placeholder,
+    this.defaultValue = false,
+    this.isRequired = false,
   });
 
   factory ReportFilterDefinition.fromJson(Map<String, dynamic> json) {
@@ -109,6 +117,8 @@ class ReportFilterDefinition {
       type: _asString(json['type'], 'text').toLowerCase(),
       source: _asNullableString(json['source']),
       placeholder: _asNullableString(json['placeholder']),
+      defaultValue: _asBool(json['default']),
+      isRequired: _asBool(json['required']),
     );
   }
 }
@@ -129,6 +139,16 @@ String _asString(dynamic value, [String fallback = '']) {
 String? _asNullableString(dynamic value) {
   final parsed = value?.toString().trim() ?? '';
   return parsed.isEmpty ? null : parsed;
+}
+
+bool _asBool(dynamic value, [bool fallback = false]) {
+  if (value is bool) return value;
+  if (value is num) return value != 0;
+  return switch (value?.toString().trim().toLowerCase()) {
+    'true' || '1' => true,
+    'false' || '0' => false,
+    _ => fallback,
+  };
 }
 
 int _asInt(dynamic value, [int fallback = 0]) {

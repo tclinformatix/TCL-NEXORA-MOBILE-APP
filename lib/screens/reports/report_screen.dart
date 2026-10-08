@@ -293,7 +293,7 @@ class _ReportViewState extends State<_ReportView> {
                       )
                     : null,
               ),
-              ..._body(provider),
+              ..._body(provider, scaffoldContext),
             ],
           ),
         ),
@@ -301,7 +301,14 @@ class _ReportViewState extends State<_ReportView> {
     );
   }
 
-  List<Widget> _body(ReportProvider provider) {
+  /// "A", "A and B", "A, B, and C".
+  String _joinLabels(List<String> labels) {
+    if (labels.length <= 2) return labels.join(' and ');
+    return '${labels.sublist(0, labels.length - 1).join(', ')}, '
+        'and ${labels.last}';
+  }
+
+  List<Widget> _body(ReportProvider provider, BuildContext scaffoldContext) {
     if (widget.companyId == null) {
       return const [
         _ReportMessage(
@@ -344,6 +351,21 @@ class _ReportViewState extends State<_ReportView> {
         ),
       ];
     }
+    final missing = provider.missingRequiredFilters;
+    if (missing.isNotEmpty) {
+      return [
+        _ReportMessage(
+          icon: Icons.filter_alt,
+          title: 'Select filters to continue',
+          message:
+              'Choose ${_joinLabels(missing.map((f) => f.label).toList())} '
+              'to run this report.',
+          actionLabel: 'Open filters',
+          actionIcon: Icons.filter_alt_rounded,
+          onAction: () => Scaffold.of(scaffoldContext).openEndDrawer(),
+        ),
+      ];
+    }
     if (provider.previewStatus == DataUiStatus.error) {
       return [
         _ReportMessage(
@@ -375,7 +397,7 @@ class _ReportViewState extends State<_ReportView> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 1400),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 48),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
               child: ReportSections(preview: preview),
             ),
           ),
@@ -422,6 +444,7 @@ class _ReportViewState extends State<_ReportView> {
         final options = provider.optionsFor(filter.source);
         return EntityFilterDropdown<ReportFilterOption>(
           isDense: true,
+          isRequired: filter.isRequired,
           label: filter.label,
           defaultValue: filter.placeholder ?? 'All ${filter.label}',
           searchController: _selectSearchControllers[filter.key],
@@ -433,6 +456,12 @@ class _ReportViewState extends State<_ReportView> {
           selectedId: provider.filterValue(filter.key),
           onChanged: (value) => provider.setFilter(filter.key, value),
           isLoading: provider.utilsStatus == DataUiStatus.loading,
+        );
+      case 'boolean':
+        return _BooleanFilterTile(
+          label: filter.label,
+          value: provider.booleanFilterValue(filter),
+          onChanged: (value) => provider.setBooleanFilter(filter, value),
         );
       case 'date':
         final controller = _filterControllers[filter.key]!;
@@ -493,6 +522,35 @@ class _ReportViewState extends State<_ReportView> {
   }
 }
 
+/// Label on the left, switch on the right — a `SwitchListTile` look, but only
+/// the switch itself is tappable, not the whole row.
+class _BooleanFilterTile extends StatelessWidget {
+  final String label;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  const _BooleanFilterTile({
+    required this.label,
+    required this.value,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(label, style: Theme.of(context).textTheme.labelLarge),
+          ),
+          Switch(value: value, onChanged: onChanged),
+        ],
+      ),
+    );
+  }
+}
+
 class _ExportMenu extends StatelessWidget {
   final ReportProvider provider;
 
@@ -502,7 +560,10 @@ class _ExportMenu extends StatelessWidget {
   Widget build(BuildContext context) {
     return PopupMenuButton<String>(
       tooltip: 'Report actions',
-      enabled: !provider.viewingPdf && !provider.downloadingExcel,
+      enabled:
+          !provider.viewingPdf &&
+          !provider.downloadingExcel &&
+          provider.missingRequiredFilters.isEmpty,
       onSelected: (value) {
         if (value == 'pdf') provider.viewPdf();
         if (value == 'excel') provider.downloadExcel();
@@ -544,6 +605,7 @@ class _ReportMessage extends StatelessWidget {
   final String title;
   final String message;
   final String? actionLabel;
+  final IconData actionIcon;
   final VoidCallback? onAction;
 
   const _ReportMessage({
@@ -551,6 +613,7 @@ class _ReportMessage extends StatelessWidget {
     required this.title,
     required this.message,
     this.actionLabel,
+    this.actionIcon = Icons.refresh_rounded,
     this.onAction,
   });
 
@@ -581,7 +644,7 @@ class _ReportMessage extends StatelessWidget {
                 const SizedBox(height: 16),
                 ElevatedButton.icon(
                   onPressed: onAction,
-                  icon: const Icon(Icons.refresh_rounded),
+                  icon: Icon(actionIcon),
                   label: Text(actionLabel!),
                 ),
               ],

@@ -73,6 +73,25 @@ class ReportProvider extends ChangeNotifier {
   Map<String, dynamic> get selectedFilters =>
       Map<String, dynamic>.unmodifiable(_selectedFilters);
   dynamic filterValue(String key) => _selectedFilters[key];
+
+  /// Required drawer filters (never the company/search ones, which the page
+  /// handles itself, nor booleans, which always have a value) that have no
+  /// selection yet. While any exist the report can't run — the API would
+  /// reject the request — so the preview and exports are not called.
+  List<ReportFilterDefinition> get missingRequiredFilters =>
+      reportDefinition.filters.where((filter) {
+        final key = filter.key.toLowerCase();
+        if (!filter.isRequired ||
+            filter.type == 'boolean' ||
+            key == 'search' ||
+            key == 'company' ||
+            key == 'company_id' ||
+            filter.source?.toLowerCase() == 'companies') {
+          return false;
+        }
+        return _selectedFilters[filter.key]?.toString().trim().isNotEmpty !=
+            true;
+      }).toList(growable: false);
   int get currentPage => _preview?.page ?? _page;
   int get totalPages => _preview?.totalPages ?? 1;
   int get pageSize => _pageSize;
@@ -176,6 +195,10 @@ class ReportProvider extends ChangeNotifier {
       return;
     }
     _page = page ?? _page;
+    if (missingRequiredFilters.isNotEmpty) {
+      _showAwaitingRequiredFilters();
+      return;
+    }
     _previewStatus = DataUiStatus.loading;
     _previewError = null;
     notifyListeners();
@@ -189,6 +212,11 @@ class ReportProvider extends ChangeNotifier {
         search: _search,
         filters: _selectedFilters,
       );
+      // A required filter was cleared while this request was in flight.
+      if (missingRequiredFilters.isNotEmpty) {
+        _showAwaitingRequiredFilters();
+        return;
+      }
       _page = _preview!.page;
       if (PaginationUtils.pageSizeOptions.contains(_preview!.pageSize)) {
         _pageSize = _preview!.pageSize;
@@ -206,6 +234,13 @@ class ReportProvider extends ChangeNotifier {
     } finally {
       notifyListeners();
     }
+  }
+
+  void _showAwaitingRequiredFilters() {
+    _preview = null;
+    _previewError = null;
+    _previewStatus = DataUiStatus.initial;
+    notifyListeners();
   }
 
   Future<void> setSearch(String value) async {
@@ -242,6 +277,19 @@ class ReportProvider extends ChangeNotifier {
     await fetchPreview(page: 1, force: true);
   }
 
+  /// Current state of a `boolean` filter: the user's choice, else its default.
+  bool booleanFilterValue(ReportFilterDefinition filter) {
+    final value = _selectedFilters[filter.key];
+    return value is bool ? value : filter.defaultValue;
+  }
+
+  /// Sets a `boolean` filter. Only a value that differs from the filter's
+  /// default is kept (and so sent as a query param); going back to the
+  /// default drops it.
+  Future<void> setBooleanFilter(ReportFilterDefinition filter, bool value) {
+    return setFilter(filter.key, value == filter.defaultValue ? null : value);
+  }
+
   Future<void> resetFilters() async {
     _selectedFilters.clear();
     _search = null;
@@ -265,7 +313,9 @@ class ReportProvider extends ChangeNotifier {
 
   Future<void> viewPdf() async {
     final companyId = _companyId;
-    if (companyId == null || _viewingPdf) return;
+    if (companyId == null || _viewingPdf || missingRequiredFilters.isNotEmpty) {
+      return;
+    }
     _viewingPdf = true;
     notifyListeners();
     try {
@@ -295,7 +345,11 @@ class ReportProvider extends ChangeNotifier {
 
   Future<void> downloadExcel() async {
     final companyId = _companyId;
-    if (companyId == null || _downloadingExcel) return;
+    if (companyId == null ||
+        _downloadingExcel ||
+        missingRequiredFilters.isNotEmpty) {
+      return;
+    }
     _downloadingExcel = true;
     notifyListeners();
     try {

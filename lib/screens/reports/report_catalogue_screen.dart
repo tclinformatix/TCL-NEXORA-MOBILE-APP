@@ -95,6 +95,11 @@ class _ReportCatalogueViewState extends State<_ReportCatalogueView> {
       child: RefreshIndicator(
         onRefresh: () => _load(force: true),
         child: CustomScrollView(
+          // AppShell swaps its body for a "Loading permissions..." spinner
+          // whenever permissions reload (every new AppShell, such as the one
+          // of a report opened from here, forces that), which disposes this
+          // scroll view. PageStorage keeps the offset so it is restored.
+          key: PageStorageKey('report_catalogue_${widget.currentRoute}'),
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
             CustomSliverAppBar(
@@ -347,10 +352,13 @@ class _ReportCatalogueCard extends StatelessWidget {
                   ),
                   if (onTap != null) ...[
                     const SizedBox(width: 8),
-                    Icon(
-                      Icons.arrow_forward_ios_rounded,
-                      size: 16,
-                      color: colorScheme.onSurfaceVariant,
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Icon(
+                        Icons.arrow_forward_ios_rounded,
+                        size: Theme.of(context).textTheme.bodyMedium?.fontSize,
+                        color: colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ],
                 ],

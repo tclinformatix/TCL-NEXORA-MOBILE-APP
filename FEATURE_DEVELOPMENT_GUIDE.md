@@ -387,7 +387,17 @@ every dropdown in the drawer (company and each catalogue `select` filter) is sea
 screen's `State` owns one `TextEditingController` per dropdown and passes `searchController` plus
 `filterLocally: true`, because the utils endpoint returns each source's full option list in one response
 (no server-side search), so filtering happens client-side against the option's display text (employee
-options match on code or name);
+options match on code or name); a catalogue filter of type `boolean` renders as a label-left /
+`Switch`-right row (`_BooleanFilterTile`; only the switch is tappable, not the whole row) whose initial
+position is the filter's `default` (`ReportFilterDefinition.defaultValue`). The provider keeps a boolean
+in `selectedFilters` **only while it differs from the default** — `setBooleanFilter` drops the entry when
+the user flips back — so the preview/PDF/Excel calls send `<key>=true|false` only for a non-default
+choice, and Reset returns every toggle to its default; a filter with `required: true` (in practice a `select`) gets
+the `*` marker, and while any required filter has no value (`ReportProvider.missingRequiredFilters`) the
+provider does **not** call preview/PDF/Excel — the API would reject it, and a "Try again" error card would
+misrepresent a prerequisite as a failure. The body instead shows a neutral "Choose A, B, and C to run this
+report." message with an "Open filters" button, the export menu is disabled, and a response that lands after
+a required filter was cleared is discarded;
 therefore it and its filter button remain available even when the catalogue declares no other
 filters. Treat company as this implicit page-level filter and suppress any duplicate catalogue
 definition keyed as `company`/`company_id` or sourced from `companies`. Changing company clears
@@ -854,6 +864,13 @@ See the [Attendance Records case study](#attendance-records-file-split) and
   a row (or tapping outside) closes it. For multi-select that appends live, see
   `MultiSelectSearchableDropdown` / `MultiSelectPickerSheet` (wrap the sheet's `builder` in a
   `Consumer<YourProvider>`).
+- **A list screen loses its scroll position after you push a detail page and come back.** Every new `AppShell`
+  forces a permissions reload (`ensureLoaded(force: true)` in its `initState`), which flips
+  `featureDataUiStatus` to loading; every `AppShell` underneath is watching it and swaps its body for the
+  "Loading permissions..." spinner, disposing the list's `CustomScrollView` and its offset. Give the scroll view
+  a `PageStorageKey` (`key: PageStorageKey('<feature>_<route>')`) so the offset is saved in the route's
+  `PageStorage` and restored when it is rebuilt — see `ReportCatalogueScreen`. Needed on any screen that
+  `pushNamed`s a page which hosts its own `AppShell` and should come back to where the user left off.
 - **`Card`'s default `margin`** applies unless you pass `margin: null` explicitly or the widget you're
   using (like `InfoCard`) exposes its own `margin` param defaulting to `null`. If cards need to stack
   in a plain vertical list (no outer `Row`/`Column` providing spacing), pass an explicit margin.
