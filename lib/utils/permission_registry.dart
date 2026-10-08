@@ -135,6 +135,7 @@ class PermissionFeature {
   static const salaryAdvanceSettings = "salary-advance-settings";
   static const salaryAdvanceSignatory = "salary-advance-signatory";
   static const salaryAdvanceApproval = "salary-advance-approval";
+  static const salaryAdvanceReports = "salary-advance-reports";
   static const loanSettings = "loan-settings";
   static const loanSignatory = "loan-signatory";
   static const loanApproval = "loan-approval";

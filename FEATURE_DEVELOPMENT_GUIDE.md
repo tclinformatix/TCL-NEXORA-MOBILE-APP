@@ -234,9 +234,9 @@ All under `lib/widgets/`. **Check this list before writing a new filter/dropdown
 
 | Widget | Use for |
 |---|---|
-| `SearchableDropdown` | Base single-select dropdown w/ optional search box and pagination (`hasMore`/`isLoadingMore`/`onLoadMore` → appends a "Load More" row). Read the gotcha in [§11](#11-known-gotchas--lessons-learned) before using its search box for anything server-side. |
-| `EntityFilterDropdown<T>` | Generic single-select filter field bound to a `List<T>` — wraps `SearchableDropdown` and does the "match picked display string back to the model, extract its id" work via `displayText`/`idOf`/`onChanged(Object? id)`. Use for location/department/project/employee/etc. filters. **Remembers the last item picked through it, per `searchController`**, so a server-searched pick keeps displaying after the host clears the search (which reloads `items` without it) and after a filter drawer / bottom sheet is closed and reopened — see the gotcha in [§11](#11-known-gotchas--lessons-learned) for what that requires of the controller. |
-| `CompanyFilterDropdown<T>` | Specialized `EntityFilterDropdown<T>` for company selectors specifically — **use this, not a raw `EntityFilterDropdown`, for every company dropdown** (filter drawer *and* forms). Auto-disables when `items.length <= 1`; defaults `label`/`icon`/`defaultValue` to `'Company'`/`Icons.apartment_rounded`/`'Select Company'`. Optional `enabled` (default `true`, ANDed with the auto-disable check) lets a caller force it read-only, e.g. a view-mode form — see the Overtime case study. |
+| `SearchableDropdown` | Base single-select dropdown w/ optional search box and pagination (`hasMore`/`isLoadingMore`/`onLoadMore` → appends a "Load More" row). The search box only appears when a `searchController` is passed, and by default it filters nothing — pass `filterLocally: true` for a fully-loaded list (case-insensitive "contains" on the row text; hides the default "All …" row while typing; clears the query when the menu closes), or wire it to a server param yourself. Read the gotcha in [§11](#11-known-gotchas--lessons-learned) before using its search box for anything server-side. |
+| `EntityFilterDropdown<T>` | Generic single-select filter field bound to a `List<T>` — wraps `SearchableDropdown` and does the "match picked display string back to the model, extract its id" work via `displayText`/`idOf`/`onChanged(Object? id)`. Use for location/department/project/employee/etc. filters. **Remembers the last item picked through it, per `searchController`**, so a server-searched pick keeps displaying after the host clears the search (which reloads `items` without it) and after a filter drawer / bottom sheet is closed and reopened — see the gotcha in [§11](#11-known-gotchas--lessons-learned) for what that requires of the controller. `filterLocally` (default `false`) is passed through to `SearchableDropdown`. |
+| `CompanyFilterDropdown<T>` | Specialized `EntityFilterDropdown<T>` for company selectors specifically — **use this, not a raw `EntityFilterDropdown`, for every company dropdown** (filter drawer *and* forms). Auto-disables when `items.length <= 1`; defaults `label`/`icon`/`defaultValue` to `'Company'`/`Icons.apartment_rounded`/`'Select Company'`. Optional `enabled` (default `true`, ANDed with the auto-disable check) lets a caller force it read-only, e.g. a view-mode form — see the Overtime case study. Also forwards `searchController`/`searchHint`/`filterLocally`. |
 | `FeatureFilterDrawer` | The `Scaffold.endDrawer` chrome every filter drawer needs — header/close button, skeleton while utils load, error card on failure, optional "Reset Filters" button. Pass your dropdowns as `children`. |
 | `FeatureFilterBottomSheet` + `showFeatureFilterBottomSheet()` | Modal-bottom-sheet counterpart to `FeatureFilterDrawer`, for a paginated list hosted inside a screen's **tab** rather than as its own routed screen — capped to at most half the screen height. See [§7 → List tab](#list-tab-a-paginated-list-hosted-inside-a-screens-tab). |
 | `MultiSelectField` + `MultiSelectPickerSheet<T>` + `showMultiSelectPickerSheet()` | For a field whose payload is genuinely an array of **multiple** selected ids (rare — most "array in the API" fields still only ever hold one id in practice, see the Workshifts case study). The picker sheet is a bottom sheet with search/checkboxes/"Load More" that — unlike `SearchableDropdown` — updates *live* while open, if the caller wraps its `builder` in a `Consumer<YourProvider>`. |
@@ -383,6 +383,11 @@ Keep a text `search` filter under the report app bar; put all other filters in a
 bottom sheet, with its filter button inside the search field when search exists and in app-bar
 actions otherwise. The drawer must always begin with `CompanyFilterDropdown`, populated from the
 utils response's `companies: [{id, name}]` list and selected with the page's current company id;
+every dropdown in the drawer (company and each catalogue `select` filter) is searchable: the report
+screen's `State` owns one `TextEditingController` per dropdown and passes `searchController` plus
+`filterLocally: true`, because the utils endpoint returns each source's full option list in one response
+(no server-side search), so filtering happens client-side against the option's display text (employee
+options match on code or name);
 therefore it and its filter button remain available even when the catalogue declares no other
 filters. Treat company as this implicit page-level filter and suppress any duplicate catalogue
 definition keyed as `company`/`company_id` or sourced from `companies`. Changing company clears
@@ -833,8 +838,11 @@ See the [Attendance Records case study](#attendance-records-file-split) and
   Keep the "remember it in the provider" alternative (pinning the picked model next to its
   `PagedOptionList`) in mind only if a selection must outlive its screen.
 - **`SearchableDropdown`'s search box has no `onChanged`/`onSearchChanged` hook.** The
-  `TextEditingController` you pass only backs the text field in the open panel; nothing filters
-  the already-loaded options client-side. If you need the search text to actually hit a server-side
+  `TextEditingController` you pass only backs the text field in the open panel; unless you opt in with
+  `filterLocally: true` (right for a fully-loaded, unpaginated list, e.g. the report filter drawer),
+  nothing filters the already-loaded options client-side. Never set `filterLocally` on a server-searched
+  dropdown: `items` is already the server's matches, and a second client-side pass would hide results the
+  server matched on a field other than the display text. If you need the search text to actually hit a server-side
   `?xxx_search=` param (which is the whole point once a list is paginated), attach your own
   `controller.addListener(...)` in `initState` and debounce a provider call from there — see
   `_onFilterLocationSearchChanged` / `_onLocationSearchChanged` in `workshifts_screen.dart`. This was

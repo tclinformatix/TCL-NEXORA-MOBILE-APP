@@ -39,6 +39,7 @@ class SearchableDropdown extends FormField<String> {
   final bool isLoadingMore;
   final VoidCallback? onLoadMore;
   final String loadMoreLabel;
+  final bool filterLocally;
 
   SearchableDropdown({
     super.key,
@@ -63,6 +64,7 @@ class SearchableDropdown extends FormField<String> {
     this.isLoadingMore = false,
     this.onLoadMore,
     this.loadMoreLabel = 'Load More',
+    this.filterLocally = false,
   }) : super(
          initialValue: selectedValue ?? defaultValue,
          enabled: enabled,
@@ -90,6 +92,7 @@ class SearchableDropdown extends FormField<String> {
              isLoadingMore: isLoadingMore,
              onLoadMore: onLoadMore,
              loadMoreLabel: loadMoreLabel,
+             filterLocally: filterLocally,
              onSelected: (v) {
                field.didChange(v);
                onChanged(v);
@@ -160,6 +163,7 @@ class _SearchableDropdownField extends StatefulWidget {
   final bool isLoadingMore;
   final VoidCallback? onLoadMore;
   final String loadMoreLabel;
+  final bool filterLocally;
   final ValueChanged<String?> onSelected;
 
   const _SearchableDropdownField({
@@ -181,6 +185,7 @@ class _SearchableDropdownField extends StatefulWidget {
     required this.isLoadingMore,
     this.onLoadMore,
     required this.loadMoreLabel,
+    required this.filterLocally,
     required this.onSelected,
   });
 
@@ -278,6 +283,9 @@ class _SearchableDropdownFieldState extends State<_SearchableDropdownField>
     if (!_open) return;
     setState(() => _open = false);
     _portalController.hide();
+    // A local-only query has no meaning once the menu is gone, so don't let
+    // it filter the list the next time the menu opens.
+    if (widget.filterLocally) widget.searchController?.clear();
   }
 
   void _select(String? value) {
@@ -395,8 +403,8 @@ class _SearchableDropdownFieldState extends State<_SearchableDropdownField>
           isDense: widget.isDense,
           visualDensity: widget.isDense ? VisualDensity.compact : null,
           contentPadding: !widget.isDense
-              ? EdgeInsets.zero
-              : const EdgeInsets.fromLTRB(0, 10, 6, 10),
+              ? widget.icon != null ? EdgeInsets.zero : const EdgeInsets.only(left: 8)
+              : EdgeInsets.fromLTRB(widget.icon != null ? 0 : 8, 10, 6, 10),
           prefixIcon: widget.icon != null ? Icon(widget.icon) : null,
           suffixIcon: AnimatedRotation(
             turns: _open ? 0.5 : 0,
@@ -459,6 +467,7 @@ class _SearchableDropdownFieldState extends State<_SearchableDropdownField>
                 isLoadingMore: widget.isLoadingMore,
                 onLoadMore: widget.onLoadMore,
                 loadMoreLabel: widget.loadMoreLabel,
+                filterLocally: widget.filterLocally,
                 onSelected: _select,
               ),
             ),
@@ -483,6 +492,7 @@ class _SearchableDropdownPanel extends StatefulWidget {
   final bool isLoadingMore;
   final VoidCallback? onLoadMore;
   final String loadMoreLabel;
+  final bool filterLocally;
   final ValueChanged<String?> onSelected;
 
   const _SearchableDropdownPanel({
@@ -497,6 +507,7 @@ class _SearchableDropdownPanel extends StatefulWidget {
     required this.isLoadingMore,
     this.onLoadMore,
     required this.loadMoreLabel,
+    required this.filterLocally,
     required this.onSelected,
   });
 
@@ -517,13 +528,6 @@ class _SearchableDropdownPanelState extends State<_SearchableDropdownPanel> {
   @override
   Widget build(BuildContext context) {
     final searchController = widget.searchController;
-    final values = widget.values;
-    final includeDefaultRow =
-        values == null || !values.contains(widget.defaultValue);
-    final rows = <String>[
-      if (includeDefaultRow) widget.defaultValue,
-      ...?values,
-    ];
     final currentValue = widget.selectedValue ?? widget.defaultValue;
 
     return Material(
@@ -556,72 +560,94 @@ class _SearchableDropdownPanelState extends State<_SearchableDropdownPanel> {
                 ),
               ),
             Flexible(
-              child: widget.isLoading
-                  ? const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 28),
-                      child: Center(
-                        child: SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        ),
+              child: widget.filterLocally && searchController != null
+                  ? ListenableBuilder(
+                      listenable: searchController,
+                      builder: (context, _) => _buildList(
+                        context,
+                        _rows(searchController.text),
+                        currentValue,
                       ),
                     )
-                  : rows.isEmpty
-                  ? Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 28,
-                        horizontal: 12,
-                      ),
-                      child: Center(
-                        child: Text(
-                          'No options found',
-                          style: Theme.of(context).textTheme.bodySmall,
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                    )
-                  : Scrollbar(
-                      controller: _scrollController,
-                      child: ListView.builder(
-                        controller: _scrollController,
-                        shrinkWrap: true,
-                        padding: EdgeInsets.zero,
-                        itemCount: rows.length + (widget.hasMore ? 1 : 0),
-                        itemBuilder: (context, index) {
-                          if (index >= rows.length) {
-                            return _LoadMoreRow(
-                              isLoadingMore: widget.isLoadingMore,
-                              label: widget.loadMoreLabel,
-                              onTap: widget.isLoadingMore
-                                  ? null
-                                  : widget.onLoadMore,
-                            );
-                          }
-                          final row = rows[index];
-                          final isSelected = row == currentValue;
-                          return InkWell(
-                            onTap: () => widget.onSelected(row),
-                            child: Container(
-                              color: isSelected
-                                  ? AppTheme.primaryColor.withAlpha(50)
-                                  : null,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 12,
-                              ),
-                              child: Text(
-                                row,
-                                style: Theme.of(context).textTheme.bodySmall,
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
+                  : _buildList(context, _rows(''), currentValue),
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  /// The rows to show for [query]. The default ("All …") row is only offered
+  /// while nothing is typed, and only filtered when [filterLocally] is on.
+  List<String> _rows(String query) {
+    final values = widget.values;
+    final needle = widget.filterLocally ? query.trim().toLowerCase() : '';
+    final includeDefaultRow =
+        needle.isEmpty &&
+        (values == null || !values.contains(widget.defaultValue));
+    return <String>[
+      if (includeDefaultRow) widget.defaultValue,
+      ...?values?.where(
+        (value) => needle.isEmpty || value.toLowerCase().contains(needle),
+      ),
+    ];
+  }
+
+  Widget _buildList(
+    BuildContext context,
+    List<String> rows,
+    String currentValue,
+  ) {
+    if (widget.isLoading) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 28),
+        child: Center(
+          child: SizedBox(
+            width: 20,
+            height: 20,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+        ),
+      );
+    }
+    if (rows.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 12),
+        child: Center(
+          child: Text(
+            'No options found',
+            style: Theme.of(context).textTheme.bodySmall,
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
+    }
+    return Scrollbar(
+      controller: _scrollController,
+      child: ListView.builder(
+        controller: _scrollController,
+        shrinkWrap: true,
+        padding: EdgeInsets.zero,
+        itemCount: rows.length + (widget.hasMore ? 1 : 0),
+        itemBuilder: (context, index) {
+          if (index >= rows.length) {
+            return _LoadMoreRow(
+              isLoadingMore: widget.isLoadingMore,
+              label: widget.loadMoreLabel,
+              onTap: widget.isLoadingMore ? null : widget.onLoadMore,
+            );
+          }
+          final row = rows[index];
+          final isSelected = row == currentValue;
+          return InkWell(
+            onTap: () => widget.onSelected(row),
+            child: Container(
+              color: isSelected ? AppTheme.primaryColor.withAlpha(50) : null,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+              child: Text(row, style: Theme.of(context).textTheme.bodySmall),
+            ),
+          );
+        },
       ),
     );
   }

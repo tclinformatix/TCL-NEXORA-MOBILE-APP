@@ -594,6 +594,19 @@ class ApiEndpoints {
   static const String salaryAdvanceManagementDisburseBatch =
       '$salaryAdvanceManagementBaseUrl/disburse-batch/';
 
+  // Salary Advance Reports
+  static const String salaryAdvanceReportsBaseUrl = '$salaryAdvanceManagementBaseUrl/reports';
+  static const String salaryAdvanceReportsCatalogue =
+      '$salaryAdvanceReportsBaseUrl/catalogue/list/';
+  static const String salaryAdvanceReportsUtils =
+      '$salaryAdvanceReportsBaseUrl/catalogue/utils/';
+  static String salaryAdvanceReportPreview(String slug) =>
+      '$salaryAdvanceReportsBaseUrl/$slug/preview/';
+  static String salaryAdvanceReportPdf(String slug) =>
+      '$salaryAdvanceReportsBaseUrl/$slug/pdf/';
+  static String salaryAdvanceReportExcel(String slug) =>
+      '$salaryAdvanceReportsBaseUrl/$slug/excel/';
+
   // Accounting Endpoints
   static const String accountingBaseUrl = '/accounting';
   static const String accountingUtilsBaseUrl =

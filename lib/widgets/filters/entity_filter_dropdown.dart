@@ -58,6 +58,7 @@ class EntityFilterDropdown<T> extends StatelessWidget {
   final bool isLoadingMore;
   final VoidCallback? onLoadMore;
   final String loadMoreLabel;
+  final bool filterLocally;
 
   const EntityFilterDropdown({
     super.key,
@@ -81,6 +82,7 @@ class EntityFilterDropdown<T> extends StatelessWidget {
     this.isLoadingMore = false,
     this.onLoadMore,
     this.loadMoreLabel = 'Load More',
+    this.filterLocally = false,
   });
 
   /// [selectedId]'s item: from the loaded [items] when present, otherwise the
@@ -131,6 +133,7 @@ class EntityFilterDropdown<T> extends StatelessWidget {
       isLoadingMore: isLoadingMore,
       onLoadMore: onLoadMore,
       loadMoreLabel: loadMoreLabel,
+      filterLocally: filterLocally,
       onChanged: (value) {
         if (value == null) {
           _remember(null);

@@ -66,6 +66,8 @@ import '../screens/attendance/overtime_screen.dart';
 import '../screens/attendance/overtime_record_details_screen.dart';
 import '../screens/attendance/holiday_screen.dart';
 import '../screens/attendance/company_holiday_details_screen.dart';
+import '../screens/salaryAdvance/salary_advance_report_screen.dart';
+import '../screens/salaryAdvance/salary_advance_reports_screen.dart';
 
 /// The app routes class.
 ///
@@ -98,6 +100,10 @@ class AppRoutes {
       '/salary-advance/salary-advance-approval';
   static const String salaryAdvanceManagement =
       '/salary-advance/salary-advance-management';
+  static const String salaryAdvanceReports =
+      '/salary-advance/salary-advance-reports';
+  static const String salaryAdvanceReport =
+      '/salary-advance/salary-advance-report';
 
   // Leave Management Routes
   static const String employeeLeaveManagement =
@@ -248,6 +254,8 @@ class AppRoutes {
     if (groupKey == 'salary-advance') {
       return switch (featureName) {
         'salary-advance-management' => AppRoutes.salaryAdvanceManagement,
+        'salary-advance-reports' => AppRoutes.salaryAdvanceReports,
+        'salary-advance-report' => AppRoutes.salaryAdvanceReport,
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
       };
     }
@@ -362,6 +370,8 @@ class AppRoutes {
     employeesAddEmployee: (context) => const AddEmployeeScreen(),
 
     salaryAdvanceManagement: (context) => const SalaryAdvanceManagement(),
+    salaryAdvanceReports: (context) => const SalaryAdvanceReportsScreen(),
+    salaryAdvanceReport: (context) => const SalaryAdvanceReportScreen(),
     employeeLeaveManagement: (context) => const EmployeeLeaveManagementScreen(),
     employeeLeaveManagementDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;

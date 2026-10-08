@@ -92,6 +92,10 @@ class _ReportViewState extends State<_ReportView> {
   final _searchController = TextEditingController();
   final _jumpController = TextEditingController();
   final Map<String, TextEditingController> _filterControllers = {};
+  // One long-lived search controller per dropdown: they must outlive the
+  // filter drawer, which is disposed on close (see EntityFilterDropdown).
+  final _companySearchController = TextEditingController();
+  final Map<String, TextEditingController> _selectSearchControllers = {};
   Timer? _searchDebounce;
   Timer? _filterDebounce;
 
@@ -111,6 +115,8 @@ class _ReportViewState extends State<_ReportView> {
     for (final filter in _drawerFilters) {
       if (filter.type == 'date' || filter.type == 'text') {
         _filterControllers[filter.key] = TextEditingController();
+      } else if (filter.type.toLowerCase() == 'select') {
+        _selectSearchControllers[filter.key] = TextEditingController();
       }
     }
     WidgetsBinding.instance.addPostFrameCallback((_) => _initialize());
@@ -123,6 +129,10 @@ class _ReportViewState extends State<_ReportView> {
     _searchController.dispose();
     _jumpController.dispose();
     for (final controller in _filterControllers.values) {
+      controller.dispose();
+    }
+    _companySearchController.dispose();
+    for (final controller in _selectSearchControllers.values) {
       controller.dispose();
     }
     super.dispose();
@@ -388,6 +398,9 @@ class _ReportViewState extends State<_ReportView> {
         CompanyFilterDropdown<ReportFilterOption>(
           isDense: true,
           isRequired: true,
+          searchController: _companySearchController,
+          searchHint: 'Search company',
+          filterLocally: true,
           items: provider.optionsFor('companies'),
           displayText: (company) => company.name,
           idOf: (company) => company.id is int
@@ -408,8 +421,12 @@ class _ReportViewState extends State<_ReportView> {
       case 'select':
         final options = provider.optionsFor(filter.source);
         return EntityFilterDropdown<ReportFilterOption>(
+          isDense: true,
           label: filter.label,
           defaultValue: filter.placeholder ?? 'All ${filter.label}',
+          searchController: _selectSearchControllers[filter.key],
+          searchHint: 'Search ${filter.label}',
+          filterLocally: true,
           items: options,
           displayText: (option) => option.displayName,
           idOf: (option) => option.id,
@@ -441,7 +458,8 @@ class _ReportViewState extends State<_ReportView> {
           onTap: () => _pickDate(filter, provider, selected),
         );
       default:
-        final controller = _filterControllers[filter.key]!;
+        final controller = _filterControllers[filter.key];
+        if (controller == null) return const SizedBox.shrink();
         return CustomTextFormField(
           controller: controller,
           label: filter.label,

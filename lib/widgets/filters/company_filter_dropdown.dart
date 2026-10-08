@@ -38,6 +38,7 @@ class CompanyFilterDropdown<T> extends StatelessWidget {
   final bool isLoading;
   final String? disabledHint;
   final bool enabled;
+  final bool filterLocally;
 
   const CompanyFilterDropdown({
     super.key,
@@ -57,6 +58,7 @@ class CompanyFilterDropdown<T> extends StatelessWidget {
     this.isLoading = false,
     this.disabledHint,
     this.enabled = true,
+    this.filterLocally = false,
   });
 
   @override
@@ -78,6 +80,7 @@ class CompanyFilterDropdown<T> extends StatelessWidget {
       enabled: enabled && items.length > 1,
       isLoading: isLoading,
       disabledHint: disabledHint,
+      filterLocally: filterLocally,
     );
   }
 }
