@@ -610,7 +610,7 @@ class _AttendanceSettingsScreenState extends State<AttendanceSettingsScreen> {
               );
             }
             return Column(
-              spacing: 4,
+              spacing: 12,
               children: [generalCard, trackingCard, rulesCard],
             );
           },

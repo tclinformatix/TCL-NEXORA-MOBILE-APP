@@ -240,11 +240,11 @@ class MyEncashmentListCard extends StatelessWidget {
       employee.designation,
       employee.department,
     ].where((part) => part.isNotEmpty).join('  •  ');
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 6),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
+    return InkWell(
+      onTap: onTap,
+      child: Card(
+        margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 16),
+        clipBehavior: Clip.antiAlias,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(10, 0, 0, 10),
           child: Column(

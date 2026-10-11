@@ -72,7 +72,7 @@ class EmployeeEarlyPayoutDetailsScreen extends StatelessWidget {
           IconButton(
             tooltip: 'Mark as Paid',
             onPressed: () => _markAsPaid(context, provider, refreshList),
-            icon: const Icon(Icons.price_check_rounded, color: Colors.green),
+            icon: const Icon(Icons.done_all_rounded, color: Colors.green),
           ),
       ],
       extraFabActions: [

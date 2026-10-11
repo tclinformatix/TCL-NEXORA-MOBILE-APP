@@ -354,7 +354,7 @@ class _MyEncashmentRequestsScreenState
       case DataUiStatus.loaded:
         return [
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 88),
+            padding: const EdgeInsets.fromLTRB(0, 4, 0, 88),
             sliver: SliverList.builder(
               itemCount: provider.items.length,
               itemBuilder: (context, index) {
