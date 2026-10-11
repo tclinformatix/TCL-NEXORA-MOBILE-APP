@@ -650,6 +650,43 @@ class ApiEndpoints {
   static String employeeEarlyPayoutHistoryById(String pk) =>
       '$employeeEarlyPayoutBaseUrl/$pk/history/';
 
+  // My Investment Requests (self-service investment declarations)
+  static const String myInvestmentBaseUrl =
+      '$employeeBaseUrl/employee/employee-investment-requests';
+  static const String myInvestmentUtils = '$myInvestmentBaseUrl/utils/';
+  static const String myInvestmentFetch = '$myInvestmentBaseUrl/fetch/';
+  static String myInvestmentDetail(String pk) =>
+      '$myInvestmentBaseUrl/$pk/details/';
+  static const String myInvestmentCreate = '$myInvestmentBaseUrl/create/';
+  static String myInvestmentUpdate(String pk) =>
+      '$myInvestmentBaseUrl/$pk/update/';
+  static String myInvestmentCancel(String pk) =>
+      '$myInvestmentBaseUrl/$pk/cancel/';
+  static String myInvestmentSubmit(String pk) =>
+      '$myInvestmentBaseUrl/$pk/submit/';
+
+  // Employee Investment Management (HR counterpart of My Investment Requests)
+  static const String employeeInvestmentBaseUrl =
+      '$employeeBaseUrl/employee/employee-investment-management';
+  static const String employeeInvestmentUtils =
+      '$employeeInvestmentBaseUrl/utils/';
+  static const String employeeInvestmentFetch =
+      '$employeeInvestmentBaseUrl/fetch/';
+  static String employeeInvestmentDetail(String pk) =>
+      '$employeeInvestmentBaseUrl/$pk/details/';
+  static const String employeeInvestmentCreate =
+      '$employeeInvestmentBaseUrl/create/';
+  static String employeeInvestmentUpdate(String pk) =>
+      '$employeeInvestmentBaseUrl/$pk/update/';
+  static String employeeInvestmentCancel(String pk) =>
+      '$employeeInvestmentBaseUrl/$pk/cancel/';
+  static String employeeInvestmentSubmit(String pk) =>
+      '$employeeInvestmentBaseUrl/$pk/submit/';
+  static const String employeeInvestmentModelHistory =
+      '$employeeInvestmentBaseUrl/model-history/';
+  static String employeeInvestmentHistoryById(String pk) =>
+      '$employeeInvestmentBaseUrl/$pk/history/';
+
   // Accounting Endpoints
   static const String accountingBaseUrl = '/accounting';
   static const String accountingUtilsBaseUrl =

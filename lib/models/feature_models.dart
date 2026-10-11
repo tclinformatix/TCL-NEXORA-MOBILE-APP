@@ -479,19 +479,27 @@ const Map<String, dynamic> featurePriorities = {
       },
     },
   },
-  'investment': {
+  'investment-management': {
     'priority': 11,
     'icon': Icons.trending_up_rounded,
-    'label': 'Investment',
+    'label': 'Investment Management',
     'children': {
-      'investment-approval': {
+      'employee-investment-management': {
         'priority': 1,
-        'label': 'Investment Approval'
+        'label': 'Employee Investment Management',
       },
-      'investment-signatory': {
+      'employee-investment-request': {
         'priority': 2,
-        'label': 'Investment Signatory'
+        'label': 'My Investment Requests',
       },
+      // 'investment-approval': {
+      //   'priority': 3,
+      //   'label': 'Investment Approval'
+      // },
+      // 'investment-signatory': {
+      //   'priority': 4,
+      //   'label': 'Investment Signatory'
+      // },
     },
   },
   'loan': {

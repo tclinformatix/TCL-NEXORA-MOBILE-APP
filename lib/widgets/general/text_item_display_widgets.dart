@@ -64,6 +64,8 @@ class TitleValueText extends StatelessWidget {
   final Widget? widgetValue;
   final TextStyle? style;
   final TextStyle? valueStyle;
+  final int? maxLines;
+  final TextOverflow? textOverflow;
 
   const TitleValueText({
     super.key,
@@ -72,11 +74,15 @@ class TitleValueText extends StatelessWidget {
     this.widgetValue,
     this.style,
     this.valueStyle,
+    this.maxLines,
+    this.textOverflow,
   });
 
   @override
   Widget build(BuildContext context) {
     return RichText(
+      maxLines: maxLines,
+      overflow: textOverflow ?? TextOverflow.clip,
       text: TextSpan(
         children: [
           TextSpan(

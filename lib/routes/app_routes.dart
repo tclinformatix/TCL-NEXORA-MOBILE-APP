@@ -36,6 +36,10 @@ import '../screens/projectManagement/boq_header_line_items_screen.dart';
 import '../screens/projectManagement/boq_management_screen.dart';
 import '../screens/projectManagement/project_works_screen.dart';
 import '../screens/requisitionManagement/requisition_details_screen.dart';
+import '../screens/investmentManagement/employee_investment_details_screen.dart';
+import '../screens/investmentManagement/employee_investment_management_screen.dart';
+import '../screens/investmentManagement/my_investment_request_details_screen.dart';
+import '../screens/investmentManagement/my_investment_requests_screen.dart';
 import '../screens/salaryAdvance/employee_early_payout_details_screen.dart';
 import '../screens/salaryAdvance/employee_early_payouts_screen.dart';
 import '../screens/salaryAdvance/my_early_payout_details_screen.dart';
@@ -116,6 +120,16 @@ class AppRoutes {
       '/salary-advance/employee-payroll-payment-collection-request';
   static const String employeeEarlyPayoutDetails =
       '/salary-advance/employee-early-payout-details';
+
+  // Investment Routes
+  static const String myInvestmentRequests =
+      '/investment-management/employee-investment-request';
+  static const String myInvestmentRequestDetails =
+      '/investment-management/my-investment-request-details';
+  static const String employeeInvestmentManagement =
+      '/investment-management/employee-investment-management';
+  static const String employeeInvestmentDetails =
+      '/investment-management/employee-investment-details';
 
   // Leave Management Routes
   static const String employeeLeaveManagement =
@@ -274,6 +288,14 @@ class AppRoutes {
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
       };
     }
+    if (groupKey == 'investment-management') {
+      return switch (featureName) {
+        'employee-investment-request' => AppRoutes.myInvestmentRequests,
+        'employee-investment-management' =>
+          AppRoutes.employeeInvestmentManagement,
+        _ => featureRoute(groupKey: groupKey, featureName: featureName),
+      };
+    }
     if (groupKey == 'leave-management') {
       return switch (featureName) {
         'employee-leave-management' => AppRoutes.employeeLeaveManagement,
@@ -396,6 +418,17 @@ class AppRoutes {
     employeeEarlyPayoutDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return EmployeeEarlyPayoutDetailsScreen(requestId: args);
+    },
+    myInvestmentRequests: (context) => const MyInvestmentRequestsScreen(),
+    myInvestmentRequestDetails: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments as int;
+      return MyInvestmentRequestDetailsScreen(investmentId: args);
+    },
+    employeeInvestmentManagement: (context) =>
+        const EmployeeInvestmentManagementScreen(),
+    employeeInvestmentDetails: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments as int;
+      return EmployeeInvestmentDetailsScreen(investmentId: args);
     },
     employeeLeaveManagement: (context) => const EmployeeLeaveManagementScreen(),
     employeeLeaveManagementDetails: (context) {

@@ -24,6 +24,7 @@ enum SignatoryTaskType {
   attendanceRegularizationRequest,
   leaveEncashment,
   payrollPaymentCollection,
+  employeeInvestment,
 }
 
 extension SignatoryTaskTypeApiName on SignatoryTaskType {
@@ -32,6 +33,7 @@ extension SignatoryTaskTypeApiName on SignatoryTaskType {
       'attendance_regularization_request',
     SignatoryTaskType.leaveEncashment => 'leave_encashment',
     SignatoryTaskType.payrollPaymentCollection => 'payroll_payment_collection',
+    SignatoryTaskType.employeeInvestment => 'employee_investment',
     _ => name,
   };
 }

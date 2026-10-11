@@ -1524,6 +1524,66 @@ and can be passed in.
   - The delete URL is again written `$baseUrlapi/...` (a missing slash). Both audit endpoints are `model-history/` and `{id}/history/`.
 - Not exercised against a live backend: the API samples are the only evidence for response shapes.
 
+### My Investment Requests & Employee Investment Management (`lib/screens/investmentManagement/`)
+
+Investment declarations (type, fiscal year, amount, dates, description, one supporting document): the employee declares their own
+(`employee-investment-requests/`, permission `employee-investment-request` = `PermissionFeature.myInvestmentRequests`) and HR manages
+everyone's (`employee-investment-management/`, `employee-investment-management` = `PermissionFeature.employeeInvestmentManagement`). Both
+are HRM-backend, sidebar-reachable, and live under the `investment` group. A declaration's life is Draft → (details page) Submit → Pending →
+Approved / Rejected, with Cancel available while it is editable. Same shape as the Early Payout pair, so read
+[Employee Early Payouts](#employee-early-payouts-libscreenssalaryadvanceemployee_early_payouts_screendart-employee_early_payout_details_screendart)
+alongside; unlike it, **this pair shares everything below the permission key** — nothing is duplicated between the two features.
+
+- **What is shared** (change these and both features move): `models/investmentManagement/investment_models.dart` (one set of models,
+  including the HR-only employee option / audit-history data, plus `InvestmentFormData` — the form's output and the multipart field map);
+  `InvestmentRepositoryBase` + `InvestmentEndpoints` (`.self` / `.management`: static utils, list, detail, create, update, cancel, submit);
+  `InvestmentsProviderBase` (permissions, Investment Type / Fiscal Year / Status filters, search, pagination, `runCreate`);
+  `InvestmentDetailsProviderBase` (permissions, record, update / cancel / submit, a protected `runMutation`, a lazy
+  `loadInvestmentTypes()` for the edit form); `InvestmentsListScreen`, `InvestmentDetailsScreen`, `InvestmentFormModal`,
+  `InvestmentListCard`. The four screens that routes point at are thin wrappers.
+- **What is HR-only:** `EmployeeInvestmentRepository` (`employee=true` lookup, audit by id), `EmployeeInvestmentsProvider` (list:
+  `view`/`create`/`audit-view`/`audit-view-model`; Company + Employee filters and the form's own employee `PagedOptionList`; implements
+  `InvestmentEmployeeSource`) and `EmployeeInvestmentDetailsProvider` (+ `audit-view`, history). The self-service side has no audit.
+  Tests: `test/models/investment_models_test.dart`, `test/providers/{employee,my}_investments_provider_test.dart`,
+  `test/widgets/investment_form_modal_test.dart`.
+- **How the differences are plugged in, without `if (isEmployee)` in the shared code:**
+  - *Scope hooks on the list provider base.* `companyFilterId` / `employeeFilterId` feed `company_id` / `employee_id` into the list call;
+    `onStaticUtilsLoaded()` (HR auto-selects the first company), `loadScopeFilterOptions()` and `clearScopeFilters()` (reset returns HR to the
+    first company with no employee). The base knows nothing about companies or employees.
+  - *`leadingFilters` on the list screen.* The doc gives each feature a different filter set, so the screen always renders Fiscal Year and
+    Status and takes the rest as widgets placed before them: self-service passes Investment Type; HR passes Company and Employee (its search
+    controllers live in `EmployeeInvestmentManagementScreen`'s `State`, per the dropdown-controller rule in §11; `onFiltersReset` clears them).
+  - *Capability interface for the form.* `InvestmentEmployeeSource` (a `Listenable`) is what the create form needs to show Company + Employee
+    fields; hand the modal an `employeeSource` and they appear, leave it out for the self-service form. `extraFabActions` / `onViewHistory`
+    carry the audit entries.
+- **Create / edit form** (`InvestmentFormModal`): fiscal year (a dropdown of current year ±3, plus the record's own year when editing),
+  investment type (from the utils map), amount, investment date (never in the future), optional maturity date (always after the investment
+  date; cleared if the investment date moves past it), description and **one** document (pdf/doc/docx/jpg/jpeg/png ≤ 10MB). It validates
+  locally — the amount is > 0 and ≤ 99,999,999.99, and the investment date must fall in the fiscal year or the next — and pops an
+  `InvestmentFormData`. The company in the HR form only scopes the employee lookup and is never submitted. Editing changes every field
+  except the employee.
+- **Multipart:** create and update go out as `multipart/form-data` (one `investment_document` file part when a file was picked), built in
+  `InvestmentRepositoryBase.sendMultipart` with the leave module's now-public `toMultipartFile`. On update an emptied optional field is sent
+  as `''` (the backend should read it as null) so clearing it really clears it; on create it is simply left out. Cancel is a body-less
+  `PATCH`, submit a body-less `POST`.
+- **Details page:** two tabs (Details; a read-only Signatories tab once the backend returns layers — approve / reject / override / audit are
+  all `false`, `SignatoryTaskType.employeeInvestment` = `employee_investment`). Cancel / Submit / Edit are FAB actions, each gated on its
+  permission *and* the `can_cancel` / `can_submit` / `can_edit` flag; the document opens through `DownloadManager.openRemoteFile` using the
+  leave module's `EmployeeLeaveDocumentTile`. A created declaration is a Draft, so creating opens straight into the details page.
+- **Judgment calls (the API doc is silent or inconsistent) — revisit if the backend disagrees:**
+  - The doc names the HR list filters Company / Employee / Fiscal Year / Status (no Investment Type, though `fetch/` accepts
+    `investment_type`) and the self-service ones Investment Type / Fiscal Year / Status; both were built exactly as listed.
+  - The employee lookup documents `employees_page` but no search param; `employee_search` is assumed by analogy with every sibling
+    feature's employee lookup (harmless if ignored — Load More still works).
+  - The doc gives no group for the two slugs; they sit under the existing `investment` sidebar group as priorities 1 and 2, with
+    Investment Approval / Signatory moved to 3 and 4. If the backend files them elsewhere, only `featurePriorities` and `resolveRoute()`
+    need to move.
+  - `signatory_history` in the details response is ignored (the shared Signatories tab fetches entry history itself).
+  - Statuses are title-case (`Draft`, `Pending`, …), unlike Salary Advance's upper-case keys, so `investmentStatusColor` is its own map.
+  - The doc offers no way to remove a document without replacing it, so the edit form only shows the existing one and lets the user
+    replace it.
+- Not exercised against a live backend: the API samples are the only evidence for response shapes.
+
 ### Signatory Layers (`lib/screens/leaveManagement/signatory_layers_screen.dart`, `signatory_layer_details_screen.dart`)
 
 Reference for the [step-by-step list screen](#step-by-step-list-screen-a-chain-of-dependent-selections):
@@ -1630,3 +1690,5 @@ configuration. See [Reports catalogue and report screens](#reports-catalogue-and
 | A fake repository for provider / modal widget tests | `test/helpers/fake_signatory_layer_repository.dart` |
 | An HR twin of a self-service feature where the list screen and form modal can be shared too (extra run-scoped filter, capability interface for an extra form field, per-feature actions passed in) | `EmployeeEarlyPayoutsProvider` over `EarlyPayoutsProviderBase`, `EarlyPayoutsListScreen`, `EarlyPayoutFormModal` + `EarlyPayoutEmployeeSource` — see the [Employee Early Payouts case study](#employee-early-payouts-libscreenssalaryadvanceemployee_early_payouts_screendart-employee_early_payout_details_screendart) |
 | A shared payroll-snapshot (earnings vs deductions, carried forward) display, and a self-service create-a-Draft → details-page-actions feature with a company-scoped paginated lookup | `PayrollBreakdownView` (`lib/widgets/sections/payroll_breakdown_view.dart`) + `MyEarlyPayoutsProvider` / `MyEarlyPayoutDetailsProvider` + `my_early_payouts_screen.dart` — see the [My Early Payouts case study](#my-early-payouts-libscreenssalaryadvancemy_early_payouts_screendart-my_early_payout_details_screendart) |
+
+| A self-service / HR pair that shares **everything** below the permission key (repository base, both provider bases, list screen, details screen, form modal, models), with the list filters and the HR-only form fields passed in; a form with a single optional file sent as multipart | `InvestmentsProviderBase` / `InvestmentDetailsProviderBase` / `InvestmentRepositoryBase`, `InvestmentsListScreen` (`leadingFilters`), `InvestmentDetailsScreen`, `InvestmentFormModal` + `InvestmentEmployeeSource` in `lib/screens/investmentManagement/` — see the [Investment case study](#my-investment-requests--employee-investment-management-libscreensinvestmentmanagement) |

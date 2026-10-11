@@ -29,7 +29,7 @@ Future<Response<dynamic>> sendLeaveMultipart({
     formData.fields.add(MapEntry('removed_docs', id.toString()));
   }
   for (final file in documents) {
-    formData.files.add(MapEntry('documents', await _toMultipartFile(file)));
+    formData.files.add(MapEntry('documents', await toMultipartFile(file)));
   }
 
   final options = Options(
@@ -41,7 +41,9 @@ Future<Response<dynamic>> sendLeaveMultipart({
       : apiService.dio.post<dynamic>(url, data: formData, options: options);
 }
 
-Future<MultipartFile> _toMultipartFile(PlatformFile file) async {
+/// Turns a picked file into a multipart part, from its bytes on web and its path
+/// elsewhere.
+Future<MultipartFile> toMultipartFile(PlatformFile file) async {
   final filename = file.name;
   if (kIsWeb) {
     final bytes = await file.readAsBytes();

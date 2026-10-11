@@ -31,7 +31,7 @@ const _hrmSectionKeys = {
   'salary',
   'salary-appraisal',
   'salary-advance',
-  'investment',
+  'investment-management',
   'loan'
 };
 

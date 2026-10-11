@@ -87,6 +87,8 @@ class PermissionFeature {
   static const taxManagement = "tax-management";
   static const employeeInvestment = "employee-investment";
   static const investment = "investment";
+  static const myInvestmentRequests = "employee-investment-request";
+  static const employeeInvestmentManagement = "employee-investment-management";
   static const investmentSignatory = "investment-signatory";
   static const investmentApproval = "investment-approval";
   static const salaryAppraisal = "salary-appraisal";

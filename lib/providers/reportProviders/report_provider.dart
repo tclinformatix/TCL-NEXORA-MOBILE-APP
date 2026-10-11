@@ -329,7 +329,11 @@ class ReportProvider extends ChangeNotifier {
       );
     } on ApiException catch (error) {
       CustomToast.showToast(
-        error.message ?? 'Failed to open the report PDF',
+        error.message ?? (
+            error.statusCode == 404
+            ? 'Requested Document not found in server'
+            : 'Failed to open the report PDF'
+        ),
         type: ToastType.error,
       );
     } catch (_) {

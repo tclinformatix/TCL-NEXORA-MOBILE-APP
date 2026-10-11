@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/widgets/loaders/skeleton/generic_skeleton_loaders.dart';
@@ -488,6 +489,10 @@ class _LeaveDocumentsSectionState extends State<LeaveDocumentsSection> {
         url: document.documentUrl,
         fileName: document.fileName,
       );
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404) {
+        CustomToast.showToast('Requested Document not found in server', type: ToastType.error);
+      }
     } catch (_) {
       CustomToast.showToast('Unable to open document', type: ToastType.error);
     } finally {

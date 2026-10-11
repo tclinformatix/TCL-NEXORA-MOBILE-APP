@@ -42,6 +42,10 @@ import 'package:nexora/providers/attendanceProviders/holiday_provider.dart';
 import 'package:nexora/providers/attendanceProviders/company_holiday_provider.dart';
 import 'package:nexora/providers/attendanceProviders/company_holiday_details_provider.dart';
 import 'package:nexora/providers/attendanceProviders/employee_specific_holiday_provider.dart';
+import 'package:nexora/providers/investmentManagementProviders/employee_investment_details_provider.dart';
+import 'package:nexora/providers/investmentManagementProviders/employee_investments_provider.dart';
+import 'package:nexora/providers/investmentManagementProviders/my_investment_details_provider.dart';
+import 'package:nexora/providers/investmentManagementProviders/my_investments_provider.dart';
 import 'package:nexora/providers/salaryAdvanceProviders/employee_early_payout_details_provider.dart';
 import 'package:nexora/providers/salaryAdvanceProviders/employee_early_payouts_provider.dart';
 import 'package:nexora/providers/salaryAdvanceProviders/my_early_payout_details_provider.dart';
@@ -71,6 +75,8 @@ import 'package:nexora/repositories/attendanceRepositories/employee_regularizati
 import 'package:nexora/repositories/attendanceRepositories/my_regularization_request_repository.dart';
 import 'package:nexora/repositories/attendanceRepositories/overtime_repository.dart';
 import 'package:nexora/repositories/attendanceRepositories/holiday_repository.dart';
+import 'package:nexora/repositories/investmentManagementRepositories/employee_investment_repository.dart';
+import 'package:nexora/repositories/investmentManagementRepositories/my_investment_repository.dart';
 import 'package:nexora/repositories/salaryAdvanceRepositories/employee_early_payout_repository.dart';
 import 'package:nexora/repositories/salaryAdvanceRepositories/my_early_payout_repository.dart';
 import 'package:nexora/repositories/salaryAdvanceRepositories/salary_advance_management_repository.dart';
@@ -245,6 +251,15 @@ Future<void> main() async {
           create: (context) => EmployeeEarlyPayoutRepository(
             apiService: context.read<ApiService>(),
             downloadManager: context.read<DownloadManager>(),
+          ),
+        ),
+        Provider(
+          create: (context) =>
+              MyInvestmentRepository(apiService: context.read<ApiService>()),
+        ),
+        Provider(
+          create: (context) => EmployeeInvestmentRepository(
+            apiService: context.read<ApiService>(),
           ),
         ),
         Provider(
@@ -487,6 +502,26 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => EmployeeEarlyPayoutDetailsProvider(
             repository: context.read<EmployeeEarlyPayoutRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => MyInvestmentsProvider(
+            repository: context.read<MyInvestmentRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => MyInvestmentDetailsProvider(
+            repository: context.read<MyInvestmentRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => EmployeeInvestmentsProvider(
+            repository: context.read<EmployeeInvestmentRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => EmployeeInvestmentDetailsProvider(
+            repository: context.read<EmployeeInvestmentRepository>(),
           ),
         ),
         ChangeNotifierProvider(
