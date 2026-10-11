@@ -607,6 +607,49 @@ class ApiEndpoints {
   static String salaryAdvanceReportExcel(String slug) =>
       '$salaryAdvanceReportsBaseUrl/$slug/excel/';
 
+  // My Early Payouts (self-service payroll payment collection)
+  static const String myEarlyPayoutBaseUrl =
+      '/service_payroll/my-payroll-payment-collection';
+  static const String myEarlyPayoutUtils = '$myEarlyPayoutBaseUrl/utils/';
+  static const String myEarlyPayoutFetch = '$myEarlyPayoutBaseUrl/fetch-all/';
+  static String myEarlyPayoutDetail(String pk) =>
+      '$myEarlyPayoutBaseUrl/$pk/fetch/';
+  static const String myEarlyPayoutCreate = '$myEarlyPayoutBaseUrl/create/';
+  static String myEarlyPayoutUpdate(String pk) =>
+      '$myEarlyPayoutBaseUrl/$pk/update/';
+  static String myEarlyPayoutSubmit(String pk) =>
+      '$myEarlyPayoutBaseUrl/$pk/submit/';
+  static String myEarlyPayoutDelete(String pk) =>
+      '$myEarlyPayoutBaseUrl/$pk/delete/';
+  static String myEarlyPayoutApplicationPdf(String pk) =>
+      '$myEarlyPayoutBaseUrl/$pk/application/pdf/';
+
+  // Employee Early Payouts (HR counterpart of My Early Payouts)
+  static const String employeeEarlyPayoutBaseUrl =
+      '/service_payroll/payroll-payment-collection';
+  static const String employeeEarlyPayoutUtils =
+      '$employeeEarlyPayoutBaseUrl/utils/';
+  static const String employeeEarlyPayoutFetch =
+      '$employeeEarlyPayoutBaseUrl/fetch-all/';
+  static String employeeEarlyPayoutDetail(String pk) =>
+      '$employeeEarlyPayoutBaseUrl/$pk/fetch/';
+  static const String employeeEarlyPayoutCreate =
+      '$employeeEarlyPayoutBaseUrl/create/';
+  static String employeeEarlyPayoutUpdate(String pk) =>
+      '$employeeEarlyPayoutBaseUrl/$pk/update/';
+  static String employeeEarlyPayoutSubmit(String pk) =>
+      '$employeeEarlyPayoutBaseUrl/$pk/submit/';
+  static String employeeEarlyPayoutDelete(String pk) =>
+      '$employeeEarlyPayoutBaseUrl/$pk/delete/';
+  static String employeeEarlyPayoutApplicationPdf(String pk) =>
+      '$employeeEarlyPayoutBaseUrl/$pk/application/pdf/';
+  static String employeeEarlyPayoutMarkAsPaid(String pk) =>
+      '$employeeEarlyPayoutBaseUrl/$pk/mark-as-paid/';
+  static const String employeeEarlyPayoutModelHistory =
+      '$employeeEarlyPayoutBaseUrl/model-history/';
+  static String employeeEarlyPayoutHistoryById(String pk) =>
+      '$employeeEarlyPayoutBaseUrl/$pk/history/';
+
   // Accounting Endpoints
   static const String accountingBaseUrl = '/accounting';
   static const String accountingUtilsBaseUrl =

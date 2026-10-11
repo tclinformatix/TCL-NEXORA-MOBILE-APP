@@ -42,6 +42,10 @@ import 'package:nexora/providers/attendanceProviders/holiday_provider.dart';
 import 'package:nexora/providers/attendanceProviders/company_holiday_provider.dart';
 import 'package:nexora/providers/attendanceProviders/company_holiday_details_provider.dart';
 import 'package:nexora/providers/attendanceProviders/employee_specific_holiday_provider.dart';
+import 'package:nexora/providers/salaryAdvanceProviders/employee_early_payout_details_provider.dart';
+import 'package:nexora/providers/salaryAdvanceProviders/employee_early_payouts_provider.dart';
+import 'package:nexora/providers/salaryAdvanceProviders/my_early_payout_details_provider.dart';
+import 'package:nexora/providers/salaryAdvanceProviders/my_early_payouts_provider.dart';
 import 'package:nexora/providers/salaryAdvanceProviders/salary_advance_management_provider.dart';
 import 'package:nexora/providers/leaveManagementProviders/employee_leave_management_details_provider.dart';
 import 'package:nexora/providers/leaveManagementProviders/employee_leave_management_provider.dart';
@@ -67,6 +71,8 @@ import 'package:nexora/repositories/attendanceRepositories/employee_regularizati
 import 'package:nexora/repositories/attendanceRepositories/my_regularization_request_repository.dart';
 import 'package:nexora/repositories/attendanceRepositories/overtime_repository.dart';
 import 'package:nexora/repositories/attendanceRepositories/holiday_repository.dart';
+import 'package:nexora/repositories/salaryAdvanceRepositories/employee_early_payout_repository.dart';
+import 'package:nexora/repositories/salaryAdvanceRepositories/my_early_payout_repository.dart';
 import 'package:nexora/repositories/salaryAdvanceRepositories/salary_advance_management_repository.dart';
 import 'package:nexora/repositories/leaveManagementRepositories/employee_leave_management_repository.dart';
 import 'package:nexora/repositories/leaveManagementRepositories/employee_encashment_management_repository.dart';
@@ -227,6 +233,18 @@ Future<void> main() async {
         Provider(
           create: (context) => SalaryAdvanceManagementRepository(
             apiService: context.read<ApiService>(),
+          ),
+        ),
+        Provider(
+          create: (context) => MyEarlyPayoutRepository(
+            apiService: context.read<ApiService>(),
+            downloadManager: context.read<DownloadManager>(),
+          ),
+        ),
+        Provider(
+          create: (context) => EmployeeEarlyPayoutRepository(
+            apiService: context.read<ApiService>(),
+            downloadManager: context.read<DownloadManager>(),
           ),
         ),
         Provider(
@@ -449,6 +467,26 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => SalaryAdvanceManagementProvider(
             repository: context.read<SalaryAdvanceManagementRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => MyEarlyPayoutsProvider(
+            repository: context.read<MyEarlyPayoutRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => MyEarlyPayoutDetailsProvider(
+            repository: context.read<MyEarlyPayoutRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => EmployeeEarlyPayoutsProvider(
+            repository: context.read<EmployeeEarlyPayoutRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => EmployeeEarlyPayoutDetailsProvider(
+            repository: context.read<EmployeeEarlyPayoutRepository>(),
           ),
         ),
         ChangeNotifierProvider(

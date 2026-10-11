@@ -486,7 +486,7 @@ class _ManualAttendanceScreenState extends State<ManualAttendanceScreen> {
       );
     }
 
-    return ExpandableFab(distance: 160, children: actions);
+    return ExpandableFab(distance: 140, children: actions);
   }
 
   Widget _buildListView(

@@ -36,6 +36,10 @@ import '../screens/projectManagement/boq_header_line_items_screen.dart';
 import '../screens/projectManagement/boq_management_screen.dart';
 import '../screens/projectManagement/project_works_screen.dart';
 import '../screens/requisitionManagement/requisition_details_screen.dart';
+import '../screens/salaryAdvance/employee_early_payout_details_screen.dart';
+import '../screens/salaryAdvance/employee_early_payouts_screen.dart';
+import '../screens/salaryAdvance/my_early_payout_details_screen.dart';
+import '../screens/salaryAdvance/my_early_payouts_screen.dart';
 import '../screens/salaryAdvance/salary_advance_management.dart';
 import '../screens/leaveManagement/employee_leave_management_details_screen.dart';
 import '../screens/leaveManagement/employee_leave_management_screen.dart';
@@ -104,6 +108,14 @@ class AppRoutes {
       '/salary-advance/salary-advance-reports';
   static const String salaryAdvanceReport =
       '/salary-advance/salary-advance-report';
+  static const String myEarlyPayouts =
+      '/salary-advance/my-payroll-payment-collection';
+  static const String myEarlyPayoutDetails =
+      '/salary-advance/my-early-payout-details';
+  static const String employeeEarlyPayouts =
+      '/salary-advance/employee-payroll-payment-collection-request';
+  static const String employeeEarlyPayoutDetails =
+      '/salary-advance/employee-early-payout-details';
 
   // Leave Management Routes
   static const String employeeLeaveManagement =
@@ -256,6 +268,9 @@ class AppRoutes {
         'salary-advance-management' => AppRoutes.salaryAdvanceManagement,
         'salary-advance-reports' => AppRoutes.salaryAdvanceReports,
         'salary-advance-report' => AppRoutes.salaryAdvanceReport,
+        'my-payroll-payment-collection' => AppRoutes.myEarlyPayouts,
+        'employee-payroll-payment-collection-request' =>
+          AppRoutes.employeeEarlyPayouts,
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
       };
     }
@@ -372,6 +387,16 @@ class AppRoutes {
     salaryAdvanceManagement: (context) => const SalaryAdvanceManagement(),
     salaryAdvanceReports: (context) => const SalaryAdvanceReportsScreen(),
     salaryAdvanceReport: (context) => const SalaryAdvanceReportScreen(),
+    myEarlyPayouts: (context) => const MyEarlyPayoutsScreen(),
+    myEarlyPayoutDetails: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments as int;
+      return MyEarlyPayoutDetailsScreen(requestId: args);
+    },
+    employeeEarlyPayouts: (context) => const EmployeeEarlyPayoutsScreen(),
+    employeeEarlyPayoutDetails: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments as int;
+      return EmployeeEarlyPayoutDetailsScreen(requestId: args);
+    },
     employeeLeaveManagement: (context) => const EmployeeLeaveManagementScreen(),
     employeeLeaveManagementDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;

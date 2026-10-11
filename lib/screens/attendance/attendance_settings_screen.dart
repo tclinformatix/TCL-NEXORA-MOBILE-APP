@@ -284,7 +284,7 @@ class _AttendanceSettingsScreenState extends State<AttendanceSettingsScreen> {
       if (!canShowFab) return null;
 
       return ExpandableFab(
-        distance: 160,
+        distance: 140,
         children: [
           if (provider.hasDeletePermission)
             ActionButton(

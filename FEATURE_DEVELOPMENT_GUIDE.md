@@ -302,6 +302,7 @@ period report is a smaller `AppBarChart` example.
 | `ModalHeaderSliverAppBar` | The header inside every `showModalBottomSheet` form/modal — icon, title (or `titleWidget`), close button. |
 | `TimelineEntry` | Timeline row with an optional expandable body and connector. Pass `nodeChild` for a number, icon, or short text inside the circular node; it is padded and scaled down to stay inside the node. |
 | `LeavePolicyApprovalWorkflow` (`lib/widgets/sections/`) | Shared responsive approval-hierarchy editor/viewer used by Leave Policy forms and details. It renders optional line-manager/department-lead stages, signatory-skip rules, the mandatory final-sanction stage, and a live flow preview. Omit callbacks for read-only details mode. |
+| `PayrollBreakdownView` (`lib/widgets/sections/`) + `PayrollBreakdownModel` (`lib/models/payroll_breakdown_models.dart`) | The approved payroll snapshot (`payroll_breakdown` in a payroll-record-backed response): an Earnings & Additions / Deductions & Recoveries ledger (side by side from 640px wide, stacked below), payment-status chip, settlement strip ending in net payable, plus "Outstanding Brought Forward" (only when non-empty) and "Outstanding Deductions (Carried Forward)" cards. Mirrors the web `PayrollBreakdownView`; the model's getters take each figure from its section first and fall back to `totals`. Pass `breakdown: null` for the "no snapshot" card and `requestedAmount` to add a "Requested Early Payout" figure. |
 | `PaginationNavigationWidget` | The `bottomNavigationBar` for every main paginated list — first/previous/next/last navigation, a page-size selector, and a compact current/total-page display that expands into the jump-to-page field. Pass the provider's `currentPage`, `totalPages`, `pageSize`, navigation callbacks, `onPageSizeChanged`, and a `jumpController`. |
 | `ExpandableFab` + `ActionButton` | Multi-action FAB (edit/delete/history/etc.) — pass 2+ `ActionButton`s as `children`. For exactly one available action, use a plain `FloatingActionButton` instead (see any `_buildFab` in the codebase for the "1 action → plain FAB, 2+ → ExpandableFab" branch). |
 | `selection_mode_widgets.dart` (`SelectionModeBar`, `SelectableListItem`, `BulkActionBar`) | The UI half of the [selection-mode bulk-action pattern](#list-screen-with-selection-mode-bulk-actions) — pairs with the `SelectionModeMixin` provider mixin ([§9](#9-provider-patterns)). `SelectableListItem` wraps a list card to add its checkbox/long-press/tap-to-toggle from the *outside*, so the card itself never needs to know selection mode exists. |
@@ -894,9 +895,9 @@ See the [Attendance Records case study](#attendance-records-file-split) and
   dangling unclosed paren); `dart format` also sometimes reflows a line past 80 chars in a way that
   trips the `curly_braces_in_flow_control_structures` lint on a pre-existing brace-less single-line
   `if` — just wrap it in braces, it's a 2-second fix.
-- **Compare analyzer output to a baseline, not to zero.** This app has ~53 pre-existing
-  warnings/infos unrelated to any given feature (unused imports in unrelated files, a few
-  `curly_braces_in_flow_control_structures` infos, etc.). Get a baseline count before your changes;
+- **Compare analyzer output to a baseline, not to zero.** This app has a handful of pre-existing
+  warnings/infos unrelated to any given feature (it was a single unused import in
+  `report_sections.dart` when My Early Payouts was built, and ~53 earlier). Get a baseline count before your changes;
   your bar is 0 *new* issues, not 0 total.
 
 ---
@@ -1429,6 +1430,100 @@ is My Encashment Requests' with a company/employee scope, so the feature is most
 - **Audit module data** (`EmployeeEncashmentHistoryByIdData`) is parsed defensively from `model_name` and the employee's
   name (flat or nested) — the doc only says "same structure as all audit history by id responses".
 
+### My Early Payouts (`lib/screens/salaryAdvance/my_early_payouts_screen.dart`, `my_early_payout_details_screen.dart`)
+
+Self-service early payout against an approved payroll run (`my-payroll-payment-collection/` endpoints, HRM backend, permission
+feature `my-payroll-payment-collection` = `PermissionFeature.myEarlyPayouts`, sidebar entry already under `salary-advance`,
+priority 6). The shape is My Encashment's — a Draft is created from the list, then updated / submitted / deleted from the
+details page — read [My Encashment Requests](#my-encashment-requests-libscreensleavemanagementmy_encashment_requests_screendart-my_encashment_request_details_screendart)
+alongside. It is built on pieces shared with [Employee Early Payouts](#employee-early-payouts-libscreenssalaryadvanceemployee_early_payouts_screendart-employee_early_payout_details_screendart)
+(see that case study for the sharing): `models/salaryAdvance/my_early_payout_models.dart`, `MyEarlyPayoutRepository` over
+`EarlyPayoutRepositoryBase`, `MyEarlyPayoutsProvider` (list: `view`/`create`) over `EarlyPayoutsProviderBase`,
+`MyEarlyPayoutDetailsProvider` (`view`/`update`/`delete`/`submit`/`export`) over `EarlyPayoutDetailsProviderBase`, the thin
+`my_early_payouts_screen.dart` / `my_early_payout_details_screen.dart` wrappers around `EarlyPayoutsListScreen` /
+`EarlyPayoutDetailsScreen`, `modals/early_payout_form_modal.dart`, `utils/my_early_payout_widgets.dart`, and the shared
+`PayrollBreakdownView`. Tests: `test/models/my_early_payout_models_test.dart`, `test/providers/my_early_payouts_provider_test.dart`,
+`test/widgets/payroll_breakdown_view_test.dart`, `test/widgets/early_payout_form_modal_test.dart`.
+
+- **Judgment calls (the API doc is silent or inconsistent) — revisit if the backend disagrees:**
+  - The doc gives the details page the slug `-payroll-payment-collection` (a leading-dash typo); the web uses
+    `my-payroll-payment-collection` for both pages, so both screens check that one key.
+  - The doc lists `audit-view` / `audit-view-model` but no audit endpoints, so no audit history is built and neither permission is
+    requested. `can_mark_as_paid` in the detail response is ignored (no endpoint documented).
+  - The delete URL is written `$baseUrlapi/...` — treated as a missing slash. Delete answers with an empty body.
+  - `fetch-all/` takes `search` although "List page filters" names only Company / Payroll Run / Status, so the list has a search
+    field with the filter icon in its suffix per [§7](#search-bar--filters-top-level-list-screens).
+  - Company follows the [§5](#5-the-utils--filter-convention) convention (auto-select the first, `company_id` always sent once set)
+    but an account with **no** company still gets its list, unscoped. The company never goes into a payload; it only scopes the
+    payroll-run lookup, in the filter drawer *and* in the create form (each has its own `PagedOptionList`, so picking a different
+    company in the form doesn't disturb the filter).
+- **Create / edit:** (the form is `EarlyPayoutFormModal`, shared) create takes company → payroll run (server-searched, paginated via `payroll_run_search` + the `next`
+  params) + reason (required) + remarks; it only produces a Draft and opens the details page, like encashment, so `createRequest`
+  returns the new id. Edit changes reason and remarks only (a request's run can't change), so the run is shown read-only. Update
+  always sends `remarks` so it can be cleared.
+- **Details page:** two tabs (Details, plus a read-only Signatories tab once the backend returns layers — approve / reject /
+  override / audit are all `false`; `SignatoryTaskType.payrollPaymentCollection` = `payroll_payment_collection`, with a
+  feature-owned `MyEarlyPayoutSignatoryDetailsModel`). Delete / Submit / Edit are FAB actions, each gated on its permission *and*
+  the `can_*` flag; the application PDF is an app-bar icon gated on `export` + `can_export` (non-mutating, same precedent as the
+  leave-request PDF). After a delete the screen reads **both** providers before awaiting, because popping disposes its `State`.
+- **The breakdown is a shared widget**, not feature code: the Employee Early Payouts screen reuses it. The web's four-column
+  table would be unreadable on a phone, so the two ledgers stack below 640px (footers pinned to the bottom only in the
+  side-by-side layout — a `Spacer` in the stacked, unbounded-height column throws).
+- Status colours reuse `salaryAdvanceStatusColor` (same DRAFT / PENDING / APPROVED / REJECTED / PAID keys); labels come from the
+  utils map on the list and from a built-in fallback (`earlyPayoutStatusLabel`) on the details page, which has no utils call.
+- Not exercised against a live backend: the API sample is the only evidence for response shapes.
+
+### Employee Early Payouts (`lib/screens/salaryAdvance/employee_early_payouts_screen.dart`, `employee_early_payout_details_screen.dart`)
+
+HR managing early payouts for **every** employee (`payroll-payment-collection/` endpoints, HRM backend, permission feature
+`employee-payroll-payment-collection-request` = `PermissionFeature.employeeEarlyPayouts`, sidebar entry already under `salary-advance`,
+priority 7). The doc is a delta on [My Early Payouts](#my-early-payouts-libscreenssalaryadvancemy_early_payouts_screendart-my_early_payout_details_screendart):
+an Employee filter and create-form field (both scoped on the payroll run), audit history (model + by id) and a Mark as Paid action. So
+the feature is **mostly reuse** — unlike the encashment pair, which shares a repository base, a details-provider base and a details view
+but keeps two list screens, the early-payout pair shares the list screen and the form modal as well, because the differences are small
+and can be passed in.
+
+- **What is shared** (change these and both features move): `EarlyPayoutRepositoryBase` + `EarlyPayoutEndpoints` (`.self` /
+  `.management`: static utils, a company's payroll runs, list, detail, update, submit, delete, PDF); `EarlyPayoutsProviderBase`
+  (permissions, Company / Payroll Run / Status filters, search, pagination, the create form's run lookup, `runCreate`);
+  `EarlyPayoutDetailsProviderBase` (permissions, record, update / submit / delete / PDF, a protected `runMutation`);
+  `EarlyPayoutsListScreen` and `EarlyPayoutDetailsScreen` (each takes the provider plus per-feature configuration, and the host
+  rebuilds it by watching the provider); `EarlyPayoutFormModal`; the models (`my_early_payout_models.dart`, `PayrollBreakdownModel`),
+  `MyEarlyPayoutListCard` (`showEmployee` + `onViewHistory` opt-ins) and `PayrollBreakdownView`. The `My…` names stayed on the shared
+  models/card, as the encashment pair did.
+- **What is HR-only:** `EmployeeEarlyPayoutRepository` (`employee=true` lookup, create with `company_id` + `employee`, mark-as-paid,
+  audit by id), `EmployeeEarlyPayoutsProvider` (list: `view`/`create`/`audit-view`/`audit-view-model`; the Employee filter and
+  `PagedOptionList`s for it and for the form) and `EmployeeEarlyPayoutDetailsProvider` (`view`/`update`/`delete`/`submit`/`export`/
+  `audit-view`, mark-as-paid, history), `early_payout_employee_source.dart`, `models/salaryAdvance/employee_early_payout_models.dart`.
+  Tests: `test/providers/employee_early_payouts_provider_test.dart`, `test/models/employee_early_payout_models_test.dart`, plus the
+  employee cases in `test/widgets/early_payout_form_modal_test.dart`.
+- **How the differences are plugged in, without `if (isEmployee)` in the shared code:**
+  - *Run-scoped filter hooks.* `EarlyPayoutsProviderBase` calls `clearRunScopedFilters()` whenever the run (or company, or everything)
+    changes and `loadRunScopedFilterOptions()` after a run is picked; `employeeFilterId` feeds `employee_id` into the list call. The
+    employee provider overrides those (and `hasActiveFilters`), so a new run-dependent filter needs no change to the base.
+  - *Capability interface for the form.* `EarlyPayoutEmployeeSource` is what the create form needs to show an Employee field (run-scoped
+    options with search / Load More). Hand the modal an `employeeSource` and the field appears — disabled until a run is picked, cleared
+    whenever the run or company changes; leave it out and you get the self-service form. The employee provider `implements` it.
+  - *Configuration on the list screen.* `extraRunFilters` (the Employee dropdown, placed after Payroll Run), `onRunScopeChanged` (clear
+    the host's search controllers — they live in the host's `State`, per the dropdown-controller rule in §11), `extraFabActions` (model
+    audit history next to create), `showEmployee` / `onViewHistory` (card). *On the details screen:* `extraFabActions` (audit by id),
+    `extraAppBarActions` (Mark as Paid), `showEmployeeInForm`, and `refreshList` (the list provider's `refreshAfterChange`, handed in
+    because the two providers share no state — read before awaiting a delete, since popping disposes the `State`).
+- **Judgment calls (the API doc is silent or inconsistent) — revisit if the backend disagrees:**
+  - **Mark as Paid is gated on `can_mark_as_paid` alone.** The doc lists no permission for it (the details permissions are `view`,
+    `update`, `delete`, `submit`, `audit-view`, `export`), so none is requested; the backend flag and endpoint enforce it. It sits in
+    the app bar next to the PDF icon, behind a confirm dialog, and refreshes the list on success.
+  - The create sample sends `"company_id": "1"` and `"payroll_run": "334"` as strings; every other endpoint of the feature uses
+    integers, so they are sent as integers (the employee is the string employee id). `company_id` *is* part of this payload, unlike the
+    self-service one.
+  - The employee lookup needs `company_id` + `payroll_run_id` (`employee=true`, `employee_search`); the filter and the form field are
+    therefore disabled until a run is selected, and the form's company / run / employee are its own state, independent of the filter's.
+  - The audit-by-id module data (`EarlyPayoutHistoryByIdData`) is parsed defensively from `model_name` and the employee's name — the
+    doc only says "same structure as all other audit history by id responses". The list's `search` is wired, but nothing says which
+    fields it matches, so the search hint stays generic.
+  - The delete URL is again written `$baseUrlapi/...` (a missing slash). Both audit endpoints are `model-history/` and `{id}/history/`.
+- Not exercised against a live backend: the API samples are the only evidence for response shapes.
+
 ### Signatory Layers (`lib/screens/leaveManagement/signatory_layers_screen.dart`, `signatory_layer_details_screen.dart`)
 
 Reference for the [step-by-step list screen](#step-by-step-list-screen-a-chain-of-dependent-selections):
@@ -1533,3 +1628,5 @@ configuration. See [Reports catalogue and report screens](#reports-catalogue-and
 | A paginated utils dropdown with server-side search + Load More (several per provider) | `PagedOptionList` (`lib/providers/leaveManagementProviders/paged_option_list.dart`) — see [§9](#9-provider-patterns) |
 | Several independent multi-select pickers (one per row/layer) with their own search/pagination | `SignatoryEmployeePicker` (`lib/screens/leaveManagement/utils/signatory_employee_picker.dart`) used by `SignatoryLayerBulkCreateModal` |
 | A fake repository for provider / modal widget tests | `test/helpers/fake_signatory_layer_repository.dart` |
+| An HR twin of a self-service feature where the list screen and form modal can be shared too (extra run-scoped filter, capability interface for an extra form field, per-feature actions passed in) | `EmployeeEarlyPayoutsProvider` over `EarlyPayoutsProviderBase`, `EarlyPayoutsListScreen`, `EarlyPayoutFormModal` + `EarlyPayoutEmployeeSource` — see the [Employee Early Payouts case study](#employee-early-payouts-libscreenssalaryadvanceemployee_early_payouts_screendart-employee_early_payout_details_screendart) |
+| A shared payroll-snapshot (earnings vs deductions, carried forward) display, and a self-service create-a-Draft → details-page-actions feature with a company-scoped paginated lookup | `PayrollBreakdownView` (`lib/widgets/sections/payroll_breakdown_view.dart`) + `MyEarlyPayoutsProvider` / `MyEarlyPayoutDetailsProvider` + `my_early_payouts_screen.dart` — see the [My Early Payouts case study](#my-early-payouts-libscreenssalaryadvancemy_early_payouts_screendart-my_early_payout_details_screendart) |
