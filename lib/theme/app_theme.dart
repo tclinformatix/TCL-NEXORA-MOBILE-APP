@@ -373,6 +373,7 @@ class AppTheme {
       }
       return 1;
     }),
+
   );
 
   static final InputDecorationThemeData lightInputDecorationTheme = InputDecorationThemeData(

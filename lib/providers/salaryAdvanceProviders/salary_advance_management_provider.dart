@@ -319,19 +319,29 @@ class SalaryAdvanceManagementProvider extends ChangeNotifier
 
   // ── Bulk Disburse (ERP accounts + submit) ────────────────────────────────
 
-  DataUiStatus _erpAccountsStatus = DataUiStatus.initial;
-  String? _erpAccountsError;
+  // Each picker is fetched when its dropdown is opened, independently of the
+  // others — none of these endpoints support search or pagination, so the
+  // dropdowns filter the loaded list locally.
+  DataUiStatus _erpBankAccountsStatus = DataUiStatus.initial;
+  String? _erpBankAccountsError;
   List<SalaryAdvanceErpBankAccountModel> _erpBankAccounts = const [];
+
+  DataUiStatus _erpCashAccountsStatus = DataUiStatus.initial;
+  String? _erpCashAccountsError;
   List<SalaryAdvanceErpCashAccountModel> _erpCashAccounts = const [];
 
   DataUiStatus _erpChequeBooksStatus = DataUiStatus.initial;
   String? _erpChequeBooksError;
   List<SalaryAdvanceErpChequeBookModel> _erpChequeBooks = const [];
+  int _erpChequeBooksRequestId = 0;
 
-  DataUiStatus get erpAccountsStatus => _erpAccountsStatus;
-  String? get erpAccountsError => _erpAccountsError;
+  DataUiStatus get erpBankAccountsStatus => _erpBankAccountsStatus;
+  String? get erpBankAccountsError => _erpBankAccountsError;
   List<SalaryAdvanceErpBankAccountModel> get erpBankAccounts =>
       _erpBankAccounts;
+
+  DataUiStatus get erpCashAccountsStatus => _erpCashAccountsStatus;
+  String? get erpCashAccountsError => _erpCashAccountsError;
   List<SalaryAdvanceErpCashAccountModel> get erpCashAccounts =>
       _erpCashAccounts;
 
@@ -339,56 +349,77 @@ class SalaryAdvanceManagementProvider extends ChangeNotifier
   String? get erpChequeBooksError => _erpChequeBooksError;
   List<SalaryAdvanceErpChequeBookModel> get erpChequeBooks => _erpChequeBooks;
 
-  /// Loads both the bank and cash account pickers for the bulk disburse
-  /// modal, scoped to [companyId] — batched since neither depends on the
-  /// other and both are needed regardless of the payment method chosen.
-  Future<void> loadErpAccounts({required int companyId}) async {
-    _erpAccountsStatus = DataUiStatus.loading;
-    _erpAccountsError = null;
+  Future<void> loadErpBankAccounts({required int companyId}) async {
+    if (_erpBankAccountsStatus == DataUiStatus.loading) return;
+    _erpBankAccountsStatus = DataUiStatus.loading;
+    _erpBankAccountsError = null;
     notifyListeners();
 
     try {
-      final bankAccountsFuture = _repository.fetchErpBankAccounts(
+      _erpBankAccounts = await _repository.fetchErpBankAccounts(
         companyId: companyId,
       );
-      final cashAccountsFuture = _repository.fetchErpCashAccounts(
-        companyId: companyId,
-      );
-      _erpBankAccounts = await bankAccountsFuture;
-      _erpCashAccounts = await cashAccountsFuture;
-      _erpAccountsStatus = DataUiStatus.loaded;
+      _erpBankAccountsStatus = DataUiStatus.loaded;
     } on ApiException catch (e) {
-      _erpAccountsStatus = DataUiStatus.error;
-      _erpAccountsError = e.message ?? 'Failed to load ERP accounts';
+      _erpBankAccountsStatus = DataUiStatus.error;
+      _erpBankAccountsError = e.message ?? 'Failed to load bank accounts';
     } catch (_) {
-      _erpAccountsStatus = DataUiStatus.error;
-      _erpAccountsError =
+      _erpBankAccountsStatus = DataUiStatus.error;
+      _erpBankAccountsError =
           'Network error. Please check your connection and try again.';
     }
     notifyListeners();
   }
 
-  /// Re-scoped to [bankAccountId] once the CHEQUE method's bank account is
-  /// chosen — only that account's cheque books are valid for the batch.
-  Future<void> loadErpChequeBooks({
-    required int companyId,
-    required String bankAccountId,
-  }) async {
-    _erpChequeBooksStatus = DataUiStatus.loading;
-    _erpChequeBooksError = null;
-    _erpChequeBooks = const [];
+  Future<void> loadErpCashAccounts({required int companyId}) async {
+    if (_erpCashAccountsStatus == DataUiStatus.loading) return;
+    _erpCashAccountsStatus = DataUiStatus.loading;
+    _erpCashAccountsError = null;
     notifyListeners();
 
     try {
-      _erpChequeBooks = await _repository.fetchErpChequeBooks(
+      _erpCashAccounts = await _repository.fetchErpCashAccounts(
+        companyId: companyId,
+      );
+      _erpCashAccountsStatus = DataUiStatus.loaded;
+    } on ApiException catch (e) {
+      _erpCashAccountsStatus = DataUiStatus.error;
+      _erpCashAccountsError = e.message ?? 'Failed to load cash accounts';
+    } catch (_) {
+      _erpCashAccountsStatus = DataUiStatus.error;
+      _erpCashAccountsError =
+          'Network error. Please check your connection and try again.';
+    }
+    notifyListeners();
+  }
+
+  /// Cheque books of [bankAccountId] when one is chosen, otherwise of every
+  /// bank account. A later call (or [clearErpChequeBooks]) supersedes any
+  /// request still in flight, so a slow response for a previously-picked bank
+  /// account can't overwrite the current list.
+  Future<void> loadErpChequeBooks({
+    required int companyId,
+    String? bankAccountId,
+  }) async {
+    final requestId = ++_erpChequeBooksRequestId;
+    _erpChequeBooksStatus = DataUiStatus.loading;
+    _erpChequeBooksError = null;
+    notifyListeners();
+
+    try {
+      final books = await _repository.fetchErpChequeBooks(
         companyId: companyId,
         bankAccountId: bankAccountId,
       );
+      if (requestId != _erpChequeBooksRequestId) return;
+      _erpChequeBooks = books;
       _erpChequeBooksStatus = DataUiStatus.loaded;
     } on ApiException catch (e) {
+      if (requestId != _erpChequeBooksRequestId) return;
       _erpChequeBooksStatus = DataUiStatus.error;
       _erpChequeBooksError = e.message ?? 'Failed to load cheque books';
     } catch (_) {
+      if (requestId != _erpChequeBooksRequestId) return;
       _erpChequeBooksStatus = DataUiStatus.error;
       _erpChequeBooksError =
           'Network error. Please check your connection and try again.';
@@ -397,6 +428,7 @@ class SalaryAdvanceManagementProvider extends ChangeNotifier
   }
 
   void clearErpChequeBooks() {
+    _erpChequeBooksRequestId++;
     _erpChequeBooksStatus = DataUiStatus.initial;
     _erpChequeBooksError = null;
     _erpChequeBooks = const [];
@@ -1101,10 +1133,13 @@ class SalaryAdvanceManagementProvider extends ChangeNotifier
 
     resetSelectionMode();
 
-    _erpAccountsStatus = DataUiStatus.initial;
-    _erpAccountsError = null;
+    _erpBankAccountsStatus = DataUiStatus.initial;
+    _erpBankAccountsError = null;
     _erpBankAccounts = const [];
+    _erpCashAccountsStatus = DataUiStatus.initial;
+    _erpCashAccountsError = null;
     _erpCashAccounts = const [];
+    _erpChequeBooksRequestId++;
     _erpChequeBooksStatus = DataUiStatus.initial;
     _erpChequeBooksError = null;
     _erpChequeBooks = const [];

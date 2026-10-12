@@ -399,6 +399,7 @@ class _DisbursedVsRecoveredChart extends StatelessWidget {
               .toList(growable: false),
         ),
       ],
+      valueAxisReservedSize: 70,
       showArea: true,
       valueFormatter: (v) => _axisValue(v),
     );
@@ -445,6 +446,7 @@ class _ForwardTrendChart extends StatelessWidget {
       fallbackColor: Colors.blue,
       showArea: true,
       showDots: true,
+      valueAxisReservedSize: 70,
       valueFormatter: (v) => _axisValue(v),
     );
   }

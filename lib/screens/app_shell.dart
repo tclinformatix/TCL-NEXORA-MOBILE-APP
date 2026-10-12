@@ -684,6 +684,11 @@ class _AppDrawerState extends State<AppDrawer> {
 
     for (final primary in features) {
       if (primary.hasPermission != true) continue;
+      if (primary.children == null) continue;
+      if (primary.children!.where((c) => c.hasPermission == true)
+          .toList(growable: false).isEmpty) {
+        continue;
+      }
 
       final groupKey = primary.key ?? '';
       final section = sectionOf(groupKey);

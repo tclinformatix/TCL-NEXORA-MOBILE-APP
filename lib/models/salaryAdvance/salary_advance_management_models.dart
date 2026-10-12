@@ -382,7 +382,19 @@ class SalaryAdvanceErpChequeBookModel {
     this.nextChequeNumber,
   });
 
-  String get displayName => '$chequeBookNo ($availableLeaves leaves left)';
+  /// `CB-0001 · Test Bank 7886680896 · 24 leaves left, next #000127` — the
+  /// bank and next-number parts are dropped when the API omits them.
+  String get displayName {
+    final bank = [
+      bankName,
+      accountNumber,
+    ].whereType<String>().where((s) => s.isNotEmpty).join(' ');
+    final next = nextChequeNumber;
+    final leaves =
+        '$availableLeaves leaves left'
+        '${next != null && next.isNotEmpty ? ', next #$next' : ''}';
+    return [chequeBookNo, if (bank.isNotEmpty) bank, leaves].join(' · ');
+  }
 
   factory SalaryAdvanceErpChequeBookModel.fromJson(Map<String, dynamic> json) {
     return SalaryAdvanceErpChequeBookModel(

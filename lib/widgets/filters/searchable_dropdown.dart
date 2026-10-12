@@ -19,6 +19,12 @@ import '../../theme/app_theme.dart';
 /// appends to [values], instead of closing on every tap the way a routed
 /// dropdown menu (e.g. the `dropdown_button2` package this used to be built
 /// on) always does.
+///
+/// Fetch on open:
+/// pass [onOpen] to load [values] lazily — it fires each time the menu opens,
+/// and the open panel shows its loading state while [isLoading] is true. Pair
+/// it with [filterLocally] and a [searchController] when the source isn't
+/// searchable or paginated.
 class SearchableDropdown extends FormField<String> {
   final String label;
   final IconData? icon;
@@ -40,6 +46,7 @@ class SearchableDropdown extends FormField<String> {
   final VoidCallback? onLoadMore;
   final String loadMoreLabel;
   final bool filterLocally;
+  final VoidCallback? onOpen;
 
   SearchableDropdown({
     super.key,
@@ -65,6 +72,7 @@ class SearchableDropdown extends FormField<String> {
     this.onLoadMore,
     this.loadMoreLabel = 'Load More',
     this.filterLocally = false,
+    this.onOpen,
   }) : super(
          initialValue: selectedValue ?? defaultValue,
          enabled: enabled,
@@ -93,6 +101,7 @@ class SearchableDropdown extends FormField<String> {
              onLoadMore: onLoadMore,
              loadMoreLabel: loadMoreLabel,
              filterLocally: filterLocally,
+             onOpen: onOpen,
              onSelected: (v) {
                field.didChange(v);
                onChanged(v);
@@ -164,6 +173,7 @@ class _SearchableDropdownField extends StatefulWidget {
   final VoidCallback? onLoadMore;
   final String loadMoreLabel;
   final bool filterLocally;
+  final VoidCallback? onOpen;
   final ValueChanged<String?> onSelected;
 
   const _SearchableDropdownField({
@@ -186,6 +196,7 @@ class _SearchableDropdownField extends StatefulWidget {
     this.onLoadMore,
     required this.loadMoreLabel,
     required this.filterLocally,
+    this.onOpen,
     required this.onSelected,
   });
 
@@ -254,6 +265,7 @@ class _SearchableDropdownFieldState extends State<_SearchableDropdownField>
       _open = true;
     });
     _portalController.show();
+    widget.onOpen?.call();
   }
 
   /// Space available for the panel in the already-chosen direction

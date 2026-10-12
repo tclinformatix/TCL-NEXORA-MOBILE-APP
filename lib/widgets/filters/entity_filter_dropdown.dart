@@ -37,6 +37,11 @@ class _PickedItem {
 /// against it, so the selection still displays after the host clears the
 /// search (reloading [items] without the picked item) and after the drawer /
 /// sheet holding the field is closed and reopened.
+///
+/// Fetch on open: pass [onOpen] to load [items] when the menu is tapped open
+/// (driving [isLoading] while the request runs). For a source that supports
+/// neither search nor pagination, also set [filterLocally] with a
+/// [searchController] so the loaded [items] are searched in memory.
 class EntityFilterDropdown<T> extends StatelessWidget {
   final String label;
   final IconData? icon;
@@ -59,6 +64,7 @@ class EntityFilterDropdown<T> extends StatelessWidget {
   final VoidCallback? onLoadMore;
   final String loadMoreLabel;
   final bool filterLocally;
+  final VoidCallback? onOpen;
 
   const EntityFilterDropdown({
     super.key,
@@ -83,6 +89,7 @@ class EntityFilterDropdown<T> extends StatelessWidget {
     this.onLoadMore,
     this.loadMoreLabel = 'Load More',
     this.filterLocally = false,
+    this.onOpen,
   });
 
   /// [selectedId]'s item: from the loaded [items] when present, otherwise the
@@ -134,6 +141,7 @@ class EntityFilterDropdown<T> extends StatelessWidget {
       onLoadMore: onLoadMore,
       loadMoreLabel: loadMoreLabel,
       filterLocally: filterLocally,
+      onOpen: onOpen,
       onChanged: (value) {
         if (value == null) {
           _remember(null);

@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
+import 'package:nexora/theme/app_theme.dart';
+import 'package:nexora/widgets/cards/info_cards.dart';
 import 'package:provider/provider.dart';
 
 import '../../../models/salaryAdvance/salary_advance_management_models.dart';
@@ -41,8 +43,12 @@ extension on _PaymentMethod {
 /// Per the API doc, the modal always sends batch-wide values for every
 /// field except a CHEQUE batch's per-item payee (derived from
 /// `item.employeeName`, never user-entered) — `cheque_number` is left
-/// empty so the backend consumes the next available leaf, and
-/// `cheque_date` is omitted so it defaults to the disbursement date.
+/// empty so the backend consumes the next available leaf, and every item
+/// carries the batch's user-chosen `cheque_date`.
+///
+/// The bank / cash / cheque-book options are fetched when their dropdown is
+/// opened (none of the endpoints search or paginate, so each dropdown filters
+/// its loaded list locally).
 class SalaryAdvanceBulkDisburseModal extends StatefulWidget {
   final int companyId;
   final List<SalaryAdvanceListItemModel> items;
@@ -63,9 +69,14 @@ class _SalaryAdvanceBulkDisburseModalState
   final _referenceNoController = TextEditingController();
   final _remarksController = TextEditingController();
   final _disbursementDateController = TextEditingController();
+  final _chequeDateController = TextEditingController();
+  final _bankSearchController = TextEditingController();
+  final _cashSearchController = TextEditingController();
+  final _chequeBookSearchController = TextEditingController();
 
   _PaymentMethod _paymentMethod = _PaymentMethod.bank;
   DateTime _disbursementDate = DateTime.now();
+  DateTime _chequeDate = DateTime.now();
   String? _selectedBankAccountId;
   String? _selectedCashAccountId;
   String? _selectedChequeBookId;
@@ -75,15 +86,8 @@ class _SalaryAdvanceBulkDisburseModalState
   @override
   void initState() {
     super.initState();
-    _disbursementDateController.text = DateFormat(
-      'yyyy-MM-dd',
-    ).format(_disbursementDate);
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<SalaryAdvanceManagementProvider>().loadErpAccounts(
-        companyId: widget.companyId,
-      );
-    });
+    _disbursementDateController.text = _formatDate(_disbursementDate);
+    _chequeDateController.text = _formatDate(_chequeDate);
   }
 
   @override
@@ -91,35 +95,81 @@ class _SalaryAdvanceBulkDisburseModalState
     _referenceNoController.dispose();
     _remarksController.dispose();
     _disbursementDateController.dispose();
+    _chequeDateController.dispose();
+    _bankSearchController.dispose();
+    _cashSearchController.dispose();
+    _chequeBookSearchController.dispose();
     super.dispose();
   }
 
-  Future<void> _pickDisbursementDate() async {
-    final picked = await showDatePicker(
+  static String _formatDate(DateTime date) =>
+      DateFormat('yyyy-MM-dd').format(date);
+
+  Future<DateTime?> _pickDate(DateTime initial) {
+    return showDatePicker(
       context: context,
-      initialDate: _disbursementDate,
+      initialDate: initial,
       firstDate: DateTime(2000),
       lastDate: DateTime(2100),
     );
+  }
+
+  Future<void> _pickDisbursementDate() async {
+    final picked = await _pickDate(_disbursementDate);
     if (picked == null) return;
     setState(() {
       _disbursementDate = picked;
-      _disbursementDateController.text = DateFormat(
-        'yyyy-MM-dd',
-      ).format(picked);
+      _disbursementDateController.text = _formatDate(picked);
     });
   }
 
-  Future<void> _onBankAccountChanged(String? id) async {
+  Future<void> _pickChequeDate() async {
+    final picked = await _pickDate(_chequeDate);
+    if (picked == null) return;
+    setState(() {
+      _chequeDate = picked;
+      _chequeDateController.text = _formatDate(picked);
+    });
+  }
+
+  /// Surfaces a failed on-open fetch — the open dropdown panel itself only
+  /// shows a spinner or "No options found".
+  void _toastLoadError(String? error) {
+    if (error == null || !mounted) return;
+    CustomToast.showToast(error, type: ToastType.error);
+  }
+
+  Future<void> _loadBankAccounts() async {
+    final provider = context.read<SalaryAdvanceManagementProvider>();
+    await provider.loadErpBankAccounts(companyId: widget.companyId);
+    _toastLoadError(provider.erpBankAccountsError);
+  }
+
+  Future<void> _loadCashAccounts() async {
+    final provider = context.read<SalaryAdvanceManagementProvider>();
+    await provider.loadErpCashAccounts(companyId: widget.companyId);
+    _toastLoadError(provider.erpCashAccountsError);
+  }
+
+  /// Scoped to the picked bank account when there is one, otherwise lists
+  /// the cheque books of every bank account.
+  Future<void> _loadChequeBooks() async {
+    final provider = context.read<SalaryAdvanceManagementProvider>();
+    await provider.loadErpChequeBooks(
+      companyId: widget.companyId,
+      bankAccountId: _selectedBankAccountId,
+    );
+    _toastLoadError(provider.erpChequeBooksError);
+  }
+
+  void _onBankAccountChanged(String? id) {
     setState(() {
       _selectedBankAccountId = id;
       _selectedChequeBookId = null;
     });
-    if (_paymentMethod != _PaymentMethod.cheque || id == null) return;
-    await context.read<SalaryAdvanceManagementProvider>().loadErpChequeBooks(
-      companyId: widget.companyId,
-      bankAccountId: id,
-    );
+    // The loaded cheque books belong to the previous bank account; they are
+    // re-fetched, scoped to the new one, the next time the dropdown opens.
+    context.read<SalaryAdvanceManagementProvider>().clearErpChequeBooks();
   }
 
   void _onPaymentMethodChanged(_PaymentMethod method) {
@@ -127,14 +177,7 @@ class _SalaryAdvanceBulkDisburseModalState
       _paymentMethod = method;
       _selectedChequeBookId = null;
     });
-    if (method != _PaymentMethod.cheque) {
-      context.read<SalaryAdvanceManagementProvider>().clearErpChequeBooks();
-    } else if (_selectedBankAccountId != null) {
-      context.read<SalaryAdvanceManagementProvider>().loadErpChequeBooks(
-        companyId: widget.companyId,
-        bankAccountId: _selectedBankAccountId!,
-      );
-    }
+    context.read<SalaryAdvanceManagementProvider>().clearErpChequeBooks();
   }
 
   Map<String, dynamic> _buildPayload() {
@@ -144,7 +187,11 @@ class _SalaryAdvanceBulkDisburseModalState
           if (_paymentMethod == _PaymentMethod.cheque)
             {
               'id': item.id,
-              'cheque': {'cheque_number': '', 'payee_name': item.employeeName},
+              'cheque': {
+                'cheque_number': '',
+                'cheque_date': _chequeDateController.text.trim(),
+                'payee_name': item.employeeName,
+              },
             }
           else
             {'id': item.id},
@@ -172,16 +219,16 @@ class _SalaryAdvanceBulkDisburseModalState
     if (widget.items.isEmpty) return;
 
     if (_paymentMethod == _PaymentMethod.cheque) {
-      if (_selectedBankAccountId == null) {
+      if (_selectedChequeBookId == null) {
         CustomToast.showToast(
-          'Please select a bank account',
+          'Please select a cheque book',
           type: ToastType.warning,
         );
         return;
       }
-      if (_selectedChequeBookId == null) {
+      if (_chequeDateController.text.trim().isEmpty) {
         CustomToast.showToast(
-          'Please select a cheque book',
+          'Please select a cheque date',
           type: ToastType.warning,
         );
         return;
@@ -292,27 +339,7 @@ class _SalaryAdvanceBulkDisburseModalState
           ),
           const SizedBox(height: 16),
 
-          if (provider.erpAccountsStatus == DataUiStatus.loading) ...[
-            const Center(
-              child: Padding(
-                padding: EdgeInsets.all(12),
-                child: CircularProgressIndicator(),
-              ),
-            ),
-          ] else if (provider.erpAccountsStatus == DataUiStatus.error) ...[
-            Text(
-              provider.erpAccountsError ?? 'Failed to load ERP accounts',
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
-            const SizedBox(height: 8),
-            OutlinedButton(
-              onPressed: () =>
-                  provider.loadErpAccounts(companyId: widget.companyId),
-              child: const Text('Retry'),
-            ),
-          ] else ...[
-            ..._buildMethodFields(context, provider),
-          ],
+          ..._buildMethodFields(context, provider),
           const SizedBox(height: 16),
 
           CustomTextFormField(
@@ -322,6 +349,15 @@ class _SalaryAdvanceBulkDisburseModalState
             minLines: 2,
             maxLines: 4,
           ),
+          const SizedBox(height: 16),
+
+          if (_paymentMethod == _PaymentMethod.cheque)...[
+            InfoCard(
+              info: "One cheque per employee, each on the next free leaf of the chosen book — ${widget.items.length} leaves in all. The payee is the employee's own name.",
+              color: Colors.teal,
+              fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
+            ),
+          ],
           const SizedBox(height: 24),
 
           ElevatedButton.icon(
@@ -351,6 +387,10 @@ class _SalaryAdvanceBulkDisburseModalState
             label: 'Paid From',
             icon: Icons.account_balance_outlined,
             defaultValue: 'Company Default Payroll Account',
+            searchController: _bankSearchController,
+            filterLocally: true,
+            onOpen: _loadBankAccounts,
+            isLoading: provider.erpBankAccountsStatus == DataUiStatus.loading,
             items: provider.erpBankAccounts,
             displayText: (b) => b.displayName,
             idOf: (b) => b.id,
@@ -365,7 +405,6 @@ class _SalaryAdvanceBulkDisburseModalState
               style: Theme.of(context).textTheme.labelLarge,
             ),
           ),
-          const SizedBox(height: 16),
         ];
       case _PaymentMethod.cash:
         return [
@@ -373,6 +412,10 @@ class _SalaryAdvanceBulkDisburseModalState
             label: 'Cash Account',
             icon: Icons.payments_outlined,
             defaultValue: 'Company Default Cash Account',
+            searchController: _cashSearchController,
+            filterLocally: true,
+            onOpen: _loadCashAccounts,
+            isLoading: provider.erpCashAccountsStatus == DataUiStatus.loading,
             items: provider.erpCashAccounts,
             displayText: (c) => c.displayName,
             idOf: (c) => c.id,
@@ -388,15 +431,17 @@ class _SalaryAdvanceBulkDisburseModalState
               style: Theme.of(context).textTheme.labelLarge,
             ),
           ),
-          const SizedBox(height: 16),
         ];
       case _PaymentMethod.cheque:
         return [
           EntityFilterDropdown<SalaryAdvanceErpBankAccountModel>(
-            isRequired: true,
             label: 'Drawn On',
             icon: Icons.account_balance_outlined,
-            defaultValue: 'Company Default Payroll Account',
+            defaultValue: 'Any Bank Account',
+            searchController: _bankSearchController,
+            filterLocally: true,
+            onOpen: _loadBankAccounts,
+            isLoading: provider.erpBankAccountsStatus == DataUiStatus.loading,
             items: provider.erpBankAccounts,
             displayText: (b) => b.displayName,
             idOf: (b) => b.id,
@@ -406,39 +451,49 @@ class _SalaryAdvanceBulkDisburseModalState
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text(
-              "Which account the money leaves — this is what next month's bank "
-              "reconciliation is done against. Leave blank to use the company default.",
+              'Optional. Pick an account to list only its cheque books.',
               style: Theme.of(context).textTheme.labelLarge,
             ),
           ),
           const SizedBox(height: 16),
-          if (provider.erpChequeBooksStatus == DataUiStatus.loading) ...[
-            const Center(
-              child: Padding(
-                padding: EdgeInsets.all(12),
-                child: CircularProgressIndicator(),
-              ),
+          EntityFilterDropdown<SalaryAdvanceErpChequeBookModel>(
+            isRequired: true,
+            label: 'Cheque Book',
+            icon: Icons.receipt_long_outlined,
+            defaultValue: 'Select Cheque Book',
+            searchController: _chequeBookSearchController,
+            filterLocally: true,
+            onOpen: _loadChequeBooks,
+            isLoading: provider.erpChequeBooksStatus == DataUiStatus.loading,
+            items: provider.erpChequeBooks,
+            displayText: (c) => c.displayName,
+            idOf: (c) => c.id,
+            selectedId: _selectedChequeBookId,
+            onChanged: (id) =>
+                setState(() => _selectedChequeBookId = id as String?),
+          ),
+
+          if (_selectedChequeBookId == null)...[
+            const SizedBox(height: 12),
+            InfoCard(
+              info: "Choose a cheque book. The cheque numbers come off its free leaves, so one has to be named before any cheque can be written.",
+              color: Colors.amber,
+              fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
             ),
-          ] else if (provider.erpChequeBooksStatus == DataUiStatus.error) ...[
-            Text(
-              provider.erpChequeBooksError ?? 'Failed to load cheque books',
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
-          ] else ...[
-            EntityFilterDropdown<SalaryAdvanceErpChequeBookModel>(
-              isRequired: true,
-              label: 'Cheque Book',
-              icon: Icons.receipt_long_outlined,
-              defaultValue: 'Select Cheque Book',
-              enabled: _selectedBankAccountId != null,
-              items: provider.erpChequeBooks,
-              displayText: (c) => c.displayName,
-              idOf: (c) => c.id,
-              selectedId: _selectedChequeBookId,
-              onChanged: (id) =>
-                  setState(() => _selectedChequeBookId = id as String?),
-            ),
+
           ],
+
+          const SizedBox(height: 16),
+
+          CustomTextFormField(
+            isRequired: true,
+            controller: _chequeDateController,
+            label: 'Cheque Date',
+            hint: 'Select date',
+            isReadOnly: true,
+            suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
+            onTap: _pickChequeDate,
+          ),
           const SizedBox(height: 8),
           SwitchListTile(
             dense: true,
@@ -447,21 +502,47 @@ class _SalaryAdvanceBulkDisburseModalState
             onChanged: (value) => setState(() => _isPostDated = value),
             title: const Text('Post-dated Cheque'),
           ),
-          const SizedBox(height: 8),
           Text(
-            'Each employee below will receive their own cheque (next available leaf), payee-named automatically:',
+            'A post-dated cheque is recorded now and posts to the ledger on its due date, not today.',
             style: Theme.of(context).textTheme.labelLarge,
           ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final item in widget.items)
-                Chip(label: Text(item.employeeName)),
-            ],
-          ),
           const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: ShapeDecoration(
+              color: Colors.blueGrey.withAlpha(30),
+              shape: RoundedSuperellipseBorder(
+                borderRadius: BorderRadius.circular(8),
+              )
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 6,
+              children: [
+                Text(
+                  'Each employee below will receive their own cheque (next available leaf), payee-named automatically:',
+                  style: Theme.of(context).textTheme.labelLarge,
+                ),
+
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final item in widget.items)...[
+                      Chip(
+                          visualDensity: VisualDensity.compact,
+                          backgroundColor: Colors.teal.withAlpha(80),
+                          shape: RoundedSuperellipseBorder(
+                              side: BorderSide.none,
+                              borderRadius: BorderRadius.circular(6)
+                          ),
+                          label: Text(item.employeeName)
+                      ),
+                    ],
+                  ],
+                ),
+              ],
+            ),
+          ),
         ];
     }
   }
