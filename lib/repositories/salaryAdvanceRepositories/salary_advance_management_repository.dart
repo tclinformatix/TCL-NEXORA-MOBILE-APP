@@ -1,27 +1,19 @@
-import 'package:dio/dio.dart';
-import 'package:file_saver/file_saver.dart';
-
 import '../../models/audit_history_models.dart';
 import '../../models/salaryAdvance/salary_advance_details_models.dart';
 import '../../models/salaryAdvance/salary_advance_management_models.dart';
 import '../../models/utils_paginated_list_model.dart';
-import '../../services/api_service.dart';
 import '../../services/download_manager.dart';
 import '../../utils/api_endpoints.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/pagination_utils.dart';
+import 'salary_advance_repository_base.dart';
 
-class SalaryAdvanceManagementRepository {
-  final ApiService _apiService;
-  final DownloadManager _downloadManager;
-  final BackendSource backend;
-
+class SalaryAdvanceManagementRepository extends SalaryAdvanceRepositoryBase {
   SalaryAdvanceManagementRepository({
-    required ApiService apiService,
-    required DownloadManager downloadManager,
-    this.backend = BackendSource.hrm,
-  }) : _apiService = apiService,
-       _downloadManager = downloadManager;
+    required super.apiService,
+    required super.downloadManager,
+    super.backend,
+  });
 
   /// Fetches `GET /salary-advances/utils/`. Each optional flag/param only
   /// contributes the corresponding data to the response.
@@ -60,14 +52,14 @@ class SalaryAdvanceManagementRepository {
       ...?payPeriodPageParams,
     };
 
-    final response = await _apiService.get(
+    final response = await apiService.get(
       ApiEndpoints.salaryAdvanceManagementUtils,
       queryParams: params.isEmpty ? null : params,
       requiresAuth: true,
       backend: backend,
     );
 
-    final decoded = _apiService.safeDecode(response.data);
+    final decoded = apiService.safeDecode(response.data);
 
     if (response.statusCode != null &&
         response.statusCode! >= 200 &&
@@ -79,7 +71,7 @@ class SalaryAdvanceManagementRepository {
       throw ApiException(
         statusCode: response.statusCode,
         message:
-            _apiService.extractMessage(decoded) ??
+            apiService.extractMessage(decoded) ??
             'Failed to fetch salary advance utils',
         details: decoded is Map<String, dynamic> ? decoded : null,
       );
@@ -110,14 +102,14 @@ class SalaryAdvanceManagementRepository {
       'page_size': pageSize,
     };
 
-    final response = await _apiService.get(
+    final response = await apiService.get(
       ApiEndpoints.salaryAdvanceManagementFetch,
       queryParams: params.isEmpty ? null : params,
       requiresAuth: true,
       backend: backend,
     );
 
-    final decoded = _apiService.safeDecode(response.data);
+    final decoded = apiService.safeDecode(response.data);
 
     if (response.statusCode != null &&
         response.statusCode! >= 200 &&
@@ -129,7 +121,7 @@ class SalaryAdvanceManagementRepository {
       throw ApiException(
         statusCode: response.statusCode,
         message:
-            _apiService.extractMessage(decoded) ??
+            apiService.extractMessage(decoded) ??
             'Failed to fetch salary advances',
         details: decoded is Map<String, dynamic> ? decoded : null,
       );
@@ -141,37 +133,37 @@ class SalaryAdvanceManagementRepository {
   Future<SalaryAdvanceDetailModel> createSalaryAdvance(
     Map<String, dynamic> data,
   ) async {
-    final response = await _apiService.post(
+    final response = await apiService.post(
       ApiEndpoints.salaryAdvanceManagementCreate,
       data: data,
       requiresAuth: true,
       backend: backend,
     );
     return SalaryAdvanceDetailModel.fromJson(
-      _decodeOrThrow(response, 'Failed to create salary advance'),
+      decodeOrThrow(response, 'Failed to create salary advance'),
     );
   }
 
   /// Success is HTTP 204 with an empty body (so there is no message to read);
   /// a refusal is `{"error": "..."}`, read by `ApiService.extractMessage`.
   Future<String?> deleteSalaryAdvance(int pk) async {
-    final response = await _apiService.delete(
+    final response = await apiService.delete(
       ApiEndpoints.salaryAdvanceManagementDelete(pk.toString()),
       requiresAuth: true,
       backend: backend,
     );
 
-    final decoded = _apiService.safeDecode(response.data);
+    final decoded = apiService.safeDecode(response.data);
 
     if (response.statusCode != null &&
         response.statusCode! >= 200 &&
         response.statusCode! < 300) {
-      return _apiService.extractMessage(decoded);
+      return apiService.extractMessage(decoded);
     } else {
       throw ApiException(
         statusCode: response.statusCode,
         message:
-            _apiService.extractMessage(decoded) ??
+            apiService.extractMessage(decoded) ??
             'Failed to delete salary advance',
         details: decoded is Map<String, dynamic> ? decoded : null,
       );
@@ -180,13 +172,13 @@ class SalaryAdvanceManagementRepository {
 
   Future<AuditHistoryByIdResponse<SalaryAdvanceHistoryByIdData>>
   fetchHistoryById(int pk) async {
-    final response = await _apiService.get(
+    final response = await apiService.get(
       ApiEndpoints.salaryAdvanceManagementHistoryById(pk.toString()),
       requiresAuth: true,
       backend: backend,
     );
 
-    final decoded = _apiService.safeDecode(response.data);
+    final decoded = apiService.safeDecode(response.data);
 
     if (response.statusCode != null &&
         response.statusCode! >= 200 &&
@@ -205,7 +197,7 @@ class SalaryAdvanceManagementRepository {
       throw ApiException(
         statusCode: response.statusCode,
         message:
-            _apiService.extractMessage(decoded) ??
+            apiService.extractMessage(decoded) ??
             'Failed to fetch salary advance history',
         details: decoded is Map<String, dynamic> ? decoded : null,
       );
@@ -217,14 +209,14 @@ class SalaryAdvanceManagementRepository {
   Future<List<SalaryAdvanceErpBankAccountModel>> fetchErpBankAccounts({
     required int companyId,
   }) async {
-    final response = await _apiService.get(
+    final response = await apiService.get(
       ApiEndpoints.salaryAdvanceManagementErpBankAccounts,
       queryParams: {'company_id': companyId},
       requiresAuth: true,
       backend: backend,
     );
 
-    final decoded = _apiService.safeDecode(response.data);
+    final decoded = apiService.safeDecode(response.data);
 
     if (response.statusCode != null &&
         response.statusCode! >= 200 &&
@@ -240,7 +232,7 @@ class SalaryAdvanceManagementRepository {
       throw ApiException(
         statusCode: response.statusCode,
         message:
-            _apiService.extractMessage(decoded) ??
+            apiService.extractMessage(decoded) ??
             'Failed to fetch ERP bank accounts',
         details: decoded is Map<String, dynamic> ? decoded : null,
       );
@@ -250,14 +242,14 @@ class SalaryAdvanceManagementRepository {
   Future<List<SalaryAdvanceErpCashAccountModel>> fetchErpCashAccounts({
     required int companyId,
   }) async {
-    final response = await _apiService.get(
+    final response = await apiService.get(
       ApiEndpoints.salaryAdvanceManagementErpCashAccounts,
       queryParams: {'company_id': companyId},
       requiresAuth: true,
       backend: backend,
     );
 
-    final decoded = _apiService.safeDecode(response.data);
+    final decoded = apiService.safeDecode(response.data);
 
     if (response.statusCode != null &&
         response.statusCode! >= 200 &&
@@ -273,7 +265,7 @@ class SalaryAdvanceManagementRepository {
       throw ApiException(
         statusCode: response.statusCode,
         message:
-            _apiService.extractMessage(decoded) ??
+            apiService.extractMessage(decoded) ??
             'Failed to fetch ERP cash accounts',
         details: decoded is Map<String, dynamic> ? decoded : null,
       );
@@ -284,7 +276,7 @@ class SalaryAdvanceManagementRepository {
     required int companyId,
     String? bankAccountId,
   }) async {
-    final response = await _apiService.get(
+    final response = await apiService.get(
       ApiEndpoints.salaryAdvanceManagementErpChequeBooks,
       queryParams: {
         'company_id': companyId,
@@ -295,7 +287,7 @@ class SalaryAdvanceManagementRepository {
       backend: backend,
     );
 
-    final decoded = _apiService.safeDecode(response.data);
+    final decoded = apiService.safeDecode(response.data);
 
     if (response.statusCode != null &&
         response.statusCode! >= 200 &&
@@ -311,7 +303,7 @@ class SalaryAdvanceManagementRepository {
       throw ApiException(
         statusCode: response.statusCode,
         message:
-            _apiService.extractMessage(decoded) ??
+            apiService.extractMessage(decoded) ??
             'Failed to fetch ERP cheque books',
         details: decoded is Map<String, dynamic> ? decoded : null,
       );
@@ -321,14 +313,14 @@ class SalaryAdvanceManagementRepository {
   Future<SalaryAdvanceDisburseBatchResult> disburseBatch(
     Map<String, dynamic> data,
   ) async {
-    final response = await _apiService.post(
+    final response = await apiService.post(
       ApiEndpoints.salaryAdvanceManagementDisburseBatch,
       data: data,
       requiresAuth: true,
       backend: backend,
     );
 
-    final decoded = _apiService.safeDecode(response.data);
+    final decoded = apiService.safeDecode(response.data);
 
     if (response.statusCode != null &&
         response.statusCode! >= 200 &&
@@ -340,7 +332,7 @@ class SalaryAdvanceManagementRepository {
       throw ApiException(
         statusCode: response.statusCode,
         message:
-            _apiService.extractMessage(decoded) ??
+            apiService.extractMessage(decoded) ??
             'Failed to disburse selected salary advances',
         details: decoded is Map<String, dynamic> ? decoded : null,
       );
@@ -352,14 +344,14 @@ class SalaryAdvanceManagementRepository {
   Future<SalaryAdvanceOverviewResponse> fetchOverview({
     required int companyId,
   }) async {
-    final response = await _apiService.get(
+    final response = await apiService.get(
       ApiEndpoints.salaryAdvanceManagementOverview,
       queryParams: {'company_id': companyId},
       requiresAuth: true,
       backend: backend,
     );
 
-    final decoded = _apiService.safeDecode(response.data);
+    final decoded = apiService.safeDecode(response.data);
 
     if (response.statusCode != null &&
         response.statusCode! >= 200 &&
@@ -371,7 +363,7 @@ class SalaryAdvanceManagementRepository {
       throw ApiException(
         statusCode: response.statusCode,
         message:
-            _apiService.extractMessage(decoded) ??
+            apiService.extractMessage(decoded) ??
             'Failed to fetch advance overview',
         details: decoded is Map<String, dynamic> ? decoded : null,
       );
@@ -391,7 +383,7 @@ class SalaryAdvanceManagementRepository {
     int pageSize = 50,
     Map<String, dynamic>? pageParams,
   }) async {
-    final json = await _getJson(
+    final json = await getJson(
       ApiEndpoints.salaryAdvanceManagementImportableEmergencyRecords,
       queryParams: {
         'company_id': companyId,
@@ -419,7 +411,7 @@ class SalaryAdvanceManagementRepository {
     String? startDate,
     String? endDate,
   }) async {
-    final json = await _getJson(
+    final json = await getJson(
       ApiEndpoints.salaryAdvanceManagementCompanyStatistics,
       queryParams: {
         'company_id': companyId,
@@ -436,7 +428,7 @@ class SalaryAdvanceManagementRepository {
 
   Future<SalaryAdvanceDetailModel> fetchDetails(int id) async {
     return SalaryAdvanceDetailModel.fromJson(
-      await _getJson(
+      await getJson(
         ApiEndpoints.salaryAdvanceManagementDetails(id.toString()),
         failureMessage: 'Failed to fetch salary advance details',
       ),
@@ -447,7 +439,7 @@ class SalaryAdvanceManagementRepository {
     int advanceId,
   ) async {
     return SalaryAdvanceEmployeeStatistics.fromJson(
-      await _getJson(
+      await getJson(
         ApiEndpoints.salaryAdvanceManagementEmployeeStatistics,
         queryParams: {'advance_id': advanceId},
         failureMessage: 'Failed to fetch the recovery schedule',
@@ -459,7 +451,7 @@ class SalaryAdvanceManagementRepository {
     int advanceId,
   ) async {
     return SalaryAdvanceDisbursementsModel.fromJson(
-      await _getJson(
+      await getJson(
         ApiEndpoints.salaryAdvanceManagementDisbursements(advanceId.toString()),
         failureMessage: "Failed to fetch this advance's disbursements",
       ),
@@ -471,25 +463,25 @@ class SalaryAdvanceManagementRepository {
     int id,
     Map<String, dynamic> data,
   ) async {
-    final response = await _apiService.put(
+    final response = await apiService.put(
       ApiEndpoints.salaryAdvanceManagementUpdate(id.toString()),
       data,
       requiresAuth: true,
       backend: backend,
     );
     return SalaryAdvanceDetailModel.fromJson(
-      _decodeOrThrow(response, 'Failed to update salary advance'),
+      decodeOrThrow(response, 'Failed to update salary advance'),
     );
   }
 
   Future<SalaryAdvanceDetailModel> submitSalaryAdvance(int id) async {
-    final response = await _apiService.post(
+    final response = await apiService.post(
       ApiEndpoints.salaryAdvanceManagementSubmit(id.toString()),
       requiresAuth: true,
       backend: backend,
     );
     return SalaryAdvanceDetailModel.fromJson(
-      _decodeOrThrow(response, 'Failed to submit salary advance'),
+      decodeOrThrow(response, 'Failed to submit salary advance'),
     );
   }
 
@@ -499,14 +491,14 @@ class SalaryAdvanceManagementRepository {
     int id,
     Map<String, dynamic> data,
   ) async {
-    final response = await _apiService.post(
+    final response = await apiService.post(
       ApiEndpoints.salaryAdvanceManagementDisburse(id.toString()),
       data: data,
       requiresAuth: true,
       backend: backend,
     );
     return SalaryAdvanceDisburseResult.fromJson(
-      _decodeOrThrow(response, 'Failed to disburse the salary advance'),
+      decodeOrThrow(response, 'Failed to disburse the salary advance'),
     );
   }
 
@@ -516,7 +508,7 @@ class SalaryAdvanceManagementRepository {
     String reason = '',
     bool voidSiblings = false,
   }) async {
-    final response = await _apiService.post(
+    final response = await apiService.post(
       ApiEndpoints.salaryAdvanceManagementVoidDisbursement(
         disbursementId.toString(),
       ),
@@ -528,7 +520,7 @@ class SalaryAdvanceManagementRepository {
       backend: backend,
     );
     return SalaryAdvanceVoidResult.fromJson(
-      _decodeOrThrow(response, 'Failed to void the disbursement'),
+      decodeOrThrow(response, 'Failed to void the disbursement'),
     );
   }
 
@@ -539,7 +531,7 @@ class SalaryAdvanceManagementRepository {
   ) async {
     try {
       return SalaryAdvanceApplicationTemplates.fromJson(
-        await _getJson(
+        await getJson(
           ApiEndpoints.salaryAdvanceManagementApplicationTemplates(
             id.toString(),
           ),
@@ -555,7 +547,7 @@ class SalaryAdvanceManagementRepository {
     final endpoint = ApiEndpoints.salaryAdvanceManagementApplicationPdf(
       id.toString(),
     );
-    return _download(
+    return download(
       endpoint: templateId == null
           ? endpoint
           : '$endpoint?template_id=$templateId',
@@ -565,67 +557,10 @@ class SalaryAdvanceManagementRepository {
   }
 
   Future<DownloadResult> downloadStatementPdf(int id) {
-    return _download(
+    return download(
       endpoint: ApiEndpoints.salaryAdvanceManagementStatementPdf(id.toString()),
       fileName: 'salary_advance_statement_$id',
       failureMessage: 'Failed to download the advance statement',
-    );
-  }
-
-  // ── Helpers ──────────────────────────────────────────────────────────────
-
-  Future<DownloadResult> _download({
-    required String endpoint,
-    required String fileName,
-    required String failureMessage,
-  }) async {
-    final url = _apiService.absoluteUrl(backend: backend, endpoint: endpoint);
-    final timestamp = DateTime.now().millisecondsSinceEpoch;
-    try {
-      return await _downloadManager.downloadToDownloads(
-        url: url,
-        fileName: '${fileName}_$timestamp.pdf',
-        mimeType: MimeType.pdf,
-      );
-    } on DioException catch (error) {
-      final decoded = _apiService.safeDecode(error.response?.data);
-      throw ApiException(
-        statusCode: error.response?.statusCode,
-        message: _apiService.extractMessage(decoded) ?? failureMessage,
-        details: decoded is Map<String, dynamic> ? decoded : null,
-      );
-    }
-  }
-
-  Future<Map<String, dynamic>> _getJson(
-    String endpoint, {
-    Map<String, dynamic>? queryParams,
-    required String failureMessage,
-  }) async {
-    final response = await _apiService.get(
-      endpoint,
-      queryParams: queryParams,
-      requiresAuth: true,
-      backend: backend,
-    );
-    return _decodeOrThrow(response, failureMessage);
-  }
-
-  /// The decoded body of a 2xx [response] (an empty map for no body); throws
-  /// [ApiException] carrying the backend's message otherwise.
-  Map<String, dynamic> _decodeOrThrow(
-    Response<dynamic> response,
-    String failureMessage,
-  ) {
-    final decoded = _apiService.safeDecode(response.data);
-    final status = response.statusCode;
-    if (status != null && status >= 200 && status < 300) {
-      return decoded is Map<String, dynamic> ? decoded : const {};
-    }
-    throw ApiException(
-      statusCode: status,
-      message: _apiService.extractMessage(decoded) ?? failureMessage,
-      details: decoded is Map<String, dynamic> ? decoded : null,
     );
   }
 }

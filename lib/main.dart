@@ -48,6 +48,7 @@ import 'package:nexora/providers/investmentManagementProviders/my_investment_det
 import 'package:nexora/providers/investmentManagementProviders/my_investments_provider.dart';
 import 'package:nexora/providers/salaryAdvanceProviders/employee_early_payout_details_provider.dart';
 import 'package:nexora/providers/salaryAdvanceProviders/employee_early_payouts_provider.dart';
+import 'package:nexora/providers/salaryAdvanceProviders/my_advances_provider.dart';
 import 'package:nexora/providers/salaryAdvanceProviders/my_early_payout_details_provider.dart';
 import 'package:nexora/providers/salaryAdvanceProviders/my_early_payouts_provider.dart';
 import 'package:nexora/providers/salaryAdvanceProviders/salary_advance_management_provider.dart';
@@ -78,6 +79,7 @@ import 'package:nexora/repositories/attendanceRepositories/holiday_repository.da
 import 'package:nexora/repositories/investmentManagementRepositories/employee_investment_repository.dart';
 import 'package:nexora/repositories/investmentManagementRepositories/my_investment_repository.dart';
 import 'package:nexora/repositories/salaryAdvanceRepositories/employee_early_payout_repository.dart';
+import 'package:nexora/repositories/salaryAdvanceRepositories/my_advance_repository.dart';
 import 'package:nexora/repositories/salaryAdvanceRepositories/my_early_payout_repository.dart';
 import 'package:nexora/repositories/salaryAdvanceRepositories/salary_advance_management_repository.dart';
 import 'package:nexora/repositories/leaveManagementRepositories/employee_leave_management_repository.dart';
@@ -238,6 +240,12 @@ Future<void> main() async {
         ),
         Provider(
           create: (context) => SalaryAdvanceManagementRepository(
+            apiService: context.read<ApiService>(),
+            downloadManager: context.read<DownloadManager>(),
+          ),
+        ),
+        Provider(
+          create: (context) => MyAdvanceRepository(
             apiService: context.read<ApiService>(),
             downloadManager: context.read<DownloadManager>(),
           ),
@@ -483,6 +491,11 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => SalaryAdvanceManagementProvider(
             repository: context.read<SalaryAdvanceManagementRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => MyAdvancesProvider(
+            repository: context.read<MyAdvanceRepository>(),
           ),
         ),
         ChangeNotifierProvider(

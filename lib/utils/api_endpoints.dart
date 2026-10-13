@@ -622,6 +622,24 @@ class ApiEndpoints {
   static String salaryAdvanceManagementStatementPdf(String pk) =>
       '$salaryAdvanceManagementBaseUrl/reports/$pk/advance-detail/';
 
+  // My Advances (the signed-in employee's own advances). The `employee/` routes
+  // answer to the `my-advances` permission; the management routes above do not.
+  static const String myAdvanceBaseUrl =
+      '$salaryAdvanceManagementBaseUrl/employee';
+  static const String myAdvanceUtils = '$myAdvanceBaseUrl/fetch-employee-utils/';
+  static const String myAdvancePortfolio = '$myAdvanceBaseUrl/my-portfolio/';
+  static const String myAdvanceCreate = '$myAdvanceBaseUrl/create/';
+  static String myAdvanceDetails(String pk) =>
+      '$myAdvanceBaseUrl/$pk/fetch_advance/';
+  // PUT-only, like the management update.
+  static String myAdvanceUpdate(String pk) => '$myAdvanceBaseUrl/$pk/update/';
+  static String myAdvanceDelete(String pk) => '$myAdvanceBaseUrl/$pk/delete/';
+  static String myAdvanceSubmit(String pk) => '$myAdvanceBaseUrl/$pk/submit/';
+  static String myAdvanceApplicationPdf(String pk) =>
+      '$myAdvanceBaseUrl/$pk/application/pdf/';
+  static String myAdvanceApplicationTemplates(String pk) =>
+      '$myAdvanceBaseUrl/$pk/application/templates/';
+
   // Salary Advance Reports
   static const String salaryAdvanceReportsBaseUrl =
       '$salaryAdvanceManagementBaseUrl/reports';

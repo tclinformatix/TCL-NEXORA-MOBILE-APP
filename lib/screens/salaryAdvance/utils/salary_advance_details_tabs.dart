@@ -115,7 +115,7 @@ class _SummaryTile extends StatelessWidget {
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         child: Row(
           children: [
             Container(
@@ -168,17 +168,18 @@ class _SummaryTile extends StatelessWidget {
 
 /// A voucher as a tappable chip: its number plus its status, opening the
 /// voucher in Accounting when it has a journal entry to open. A failed posting
-/// has nothing to open — it shows ERP's own reason instead.
+/// has nothing to open — it shows ERP's own reason instead. With no [onOpen]
+/// (the viewer has no business in Accounting) it is the same chip, not tappable.
 class SalaryAdvanceVoucherLink extends StatelessWidget {
   final SalaryAdvanceVoucher? voucher;
   final bool showStatus;
   final String emptyLabel;
-  final ValueChanged<String> onOpen;
+  final ValueChanged<String>? onOpen;
 
   const SalaryAdvanceVoucherLink({
     super.key,
     required this.voucher,
-    required this.onOpen,
+    this.onOpen,
     this.showStatus = true,
     this.emptyLabel = '—',
   });
@@ -211,7 +212,7 @@ class SalaryAdvanceVoucherLink extends StatelessWidget {
       );
     }
 
-    final journalEntryId = voucher.journalEntryId;
+    final journalEntryId = onOpen == null ? null : voucher.journalEntryId;
     final content = Wrap(
       spacing: 6,
       runSpacing: 2,
@@ -242,7 +243,7 @@ class SalaryAdvanceVoucherLink extends StatelessWidget {
     if (journalEntryId == null) return content;
     return InkWell(
       borderRadius: BorderRadius.circular(6),
-      onTap: () => onOpen(journalEntryId),
+      onTap: () => onOpen?.call(journalEntryId),
       child: content,
     );
   }
@@ -265,7 +266,16 @@ class SalaryAdvanceScheduleTab extends StatelessWidget {
   final String? error;
   final SalaryAdvanceCurrentAdvanceStats? advance;
   final Future<void> Function() onRefresh;
-  final ValueChanged<String> onOpenVoucher;
+
+  /// Null hides the voucher links' tap (see [SalaryAdvanceVoucherLink]).
+  final ValueChanged<String>? onOpenVoucher;
+
+  /// Shown above the summary, inside the same scroll view — e.g. a picker for
+  /// which of several advances the schedule is for.
+  final Widget? header;
+
+  /// Overrides the explanation shown when there are no schedule rows yet.
+  final String? emptyScheduleMessage;
 
   const SalaryAdvanceScheduleTab({
     super.key,
@@ -273,7 +283,9 @@ class SalaryAdvanceScheduleTab extends StatelessWidget {
     required this.error,
     required this.advance,
     required this.onRefresh,
-    required this.onOpenVoucher,
+    this.onOpenVoucher,
+    this.header,
+    this.emptyScheduleMessage,
   });
 
   @override
@@ -314,6 +326,7 @@ class SalaryAdvanceScheduleTab extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
           sliver: SliverList.list(
             children: [
+              if (header != null) ...[header!, const SizedBox(height: 12)],
               _SummaryTile(
                 icon: Icons.request_quote_outlined,
                 label: 'Advance Amount',
@@ -376,7 +389,8 @@ class SalaryAdvanceScheduleTab extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 24),
                   child: Text(
-                    'No recovery schedule yet — it appears once the advance is approved and a recovery start period is set.',
+                    emptyScheduleMessage ??
+                        'No recovery schedule yet — it appears once the advance is approved and a recovery start period is set.',
                     textAlign: TextAlign.center,
                     style: textTheme.bodySmall,
                   ),
@@ -399,7 +413,7 @@ class SalaryAdvanceScheduleTab extends StatelessWidget {
 class _ScheduleRow extends StatelessWidget {
   final int index;
   final SalaryAdvancePeriodBreakdownRow row;
-  final ValueChanged<String> onOpenVoucher;
+  final ValueChanged<String>? onOpenVoucher;
 
   const _ScheduleRow({
     required this.index,
@@ -741,25 +755,23 @@ class _DisbursementCard extends StatelessWidget {
                     onPressed: onVoid,
                     style: OutlinedButton.styleFrom(
                       foregroundColor: WidgetStateColor.resolveWith((states) {
-                        if (states.contains(WidgetState.selected) || states.contains(WidgetState.pressed)) {
+                        if (states.contains(WidgetState.selected) ||
+                            states.contains(WidgetState.pressed)) {
                           return Colors.white;
-                        }
-                        else {
+                        } else {
                           return AppTheme.dangerColor;
                         }
                       }),
                       backgroundColor: WidgetStateColor.resolveWith((states) {
-                        if (states.contains(WidgetState.selected) || states.contains(WidgetState.pressed)) {
+                        if (states.contains(WidgetState.selected) ||
+                            states.contains(WidgetState.pressed)) {
                           return AppTheme.dangerColor;
-                        }
-                        else {
+                        } else {
                           return Colors.transparent;
                         }
                       }),
-                      side: const BorderSide(
-                        color: AppTheme.dangerColor
-                      ),
-                      visualDensity: VisualDensity.compact
+                      side: const BorderSide(color: AppTheme.dangerColor),
+                      visualDensity: VisualDensity.compact,
                     ),
                     icon: const Icon(Icons.undo_rounded, size: 18),
                     label: const Text('Void'),
@@ -879,7 +891,7 @@ class SalaryAdvanceHistoryTab extends StatelessWidget {
                 )
               else
                 for (final advance in stats.otherAdvances)
-                  _HistoryCard(
+                  SalaryAdvanceHistoryCard(
                     advance: advance,
                     onTap: () => onOpenAdvance(advance.id),
                   ),
@@ -891,11 +903,23 @@ class SalaryAdvanceHistoryTab extends StatelessWidget {
   }
 }
 
-class _HistoryCard extends StatelessWidget {
+/// One advance as a card: its dates, amounts and recovery progress, tapping
+/// through to its own page. Also how My Advances lists the employee's own
+/// advances, hence [footer] (a Draft's actions) and [showProgress] (an advance
+/// that has paid nothing out has no progress to show).
+class SalaryAdvanceHistoryCard extends StatelessWidget {
   final SalaryAdvanceHistoryEntry advance;
   final VoidCallback onTap;
+  final Widget? footer;
+  final bool showProgress;
 
-  const _HistoryCard({required this.advance, required this.onTap});
+  const SalaryAdvanceHistoryCard({
+    super.key,
+    required this.advance,
+    required this.onTap,
+    this.footer,
+    this.showProgress = true,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -964,16 +988,21 @@ class _HistoryCard extends StatelessWidget {
                   ),
                 ],
               ),
-              LinearProgressIndicator(
-                borderRadius: BorderRadius.circular(6),
-                value: (advance.recoveredPercentage / 100).clamp(0.0, 1.0),
-                minHeight: 6,
-                color: advance.isSettled ? Colors.green : AppTheme.primaryColor,
-              ),
-              Text(
-                '${advance.recoveredPercentage.toStringAsFixed(0)}% recovered',
-                style: textTheme.labelMedium,
-              ),
+              if (showProgress) ...[
+                LinearProgressIndicator(
+                  borderRadius: BorderRadius.circular(6),
+                  value: (advance.recoveredPercentage / 100).clamp(0.0, 1.0),
+                  minHeight: 6,
+                  color: advance.isSettled
+                      ? Colors.green
+                      : AppTheme.primaryColor,
+                ),
+                Text(
+                  '${advance.recoveredPercentage.toStringAsFixed(0)}% recovered',
+                  style: textTheme.labelMedium,
+                ),
+              ],
+              ?footer,
             ],
           ),
         ),

@@ -42,10 +42,13 @@ import '../screens/investmentManagement/my_investment_request_details_screen.dar
 import '../screens/investmentManagement/my_investment_requests_screen.dart';
 import '../screens/salaryAdvance/employee_early_payout_details_screen.dart';
 import '../screens/salaryAdvance/employee_early_payouts_screen.dart';
+import '../screens/salaryAdvance/my_advance_details_screen.dart';
+import '../screens/salaryAdvance/my_advances_screen.dart';
 import '../screens/salaryAdvance/my_early_payout_details_screen.dart';
 import '../screens/salaryAdvance/my_early_payouts_screen.dart';
 import '../screens/salaryAdvance/salary_advance_details_screen.dart';
 import '../screens/salaryAdvance/salary_advance_management.dart';
+import '../screens/salaryAdvance/utils/my_advance_widgets.dart' show MyAdvanceDetailsArgs;
 import '../screens/salaryAdvance/utils/salary_advance_utils.dart'
     show SalaryAdvanceDetailsArgs;
 import '../screens/leaveManagement/employee_leave_management_details_screen.dart';
@@ -117,6 +120,8 @@ class AppRoutes {
       '/salary-advance/salary-advance-reports';
   static const String salaryAdvanceReport =
       '/salary-advance/salary-advance-report';
+  static const String myAdvances = '/salary-advance/my-advances';
+  static const String myAdvanceDetails = '/salary-advance/my-advance-details';
   static const String myEarlyPayouts =
       '/salary-advance/my-payroll-payment-collection';
   static const String myEarlyPayoutDetails =
@@ -285,6 +290,7 @@ class AppRoutes {
     if (groupKey == 'salary-advance') {
       return switch (featureName) {
         'salary-advance-management' => AppRoutes.salaryAdvanceManagement,
+        'my-advances' => AppRoutes.myAdvances,
         'salary-advance-reports' => AppRoutes.salaryAdvanceReports,
         'salary-advance-report' => AppRoutes.salaryAdvanceReport,
         'my-payroll-payment-collection' => AppRoutes.myEarlyPayouts,
@@ -417,6 +423,12 @@ class AppRoutes {
           ModalRoute.of(context)?.settings.arguments
               as SalaryAdvanceDetailsArgs;
       return SalaryAdvanceDetailsScreen(args: args);
+    },
+    myAdvances: (context) => const MyAdvancesScreen(),
+    myAdvanceDetails: (context) {
+      final args =
+          ModalRoute.of(context)?.settings.arguments as MyAdvanceDetailsArgs;
+      return MyAdvanceDetailsScreen(args: args);
     },
     salaryAdvanceReports: (context) => const SalaryAdvanceReportsScreen(),
     salaryAdvanceReport: (context) => const SalaryAdvanceReportScreen(),

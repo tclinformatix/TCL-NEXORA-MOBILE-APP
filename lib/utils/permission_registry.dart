@@ -62,6 +62,7 @@ class PermissionFeature {
   static const salaryDeductionType = "salary-deduction-type";
   static const salaryAdvanceManagement = "salary-advance-management";
   static const myEarlyPayouts = "my-payroll-payment-collection";
+  static const myAdvances = "my-advances";
   static const employeeEarlyPayouts =
       "employee-payroll-payment-collection-request";
   static const bonusTypes = "bonus-types";

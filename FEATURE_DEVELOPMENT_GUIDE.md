@@ -920,6 +920,12 @@ See the [Attendance Records case study](#attendance-records-file-split) and
   as a list filter the backend ignores. When a doc and the web screen disagree, read the backend view
   and correct the doc as part of the work. Two cheap checks that paid off: grep the web client for the
   endpoint (what it actually calls, with which params) and read the backend `require_permission` on it.
+- **A self-service twin can't borrow its HR twin's endpoints.** The employee holds `my-advances`, not
+  `salary-advance-management`, so the management routes 403 for them even though the response shapes are
+  identical. Read the `require_permission` on each route before wiring it; the employee routes are usually a
+  separate `…/employee/…` block, and data the HR page gets from a dedicated endpoint (a recovery schedule) may
+  only reach the employee inside a single "portfolio" response. Reuse the *widgets* and *models*, not the
+  endpoints — see [My Advances](#my-advances-libscreenssalaryadvancemy_advances_screendart-my_advance_details_screendart).
 - **A form that must not let the API be the validator.** If the backend can refuse a combination the
   utils endpoint already knows about (a pay period whose payroll is approved), surface it in the form
   — warning card + disabled submit — instead of letting the user fill everything in and hit a 400.
@@ -1179,6 +1185,7 @@ since bulk disburse + overview pushed this past three modals):
 | `utils/salary_advance_utils.dart` | `formatDate`/`formatDateTime`/`formatAmount`/`salaryAdvanceStatusColor`/`salaryAdvanceStatusLabel`/`overviewVariantColor`/`employeeOptionDisplay`/`payPeriodOptionDisplay` + `SalaryAdvanceDetailsArgs` (route arguments) |
 | `utils/salary_advance_payment_section.dart` | `SalaryAdvancePaymentController` + `SalaryAdvancePaymentSection`: date, reference, method chips, ERP pickers, cheque fields, remarks — the payment half of both disburse modals |
 | `utils/salary_advance_details_tabs.dart` | The details screen's Recovery / Disbursements / History tab bodies and `SalaryAdvanceVoucherLink` (presentational: the screen passes status, data and callbacks) |
+| `utils/salary_advance_details_cards.dart` | `SalaryAdvanceDetailsCards`: the Details tab's read-only cards (advance, employee, recovery, reason, remarks, audit), shared with My Advance — `showEmployee` / `showAudit` switch the management-only ones off |
 
 Models are split the same way: `salary_advance_management_models.dart` (utils, list, importable
 records, Pay Period Detail, ERP pickers, bulk disburse, overview) and
@@ -1200,9 +1207,9 @@ application templates). Provider state shared by both disburse flows lives in
   never submitted.
 - Endpoints live under `/service_payroll/salary-advances/` (`.hrm` backend), a distinct base URL
   from the pre-existing `salary_advances/*` block in `api_endpoints.dart` — that older block belongs
-  to the removed settings/signatory/approval placeholder screens (still referenced by other
-  `salary-advance` group sidebar entries like "My Advances"/"Salary Advance Settings" that aren't
-  built yet) and was left untouched.
+  to the removed settings/signatory/approval placeholder screens (the `salary-advance` sidebar entries
+  "Salary Advance Settings" etc. that aren't built yet) and was left untouched. My Advances is built and
+  has its own block, `myAdvanceBaseUrl` — see its [case study](#my-advances-libscreenssalaryadvancemy_advances_screendart-my_advance_details_screendart).
 - List card shows a `LinearProgressIndicator` for `total_recovered / advance_amount` (clamped
   `0..1`, `0` when the advance amount is `0`) — a new per-item visual not used by any other feature's
   list card so far.
@@ -1367,6 +1374,63 @@ tab). A fourth tab, Signatories, appears when the advance has approval layers an
   (the void flow), `test/widgets/salary_advance_form_modal_test.dart` and
   `test/widgets/salary_advance_details_screen_test.dart` (a fake `PermissionsProvider` subclass +
   fake repository is enough to render the whole screen).
+
+### My Advances (`lib/screens/salaryAdvance/my_advances_screen.dart`, `my_advance_details_screen.dart`)
+
+The employee's own view of [Salary Advance Management](#salary-advance-management-libscreenssalaryadvance) (feature
+key `my-advances` = `PermissionFeature.myAdvances`, sidebar entry already under `salary-advance`, priority 2). The API is in
+`my_advances_api_doc.txt` — written from the backend viewset and the web pages, because no doc was supplied; the web's
+`my-advances/page.jsx` and `[id]/page.jsx` were the spec. Files: `models/salaryAdvance/my_advance_models.dart`,
+`MyAdvanceRepository` (over `SalaryAdvanceRepositoryBase`), `MyAdvancesProvider` (app-wide), `MyAdvanceDetailsProvider`
+(route-scoped), `MyAdvanceFormProvider` (owned by the form modal), `MyAdvanceActionsMixin`, `modals/my_advance_form_modal.dart`,
+`utils/my_advance_widgets.dart`. Tests: `test/models/my_advance_models_test.dart`, `test/providers/my_advance_providers_test.dart`,
+`test/widgets/my_advance_form_modal_test.dart`, `my_advances_screen_test.dart`, `my_advance_details_screen_test.dart`, with the
+shared fakes in `test/helpers/my_advance_fixtures.dart`.
+
+- **It is not the management screen with a filter.** An employee does not hold `salary-advance-management`, so none of its routes
+  answer them: `employee-statistics` (the recovery schedule), `fetch-advance` and the application PDF without `/employee/` all 403.
+  The self-service routes are `salary-advances/employee/…` (`myAdvance*` in `api_endpoints.dart`), and the **schedule comes from
+  the portfolio** (`my-portfolio/`), the one call the whole list screen is built from: totals, next deduction and the
+  advances split into active / pending / history. Check which feature a backend route is guarded by before reusing an endpoint
+  from the HR twin.
+- **Reuse is the point** (the same lesson as [My Leave Requests](#my-leave-requests-libscreensleavemanagementmy_leave_requests_screendart-my_leave_requests_list_tabdart-my_leave_request_details_screendart)):
+  the response shapes are the management ones, so the details page is `SalaryAdvanceDetailsCards` (extracted from the management
+  Details tab and now used by both), the Recovery tab is `SalaryAdvanceScheduleTab` fed by `MyAdvanceEntry.toScheduleStats()`, and
+  the list rows are `SalaryAdvanceHistoryCard` (made public, with `footer` / `showProgress`). Two parameters were added to the
+  shared widgets rather than copying them: `SalaryAdvanceScheduleTab.header` (the advance picker, inside the same scroll view)
+  and a nullable `onOpenVoucher` — with none, `SalaryAdvanceVoucherLink` renders the same chip but not tappable, because an
+  employee has no business in Accounting.
+- **Repository base.** The three HTTP helpers every salary-advance repository needs (`getJson`, `decodeOrThrow`, `download`) moved
+  out of `SalaryAdvanceManagementRepository` into `SalaryAdvanceRepositoryBase`, the way the early-payout repositories already
+  share `EarlyPayoutRepositoryBase`.
+- **Create produces a Draft** and opens its page, where it is submitted (as in My Encashment / My Early Payouts); the form's button
+  says *Save as Draft* so it isn't read as sent-for-approval. A Draft in the Awaiting Approval tab can also be edited, submitted or
+  deleted in place; each action needs the permission **and** the row's `can_*` flag. Submit and delete confirm first (an employee
+  can't withdraw a submitted request). The portfolio row is a summary shape, so Edit fetches the full record first
+  (`fetchForEdit`) — same as the web.
+- **The form** (`MyAdvanceFormModal`) is the management form minus company, employee and import. Its pay periods come from
+  `employee/fetch-employee-utils/?pay_period=true&company_id=` (the company is required, and is the portfolio's), judged against the
+  caller's own payroll: a period whose payroll is already approved carries `approved_payroll_run_id`, and the form shows the
+  amber warning, a button to My Early Payouts (pushed *on top of* the sheet so the typed form survives) and disables submit.
+  `MyAdvanceFormProvider` owns the lookup and is created *by the modal*, so the same form opens from the list and from the
+  details page without either provider carrying it — a modal can't read a route-scoped provider (see [§7](#details-screen-with-tabs)).
+- **Details page.** Route-scoped `MyAdvanceDetailsProvider`, route args `MyAdvanceDetailsArgs(advanceId, companyId)`. Two
+  independent slices (the advance; the portfolio for the schedule) so a failed schedule leaves the advance readable. Tabs: Details,
+  Recovery, plus a view-only Signatories tab once approval layers exist — the requester can see who still has to sign. Edit /
+  submit / delete are FAB actions; the application PDF is an app-bar icon needing only `view`, with a template menu when the
+  company allows a choice. No audit history (its endpoints are management-only). The list refetches when the page pops, instead of
+  the two providers knowing about each other.
+- **Judgment calls / gotchas.**
+  - *Active* means DISBURSED or PAID. An **APPROVED** advance still waiting to be paid out lands in **History** (the web does the
+    same), so that tab's caption says so rather than copying the web's "recovered, rejected or cancelled".
+  - No `purpose` field in the form, matching the web.
+  - The tab bar scrolls sideways on a phone, so tests `ensureVisible` before tapping later tabs (the advance picker wraps instead — small tiles like the web's, a check mark replacing the wallet icon on the selected one, tapped by `ValueKey('advance-tile-<id>')`); the `ExpandableFab` is
+    tapped through its inner `FloatingActionButton` (the widget spans the whole menu, so its centre is empty space).
+  - `AppShell` can be rendered in a test with a `FakeAuthProvider` and a `FakePermissionsProvider` whose `featureDataUiStatus` is
+    `loaded` — the drawer isn't built until opened.
+  - Re-pumping a second provider tree in the same test reuses the first tree's `State` (same widget types, same position), so a
+    scenario that needs different permissions is its own test.
+  - Not exercised against a live backend: the response shapes are read from the backend code and the web, not from a running server.
 
 ### Employee Leave Management (`lib/screens/leaveManagement/`)
 
@@ -1831,5 +1895,10 @@ configuration. See [Reports catalogue and report screens](#reports-catalogue-and
 | A fake repository for provider / modal widget tests | `test/helpers/fake_signatory_layer_repository.dart` |
 | An HR twin of a self-service feature where the list screen and form modal can be shared too (extra run-scoped filter, capability interface for an extra form field, per-feature actions passed in) | `EmployeeEarlyPayoutsProvider` over `EarlyPayoutsProviderBase`, `EarlyPayoutsListScreen`, `EarlyPayoutFormModal` + `EarlyPayoutEmployeeSource` — see the [Employee Early Payouts case study](#employee-early-payouts-libscreenssalaryadvanceemployee_early_payouts_screendart-employee_early_payout_details_screendart) |
 | A shared payroll-snapshot (earnings vs deductions, carried forward) display, and a self-service create-a-Draft → details-page-actions feature with a company-scoped paginated lookup | `PayrollBreakdownView` (`lib/widgets/sections/payroll_breakdown_view.dart`) + `MyEarlyPayoutsProvider` / `MyEarlyPayoutDetailsProvider` + `my_early_payouts_screen.dart` — see the [My Early Payouts case study](#my-early-payouts-libscreenssalaryadvancemy_early_payouts_screendart-my_early_payout_details_screendart) |
+| A self-service twin of a management feature whose HR routes the employee can't call (own `…/employee/…` endpoints, one portfolio call feeding totals, tabs and a recovery schedule), reusing the management cards / schedule / history card | `MyAdvancesProvider` + `my_advances_screen.dart` + `my_advance_details_screen.dart` + `utils/salary_advance_details_cards.dart` — see the [My Advances case study](#my-advances-libscreenssalaryadvancemy_advances_screendart-my_advance_details_screendart) |
+| A form modal that owns its option-list provider (created with the sheet, so it works from a list *and* a route-scoped details page) | `MyAdvanceFormModal` + `MyAdvanceFormProvider` |
+| Permissions + update / submit / delete shared by a list provider and a details provider | `MyAdvanceActionsMixin` (`lib/providers/salaryAdvanceProviders/my_advance_actions_mixin.dart`) |
+| HTTP helpers shared by several repositories of one domain | `SalaryAdvanceRepositoryBase` (`lib/repositories/salaryAdvanceRepositories/salary_advance_repository_base.dart`) |
+| Rendering a top-level (`AppShell`) screen in a widget test | `test/widgets/my_advances_screen_test.dart` + `test/helpers/my_advance_fixtures.dart` (`FakeAuthProvider`, `FakePermissionsProvider`) |
 
 | A self-service / HR pair that shares **everything** below the permission key (repository base, both provider bases, list screen, details screen, form modal, models), with the list filters and the HR-only form fields passed in; a form with a single optional file sent as multipart | `InvestmentsProviderBase` / `InvestmentDetailsProviderBase` / `InvestmentRepositoryBase`, `InvestmentsListScreen` (`leadingFilters`), `InvestmentDetailsScreen`, `InvestmentFormModal` + `InvestmentEmployeeSource` in `lib/screens/investmentManagement/` — see the [Investment case study](#my-investment-requests--employee-investment-management-libscreensinvestmentmanagement) |
