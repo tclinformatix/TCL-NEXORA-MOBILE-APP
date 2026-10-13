@@ -593,9 +593,38 @@ class ApiEndpoints {
       '$salaryAdvanceManagementBaseUrl/erp-cheque-books/';
   static const String salaryAdvanceManagementDisburseBatch =
       '$salaryAdvanceManagementBaseUrl/disburse-batch/';
+  static const String salaryAdvanceManagementImportableEmergencyRecords =
+      '$salaryAdvanceManagementBaseUrl/importable-emergency-records/';
+  static const String salaryAdvanceManagementCompanyStatistics =
+      '$salaryAdvanceManagementBaseUrl/company-statistics/';
+  static const String salaryAdvanceManagementEmployeeStatistics =
+      '$salaryAdvanceManagementBaseUrl/employee-statistics/';
+  static String salaryAdvanceManagementDetails(String pk) =>
+      '$salaryAdvanceManagementBaseUrl/$pk/fetch-advance/';
+  // `update` is PUT-only on the backend (a partial update; PATCH is a 405).
+  static String salaryAdvanceManagementUpdate(String pk) =>
+      '$salaryAdvanceManagementBaseUrl/$pk/update/';
+  static String salaryAdvanceManagementSubmit(String pk) =>
+      '$salaryAdvanceManagementBaseUrl/$pk/submit/';
+  static String salaryAdvanceManagementDisbursements(String pk) =>
+      '$salaryAdvanceManagementBaseUrl/$pk/disbursements/';
+  static String salaryAdvanceManagementDisburse(String pk) =>
+      '$salaryAdvanceManagementBaseUrl/$pk/disburse/';
+  // `pk` is the AdvanceDisbursement id, not the salary advance's.
+  static String salaryAdvanceManagementVoidDisbursement(String pk) =>
+      '$salaryAdvanceManagementBaseUrl/$pk/void-disbursement/';
+  // The management route; `.../employee/$pk/application/pdf/` is the employee
+  // self-service one and needs a different permission.
+  static String salaryAdvanceManagementApplicationPdf(String pk) =>
+      '$salaryAdvanceManagementBaseUrl/$pk/application/pdf/';
+  static String salaryAdvanceManagementApplicationTemplates(String pk) =>
+      '$salaryAdvanceManagementBaseUrl/$pk/application/templates/';
+  static String salaryAdvanceManagementStatementPdf(String pk) =>
+      '$salaryAdvanceManagementBaseUrl/reports/$pk/advance-detail/';
 
   // Salary Advance Reports
-  static const String salaryAdvanceReportsBaseUrl = '$salaryAdvanceManagementBaseUrl/reports';
+  static const String salaryAdvanceReportsBaseUrl =
+      '$salaryAdvanceManagementBaseUrl/reports';
   static const String salaryAdvanceReportsCatalogue =
       '$salaryAdvanceReportsBaseUrl/catalogue/list/';
   static const String salaryAdvanceReportsUtils =

@@ -9,22 +9,51 @@ final NumberFormat _amountFormat = NumberFormat.currency(
   decimalDigits: 2,
 );
 
+/// Route arguments for the salary advance details screen. [companyId] is the
+/// company the advance is listed under: the details response carries no
+/// company id, and the ERP account pickers behind Disburse need one.
+class SalaryAdvanceDetailsArgs {
+  final int advanceId;
+  final int? companyId;
+
+  const SalaryAdvanceDetailsArgs({required this.advanceId, this.companyId});
+}
+
 String formatDate(DateTime? dt) {
   if (dt == null) return 'N/A';
   return DateFormat('MMM dd, yyyy').format(dt.toLocal());
+}
+
+String formatDateTime(DateTime? dt) {
+  if (dt == null) return '—';
+  return DateFormat('MMM dd, yyyy  hh:mm a').format(dt.toLocal());
 }
 
 String formatAmount(String amount) {
   return _amountFormat.format(double.tryParse(amount) ?? 0);
 }
 
+/// The display label for a salary advance status key, matching the utils
+/// endpoint's `status` map (which the details screen doesn't load).
+String salaryAdvanceStatusLabel(String status) => switch (status) {
+  'DRAFT' => 'Draft',
+  'PENDING' => 'Pending Approval',
+  'APPROVED' => 'Approved',
+  'DISBURSED' => 'Disbursed',
+  'PAID' => 'Paid',
+  'RECOVERED' => 'Recovered',
+  'REJECTED' => 'Rejected',
+  'CANCELLED' => 'Cancelled',
+  _ => status,
+};
+
 Color salaryAdvanceStatusColor(String status) => switch (status) {
   'DRAFT' => Colors.blueGrey,
   'PENDING' => Colors.orange,
-  'APPROVED' => Colors.teal,
-  'DISBURSED' => Colors.blue,
+  'APPROVED' => Colors.green,
+  'DISBURSED' => Colors.teal,
   'PAID' => Colors.green,
-  'RECOVERED' => AppTheme.primaryColor,
+  'RECOVERED' => Colors.teal,
   'REJECTED' => AppTheme.dangerColor,
   'CANCELLED' => Colors.grey,
   _ => Colors.grey,

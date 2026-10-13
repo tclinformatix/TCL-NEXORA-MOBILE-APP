@@ -8,19 +8,24 @@ import '../../models/utils_paginated_list_model.dart';
 import '../../repositories/salaryAdvanceRepositories/salary_advance_management_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
+import '../../utils/pagination_utils.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import '../selection_mode_mixin.dart';
+import 'salary_advance_erp_pickers_mixin.dart';
 
 class SalaryAdvanceManagementProvider extends ChangeNotifier
-    with SelectionModeMixin<int> {
+    with SelectionModeMixin<int>, SalaryAdvanceErpPickersMixin {
   final SalaryAdvanceManagementRepository _repository;
 
   SalaryAdvanceManagementProvider({
     required SalaryAdvanceManagementRepository repository,
   }) : _repository = repository;
+
+  @override
+  SalaryAdvanceManagementRepository get erpRepository => _repository;
 
   // ── Permissions ───────────────────────────────────────────────────────────
 
@@ -30,6 +35,9 @@ class SalaryAdvanceManagementProvider extends ChangeNotifier
   bool _hasAuditViewPermission = false;
   bool _hasAuditViewModelPermission = false;
   bool _hasDisbursePermission = false;
+  // `export` gates "Export Reports", which just opens the Advance Reports
+  // feature (that feature has its own permission and its own check).
+  bool _hasExportPermission = false;
   // `salary-structures -> analysis` — a different feature key than every
   // other permission here (`salary-advance-management`), per the Advance
   // Overview endpoint's documented required permission. Safe to fold into
@@ -45,6 +53,7 @@ class SalaryAdvanceManagementProvider extends ChangeNotifier
   bool get hasAuditViewPermission => _hasAuditViewPermission;
   bool get hasAuditViewModelPermission => _hasAuditViewModelPermission;
   bool get hasDisbursePermission => _hasDisbursePermission;
+  bool get hasExportPermission => _hasExportPermission;
   bool get hasOverviewPermission => _hasOverviewPermission;
   DataUiStatus get actionPermissionStatus => _actionPermissionStatus;
 
@@ -83,6 +92,10 @@ class SalaryAdvanceManagementProvider extends ChangeNotifier
           PermissionAction.disburse,
         ),
         PermissionCheckRequest(
+          PermissionFeature.salaryAdvanceManagement,
+          PermissionAction.export,
+        ),
+        PermissionCheckRequest(
           PermissionFeature.salaryStructures,
           PermissionAction.analysis,
         ),
@@ -112,6 +125,9 @@ class SalaryAdvanceManagementProvider extends ChangeNotifier
           break;
         case PermissionAction.disburse:
           _hasDisbursePermission = result.allowed;
+          break;
+        case PermissionAction.export:
+          _hasExportPermission = result.allowed;
           break;
         case PermissionAction.analysis:
           _hasOverviewPermission = result.allowed;
@@ -183,6 +199,11 @@ class SalaryAdvanceManagementProvider extends ChangeNotifier
   bool _filterPayPeriodsLoadingMore = false;
   String _filterPayPeriodSearch = '';
   int? _selectedPayPeriodId;
+  SalaryAdvancePayPeriodModel? _selectedPayPeriod;
+
+  /// The picked pay period, kept apart from the (searchable, pageable) option
+  /// list so the Pay Period Detail title survives that list changing.
+  SalaryAdvancePayPeriodModel? get selectedPayPeriod => _selectedPayPeriod;
 
   List<SalaryAdvancePayPeriodModel> get filterPayPeriods =>
       _filterPayPeriodsPage.results;
@@ -212,6 +233,8 @@ class SalaryAdvanceManagementProvider extends ChangeNotifier
   bool _formPayPeriodsLoading = false;
   bool _formPayPeriodsLoadingMore = false;
   String _formPayPeriodSearch = '';
+  // The employee the form's pay periods are currently judged against.
+  String? _formPayPeriodsEmployeeId;
 
   List<SalaryAdvanceEmployeeOptionModel> get formEmployees =>
       _formEmployeesPage.results;
@@ -233,7 +256,7 @@ class SalaryAdvanceManagementProvider extends ChangeNotifier
   String? _searchQuery;
   int? _currentPage;
   int? _totalPages;
-  int _pageSize = 20;
+  int _pageSize = PaginationUtils.defaultPageSize;
   int? get currentPage => _currentPage;
   int? get totalPages => _totalPages;
   int get pageSize => _pageSize;
@@ -317,123 +340,10 @@ class SalaryAdvanceManagementProvider extends ChangeNotifier
       .where((a) => selectedIds.contains(a.id))
       .toList(growable: false);
 
-  // ── Bulk Disburse (ERP accounts + submit) ────────────────────────────────
-
-  // Each picker is fetched when its dropdown is opened, independently of the
-  // others — none of these endpoints support search or pagination, so the
-  // dropdowns filter the loaded list locally.
-  DataUiStatus _erpBankAccountsStatus = DataUiStatus.initial;
-  String? _erpBankAccountsError;
-  List<SalaryAdvanceErpBankAccountModel> _erpBankAccounts = const [];
-
-  DataUiStatus _erpCashAccountsStatus = DataUiStatus.initial;
-  String? _erpCashAccountsError;
-  List<SalaryAdvanceErpCashAccountModel> _erpCashAccounts = const [];
-
-  DataUiStatus _erpChequeBooksStatus = DataUiStatus.initial;
-  String? _erpChequeBooksError;
-  List<SalaryAdvanceErpChequeBookModel> _erpChequeBooks = const [];
-  int _erpChequeBooksRequestId = 0;
-
-  DataUiStatus get erpBankAccountsStatus => _erpBankAccountsStatus;
-  String? get erpBankAccountsError => _erpBankAccountsError;
-  List<SalaryAdvanceErpBankAccountModel> get erpBankAccounts =>
-      _erpBankAccounts;
-
-  DataUiStatus get erpCashAccountsStatus => _erpCashAccountsStatus;
-  String? get erpCashAccountsError => _erpCashAccountsError;
-  List<SalaryAdvanceErpCashAccountModel> get erpCashAccounts =>
-      _erpCashAccounts;
-
-  DataUiStatus get erpChequeBooksStatus => _erpChequeBooksStatus;
-  String? get erpChequeBooksError => _erpChequeBooksError;
-  List<SalaryAdvanceErpChequeBookModel> get erpChequeBooks => _erpChequeBooks;
-
-  Future<void> loadErpBankAccounts({required int companyId}) async {
-    if (_erpBankAccountsStatus == DataUiStatus.loading) return;
-    _erpBankAccountsStatus = DataUiStatus.loading;
-    _erpBankAccountsError = null;
-    notifyListeners();
-
-    try {
-      _erpBankAccounts = await _repository.fetchErpBankAccounts(
-        companyId: companyId,
-      );
-      _erpBankAccountsStatus = DataUiStatus.loaded;
-    } on ApiException catch (e) {
-      _erpBankAccountsStatus = DataUiStatus.error;
-      _erpBankAccountsError = e.message ?? 'Failed to load bank accounts';
-    } catch (_) {
-      _erpBankAccountsStatus = DataUiStatus.error;
-      _erpBankAccountsError =
-          'Network error. Please check your connection and try again.';
-    }
-    notifyListeners();
-  }
-
-  Future<void> loadErpCashAccounts({required int companyId}) async {
-    if (_erpCashAccountsStatus == DataUiStatus.loading) return;
-    _erpCashAccountsStatus = DataUiStatus.loading;
-    _erpCashAccountsError = null;
-    notifyListeners();
-
-    try {
-      _erpCashAccounts = await _repository.fetchErpCashAccounts(
-        companyId: companyId,
-      );
-      _erpCashAccountsStatus = DataUiStatus.loaded;
-    } on ApiException catch (e) {
-      _erpCashAccountsStatus = DataUiStatus.error;
-      _erpCashAccountsError = e.message ?? 'Failed to load cash accounts';
-    } catch (_) {
-      _erpCashAccountsStatus = DataUiStatus.error;
-      _erpCashAccountsError =
-          'Network error. Please check your connection and try again.';
-    }
-    notifyListeners();
-  }
-
-  /// Cheque books of [bankAccountId] when one is chosen, otherwise of every
-  /// bank account. A later call (or [clearErpChequeBooks]) supersedes any
-  /// request still in flight, so a slow response for a previously-picked bank
-  /// account can't overwrite the current list.
-  Future<void> loadErpChequeBooks({
-    required int companyId,
-    String? bankAccountId,
-  }) async {
-    final requestId = ++_erpChequeBooksRequestId;
-    _erpChequeBooksStatus = DataUiStatus.loading;
-    _erpChequeBooksError = null;
-    notifyListeners();
-
-    try {
-      final books = await _repository.fetchErpChequeBooks(
-        companyId: companyId,
-        bankAccountId: bankAccountId,
-      );
-      if (requestId != _erpChequeBooksRequestId) return;
-      _erpChequeBooks = books;
-      _erpChequeBooksStatus = DataUiStatus.loaded;
-    } on ApiException catch (e) {
-      if (requestId != _erpChequeBooksRequestId) return;
-      _erpChequeBooksStatus = DataUiStatus.error;
-      _erpChequeBooksError = e.message ?? 'Failed to load cheque books';
-    } catch (_) {
-      if (requestId != _erpChequeBooksRequestId) return;
-      _erpChequeBooksStatus = DataUiStatus.error;
-      _erpChequeBooksError =
-          'Network error. Please check your connection and try again.';
-    }
-    notifyListeners();
-  }
-
-  void clearErpChequeBooks() {
-    _erpChequeBooksRequestId++;
-    _erpChequeBooksStatus = DataUiStatus.initial;
-    _erpChequeBooksError = null;
-    _erpChequeBooks = const [];
-    notifyListeners();
-  }
+  // ── Bulk Disburse ──────────────────────────────────────────────────────────
+  //
+  // The ERP account pickers live in SalaryAdvanceErpPickersMixin (shared with
+  // the details screen's single disburse).
 
   /// On success, clears the selection and exits selection mode (per the
   /// doc's documented list-screen behavior) and refetches the list so the
@@ -568,6 +478,11 @@ class SalaryAdvanceManagementProvider extends ChangeNotifier
     _selectedCompanyId = id;
     _selectedEmployeeId = null;
     _selectedPayPeriodId = null;
+    _selectedPayPeriod = null;
+    // A pay period fills the date range, and it belongs to the old company.
+    _selectedStartDate = null;
+    _selectedEndDate = null;
+    clearPayPeriodStatistics();
     _filterEmployeeSearch = '';
     _filterPayPeriodSearch = '';
     _filterEmployeesPage = UtilsPaginatedList.initial();
@@ -590,6 +505,8 @@ class SalaryAdvanceManagementProvider extends ChangeNotifier
   Future<void> resetFilters() async {
     _selectedEmployeeId = null;
     _selectedPayPeriodId = null;
+    _selectedPayPeriod = null;
+    clearPayPeriodStatistics();
     _selectedStatus = null;
     _selectedStartDate = null;
     _selectedEndDate = null;
@@ -698,12 +615,33 @@ class SalaryAdvanceManagementProvider extends ChangeNotifier
     }
   }
 
+  /// The list endpoint ignores `pay_period_id` — it only filters on
+  /// `start_date`/`end_date` (against the advance date) — so picking a pay
+  /// period also fills the date range from that period, exactly as the web
+  /// does. The effective filter is therefore "advanced within the period's
+  /// dates", not "recovery starts in it".
   Future<void> selectPayPeriod(int? id) async {
     if (id == _selectedPayPeriodId) return;
+    final period = id == null
+        ? null
+        : _filterPayPeriodsPage.results.where((p) => p.id == id).firstOrNull;
     _selectedPayPeriodId = id;
+    _selectedPayPeriod = period;
+    _selectedStartDate = period?.startDate == null
+        ? null
+        : _dateParam(period!.startDate!);
+    _selectedEndDate = period?.endDate == null
+        ? null
+        : _dateParam(period!.endDate!);
+    clearPayPeriodStatistics();
     notifyListeners();
     await fetchSalaryAdvances();
   }
+
+  static String _dateParam(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-'
+      '${d.month.toString().padLeft(2, '0')}-'
+      '${d.day.toString().padLeft(2, '0')}';
 
   Future<void> searchFilterPayPeriods(String query) async {
     final companyId = _selectedCompanyId;
@@ -788,6 +726,7 @@ class SalaryAdvanceManagementProvider extends ChangeNotifier
   Future<void> loadFormEntities({required int companyId}) async {
     _formEmployeeSearch = '';
     _formPayPeriodSearch = '';
+    _formPayPeriodsEmployeeId = null;
     _formEmployeesPage = UtilsPaginatedList.initial();
     _formPayPeriodsPage = UtilsPaginatedList.initial();
     _formEmployeesLoading = true;
@@ -860,6 +799,19 @@ class SalaryAdvanceManagementProvider extends ChangeNotifier
     }
   }
 
+  /// Re-fetches the pay periods for [employeeId] (or for the company when
+  /// null). With an employee the backend judges each period against that
+  /// employee's own payroll and tags the ones whose payroll is already
+  /// approved with `approved_payroll_run_id`, which the form turns into an
+  /// "request an early payout instead" notice.
+  Future<void> reloadFormPayPeriods({
+    required int companyId,
+    String? employeeId,
+  }) async {
+    _formPayPeriodsEmployeeId = employeeId;
+    await searchFormPayPeriods(companyId: companyId, query: '');
+  }
+
   Future<void> searchFormPayPeriods({
     required int companyId,
     required String query,
@@ -874,6 +826,7 @@ class SalaryAdvanceManagementProvider extends ChangeNotifier
         companyId: companyId,
         payPeriod: true,
         payPeriodSearch: query.isEmpty ? null : query,
+        employeeId: _formPayPeriodsEmployeeId,
       );
       _formPayPeriodsPage = result.payPeriods ?? UtilsPaginatedList.initial();
     } catch (_) {
@@ -896,6 +849,7 @@ class SalaryAdvanceManagementProvider extends ChangeNotifier
         payPeriodSearch: _formPayPeriodSearch.isEmpty
             ? null
             : _formPayPeriodSearch,
+        employeeId: _formPayPeriodsEmployeeId,
         payPeriodPageParams: _formPayPeriodsPage.nextPageQueryParams,
       );
       final page =
@@ -907,6 +861,154 @@ class SalaryAdvanceManagementProvider extends ChangeNotifier
       _formPayPeriodsLoadingMore = false;
       notifyListeners();
     }
+  }
+
+  // ── Form (create): importable Emergency Advance records ──────────────────
+  //
+  // Behind the create form's "Import from Emergency Advance" toggle: the
+  // company's NOT_MIGRATED placeholders. Picking one sends its id as
+  // `source_emergency_record`; the backend copies nothing from it, so the
+  // form's prefill is just a convenience.
+
+  DataUiStatus _importableStatus = DataUiStatus.initial;
+  String? _importableError;
+  UtilsPaginatedList<SalaryAdvanceEmergencyRecordModel> _importablePage =
+      UtilsPaginatedList.initial();
+  bool _importableLoadingMore = false;
+  String _importableSearch = '';
+  int _importableToken = 0;
+
+  DataUiStatus get importableStatus => _importableStatus;
+  String? get importableError => _importableError;
+  List<SalaryAdvanceEmergencyRecordModel> get importableRecords =>
+      _importablePage.results;
+  bool get importableHasMore => _importablePage.hasMore;
+  bool get importableLoadingMore => _importableLoadingMore;
+
+  /// Fetches the first page, replacing whatever was listed. A response that
+  /// lands after a newer search (or [clearImportableRecords]) is discarded.
+  Future<void> fetchImportableRecords({
+    required int companyId,
+    String search = '',
+  }) async {
+    final token = ++_importableToken;
+    _importableSearch = search;
+    _importableStatus = DataUiStatus.loading;
+    _importableError = null;
+    _importablePage = UtilsPaginatedList.initial();
+    notifyListeners();
+
+    try {
+      final page = await _repository.fetchImportableEmergencyRecords(
+        companyId: companyId,
+        search: search,
+      );
+      if (token != _importableToken) return;
+      _importablePage = page;
+      _importableStatus = page.results.isEmpty
+          ? DataUiStatus.empty
+          : DataUiStatus.loaded;
+    } on ApiException catch (e) {
+      if (token != _importableToken) return;
+      _importableStatus = DataUiStatus.error;
+      _importableError = e.message ?? 'Could not load emergency advances';
+    } catch (_) {
+      if (token != _importableToken) return;
+      _importableStatus = DataUiStatus.error;
+      _importableError =
+          'Network error. Please check your connection and try again.';
+    }
+    notifyListeners();
+  }
+
+  Future<void> loadMoreImportableRecords({required int companyId}) async {
+    if (_importableLoadingMore || !_importablePage.hasMore) return;
+    final token = _importableToken;
+    _importableLoadingMore = true;
+    notifyListeners();
+
+    try {
+      final page = await _repository.fetchImportableEmergencyRecords(
+        companyId: companyId,
+        search: _importableSearch,
+        pageParams: _importablePage.nextPageQueryParams,
+      );
+      if (token == _importableToken) {
+        _importablePage = _importablePage.appendPage(page);
+      }
+    } catch (_) {
+      // The records already loaded stay usable; "Load more" can be retried.
+    } finally {
+      _importableLoadingMore = false;
+      notifyListeners();
+    }
+  }
+
+  void clearImportableRecords() {
+    _importableToken++;
+    _importableStatus = DataUiStatus.initial;
+    _importableError = null;
+    _importablePage = UtilsPaginatedList.initial();
+    _importableLoadingMore = false;
+    _importableSearch = '';
+  }
+
+  // ── Pay Period Detail (company-statistics) ───────────────────────────────
+  //
+  // Shown by the "Pay Period Detail" action, which only exists while a pay
+  // period filter is set. Fetched when the panel opens, and again after a
+  // create or delete while it's open.
+
+  DataUiStatus _payPeriodStatsStatus = DataUiStatus.initial;
+  String? _payPeriodStatsError;
+  SalaryAdvancePayPeriodStatistics? _payPeriodStats;
+
+  DataUiStatus get payPeriodStatsStatus => _payPeriodStatsStatus;
+  String? get payPeriodStatsError => _payPeriodStatsError;
+  SalaryAdvancePayPeriodStatistics? get payPeriodStats => _payPeriodStats;
+
+  Future<void> fetchPayPeriodStatistics({bool force = false}) async {
+    final companyId = _selectedCompanyId;
+    final payPeriodId = _selectedPayPeriodId;
+    if (companyId == null || payPeriodId == null) return;
+    if (!force &&
+        (_payPeriodStatsStatus == DataUiStatus.loading ||
+            _payPeriodStatsStatus == DataUiStatus.loaded)) {
+      return;
+    }
+
+    _payPeriodStatsStatus = DataUiStatus.loading;
+    _payPeriodStatsError = null;
+    notifyListeners();
+
+    try {
+      final stats = await _repository.fetchPayPeriodStatistics(
+        companyId: companyId,
+        payPeriodId: payPeriodId,
+        startDate: _selectedStartDate,
+        endDate: _selectedEndDate,
+      );
+      // The pay period changed while this was in flight.
+      if (payPeriodId != _selectedPayPeriodId) return;
+      _payPeriodStats = stats;
+      _payPeriodStatsStatus = stats == null
+          ? DataUiStatus.empty
+          : DataUiStatus.loaded;
+    } on ApiException catch (e) {
+      _payPeriodStatsStatus = DataUiStatus.error;
+      _payPeriodStatsError = e.message ?? 'Failed to load pay period details';
+    } catch (_) {
+      _payPeriodStatsStatus = DataUiStatus.error;
+      _payPeriodStatsError =
+          'Network error. Please check your connection and try again.';
+    }
+    notifyListeners();
+  }
+
+  void clearPayPeriodStatistics() {
+    _payPeriodStatsStatus = DataUiStatus.initial;
+    _payPeriodStatsError = null;
+    _payPeriodStats = null;
   }
 
   // ── Search ────────────────────────────────────────────────────────────────
@@ -993,10 +1095,18 @@ class SalaryAdvanceManagementProvider extends ChangeNotifier
     }
   }
 
+  int? _lastCreatedAdvanceId;
+
+  /// The id of the advance the last successful [createSalaryAdvance] made, so
+  /// the screen can open it. Null until one has been created.
+  int? get lastCreatedAdvanceId => _lastCreatedAdvanceId;
+
   Future<bool> createSalaryAdvance(Map<String, dynamic> data) async {
     bool success = false;
+    _lastCreatedAdvanceId = null;
     try {
-      await _repository.createSalaryAdvance(data);
+      final created = await _repository.createSalaryAdvance(data);
+      _lastCreatedAdvanceId = created.id;
       CustomToast.showToast(
         'Salary advance created successfully',
         type: ToastType.success,
@@ -1013,8 +1123,18 @@ class SalaryAdvanceManagementProvider extends ChangeNotifier
         type: ToastType.error,
       );
     }
-    if (success) await fetchSalaryAdvances();
+    if (success) {
+      await fetchSalaryAdvances();
+      await _refreshOpenPayPeriodStatistics();
+    }
     return success;
+  }
+
+  /// Keeps an already-opened Pay Period Detail panel in step with a change to
+  /// the advances behind it.
+  Future<void> _refreshOpenPayPeriodStatistics() async {
+    if (_payPeriodStatsStatus == DataUiStatus.initial) return;
+    await fetchPayPeriodStatistics(force: true);
   }
 
   Future<bool> deleteSalaryAdvance(int id) async {
@@ -1037,7 +1157,10 @@ class SalaryAdvanceManagementProvider extends ChangeNotifier
         type: ToastType.error,
       );
     }
-    if (success) await fetchSalaryAdvances();
+    if (success) {
+      await fetchSalaryAdvances();
+      await _refreshOpenPayPeriodStatistics();
+    }
     return success;
   }
 
@@ -1100,6 +1223,7 @@ class SalaryAdvanceManagementProvider extends ChangeNotifier
     _filterPayPeriodsLoadingMore = false;
     _filterPayPeriodSearch = '';
     _selectedPayPeriodId = null;
+    _selectedPayPeriod = null;
 
     _selectedStatus = null;
     _selectedStartDate = null;
@@ -1114,6 +1238,8 @@ class SalaryAdvanceManagementProvider extends ChangeNotifier
     _formPayPeriodsLoading = false;
     _formPayPeriodsLoadingMore = false;
     _formPayPeriodSearch = '';
+    _formPayPeriodsEmployeeId = null;
+    _lastCreatedAdvanceId = null;
 
     _salaryAdvances = const [];
     _searchQuery = null;
@@ -1128,23 +1254,16 @@ class SalaryAdvanceManagementProvider extends ChangeNotifier
     _hasAuditViewPermission = false;
     _hasAuditViewModelPermission = false;
     _hasDisbursePermission = false;
+    _hasExportPermission = false;
     _hasOverviewPermission = false;
     _actionPermissionStatus = DataUiStatus.initial;
 
     resetSelectionMode();
-
-    _erpBankAccountsStatus = DataUiStatus.initial;
-    _erpBankAccountsError = null;
-    _erpBankAccounts = const [];
-    _erpCashAccountsStatus = DataUiStatus.initial;
-    _erpCashAccountsError = null;
-    _erpCashAccounts = const [];
-    _erpChequeBooksRequestId++;
-    _erpChequeBooksStatus = DataUiStatus.initial;
-    _erpChequeBooksError = null;
-    _erpChequeBooks = const [];
+    resetErpPickers();
 
     clearOverview();
+    clearImportableRecords();
+    clearPayPeriodStatistics();
 
     notifyListeners();
   }

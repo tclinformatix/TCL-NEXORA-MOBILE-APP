@@ -44,7 +44,10 @@ import '../screens/salaryAdvance/employee_early_payout_details_screen.dart';
 import '../screens/salaryAdvance/employee_early_payouts_screen.dart';
 import '../screens/salaryAdvance/my_early_payout_details_screen.dart';
 import '../screens/salaryAdvance/my_early_payouts_screen.dart';
+import '../screens/salaryAdvance/salary_advance_details_screen.dart';
 import '../screens/salaryAdvance/salary_advance_management.dart';
+import '../screens/salaryAdvance/utils/salary_advance_utils.dart'
+    show SalaryAdvanceDetailsArgs;
 import '../screens/leaveManagement/employee_leave_management_details_screen.dart';
 import '../screens/leaveManagement/employee_leave_management_screen.dart';
 import '../screens/leaveManagement/leave_balance_details_screen.dart';
@@ -108,6 +111,8 @@ class AppRoutes {
       '/salary-advance/salary-advance-approval';
   static const String salaryAdvanceManagement =
       '/salary-advance/salary-advance-management';
+  static const String salaryAdvanceManagementDetails =
+      '/salary-advance/salary-advance-management-details';
   static const String salaryAdvanceReports =
       '/salary-advance/salary-advance-reports';
   static const String salaryAdvanceReport =
@@ -407,6 +412,12 @@ class AppRoutes {
     employeesAddEmployee: (context) => const AddEmployeeScreen(),
 
     salaryAdvanceManagement: (context) => const SalaryAdvanceManagement(),
+    salaryAdvanceManagementDetails: (context) {
+      final args =
+          ModalRoute.of(context)?.settings.arguments
+              as SalaryAdvanceDetailsArgs;
+      return SalaryAdvanceDetailsScreen(args: args);
+    },
     salaryAdvanceReports: (context) => const SalaryAdvanceReportsScreen(),
     salaryAdvanceReport: (context) => const SalaryAdvanceReportScreen(),
     myEarlyPayouts: (context) => const MyEarlyPayoutsScreen(),

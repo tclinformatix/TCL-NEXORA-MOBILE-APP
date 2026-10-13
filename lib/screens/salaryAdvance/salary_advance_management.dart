@@ -33,6 +33,7 @@ import '../app_shell.dart';
 import 'modals/salary_advance_disburse_modal.dart';
 import 'modals/salary_advance_form_modal.dart';
 import 'modals/salary_advance_overview_modal.dart';
+import 'modals/salary_advance_pay_period_modal.dart';
 import 'utils/salary_advance_utils.dart';
 
 class SalaryAdvanceManagement extends StatefulWidget {
@@ -213,9 +214,61 @@ class _SalaryAdvanceManagementState extends State<SalaryAdvanceManagement> {
     );
 
     if (result == null || !context.mounted) return;
-    await context.read<SalaryAdvanceManagementProvider>().createSalaryAdvance(
-      result,
+    final created = await provider.createSalaryAdvance(result);
+    // Like the web, land on the advance that was just made.
+    final createdId = provider.lastCreatedAdvanceId;
+    if (created && createdId != null) {
+      _openDetails(createdId, companyId);
+    }
+  }
+
+  void _openDetails(int advanceId, int? companyId) {
+    AppRoutes.navigatorKey.currentState?.pushNamed(
+      AppRoutes.salaryAdvanceManagementDetails,
+      arguments: SalaryAdvanceDetailsArgs(
+        advanceId: advanceId,
+        companyId: companyId,
+      ),
     );
+  }
+
+  /// "Export Reports" makes no API call: it opens the separate Advance Reports
+  /// feature, which has its own catalogue, permission and screens.
+  void _openReports() {
+    AppRoutes.navigatorKey.currentState?.pushNamed(
+      AppRoutes.salaryAdvanceReports,
+    );
+  }
+
+  void _openPayPeriodModal(
+    BuildContext context,
+    SalaryAdvanceManagementProvider provider,
+  ) {
+    final companyId = provider.selectedCompanyId;
+    if (companyId == null || provider.selectedPayPeriodId == null) return;
+    showModalBottomSheet(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      requestFocus: false,
+      builder: (sheetContext) => SalaryAdvancePayPeriodModal(
+        onOpenAdvance: (advanceId) {
+          Navigator.pop(sheetContext);
+          _openDetails(advanceId, companyId);
+        },
+      ),
+    );
+  }
+
+  /// The list endpoint filters on dates only, so picking a pay period also
+  /// fills the date range; mirror the provider's dates into the drawer fields.
+  void _syncDateFields(SalaryAdvanceManagementProvider provider) {
+    setState(() {
+      _filterStartDateController.text = provider.selectedStartDate ?? '';
+      _filterEndDateController.text = provider.selectedEndDate ?? '';
+      _filterStartDate = DateTime.tryParse(provider.selectedStartDate ?? '');
+      _filterEndDate = DateTime.tryParse(provider.selectedEndDate ?? '');
+    });
   }
 
   void _confirmDelete(BuildContext context, SalaryAdvanceListItemModel item) {
@@ -387,28 +440,41 @@ class _SalaryAdvanceManagementState extends State<SalaryAdvanceManagement> {
                           if (provider.hasOverviewPermission &&
                               provider.selectedCompany != null)
                             IconButton(
+                              visualDensity: VisualDensity.compact,
                               tooltip: 'Advance Overview',
                               onPressed: () =>
                                   _openOverviewModal(context, provider),
-                              icon: const Icon(Icons.insert_chart_outlined_rounded),
-                            ),
-                          PopupMenuButton(
-                            tooltip: 'More',
-                            itemBuilder: (context) => [
-                              if (provider.hasDisbursePermission)
-                                PopupMenuItem(
-                                  onTap: () => _startBulkDisburse(provider),
-                                  child: const Text('Bulk Disburse'),
-                                ),
-                              PopupMenuItem(
-                                onTap: () => CustomToast.showToast(
-                                  'Export Reports — coming soon',
-                                  type: ToastType.info,
-                                ),
-                                child: const Text('Export Reports'),
+                              icon: const Icon(
+                                Icons.insert_chart_outlined_rounded,
                               ),
-                            ],
-                          ),
+                            ),
+                          if (provider.selectedPayPeriodId != null &&
+                              provider.selectedCompany != null)
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              tooltip: 'Pay Period Detail',
+                              onPressed: () =>
+                                  _openPayPeriodModal(context, provider),
+                              icon: const Icon(Icons.calculate_outlined),
+                            ),
+                          if (provider.hasDisbursePermission ||
+                              provider.hasExportPermission)
+                            PopupMenuButton(
+                              tooltip: 'More',
+                              style: IconButton.styleFrom(visualDensity: VisualDensity.compact),
+                              itemBuilder: (context) => [
+                                if (provider.hasDisbursePermission)
+                                  PopupMenuItem(
+                                    onTap: () => _startBulkDisburse(provider),
+                                    child: const Text('Bulk Disburse'),
+                                  ),
+                                if (provider.hasExportPermission)
+                                  PopupMenuItem(
+                                    onTap: _openReports,
+                                    child: const Text('Export Reports'),
+                                  ),
+                              ],
+                            ),
                         ],
                 ),
 
@@ -534,6 +600,7 @@ class _SalaryAdvanceManagementState extends State<SalaryAdvanceManagement> {
             isSelectionMode: isSelectionMode,
             isSelected: provider.isSelected(item.id),
             isSelectable: provider.isItemSelectable(item),
+            onTap: () => _openDetails(item.id, provider.selectedCompanyId),
             onLongPress: () => provider.startSelectionMode(item),
             onToggleSelected: () => provider.toggleItemSelection(item),
             child: SalaryAdvanceListCard(
@@ -594,6 +661,8 @@ class _SalaryAdvanceManagementState extends State<SalaryAdvanceManagement> {
                     _filterCompanySearchController.clear();
                     _filterEmployeeSearchController.clear();
                     _filterPayPeriodSearchController.clear();
+                    // A pay period (and the dates it filled) belongs to a company.
+                    _syncDateFields(provider);
                   },
                 ),
 
@@ -645,7 +714,9 @@ class _SalaryAdvanceManagementState extends State<SalaryAdvanceManagement> {
                   isLoadingMore: provider.filterPayPeriodsLoadingMore,
                   onLoadMore: provider.loadMoreFilterPayPeriods,
                   onChanged: (id) {
+                    // Sets the date range synchronously, then fetches.
                     provider.selectPayPeriod(id as int?);
+                    _syncDateFields(provider);
                     _filterPayPeriodSearchController.clear();
                   },
                 ),
@@ -860,30 +931,28 @@ class SalaryAdvanceListCard extends StatelessWidget {
                               GenericChip(
                                 label: item.employeeId,
                                 color: AppTheme.secondaryColor,
-                                fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
+                                fontSize: Theme.of(
+                                  context,
+                                ).textTheme.labelLarge?.fontSize,
                               ),
 
                               SolidColorChip(
-                                label: item.status,
+                                label: salaryAdvanceStatusLabel(item.status),
                                 color: salaryAdvanceStatusColor(item.status),
                                 fontSize: Theme.of(
                                   context,
                                 ).textTheme.labelMedium?.fontSize,
                               ),
-
-
                             ],
                           ),
                         ),
                         Text(
                           item.employeeName,
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(fontWeight: FontWeight.bold),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
-
                       ],
                     ),
                   ),
@@ -978,7 +1047,6 @@ class SalaryAdvanceListCard extends StatelessWidget {
                 ],
               ),
             ),
-
           ],
         ),
       ),

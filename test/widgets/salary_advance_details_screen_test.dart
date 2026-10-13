@@ -1,0 +1,357 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:nexora/models/permission_models.dart';
+import 'package:nexora/models/salaryAdvance/salary_advance_details_models.dart';
+import 'package:nexora/providers/permissions_provider.dart';
+import 'package:nexora/providers/salaryAdvanceProviders/salary_advance_management_provider.dart';
+import 'package:nexora/repositories/permissions_repository.dart';
+import 'package:nexora/repositories/salaryAdvanceRepositories/salary_advance_management_repository.dart';
+import 'package:nexora/routes/app_routes.dart';
+import 'package:nexora/screens/salaryAdvance/salary_advance_details_screen.dart';
+import 'package:nexora/screens/salaryAdvance/utils/salary_advance_utils.dart';
+import 'package:nexora/utils/permission_registry.dart';
+import 'package:nexora/widgets/general/expandable_fab.dart';
+import 'package:provider/provider.dart';
+import 'package:toastification/toastification.dart';
+
+Map<String, dynamic> _detailsJson({
+  String status = 'DRAFT',
+  bool canMarkAsPaid = false,
+}) => {
+  'id': 105,
+  'employee': 'TCL10125',
+  'employee_name': 'Ahsanul',
+  'employee_full_name': 'Ahsanul Amin Shanto',
+  'advance_amount': '5000.00',
+  'advance_date': '2026-10-12',
+  'recovery_start_period': 26,
+  'recovery_period_name': 'November 2026',
+  'recovery_installments': 2,
+  'installment_amount': '2500.00',
+  'total_recovered': '0.00',
+  'remaining_balance': '5000.00',
+  'status': status,
+  'reason': 'Personal financial requirements',
+  'remarks': '',
+  'employee_details': {
+    'employee_id': 'TCL10125',
+    'employee_full_name': 'Ahsanul Amin Shanto',
+    'company_name': 'Tanvir Constructions Limited',
+    'designation': 'SQA999',
+    'department': 'SQA',
+  },
+  'can_submit': status == 'DRAFT',
+  'can_edit': status == 'DRAFT',
+  'can_delete': status == 'DRAFT',
+  'can_mark_as_paid': canMarkAsPaid,
+};
+
+class _FakeRepository implements SalaryAdvanceManagementRepository {
+  final String status;
+  final bool canMarkAsPaid;
+
+  _FakeRepository({this.status = 'DRAFT', this.canMarkAsPaid = false});
+
+  @override
+  Future<SalaryAdvanceDetailModel> fetchDetails(int id) async =>
+      SalaryAdvanceDetailModel.fromJson(
+        _detailsJson(status: status, canMarkAsPaid: canMarkAsPaid),
+      );
+
+  @override
+  Future<SalaryAdvanceEmployeeStatistics> fetchEmployeeStatistics(
+    int advanceId,
+  ) async => SalaryAdvanceEmployeeStatistics.fromJson({
+    'employee': {
+      'employee_id': 'TCL10125',
+      'employee_full_name': 'Ahsanul Amin Shanto',
+      'company_id': 1,
+    },
+    'current_advance': {
+      'id': 105,
+      'advance_amount': 5000.0,
+      'recovery_installments': 2,
+      'installment_amount': 2500.0,
+      'total_recovered': 2500.0,
+      'remaining_balance': 2500.0,
+      'status': 'DISBURSED',
+      'period_breakdown': [
+        {
+          'pay_period_id': 26,
+          'pay_period_name': 'November 2026',
+          'status': 'past',
+          'collected': 2500.0,
+          'due': 0.0,
+          'voucher': {
+            'voucher_no': 'JV-2026-000010',
+            'journal_entry_id': 'je-9',
+            'status': 'POSTED',
+          },
+        },
+        {
+          'pay_period_id': 27,
+          'pay_period_name': 'December 2026',
+          'status': 'future',
+          'collected': 0.0,
+          'due': 2500.0,
+          'is_estimated': true,
+        },
+      ],
+    },
+    'other_advances': [
+      {
+        'id': 98,
+        'advance_date': '2026-10-08',
+        'advance_amount': 25000.0,
+        'recovery_installments': 1,
+        'installment_amount': 25000.0,
+        'recovered_amount': 0.0,
+        'remaining_balance': 25000.0,
+        'recovered_percentage': 0.0,
+        'is_settled': false,
+        'status': 'DISBURSED',
+        'status_display': 'Disbursed',
+      },
+    ],
+    'summary': {
+      'advance_count': 2,
+      'total_taken': 30000.0,
+      'total_recovered': 2500.0,
+      'total_outstanding': 27500.0,
+    },
+  });
+
+  @override
+  Future<SalaryAdvanceDisbursementsModel> fetchDisbursements(
+    int advanceId,
+  ) async => SalaryAdvanceDisbursementsModel.fromJson({
+    'id': 105,
+    'status': status,
+    'approved_amount': '5000.00',
+    'disbursed_total': status == 'APPROVED' ? '0.00' : '5000.00',
+    'outstanding_to_disburse': status == 'APPROVED' ? '5000.00' : '0.00',
+    'disbursements': status == 'APPROVED'
+        ? <dynamic>[]
+        : [
+            {
+              'id': 13,
+              'disbursed_amount': '5000.00',
+              'disbursement_date': '2026-10-12',
+              'payment_method': 'CHEQUE',
+              'status': 'POSTED',
+              'cheque_number': '7164544',
+              'cheque_date': '2026-10-12',
+              'voucher': {
+                'voucher_no': 'BPV-2610-0010',
+                'journal_entry_id': 'je-1',
+                'status': 'SUBMITTED',
+              },
+            },
+          ],
+  });
+
+  @override
+  Future<SalaryAdvanceApplicationTemplates?> fetchApplicationTemplates(
+    int id,
+  ) async => SalaryAdvanceApplicationTemplates.fromJson({
+    'enforce_default': false,
+    'templates': [
+      {'id': 3, 'name': 'Standard', 'is_default': true},
+      {'id': 5, 'name': 'Short Form', 'is_default': false},
+    ],
+  });
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _FakePermissionsRepository implements PermissionsRepository {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _FakePermissionsProvider extends PermissionsProvider {
+  final Set<String> denied;
+
+  _FakePermissionsProvider({this.denied = const {}})
+    : super(repository: _FakePermissionsRepository());
+
+  @override
+  String? get loadedUserId => 'tester';
+
+  @override
+  Future<List<PermissionResult>> bulkCheckPermissions({
+    required List<PermissionCheckRequest> requests,
+    required String userId,
+    String? companyId,
+    bool forceRefresh = false,
+  }) async => [
+    for (final request in requests)
+      PermissionResult(
+        feature: request.feature,
+        action: request.action,
+        allowed: !denied.contains(request.action),
+        details: PermissionResultDetails(source: 'test'),
+      ),
+  ];
+}
+
+Future<void> _open(
+  WidgetTester tester, {
+  _FakeRepository? repository,
+  Set<String> denied = const {},
+}) async {
+  tester.view.physicalSize = const Size(420, 1000);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+
+  final repo = repository ?? _FakeRepository();
+  await tester.pumpWidget(
+    MultiProvider(
+      providers: [
+        Provider<SalaryAdvanceManagementRepository>.value(value: repo),
+        ChangeNotifierProvider<PermissionsProvider>.value(
+          value: _FakePermissionsProvider(denied: denied),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => SalaryAdvanceManagementProvider(repository: repo),
+        ),
+      ],
+      child: ToastificationWrapper(
+        child: MaterialApp(
+          navigatorKey: AppRoutes.navigatorKey,
+          home: const SalaryAdvanceDetailsScreen(
+            args: SalaryAdvanceDetailsArgs(advanceId: 105, companyId: 1),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('shows the advance, who it is for and its actions', (
+    tester,
+  ) async {
+    await _open(tester);
+
+    expect(find.text('Salary Advance #105'), findsOneWidget);
+    expect(find.text('Ahsanul Amin Shanto (TCL10125)'), findsOneWidget);
+    expect(find.text('Advance Details'), findsOneWidget);
+    expect(find.text('Draft'), findsOneWidget);
+    expect(find.text('Tanvir Constructions Limited'), findsOneWidget);
+    // Edit / submit / delete / audit history for a draft, all permitted.
+    expect(find.byType(ExpandableFab), findsOneWidget);
+    // Not approved yet, so there is nothing to disburse.
+    expect(find.byTooltip('Disburse'), findsNothing);
+  });
+
+  testWidgets('without the view permission it explains instead of loading', (
+    tester,
+  ) async {
+    await _open(tester, denied: {PermissionAction.view});
+
+    expect(find.text('Salary Advance #105'), findsNothing);
+    expect(find.byType(ExpandableFab), findsNothing);
+  });
+
+  testWidgets('a draft can only be changed by someone allowed to', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      denied: {
+        PermissionAction.update,
+        PermissionAction.delete,
+        PermissionAction.submit,
+        PermissionAction.auditView,
+      },
+    );
+
+    expect(find.text('Salary Advance #105'), findsOneWidget);
+    expect(find.byType(ExpandableFab), findsNothing);
+    expect(find.byType(FloatingActionButton), findsNothing);
+  });
+
+  testWidgets('the recovery tab lists the schedule and its voucher', (
+    tester,
+  ) async {
+    await _open(tester);
+
+    await tester.tap(find.text('Recovery'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Recovery Breakdown'), findsOneWidget);
+    expect(find.textContaining('November 2026'), findsWidgets);
+    expect(find.text('Recovered'), findsWidgets);
+    expect(find.text('projected'), findsOneWidget);
+    expect(find.text('JV-2026-000010'), findsOneWidget);
+  });
+
+  testWidgets('the disbursements tab shows the cheque and offers to void', (
+    tester,
+  ) async {
+    await _open(tester, repository: _FakeRepository(status: 'DISBURSED'));
+
+    await tester.tap(find.text('Disbursements'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Cheque'), findsOneWidget);
+    expect(find.textContaining('Cheque #7164544'), findsOneWidget);
+    expect(find.text('BPV-2610-0010'), findsOneWidget);
+    expect(find.text('Awaiting posting'), findsOneWidget);
+    expect(find.text('Void'), findsOneWidget);
+  });
+
+  testWidgets(
+    'an approved advance with no payout says so and offers Disburse',
+    (tester) async {
+      await _open(
+        tester,
+        repository: _FakeRepository(status: 'APPROVED', canMarkAsPaid: true),
+      );
+
+      expect(find.byTooltip('Disburse'), findsOneWidget);
+
+      await tester.tap(find.text('Disbursements'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Nothing has been disbursed yet'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Disburse'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Disburse Salary Advance'), findsOneWidget);
+      expect(find.textContaining('Still to disburse'), findsOneWidget);
+    },
+  );
+
+  testWidgets('without the disburse permission there is no Disburse or Void', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      repository: _FakeRepository(status: 'APPROVED', canMarkAsPaid: true),
+      denied: {PermissionAction.disburse},
+    );
+
+    expect(find.byTooltip('Disburse'), findsNothing);
+  });
+
+  testWidgets('the history tab lists the employee\'s other advances', (
+    tester,
+  ) async {
+    await _open(tester);
+
+    // The tab bar scrolls; on a phone the fourth tab starts off-screen.
+    await tester.ensureVisible(find.text('History'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('History'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Salary Advance #98'), findsOneWidget);
+    expect(find.text('Advances Taken'), findsOneWidget);
+    expect(find.text('Excludes the advance shown above'), findsOneWidget);
+  });
+}

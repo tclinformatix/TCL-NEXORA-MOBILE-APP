@@ -113,11 +113,18 @@ class SalaryAdvancePayPeriodModel {
   final DateTime? startDate;
   final DateTime? endDate;
 
+  /// Only sent when the utils request carried an `employee_id`: the id of the
+  /// employee's APPROVED (not yet paid) payroll run for this period. Non-null
+  /// means salary for the period is already computed, so an advance can't be
+  /// raised against it — the form says so and points to an early payout.
+  final int? approvedPayrollRunId;
+
   SalaryAdvancePayPeriodModel({
     required this.id,
     required this.periodName,
     this.startDate,
     this.endDate,
+    this.approvedPayrollRunId,
   });
 
   factory SalaryAdvancePayPeriodModel.fromJson(Map<String, dynamic> json) {
@@ -130,6 +137,170 @@ class SalaryAdvancePayPeriodModel {
       endDate: json['end_date'] == null
           ? null
           : DateTime.tryParse(json['end_date'].toString()),
+      approvedPayrollRunId: json['approved_payroll_run_id'] == null
+          ? null
+          : _asInt(json['approved_payroll_run_id']),
+    );
+  }
+}
+
+// ── Importable Emergency Records (create modal) ───────────────────────────────
+
+/// A `NOT_MIGRATED` Emergency Advance placeholder from
+/// `GET /salary-advances/importable-emergency-records/`. Importing one sends
+/// its [id] as `source_emergency_record` with the create payload; the backend
+/// copies nothing from it, so the form prefill is purely a convenience.
+class SalaryAdvanceEmergencyRecordModel {
+  final int id;
+  final String employeeId;
+  final String employeeName;
+  final int payPeriodId;
+  final String payPeriodName;
+  final String amount;
+  final String reason;
+  final String remarks;
+
+  /// Payroll for the period is already calculated, so the record is stale
+  /// against it — the web picker shows a warning icon.
+  final bool hasSyncIssue;
+  final DateTime? createdAt;
+
+  SalaryAdvanceEmergencyRecordModel({
+    required this.id,
+    required this.employeeId,
+    required this.employeeName,
+    required this.payPeriodId,
+    required this.payPeriodName,
+    required this.amount,
+    required this.reason,
+    required this.remarks,
+    required this.hasSyncIssue,
+    this.createdAt,
+  });
+
+  factory SalaryAdvanceEmergencyRecordModel.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    return SalaryAdvanceEmergencyRecordModel(
+      id: _asInt(json['id']),
+      employeeId: json['employee_id']?.toString() ?? '',
+      employeeName: json['employee_name']?.toString() ?? '',
+      payPeriodId: _asInt(json['pay_period']),
+      payPeriodName: json['pay_period_name']?.toString() ?? '',
+      amount: json['amount']?.toString() ?? '0',
+      reason: json['reason']?.toString() ?? '',
+      remarks: json['remarks']?.toString() ?? '',
+      hasSyncIssue: json['has_sync_issue'] as bool? ?? false,
+      createdAt: json['created_at'] == null
+          ? null
+          : DateTime.tryParse(json['created_at'].toString()),
+    );
+  }
+}
+
+// ── Pay Period Detail (company-statistics) ────────────────────────────────────
+
+class SalaryAdvanceStatsEmployeeModel {
+  final String employeeId;
+  final String fullName;
+  final String department;
+  final String designation;
+  final String location;
+
+  SalaryAdvanceStatsEmployeeModel({
+    required this.employeeId,
+    required this.fullName,
+    required this.department,
+    required this.designation,
+    required this.location,
+  });
+
+  factory SalaryAdvanceStatsEmployeeModel.fromJson(Map<String, dynamic> json) {
+    return SalaryAdvanceStatsEmployeeModel(
+      employeeId: json['employee_id']?.toString() ?? '',
+      fullName: json['employee_full_name']?.toString() ?? '',
+      department: json['department']?.toString() ?? '',
+      designation: json['designation']?.toString() ?? '',
+      location: json['location']?.toString() ?? '',
+    );
+  }
+}
+
+/// One advance's line in the Pay Period Detail table. Which pair of amounts is
+/// filled depends on the period's `is_processed`: expected / remaining-after
+/// before payroll is posted, recovered / balance-after once it is.
+class SalaryAdvancePayPeriodStatEntry {
+  final SalaryAdvanceStatsEmployeeModel employee;
+  final int advanceId;
+  final String amount;
+  final String balance;
+
+  SalaryAdvancePayPeriodStatEntry({
+    required this.employee,
+    required this.advanceId,
+    required this.amount,
+    required this.balance,
+  });
+
+  factory SalaryAdvancePayPeriodStatEntry.fromJson(
+    Map<String, dynamic> json, {
+    required bool isProcessed,
+  }) {
+    final employee = json['employee'];
+    return SalaryAdvancePayPeriodStatEntry(
+      employee: SalaryAdvanceStatsEmployeeModel.fromJson(
+        employee is Map<String, dynamic> ? employee : const {},
+      ),
+      advanceId: _asInt(json['advance_id']),
+      amount:
+          (isProcessed ? json['amount_recovered'] : json['expected_amount'])
+              ?.toString() ??
+          '0',
+      balance:
+          (isProcessed ? json['balance_after'] : json['remaining_after'])
+              ?.toString() ??
+          '0',
+    );
+  }
+}
+
+class SalaryAdvancePayPeriodStatistics {
+  final int id;
+  final String name;
+  final DateTime? startDate;
+  final DateTime? endDate;
+  final bool isProcessed;
+  final List<SalaryAdvancePayPeriodStatEntry> entries;
+
+  SalaryAdvancePayPeriodStatistics({
+    required this.id,
+    required this.name,
+    this.startDate,
+    this.endDate,
+    required this.isProcessed,
+    required this.entries,
+  });
+
+  /// `null` when the response has no `pay_period` (no pay period was sent).
+  static SalaryAdvancePayPeriodStatistics? tryParse(dynamic json) {
+    if (json is! Map<String, dynamic>) return null;
+    final isProcessed = json['is_processed'] as bool? ?? false;
+    final rawEntries = json['entries'] as List<dynamic>? ?? const [];
+    return SalaryAdvancePayPeriodStatistics(
+      id: _asInt(json['id']),
+      name: json['name']?.toString() ?? '',
+      startDate: DateTime.tryParse(json['start_date']?.toString() ?? ''),
+      endDate: DateTime.tryParse(json['end_date']?.toString() ?? ''),
+      isProcessed: isProcessed,
+      entries: rawEntries
+          .whereType<Map<String, dynamic>>()
+          .map(
+            (e) => SalaryAdvancePayPeriodStatEntry.fromJson(
+              e,
+              isProcessed: isProcessed,
+            ),
+          )
+          .toList(growable: false),
     );
   }
 }

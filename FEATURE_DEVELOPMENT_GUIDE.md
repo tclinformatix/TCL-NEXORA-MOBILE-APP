@@ -636,6 +636,20 @@ permission/data-driven *dynamic* tabs instead of a fixed set):
 - After a mutating action (edit/delete) on the details screen, also refresh the **list** provider
   (`context.read<XProvider>().fetchX()`) so the list isn't stale if the user navigates back — the two
   providers don't share state, so this has to be explicit.
+- **When a details page can open another record of the same kind** (a history tab listing the
+  employee's other advances), don't register its provider app-wide: scope it to the route. The screen
+  becomes a thin `StatelessWidget` that creates a `ChangeNotifierProvider` and builds the real view
+  under it, so each pushed page has its own state and a back-press restores the previous one. Cost to
+  remember: a `showModalBottomSheet` / dialog is built under the navigator, **above** the page, so it
+  can't `context.read` that provider — pass the instance in (or `ListenableBuilder(listenable:
+  provider, …)` for a sheet that must stay live). Reference: `SalaryAdvanceDetailsScreen`.
+- **Several independent endpoints behind one details page** (the record, a statistics/schedule call,
+  a disbursements call): one `DataUiStatus` + error per call, loaded together with `Future.wait`, each
+  tab handling its own loading / error / retry. A failed secondary call must not blank the page — and
+  an action that depends on one of them (Disburse needs the outstanding amount) should be disabled
+  with a reason, not hidden.
+- An id that a details page can't derive from its own response (here the company, needed by the ERP
+  pickers) travels in the route arguments — use a small args class rather than overloading a bare int.
 
 #### Signatory approval tab
 
@@ -789,6 +803,11 @@ See the [Attendance Records case study](#attendance-records-file-split) and
   hand-rolling `isSelectionMode`/`selectedIds` state again. See
   [§7 → List screen with selection mode](#list-screen-with-selection-mode-bulk-actions) for the full
   pattern including its UI half, and the Salary Advance Management case study for a worked example.
+- **State shared by two providers** (e.g. the ERP bank / cash / cheque-book pickers that both a list's
+  bulk action and a details page's single action need) goes in a `mixin … on ChangeNotifier` with an
+  abstract repository getter — `SalaryAdvanceErpPickersMixin` is the reference — and the shared widget
+  takes the mixin type as a parameter and listens to it. Prefer that to copying the block into the
+  second provider, and to a base class (these providers already mix in `SelectionModeMixin`).
 - **Paginated utils dropdown state:** `PagedOptionList<T>`
   (`lib/providers/leaveManagementProviders/paged_option_list.dart`) bundles one paginated `utils` list with
   its server-side search text, "Load More" flag and stale-response handling (a search/page that lands after a
@@ -895,6 +914,15 @@ See the [Attendance Records case study](#attendance-records-file-split) and
   dangling unclosed paren); `dart format` also sometimes reflows a line past 80 chars in a way that
   trips the `curly_braces_in_flow_control_structures` lint on a pre-existing brace-less single-line
   `if` — just wrap it in braces, it's a 2-second fix.
+- **The web page is a better spec than the API doc, and the backend is a better one than both.** The
+  Salary Advance doc listed a management URL that was really the employee self-service route (a 403
+  for management users), omitted an endpoint (`application/templates/`), and described `pay_period_id`
+  as a list filter the backend ignores. When a doc and the web screen disagree, read the backend view
+  and correct the doc as part of the work. Two cheap checks that paid off: grep the web client for the
+  endpoint (what it actually calls, with which params) and read the backend `require_permission` on it.
+- **A form that must not let the API be the validator.** If the backend can refuse a combination the
+  utils endpoint already knows about (a pay period whose payroll is approved), surface it in the form
+  — warning card + disabled submit — instead of letting the user fill everything in and hit a 400.
 - **Compare analyzer output to a baseline, not to zero.** This app has a handful of pre-existing
   warnings/infos unrelated to any given feature (it was a single unused import in
   `report_sections.dart` when My Early Payouts was built, and ~53 earlier). Get a baseline count before your changes;
@@ -1128,25 +1156,38 @@ features again — not required reading for unrelated feature work.
 
 ### Salary Advance Management (`lib/screens/salaryAdvance/`)
 
-Built in two passes. Pass 1 was the plain list screen (filters/search/pagination/create/delete/
+Built in three passes. Pass 1 was the plain list screen (filters/search/pagination/create/delete/
 audit history), with Update, the details/tabbed screen, Selection Mode, Bulk Disburse, and Export
 Reports all explicitly deferred per the task. Pass 2 added Selection Mode + Bulk Disburse and an
 "Advance Overview" analytics modal, once the API doc was updated with the delete endpoint and the
-overview endpoint. Update and the details screen are still deferred.
+overview endpoint. Pass 3 followed a backend change and a re-read of the web screens: it corrected
+the list screen against the updated doc (see [Pass 3 list fixes](#pass-3-list-fixes)) and built the
+details screen, with Update / Submit / Disburse / Void / the two PDFs (see
+[Details screen](#details-screen)).
 
 **File split** (done proactively per [§8](#8-screen-file-organization-splitting-large-screens),
 since bulk disburse + overview pushed this past three modals):
 
 | File | Contents |
 |---|---|
-| `salary_advance_management.dart` | Screen + `SalaryAdvanceListCard` (selection-mode-aware) + `_openXModal` handlers |
-| `modals/salary_advance_form_modal.dart` | `SalaryAdvanceFormModal` (create) |
-| `modals/salary_advance_disburse_modal.dart` | `SalaryAdvanceBulkDisburseModal` (payment method + ERP account pickers) |
+| `salary_advance_management.dart` | List screen + `SalaryAdvanceListCard` (selection-mode-aware) + `_openXModal` handlers |
+| `salary_advance_details_screen.dart` | `SalaryAdvanceDetailsScreen` (route-scoped provider wrapper) + its view, the Details tab and the void / submit / delete dialogs |
+| `modals/salary_advance_form_modal.dart` | `SalaryAdvanceFormModal` (create **and** edit; the emergency-record import picker is private to it) |
+| `modals/salary_advance_disburse_modal.dart` | `SalaryAdvanceBulkDisburseModal` (list) and `SalaryAdvanceDisburseModal` (details, one advance) — both thin shells over `SalaryAdvancePaymentSection` |
+| `modals/salary_advance_pay_period_modal.dart` | `SalaryAdvancePayPeriodModal` ("Pay Period Detail", `company-statistics`) |
 | `modals/salary_advance_overview_modal.dart` | `SalaryAdvanceOverviewModal` + its private KPI tile/section-card/list-row widgets |
-| `utils/salary_advance_utils.dart` | `formatDate`/`formatAmount`/`salaryAdvanceStatusColor`/`overviewVariantColor`/`employeeOptionDisplay`/`payPeriodOptionDisplay` |
+| `utils/salary_advance_utils.dart` | `formatDate`/`formatDateTime`/`formatAmount`/`salaryAdvanceStatusColor`/`salaryAdvanceStatusLabel`/`overviewVariantColor`/`employeeOptionDisplay`/`payPeriodOptionDisplay` + `SalaryAdvanceDetailsArgs` (route arguments) |
+| `utils/salary_advance_payment_section.dart` | `SalaryAdvancePaymentController` + `SalaryAdvancePaymentSection`: date, reference, method chips, ERP pickers, cheque fields, remarks — the payment half of both disburse modals |
+| `utils/salary_advance_details_tabs.dart` | The details screen's Recovery / Disbursements / History tab bodies and `SalaryAdvanceVoucherLink` (presentational: the screen passes status, data and callbacks) |
 
-- The delete endpoint (`{pk}/delete/`, response `{"message": ...}` or `{"error": ...}`) was
-  initially undocumented; the doc was updated mid-build to add it, confirming the `{base}/{pk}/delete/`
+Models are split the same way: `salary_advance_management_models.dart` (utils, list, importable
+records, Pay Period Detail, ERP pickers, bulk disburse, overview) and
+`salary_advance_details_models.dart` (details, employee statistics, disbursements, void result,
+application templates). Provider state shared by both disburse flows lives in
+`SalaryAdvanceErpPickersMixin` (`lib/providers/salaryAdvanceProviders/`).
+
+- The delete endpoint (`{pk}/delete/`, documented as `{"message": ...}` or `{"error": ...}` — it
+  actually answers 204 with an empty body on success, see Pass 3) was initially undocumented; the doc was updated mid-build to add it, confirming the `{base}/{pk}/delete/`
   shape already assumed from every other endpoint's convention (see [§11](#11-known-gotchas--lessons-learned)
   on that kind of judgment call) — no code change was needed once confirmed.
 - Employee is the string `employee_id` (e.g. `"TCL10126"`), not a numeric id — same shape/precedent
@@ -1192,7 +1233,9 @@ taking an `isSelectionMode` flag.
   without that permission (no visible affordance to explain, same convention as hiding a gated
   button elsewhere), while the *menu* entry is omitted outright when `!hasDisbursePermission`, and
   additionally toasts + refuses to enter an empty selection mode when there are zero selectable rows
-  on the page. "Export Reports" is the documented placeholder — a toast only.
+  on the page. "Export Reports" (gated on `export`, and hidden along with the whole menu when the user
+  has neither it nor `disburse`) makes no API call: it pushes `AppRoutes.salaryAdvanceReports`, the
+  separate Advance Reports feature.
 - Selection persists across pagination/search/filter changes (still valid ids even off-screen) but
   is cleared on company change (`selectCompany` calls `resetSelectionMode()`), since disbursement
   is single-company per the doc ("All selected advances must belong to the same company").
@@ -1230,6 +1273,100 @@ taking an `isSelectionMode` flag.
   (see the [Attendance Records case study](#attendance-records-file-split) context) rather than a
   cross-domain import — feature-owned widgets stay feature-owned per [§8](#8-screen-file-organization-splitting-large-screens)'s
   folder scoping, even when the look is deliberately consistent.
+
+#### Pass 3 list fixes
+
+What changed on the list screen when the API doc was re-checked against the backend and the web
+page (the web page is a better spec than a stale doc — read it first):
+
+- **Create can import an Emergency Advance record.** The form's "Import from Emergency Advance &
+  Early Payouts" switch lists the company's `NOT_MIGRATED` placeholders
+  (`importable-emergency-records/`, `create` permission, `page_size` 50 sent explicitly — the backend
+  default is 20). Picking one prefills employee / amount / pay period / one installment / reason /
+  remarks and locks the employee, then sends `source_emergency_record: <id>`. The backend copies
+  nothing from the record (it only checks it exists, is still `NOT_MIGRATED` and belongs to the same
+  employee, then marks it `MIGRATED` in the same transaction), so the prefill is a convenience, and an
+  imported record's employee / period must be inserted into the dropdowns' `items` by hand — they may
+  not be in the loaded page. Records are paged through the shared `UtilsPaginatedList.next` params;
+  state lives in the list provider (`importableRecords`, with a request token so a slow search can't
+  overwrite a newer one).
+- **Pay periods are judged per employee.** `utils?pay_period=true&employee_id=` returns only valid
+  recovery starts, each tagged `approved_payroll_run_id` when that employee's payroll for it is already
+  approved. The form re-fetches the periods when the employee changes (`reloadFormPayPeriods`), shows
+  a warning card and disables submit for a flagged period (the API would 400 with "request an early
+  payout instead"). The advance date picker stops at today for the same reason (the backend refuses
+  future dates), and amounts are limited to 2 decimals.
+- **The list ignores `pay_period_id`.** `fetch-all` only filters on `start_date`/`end_date` (against
+  the *advance* date), so choosing a pay period also fills those two dates — in the provider
+  (`selectPayPeriod`), with the screen mirroring them into the drawer's date fields via
+  `_syncDateFields`. Company changes clear them again. The pay period list itself only contains valid
+  *recovery starts* (a backend quirk), so past periods can't be filtered on.
+- **Pay Period Detail.** A new app-bar action, shown only while a pay period is selected, opens
+  `SalaryAdvancePayPeriodModal` (`company-statistics?pay_period_id=`; only its `pay_period` object is
+  used). Its entries are *per advance*, and which two amounts they carry depends on `is_processed`
+  (expected / remaining vs recovered / balance-after) — `SalaryAdvancePayPeriodStatEntry` normalises
+  that into `amount` / `balance`. The location filter and employee search run client-side over the
+  returned entries; the panel is refetched after a create/delete while it's open.
+- **Cards open the details screen** (`SelectableListItem.onTap`, passing the selected company), and a
+  successful create opens the new advance (`lastCreatedAdvanceId`) like the web does.
+- **Delete answers 204 with an empty body** — the toast falls back to a fixed message.
+- Status chips show `salaryAdvanceStatusLabel` ("Pending Approval") instead of the raw key.
+- Smaller: the default page size now comes from `PaginationUtils.defaultPageSize`, and the repository
+  gained a `DownloadManager` (the PDFs).
+
+#### Details screen
+
+`salary_advance_details_screen.dart`, with its own `SalaryAdvanceDetailsProvider`. Three endpoints load
+together and fail independently, each with its own `DataUiStatus`: `fetch-advance` (Details tab),
+`employee-statistics?advance_id=` (Recovery and History tabs) and `{pk}/disbursements/` (Disbursements
+tab). A fourth tab, Signatories, appears when the advance has approval layers and is view-only
+(`SignatoryTaskType.salaryAdvance` → `salary_advance`).
+
+- **The provider is scoped to the route**, not registered in `main.dart`: `SalaryAdvanceDetailsScreen`
+  is a thin widget that creates a `ChangeNotifierProvider` and builds the real view under it. The
+  History tab opens *another* advance's details page on top of this one, and one app-wide provider
+  would have the pages overwrite each other's state. The cost: a bottom sheet is built under the
+  navigator, not under the page, so it **can't `context.read` this provider** — the Disburse modal is
+  handed the instance (`pickers: provider`), and the audit-history sheet listens with a
+  `ListenableBuilder`. Route arguments are `SalaryAdvanceDetailsArgs(advanceId, companyId)` because
+  the details response has no company id and the ERP account pickers need one (the statistics'
+  `employee.company_id` is the fallback).
+- **Edit reuses `SalaryAdvanceFormModal`** with `initialDetails` (employee read-only, no company field,
+  no import switch). The modal still reads the *list* provider for its option lists, which is app-wide.
+  Update is `PUT` (partial); a refusal comes back as a 404 with `{"error"}`.
+- **Disburse** is an app-bar action gated on `disburse` **and** the response's `can_mark_as_paid`
+  **and** the disbursements having loaded (the outstanding amount is unknown otherwise, and a button
+  that silently disappears on a failed load is how that bug hid on the web). The single payout sends
+  the cheque fields *flat*, unlike the batch's nested `cheque`; the modal stays open on a failure so
+  ERP's message can be read and the form corrected.
+- **Void** takes the *disbursement* id. A disbursement paid in a bulk batch shares its voucher, and a
+  voucher can't be partly reversed: the first call is refused (400, nothing changed) with a message
+  naming `void_siblings`. There is no error code, so the provider recognises it by that text and
+  returns `SalaryAdvanceVoidStatus.needsSiblingConfirmation`; the screen shows the backend's message in
+  a confirm dialog and repeats with `void_siblings: true`. On success the toast is
+  `SalaryAdvanceVoidResult.summary`, and any `needs_attention` lines (e.g. a cheque already presented
+  at the bank) go in a dialog, not a toast — the void worked, but a person still has to act. The four
+  result lists are plain strings; `voided_with_it` holds *disbursement* ids. (The web's
+  `voidOutcomeMessage` reads `voucher_no`, which this endpoint doesn't send — it's
+  `reversed_by_voucher_no` — so the web never names the reversing voucher; don't copy that.)
+- **PDFs.** The application is `salary-advances/{pk}/application/pdf/` (view permission suffices);
+  the `.../employee/{pk}/...` path in the first API doc is the employee self-service route and 403s
+  for management users. `application/templates/` decides whether the menu offers a template choice
+  (only when the company doesn't enforce its default *and* more than one is active); a failed call
+  just means no choice. The Advance Statement needs `export`. Both go through `DownloadManager`.
+- **Vouchers** open the Accounting voucher screen by `journal_entry_id`
+  (`AppRoutes.accountingVoucherDetails`). `SUBMITTED` reads "Awaiting posting", not "Posted" — it
+  isn't in the ledger until Accounting posts it. A legacy back-filled disbursement has no voucher by
+  design and can't be voided; it says so rather than looking like a failed posting.
+- **Shared disbursement form.** `SalaryAdvancePaymentController` (state) + `SalaryAdvancePaymentSection`
+  (UI) are the payment half of both disburse modals; each modal adds only what differs (batch items and
+  per-employee cheque payees, or an amount and a payee name) and builds its own request from
+  `baseFields()`. The ERP picker lists live in `SalaryAdvanceErpPickersMixin`, mixed into both
+  providers, so the section takes either as `pickers`.
+- Tests: `test/models/salary_advance_models_test.dart`, `test/providers/salary_advance_details_provider_test.dart`
+  (the void flow), `test/widgets/salary_advance_form_modal_test.dart` and
+  `test/widgets/salary_advance_details_screen_test.dart` (a fake `PermissionsProvider` subclass +
+  fake repository is enough to render the whole screen).
 
 ### Employee Leave Management (`lib/screens/leaveManagement/`)
 
@@ -1679,6 +1816,10 @@ configuration. See [Reports catalogue and report screens](#reports-catalogue-and
 | Splitting a modal-heavy screen into `modals/` + `utils/` sub-folders | `lib/screens/attendance/` (screen + `modals/` + `utils/`) — see the [case study](#attendance-records-file-split) |
 | A top-level screen whose tabs are each independent standalone lists (own permissions/filters/CRUD) | `lib/screens/attendance/overtime_screen.dart` + `overtime_record_tab.dart` — see the [Overtime case study](#overtime) |
 | A list screen with selection mode for bulk actions | `SelectionModeMixin` (`lib/providers/selection_mode_mixin.dart`) + `SelectionModeBar`/`SelectableListItem`/`BulkActionBar` (`lib/widgets/general/selection_mode_widgets.dart`), wired up in `lib/screens/salaryAdvance/salary_advance_management.dart` — see [§7](#list-screen-with-selection-mode-bulk-actions) and the Salary Advance Management case study |
+| A details page with several independent endpoints (one status each), a route-scoped provider and money actions (disburse / void with a confirm-then-retry step), plus a shared payment form | `SalaryAdvanceDetailsScreen` + `SalaryAdvanceDetailsProvider` + `utils/salary_advance_details_tabs.dart` + `utils/salary_advance_payment_section.dart` — see the [Details screen](#details-screen) notes in the Salary Advance Management case study |
+| State shared by two providers (a mixin over `ChangeNotifier`) | `SalaryAdvanceErpPickersMixin` (`lib/providers/salaryAdvanceProviders/salary_advance_erp_pickers_mixin.dart`) |
+| A create form with an optional "import from another record" picker, option lists judged per selected employee and a blocking warning | `SalaryAdvanceFormModal` — see [Pass 3 list fixes](#pass-3-list-fixes) |
+| A fake repository + fake `PermissionsProvider` rendering a whole details screen in a widget test | `test/widgets/salary_advance_details_screen_test.dart` |
 | A multi-series (2+ named lines) trend chart | `AppMultiTrendChart` + `ChartSeries` in `lib/widgets/charts/app_charts.dart`, used by `modals/salary_advance_overview_modal.dart`'s "Disbursed vs Recovered" panel |
 | A form that attaches **and** removes multiple files (existing + new) | `EmployeeLeaveFormModal` (`lib/screens/leaveManagement/modals/employee_leave_form_modal.dart`) + `sendLeaveMultipart` (`lib/repositories/leaveManagementRepositories/leave_multipart_request.dart`) — see the [Employee Leave Management case study](#employee-leave-management-libscreensleavemanagement) |
 | A second feature that shares another feature's list/detail/form UI (self-service vs. HR view of the same record) | My Leave Requests: `MyLeaveRequestFormModal` + `LeaveRequestDetailsSections` + `leave_request_form_widgets.dart` — see the [My Leave Requests case study](#my-leave-requests-libscreensleavemanagementmy_leave_requests_screendart-my_leave_requests_list_tabdart-my_leave_request_details_screendart) |
