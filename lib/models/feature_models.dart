@@ -477,6 +477,10 @@ const Map<String, dynamic> featurePriorities = {
         'priority': 7,
         'label': 'Employee Early Payouts',
       },
+      'emergency-advance-payout': {
+        'priority': 8,
+        'label': 'Emergency Advance & Early Payouts',
+      },
     },
   },
   'investment-management': {

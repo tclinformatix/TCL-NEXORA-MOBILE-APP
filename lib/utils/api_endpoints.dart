@@ -697,6 +697,38 @@ class ApiEndpoints {
   static String employeeEarlyPayoutHistoryById(String pk) =>
       '$employeeEarlyPayoutBaseUrl/$pk/history/';
 
+  // Emergency Advance & Early Payouts (a request is recorded first, then
+  // resolved through payroll disbursement or a salary advance)
+  static const String emergencyAdvancePayoutBaseUrl =
+      '/service_payroll/emergency-advance-payouts';
+  static const String emergencyAdvancePayoutUtils =
+      '$emergencyAdvancePayoutBaseUrl/utils/';
+  static const String emergencyAdvancePayoutEmployeeContext =
+      '$emergencyAdvancePayoutBaseUrl/employee-context/';
+  static const String emergencyAdvancePayoutCreationState =
+      '$emergencyAdvancePayoutBaseUrl/creation-state/';
+  static const String emergencyAdvancePayoutFetch =
+      '$emergencyAdvancePayoutBaseUrl/fetch-all/';
+  static const String emergencyAdvancePayoutSummary =
+      '$emergencyAdvancePayoutBaseUrl/summary/';
+  static String emergencyAdvancePayoutDetail(String pk) =>
+      '$emergencyAdvancePayoutBaseUrl/$pk/fetch/';
+  static const String emergencyAdvancePayoutCreate =
+      '$emergencyAdvancePayoutBaseUrl/create/';
+  static String emergencyAdvancePayoutResolvePayroll(String pk) =>
+      '$emergencyAdvancePayoutBaseUrl/$pk/resolve/payroll/';
+  static String emergencyAdvancePayoutResolveAdvance(String pk) =>
+      '$emergencyAdvancePayoutBaseUrl/$pk/resolve/advance/';
+  // PATCH and PUT are routed to the same partial update.
+  static String emergencyAdvancePayoutUpdate(String pk) =>
+      '$emergencyAdvancePayoutBaseUrl/$pk/update/';
+  static String emergencyAdvancePayoutDelete(String pk) =>
+      '$emergencyAdvancePayoutBaseUrl/$pk/delete/';
+  static const String emergencyAdvancePayoutModelHistory =
+      '$emergencyAdvancePayoutBaseUrl/model-history/';
+  static String emergencyAdvancePayoutHistoryById(String pk) =>
+      '$emergencyAdvancePayoutBaseUrl/$pk/history/';
+
   // My Investment Requests (self-service investment declarations)
   static const String myInvestmentBaseUrl =
       '$employeeBaseUrl/employee/employee-investment-requests';

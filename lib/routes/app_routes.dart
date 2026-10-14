@@ -40,6 +40,8 @@ import '../screens/investmentManagement/employee_investment_details_screen.dart'
 import '../screens/investmentManagement/employee_investment_management_screen.dart';
 import '../screens/investmentManagement/my_investment_request_details_screen.dart';
 import '../screens/investmentManagement/my_investment_requests_screen.dart';
+import '../screens/salaryAdvance/emergency_advance_payout_details_screen.dart';
+import '../screens/salaryAdvance/emergency_advance_payouts_screen.dart';
 import '../screens/salaryAdvance/employee_early_payout_details_screen.dart';
 import '../screens/salaryAdvance/employee_early_payouts_screen.dart';
 import '../screens/salaryAdvance/my_advance_details_screen.dart';
@@ -130,6 +132,10 @@ class AppRoutes {
       '/salary-advance/employee-payroll-payment-collection-request';
   static const String employeeEarlyPayoutDetails =
       '/salary-advance/employee-early-payout-details';
+  static const String emergencyAdvancePayouts =
+      '/salary-advance/emergency-advance-payout';
+  static const String emergencyAdvancePayoutDetails =
+      '/salary-advance/emergency-advance-payout-details';
 
   // Investment Routes
   static const String myInvestmentRequests =
@@ -296,6 +302,7 @@ class AppRoutes {
         'my-payroll-payment-collection' => AppRoutes.myEarlyPayouts,
         'employee-payroll-payment-collection-request' =>
           AppRoutes.employeeEarlyPayouts,
+        'emergency-advance-payout' => AppRoutes.emergencyAdvancePayouts,
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
       };
     }
@@ -441,6 +448,11 @@ class AppRoutes {
     employeeEarlyPayoutDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return EmployeeEarlyPayoutDetailsScreen(requestId: args);
+    },
+    emergencyAdvancePayouts: (context) => const EmergencyAdvancePayoutsScreen(),
+    emergencyAdvancePayoutDetails: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments as int;
+      return EmergencyAdvancePayoutDetailsScreen(recordId: args);
     },
     myInvestmentRequests: (context) => const MyInvestmentRequestsScreen(),
     myInvestmentRequestDetails: (context) {

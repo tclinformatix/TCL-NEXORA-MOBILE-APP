@@ -51,6 +51,7 @@ class PermissionFeature {
   static const payrollSettings = "payroll-settings";
   static const payPeriod = "pay-period";
   static const payrollRunManagement = "payroll-run-management";
+  static const payrollDisbursement = "payroll-disbursement";
   static const payrollRecordManagement = "payroll-record-management";
   static const paymentMethodManagement = "payment-method-management";
   static const taxBrackets = "tax-brackets";
@@ -65,6 +66,7 @@ class PermissionFeature {
   static const myAdvances = "my-advances";
   static const employeeEarlyPayouts =
       "employee-payroll-payment-collection-request";
+  static const emergencyAdvancePayout = "emergency-advance-payout";
   static const bonusTypes = "bonus-types";
   static const bonusRecords = "bonus-records";
   static const loan = "loan";
@@ -186,6 +188,7 @@ class PermissionAction {
   static const auditView = "audit-view";
   static const auditViewModel = "audit-view-model";
   static const disburse = "disburse";
+  static const resolve = "resolve";
   static const bulk = "bulk";
   static const accountCodeEdit = "account_code_edit";
   static const submit = "submit";

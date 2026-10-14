@@ -1,0 +1,1202 @@
+import '../utils_paginated_list_model.dart';
+import 'my_early_payout_models.dart';
+
+// Emergency Advance & Early Payouts (`emergency-advance-payouts/` endpoints, HRM
+// backend). A request is recorded first (it moves no money) and resolved later
+// through payroll disbursement or a salary advance; the server derives the
+// record's status from those flows and says what the next step is.
+//
+// The company list reuses `MyEarlyPayoutCompanyModel` (same `{id, name,
+// short_name}`), `employee_details` is `MyEarlyPayoutEmployeeModel` and the
+// `*_by_info` objects are `MyEarlyPayoutActorModel` — the backend builds all
+// three with the same helpers as the early-payout serializers.
+//
+// Numbers need care: serializer `DecimalField`s (`amount`, `suggested_amount`,
+// the payment's `amount`) arrive as strings (`"25000.00"`), but the plain dicts
+// the state / context / resolution builders return hand `Decimal`s to DRF's
+// encoder, which writes them as JSON numbers (`9600.0`). `_asDouble` takes either.
+
+int _asInt(dynamic value, [int fallback = 0]) {
+  if (value is int) return value;
+  if (value is num) return value.toInt();
+  return int.tryParse(value?.toString() ?? '') ?? fallback;
+}
+
+int? _asNullableInt(dynamic value) {
+  if (value == null) return null;
+  if (value is int) return value;
+  if (value is num) return value.toInt();
+  return int.tryParse(value.toString());
+}
+
+double _asDouble(dynamic value, [double fallback = 0]) {
+  if (value is num) return value.toDouble();
+  return double.tryParse(value?.toString() ?? '') ?? fallback;
+}
+
+double? _asNullableDouble(dynamic value) {
+  if (value == null) return null;
+  if (value is num) return value.toDouble();
+  return double.tryParse(value.toString());
+}
+
+Map<String, dynamic> _asMap(dynamic value) =>
+    value is Map<String, dynamic> ? value : const {};
+
+String _asString(dynamic value) => value?.toString() ?? '';
+
+String? _nullableString(dynamic value) {
+  final text = value?.toString().trim();
+  return text == null || text.isEmpty ? null : text;
+}
+
+DateTime? _asDate(dynamic value) => DateTime.tryParse(value?.toString() ?? '');
+
+Map<String, String> _stringMap(dynamic value) => value is Map
+    ? value.map((key, val) => MapEntry(key.toString(), val?.toString() ?? ''))
+    : const {};
+
+List<T> _parseList<T>(
+  dynamic value,
+  T Function(Map<String, dynamic> json) parse,
+) => value is List
+    ? value.whereType<Map<String, dynamic>>().map(parse).toList(growable: false)
+    : const [];
+
+/// `status` values: derived by the server from the flows the record is linked
+/// to, never set by hand.
+abstract final class EmergencyAdvanceStatus {
+  static const unresolved = 'UNRESOLVED';
+  static const inProgress = 'IN_PROGRESS';
+  static const resolved = 'RESOLVED';
+}
+
+/// `resolution_route` values: which flow resolves (or resolved) the record.
+abstract final class EmergencyAdvanceRoute {
+  static const payroll = 'PAYROLL';
+  static const advance = 'ADVANCE';
+}
+
+/// `next_action.key` values: the one thing to do next on a record.
+abstract final class EmergencyAdvanceNextAction {
+  static const payFromPayroll = 'PAY_FROM_PAYROLL';
+  static const startAdvance = 'START_ADVANCE';
+  static const submitAdvance = 'SUBMIT_ADVANCE';
+  static const awaitApproval = 'AWAIT_APPROVAL';
+  static const disburseAdvance = 'DISBURSE_ADVANCE';
+  static const blocked = 'BLOCKED';
+  static const none = 'NONE';
+}
+
+/// `resolution_source` values: what actually met the need.
+abstract final class EmergencyAdvanceSource {
+  static const record = 'RECORD';
+  static const payrollExternal = 'PAYROLL_EXTERNAL';
+  static const earlyPayoutRequest = 'EARLY_PAYOUT_REQUEST';
+  static const advance = 'ADVANCE';
+}
+
+/// `resolution.steps[].state` values.
+abstract final class EmergencyAdvanceStepState {
+  static const done = 'done';
+  static const current = 'current';
+  static const failed = 'failed';
+  static const todo = 'todo';
+}
+
+const _statusLabels = {
+  EmergencyAdvanceStatus.unresolved: 'Unresolved',
+  EmergencyAdvanceStatus.inProgress: 'In Progress',
+  EmergencyAdvanceStatus.resolved: 'Resolved',
+};
+
+const _routeLabels = {
+  EmergencyAdvanceRoute.payroll: 'Payroll Disbursement',
+  EmergencyAdvanceRoute.advance: 'Salary Advance',
+};
+
+const _nextActionLabels = {
+  EmergencyAdvanceNextAction.payFromPayroll: 'Pay from payroll',
+  EmergencyAdvanceNextAction.startAdvance: 'Raise salary advance',
+  EmergencyAdvanceNextAction.submitAdvance: 'Submit advance',
+  EmergencyAdvanceNextAction.awaitApproval: 'Awaiting approval',
+  EmergencyAdvanceNextAction.disburseAdvance: 'Disburse advance',
+  EmergencyAdvanceNextAction.blocked: 'Blocked',
+  EmergencyAdvanceNextAction.none: 'Resolved',
+};
+
+const _sourceLabels = {
+  EmergencyAdvanceSource.record: 'Paid from payroll on this record',
+  EmergencyAdvanceSource.payrollExternal:
+      'Salary paid through payroll disbursement',
+  EmergencyAdvanceSource.earlyPayoutRequest:
+      'Salary paid through an early payout request',
+  EmergencyAdvanceSource.advance: 'Salary advance disbursed',
+};
+
+String _labelFor(
+  Map<String, String> fallback,
+  String key,
+  Map<String, String>? labels,
+) {
+  final fromUtils = labels?[key];
+  if (fromUtils != null && fromUtils.isNotEmpty) return fromUtils;
+  final known = fallback[key];
+  if (known != null) return known;
+  if (key.isEmpty) return '—';
+  final lower = key.replaceAll('_', ' ').toLowerCase();
+  return lower[0].toUpperCase() + lower.substring(1);
+}
+
+/// Human label for a record status key; the utils [labels] win when present.
+String emergencyAdvanceStatusLabel(
+  String status, [
+  Map<String, String>? labels,
+]) => _labelFor(_statusLabels, status, labels);
+
+/// Human label for a resolution route key; the utils [labels] win when present.
+String emergencyAdvanceRouteLabel(
+  String route, [
+  Map<String, String>? labels,
+]) => _labelFor(_routeLabels, route, labels);
+
+/// Human label for a next-action key; the utils [labels] win when present.
+String emergencyAdvanceNextActionLabel(
+  String key, [
+  Map<String, String>? labels,
+]) => _labelFor(_nextActionLabels, key, labels);
+
+/// What met the need, as a sentence ("Salary advance disbursed").
+String emergencyAdvanceSourceLabel(String? source) =>
+    source == null ? '—' : _labelFor(_sourceLabels, source, null);
+
+/// "Payroll approved" etc. for a payroll run status; "Not calculated" for none.
+String emergencyAdvancePayrollStatusLabel(String? status) => switch (status) {
+  null || '' || 'NO_RUN' => 'Not calculated',
+  'APPROVED' => 'Payroll approved',
+  'CALCULATED' => 'Payroll calculated',
+  'FINALIZED' => 'Payroll finalized',
+  'DRAFT' => 'Payroll draft',
+  'PAID' => 'Paid',
+  _ => status,
+};
+
+// ── Utils ─────────────────────────────────────────────────────────────────────
+
+/// `utils/?static=true`. Each choice map is `{key: label}` in the server's order.
+class EmergencyAdvanceStaticUtils {
+  final List<MyEarlyPayoutCompanyModel> companies;
+  final Map<String, String> statuses;
+  final Map<String, String> routes;
+  final Map<String, String> nextActions;
+
+  const EmergencyAdvanceStaticUtils({
+    required this.companies,
+    required this.statuses,
+    required this.routes,
+    required this.nextActions,
+  });
+
+  factory EmergencyAdvanceStaticUtils.fromJson(Map<String, dynamic> json) {
+    return EmergencyAdvanceStaticUtils(
+      companies: _parseList(
+        json['companies'],
+        MyEarlyPayoutCompanyModel.fromJson,
+      ),
+      statuses: _stringMap(json['status']),
+      routes: _stringMap(json['route']),
+      nextActions: _stringMap(json['next_action']),
+    );
+  }
+}
+
+/// One entry of the utils `employees` list. The keys are the plain
+/// `employee_*` ones here (the early-payout feature's lookup nests them under
+/// `employee__`).
+class EmergencyAdvanceEmployeeOption {
+  final String employeeId;
+  final String firstName;
+  final String middleName;
+  final String lastName;
+  final String department;
+  final String designation;
+
+  const EmergencyAdvanceEmployeeOption({
+    required this.employeeId,
+    this.firstName = '',
+    this.middleName = '',
+    this.lastName = '',
+    this.department = '',
+    this.designation = '',
+  });
+
+  factory EmergencyAdvanceEmployeeOption.fromJson(Map<String, dynamic> json) {
+    return EmergencyAdvanceEmployeeOption(
+      employeeId: _asString(json['employee_id']),
+      firstName: _asString(json['employee_first_name']),
+      middleName: _asString(json['employee_middle_name']),
+      lastName: _asString(json['employee_last_name']),
+      department: _asString(json['employee_department__name']),
+      designation: _asString(json['employee_designation__title']),
+    );
+  }
+
+  String get fullName => [
+    firstName,
+    middleName,
+    lastName,
+  ].where((part) => part.trim().isNotEmpty).join(' ');
+
+  /// "Syed Saurav Anwar Niloy (TCL10126)"
+  String get displayName =>
+      fullName.isEmpty ? employeeId : '$fullName ($employeeId)';
+}
+
+/// One entry of the utils `payperiods` list. The last three fields are only
+/// present for the create form (`scope=create&employee_id=…`): the employee's
+/// own payroll for that period.
+class EmergencyAdvancePayPeriodOption {
+  final int id;
+  final String periodName;
+  final DateTime? startDate;
+  final DateTime? endDate;
+  final String status;
+  final int? payrollRunId;
+  final String? payrollRunStatus;
+  final bool? payrollIsPaid;
+
+  /// Whether the response carried the payroll fields at all. Only the create
+  /// form's lookup does; there they are `null` for an employee with no run for
+  /// the period, which is different from the field being absent.
+  final bool hasPayrollInfo;
+
+  const EmergencyAdvancePayPeriodOption({
+    required this.id,
+    required this.periodName,
+    this.startDate,
+    this.endDate,
+    this.status = '',
+    this.payrollRunId,
+    this.payrollRunStatus,
+    this.payrollIsPaid,
+    this.hasPayrollInfo = false,
+  });
+
+  factory EmergencyAdvancePayPeriodOption.fromJson(Map<String, dynamic> json) {
+    return EmergencyAdvancePayPeriodOption(
+      id: _asInt(json['id']),
+      periodName: _asString(json['period_name']),
+      startDate: _asDate(json['start_date']),
+      endDate: _asDate(json['end_date']),
+      status: _asString(json['status']),
+      payrollRunId: _asNullableInt(json['payroll_run_id']),
+      payrollRunStatus: _nullableString(json['payroll_run_status']),
+      payrollIsPaid: json['payroll_is_paid'] as bool?,
+      hasPayrollInfo: json.containsKey('payroll_run_status'),
+    );
+  }
+
+  /// "November 2026 — Payroll approved" in the create form ("— Not calculated"
+  /// when the employee has no run for the period), or just the name elsewhere.
+  String get displayName => hasPayrollInfo
+      ? '$periodName — ${emergencyAdvancePayrollStatusLabel(payrollRunStatus)}'
+      : periodName;
+}
+
+/// The employee and pay-period lists of one company-scoped `utils/` call
+/// (`employee=true&pay_period=true`), each null when absent.
+class EmergencyAdvanceScopedOptions {
+  final UtilsPaginatedList<EmergencyAdvanceEmployeeOption>? employees;
+  final UtilsPaginatedList<EmergencyAdvancePayPeriodOption>? payPeriods;
+
+  const EmergencyAdvanceScopedOptions({this.employees, this.payPeriods});
+
+  factory EmergencyAdvanceScopedOptions.fromJson(Map<String, dynamic> json) {
+    return EmergencyAdvanceScopedOptions(
+      employees: parseEmergencyAdvanceEmployees(json),
+      payPeriods: parseEmergencyAdvancePayPeriods(json),
+    );
+  }
+}
+
+/// The `employees` entry of a utils response, or null when not requested.
+UtilsPaginatedList<EmergencyAdvanceEmployeeOption>?
+parseEmergencyAdvanceEmployees(Map<String, dynamic> json) {
+  final raw = json['employees'];
+  if (raw is! Map<String, dynamic>) return null;
+  return UtilsPaginatedList.fromJson(
+    raw,
+    EmergencyAdvanceEmployeeOption.fromJson,
+  );
+}
+
+/// The `payperiods` entry of a utils response, or null when not requested.
+UtilsPaginatedList<EmergencyAdvancePayPeriodOption>?
+parseEmergencyAdvancePayPeriods(Map<String, dynamic> json) {
+  final raw = json['payperiods'];
+  if (raw is! Map<String, dynamic>) return null;
+  return UtilsPaginatedList.fromJson(
+    raw,
+    EmergencyAdvancePayPeriodOption.fromJson,
+  );
+}
+
+// ── Employee context (create form side panels) ────────────────────────────────
+
+/// `last_salary_disbursement` of `employee-context/`.
+class EmergencyAdvanceLastSalary {
+  final int payrollRecordId;
+  final int payrollRunId;
+  final String payrollRunName;
+  final String payPeriodName;
+  final double grossSalary;
+  final double netSalary;
+  final double amountPaid;
+  final String paymentStatus;
+  final DateTime? paymentDate;
+  final String? paymentMethod;
+
+  const EmergencyAdvanceLastSalary({
+    required this.payrollRecordId,
+    required this.payrollRunId,
+    required this.payrollRunName,
+    required this.payPeriodName,
+    required this.grossSalary,
+    required this.netSalary,
+    required this.amountPaid,
+    required this.paymentStatus,
+    required this.paymentDate,
+    required this.paymentMethod,
+  });
+
+  static EmergencyAdvanceLastSalary? tryParse(dynamic json) {
+    if (json is! Map<String, dynamic> || json.isEmpty) return null;
+    return EmergencyAdvanceLastSalary(
+      payrollRecordId: _asInt(json['payroll_record_id']),
+      payrollRunId: _asInt(json['payroll_run_id']),
+      payrollRunName: _asString(json['payroll_run_name']),
+      payPeriodName: _asString(json['pay_period_name']),
+      grossSalary: _asDouble(json['gross_salary']),
+      netSalary: _asDouble(json['net_salary']),
+      amountPaid: _asDouble(json['amount_paid']),
+      paymentStatus: _asString(json['payment_status']),
+      paymentDate: _asDate(json['payment_date']),
+      paymentMethod: _nullableString(json['payment_method']),
+    );
+  }
+}
+
+/// `last_salary_advance` of `employee-context/`.
+class EmergencyAdvanceLastAdvance {
+  final int id;
+  final double advanceAmount;
+  final DateTime? advanceDate;
+  final String status;
+  final String statusDisplay;
+  final int recoveryInstallments;
+  final double installmentAmount;
+  final double totalRecovered;
+  final double remainingBalance;
+  final String? recoveryPeriodName;
+
+  const EmergencyAdvanceLastAdvance({
+    required this.id,
+    required this.advanceAmount,
+    required this.advanceDate,
+    required this.status,
+    required this.statusDisplay,
+    required this.recoveryInstallments,
+    required this.installmentAmount,
+    required this.totalRecovered,
+    required this.remainingBalance,
+    required this.recoveryPeriodName,
+  });
+
+  static EmergencyAdvanceLastAdvance? tryParse(dynamic json) {
+    if (json is! Map<String, dynamic> || json.isEmpty) return null;
+    return EmergencyAdvanceLastAdvance(
+      id: _asInt(json['id']),
+      advanceAmount: _asDouble(json['advance_amount']),
+      advanceDate: _asDate(json['advance_date']),
+      status: _asString(json['status']),
+      statusDisplay: _asString(json['status_display']),
+      recoveryInstallments: _asInt(json['recovery_installments']),
+      installmentAmount: _asDouble(json['installment_amount']),
+      totalRecovered: _asDouble(json['total_recovered']),
+      remainingBalance: _asDouble(json['remaining_balance']),
+      recoveryPeriodName: _nullableString(json['recovery_period_name']),
+    );
+  }
+
+  /// A single-installment advance is repaid in full from one period.
+  bool get isSinglePeriod => recoveryInstallments <= 1;
+}
+
+/// One `open_records` entry: a request the employee already has open.
+class EmergencyAdvanceOpenRecordEntry {
+  final int id;
+  final String payPeriodName;
+  final double amount;
+  final String status;
+  final String statusDisplay;
+
+  const EmergencyAdvanceOpenRecordEntry({
+    required this.id,
+    required this.payPeriodName,
+    required this.amount,
+    required this.status,
+    required this.statusDisplay,
+  });
+
+  factory EmergencyAdvanceOpenRecordEntry.fromJson(Map<String, dynamic> json) {
+    return EmergencyAdvanceOpenRecordEntry(
+      id: _asInt(json['id']),
+      payPeriodName: _asString(json['pay_period_name']),
+      amount: _asDouble(json['amount']),
+      status: _asString(json['status']),
+      statusDisplay: _asString(json['status_display']),
+    );
+  }
+
+  String get statusLabel => statusDisplay.isNotEmpty
+      ? statusDisplay
+      : emergencyAdvanceStatusLabel(status);
+}
+
+/// `employee-context/`: the two side panels the create form shows once an
+/// employee is picked, plus the requests they already have open. Either of the
+/// first two is null for an employee who has never been paid / never taken an
+/// advance.
+class EmergencyAdvanceEmployeeContext {
+  final EmergencyAdvanceLastSalary? lastSalary;
+  final EmergencyAdvanceLastAdvance? lastAdvance;
+  final List<EmergencyAdvanceOpenRecordEntry> openRecords;
+
+  const EmergencyAdvanceEmployeeContext({
+    this.lastSalary,
+    this.lastAdvance,
+    this.openRecords = const [],
+  });
+
+  factory EmergencyAdvanceEmployeeContext.fromJson(Map<String, dynamic> json) {
+    return EmergencyAdvanceEmployeeContext(
+      lastSalary: EmergencyAdvanceLastSalary.tryParse(
+        json['last_salary_disbursement'],
+      ),
+      lastAdvance: EmergencyAdvanceLastAdvance.tryParse(
+        json['last_salary_advance'],
+      ),
+      openRecords: _parseList(
+        json['open_records'],
+        EmergencyAdvanceOpenRecordEntry.fromJson,
+      ),
+    );
+  }
+}
+
+// ── Payroll position + advance headroom (create form and details) ─────────────
+
+/// `early_payout_request` of a payroll snapshot: an open early payout request
+/// for the same salary. Paying it there resolves the record too.
+class EmergencyAdvanceOpenRequest {
+  final int id;
+  final String status;
+  final String statusDisplay;
+
+  const EmergencyAdvanceOpenRequest({
+    required this.id,
+    required this.status,
+    required this.statusDisplay,
+  });
+
+  static EmergencyAdvanceOpenRequest? tryParse(dynamic json) {
+    if (json is! Map<String, dynamic> || json.isEmpty) return null;
+    return EmergencyAdvanceOpenRequest(
+      id: _asInt(json['id']),
+      status: _asString(json['status']),
+      statusDisplay: _asString(json['status_display']),
+    );
+  }
+}
+
+/// `payroll` of `creation-state/` and of a record's `resolution`: the
+/// employee's own payroll for the pay period, as every screen describes it.
+class EmergencyAdvancePayrollSnapshot {
+  /// The payroll run's status, or `NO_RUN` when the employee has none.
+  final String status;
+  final String statusDisplay;
+  final int? runId;
+  final String? runName;
+  final int? payrollRecordId;
+  final double? netSalary;
+  final double? amountPaid;
+  final double? outstanding;
+  final String? paymentStatus;
+  final bool isPaid;
+  final bool onHold;
+  final EmergencyAdvanceOpenRequest? earlyPayoutRequest;
+
+  const EmergencyAdvancePayrollSnapshot({
+    this.status = 'NO_RUN',
+    this.statusDisplay = '',
+    this.runId,
+    this.runName,
+    this.payrollRecordId,
+    this.netSalary,
+    this.amountPaid,
+    this.outstanding,
+    this.paymentStatus,
+    this.isPaid = false,
+    this.onHold = false,
+    this.earlyPayoutRequest,
+  });
+
+  factory EmergencyAdvancePayrollSnapshot.fromJson(Map<String, dynamic> json) {
+    final run = _asMap(json['run']);
+    return EmergencyAdvancePayrollSnapshot(
+      status: _nullableString(json['status']) ?? 'NO_RUN',
+      statusDisplay: _asString(json['status_display']),
+      runId: _asNullableInt(run['id']),
+      runName: _nullableString(run['run_name']),
+      payrollRecordId: _asNullableInt(json['payroll_record_id']),
+      netSalary: _asNullableDouble(json['net_salary']),
+      amountPaid: _asNullableDouble(json['amount_paid']),
+      outstanding: _asNullableDouble(json['outstanding']),
+      paymentStatus: _nullableString(json['payment_status']),
+      isPaid: json['is_paid'] as bool? ?? false,
+      onHold: json['on_hold'] as bool? ?? false,
+      earlyPayoutRequest: EmergencyAdvanceOpenRequest.tryParse(
+        json['early_payout_request'],
+      ),
+    );
+  }
+
+  bool get hasRun => status.isNotEmpty && status != 'NO_RUN';
+
+  /// "Payroll approved", or the server's own label when it sent one.
+  String get statusLabel => hasRun && statusDisplay.isNotEmpty
+      ? statusDisplay
+      : emergencyAdvancePayrollStatusLabel(status);
+}
+
+/// The figures of an advance headroom evaluation (`headroom`): the two limits an
+/// advance must satisfy — the basic salary, and the salary it is repaid from.
+class EmergencyAdvanceHeadroomFigures {
+  final double basicCap;
+  final double outstandingAdvances;
+  final double basicHeadroom;
+  final double projectedNet;
+  final double pendingSamePeriodAdvances;
+  final double carriedForward;
+  final double netCap;
+  final double maxRequestable;
+
+  /// `BASIC` or `NET`: which limit is the tighter one.
+  final String bindingConstraint;
+
+  const EmergencyAdvanceHeadroomFigures({
+    required this.basicCap,
+    required this.outstandingAdvances,
+    required this.basicHeadroom,
+    required this.projectedNet,
+    required this.pendingSamePeriodAdvances,
+    required this.carriedForward,
+    required this.netCap,
+    required this.maxRequestable,
+    required this.bindingConstraint,
+  });
+
+  factory EmergencyAdvanceHeadroomFigures.fromJson(Map<String, dynamic> json) {
+    return EmergencyAdvanceHeadroomFigures(
+      basicCap: _asDouble(json['basic_cap']),
+      outstandingAdvances: _asDouble(json['outstanding_advances']),
+      basicHeadroom: _asDouble(json['basic_headroom']),
+      projectedNet: _asDouble(json['projected_net']),
+      pendingSamePeriodAdvances: _asDouble(
+        json['pending_same_period_advances'],
+      ),
+      carriedForward: _asDouble(json['carried_forward']),
+      netCap: _asDouble(json['net_cap']),
+      maxRequestable: _asDouble(json['max_requestable']),
+      bindingConstraint: _asString(json['binding_constraint']),
+    );
+  }
+
+  bool get isNetBinding => bindingConstraint == 'NET';
+}
+
+/// `headroom_evaluation` of `creation-state/` and of a resolution: how much
+/// salary advance the employee may still take against the pay period. The
+/// payroll engine's full projected payslip (`projection`) is not modelled; only
+/// what it assumed ([notes]) is kept.
+class EmergencyAdvanceHeadroomEvaluation {
+  final String scenario;
+
+  /// Why there is no [figures] (blocked, invalid period, …); null otherwise.
+  final String? reason;
+  final EmergencyAdvanceHeadroomFigures? figures;
+
+  /// The projection's assumptions and warnings, as sentences.
+  final List<String> notes;
+
+  const EmergencyAdvanceHeadroomEvaluation({
+    required this.scenario,
+    required this.reason,
+    required this.figures,
+    required this.notes,
+  });
+
+  static EmergencyAdvanceHeadroomEvaluation? tryParse(dynamic json) {
+    if (json is! Map<String, dynamic> || json.isEmpty) return null;
+    final projection = _asMap(json['projection']);
+    String? messageOf(dynamic item) =>
+        item is Map ? _nullableString(item['message']) : null;
+    final headroom = json['headroom'];
+    return EmergencyAdvanceHeadroomEvaluation(
+      scenario: _asString(json['scenario']),
+      reason: _nullableString(json['reason']),
+      figures: headroom is Map<String, dynamic>
+          ? EmergencyAdvanceHeadroomFigures.fromJson(headroom)
+          : null,
+      notes: [
+        for (final key in const ['assumptions', 'warnings'])
+          if (projection[key] is List)
+            for (final item in projection[key] as List)
+              if (messageOf(item) != null) messageOf(item)!,
+      ],
+    );
+  }
+}
+
+// ── Creation state (create form) ──────────────────────────────────────────────
+
+/// `creation-state/`: what the create form may record for one employee and pay
+/// period, and how much. The route is the server's decision, never the client's:
+/// an approved payroll is paid through payroll, anything earlier through a
+/// salary advance.
+class EmergencyAdvanceCreationState {
+  final int payPeriodId;
+  final String payPeriodName;
+  final EmergencyAdvancePayrollSnapshot payroll;
+
+  /// One of [EmergencyAdvanceRoute]; null when [blockedReason] is set.
+  final String? route;
+
+  /// What the route can pay: the outstanding net salary for payroll, the advance
+  /// headroom for an advance. [maxAmount] is also the most that may be recorded.
+  final double? suggestedAmount;
+  final double? maxAmount;
+  final String? amountBasis;
+  final EmergencyAdvanceHeadroomEvaluation? headroom;
+  final List<String> warnings;
+  final String? blockedReason;
+
+  /// The open record that already covers this employee and period, when that is
+  /// why nothing can be recorded.
+  final int? existingRecordId;
+
+  const EmergencyAdvanceCreationState({
+    required this.payPeriodId,
+    required this.payPeriodName,
+    required this.payroll,
+    required this.route,
+    required this.suggestedAmount,
+    required this.maxAmount,
+    required this.amountBasis,
+    required this.headroom,
+    required this.warnings,
+    required this.blockedReason,
+    required this.existingRecordId,
+  });
+
+  factory EmergencyAdvanceCreationState.fromJson(Map<String, dynamic> json) {
+    final period = _asMap(json['pay_period']);
+    return EmergencyAdvanceCreationState(
+      payPeriodId: _asInt(period['id']),
+      payPeriodName: _asString(period['period_name']),
+      payroll: EmergencyAdvancePayrollSnapshot.fromJson(
+        _asMap(json['payroll']),
+      ),
+      route: _nullableString(json['route']),
+      suggestedAmount: _asNullableDouble(json['suggested_amount']),
+      maxAmount: _asNullableDouble(json['max_amount']),
+      amountBasis: _nullableString(json['amount_basis']),
+      headroom: EmergencyAdvanceHeadroomEvaluation.tryParse(
+        json['headroom_evaluation'],
+      ),
+      warnings: [
+        if (json['warnings'] is List)
+          for (final item in json['warnings'] as List)
+            if (_nullableString(item) != null) _nullableString(item)!,
+      ],
+      blockedReason: _nullableString(json['blocked_reason']),
+      existingRecordId: _asNullableInt(json['existing_record_id']),
+    );
+  }
+
+  bool get isBlocked => blockedReason != null || route == null;
+  bool get isPayroll => !isBlocked && route == EmergencyAdvanceRoute.payroll;
+  bool get isAdvance => !isBlocked && route == EmergencyAdvanceRoute.advance;
+}
+
+// ── Summary (KPI tiles) ───────────────────────────────────────────────────────
+
+/// `summary/`: the KPI counts across the list's filters, ignoring the status
+/// and next-step filters (so a tile's count doesn't change when it is applied).
+class EmergencyAdvanceSummary {
+  final int total;
+  final int unresolved;
+  final int inProgress;
+  final int resolved;
+
+  /// Unresolved, and the employee's payroll is approved and unpaid.
+  final int payableNow;
+
+  /// Unresolved, and payroll is not approved: only an advance can meet it.
+  final int needsAdvance;
+
+  const EmergencyAdvanceSummary({
+    required this.total,
+    required this.unresolved,
+    required this.inProgress,
+    required this.resolved,
+    required this.payableNow,
+    required this.needsAdvance,
+  });
+
+  factory EmergencyAdvanceSummary.fromJson(Map<String, dynamic> json) {
+    return EmergencyAdvanceSummary(
+      total: _asInt(json['total']),
+      unresolved: _asInt(json['unresolved']),
+      inProgress: _asInt(json['in_progress']),
+      resolved: _asInt(json['resolved']),
+      payableNow: _asInt(json['payable_now']),
+      needsAdvance: _asInt(json['needs_advance']),
+    );
+  }
+}
+
+// ── List / detail ─────────────────────────────────────────────────────────────
+
+/// `next_action` of a record: a key plus a label (and, on the details page, a
+/// hint saying what to do and why).
+class EmergencyAdvanceNextActionInfo {
+  final String key;
+  final String label;
+  final String? hint;
+
+  const EmergencyAdvanceNextActionInfo({
+    required this.key,
+    required this.label,
+    this.hint,
+  });
+
+  factory EmergencyAdvanceNextActionInfo.fromJson(Map<String, dynamic> json) {
+    final key = _asString(json['key']);
+    return EmergencyAdvanceNextActionInfo(
+      key: key.isEmpty ? EmergencyAdvanceNextAction.none : key,
+      label: _asString(json['label']),
+      hint: _nullableString(json['hint']),
+    );
+  }
+
+  bool get isResolved => key == EmergencyAdvanceNextAction.none;
+
+  /// The server's label, else the built-in one.
+  String get displayLabel =>
+      label.isNotEmpty ? label : emergencyAdvanceNextActionLabel(key);
+}
+
+/// One row of `fetch-all/`.
+class EmergencyAdvancePayoutListItem {
+  final int id;
+  final String employeeId;
+  final String employeeName;
+  final int companyId;
+  final int payPeriodId;
+  final String payPeriodName;
+  final DateTime? payPeriodStart;
+  final String status;
+  final String statusDisplay;
+
+  /// Which flow resolves / resolved it; null while nothing has been started.
+  final String? resolutionRoute;
+  final String? resolutionRouteDisplay;
+
+  /// What actually met the need; null until resolved.
+  final String? resolutionSource;
+  final String? resolutionSourceDisplay;
+  final double amount;
+
+  /// What the route could pay when the request was recorded; null on records
+  /// made before amounts were held to that figure.
+  final double? suggestedAmount;
+  final String? amountBasis;
+  final String? amountBasisDisplay;
+  final String reason;
+  final String remarks;
+  final int? salaryAdvanceId;
+  final String? salaryAdvanceStatus;
+
+  /// The employee's payroll for the period, as the list query saw it.
+  final String payrollStatus;
+  final String? payrollRunName;
+  final bool payrollIsPaid;
+  final EmergencyAdvanceNextActionInfo nextAction;
+  final DateTime? resolvedAt;
+  final bool canEdit;
+  final bool canDelete;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
+
+  EmergencyAdvancePayoutListItem.fromJson(Map<String, dynamic> json)
+    : id = _asInt(json['id']),
+      employeeId = _asString(json['employee_id']),
+      employeeName = _asString(json['employee_name']),
+      companyId = _asInt(json['company_id']),
+      payPeriodId = _asInt(json['pay_period']),
+      payPeriodName = _asString(json['pay_period_name']),
+      payPeriodStart = _asDate(json['pay_period_start']),
+      status = _asString(json['status']),
+      statusDisplay = _asString(json['status_display']),
+      resolutionRoute = _nullableString(json['resolution_route']),
+      resolutionRouteDisplay = _nullableString(
+        json['resolution_route_display'],
+      ),
+      resolutionSource = _nullableString(json['resolution_source']),
+      resolutionSourceDisplay = _nullableString(
+        json['resolution_source_display'],
+      ),
+      amount = _asDouble(json['amount']),
+      suggestedAmount = _asNullableDouble(json['suggested_amount']),
+      amountBasis = _nullableString(json['amount_basis']),
+      amountBasisDisplay = _nullableString(json['amount_basis_display']),
+      reason = _asString(json['reason']),
+      remarks = _asString(json['remarks']),
+      salaryAdvanceId = _asNullableInt(json['salary_advance_id']),
+      salaryAdvanceStatus = _nullableString(json['salary_advance_status']),
+      // The list's `payroll` is `{run_id, run_name, status, is_paid}`; the
+      // details' is the fuller snapshot (`run: {id, run_name}`, …). Both carry
+      // the three things read here.
+      payrollStatus =
+          _nullableString(_asMap(json['payroll'])['status']) ?? 'NO_RUN',
+      payrollRunName = _nullableString(
+        _asMap(json['payroll'])['run_name'] ??
+            _asMap(_asMap(json['payroll'])['run'])['run_name'],
+      ),
+      payrollIsPaid = _asMap(json['payroll'])['is_paid'] as bool? ?? false,
+      nextAction = EmergencyAdvanceNextActionInfo.fromJson(
+        _asMap(json['next_action']),
+      ),
+      resolvedAt = _asDate(json['resolved_at']),
+      canEdit = json['can_edit'] as bool? ?? false,
+      canDelete = json['can_delete'] as bool? ?? false,
+      createdAt = _asDate(json['created_at']),
+      updatedAt = _asDate(json['updated_at']);
+
+  bool get isResolved => status == EmergencyAdvanceStatus.resolved;
+
+  /// The status's label: the utils [labels] win, then the server's own.
+  String statusLabel([Map<String, String>? labels]) {
+    final fromUtils = labels?[status];
+    if (fromUtils != null && fromUtils.isNotEmpty) return fromUtils;
+    return statusDisplay.isNotEmpty
+        ? statusDisplay
+        : emergencyAdvanceStatusLabel(status);
+  }
+
+  /// "Payroll Disbursement" / "Salary Advance", or null while unrouted.
+  String? get routeLabel {
+    final route = resolutionRoute;
+    if (route == null) return null;
+    return resolutionRouteDisplay ?? emergencyAdvanceRouteLabel(route);
+  }
+
+  /// The payroll run's status as a label ("Payroll approved").
+  String get payrollLabel => emergencyAdvancePayrollStatusLabel(payrollStatus);
+}
+
+/// The paginated `fetch-all/` response.
+class EmergencyAdvancePayoutListResponse {
+  final int count;
+  final int totalPages;
+  final int currentPage;
+  final int pageSize;
+  final String? next;
+  final String? previous;
+  final List<EmergencyAdvancePayoutListItem> results;
+
+  const EmergencyAdvancePayoutListResponse({
+    required this.count,
+    required this.totalPages,
+    required this.currentPage,
+    required this.pageSize,
+    required this.next,
+    required this.previous,
+    required this.results,
+  });
+
+  factory EmergencyAdvancePayoutListResponse.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    return EmergencyAdvancePayoutListResponse(
+      count: _asInt(json['count']),
+      totalPages: _asInt(json['total_pages'], 1),
+      currentPage: _asInt(json['current_page'], 1),
+      pageSize: _asInt(json['page_size'], 10),
+      next: _nullableString(json['next']),
+      previous: _nullableString(json['previous']),
+      results: _parseList(
+        json['results'],
+        EmergencyAdvancePayoutListItem.fromJson,
+      ),
+    );
+  }
+}
+
+/// One `resolution.steps` entry: a stop on the path the record is on (Recorded →
+/// Payroll approved → Paid, or Recorded → Advance raised → Submitted → Approved →
+/// Disbursed).
+class EmergencyAdvanceStep {
+  final String key;
+  final String label;
+
+  /// One of [EmergencyAdvanceStepState].
+  final String state;
+  final DateTime? at;
+  final String? by;
+
+  /// Extra words for the step (the advance's status when it was turned down).
+  final String? note;
+
+  const EmergencyAdvanceStep({
+    required this.key,
+    required this.label,
+    required this.state,
+    required this.at,
+    required this.by,
+    required this.note,
+  });
+
+  factory EmergencyAdvanceStep.fromJson(Map<String, dynamic> json) {
+    return EmergencyAdvanceStep(
+      key: _asString(json['key']),
+      label: _asString(json['label']),
+      state: _asString(json['state']),
+      at: _asDate(json['at']),
+      by: _nullableString(json['by']),
+      note: _nullableString(json['note']),
+    );
+  }
+}
+
+/// `resolution.advance`: the salary advance raised from the record.
+class EmergencyAdvanceLinkedAdvance {
+  final int id;
+  final String status;
+  final String statusDisplay;
+  final double advanceAmount;
+  final DateTime? advanceDate;
+  final DateTime? approvedAt;
+  final String? recoveryPeriodName;
+  final double remainingBalance;
+
+  const EmergencyAdvanceLinkedAdvance({
+    required this.id,
+    required this.status,
+    required this.statusDisplay,
+    required this.advanceAmount,
+    required this.advanceDate,
+    required this.approvedAt,
+    required this.recoveryPeriodName,
+    required this.remainingBalance,
+  });
+
+  static EmergencyAdvanceLinkedAdvance? tryParse(dynamic json) {
+    if (json is! Map<String, dynamic> || json.isEmpty) return null;
+    return EmergencyAdvanceLinkedAdvance(
+      id: _asInt(json['id']),
+      status: _asString(json['status']),
+      statusDisplay: _asString(json['status_display']),
+      advanceAmount: _asDouble(json['advance_amount']),
+      advanceDate: _asDate(json['advance_date']),
+      approvedAt: _asDate(json['approved_at']),
+      recoveryPeriodName: _nullableString(json['recovery_period_name']),
+      remainingBalance: _asDouble(json['remaining_balance']),
+    );
+  }
+
+  String get statusLabel => statusDisplay.isNotEmpty ? statusDisplay : status;
+}
+
+/// `resolution` of the detail response: where the record stands and the one
+/// thing to do next. The details page renders this.
+class EmergencyAdvanceResolution {
+  final String status;
+
+  /// The route the record is on (or was resolved through); null when unrouted.
+  final String? route;
+
+  /// The route that can be taken now; null when none can.
+  final String? availableRoute;
+  final EmergencyAdvanceNextActionInfo nextAction;
+
+  /// Why the next step cannot be taken (an unmet condition), when it can't.
+  final String? blockedReason;
+  final EmergencyAdvancePayrollSnapshot payroll;
+  final EmergencyAdvanceLinkedAdvance? advance;
+
+  /// What paying from payroll would pay now: the record's amount, capped at the
+  /// salary still outstanding. Null unless the payroll route is available.
+  final double? payAmount;
+  final List<EmergencyAdvanceStep> steps;
+
+  /// The advance caps, when the next step is to raise an advance.
+  final EmergencyAdvanceHeadroomEvaluation? headroom;
+
+  const EmergencyAdvanceResolution({
+    required this.status,
+    required this.route,
+    required this.availableRoute,
+    required this.nextAction,
+    required this.blockedReason,
+    required this.payroll,
+    required this.advance,
+    required this.payAmount,
+    required this.steps,
+    required this.headroom,
+  });
+
+  factory EmergencyAdvanceResolution.fromJson(Map<String, dynamic> json) {
+    return EmergencyAdvanceResolution(
+      status: _asString(json['status']),
+      route: _nullableString(json['route']),
+      availableRoute: _nullableString(json['available_route']),
+      nextAction: EmergencyAdvanceNextActionInfo.fromJson(
+        _asMap(json['next_action']),
+      ),
+      blockedReason: _nullableString(json['blocked_reason']),
+      payroll: EmergencyAdvancePayrollSnapshot.fromJson(
+        _asMap(json['payroll']),
+      ),
+      advance: EmergencyAdvanceLinkedAdvance.tryParse(json['advance']),
+      payAmount: _asNullableDouble(json['pay_amount']),
+      steps: _parseList(json['steps'], EmergencyAdvanceStep.fromJson),
+      headroom: EmergencyAdvanceHeadroomEvaluation.tryParse(
+        json['headroom_evaluation'],
+      ),
+    );
+  }
+}
+
+/// `payroll_payment` of the detail response: the payroll payment that resolved
+/// the record. Null unless it was resolved through payroll.
+class EmergencyAdvancePayrollPayment {
+  final int id;
+  final double amount;
+  final DateTime? paymentDate;
+  final String? paymentMethod;
+  final String status;
+  final bool isFinal;
+  final int payrollRunId;
+  final String payrollRunName;
+
+  const EmergencyAdvancePayrollPayment({
+    required this.id,
+    required this.amount,
+    required this.paymentDate,
+    required this.paymentMethod,
+    required this.status,
+    required this.isFinal,
+    required this.payrollRunId,
+    required this.payrollRunName,
+  });
+
+  static EmergencyAdvancePayrollPayment? tryParse(dynamic json) {
+    if (json is! Map<String, dynamic> || json.isEmpty) return null;
+    return EmergencyAdvancePayrollPayment(
+      id: _asInt(json['id']),
+      amount: _asDouble(json['amount']),
+      paymentDate: _asDate(json['payment_date']),
+      paymentMethod: _nullableString(json['payment_method']),
+      status: _asString(json['status']),
+      isFinal: json['is_final'] as bool? ?? false,
+      payrollRunId: _asInt(json['payroll_run_id']),
+      payrollRunName: _asString(json['payroll_run_name']),
+    );
+  }
+}
+
+/// One `events` entry of the detail response: a line of the record's trail,
+/// newest first, written by whichever flow took the step.
+class EmergencyAdvanceEvent {
+  final int id;
+
+  /// An event key (`CREATED`, `PAYROLL_PAID`, `ADVANCE_APPROVED`, …).
+  final String event;
+  final String eventDisplay;
+  final String message;
+  final String? actor;
+  final DateTime? createdAt;
+
+  const EmergencyAdvanceEvent({
+    required this.id,
+    required this.event,
+    required this.eventDisplay,
+    required this.message,
+    required this.actor,
+    required this.createdAt,
+  });
+
+  factory EmergencyAdvanceEvent.fromJson(Map<String, dynamic> json) {
+    return EmergencyAdvanceEvent(
+      id: _asInt(json['id']),
+      event: _asString(json['event']),
+      eventDisplay: _asString(json['event_display']),
+      message: _asString(json['message']),
+      actor: _nullableString(json['actor']),
+      createdAt: _asDate(json['created_at']),
+    );
+  }
+}
+
+/// The `fetch/` response. Create, update and both resolve actions answer with
+/// this same shape (the backend re-reads the saved row through the detail
+/// serializer); the answer to raising an advance also carries [submitError].
+/// Unlike the list's, its [nextAction] has a hint.
+class EmergencyAdvancePayoutDetail extends EmergencyAdvancePayoutListItem {
+  final MyEarlyPayoutEmployeeModel employee;
+  final EmergencyAdvanceResolution resolution;
+  final EmergencyAdvancePayrollPayment? payrollPayment;
+  final List<EmergencyAdvanceEvent> events;
+  final DateTime? routeStartedAt;
+  final MyEarlyPayoutActorModel? createdBy;
+  final MyEarlyPayoutActorModel? updatedBy;
+  final MyEarlyPayoutActorModel? resolvedBy;
+  final MyEarlyPayoutActorModel? routeStartedBy;
+
+  /// Set on the answer to raising an advance: why submitting it for approval
+  /// failed (the advance then stays a linked draft). Null otherwise.
+  final String? submitError;
+
+  EmergencyAdvancePayoutDetail.fromJson(Map<String, dynamic> json)
+    : employee = MyEarlyPayoutEmployeeModel.fromJson(
+        _asMap(json['employee_details']),
+      ),
+      resolution = EmergencyAdvanceResolution.fromJson(
+        _asMap(json['resolution']),
+      ),
+      payrollPayment = EmergencyAdvancePayrollPayment.tryParse(
+        json['payroll_payment'],
+      ),
+      events = _parseList(json['events'], EmergencyAdvanceEvent.fromJson),
+      routeStartedAt = _asDate(json['route_started_at']),
+      createdBy = MyEarlyPayoutActorModel.tryParse(json['created_by_info']),
+      updatedBy = MyEarlyPayoutActorModel.tryParse(json['updated_by_info']),
+      resolvedBy = MyEarlyPayoutActorModel.tryParse(json['resolved_by_info']),
+      routeStartedBy = MyEarlyPayoutActorModel.tryParse(
+        json['route_started_by_info'],
+      ),
+      submitError = _nullableString(json['submit_error']),
+      super.fromJson(json);
+}

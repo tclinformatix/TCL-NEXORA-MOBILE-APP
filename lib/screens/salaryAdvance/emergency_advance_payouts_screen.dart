@@ -1,0 +1,572 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../../modals/audit_history_by_id_modal.dart';
+import '../../modals/audit_history_modal.dart';
+import '../../models/permission_models.dart';
+import '../../models/salaryAdvance/emergency_advance_payout_models.dart';
+import '../../models/salaryAdvance/my_early_payout_models.dart';
+import '../../providers/salaryAdvanceProviders/emergency_advance_payouts_provider.dart';
+import '../../routes/app_routes.dart';
+import '../../services/api_service.dart';
+import '../../theme/app_theme.dart';
+import '../../utils/api_endpoints.dart';
+import '../../utils/common_primitives.dart';
+import '../../utils/permission_registry.dart';
+import '../../widgets/filters/company_filter_dropdown.dart';
+import '../../widgets/filters/entity_filter_dropdown.dart';
+import '../../widgets/filters/feature_filter_drawer.dart';
+import '../../widgets/forms/custom_text_form_field.dart';
+import '../../widgets/general/custom_sliver_app_bar.dart';
+import '../../widgets/general/expandable_fab.dart';
+import '../../widgets/general/no_permission.dart';
+import '../../widgets/general/pagination_navigation_widget.dart';
+import '../../widgets/general/show_toast_message.dart';
+import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
+import '../app_shell.dart';
+import 'modals/emergency_advance_payout_form_modal.dart';
+import 'modals/emergency_advance_summary_modal.dart';
+import 'utils/emergency_advance_payout_widgets.dart';
+import 'utils/my_early_payout_widgets.dart' show EarlyPayoutMessageSliver;
+
+/// Emergency Advance & Early Payouts: requests for money an employee needs
+/// before their salary is paid. A searchable, paginated list scoped to a company,
+/// filtered by employee, pay period, status, next step and the flow that
+/// resolved it; the app bar's summary button opens the KPI tiles, which apply
+/// the same filters.
+///
+/// Create (FAB) only records a request — nothing is paid. It is resolved from its
+/// own page, through payroll disbursement or a salary advance, so a successful
+/// create goes straight there. Edit, delete and every resolving step live on the
+/// details page; a card's menu offers the record's audit history (`audit-view`)
+/// and the FAB the model-wide one (`audit-view-model`).
+class EmergencyAdvancePayoutsScreen extends StatefulWidget {
+  const EmergencyAdvancePayoutsScreen({super.key});
+
+  @override
+  State<EmergencyAdvancePayoutsScreen> createState() =>
+      _EmergencyAdvancePayoutsScreenState();
+}
+
+class _EmergencyAdvancePayoutsScreenState
+    extends State<EmergencyAdvancePayoutsScreen> {
+  final _jumpController = TextEditingController();
+  final _searchController = TextEditingController();
+  // One per searchable dropdown, owned here rather than in the filter drawer, so
+  // EntityFilterDropdown keeps showing a server-searched pick when the drawer is
+  // reopened.
+  final _filterCompanySearchController = TextEditingController();
+  final _filterEmployeeSearchController = TextEditingController();
+  final _filterPeriodSearchController = TextEditingController();
+
+  Timer? _searchDebounce;
+  Timer? _filterEmployeeSearchDebounce;
+  Timer? _filterPeriodSearchDebounce;
+
+  EmergencyAdvancePayoutsProvider get _provider =>
+      context.read<EmergencyAdvancePayoutsProvider>();
+
+  @override
+  void initState() {
+    super.initState();
+    // SearchableDropdown's search box has no onChanged of its own, so the
+    // server-side searches are driven by listening on the controllers.
+    _filterEmployeeSearchController.addListener(_onFilterEmployeeSearchChanged);
+    _filterPeriodSearchController.addListener(_onFilterPeriodSearchChanged);
+
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      final provider = _provider;
+      provider.resetDataAndState();
+      await provider.checkActionPermissions(
+        context: context,
+        forceRefresh: true,
+      );
+      if (!mounted || !provider.hasViewPermission) return;
+      await provider.fetchUtils();
+    });
+  }
+
+  @override
+  void dispose() {
+    _jumpController.dispose();
+    _searchController.dispose();
+    _filterCompanySearchController.dispose();
+    _filterEmployeeSearchController.dispose();
+    _filterPeriodSearchController.dispose();
+    _searchDebounce?.cancel();
+    _filterEmployeeSearchDebounce?.cancel();
+    _filterPeriodSearchDebounce?.cancel();
+    super.dispose();
+  }
+
+  void _onFilterEmployeeSearchChanged() {
+    _filterEmployeeSearchDebounce?.cancel();
+    _filterEmployeeSearchDebounce = Timer(
+      const Duration(milliseconds: 500),
+      () {
+        if (!mounted) return;
+        _provider.searchFilterEmployees(_filterEmployeeSearchController.text);
+      },
+    );
+  }
+
+  void _onFilterPeriodSearchChanged() {
+    _filterPeriodSearchDebounce?.cancel();
+    _filterPeriodSearchDebounce = Timer(const Duration(milliseconds: 500), () {
+      if (!mounted) return;
+      _provider.searchFilterPayPeriods(_filterPeriodSearchController.text);
+    });
+  }
+
+  Future<void> _refresh() async {
+    final provider = _provider;
+    await provider.checkActionPermissions(context: context, forceRefresh: true);
+    if (!mounted || !provider.hasViewPermission) return;
+    await provider.fetchUtils(force: true);
+  }
+
+  void _onSearchChanged(String value) {
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 800), () {
+      if (!mounted) return;
+      _provider.handleSearch(value);
+    });
+    setState(() {});
+  }
+
+  void _clearSearch() {
+    _searchController.clear();
+    _searchDebounce?.cancel();
+    setState(() {});
+    _provider.clearSearch();
+  }
+
+  void _openDetails(int id) {
+    AppRoutes.navigatorKey.currentState?.pushNamed(
+      AppRoutes.emergencyAdvancePayoutDetails,
+      arguments: id,
+    );
+  }
+
+  Future<void> _openCreateModal() async {
+    final provider = _provider;
+    final result = await showModalBottomSheet<EmergencyAdvanceCreateResult>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      requestFocus: false,
+      builder: (_) => EmergencyAdvancePayoutCreateModal(
+        companies: provider.companies,
+        defaultCompanyId: provider.selectedCompanyId,
+      ),
+    );
+    if (result == null || !mounted) return;
+    final openRecordId = result.openRecordId;
+    if (openRecordId != null) {
+      _openDetails(openRecordId);
+      return;
+    }
+    final record = result.record;
+    if (record == null) return;
+    CustomToast.showToast(
+      'Recorded — waiting to be resolved. Nothing has been paid yet.',
+      type: ToastType.success,
+    );
+    // Newest first, so the new record is on page one. Resolving it is the next
+    // thing anyone does with it, so go straight there.
+    unawaited(provider.goToFirstPage());
+    _openDetails(record.id);
+  }
+
+  Future<void> _openSummary() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      requestFocus: false,
+      builder: (_) => const EmergencyAdvanceSummaryModal(),
+    );
+  }
+
+  void _openModelHistory() {
+    showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      requestFocus: false,
+      builder: (_) => const AuditHistoryModal(
+        baseEndpoint: ApiEndpoints.emergencyAdvancePayoutModelHistory,
+        fallbackModelName: 'Emergency Advance / Early Payout',
+        backend: BackendSource.hrm,
+      ),
+    );
+  }
+
+  void _openHistoryById(EmergencyAdvancePayoutListItem item) {
+    showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      requestFocus: false,
+      builder: (_) => Consumer<EmergencyAdvancePayoutsProvider>(
+        builder: (context, provider, _) => AuditHistoryByIdModal(
+          fetchAuditHistory: () =>
+              provider.fetchHistoryById(item.id, force: true),
+          title: 'Emergency Advance History',
+          moduleHeaderWidget: Text(
+            provider.historyById?.moduleData?.employeeName ?? item.employeeName,
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+          ),
+          data: provider.historyById,
+          status: provider.historyStatus,
+          error: provider.historyError,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<EmergencyAdvancePayoutsProvider>();
+    return AppShell(
+      currentRoute: AppRoutes.emergencyAdvancePayouts,
+      endDrawer: _buildFilters(),
+      bottomNavBar: provider.items.isEmpty
+          ? null
+          : PaginationNavigationWidget(
+              currentPage: provider.currentPage ?? 1,
+              totalPages: provider.totalPages ?? 1,
+              pageSize: provider.pageSize,
+              onPageSizeChanged: provider.changePageSize,
+              canGoPrevious: provider.canGoPrevious,
+              canGoNext: provider.canGoNext,
+              onPrevious: provider.goToPreviousPage,
+              onNext: provider.goToNextPage,
+              onFirst: provider.goToFirstPage,
+              onLast: provider.goToLastPage,
+              jumpToPage: provider.jumpToPage,
+              isLoading: provider.listStatus == DataUiStatus.loading,
+              jumpController: _jumpController,
+            ),
+      floatingActionButton: _buildFab(provider),
+      child: Builder(
+        builder: (context) {
+          return RefreshIndicator(
+            onRefresh: _refresh,
+            child: CustomScrollView(
+              key: const PageStorageKey(AppRoutes.emergencyAdvancePayouts),
+              slivers: [
+                CustomSliverAppBar(
+                  floating: true,
+                  pinned: true,
+                  title: 'Emergency Advance & Early Payouts',
+                  subtitle: provider.selectedCompany?.name,
+                  actions: [
+                    if (provider.hasViewPermission &&
+                        provider.utilsStatus == DataUiStatus.loaded &&
+                        provider.selectedCompanyId != null)
+                      IconButton(
+                        tooltip: 'Summary',
+                        onPressed: _openSummary,
+                        icon: const Icon(Icons.insights_rounded),
+                      ),
+                  ],
+                  appBarBottomWidget: PreferredSize(
+                    preferredSize: const Size.fromHeight(kToolbarHeight + 6),
+                    child: Padding(
+                      padding: const EdgeInsets.only(
+                        left: 16,
+                        right: 16,
+                        bottom: 8,
+                        top: 6,
+                      ),
+                      child: CustomTextFormField(
+                        controller: _searchController,
+                        hint:
+                            'Search by employee, pay period, reason, #record...',
+                        prefixIcon: const Icon(Icons.search_rounded),
+                        suffix: _searchController.text.isNotEmpty
+                            ? IconButton(
+                                onPressed: _clearSearch,
+                                icon: const Icon(Icons.close_rounded),
+                              )
+                            : null,
+                        suffixIcon: IconButton(
+                          tooltip: 'Emergency Advance Filters',
+                          onPressed: () => Scaffold.of(context).openEndDrawer(),
+                          icon: const Icon(Icons.filter_alt_rounded),
+                        ),
+                        onChanged: (value) => _onSearchChanged(value ?? ''),
+                        maxLines: 1,
+                      ),
+                    ),
+                  ),
+                ),
+                ..._buildBody(provider),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget? _buildFab(EmergencyAdvancePayoutsProvider provider) {
+    if (provider.permissionStatus != DataUiStatus.loaded ||
+        !provider.hasViewPermission) {
+      return null;
+    }
+    final canCreate =
+        provider.hasCreatePermission &&
+        provider.utilsStatus == DataUiStatus.loaded;
+    final actions = <ActionButton>[
+      if (provider.hasAuditViewModelPermission)
+        ActionButton(
+          onPressed: _openModelHistory,
+          icon: Icons.history_rounded,
+          color: AppTheme.secondaryColor,
+          tooltip: 'View Emergency Advance Audit History',
+        ),
+      if (canCreate)
+        ActionButton(
+          onPressed: _openCreateModal,
+          icon: Icons.add_rounded,
+          color: AppTheme.primaryColor,
+          tooltip: 'Create Emergency Advance / Early Payout',
+        ),
+    ];
+    if (actions.isEmpty) return null;
+    if (actions.length == 1) {
+      final action = actions.first;
+      return FloatingActionButton(
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        // A lone create button keeps the theme's own FAB colour.
+        backgroundColor: canCreate ? null : action.color,
+        onPressed: action.onPressed,
+        tooltip: action.tooltip,
+        child: Icon(action.icon),
+      );
+    }
+    return ExpandableFab(distance: 112, children: actions);
+  }
+
+  List<Widget> _buildBody(EmergencyAdvancePayoutsProvider provider) {
+    const skeleton = [
+      SliverFillRemaining(
+        child: GenericSkeletonLoader(itemCount: 6, itemHeight: 138),
+      ),
+    ];
+    if (provider.permissionStatus == DataUiStatus.initial ||
+        provider.permissionStatus == DataUiStatus.loading) {
+      return skeleton;
+    }
+    if (!provider.hasViewPermission) {
+      return [
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: NoPermissionDialog(
+            requiredPermission: PermissionCheckRequest(
+              PermissionFeature.emergencyAdvancePayout,
+              PermissionAction.view,
+            ),
+          ),
+        ),
+      ];
+    }
+    if (provider.utilsStatus == DataUiStatus.initial ||
+        provider.utilsStatus == DataUiStatus.loading) {
+      return skeleton;
+    }
+    if (provider.utilsStatus == DataUiStatus.error) {
+      return [
+        EarlyPayoutMessageSliver(
+          message: provider.utilsError ?? 'Failed to load filter data',
+        ),
+      ];
+    }
+    return _buildList(provider);
+  }
+
+  List<Widget> _buildList(EmergencyAdvancePayoutsProvider provider) {
+    switch (provider.listStatus) {
+      case DataUiStatus.initial:
+        return const [];
+      case DataUiStatus.loading:
+        return [
+          SliverList.list(
+            children: const [
+              SkeletonLoaderCard(height: 150),
+              SkeletonLoaderCard(height: 150),
+              SkeletonLoaderCard(height: 150),
+            ],
+          ),
+        ];
+      case DataUiStatus.error:
+        return [
+          EarlyPayoutMessageSliver(
+            message: provider.listError ?? 'Failed to load emergency advances',
+          ),
+        ];
+      case DataUiStatus.empty:
+        return [
+          EmergencyAdvanceEmptySliver(
+            filtered: provider.hasActiveFilters,
+            action: provider.hasCreatePermission
+                ? ElevatedButton.icon(
+                    onPressed: _openCreateModal,
+                    icon: const Icon(Icons.add),
+                    label: const Text('Create'),
+                  )
+                : null,
+          ),
+        ];
+      case DataUiStatus.loaded:
+        return [
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(0, 4, 0, 88),
+            sliver: SliverList.builder(
+              itemCount: provider.items.length,
+              itemBuilder: (context, index) {
+                final item = provider.items[index];
+                return EmergencyAdvancePayoutListCard(
+                  item: item,
+                  statusLabels: provider.statuses,
+                  onTap: () => _openDetails(item.id),
+                  onViewHistory: provider.hasAuditViewPermission
+                      ? () => _openHistoryById(item)
+                      : null,
+                );
+              },
+            ),
+          ),
+        ];
+    }
+  }
+
+  Widget _buildFilters() {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth > 600 ? 300.0 : constraints.maxWidth;
+        return Consumer<EmergencyAdvancePayoutsProvider>(
+          builder: (context, provider, _) {
+            return FeatureFilterDrawer(
+              width: width,
+              maxHeight: constraints.maxHeight,
+              utilsStatus: provider.utilsStatus,
+              utilsError: provider.utilsError,
+              skeletonItemCount: 6,
+              onReset: () {
+                provider.resetFilters();
+                setState(() {
+                  _filterCompanySearchController.clear();
+                  _filterEmployeeSearchController.clear();
+                  _filterPeriodSearchController.clear();
+                  _searchController.clear();
+                });
+              },
+              children: [
+                CompanyFilterDropdown<MyEarlyPayoutCompanyModel>(
+                  isDense: true,
+                  width: width,
+                  items: provider.companies,
+                  displayText: (company) => company.name,
+                  idOf: (company) => company.id,
+                  selectedId: provider.selectedCompanyId,
+                  searchController: _filterCompanySearchController,
+                  filterLocally: true,
+                  onChanged: (id) {
+                    provider.selectCompany(id as int?);
+                    _filterCompanySearchController.clear();
+                    _filterEmployeeSearchController.clear();
+                    _filterPeriodSearchController.clear();
+                  },
+                ),
+                EntityFilterDropdown<EmergencyAdvanceEmployeeOption>(
+                  isDense: true,
+                  label: 'Employee',
+                  icon: Icons.badge_outlined,
+                  width: width,
+                  defaultValue: 'All Employees',
+                  items: provider.filterEmployees,
+                  displayText: (employee) => employee.displayName,
+                  idOf: (employee) => employee.employeeId,
+                  selectedId: provider.selectedEmployeeId,
+                  searchController: _filterEmployeeSearchController,
+                  hasMore: provider.filterEmployeesHasMore,
+                  isLoadingMore: provider.filterEmployeesLoadingMore,
+                  onLoadMore: provider.loadMoreFilterEmployees,
+                  onChanged: (id) {
+                    provider.selectEmployee(id as String?);
+                    _filterEmployeeSearchController.clear();
+                  },
+                ),
+                EntityFilterDropdown<EmergencyAdvancePayPeriodOption>(
+                  isDense: true,
+                  label: 'Pay Period',
+                  icon: Icons.calendar_month_outlined,
+                  width: width,
+                  defaultValue: 'All Pay Periods',
+                  items: provider.filterPayPeriods,
+                  displayText: (period) => period.displayName,
+                  idOf: (period) => period.id,
+                  selectedId: provider.selectedPayPeriodId,
+                  searchController: _filterPeriodSearchController,
+                  hasMore: provider.filterPayPeriodsHasMore,
+                  isLoadingMore: provider.filterPayPeriodsLoadingMore,
+                  onLoadMore: provider.loadMoreFilterPayPeriods,
+                  onChanged: (id) {
+                    provider.selectPayPeriod(id as int?);
+                    _filterPeriodSearchController.clear();
+                  },
+                ),
+                EntityFilterDropdown<MapEntry<String, String>>(
+                  isDense: true,
+                  label: 'Status',
+                  icon: Icons.flag_outlined,
+                  width: width,
+                  defaultValue: 'All Statuses',
+                  items: provider.statuses.entries.toList(),
+                  displayText: (entry) => entry.value,
+                  idOf: (entry) => entry.key,
+                  selectedId: provider.selectedStatus,
+                  onChanged: (id) => provider.selectStatus(id as String?),
+                ),
+                EntityFilterDropdown<MapEntry<String, String>>(
+                  isDense: true,
+                  label: 'Next Step',
+                  icon: Icons.next_plan_outlined,
+                  width: width,
+                  defaultValue: 'All Next Steps',
+                  items: provider.nextActionFilterOptions.entries.toList(),
+                  displayText: (entry) => entry.value,
+                  idOf: (entry) => entry.key,
+                  selectedId: provider.selectedNextAction,
+                  onChanged: (id) => provider.selectNextAction(id as String?),
+                ),
+                EntityFilterDropdown<MapEntry<String, String>>(
+                  isDense: true,
+                  label: 'Resolved Through',
+                  icon: Icons.alt_route_rounded,
+                  width: width,
+                  defaultValue: 'All',
+                  items: provider.routes.entries.toList(),
+                  displayText: (entry) => entry.value,
+                  idOf: (entry) => entry.key,
+                  selectedId: provider.selectedRoute,
+                  onChanged: (id) => provider.selectRoute(id as String?),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+}

@@ -46,7 +46,7 @@ class _SplashScreenState extends State<SplashScreen> {
     Timer(const Duration(seconds: 1), () {
       if (mounted) {
         if (authProvider.isAuthenticated) {
-          Navigator.pushReplacementNamed(context, AppRoutes.salaryAdvanceManagement);
+          Navigator.pushReplacementNamed(context, AppRoutes.emergencyAdvancePayouts);
         } else {
           // Slow fade so the shared logo Hero flight is clearly visible.
           Navigator.pushReplacement(

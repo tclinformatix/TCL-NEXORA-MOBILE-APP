@@ -467,62 +467,65 @@ class _SalaryAdvanceDetailsViewState extends State<_SalaryAdvanceDetailsView> {
               ),
             ),
           ],
-          body: TabBarView(
-            children: [
-              _DetailsTab(
-                provider: provider,
-                advanceId: _id,
-                onEdit: _openEditModal,
-                onSubmit: _confirmSubmit,
-                onDelete: _confirmDelete,
-                onHistory: _openHistory,
-              ),
-              SalaryAdvanceScheduleTab(
-                status: provider.statsStatus,
-                error: provider.statsError,
-                advance: provider.stats?.currentAdvance,
-                onRefresh: () => provider.fetchStats(_id, force: true),
-                onOpenVoucher: _openVoucher,
-              ),
-              SalaryAdvanceDisbursementsTab(
-                status: provider.disbursementsStatus,
-                error: provider.disbursementsError,
-                data: provider.disbursements,
-                approvedAmountFallback: details?.advanceAmount ?? '0',
-                canVoid: provider.hasDisbursePermission,
-                onDisburse: disburseReady
-                    ? () => _openDisburseModal(details)
-                    : null,
-                onRefresh: () => provider.fetchDisbursements(_id, force: true),
-                onVoid: _voidDisbursement,
-                onOpenVoucher: _openVoucher,
-              ),
-              SalaryAdvanceHistoryTab(
-                status: provider.statsStatus,
-                error: provider.statsError,
-                stats: provider.stats,
-                onRefresh: () => provider.fetchStats(_id, force: true),
-                onOpenAdvance: _openAdvance,
-              ),
-              if (hasSignatories && details != null && signatories != null)
-                SignatoryDetailsSection(
-                  taskType: SignatoryTaskType.salaryAdvance,
-                  taskObjectId: signatories.taskObjectId.isEmpty
-                      ? details.id.toString()
-                      : signatories.taskObjectId,
-                  title: 'Salary Advance Signatories',
-                  auditHistoryTitle: 'Signatory Audit History',
-                  signatories: signatories.layers,
-                  hasApprovePermission: false,
-                  hasRejectPermission: false,
-                  hasOverridePermission: false,
-                  hasAuditViewPermission: false,
-                  backend: BackendSource.hrm,
-                  // Refetches the details only: re-running the permission check
-                  // would flip the page to its spinner and reset the tab.
-                  refreshData: () => provider.fetchDetails(_id, force: true),
+          body: SafeArea(
+            top: false,
+            child: TabBarView(
+              children: [
+                _DetailsTab(
+                  provider: provider,
+                  advanceId: _id,
+                  onEdit: _openEditModal,
+                  onSubmit: _confirmSubmit,
+                  onDelete: _confirmDelete,
+                  onHistory: _openHistory,
                 ),
-            ],
+                SalaryAdvanceScheduleTab(
+                  status: provider.statsStatus,
+                  error: provider.statsError,
+                  advance: provider.stats?.currentAdvance,
+                  onRefresh: () => provider.fetchStats(_id, force: true),
+                  onOpenVoucher: _openVoucher,
+                ),
+                SalaryAdvanceDisbursementsTab(
+                  status: provider.disbursementsStatus,
+                  error: provider.disbursementsError,
+                  data: provider.disbursements,
+                  approvedAmountFallback: details?.advanceAmount ?? '0',
+                  canVoid: provider.hasDisbursePermission,
+                  onDisburse: disburseReady
+                      ? () => _openDisburseModal(details)
+                      : null,
+                  onRefresh: () => provider.fetchDisbursements(_id, force: true),
+                  onVoid: _voidDisbursement,
+                  onOpenVoucher: _openVoucher,
+                ),
+                SalaryAdvanceHistoryTab(
+                  status: provider.statsStatus,
+                  error: provider.statsError,
+                  stats: provider.stats,
+                  onRefresh: () => provider.fetchStats(_id, force: true),
+                  onOpenAdvance: _openAdvance,
+                ),
+                if (hasSignatories && details != null && signatories != null)
+                  SignatoryDetailsSection(
+                    taskType: SignatoryTaskType.salaryAdvance,
+                    taskObjectId: signatories.taskObjectId.isEmpty
+                        ? details.id.toString()
+                        : signatories.taskObjectId,
+                    title: 'Salary Advance Signatories',
+                    auditHistoryTitle: 'Signatory Audit History',
+                    signatories: signatories.layers,
+                    hasApprovePermission: false,
+                    hasRejectPermission: false,
+                    hasOverridePermission: false,
+                    hasAuditViewPermission: false,
+                    backend: BackendSource.hrm,
+                    // Refetches the details only: re-running the permission check
+                    // would flip the page to its spinner and reset the tab.
+                    refreshData: () => provider.fetchDetails(_id, force: true),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
