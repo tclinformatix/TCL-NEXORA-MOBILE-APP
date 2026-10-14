@@ -393,18 +393,7 @@ class _MyAdvanceFormState extends State<_MyAdvanceForm> {
           ElevatedButton.icon(
             onPressed: payrollApproved ? null : _submit,
             icon: const Icon(Icons.save_rounded),
-            // Saves a Draft: submitting for approval is a separate, later step.
-            label: Text(_isEdit ? 'Save Changes' : 'Save as Draft'),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              _isEdit
-                  ? 'Saving keeps it as a draft until you submit it.'
-                  : 'It is saved as a draft — you submit it for approval from its page or the list.',
-              textAlign: TextAlign.center,
-              style: textTheme.labelLarge,
-            ),
+            label: Text(_isEdit ? 'Save Changes' : 'Submit Request'),
           ),
         ],
       ),

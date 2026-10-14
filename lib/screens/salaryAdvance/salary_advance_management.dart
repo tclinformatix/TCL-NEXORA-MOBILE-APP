@@ -941,7 +941,7 @@ class SalaryAdvanceListCard extends StatelessWidget {
                                 color: salaryAdvanceStatusColor(item.status),
                                 fontSize: Theme.of(
                                   context,
-                                ).textTheme.labelMedium?.fontSize,
+                                ).textTheme.labelLarge?.fontSize,
                               ),
                             ],
                           ),

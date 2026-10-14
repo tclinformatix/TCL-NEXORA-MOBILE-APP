@@ -53,6 +53,19 @@ void main() {
       expect(portfolio.find(105)!.periodBreakdown, isEmpty);
     });
 
+    test('the next recovery is the first period still to come with an '
+        'amount due', () {
+      // 99 has October recovered and November projected.
+      final next = portfolio.find(99)!.nextDue;
+      expect(next?.payPeriodName, 'November 2026');
+      expect(next?.dueValue, 2500);
+      // 98's only row is the current period.
+      expect(portfolio.find(98)!.nextDue?.status, 'current');
+      // Nothing is scheduled for a Draft or a closed advance.
+      expect(portfolio.find(105)!.nextDue, isNull);
+      expect(portfolio.find(50)!.nextDue, isNull);
+    });
+
     test('maps to the shape the shared schedule tab renders', () {
       // The portfolio calls the recovered figure `recovered_amount`; the
       // schedule reads `total_recovered`.

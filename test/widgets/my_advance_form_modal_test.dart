@@ -119,7 +119,7 @@ void main() {
     testWidgets('refuses to save an incomplete request', (tester) async {
       await _open(tester, const MyAdvanceFormModal(companyId: 7));
 
-      await tester.tap(find.text('Save as Draft'));
+      await tester.tap(find.text('Submit Request'));
       await tester.pumpAndSettle();
 
       // Still open, nothing popped.
@@ -145,7 +145,7 @@ void main() {
         ),
         '  Medical bills  ',
       );
-      await tester.tap(find.text('Save as Draft'));
+      await tester.tap(find.text('Submit Request'));
       await tester.pumpAndSettle();
 
       final payload = _result(tester)!;
@@ -171,7 +171,7 @@ void main() {
       expect(find.textContaining('already approved'), findsOneWidget);
       expect(find.text('Open My Early Payouts'), findsOneWidget);
       final submit = tester.widget<ElevatedButton>(
-        find.widgetWithText(ElevatedButton, 'Save as Draft'),
+        find.widgetWithText(ElevatedButton, 'Submit Request'),
       );
       expect(submit.onPressed, isNull);
     });

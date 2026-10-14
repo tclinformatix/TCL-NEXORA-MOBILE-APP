@@ -49,32 +49,6 @@ void main() {
       expect(provider.portfolio?.active, hasLength(2));
     });
 
-    test('the schedule shown defaults to the first active advance', () async {
-      final provider = MyAdvancesProvider(
-        repository: FakeMyAdvanceRepository(),
-      );
-      await provider.fetchPortfolio();
-
-      expect(provider.selectedActive?.id, 98);
-      provider.selectActive(99);
-      expect(provider.selectedActive?.id, 99);
-
-      // A pick that is no longer active (recovered since) falls back.
-      provider.selectActive(12345);
-      expect(provider.selectedActive?.id, 98);
-    });
-
-    test('no active advances means nothing is selected', () async {
-      final provider = MyAdvancesProvider(
-        repository: FakeMyAdvanceRepository(
-          portfolio: portfolioJson(active: []),
-        ),
-      );
-      await provider.fetchPortfolio();
-
-      expect(provider.selectedActive, isNull);
-    });
-
     testWidgets('create returns the new id and refetches the portfolio', (
       tester,
     ) async {

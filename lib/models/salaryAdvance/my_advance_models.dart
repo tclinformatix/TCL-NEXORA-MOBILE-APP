@@ -37,6 +37,16 @@ class MyAdvanceEntry {
 
   int get id => summary.id;
 
+  /// The next pay period that will recover something from this advance: the
+  /// first current or future row with an amount due. Null for an advance that
+  /// has no schedule (not paid out yet) or is fully recovered.
+  SalaryAdvancePeriodBreakdownRow? get nextDue {
+    for (final row in periodBreakdown) {
+      if (row.status != 'past' && row.dueValue > 0) return row;
+    }
+    return null;
+  }
+
   factory MyAdvanceEntry.fromJson(Map<String, dynamic> json) {
     return MyAdvanceEntry(
       summary: SalaryAdvanceHistoryEntry.fromJson(json),

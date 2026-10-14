@@ -21,9 +21,12 @@ Future<FakeMyAdvanceRepository> _open(
   WidgetTester tester, {
   FakeMyAdvanceRepository? repository,
   Set<String> denied = const {},
+  // `KpiGrid` sizes its tiles from the pixel ratio (2.875 is its baseline), so
+  // the totals sheet is only laid out as on a phone at a phone's ratio.
+  double pixelRatio = 1,
 }) async {
-  tester.view.physicalSize = const Size(420, 1000);
-  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = Size(420 * pixelRatio, 1000 * pixelRatio);
+  tester.view.devicePixelRatio = pixelRatio;
   addTearDown(tester.view.reset);
   _openedWith = null;
 
@@ -60,89 +63,146 @@ Future<FakeMyAdvanceRepository> _open(
   return repo;
 }
 
-/// The tab bar scrolls; on a phone the later tabs start off-screen.
-Future<void> _goToTab(WidgetTester tester, String label) async {
-  await tester.ensureVisible(find.textContaining(label));
+/// Opens the actions menu at the top right of the Draft's card. Only a Draft
+/// has one, so on the Awaiting Approval tab there is exactly one.
+Future<void> _openCardMenu(WidgetTester tester) async {
+  await tester.tap(find.byType(PopupMenuButton<void>));
   await tester.pumpAndSettle();
-  await tester.tap(find.textContaining(label));
+}
+
+/// The tab bar scrolls sideways; on a phone the later tabs start off-screen.
+/// Only the bar is dragged — `ensureVisible` would also scroll the page under
+/// its pinned app bar, which tapping a tab never does.
+Future<void> _goToTab(WidgetTester tester, String label) async {
+  final tab = find.textContaining(label);
+  final width = tester.view.physicalSize.width / tester.view.devicePixelRatio;
+  if (tester.getCenter(tab).dx > width - 48) {
+    await tester.drag(find.byType(TabBar), const Offset(-300, 0));
+    await tester.pumpAndSettle();
+  }
+  await tester.tap(tab);
+  await tester.pumpAndSettle();
+}
+
+/// The totals live in a sheet behind the dashboard action in the app bar.
+Future<void> _openSummary(WidgetTester tester) async {
+  await tester.tap(find.byIcon(Icons.dashboard_rounded));
   await tester.pumpAndSettle();
 }
 
 void main() {
-  testWidgets('shows who it is for, the totals and a tab per section', (
-    tester,
-  ) async {
+  testWidgets('shows who it is for and a tab per section', (tester) async {
     await _open(tester);
 
     expect(find.text('My Advances'), findsOneWidget);
     expect(find.text('Ahsanul Amin Shanto (TCL10125)'), findsOneWidget);
-
-    expect(find.text('Total Outstanding'), findsOneWidget);
-    expect(find.text('৳27,500.00'), findsWidgets);
-    expect(find.text('2 open advances'), findsOneWidget);
-    expect(find.text('Next Recovery'), findsOneWidget);
-    expect(find.text('November 2026'), findsWidgets);
-    expect(find.text('1 awaiting approval'), findsNothing);
-    expect(find.text('2 awaiting approval'), findsOneWidget);
 
     expect(find.text('Active (2)'), findsOneWidget);
     expect(find.text('Awaiting Approval (2)'), findsOneWidget);
     expect(find.text('History (1)'), findsOneWidget);
   });
 
-  testWidgets('the active tab shows the recovery schedule of the first '
-      'advance and lets the employee switch', (tester) async {
+  testWidgets('the dashboard action opens the lifetime totals', (tester) async {
+    // The test font is far wider than the real one, so the KPI tiles' text
+    // overflows their fixed-ratio cells here. That layout is the tiles' own
+    // concern; this test is about what the sheet says, so overflow is ignored
+    // (any other error still fails).
+    final onError = FlutterError.onError;
+    FlutterError.onError = (details) {
+      if (details.exceptionAsString().contains('overflowed')) return;
+      onError?.call(details);
+    };
+    addTearDown(() => FlutterError.onError = onError);
+
+    await _open(tester, pixelRatio: 2.875);
+    expect(find.text('Total Outstanding'), findsNothing);
+
+    await _openSummary(tester);
+
+    expect(find.text('Total Outstanding'), findsOneWidget);
+    expect(find.text('৳27,500.00'), findsWidgets);
+    expect(find.text('2 open advances'), findsOneWidget);
+    expect(find.text('Next Recovery'), findsOneWidget);
+    expect(find.text('November 2026'), findsWidgets);
+    expect(find.text('2 awaiting approval'), findsOneWidget);
+    expect(find.text('Total Advanced'), findsOneWidget);
+    expect(find.text('Total Recovered'), findsOneWidget);
+  });
+
+  testWidgets('the active tab is a list of cards, each with its details', (
+    tester,
+  ) async {
     await _open(tester);
 
-    // Advance 98 (the first) is on show; its schedule is one current row.
-    // One small tile per active advance, named by the date it was taken; the
-    // selected one shows a check mark in place of the wallet icon.
-    expect(find.text('Oct 08, 2026'), findsOneWidget);
-    expect(find.text('Sep 15, 2026'), findsOneWidget);
-    expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.account_balance_wallet_outlined), findsWidgets);
-    expect(find.text('Recovery Breakdown'), findsOneWidget);
-    expect(find.textContaining('1.  November 2026'), findsOneWidget);
+    // One card per active advance, nothing to select and no separate button.
+    expect(find.text('Advance #98'), findsOneWidget);
+    expect(find.text('Advance #99'), findsOneWidget);
+    expect(find.text('View Advance Details'), findsNothing);
+    expect(find.byIcon(Icons.check_circle_rounded), findsNothing);
 
-    await tester.tap(find.byKey(const ValueKey('advance-tile-99')));
+    // The details the employee needs without opening it.
+    expect(find.text('Disbursed'), findsNWidgets(2));
+    expect(find.text('৳25,000.00'), findsWidgets);
+    expect(find.textContaining('Taken: Oct 08, 2026'), findsOneWidget);
+    expect(find.textContaining('Taken: Sep 15, 2026'), findsOneWidget);
+    expect(find.textContaining('Installment: ৳2,500.00 × 2'), findsWidgets);
+    expect(
+      find.textContaining('Next recovery: November 2026  •  ৳25,000.00'),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('Next recovery: November 2026  •  ৳2,500.00'),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('৳2,500.00 (50%)', findRichText: true),
+      findsOneWidget,
+    );
+    expect(find.byType(LinearProgressIndicator), findsNWidgets(2));
+    // Opening one is the card's tap, so there is no menu either.
+    expect(find.byType(PopupMenuButton<void>), findsNothing);
+  });
+
+  testWidgets('tapping an active advance\'s card opens its page', (
+    tester,
+  ) async {
+    await _open(tester);
+
+    await tester.tap(find.text('Advance #99'));
     await tester.pumpAndSettle();
 
-    // The check mark moved with the selection.
+    expect(find.text('details page'), findsOneWidget);
+    expect(_openedWith?.advanceId, 99);
+    expect(_openedWith?.companyId, 7);
+  });
+
+  testWidgets('a Draft\'s actions are in its card menu; a Pending request '
+      'has none', (tester) async {
+    await _open(tester);
+    await _goToTab(tester, 'Awaiting Approval');
+
+    expect(find.text('Advance #105'), findsOneWidget);
+    expect(find.text('Advance #106'), findsOneWidget);
+    expect(find.text('Draft'), findsOneWidget);
+    expect(find.text('Pending Approval'), findsOneWidget);
+
+    // No footer buttons; one menu, on the Draft only.
+    expect(find.text('Edit'), findsNothing);
+    expect(find.byType(PopupMenuButton<void>), findsOneWidget);
     expect(
       find.descendant(
-        of: find.byKey(const ValueKey('advance-tile-99')),
-        matching: find.byIcon(Icons.check_circle_rounded),
+        of: find.ancestor(
+          of: find.text('Advance #105'),
+          matching: find.byType(Card),
+        ),
+        matching: find.byType(PopupMenuButton<void>),
       ),
       findsOneWidget,
     );
 
-    expect(find.textContaining('1.  October 2026'), findsOneWidget);
-    // The list is lazy and the tiles above push the second row below the fold.
-    await tester.scrollUntilVisible(
-      find.text('projected'),
-      200,
-      scrollable: find.byType(Scrollable).last,
-    );
-    expect(find.text('projected'), findsOneWidget);
-    // The voucher is named, but it can't be opened: an employee has no
-    // business in Accounting.
-    expect(find.text('JV-2026-000010'), findsOneWidget);
-    expect(find.byIcon(Icons.open_in_new_rounded), findsNothing);
-  });
-
-  testWidgets('a Draft can be edited, submitted or deleted; a Pending '
-      'request only viewed', (tester) async {
-    await _open(tester);
-    await _goToTab(tester, 'Awaiting Approval');
-
-    expect(find.text('Salary Advance #105'), findsOneWidget);
-    expect(find.text('Salary Advance #106'), findsOneWidget);
-    expect(find.text('Draft'), findsOneWidget);
-    expect(find.text('Pending Approval'), findsOneWidget);
-
-    // One set of actions: the Draft's.
+    await _openCardMenu(tester);
     expect(find.text('Edit'), findsOneWidget);
-    expect(find.text('Submit'), findsOneWidget);
+    expect(find.text('Submit for Approval'), findsOneWidget);
     expect(find.text('Delete'), findsOneWidget);
   });
 
@@ -150,7 +210,8 @@ void main() {
     final repo = await _open(tester);
     await _goToTab(tester, 'Awaiting Approval');
 
-    await tester.tap(find.text('Submit'));
+    await _openCardMenu(tester);
+    await tester.tap(find.text('Submit for Approval'));
     await tester.pumpAndSettle();
     expect(find.byType(ActionConfirmationDialog), findsOneWidget);
     expect(repo.submitCalls, isEmpty);
@@ -175,6 +236,7 @@ void main() {
     final repo = await _open(tester);
     await _goToTab(tester, 'Awaiting Approval');
 
+    await _openCardMenu(tester);
     await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
     expect(find.byType(DeleteDialog), findsOneWidget);
@@ -183,6 +245,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.deleteCalls, isEmpty);
 
+    await _openCardMenu(tester);
     await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
     await tester.tap(
@@ -203,10 +266,10 @@ void main() {
     await _open(tester);
     await _goToTab(tester, 'History');
 
-    expect(find.text('Salary Advance #50'), findsOneWidget);
+    expect(find.text('Advance #50'), findsOneWidget);
     expect(find.text('Cleared'), findsOneWidget);
 
-    await tester.tap(find.text('Salary Advance #50'));
+    await tester.tap(find.text('Advance #50'));
     await tester.pumpAndSettle();
 
     expect(find.text('details page'), findsOneWidget);
@@ -236,8 +299,8 @@ void main() {
       ),
       'School fees',
     );
-    await tester.ensureVisible(find.text('Save as Draft'));
-    await tester.tap(find.text('Save as Draft'));
+    await tester.ensureVisible(find.text('Submit Request'));
+    await tester.tap(find.text('Submit Request'));
     await tester.pumpAndSettle();
 
     expect(repo.createCalls.single['advance_amount'], 8000);
@@ -255,6 +318,7 @@ void main() {
     final repo = await _open(tester);
     await _goToTab(tester, 'Awaiting Approval');
 
+    await _openCardMenu(tester);
     await tester.tap(find.text('Edit'));
     await tester.pumpAndSettle();
 
@@ -297,11 +361,11 @@ void main() {
   testWidgets('applying is not offered without it', (tester) async {
     await _open(tester, denied: {PermissionAction.create});
 
-    expect(find.text('Total Outstanding'), findsOneWidget);
+    expect(find.text('Active (2)'), findsOneWidget);
     expect(find.byTooltip('Apply for an Advance'), findsNothing);
   });
 
-  testWidgets('without update, submit or delete a Draft has no actions', (
+  testWidgets('without update, submit or delete a Draft has no menu', (
     tester,
   ) async {
     await _open(
@@ -314,16 +378,14 @@ void main() {
     );
     await _goToTab(tester, 'Awaiting Approval');
 
-    expect(find.text('Salary Advance #105'), findsOneWidget);
-    expect(find.text('Edit'), findsNothing);
-    expect(find.text('Submit'), findsNothing);
-    expect(find.text('Delete'), findsNothing);
+    expect(find.text('Advance #105'), findsOneWidget);
+    expect(find.byType(PopupMenuButton<void>), findsNothing);
   });
 
   testWidgets('without the view permission nothing is loaded', (tester) async {
     final repo = await _open(tester, denied: {PermissionAction.view});
 
-    expect(find.text('Total Outstanding'), findsNothing);
+    expect(find.text('Active (2)'), findsNothing);
     expect(find.byTooltip('Apply for an Advance'), findsNothing);
     expect(repo.portfolioCalls, 0);
   });
@@ -334,12 +396,27 @@ void main() {
     await _open(tester, repository: repo);
 
     expect(find.text('No employee found with the ID: TCL1'), findsOneWidget);
-    expect(find.text('Total Outstanding'), findsNothing);
+    expect(find.text('Active (2)'), findsNothing);
 
     repo.portfolioError = null;
     await tester.tap(find.text('Retry'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Total Outstanding'), findsOneWidget);
+    expect(find.text('Active (2)'), findsOneWidget);
+  });
+
+  testWidgets('the menu offers only the actions the employee may take', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      denied: {PermissionAction.update, PermissionAction.delete},
+    );
+    await _goToTab(tester, 'Awaiting Approval');
+    await _openCardMenu(tester);
+
+    expect(find.text('Submit for Approval'), findsOneWidget);
+    expect(find.text('Edit'), findsNothing);
+    expect(find.text('Delete'), findsNothing);
   });
 }

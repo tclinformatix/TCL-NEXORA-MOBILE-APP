@@ -26,7 +26,6 @@ class MyAdvancesProvider extends ChangeNotifier with MyAdvanceActionsMixin {
   DataUiStatus _portfolioStatus = DataUiStatus.initial;
   String? _portfolioError;
   MyAdvancePortfolio? _portfolio;
-  int? _selectedActiveId;
 
   DataUiStatus get portfolioStatus => _portfolioStatus;
   String? get portfolioError => _portfolioError;
@@ -34,22 +33,6 @@ class MyAdvancesProvider extends ChangeNotifier with MyAdvanceActionsMixin {
 
   /// The employee's company; scopes the pay periods the form offers.
   int? get companyId => _portfolio?.companyId;
-
-  /// The active advance whose schedule is on show: the one picked, else the
-  /// first (a picked one that has since been recovered falls back too).
-  MyAdvanceEntry? get selectedActive {
-    final active = _portfolio?.active ?? const <MyAdvanceEntry>[];
-    for (final entry in active) {
-      if (entry.id == _selectedActiveId) return entry;
-    }
-    return active.isEmpty ? null : active.first;
-  }
-
-  void selectActive(int id) {
-    if (_selectedActiveId == id) return;
-    _selectedActiveId = id;
-    notifyListeners();
-  }
 
   /// [silent] keeps what is on screen while refetching (after an action),
   /// instead of flipping the whole page back to a skeleton.
@@ -141,7 +124,6 @@ class MyAdvancesProvider extends ChangeNotifier with MyAdvanceActionsMixin {
     _portfolioStatus = DataUiStatus.initial;
     _portfolioError = null;
     _portfolio = null;
-    _selectedActiveId = null;
     notifyListeners();
   }
 }

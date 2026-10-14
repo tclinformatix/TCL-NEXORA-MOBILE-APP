@@ -15,7 +15,6 @@ import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import 'modals/my_advance_form_modal.dart';
 import 'utils/my_advance_widgets.dart';
-import 'utils/salary_advance_details_tabs.dart';
 
 /// My Advances: the signed-in employee's own salary advances — what they still
 /// owe, what comes out of their next payslip, and each advance by where it
@@ -169,6 +168,23 @@ class _MyAdvancesScreenState extends State<MyAdvancesScreen>
             subtitle: portfolio == null || portfolio.employee.fullName.isEmpty
                 ? null
                 : '${portfolio.employee.fullName} (${portfolio.employee.employeeId})',
+            actions: [
+              if (portfolio != null)...[
+                IconButton(
+                  icon: const Icon(Icons.dashboard_rounded),
+                  onPressed: () {
+                    showModalBottomSheet(
+                      context: context,
+                      showDragHandle: true,
+                      isScrollControlled: true,
+                      builder: (context) {
+                        return MyAdvanceSummary(portfolio: portfolio);
+                      }
+                    );
+                  },
+                ),
+              ],
+            ],
             appBarBottomWidget: portfolio != null
                 ? PreferredSize(
                     preferredSize: const Size.fromHeight(kToolbarHeight - 14),
@@ -195,8 +211,6 @@ class _MyAdvancesScreenState extends State<MyAdvancesScreen>
                   )
                 : null,
           ),
-          if (portfolio != null)
-            SliverToBoxAdapter(child: MyAdvanceSummary(portfolio: portfolio)),
         ],
         body: _buildBody(provider),
       ),
@@ -258,8 +272,7 @@ class _MyAdvancesScreenState extends State<MyAdvancesScreen>
   // ── Tabs ──────────────────────────────────────────────────────────────────
 
   Widget _buildActiveTab(MyAdvancesProvider provider, MyAdvancePortfolio p) {
-    final selected = provider.selectedActive;
-    if (selected == null) {
+    if (p.active.isEmpty) {
       return _EmptyTab(
         icon: Icons.check_circle_outline_rounded,
         color: Colors.green,
@@ -268,34 +281,12 @@ class _MyAdvancesScreenState extends State<MyAdvancesScreen>
         onRefresh: provider.fetchPortfolio,
       );
     }
-    return SalaryAdvanceScheduleTab(
-      // Keyed so switching advances starts a fresh scroll position.
-      key: ValueKey(selected.id),
-      status: DataUiStatus.loaded,
-      error: null,
-      advance: selected.toScheduleStats(),
+    return _CardList(
       onRefresh: provider.fetchPortfolio,
-      header: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 8,
-        children: [
-          Text('Advances'),
-          if (p.active.length > 1)
-            MyAdvanceSelector(
-              items: p.active,
-              selectedId: selected.id,
-              onSelect: provider.selectActive,
-            ),
-          Align(
-            alignment: AlignmentDirectional.centerEnd,
-            child: OutlinedButton.icon(
-              onPressed: () => _openDetails(selected.id),
-              icon: const Icon(Icons.visibility_outlined, size: 18),
-              label: const Text('View Advance Details'),
-            ),
-          ),
-        ],
-      ),
+      children: [
+        for (final entry in p.active)
+          MyAdvanceCard(entry: entry, onTap: () => _openDetails(entry.id)),
+      ],
     );
   }
 
@@ -311,19 +302,19 @@ class _MyAdvancesScreenState extends State<MyAdvancesScreen>
       onRefresh: provider.fetchPortfolio,
       children: [
         for (final entry in p.pending)
-          SalaryAdvanceHistoryCard(
-            advance: entry.summary,
-            showProgress: false,
+          MyAdvanceCard(
+            entry: entry,
             onTap: () => _openDetails(entry.id),
-            footer: MyAdvanceDraftActions(
-              entry: entry,
-              canUpdate: provider.hasUpdatePermission,
-              canSubmit: provider.hasSubmitPermission,
-              canDelete: provider.hasDeletePermission,
-              onEdit: () => _edit(entry),
-              onSubmit: () => _submit(entry),
-              onDelete: () => _delete(entry),
-            ),
+            // Each action needs the permission *and* the advance's own flag.
+            onEdit: provider.hasUpdatePermission && entry.canEdit
+                ? () => _edit(entry)
+                : null,
+            onSubmit: provider.hasSubmitPermission && entry.canSubmit
+                ? () => _submit(entry)
+                : null,
+            onDelete: provider.hasDeletePermission && entry.canDelete
+                ? () => _delete(entry)
+                : null,
           ),
       ],
     );
@@ -344,10 +335,7 @@ class _MyAdvancesScreenState extends State<MyAdvancesScreen>
       caption: 'Approved and awaiting payout, recovered, rejected or cancelled',
       children: [
         for (final entry in p.history)
-          SalaryAdvanceHistoryCard(
-            advance: entry.summary,
-            onTap: () => _openDetails(entry.id),
-          ),
+          MyAdvanceCard(entry: entry, onTap: () => _openDetails(entry.id)),
       ],
     );
   }

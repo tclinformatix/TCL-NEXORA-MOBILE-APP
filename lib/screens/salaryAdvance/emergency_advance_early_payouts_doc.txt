@@ -1,0 +1,278 @@
+Permission Details:
+
+slug: emergency-advance-payout  // both list page and detail page
+list page actions: view, create, disburse, audit-view, audit-view-model
+detail page actions: view, update, delete, audit-view, audit-view-model
+
+Fetch Utils:
+
+endpoint: GET $baseUrl/api/service_payroll/emergency-advance-payouts/utils/
+query params:
+ - static
+ - company_id
+ - employee
+ - employees_page
+ - pay_period
+sample response (static):
+{
+    "companies": [
+        {
+            "id": 1,
+            "name": "Tanvir Constructions Limited",
+            "short_name": "TCL"
+        },
+    ],
+    "status": {
+        "NOT_MIGRATED": "Not Migrated",
+        "MIGRATED": "Migrated",
+        "DISBURSED": "Disbursed"
+    },
+    "kind": {
+        "EARLY_PAYOUT": "Early Payout",
+        "EMERGENCY_ADVANCE": "Emergency Advance"
+    }
+}
+sample response (company_id + employee):
+{
+    "employees": {
+        "count": 291,
+        "next": "http://localhost:8000/api/service_payroll/emergency-advance-payouts/utils/?employee=true&employees_page=2&company_id=1",
+        "results": [
+            {
+                "employee_id": "TCL8017",
+                "employee_first_name": "Md.",
+                "employee_middle_name": "Sohanur Rahman",
+                "employee_last_name": "Sakil",
+                "employee_department__name": "Civil Engineering",
+                "employee_designation__title": "SQA999"
+            },
+            ...
+        ]
+    }
+}
+sample response (company_id + pay_period):
+{
+    "payperiods": {
+        "count": 20,
+        "next": null,
+        "results": [
+            {
+                "id": 27,
+                "period_name": "December 2026",
+                "start_date": "2026-12-01",
+                "end_date": "2026-12-31",
+                "status": "OPEN"
+            },
+            ...
+        ]
+    }
+}
+
+
+Fetch list:
+
+endpoint: GET $baseUrl/api/service_payroll/emergency-advance-payouts/fetch-all/
+query params:
+ - company_id
+ - employee_id
+ - pay_period_id
+ - status
+ - kind
+ - page
+ - page_size
+ - search
+sample response:
+{
+    "count": 7,
+    "total_pages": 1,
+    "current_page": 1,
+    "page_size": 10,
+    "next": null,
+    "previous": null,
+    "results": [
+        {
+            "id": 8,
+            "employee_id": "TCL10125",
+            "employee_name": "Ahsanul Amin Shanto",
+            "pay_period": 22,
+            "pay_period_name": "July 2026",
+            "pay_period_start": "2026-07-01",
+            "payroll_run": 300,
+            "payroll_run_name": "Payroll Run July 2026 (All Site - Excluding 23 (HO Jr) )",
+            "kind": "EARLY_PAYOUT",
+            "kind_display": "Early Payout",
+            "status": "DISBURSED",
+            "status_display": "Disbursed",
+            "amount": "25000.00",
+            "amount_source": "PAYROLL_NET",
+            "amount_source_display": "Payroll Net Salary",
+            "default_amount": null,
+            "reason": "GG",
+            "remarks": "",
+            "payment_date": "2026-10-14",
+            "migrated_advance_id": null,
+            "has_sync_issue": false,
+            "can_edit": false,
+            "can_delete": false,
+            "created_at": "2026-10-14T10:44:09.397225+06:00",
+            "updated_at": "2026-10-14T10:44:09.397228+06:00"
+        },
+        {
+            "id": 7,
+            "employee_id": "TCL10126",
+            "employee_name": "Syed Saurav Anwar Niloy",
+            "pay_period": 26,
+            "pay_period_name": "November 2026",
+            "pay_period_start": "2026-11-01",
+            "payroll_run": 312,
+            "payroll_run_name": "HO November 2026",
+            "kind": "EMERGENCY_ADVANCE",
+            "kind_display": "Emergency Advance",
+            "status": "MIGRATED",
+            "status_display": "Migrated",
+            "amount": "20000.00",
+            "amount_source": "MANUAL",
+            "amount_source_display": "Manual",
+            "default_amount": "40000.00",
+            "reason": "sdgs",
+            "remarks": "",
+            "payment_date": null,
+            "migrated_advance_id": 103,
+            "has_sync_issue": false,
+            "can_edit": false,
+            "can_delete": false,
+            "created_at": "2026-10-08T16:30:16.351010+06:00",
+            "updated_at": "2026-10-08T16:31:26.964497+06:00"
+        },
+        ...
+    ]
+}
+
+
+Fetch details:
+
+endpoint: GET $baseUrl/api/service_payroll/emergency-advance-payouts/${id}/fetch/
+sample response:
+{
+    "id": 7,
+    "employee_id": "TCL10126",
+    "employee_name": "Syed Saurav Anwar Niloy",
+    "pay_period": 26,
+    "pay_period_name": "November 2026",
+    "pay_period_start": "2026-11-01",
+    "payroll_run": 312,
+    "payroll_run_name": "HO November 2026",
+    "kind": "EMERGENCY_ADVANCE",
+    "kind_display": "Emergency Advance",
+    "status": "MIGRATED",
+    "status_display": "Migrated",
+    "amount": "20000.00",
+    "amount_source": "MANUAL",
+    "amount_source_display": "Manual",
+    "default_amount": "40000.00",
+    "reason": "sdgs",
+    "remarks": "",
+    "payment_date": null,
+    "migrated_advance_id": 103,
+    "has_sync_issue": false,
+    "can_edit": false,
+    "can_delete": false,
+    "created_at": "2026-10-08T16:30:16.351010+06:00",
+    "updated_at": "2026-10-08T16:31:26.964497+06:00",
+    "employee_details": {
+        "employee_id": "TCL10126",
+        "employee_full_name": "Syed Saurav Anwar Niloy",
+        "company_name": "Tanvir Constructions Limited",
+        "designation": "Junior Software Engineer",
+        "department": "Information and Technology (IT)"
+    },
+    "payroll_run_status": "CALCULATED",
+    "migrated_advance": {
+        "id": 103,
+        "advance_amount": 20000.0,
+        "status": "DISBURSED",
+        "status_display": "Disbursed",
+        "recovery_period_name": "November 2026"
+    },
+    "sync_issues": [],
+    "disbursed_at": null,
+    "migrated_at": "2026-10-08T16:31:26.963497+06:00",
+    "created_by_info": {
+        "employee_id": "TCL10001",
+        "employee_full_name": "Tanvir Ahmed",
+        "employee_designation": "Managing Director (MD)",
+        "employee_department": "Top Management"
+    },
+    "updated_by_info": {
+        "employee_id": "TCL10001",
+        "employee_full_name": "Tanvir Ahmed",
+        "employee_designation": "Managing Director (MD)",
+        "employee_department": "Top Management"
+    },
+    "disbursed_by_info": {},
+    "migrated_by_info": {
+        "employee_id": "TCL10001",
+        "employee_full_name": "Tanvir Ahmed",
+        "employee_designation": "Managing Director (MD)",
+        "employee_department": "Top Management"
+    }
+}
+
+
+Fetch Period State:
+
+endpoint: GET $baseUrl/api/service_payroll/emergency-advance-payouts/period-state/
+query params:
+ - company_id
+ - employee_id
+ - pay_period_id
+sample response:
+{
+    "mode": "NOT_MIGRATED",
+    "pay_period": {
+        "id": 26,
+        "period_name": "November 2026",
+        "start_date": "2026-11-01",
+        "end_date": "2026-11-30"
+    },
+    "payroll_status": "CALCULATED",
+    "payroll_run": {
+        "id": 312,
+        "run_name": "HO November 2026",
+        "status": "CALCULATED",
+        "status_display": "Calculated"
+    },
+    "net_salary": 9600.0,
+    "amount_paid": 0.0,
+    "outstanding": 9600.0,
+    "default_amount": 80000.0,
+    "amount": 80000.0,
+    "amount_editable": true,
+    "warning": "Payroll for November 2026 is already calculated (HO November 2026). This record will not be part of it until it is migrated to a salary advance and the employee is recalculated; the run will show it as out of sync.",
+    "blocked_reason": null,
+    "early_payout_request": null,
+    "existing_record_id": null
+}
+
+
+Create:
+
+
+Update:
+
+
+Delete:
+
+
+Fetch audit model history:
+
+endpoint: GET $baseUrl/api/service_payroll/emergency-advance-payouts/model-history/
+sample response: same structure as all other audit model history
+
+
+Fetch audit history by id:
+
+endpoint: GET $baseUrl/api/service_payroll/emergency-advance-payouts/${id}/history/
+sample response: same structure as all other audit history by id
+
+

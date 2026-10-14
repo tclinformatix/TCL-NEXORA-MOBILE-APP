@@ -27,9 +27,13 @@ class AppTheme {
   static const Color primaryColorActive = Color(0xFF4d3bb6);
   static const Color primaryBorderColorActive = Color(0xFF4d3bb6);
 
-  static const Color secondaryColor = Color(0xFF9035E3);
-  static const Color secondaryColorActive = Color(0xFF8230CC);
-  static const Color secondaryBorderColorActive = Color(0xFF8230CC);
+  // static const Color secondaryColor = Color(0xFF9035E3);
+  // static const Color secondaryColorActive = Color(0xFF8230CC);
+  // static const Color secondaryBorderColorActive = Color(0xFF8230CC);
+
+  static const Color secondaryColor = Colors.blue;
+  static const Color secondaryColorActive = Colors.blueAccent;
+  static const Color secondaryBorderColorActive = Colors.blueAccent;
 
   static const Color disabledBackgroundColor = Color(0xFFB3B3B3);
   static const Color disabledForegroundColor = Color(0xFF535B66);

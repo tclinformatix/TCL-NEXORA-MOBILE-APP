@@ -97,7 +97,11 @@ class CustomTextFormField extends StatelessWidget {
             : hint != null && hint!.length > 40 && hint!.length <= 60
             ? Theme.of(context).textTheme.labelLarge
             : Theme.of(context).textTheme.bodySmall
-    )?.apply(fontSizeDelta: (minLines ?? 0).clamp(0, 3).toDouble());
+    )?.apply(
+      fontSizeDelta: (
+        minLines != null && minLines! >= 1 ? ((minLines! - 1.0)/2) : 0
+      ).clamp(0, 3).toDouble()
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

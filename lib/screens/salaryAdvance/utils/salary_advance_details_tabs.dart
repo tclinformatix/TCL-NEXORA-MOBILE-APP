@@ -270,10 +270,6 @@ class SalaryAdvanceScheduleTab extends StatelessWidget {
   /// Null hides the voucher links' tap (see [SalaryAdvanceVoucherLink]).
   final ValueChanged<String>? onOpenVoucher;
 
-  /// Shown above the summary, inside the same scroll view — e.g. a picker for
-  /// which of several advances the schedule is for.
-  final Widget? header;
-
   /// Overrides the explanation shown when there are no schedule rows yet.
   final String? emptyScheduleMessage;
 
@@ -284,7 +280,6 @@ class SalaryAdvanceScheduleTab extends StatelessWidget {
     required this.advance,
     required this.onRefresh,
     this.onOpenVoucher,
-    this.header,
     this.emptyScheduleMessage,
   });
 
@@ -326,7 +321,6 @@ class SalaryAdvanceScheduleTab extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
           sliver: SliverList.list(
             children: [
-              if (header != null) ...[header!, const SizedBox(height: 12)],
               _SummaryTile(
                 icon: Icons.request_quote_outlined,
                 label: 'Advance Amount',
@@ -891,7 +885,7 @@ class SalaryAdvanceHistoryTab extends StatelessWidget {
                 )
               else
                 for (final advance in stats.otherAdvances)
-                  SalaryAdvanceHistoryCard(
+                  _HistoryCard(
                     advance: advance,
                     onTap: () => onOpenAdvance(advance.id),
                   ),
@@ -903,23 +897,11 @@ class SalaryAdvanceHistoryTab extends StatelessWidget {
   }
 }
 
-/// One advance as a card: its dates, amounts and recovery progress, tapping
-/// through to its own page. Also how My Advances lists the employee's own
-/// advances, hence [footer] (a Draft's actions) and [showProgress] (an advance
-/// that has paid nothing out has no progress to show).
-class SalaryAdvanceHistoryCard extends StatelessWidget {
+class _HistoryCard extends StatelessWidget {
   final SalaryAdvanceHistoryEntry advance;
   final VoidCallback onTap;
-  final Widget? footer;
-  final bool showProgress;
 
-  const SalaryAdvanceHistoryCard({
-    super.key,
-    required this.advance,
-    required this.onTap,
-    this.footer,
-    this.showProgress = true,
-  });
+  const _HistoryCard({required this.advance, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -988,21 +970,16 @@ class SalaryAdvanceHistoryCard extends StatelessWidget {
                   ),
                 ],
               ),
-              if (showProgress) ...[
-                LinearProgressIndicator(
-                  borderRadius: BorderRadius.circular(6),
-                  value: (advance.recoveredPercentage / 100).clamp(0.0, 1.0),
-                  minHeight: 6,
-                  color: advance.isSettled
-                      ? Colors.green
-                      : AppTheme.primaryColor,
-                ),
-                Text(
-                  '${advance.recoveredPercentage.toStringAsFixed(0)}% recovered',
-                  style: textTheme.labelMedium,
-                ),
-              ],
-              ?footer,
+              LinearProgressIndicator(
+                borderRadius: BorderRadius.circular(6),
+                value: (advance.recoveredPercentage / 100).clamp(0.0, 1.0),
+                minHeight: 6,
+                color: advance.isSettled ? Colors.green : AppTheme.primaryColor,
+              ),
+              Text(
+                '${advance.recoveredPercentage.toStringAsFixed(0)}% recovered',
+                style: textTheme.labelMedium,
+              ),
             ],
           ),
         ),

@@ -47,6 +47,7 @@ class AnalyticsKpiTile extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
+          spacing: 2,
           children: [
             Row(
               children: [
@@ -68,7 +69,6 @@ class AnalyticsKpiTile extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 6),
             Text(
               value,
               style: Theme.of(context).textTheme.titleSmall?.copyWith(
@@ -77,7 +77,6 @@ class AnalyticsKpiTile extends StatelessWidget {
               ),
             ),
             if (detail != null && detail!.isNotEmpty) ...[
-              const SizedBox(height: 3),
               Text(
                 detail!,
                 maxLines: 2,
