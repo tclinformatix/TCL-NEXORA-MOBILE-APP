@@ -239,51 +239,6 @@ class MyEncashmentListResponse {
   }
 }
 
-/// `signatory_details` of the details response: HRM wraps the layer-number map
-/// in `data` and adds the task metadata the shared signatory section needs.
-class MyEncashmentSignatoryDetailsModel {
-  final bool success;
-  final String overallStatus;
-  final String taskType;
-  final int? taskContentTypeId;
-  final String taskObjectId;
-  final Map<int, List<SignatoryDetailModel>> layers;
-
-  const MyEncashmentSignatoryDetailsModel({
-    required this.success,
-    required this.overallStatus,
-    required this.taskType,
-    this.taskContentTypeId,
-    required this.taskObjectId,
-    required this.layers,
-  });
-
-  factory MyEncashmentSignatoryDetailsModel.fromJson(
-    Map<String, dynamic> json,
-  ) {
-    final layers = <int, List<SignatoryDetailModel>>{};
-    for (final entry in _asMap(json['data']).entries) {
-      final layer = int.tryParse(entry.key);
-      final value = entry.value;
-      if (layer == null || value is! List) continue;
-      layers[layer] = value
-          .whereType<Map<String, dynamic>>()
-          .map(SignatoryDetailModel.fromJson)
-          .toList(growable: false);
-    }
-    return MyEncashmentSignatoryDetailsModel(
-      success: json['success'] as bool? ?? false,
-      overallStatus: json['overall_status']?.toString() ?? '',
-      taskType: json['task_type']?.toString() ?? '',
-      taskContentTypeId: json['task_content_type_id'] == null
-          ? null
-          : _asInt(json['task_content_type_id']),
-      taskObjectId: json['task_object_id']?.toString() ?? '',
-      layers: layers,
-    );
-  }
-}
-
 /// `details/` response; create, update and submit return the same shape.
 class MyEncashmentDetailModel {
   final int id;
@@ -296,7 +251,8 @@ class MyEncashmentDetailModel {
   final bool createdByHr;
   final DateTime? createdAt;
   final DateTime? updatedAt;
-  final MyEncashmentSignatoryDetailsModel? signatoryDetails;
+  final HrmSignatoryDetails? signatoryDetails;
+  final SignatoryHistory? signatoryHistory;
   final bool canEdit;
   final bool canCancel;
   final bool canSubmit;
@@ -313,6 +269,7 @@ class MyEncashmentDetailModel {
     required this.createdAt,
     required this.updatedAt,
     required this.signatoryDetails,
+    this.signatoryHistory,
     required this.canEdit,
     required this.canCancel,
     required this.canSubmit,
@@ -338,8 +295,9 @@ class MyEncashmentDetailModel {
       createdByHr: json['created_by_hr'] as bool? ?? false,
       createdAt: DateTime.tryParse(json['created_at']?.toString() ?? ''),
       updatedAt: DateTime.tryParse(json['updated_at']?.toString() ?? ''),
+      signatoryHistory: SignatoryHistory.tryParse(json['signatory_history']),
       signatoryDetails: signatories is Map<String, dynamic>
-          ? MyEncashmentSignatoryDetailsModel.fromJson(signatories)
+          ? HrmSignatoryDetails.fromJson(signatories)
           : null,
       canEdit: json['can_edit'] as bool? ?? false,
       canCancel: json['can_cancel'] as bool? ?? false,

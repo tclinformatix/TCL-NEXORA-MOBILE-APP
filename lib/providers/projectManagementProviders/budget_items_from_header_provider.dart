@@ -28,9 +28,6 @@ class BudgetItemsFromHeaderProvider extends ChangeNotifier {
   bool _hasDeletePermission = false;
   bool _hasAuditViewPermission = false;
   bool _hasAuditViewModelPermission = false;
-  bool _hasApprovePermission = false;
-  bool _hasRejectPermission = false;
-  bool _hasOverridePermission = false;
   bool _hasSubmitPermission = false;
   bool _hasResubmitPermission = false;
 
@@ -40,9 +37,6 @@ class BudgetItemsFromHeaderProvider extends ChangeNotifier {
   bool get hasDeletePermission => _hasDeletePermission;
   bool get hasAuditViewPermission => _hasAuditViewPermission;
   bool get hasAuditViewModelPermission => _hasAuditViewModelPermission;
-  bool get hasApprovePermission => _hasApprovePermission;
-  bool get hasRejectPermission => _hasRejectPermission;
-  bool get hasOverridePermission => _hasOverridePermission;
   bool get hasSubmitPermission => _hasSubmitPermission;
   bool get hasResubmitPermission => _hasResubmitPermission;
 
@@ -278,9 +272,6 @@ class BudgetItemsFromHeaderProvider extends ChangeNotifier {
         PermissionCheckRequest(PermissionFeature.budgetItems, PermissionAction.delete),
         PermissionCheckRequest(PermissionFeature.budgetItems, PermissionAction.auditView),
         PermissionCheckRequest(PermissionFeature.budgetItems, PermissionAction.auditViewModel),
-        PermissionCheckRequest(PermissionFeature.budgetItems, PermissionAction.approve),
-        PermissionCheckRequest(PermissionFeature.budgetItems, PermissionAction.reject),
-        PermissionCheckRequest(PermissionFeature.budgetItems, PermissionAction.override),
         PermissionCheckRequest(PermissionFeature.budgetItems, PermissionAction.submit),
         PermissionCheckRequest(PermissionFeature.budgetItems, PermissionAction.resubmit),
       ],
@@ -296,9 +287,6 @@ class BudgetItemsFromHeaderProvider extends ChangeNotifier {
         case PermissionAction.delete: _hasDeletePermission = result.allowed; break;
         case PermissionAction.auditView: _hasAuditViewPermission = result.allowed; break;
         case PermissionAction.auditViewModel: _hasAuditViewModelPermission = result.allowed; break;
-        case PermissionAction.approve: _hasApprovePermission = result.allowed; break;
-        case PermissionAction.reject: _hasRejectPermission = result.allowed; break;
-        case PermissionAction.override: _hasOverridePermission = result.allowed; break;
         case PermissionAction.submit: _hasSubmitPermission = result.allowed; break;
         case PermissionAction.resubmit: _hasResubmitPermission = result.allowed; break;
       }
@@ -640,9 +628,6 @@ class BudgetItemsFromHeaderProvider extends ChangeNotifier {
     _hasDeletePermission = false;
     _hasAuditViewPermission = false;
     _hasAuditViewModelPermission = false;
-    _hasApprovePermission = false;
-    _hasRejectPermission = false;
-    _hasOverridePermission = false;
     _hasSubmitPermission = false;
     _hasResubmitPermission = false;
 

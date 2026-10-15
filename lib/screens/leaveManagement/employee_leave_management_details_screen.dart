@@ -12,9 +12,11 @@ import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/dialogs/confirmation_dialogs.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
+import '../../widgets/general/details_app_bar_actions.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
+import '../../widgets/sections/signatory_details_section.dart';
 import 'modals/employee_leave_form_modal.dart';
 import 'utils/leave_request_details_sections.dart';
 
@@ -99,6 +101,18 @@ class _EmployeeLeaveManagementDetailsScreenState
     final provider = context.read<EmployeeLeaveManagementDetailsProvider>();
     final success = await provider.cancelLeaveRequest(widget.leaveRequestId);
     if (!context.mounted || !success) return;
+    await context.read<EmployeeLeaveManagementProvider>().fetchLeaveRequests();
+  }
+
+  /// A decision can finish the whole chain, so the request's own status - and
+  /// the list's - may have changed with it.
+  Future<void> _refreshAfterDecision() async {
+    if (!mounted) return;
+    await context.read<EmployeeLeaveManagementDetailsProvider>().fetchDetails(
+      widget.leaveRequestId,
+      force: true,
+    );
+    if (!mounted) return;
     await context.read<EmployeeLeaveManagementProvider>().fetchLeaveRequests();
   }
 
@@ -191,19 +205,37 @@ class _EmployeeLeaveManagementDetailsScreenState
               ),
               title: 'Leave Request Details',
               subtitle: details == null ? null : '#${details.id}',
-              actions: [
-                if (provider.hasExportPermission)
-                  IconButton(
-                    tooltip: 'Download PDF',
-                    onPressed: provider.detailsStatus == DataUiStatus.loaded
-                        ? () => _downloadPdf(context)
-                        : null,
-                    icon: const Icon(
-                      Icons.picture_as_pdf_rounded,
+              actions: buildDetailsAppBarActions(
+                signatories: provider.approvals.isEmpty
+                    ? null
+                    : DetailsBarAction(
+                        label: 'Approval Workflow',
+                        icon: Icons.groups_rounded,
+                        onPressed: () => showSignatoryModal(
+                          context,
+                          SignatoryDetailsSection.custom(
+                            decisions: provider.approvalDecisions,
+                            title: 'Leave Approval Workflow',
+                            signatories: provider.approvals,
+                            // The request's own status is the overall one;
+                            // leave reports no overall status of its chain.
+                            reportedStatus: details?.status,
+                            refreshData: _refreshAfterDecision,
+                          ),
+                        ),
+                      ),
+                actions: [
+                  if (provider.hasExportPermission)
+                    DetailsBarAction(
+                      label: 'Download PDF',
+                      icon: Icons.picture_as_pdf_rounded,
                       color: Colors.redAccent,
+                      onPressed: provider.detailsStatus == DataUiStatus.loaded
+                          ? () => _downloadPdf(context)
+                          : null,
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
             ..._buildBodySlivers(provider, details),
           ],

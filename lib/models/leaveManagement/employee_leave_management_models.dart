@@ -1,3 +1,4 @@
+import '../signatory_details_model.dart';
 import '../utils_paginated_list_model.dart';
 
 int _asInt(dynamic value, [int fallback = 0]) {
@@ -20,6 +21,13 @@ enum EmployeeLeaveBulkAction {
 
   final String apiValue;
 }
+
+/// A decision on one signatory row of a leave request's approval chain.
+///
+/// Leave decides per `approval_id`, not per request, and does so on its own
+/// endpoints (not ERP's signatory engine): the four share one body and differ
+/// only in route and in what the server requires of the caller.
+enum EmployeeLeaveApprovalAction { approve, reject, overrideApprove, overrideReject }
 
 class EmployeeLeaveCompanyModel {
   final int id;
@@ -457,6 +465,13 @@ class EmployeeLeaveRequestDetailModel {
   final String status;
   final EmployeeLeavePersonModel createdBy;
   final List<EmployeeLeaveDocumentModel> documents;
+
+  /// The request's approval chain by layer number (line manager, department
+  /// head, then signatory layers - whichever the policy uses). Leave keeps its
+  /// own chain rather than ERP's; each entry's `pk` is its `approval_id`.
+  /// The `can_*` flags are the server's raw verdict and are only set on the
+  /// approver's view of a request - see [SignatoryDetailModel.fromLeaveJson].
+  final Map<int, List<SignatoryDetailModel>> approvals;
   final bool canUpdate;
   final bool canCancel;
   final DateTime? createdAt;
@@ -472,6 +487,7 @@ class EmployeeLeaveRequestDetailModel {
     required this.status,
     required this.createdBy,
     required this.documents,
+    this.approvals = const {},
     required this.canUpdate,
     required this.canCancel,
     required this.createdAt,
@@ -506,6 +522,7 @@ class EmployeeLeaveRequestDetailModel {
                 .map(EmployeeLeaveDocumentModel.fromJson)
                 .toList(growable: false)
           : const [],
+      approvals: SignatoryDetailModel.leaveLayersFromJson(json['approvals']),
       canUpdate: json['can_update'] as bool? ?? false,
       canCancel: json['can_cancel'] as bool? ?? false,
       createdAt: DateTime.tryParse(json['created_at']?.toString() ?? ''),

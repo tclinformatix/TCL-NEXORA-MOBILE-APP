@@ -114,6 +114,7 @@ class VoucherDetailModel {
   final double? totalCredit;
   final List<VoucherLineModel> lines;
   final Map<int, List<SignatoryDetailModel>> signatoryDetails;
+  final SignatoryHistory? signatoryHistory;
 
   VoucherDetailModel({
     required this.uuid,
@@ -143,7 +144,8 @@ class VoucherDetailModel {
     this.totalDebit,
     this.totalCredit,
     required this.lines,
-    required this.signatoryDetails
+    required this.signatoryDetails,
+    this.signatoryHistory,
   });
 
   factory VoucherDetailModel.fromJson(Map<String, dynamic> json) {
@@ -182,7 +184,8 @@ class VoucherDetailModel {
             return SignatoryDetailModel.fromJson(x);
           }).toList()
         );
-      })
+      }),
+      signatoryHistory: SignatoryHistory.tryParse(json['signatory_history']),
     );
   }
 

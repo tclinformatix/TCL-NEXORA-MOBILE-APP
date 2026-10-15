@@ -4,17 +4,16 @@ import '../../models/permission_models.dart';
 import '../../models/salaryAdvance/my_early_payout_models.dart';
 import '../../providers/salaryAdvanceProviders/early_payout_details_provider_base.dart';
 import '../../routes/app_routes.dart';
-import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/cards/info_card.dart';
 import '../../widgets/dialogs/confirmation_dialogs.dart';
 import '../../widgets/general/chips.dart';
+import '../../widgets/general/details_app_bar_actions.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
-import '../../widgets/general/text_item_display_widgets.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../../widgets/sections/payroll_breakdown_view.dart';
 import '../../widgets/sections/signatory_details_section.dart';
@@ -88,8 +87,9 @@ Future<bool> confirmEarlyPayoutMarkAsPaid(BuildContext context) async {
 /// Update, submit and delete are only available here (each gated on its
 /// permission *and* the response's `can_*` flag), as is the application PDF
 /// (`export` + `can_export`). The Signatories tab appears once the request has
-/// been submitted and the backend returns approval layers; the viewer only
-/// watches it, so no approve / reject / override is offered.
+/// been submitted and the backend returns approval layers. Approve / reject /
+/// override are offered per approver when the backend says the signed-in
+/// employee may take them - which it never does on the requester's own page.
 ///
 /// Each feature supplies its own [provider] and [refreshList] (the list
 /// provider's `refreshAfterChange`, which has to be handed in because the two
@@ -105,7 +105,7 @@ class EarlyPayoutDetailsScreen extends StatefulWidget {
   /// feature).
   final bool showEmployeeInForm;
   final List<ActionButton> extraFabActions;
-  final List<Widget> extraAppBarActions;
+  final List<DetailsBarAction> extraAppBarActions;
 
   const EarlyPayoutDetailsScreen({
     super.key,
@@ -215,94 +215,71 @@ class _EarlyPayoutDetailsScreenState extends State<EarlyPayoutDetailsScreen> {
     final canDownload =
         details != null && provider.hasExportPermission && details.canExport;
 
-    return DefaultTabController(
-      length: hasSignatories ? 2 : 1,
-      child: Scaffold(
-        body: NestedScrollView(
-          headerSliverBuilder: (context, innerBoxIsScrolled) => [
-            CustomSliverAppBar(
-              floating: true,
-              pinned: true,
-              leading: IconButton(
-                onPressed: _goBack,
-                icon: const Icon(Icons.arrow_back_ios_new_rounded),
-              ),
-              title: details == null
-                  ? 'Early Payout Details'
-                  : 'Early Payout #${details.id}',
-              subtitle: details == null
-                  ? null
-                  : 'Requested: ${formatEarlyPayoutDateTime(details.createdAt)}',
+    return Scaffold(
+      body: NestedScrollView(
+        headerSliverBuilder: (context, innerBoxIsScrolled) => [
+          CustomSliverAppBar(
+            floating: true,
+            pinned: true,
+            leading: IconButton(
+              onPressed: _goBack,
+              icon: const Icon(Icons.arrow_back_ios_new_rounded),
+            ),
+            title: details == null
+                ? 'Early Payout Details'
+                : 'Early Payout #${details.id}',
+            subtitle: details == null
+                ? null
+                : 'Requested: ${formatEarlyPayoutDateTime(details.createdAt)}',
+            actions: buildDetailsAppBarActions(
+              signatories: hasSignatories && signatories != null
+                  ? DetailsBarAction(
+                      label: 'Signatories',
+                      icon: Icons.groups_rounded,
+                      onPressed: () => _openSignatories(signatories),
+                    )
+                  : null,
               actions: [
                 ...widget.extraAppBarActions,
                 if (canDownload)
-                  provider.downloadStatus == DataUiStatus.loading
-                      ? const Padding(
-                          padding: EdgeInsets.all(12),
-                          child: SizedBox.square(
-                            dimension: 24,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          ),
-                        )
-                      : IconButton(
-                          tooltip: 'Download Application PDF',
-                          onPressed: () =>
-                              provider.downloadApplicationPdf(widget.requestId),
-                          icon: const Icon(Icons.picture_as_pdf_rounded),
-                        ),
+                  DetailsBarAction(
+                    label: 'Download Application PDF',
+                    icon: Icons.picture_as_pdf_rounded,
+                    loading: provider.downloadStatus == DataUiStatus.loading,
+                    onPressed: () =>
+                        provider.downloadApplicationPdf(widget.requestId),
+                  ),
               ],
-              appBarBottomWidget: PreferredSize(
-                preferredSize: const Size.fromHeight(kToolbarHeight - 14),
-                child: TabBar(
-                  isScrollable: true,
-                  tabAlignment: TabAlignment.start,
-                  tabs: [
-                    const TabHeader(
-                      title: 'Details',
-                      icon: Icons.info_outline_rounded,
-                    ),
-                    if (hasSignatories)
-                      const TabHeader(
-                        title: 'Signatories',
-                        icon: Icons.groups_rounded,
-                      ),
-                  ],
-                ),
-              ),
             ),
-          ],
-          body: TabBarView(
-            children: [
-              _EarlyPayoutDetailsTab(
-                provider: provider,
-                requestId: widget.requestId,
-                onEdit: _openEditModal,
-                onSubmit: _confirmSubmit,
-                onDelete: _confirmDelete,
-                extraFabActions: widget.extraFabActions,
-              ),
-              if (hasSignatories && details != null && signatories != null)
-                SignatoryDetailsSection(
-                  taskType: SignatoryTaskType.payrollPaymentCollection,
-                  taskObjectId: signatories.taskObjectId.isEmpty
-                      ? details.id.toString()
-                      : signatories.taskObjectId,
-                  title: 'Early Payout Signatories',
-                  auditHistoryTitle: 'Signatory Audit History',
-                  signatories: signatories.layers,
-                  hasApprovePermission: false,
-                  hasRejectPermission: false,
-                  hasOverridePermission: false,
-                  hasAuditViewPermission: false,
-                  backend: BackendSource.hrm,
-                  // Refetches the details only: re-running the permission check
-                  // would flip the page to its spinner and reset the tab.
-                  refreshData: () =>
-                      provider.fetchDetails(widget.requestId, force: true),
-                ),
-            ],
           ),
+        ],
+        body: _EarlyPayoutDetailsTab(
+          provider: provider,
+          requestId: widget.requestId,
+          onEdit: _openEditModal,
+          onSubmit: _confirmSubmit,
+          onDelete: _confirmDelete,
+          extraFabActions: widget.extraFabActions,
         ),
+      ),
+    );
+  }
+
+  void _openSignatories(HrmSignatoryDetails signatories) {
+    final provider = _provider;
+    showSignatoryModal(
+      context,
+      SignatoryDetailsSection.hrm(
+        details: signatories,
+        title: 'Early Payout Signatories',
+        history: provider.details?.signatoryHistory,
+        // A decision can approve or reject the request, which the list shows.
+        // Refetches the details only: re-running the permission check would
+        // flip the page to its spinner.
+        refreshData: () async {
+          await provider.fetchDetails(widget.requestId, force: true);
+          if (mounted) await widget.refreshList();
+        },
       ),
     );
   }

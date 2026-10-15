@@ -5,6 +5,7 @@ import '../../modals/audit_history_by_id_modal.dart';
 import '../../providers/salaryAdvanceProviders/employee_early_payout_details_provider.dart';
 import '../../providers/salaryAdvanceProviders/employee_early_payouts_provider.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/general/details_app_bar_actions.dart';
 import '../../widgets/general/expandable_fab.dart';
 import 'early_payout_details_screen.dart';
 
@@ -12,7 +13,7 @@ import 'early_payout_details_screen.dart';
 /// page itself is [EarlyPayoutDetailsScreen], shared with My Early Payouts; this
 /// adds the per-record audit history (`audit-view`, a FAB action) and Mark as
 /// Paid (an app-bar action, gated on the response's `can_mark_as_paid` — the doc
-/// lists no permission for it). HR only watches the Signatories tab.
+/// lists no permission for it). Signatories open from an app-bar icon.
 class EmployeeEarlyPayoutDetailsScreen extends StatelessWidget {
   final int requestId;
 
@@ -69,10 +70,11 @@ class EmployeeEarlyPayoutDetailsScreen extends StatelessWidget {
       showEmployeeInForm: true,
       extraAppBarActions: [
         if (provider.details?.canMarkAsPaid == true)
-          IconButton(
-            tooltip: 'Mark as Paid',
+          DetailsBarAction(
+            label: 'Mark as Paid',
+            icon: Icons.done_all_rounded,
+            color: Colors.green,
             onPressed: () => _markAsPaid(context, provider, refreshList),
-            icon: const Icon(Icons.done_all_rounded, color: Colors.green),
           ),
       ],
       extraFabActions: [

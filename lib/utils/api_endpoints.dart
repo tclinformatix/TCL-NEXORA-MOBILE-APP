@@ -389,6 +389,17 @@ class ApiEndpoints {
       '$employeeLeaveManagementBaseUrl/$pk/cancel/';
   static String employeeLeaveManagementDownloadPdf(String pk) =>
       '$employeeLeaveManagementBaseUrl/$pk/download_leave_request_pdf/';
+  // Leave approves through its own chain, not ERP's engine. Unlike the routes
+  // above, the `{pk}` here is a signatory's `approval_id` (from the request's
+  // `approvals[].all_signatories[]`), not the leave request's id.
+  static String employeeLeaveManagementApprove(String approvalId) =>
+      '$employeeLeaveManagementBaseUrl/$approvalId/approve/';
+  static String employeeLeaveManagementReject(String approvalId) =>
+      '$employeeLeaveManagementBaseUrl/$approvalId/reject/';
+  static String employeeLeaveManagementOverrideApprove(String approvalId) =>
+      '$employeeLeaveManagementBaseUrl/$approvalId/override-approve/';
+  static String employeeLeaveManagementOverrideReject(String approvalId) =>
+      '$employeeLeaveManagementBaseUrl/$approvalId/override-reject/';
 
   // My Leave Requests (self-service counterpart of Employee Leave Management)
   static const String myLeaveRequestBaseUrl =
@@ -1323,8 +1334,20 @@ class ApiEndpoints {
       '$erpSignatoryApprovalBaseUrl/override-approve/';
   static const String erpSignatoryOverrideReject =
       '$erpSignatoryApprovalBaseUrl/override-reject/';
-  static String erpSignatoryApprovalHistoryById(String pk) =>
-      '$erpSignatoryApprovalBaseUrl/$pk/get-approval-history/';
   static const String erpSignatoryApprovalHistory =
       '$erpSignatoryApprovalBaseUrl/get-approval-model-history/';
+
+  // HRM signatory bridge (HRM backend). HRM tasks are approved in ERP's engine,
+  // so HRM relays each decision there as the signed-in employee; the approval
+  // `pk` is still ERP's, taken from the record's `signatory_details`. Do not
+  // point these at the ERP routes above - the HRM host does not serve them.
+  static const String hrmSignatoryBaseUrl = '/signatory';
+  static String hrmSignatoryApprove(String approvalPk) =>
+      '$hrmSignatoryBaseUrl/$approvalPk/approve/';
+  static String hrmSignatoryReject(String approvalPk) =>
+      '$hrmSignatoryBaseUrl/$approvalPk/reject/';
+  static const String hrmSignatoryOverrideApprove =
+      '$hrmSignatoryBaseUrl/override-approve/';
+  static const String hrmSignatoryOverrideReject =
+      '$hrmSignatoryBaseUrl/override-reject/';
 }

@@ -6,11 +6,11 @@ import '../../models/salaryAdvance/salary_advance_details_models.dart';
 import '../../providers/salaryAdvanceProviders/my_advance_details_provider.dart';
 import '../../repositories/salaryAdvanceRepositories/my_advance_repository.dart';
 import '../../routes/app_routes.dart';
-import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
+import '../../widgets/general/details_app_bar_actions.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
 import '../../widgets/general/show_toast_message.dart';
@@ -175,7 +175,7 @@ class _MyAdvanceDetailsViewState extends State<_MyAdvanceDetailsView> {
     final hasSignatories = signatories?.layers.isNotEmpty == true;
 
     return DefaultTabController(
-      length: hasSignatories ? 3 : 2,
+      length: 2,
       child: Scaffold(
         body: NestedScrollView(
           headerSliverBuilder: (context, innerBoxIsScrolled) => [
@@ -192,26 +192,33 @@ class _MyAdvanceDetailsViewState extends State<_MyAdvanceDetailsView> {
               subtitle: details == null
                   ? null
                   : salaryAdvanceStatusLabel(details.status),
-              actions: [if (details != null) _buildPdfMenu(provider)],
-              appBarBottomWidget: PreferredSize(
-                preferredSize: const Size.fromHeight(kToolbarHeight - 14),
+              actions: buildDetailsAppBarActions(
+                signatories: hasSignatories && signatories != null
+                    ? DetailsBarAction(
+                        label: 'Signatories',
+                        icon: Icons.groups_rounded,
+                        onPressed: () => _openSignatories(
+                          signatories,
+                          details?.signatoryHistory,
+                        ),
+                      )
+                    : null,
+                actions: [if (details != null) _pdfAction(provider)],
+              ),
+              appBarBottomWidget: const PreferredSize(
+                preferredSize: Size.fromHeight(kToolbarHeight - 14),
                 child: TabBar(
                   isScrollable: true,
                   tabAlignment: TabAlignment.start,
                   tabs: [
-                    const TabHeader(
+                    TabHeader(
                       title: 'Details',
                       icon: Icons.info_outline_rounded,
                     ),
-                    const TabHeader(
+                    TabHeader(
                       title: 'Recovery',
                       icon: Icons.event_repeat_rounded,
                     ),
-                    if (hasSignatories)
-                      const TabHeader(
-                        title: 'Signatories',
-                        icon: Icons.groups_rounded,
-                      ),
                   ],
                 ),
               ),
@@ -227,25 +234,6 @@ class _MyAdvanceDetailsViewState extends State<_MyAdvanceDetailsView> {
                 onDelete: _confirmDelete,
               ),
               _buildRecoveryTab(provider),
-              if (hasSignatories && details != null && signatories != null)
-                SignatoryDetailsSection(
-                  taskType: SignatoryTaskType.salaryAdvance,
-                  taskObjectId: signatories.taskObjectId.isEmpty
-                      ? details.id.toString()
-                      : signatories.taskObjectId,
-                  title: 'Salary Advance Signatories',
-                  auditHistoryTitle: 'Signatory Audit History',
-                  signatories: signatories.layers,
-                  // The requester only watches the chain.
-                  hasApprovePermission: false,
-                  hasRejectPermission: false,
-                  hasOverridePermission: false,
-                  hasAuditViewPermission: false,
-                  backend: BackendSource.hrm,
-                  // Refetches the details only: re-running the permission check
-                  // would flip the page to its spinner and reset the tab.
-                  refreshData: () => provider.fetchDetails(_id, force: true),
-                ),
             ],
           ),
         ),
@@ -267,52 +255,53 @@ class _MyAdvanceDetailsViewState extends State<_MyAdvanceDetailsView> {
 
   /// The advance application. The company may have more than one template
   /// active and not enforce its default, in which case the employee picks.
-  Widget _buildPdfMenu(MyAdvanceDetailsProvider provider) {
-    if (provider.downloadStatus == DataUiStatus.loading) {
-      return const Padding(
-        padding: EdgeInsets.all(12),
-        child: SizedBox.square(
-          dimension: 24,
-          child: CircularProgressIndicator(strokeWidth: 2),
-        ),
-      );
-    }
-
+  DetailsBarAction _pdfAction(MyAdvanceDetailsProvider provider) {
     final templates = provider.applicationTemplates;
+    final loading = provider.downloadStatus == DataUiStatus.loading;
     if (templates?.canChoose != true) {
-      return IconButton(
-        tooltip: 'Download Application',
-        icon: const Icon(Icons.picture_as_pdf_rounded),
+      return DetailsBarAction(
+        label: 'Download Application',
+        icon: Icons.picture_as_pdf_rounded,
+        loading: loading,
         onPressed: () => provider.downloadApplication(_id),
       );
     }
 
-    return PopupMenuButton<int>(
-      tooltip: 'Download Application',
-      icon: const Icon(Icons.picture_as_pdf_rounded),
-      onSelected: (templateId) =>
-          provider.downloadApplication(_id, templateId: templateId),
-      itemBuilder: (context) => [
+    return DetailsBarAction(
+      label: 'Download Application',
+      icon: Icons.picture_as_pdf_rounded,
+      loading: loading,
+      menu: [
         for (final template in templates!.templates)
-          PopupMenuItem<int>(
-            value: template.id,
-            child: Row(
-              spacing: 8,
-              children: [
-                Icon(
-                  template.isDefault
-                      ? Icons.star_rounded
-                      : Icons.description_outlined,
-                  size: 18,
-                  color: template.isDefault ? Colors.amber : null,
-                ),
-                Flexible(child: Text('Application — ${template.name}')),
-              ],
-            ),
+          DetailsBarMenuEntry(
+            label: 'Application — ${template.name}',
+            icon: template.isDefault
+                ? Icons.star_rounded
+                : Icons.description_outlined,
+            onSelected: () =>
+                provider.downloadApplication(_id, templateId: template.id),
           ),
       ],
     );
   }
+
+  /// The requester follows the chain; deciding on it is the approvers' page
+  /// (Salary Advance Management).
+  void _openSignatories(
+    HrmSignatoryDetails signatories,
+    SignatoryHistory? history,
+  ) {
+    showSignatoryModal(
+      context,
+      SignatoryDetailsSection.viewOnly(
+        title: 'Salary Advance Signatories',
+        signatories: signatories.layers,
+        reportedStatus: signatories.overallStatus,
+        history: history,
+      ),
+    );
+  }
+
 
   AppBar _backBar() {
     return AppBar(

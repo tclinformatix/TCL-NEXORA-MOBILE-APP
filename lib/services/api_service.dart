@@ -112,7 +112,7 @@ class ApiService {
       BackendSource? backend,
   }) async {
     try {
-      log(endpoint, name: "ApiService.POST");
+      log(endpoint, name: "ApiService.${backend != null ? '${backend.name}.' : ''}POST");
       return await _dio.post(
         endpoint,
         queryParameters: queryParams,
@@ -139,7 +139,7 @@ class ApiService {
       BackendSource? backend,
   }) async {
     try {
-      log("Endpoint: $endpoint\nQuery Parameters: $queryParams", name: "ApiService.GET");
+      log("Endpoint: $endpoint\nQuery Parameters: $queryParams", name: "ApiService.${backend != null ? '${backend.name}.' : ''}GET");
       return await _dio.get(
         endpoint,
         queryParameters: queryParams,
@@ -165,7 +165,7 @@ class ApiService {
     }
   ) async {
     try {
-      log(endpoint, name: "ApiService.PUT");
+      log(endpoint, name: "ApiService.${backend != null ? '${backend.name}.' : ''}PUT");
       return await _dio.put(
         endpoint,
         queryParameters: queryParams,
@@ -192,7 +192,7 @@ class ApiService {
     }
   ) async {
     try {
-      log(endpoint, name: "ApiService.PATCH");
+      log(endpoint, name: "ApiService.${backend != null ? '${backend.name}.' : ''}PATCH");
       return await _dio.patch(
         endpoint,
         queryParameters: queryParams,
@@ -219,7 +219,7 @@ class ApiService {
     }
   ) async {
     try {
-      log(endpoint, name: "ApiService.DELETE");
+      log(endpoint, name: "ApiService.${backend != null ? '${backend.name}.' : ''}DELETE");
       return await _dio.delete(
         endpoint,
         queryParameters: queryParams,

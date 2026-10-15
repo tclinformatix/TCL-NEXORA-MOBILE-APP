@@ -29,11 +29,12 @@ class BudgetHeaderDetail {
   final int latestVersionPk;
   final List<BudgetVersionDetail> boqBudgetVersions;
   final Map<int, List<SignatoryDetailModel>> signatoryDetails;
+  final SignatoryHistory? signatoryHistory;
   final DateTime createdAt;
   final CreatedByDetail? createdBy;
   final double estimatedCost;
 
-  BudgetHeaderDetail({required this.uuid, required this.title, required this.boqHeaderPk, required this.boqHeaderCode, required this.boqHeaderProjectCode, required this.boqHeaderProjectName, required this.statusDisplay, required this.canSubmit, required this.canResubmit, required this.latestVersionPk, required this.boqBudgetVersions, required this.signatoryDetails, required this.createdAt, required this.createdBy, required this.estimatedCost});
+  BudgetHeaderDetail({required this.uuid, required this.title, required this.boqHeaderPk, required this.boqHeaderCode, required this.boqHeaderProjectCode, required this.boqHeaderProjectName, required this.statusDisplay, required this.canSubmit, required this.canResubmit, required this.latestVersionPk, required this.boqBudgetVersions, required this.signatoryDetails, this.signatoryHistory, required this.createdAt, required this.createdBy, required this.estimatedCost});
 
   factory BudgetHeaderDetail.fromJson(Map<String, dynamic> json) => BudgetHeaderDetail(
     uuid: json['id'] ?? '',
@@ -57,6 +58,7 @@ class BudgetHeaderDetail {
           }).toList()
       );
     }),
+    signatoryHistory: SignatoryHistory.tryParse(json['signatory_history']),
     createdAt: DateTime.parse(json['created_at']).toLocal(),
     createdBy: json['created_by'] != null ? CreatedByDetail.fromJson(json['created_by'] as Map<String, dynamic>) : null,
     estimatedCost: json['boq_header_line_estimated_cost']?.toDouble() ?? 0.0,

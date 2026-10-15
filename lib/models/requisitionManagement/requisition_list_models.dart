@@ -665,7 +665,7 @@ class RequisitionDetailModel {
   final bool canDelete;
   final bool canSubmit;
   final Map<int, List<SignatoryDetailModel>> signatoryDetails;
-  final Map<String, dynamic> signatoryHistory;
+  final SignatoryHistory? signatoryHistory;
   final CanRaiseForPoModel canRaiseForPo;
   final BudgetSummaryModel budgetSummary;
 
@@ -782,7 +782,7 @@ class RequisitionDetailModel {
             }).toList()
         );
       }),
-      signatoryHistory: json['signatory_history'] as Map<String, dynamic>? ?? {},
+      signatoryHistory: SignatoryHistory.tryParse(json['signatory_history']),
       canRaiseForPo: CanRaiseForPoModel.fromJson(json['can_raise_for_po'] as Map<String, dynamic>),
       budgetSummary: BudgetSummaryModel.fromJson(json['budget_summary'] as Map<String, dynamic>),
     );

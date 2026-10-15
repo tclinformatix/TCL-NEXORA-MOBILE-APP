@@ -8,13 +8,13 @@ import '../../providers/salaryAdvanceProviders/salary_advance_details_provider.d
 import '../../providers/salaryAdvanceProviders/salary_advance_management_provider.dart';
 import '../../repositories/salaryAdvanceRepositories/salary_advance_management_repository.dart';
 import '../../routes/app_routes.dart';
-import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/dialogs/confirmation_dialogs.dart';
 import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
+import '../../widgets/general/details_app_bar_actions.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
 import '../../widgets/general/show_toast_message.dart';
@@ -35,7 +35,8 @@ import 'utils/salary_advance_utils.dart';
 /// disbursements for the Disbursements tab. Update, submit, delete, disburse,
 /// void and the two PDFs are only available here, each gated on its permission
 /// and — where the response carries one — its `can_*` flag. The Signatories
-/// tab appears once the advance has approval layers; it is view-only.
+/// tab appears once the advance has approval layers; approve / reject /
+/// override are offered per approver from the response's own `can_*` flags.
 ///
 /// The provider is scoped to this route (not registered app-wide like the
 /// list's) so the History tab can push another advance's page on top of this
@@ -403,7 +404,7 @@ class _SalaryAdvanceDetailsViewState extends State<_SalaryAdvanceDetailsView> {
     final disburseReady = canDisburse && provider.disbursementsReady;
 
     return DefaultTabController(
-      length: hasSignatories ? 5 : 4,
+      length: 4,
       child: Scaffold(
         body: NestedScrollView(
           headerSliverBuilder: (context, innerBoxIsScrolled) => [
@@ -420,48 +421,52 @@ class _SalaryAdvanceDetailsViewState extends State<_SalaryAdvanceDetailsView> {
               subtitle: details == null
                   ? null
                   : '${details.displayName} (${details.employeeId})',
-              actions: [
-                if (canDisburse)
-                  IconButton(
-                    tooltip: disburseReady
-                        ? 'Disburse'
-                        : (provider.disbursementsError != null
-                              ? '${provider.disbursementsError} Pull down to refresh and try again.'
-                              : 'Loading disbursements…'),
-                    onPressed: disburseReady
-                        ? () => _openDisburseModal(details)
-                        : null,
-                    icon: const Icon(Icons.payments_outlined),
-                  ),
-                if (details != null) _buildPdfMenu(provider),
-              ],
-              appBarBottomWidget: PreferredSize(
-                preferredSize: const Size.fromHeight(kToolbarHeight - 14),
+              actions: buildDetailsAppBarActions(
+                signatories: hasSignatories && signatories != null
+                    ? DetailsBarAction(
+                        label: 'Signatories',
+                        icon: Icons.groups_rounded,
+                        onPressed: () => _openSignatories(signatories),
+                      )
+                    : null,
+                actions: [
+                  if (canDisburse)
+                    DetailsBarAction(
+                      label: disburseReady
+                          ? 'Disburse'
+                          : (provider.disbursementsError != null
+                                ? '${provider.disbursementsError} Pull down to refresh and try again.'
+                                : 'Loading disbursements…'),
+                      icon: Icons.payments_outlined,
+                      onPressed: disburseReady
+                          ? () => _openDisburseModal(details)
+                          : null,
+                    ),
+                  if (details != null) _pdfAction(provider),
+                ],
+              ),
+              appBarBottomWidget: const PreferredSize(
+                preferredSize: Size.fromHeight(kToolbarHeight - 14),
                 child: TabBar(
                   isScrollable: true,
                   tabAlignment: TabAlignment.start,
                   tabs: [
-                    const TabHeader(
+                    TabHeader(
                       title: 'Details',
                       icon: Icons.info_outline_rounded,
                     ),
-                    const TabHeader(
+                    TabHeader(
                       title: 'Recovery',
                       icon: Icons.event_repeat_rounded,
                     ),
-                    const TabHeader(
+                    TabHeader(
                       title: 'Disbursements',
                       icon: Icons.payments_outlined,
                     ),
-                    const TabHeader(
+                    TabHeader(
                       title: 'History',
                       icon: Icons.history_rounded,
                     ),
-                    if (hasSignatories)
-                      const TabHeader(
-                        title: 'Signatories',
-                        icon: Icons.groups_rounded,
-                      ),
                   ],
                 ),
               ),
@@ -506,24 +511,6 @@ class _SalaryAdvanceDetailsViewState extends State<_SalaryAdvanceDetailsView> {
                   onRefresh: () => provider.fetchStats(_id, force: true),
                   onOpenAdvance: _openAdvance,
                 ),
-                if (hasSignatories && details != null && signatories != null)
-                  SignatoryDetailsSection(
-                    taskType: SignatoryTaskType.salaryAdvance,
-                    taskObjectId: signatories.taskObjectId.isEmpty
-                        ? details.id.toString()
-                        : signatories.taskObjectId,
-                    title: 'Salary Advance Signatories',
-                    auditHistoryTitle: 'Signatory Audit History',
-                    signatories: signatories.layers,
-                    hasApprovePermission: false,
-                    hasRejectPermission: false,
-                    hasOverridePermission: false,
-                    hasAuditViewPermission: false,
-                    backend: BackendSource.hrm,
-                    // Refetches the details only: re-running the permission check
-                    // would flip the page to its spinner and reset the tab.
-                    refreshData: () => provider.fetchDetails(_id, force: true),
-                  ),
               ],
             ),
           ),
@@ -535,68 +522,59 @@ class _SalaryAdvanceDetailsViewState extends State<_SalaryAdvanceDetailsView> {
   /// Application (any user who can view the advance) and Advance Statement
   /// (`export`). The application asks which template when the company hasn't
   /// enforced its default and more than one is active.
-  Widget _buildPdfMenu(SalaryAdvanceDetailsProvider provider) {
-    if (provider.downloadStatus == DataUiStatus.loading) {
-      return const Padding(
-        padding: EdgeInsets.all(12),
-        child: SizedBox.square(
-          dimension: 24,
-          child: CircularProgressIndicator(strokeWidth: 2),
-        ),
-      );
-    }
-
+  DetailsBarAction _pdfAction(SalaryAdvanceDetailsProvider provider) {
     final templates = provider.applicationTemplates;
     final choose = templates?.canChoose == true;
 
-    return PopupMenuButton<Object>(
-      tooltip: 'Download',
-      icon: const Icon(Icons.picture_as_pdf_rounded),
-      onSelected: (value) {
-        if (value == _statementAction) {
-          provider.downloadStatement(_id);
-        } else {
-          provider.downloadApplication(
-            _id,
-            templateId: value is int ? value : null,
-          );
-        }
-      },
-      itemBuilder: (context) => [
+    return DetailsBarAction(
+      label: 'Download',
+      icon: Icons.picture_as_pdf_rounded,
+      loading: provider.downloadStatus == DataUiStatus.loading,
+      menu: [
         if (choose)
           for (final template in templates!.templates)
-            PopupMenuItem<Object>(
-              value: template.id,
-              child: Row(
-                spacing: 8,
-                children: [
-                  Icon(
-                    template.isDefault
-                        ? Icons.star_rounded
-                        : Icons.description_outlined,
-                    size: 18,
-                    color: template.isDefault ? Colors.amber : null,
-                  ),
-                  Flexible(child: Text('Application — ${template.name}')),
-                ],
-              ),
+            DetailsBarMenuEntry(
+              label: 'Application — ${template.name}',
+              icon: template.isDefault
+                  ? Icons.star_rounded
+                  : Icons.description_outlined,
+              onSelected: () =>
+                  provider.downloadApplication(_id, templateId: template.id),
             )
         else
-          const PopupMenuItem<Object>(
-            value: _applicationAction,
-            child: Text('Download Application'),
+          DetailsBarMenuEntry(
+            label: 'Download Application',
+            icon: Icons.description_outlined,
+            onSelected: () => provider.downloadApplication(_id),
           ),
         if (provider.hasExportPermission)
-          const PopupMenuItem<Object>(
-            value: _statementAction,
-            child: Text('Download Advance Statement'),
+          DetailsBarMenuEntry(
+            label: 'Download Advance Statement',
+            icon: Icons.receipt_long_outlined,
+            onSelected: () => provider.downloadStatement(_id),
           ),
       ],
     );
   }
 
-  static const _applicationAction = 'application';
-  static const _statementAction = 'statement';
+  void _openSignatories(HrmSignatoryDetails signatories) {
+    final provider = context.read<SalaryAdvanceDetailsProvider>();
+    showSignatoryModal(
+      context,
+      SignatoryDetailsSection.hrm(
+        details: signatories,
+        title: 'Salary Advance Signatories',
+        history: provider.details?.signatoryHistory,
+        // A decision can approve or reject the advance, which the list shows.
+        // Refetches the details only: re-running the permission check would
+        // flip the page to its spinner and reset the tab.
+        refreshData: () async {
+          await provider.fetchDetails(_id, force: true);
+          if (mounted) await _refreshList();
+        },
+      ),
+    );
+  }
 
   AppBar _backBar() {
     return AppBar(

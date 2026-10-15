@@ -298,8 +298,9 @@ period report is a smaller `AppBarChart` example.
 
 | Widget | Use for |
 |---|---|
-| `CustomSliverAppBar` | The app bar for every list/details screen — `title`, `subtitle`, `appBarBottomWidget` (search field, or a `TabBar` for details screens), `actions`. |
+| `CustomSliverAppBar` | The app bar for every list/details screen — `title`, `subtitle`, `appBarBottomWidget` (search field, or a `TabBar` for details screens), `actions` (on a details screen build them with `buildDetailsAppBarActions`). |
 | `ModalHeaderSliverAppBar` | The header inside every `showModalBottomSheet` form/modal — icon, title (or `titleWidget`), close button. |
+| `buildDetailsAppBarActions` + `DetailsBarAction` (`details_app_bar_actions.dart`) | The `actions` of every details screen's `CustomSliverAppBar`: Signatories icon first, then the screen's other actions, collapsing by count (>3 → overflow menu, 3 → compact icons, <3 → normal). See [App bar actions](#app-bar-actions-on-a-details-screen). || `SignatoryDetailsSection` + `showSignatoryModal` (`lib/widgets/sections/`) | The signatory chain of any record, opened as a modal from an app-bar icon — layers, decisions, overall-status chip, and a history page inside the same modal. See [Signatory approval modal](#signatory-approval-modal). |
 | `TimelineEntry` | Timeline row with an optional expandable body and connector. Pass `nodeChild` for a number, icon, or short text inside the circular node; it is padded and scaled down to stay inside the node. |
 | `LeavePolicyApprovalWorkflow` (`lib/widgets/sections/`) | Shared responsive approval-hierarchy editor/viewer used by Leave Policy forms and details. It renders optional line-manager/department-lead stages, signatory-skip rules, the mandatory final-sanction stage, and a live flow preview. Omit callbacks for read-only details mode. |
 | `PayrollBreakdownView` (`lib/widgets/sections/`) + `PayrollBreakdownModel` (`lib/models/payroll_breakdown_models.dart`) | The approved payroll snapshot (`payroll_breakdown` in a payroll-record-backed response): an Earnings & Additions / Deductions & Recoveries ledger (side by side from 640px wide, stacked below), payment-status chip, settlement strip ending in net payable, plus "Outstanding Brought Forward" (only when non-empty) and "Outstanding Deductions (Carried Forward)" cards. Mirrors the web `PayrollBreakdownView`; the model's getters take each figure from its section first and fall back to `totals`. Pass `breakdown: null` for the "no snapshot" card and `requestedAmount` to add a "Requested Early Payout" figure. |
@@ -650,37 +651,91 @@ permission/data-driven *dynamic* tabs instead of a fixed set):
   with a reason, not hidden.
 - An id that a details page can't derive from its own response (here the company, needed by the ERP
   pickers) travels in the route arguments — use a small args class rather than overloading a bare int.
+- **Signatories are not a tab.** If the record has an approval chain, add a Signatories icon to the app bar and open the
+  [signatory modal](#signatory-approval-modal); the screen's tabs stay the record's own content. The app bar's `actions` come
+  from [`buildDetailsAppBarActions`](#app-bar-actions-on-a-details-screen).
 
-#### Signatory approval tab
+#### Signatory approval modal
 
-Some details endpoints include signatory approval data even when the feature API document does not
-list separate signatory action endpoints. `requisition_details_screen.dart` is the reference UI and
-`SignatoryDetailsSection` (`lib/widgets/sections/signatory_details_section.dart`) is the reusable
-implementation. Do not rebuild the layer cards, approve/reject dialogs, override actions, or
-signatory-entry audit modal in the feature screen.
+A record's signatory chain is **never a tab**. Every details screen — ERP, HRM and leave — opens it as a
+**modal**, from a `Signatories` icon in the app bar's `actions`, shown only once the chain has layers. The
+chain is the same UI everywhere; what a decision *calls* is the only thing that varies. Do not rebuild the
+layer cards, the approve/reject dialogs, the overall-status chip or the history view in a feature screen.
 
-- Normalize the details response into `Map<int, List<SignatoryDetailModel>>`. ERP responses may put
-  the layer-number map directly in `signatory_details`; HRM responses may wrap it as
-  `signatory_details.data` and also provide `task_type`, `task_object_id`, and
-  `task_content_type_id`. Keep the wrapper metadata in the feature detail model and pass only the
-  normalized layer map to `SignatoryDetailsSection`.
-- Make the tab dynamic: show the **Signatories** tab only after details have loaded and the normalized
-  layer map is non-empty. Include the conditional tab in both `TabBar.tabs` and
-  `TabBarView.children`, and keep their lengths identical (the requisition details screen demonstrates
-  this pattern).
-- Pass the task type and task object id from the response where available. Add a typed
-  `SignatoryTaskType` mapping when introducing a new backend task name; its API name must exactly
-  match the backend value (for example `attendance_regularization_request`).
-- Pass the feature's documented permission booleans to the section. The response-level
-  `can_approve`, `can_reject`, and override flags are an additional per-entry gate, not a replacement
-  for permission checks. Do not invent approve/reject/override permission requests if the feature
-  document assigns those actions to another permission such as `update`.
-- Pass the owning `BackendSource` to `SignatoryDetailsSection`: `.erp` is the default, while an HRM
-  feature must pass `.hrm`. Approval, rejection, override, and signatory-entry history calls all need
-  to use that same backend.
-- `refreshData` must refetch the parent details after a successful signatory action so the layer
-  states and available buttons update. The shared section awaits the action before refreshing; keep
-  this ordering if the component is changed.
+**The pieces** (`lib/widgets/sections/` unless noted):
+
+| Piece | Role |
+|---|---|
+| `SignatoryDetailsSection` + `showSignatoryModal(context, section)` | The chain body and the call that opens it. The section is built with one of four constructors (below); `showSignatoryModal` wraps it in the modal. |
+| `signatory_modal_shell.dart` (`showSignatorySheet`, `SignatoryModalScope`, `SignatoryModalHeader`) | The sheet: one fixed `ModalHeaderSliverAppBar` (title follows the page, close always closes the whole modal) over **a navigator of its own** — the chain is its first page, history a pushed page. `SignatoryModalScope.closeOf(context)` closes the whole modal from inside a page (a plain `Navigator.pop` would only leave the page). `SignatoryModalHeader` is the sub-header row used inside a page. |
+| `SignatoryLayerCards`, `SignatoryStatusChip`, `signatoryStatusColor` | The layer cards, shared by the live chain and every past round (read-only when `onAction` is null). |
+| `SignatoryHistoryPage` | The record's earlier approval rounds, one at a time, newest first, with Previous/Next. |
+| `lib/widgets/general/details_app_bar_actions.dart` | `buildDetailsAppBarActions(signatories:, actions:)` — see [App bar actions](#app-bar-actions-on-a-details-screen). |
+| `lib/models/signatory_details_model.dart` | `SignatoryDetailModel`, `HrmSignatoryDetails`, `SignatoryHistory`, `signatoryOverallStatus()`. |
+| `lib/providers/signatory_details_provider.dart` | `SignatoryDecisions` (the four calls) and `SignatoryDetailsProvider` (the app-wide runner behind the ERP/HRM ones). |
+
+**Pick the constructor by who decides and where it goes:**
+
+| Constructor | For | Decisions go to |
+|---|---|---|
+| `.erp(taskType:, taskObjectId:, …)` | ERP records (requisition, voucher, budget header) | ERP host: `system-manager/signatory-layer-approval/{pk}/approve\|reject/`; an override finds the task by ERP content type (`signatory-utils/content-list/?model_name=`, cached) + the record's id |
+| `.hrm(details: HrmSignatoryDetails, …)` | HRM records (salary advance, investment, encashment, early payout, regularization) | HRM bridge: `signatory/{pk}/approve\|reject/`; an override posts `task_type`, `task_content_type_id`, `task_object_id` **taken from the response's `signatory_details`** — no lookup |
+| `.custom(decisions:, …)` | Leave requests, whose chain is its own (not ERP's engine) | Leave's endpoints, keyed by the signatory's **`approval_id`** (not the request id) — see `EmployeeLeaveManagementDetailsProvider.approvalDecisions` |
+| `.viewOnly(…)` | The requester's own page ("My …"), which follows the chain and decides nothing | nothing; no buttons whatever the flags say |
+
+**Data.**
+- ERP responses put the layer map directly in `signatory_details`; HRM wraps it (`data`, plus `overall_status`,
+  `task_type`, `task_content_type_id`, `task_object_id`). Parse an HRM wrapper with `HrmSignatoryDetails.fromJson` —
+  never write a per-feature wrapper class. Leave's `approvals[].all_signatories[]` maps onto the same entry via
+  `SignatoryDetailModel.leaveLayersFromJson` (`pk` = `approval_id`).
+- The detail model carries **both** `signatoryDetails` and `signatoryHistory` (`SignatoryHistory.tryParse(json['signatory_history'])`).
+  `null` means the feature has no history (leave) and hides the history button; an empty history shows an empty page.
+- Pass the section the *loaded* details when the icon is pressed (a snapshot): the modal does not watch the provider.
+
+**Which buttons exist is the server's call.** Each entry arrives with `can_approve` / `can_reject` /
+`can_override_approve` / `can_override_reject` already worked out for the signed-in employee. ERP's and HRM's
+endpoints check only that the caller is signed in, so **do not gate them on feature permissions and do not invent
+approve/reject/override permission requests** (ERP declares none for requisition, so such a gate would hide the buttons
+for good). Self-service responses come back with every flag off (`all_false`). The one exception is leave, whose endpoints
+*do* enforce the `approve` / `reject` / `override` permissions: its provider narrows the server's flags by them
+(`EmployeeLeaveManagementDetailsProvider.approvals`).
+
+**The modal's structure.** The sheet owns one fixed `ModalHeaderSliverAppBar` — **Signatory Approval** on the chain,
+**Signatory Approval History** once the history page is pushed — and its close button always closes the *whole* modal. The
+nested navigator (chain page, history page) fills the space under it. Never put a `ModalHeaderSliverAppBar` inside a page of
+this navigator: its `Navigator.of(context).pop()` would pop the page, not the modal, and leave a blank sheet. The chain page
+opens with a row of the feature title, a status chip (the overall status — HRM's `overall_status`, else the last layer's
+status via `signatoryOverallStatus`; leave passes the request's own `status` as `reportedStatus`), a **History** button when
+the section has a `history`, and the decided-layers count. There is **no per-approver audit button and no signatory-history
+endpoint** — the web dropped both. History is just `signatory_history` from the details response (`{count, results: [{round,
+layers}]}`, newest round first, only the first page is ever sent) and opens as a *page of the same modal*, with a back arrow
+and Previous/Next by round: never open a second modal on top of the first.
+
+**After a decision** the modal closes itself and then calls `refreshData`, so the screen behind it never shows stale
+buttons. `refreshData` should refetch the **details only** (re-running the permission check would flip the page to its
+spinner) and, when the status shows in the list, the list too — the providers share no state.
+
+**Tests.** Pump the modal through a button that calls `showSignatoryModal` (`signatory_details_section_test.dart` is the
+template), with fake `SignatoryDecisions` that record calls. Dialog tests need the confirm button found inside the
+`AlertDialog` (`find.bySubtype<ElevatedButton>()`), since the entry buttons share its label.
+
+#### App bar actions on a details screen
+
+Build a details screen's `CustomSliverAppBar.actions` with `buildDetailsAppBarActions`, never a hand-made list of
+`IconButton`s. Describe each action as a `DetailsBarAction(label:, icon:, onPressed:, color:, loading:, menu:)` and pass the
+Signatories icon separately as `signatories:`. How they are drawn depends on the count **including Signatories**:
+
+- **more than 3** — Signatories stays an icon button; every other action moves into one overflow `PopupMenuButton`
+  (an action that is itself a menu, like "which PDF", contributes its entries to it);
+- **exactly 3** — three icon buttons at `VisualDensity.compact`;
+- **fewer** — ordinary icon buttons.
+
+`loading: true` shows a spinner (icon mode) or a disabled `label…` entry (overflow). The filter icon of a list screen is
+unrelated — see [§7 → Search bar](#search-bar--filters-top-level-list-screens).
+
+If removing the Signatories tab leaves a screen with a single tab, drop the `TabBar`/`TabBarView` and make that tab the
+`NestedScrollView` body (Early Payout, Investment, Encashment, Regularization and Budget Items did).
+
 
 ### Form modal
 
@@ -933,6 +988,13 @@ See the [Attendance Records case study](#attendance-records-file-split) and
   warnings/infos unrelated to any given feature (it was a single unused import in
   `report_sections.dart` when My Early Payouts was built, and ~53 earlier). Get a baseline count before your changes;
   your bar is 0 *new* issues, not 0 total.
+- **Tests must use `material_ui`, and toasts leak between tests.** Import `package:material_ui/material_ui.dart`
+  (never `package:flutter/material.dart`) in widget/provider tests: this app's `showDialog` needs `material_ui`'s own
+  localizations, so a test built on Flutter's `MaterialApp` fails with "No MaterialLocalizations found". Anything that
+  calls `CustomToast.showToast` also needs a `ToastificationWrapper` in the tree, and the toast manager is global —
+  `pump(duration)` elapses *before* it builds a frame, so a toast shown in that frame is still on screen when the test
+  ends and trips "Timer is still pending" in the next one. Settle with three pumps: `pump()` (show), `pump(10s)`
+  (expire), `pump(1s)` (finish the dismiss animation).
 
 ---
 
@@ -1075,9 +1137,9 @@ features again — not required reading for unrelated feature work.
 - Submit (`submit` permission, `details.canSubmit`) and Delete (`delete` permission,
   `details.canDelete`) are details-page-only FAB actions, alongside Edit and Audit History — up to 4
   actions, so `ExpandableFab`.
-- Signatories tab reuses `SignatoryDetailsSection` exactly like Employee Regularization Details, but
-  with `hasApprovePermission`/`hasRejectPermission` hard-coded `false` — a requester reviewing their
-  own request's signatory layers shouldn't get approve/reject actions on it.
+- Signatories open as a modal from an app-bar icon (the [signatory modal](#signatory-approval-modal)). This page
+  uses `SignatoryDetailsSection.viewOnly` where Employee Regularization Details uses `.hrm` — a requester
+  reviewing their own request's signatory layers shouldn't get approve/reject actions on it.
 
 ### Requisition Management (`lib/screens/requisitionManagement/`)
 
@@ -1326,8 +1388,10 @@ page (the web page is a better spec than a stale doc — read it first):
 `salary_advance_details_screen.dart`, with its own `SalaryAdvanceDetailsProvider`. Three endpoints load
 together and fail independently, each with its own `DataUiStatus`: `fetch-advance` (Details tab),
 `employee-statistics?advance_id=` (Recovery and History tabs) and `{pk}/disbursements/` (Disbursements
-tab). A fourth tab, Signatories, appears when the advance has approval layers and is view-only
-(`SignatoryTaskType.salaryAdvance` → `salary_advance`).
+tab). Signatories are not a tab: when the advance has approval layers, a Signatories icon in the app bar opens the
+[signatory modal](#signatory-approval-modal) (`SignatoryDetailsSection.hrm`), where an approver can approve, reject or
+override from the response's own `can_*` flags. The app bar is Signatories + Disburse + the PDF menu, so the three are
+compact icon buttons.
 
 - **The provider is scoped to the route**, not registered in `main.dart`: `SalaryAdvanceDetailsScreen`
   is a thin widget that creates a `ChangeNotifierProvider` and builds the real view under it. The
@@ -1424,7 +1488,8 @@ shared fakes in `test/helpers/my_advance_fixtures.dart`.
   details page without either provider carrying it — a modal can't read a route-scoped provider (see [§7](#details-screen-with-tabs)).
 - **Details page.** Route-scoped `MyAdvanceDetailsProvider`, route args `MyAdvanceDetailsArgs(advanceId, companyId)`. Two
   independent slices (the advance; the portfolio for the schedule) so a failed schedule leaves the advance readable. Tabs: Details,
-  Recovery, plus a view-only Signatories tab once approval layers exist — the requester can see who still has to sign. Edit /
+  Recovery, plus a view-only Signatories icon in the app bar (opens the [signatory modal](#signatory-approval-modal), `.viewOnly`)
+  once approval layers exist — the requester can see who still has to sign. Edit /
   submit / delete are FAB actions; the application PDF is an app-bar icon needing only `view`, with a template menu when the
   company allows a choice. No audit history (its endpoints are management-only). The list refetches when the page pops, instead of
   the two providers knowing about each other.
@@ -1446,12 +1511,16 @@ Built in two passes: list screen first (filters/search/pagination/bulk approve-r
 history), details screen + create/edit form modal added second, once the detail/create/update API
 shapes were confirmed.
 
-- **Signatory approval deliberately not built.** The detail response's `approvals` array is shaped
-  differently from the established [Signatory approval tab](#signatory-approval-tab) pattern
-  (`SignatoryDetailsSection` / `Map<int, List<SignatoryDetailModel>>`), and per explicit instruction
-  this feature (plus others expected to reuse the same divergent shape) leaves it alone for now.
-  `EmployeeLeaveRequestDetailModel` does not parse `approvals` at all — don't add a Signatories tab
-  here until that normalization work happens.
+- **Leave runs its own approval chain — not ERP's, not HRM's bridge.** The detail response's `approvals[].all_signatories[]`
+  (line manager → department head → signatory layers, each with `approval_id` and per-signatory `can_*` flags) is parsed
+  by `SignatoryDetailModel.leaveLayersFromJson` into the shared entry, and `EmployeeLeaveRequestDetailModel.approvals`
+  keeps it. Approve / reject / override-approve / override-reject are `POST leave-management/{approval_id}/…` — the id is the
+  **approval row's**, never the request's — and unlike ERP/HRM they enforce the feature's `approve` / `reject` /
+  `override` permissions, so `EmployeeLeaveManagementDetailsProvider.approvals` narrows the server's flags by them. A blank
+  approval comment is sent as `Approved` (the backend only defaults a *missing* one). The page opens the chain with
+  `SignatoryDetailsSection.custom(decisions: provider.approvalDecisions, …)` from an app-bar icon; leave has no overall
+  status of its chain, so the request's own `status` stands in as the header chip. Leave has no `signatory_history`, so no
+  history button. See the [signatory modal](#signatory-approval-modal).
 - **Update endpoint pk placement is a judgment call.** The doc gives `.../leave-management/update/`
   with no `{pk}` segment and no id in the sample body, unlike every other per-record endpoint in the
   same doc (`{pk}/detail/`, `{pk}/cancel/`, `{pk}/history/`, `{pk}/download_leave_request_pdf/`).
@@ -1483,10 +1552,10 @@ shapes were confirmed.
   which only needs the preview call when dates change) — same small-duplication tradeoff as Workshift's
   double detail-fetch, kept so each provider stays self-sufficient rather than reaching across screens.
 - **Details screen has no tabs.** Unlike the default [tabbed details screen](#details-screen-with-tabs)
-  shape, there's no Signatories tab (deferred, see above) and no other paginated related list, so it's
+  shape, signatories are a modal (an app-bar icon, see above) and there's no other paginated related list, so it's
   a single-section `Scaffold` (status/employee/leave-policy/reason/documents/audit `InfoCardDetailed`
   sections) — closer to the [singular-record](#attendance-settings-libscreensattendanceattendance_settings_screendart)
-  shape than to Workshift's two-tab pattern. Add tabs back if a Signatories tab is built later.
+  shape than to Workshift's two-tab pattern.
 - Cancel (`{pk}/cancel/`, PATCH) is the feature's "delete" — gated on the standard `delete` permission
   plus `can_cancel` from the detail response, surfaced as a FAB action using `ActionConfirmationDialog`
   (not `DeleteDialog`) since it isn't a destructive record delete.
@@ -1524,8 +1593,8 @@ a thin `MyLeaveRequestsScreen` shell (`TabBar` + `TabBarView`) whose tabs are ea
   the filter sheet and the create form, so changing it clears the policy filter and it is never submitted. The
   list loads even when the account has no company.
 - **Judgment calls / deviations from Employee Leave Management:** no audit history, no export summary, no bulk
-  approve/reject (per the doc), and **no Signatories tab** — same deferral as Employee Leave Management, because
-  `approvals` doesn't match the `SignatoryDetailsSection` shape. Edit fixes the leave policy (the doc's update
+  approve/reject (per the doc), and a **view-only** approval-chain modal (`SignatoryDetailsSection.viewOnly`, opened from
+  an app-bar icon): the requester's `approvals` carry no `can_*` flags. Edit fixes the leave policy (the doc's update
   sample includes `leave_policy`, but Employee's edit fixes it too; revisit if the web lets it change). Update
   always sends `documents: []` and `removed_docs` like the doc's sample. The preview endpoint is written
   `$baseUrlapi/...` in the doc — treated as a missing slash. Create's `leave` utils list is the same rich shape
@@ -1585,13 +1654,13 @@ Files: `models/leaveManagement/my_encashment_request_models.dart`, `MyEncashment
 - **No search box** — the doc's list filters are Status and Year only (`fetch/` does list a `search` param; add a
   search field per [§7](#search-bar--filters-top-level-list-screens) if it's wanted), so the filter icon lives in the
   app-bar `actions`.
-- **Signatories tab is built** (unlike My Leave Requests): the HRM `signatory_details.data` shape matches the
-  [Signatory approval tab](#signatory-approval-tab) pattern. Added `SignatoryTaskType.leaveEncashment`
-  (`leave_encashment`) and a feature-owned `MyEncashmentSignatoryDetailsModel`. Approve / reject / override and audit
-  are all `false` — the requester only watches — and `refreshData` refetches the details only (re-running the
-  permission check would flip the page to its spinner and reset the tab).
-- Ignoring `signatory_history` (the shared section fetches signatory audit itself) and any audit-history modal: the doc
-  lists no audit endpoints or permissions for this feature.
+- **Signatories are an HRM-bridge modal** (unlike My Leave Requests, whose chain is leave's own): the
+  `signatory_details` wrapper is the shared `HrmSignatoryDetails` and the details view opens it with
+  `SignatoryDetailsSection.hrm` from an app-bar icon, so an approver on Employee Encashment Management can decide
+  from the response's `can_*` flags (a requester's own response has them all off). `refreshData` refetches the details
+  only (re-running the permission check would flip the page to its spinner).
+- `signatory_history` is parsed into the detail model and shown from the modal's history button — no endpoint. There is no
+  other audit-history modal: the doc lists no audit endpoints or permissions for this feature.
 - **Submit is a POST, not the PATCH the doc lists.** Commit `bb8e04c` switched it deliberately ("fixes the encashment
   submit request flow"); `EncashmentRequestRepositoryBase.submitRequest` keeps that for both encashment features.
 
@@ -1670,9 +1739,10 @@ alongside. It is built on pieces shared with [Employee Early Payouts](#employee-
   params) + reason (required) + remarks; it only produces a Draft and opens the details page, like encashment, so `createRequest`
   returns the new id. Edit changes reason and remarks only (a request's run can't change), so the run is shown read-only. Update
   always sends `remarks` so it can be cleared.
-- **Details page:** two tabs (Details, plus a read-only Signatories tab once the backend returns layers — approve / reject /
-  override / audit are all `false`; `SignatoryTaskType.payrollPaymentCollection` = `payroll_payment_collection`, with a
-  feature-owned `MyEarlyPayoutSignatoryDetailsModel`). Delete / Submit / Edit are FAB actions, each gated on its permission *and*
+- **Details page:** a single page (the Details content; shared with Employee Early Payouts) with a Signatories icon in the app bar
+  once the backend returns layers, which opens the [signatory modal](#signatory-approval-modal) via `SignatoryDetailsSection.hrm`
+  — the wrapper is the shared `HrmSignatoryDetails`; decisions are offered only when the response says the employee may take them
+  (never on the requester's own page). Delete / Submit / Edit are FAB actions, each gated on its permission *and*
   the `can_*` flag; the application PDF is an app-bar icon gated on `export` + `can_export` (non-mutating, same precedent as the
   leave-request PDF). After a delete the screen reads **both** providers before awaiting, because popping disposes its `State`.
 - **The breakdown is a shared widget**, not feature code: the Employee Early Payouts screen reuses it. The web's four-column
@@ -1845,8 +1915,9 @@ alongside; unlike it, **this pair shares everything below the permission key** �
   `InvestmentRepositoryBase.sendMultipart` with the leave module's now-public `toMultipartFile`. On update an emptied optional field is sent
   as `''` (the backend should read it as null) so clearing it really clears it; on create it is simply left out. Cancel is a body-less
   `PATCH`, submit a body-less `POST`.
-- **Details page:** two tabs (Details; a read-only Signatories tab once the backend returns layers — approve / reject / override / audit are
-  all `false`, `SignatoryTaskType.employeeInvestment` = `employee_investment`). Cancel / Submit / Edit are FAB actions, each gated on its
+- **Details page:** a single page with a Signatories icon in the app bar once the backend returns layers, opening the
+  [signatory modal](#signatory-approval-modal) via `SignatoryDetailsSection.hrm` (decisions only when the response flags them for the
+  employee; never on the requester's own page). Cancel / Submit / Edit are FAB actions, each gated on its
   permission *and* the `can_cancel` / `can_submit` / `can_edit` flag; the document opens through `DownloadManager.openRemoteFile` using the
   leave module's `EmployeeLeaveDocumentTile`. A created declaration is a Draft, so creating opens straight into the details page.
 - **Judgment calls (the API doc is silent or inconsistent) — revisit if the backend disagrees:**
@@ -1857,7 +1928,7 @@ alongside; unlike it, **this pair shares everything below the permission key** �
   - The doc gives no group for the two slugs; they sit under the existing `investment` sidebar group as priorities 1 and 2, with
     Investment Approval / Signatory moved to 3 and 4. If the backend files them elsewhere, only `featurePriorities` and `resolveRoute()`
     need to move.
-  - `signatory_history` in the details response is ignored (the shared Signatories tab fetches entry history itself).
+  - `signatory_history` in the details response is parsed (`SignatoryHistory`) and shown from the signatory modal's history button.
   - Statuses are title-case (`Draft`, `Pending`, …), unlike Salary Advance's upper-case keys, so `investmentStatusColor` is its own map.
   - The doc offers no way to remove a document without replacing it, so the edit form only shows the existing one and lets the user
     replace it.
@@ -1965,7 +2036,7 @@ configuration. See [Reports catalogue and report screens](#reports-catalogue-and
 | A multi-series (2+ named lines) trend chart | `AppMultiTrendChart` + `ChartSeries` in `lib/widgets/charts/app_charts.dart`, used by `modals/salary_advance_overview_modal.dart`'s "Disbursed vs Recovered" panel |
 | A form that attaches **and** removes multiple files (existing + new) | `EmployeeLeaveFormModal` (`lib/screens/leaveManagement/modals/employee_leave_form_modal.dart`) + `sendLeaveMultipart` (`lib/repositories/leaveManagementRepositories/leave_multipart_request.dart`) — see the [Employee Leave Management case study](#employee-leave-management-libscreensleavemanagement) |
 | A second feature that shares another feature's list/detail/form UI (self-service vs. HR view of the same record) | My Leave Requests: `MyLeaveRequestFormModal` + `LeaveRequestDetailsSections` + `leave_request_form_widgets.dart` — see the [My Leave Requests case study](#my-leave-requests-libscreensleavemanagementmy_leave_requests_screendart-my_leave_requests_list_tabdart-my_leave_request_details_screendart) |
-| A list headed by a year summary card, with a create flow that produces a Draft submitted from the details page (+ read-only Signatories tab) | `MyEncashmentRequestsProvider` + `my_encashment_requests_screen.dart` + `my_encashment_request_details_screen.dart` — see the [My Encashment Requests case study](#my-encashment-requests-libscreensleavemanagementmy_encashment_requests_screendart-my_encashment_request_details_screendart) |
+| A list headed by a year summary card, with a create flow that produces a Draft submitted from the details page (+ read-only signatories modal) | `MyEncashmentRequestsProvider` + `my_encashment_requests_screen.dart` + `my_encashment_request_details_screen.dart` — see the [My Encashment Requests case study](#my-encashment-requests-libscreensleavemanagementmy_encashment_requests_screendart-my_encashment_request_details_screendart) |
 | An HR twin of a self-service feature (same rows / details / form, plus Company + Employee scope, search and audit) built by sharing a repository base, a details-provider base, a details view and form fields | `EmployeeEncashmentManagementProvider` + `employee_encashment_management_screen.dart` + `employee_encashment_details_screen.dart` over `EncashmentRequestRepositoryBase` / `EncashmentRequestDetailsProviderBase` / `EncashmentRequestDetailsView` — see the [Employee Encashment Management case study](#employee-encashment-management-libscreensleavemanagementemployee_encashment_management_screendart-employee_encashment_details_screendart) |
 | A list that needs several mandatory scope params → a chain of paginated step lists with a breadcrumb | `SignatoryLayersProvider` + `signatory_layers_screen.dart` + `utils/signatory_layer_step_breadcrumb.dart` — see [§7](#step-by-step-list-screen-a-chain-of-dependent-selections) and the [Signatory Layers case study](#signatory-layers-libscreensleavemanagementsignatory_layers_screendart-signatory_layer_details_screendart) |
 | A paginated utils dropdown with server-side search + Load More (several per provider) | `PagedOptionList` (`lib/providers/leaveManagementProviders/paged_option_list.dart`) — see [§9](#9-provider-patterns) |

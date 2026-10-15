@@ -103,38 +103,6 @@ class SalaryAdvanceEmergencySource {
   }
 }
 
-/// `signatory_details`: HRM wraps the layer-number map in `data` and adds the
-/// task metadata the shared signatory section needs.
-class SalaryAdvanceSignatoryDetails {
-  final String overallStatus;
-  final String taskObjectId;
-  final Map<int, List<SignatoryDetailModel>> layers;
-
-  const SalaryAdvanceSignatoryDetails({
-    required this.overallStatus,
-    required this.taskObjectId,
-    required this.layers,
-  });
-
-  factory SalaryAdvanceSignatoryDetails.fromJson(Map<String, dynamic> json) {
-    final layers = <int, List<SignatoryDetailModel>>{};
-    for (final entry in _asMap(json['data']).entries) {
-      final layer = int.tryParse(entry.key);
-      final value = entry.value;
-      if (layer == null || value is! List) continue;
-      layers[layer] = value
-          .whereType<Map<String, dynamic>>()
-          .map(SignatoryDetailModel.fromJson)
-          .toList(growable: false);
-    }
-    return SalaryAdvanceSignatoryDetails(
-      overallStatus: json['overall_status']?.toString() ?? '',
-      taskObjectId: json['task_object_id']?.toString() ?? '',
-      layers: layers,
-    );
-  }
-}
-
 /// `fetch-advance` response; create, update and submit return the same shape.
 class SalaryAdvanceDetailModel {
   final int id;
@@ -167,7 +135,8 @@ class SalaryAdvanceDetailModel {
 
   /// "Can be disbursed" — true for an APPROVED advance.
   final bool canMarkAsPaid;
-  final SalaryAdvanceSignatoryDetails? signatoryDetails;
+  final HrmSignatoryDetails? signatoryDetails;
+  final SignatoryHistory? signatoryHistory;
   final SalaryAdvanceActor? createdBy;
   final SalaryAdvanceActor? updatedBy;
   final SalaryAdvanceEmergencySource? emergencySource;
@@ -200,6 +169,7 @@ class SalaryAdvanceDetailModel {
     required this.canDelete,
     required this.canMarkAsPaid,
     required this.signatoryDetails,
+    this.signatoryHistory,
     required this.createdBy,
     required this.updatedBy,
     required this.emergencySource,
@@ -257,8 +227,9 @@ class SalaryAdvanceDetailModel {
       canEdit: json['can_edit'] as bool? ?? false,
       canDelete: json['can_delete'] as bool? ?? false,
       canMarkAsPaid: json['can_mark_as_paid'] as bool? ?? false,
+      signatoryHistory: SignatoryHistory.tryParse(json['signatory_history']),
       signatoryDetails: signatories is Map<String, dynamic>
-          ? SalaryAdvanceSignatoryDetails.fromJson(signatories)
+          ? HrmSignatoryDetails.fromJson(signatories)
           : null,
       createdBy: SalaryAdvanceActor.tryParse(json['created_by_info']),
       updatedBy: SalaryAdvanceActor.tryParse(json['updated_by_info']),

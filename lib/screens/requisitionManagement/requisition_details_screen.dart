@@ -8,6 +8,7 @@ import 'package:nexora/utils/color_resolver.dart';
 import 'package:nexora/utils/common_primitives.dart';
 import 'package:nexora/widgets/general/chips.dart';
 import 'package:nexora/widgets/general/custom_sliver_app_bar.dart';
+import 'package:nexora/widgets/general/details_app_bar_actions.dart';
 import 'package:nexora/widgets/general/expandable_fab.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:nexora/widgets/loaders/skeleton/generic_skeleton_loaders.dart';
@@ -339,7 +340,7 @@ class _RequisitionDetailsScreenState extends State<RequisitionDetailsScreen> {
     return PopScope(
       child: Scaffold(
         body: DefaultTabController(
-          length: hasSignatories ? 3 : 2,
+          length: 2,
           child: NestedScrollView(
             headerSliverBuilder: (context, innerBoxIsScrolled) => [
               CustomSliverAppBar(
@@ -353,74 +354,77 @@ class _RequisitionDetailsScreenState extends State<RequisitionDetailsScreen> {
                 ),
                 title: 'Requisition Details',
                 subtitle: details?.requisitionNumber,
-                appBarBottomWidget: PreferredSize(
-                  preferredSize: const Size.fromHeight(kToolbarHeight - 14),
+                appBarBottomWidget: const PreferredSize(
+                  preferredSize: Size.fromHeight(kToolbarHeight - 14),
                   child: TabBar(
                     isScrollable: true,
                     tabAlignment: TabAlignment.start,
                     tabs: [
-                      const TabHeader(
+                      TabHeader(
                         title: "Requisition Details",
                         icon: Icons.info_outline_rounded,
                       ),
-                      const TabHeader(
+                      TabHeader(
                         title: "Line Items",
                         icon: Icons.list_rounded,
                       ),
-                      if (hasSignatories)
-                        const TabHeader(
-                          title: "Signatories",
-                          icon: Icons.groups_rounded,
-                        ),
                     ],
                   ),
                 ),
-                actions: [
-                  if (provider.hasExportPermission ||
-                      provider.hasExcelExportPermission) ...[
-                    IconButton(
-                      tooltip: 'Export',
-                      icon: const Icon(Icons.file_download_rounded),
-                      onPressed: () => _openExportOptionsModal(context),
-                    ),
-                  ],
-
-                  if (provider.hasSubmitPermission &&
-                      details?.canSubmit == true) ...[
-                    IconButton(
-                      tooltip: 'Submit Requisition',
-                      icon: const Icon(Icons.send_rounded),
-                      color: Colors.green,
-                      onPressed: () => showDialog(
-                        context: context,
-                        builder: (context) => ActionConfirmationDialog(
-                          icon: Icons.check_circle_outline_rounded,
-                          primaryColor: Colors.green,
-                          title: 'Submit Requisition',
-                          subtitle:
-                              'Are you sure you want to submit this requisition?',
-                          content: Text(
-                            details?.requisitionNumber ?? 'N/A',
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(fontWeight: FontWeight.bold),
+                actions: buildDetailsAppBarActions(
+                  signatories: hasSignatories
+                      ? DetailsBarAction(
+                          label: 'Signatories',
+                          icon: Icons.groups_rounded,
+                          onPressed: () => showSignatoryModal(
+                            context,
+                            _signatoriesSection(provider, details),
                           ),
-                          isContentBoxed: true,
-                          isIrreversible: true,
-                          onConfirm: details == null
-                              ? null
-                              : () => _submitRequisition(context, details),
+                        )
+                      : null,
+                  actions: [
+                    if (provider.hasExportPermission ||
+                        provider.hasExcelExportPermission)
+                      DetailsBarAction(
+                        label: 'Export',
+                        icon: Icons.file_download_rounded,
+                        onPressed: () => _openExportOptionsModal(context),
+                      ),
+                    if (provider.hasSubmitPermission &&
+                        details?.canSubmit == true)
+                      DetailsBarAction(
+                        label: 'Submit Requisition',
+                        icon: Icons.send_rounded,
+                        color: Colors.green,
+                        onPressed: () => showDialog(
+                          context: context,
+                          builder: (context) => ActionConfirmationDialog(
+                            icon: Icons.check_circle_outline_rounded,
+                            primaryColor: Colors.green,
+                            title: 'Submit Requisition',
+                            subtitle:
+                                'Are you sure you want to submit this requisition?',
+                            content: Text(
+                              details?.requisitionNumber ?? 'N/A',
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(fontWeight: FontWeight.bold),
+                            ),
+                            isContentBoxed: true,
+                            isIrreversible: true,
+                            onConfirm: details == null
+                                ? null
+                                : () => _submitRequisition(context, details),
+                          ),
                         ),
                       ),
-                    ),
                   ],
-                ],
+                ),
               ),
             ],
             body: TabBarView(
               children: [
                 _buildDetailsTab(provider),
                 _buildLineItemsTab(provider),
-                if (hasSignatories) _buildSignatoriesTab(provider),
               ],
             ),
           ),
@@ -756,20 +760,16 @@ class _RequisitionDetailsScreenState extends State<RequisitionDetailsScreen> {
     );
   }
 
-  Widget _buildSignatoriesTab(RequisitionDetailsProvider provider) {
-    final details = provider.requisitionDetails;
-    if (details == null) return const SizedBox.shrink();
-
-    return SignatoryDetailsSection(
+  SignatoryDetailsSection _signatoriesSection(
+    RequisitionDetailsProvider provider,
+    RequisitionDetailModel details,
+  ) {
+    return SignatoryDetailsSection.erp(
       taskType: SignatoryTaskType.requisition,
       taskObjectId: details.id,
       title: 'Requisition Signatories',
-      auditHistoryTitle: 'Signatory Audit History',
       signatories: details.signatoryDetails,
-      hasApprovePermission: provider.hasApprovePermission,
-      hasRejectPermission: provider.hasRejectPermission,
-      hasOverridePermission: provider.hasOverridePermission,
-      hasAuditViewPermission: provider.hasAuditViewPermission,
+      history: details.signatoryHistory,
       refreshData: _refresh,
     );
   }

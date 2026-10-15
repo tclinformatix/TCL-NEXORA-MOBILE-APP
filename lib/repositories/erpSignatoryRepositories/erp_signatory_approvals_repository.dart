@@ -1,11 +1,17 @@
 import 'dart:developer';
 
-import 'package:nexora/models/audit_history_models.dart';
 import 'package:nexora/utils/api_exception.dart';
 
 import '../../services/api_service.dart';
 import '../../utils/api_endpoints.dart';
 
+/// Approve / reject / override calls for tasks decided in ERP's signatory engine.
+///
+/// ERP's own features (requisitions, vouchers, budgets) are decided on the ERP
+/// host. HRM's features (salary advances, investments, ...) are decided in the
+/// same engine but reached through HRM's bridge, which has its own routes and
+/// asks for a little more on an override. The caller says which with
+/// `backendOverride`; everything the two share is below.
 class ErpSignatoryApprovalsRepository {
   final ApiService _apiService;
   final BackendSource backend;
@@ -15,59 +21,45 @@ class ErpSignatoryApprovalsRepository {
     this.backend = BackendSource.erp,
   }) : _apiService = apiService;
 
+  bool _isHrm(BackendSource? backendOverride) =>
+      (backendOverride ?? backend) == BackendSource.hrm;
+
   Future<void> approve(
-    String signatoryLayerId,
+    String approvalPk,
     String comments, {
     BackendSource? backendOverride,
-  }) async {
-    final response = await _apiService.post(
-      ApiEndpoints.erpSignatoryApprove(signatoryLayerId),
-      data: <String, String>{'comments': comments},
-      requiresAuth: true,
-      backend: backendOverride ?? backend,
+  }) {
+    final hrm = _isHrm(backendOverride);
+    return _post(
+      hrm
+          ? ApiEndpoints.hrmSignatoryApprove(approvalPk)
+          : ApiEndpoints.erpSignatoryApprove(approvalPk),
+      <String, String>{'comments': comments},
+      hrm ? BackendSource.hrm : BackendSource.erp,
+      'Failed to approve',
     );
-
-    if (response.statusCode != null &&
-        response.statusCode! >= 200 &&
-        response.statusCode! < 300) {
-    } else {
-      throw ApiException(
-        statusCode: response.statusCode,
-        message:
-            _apiService.extractMessage(response.data) ?? 'Failed to approve',
-        details: response.data is Map<String, dynamic> ? response.data : null,
-      );
-    }
   }
 
   Future<void> reject(
-    String signatoryLayerId,
+    String approvalPk,
     String comments, {
     BackendSource? backendOverride,
-  }) async {
-    final response = await _apiService.post(
-      ApiEndpoints.erpSignatoryReject(signatoryLayerId),
-      data: <String, String>{'comments': comments},
-      requiresAuth: true,
-      backend: backendOverride ?? backend,
+  }) {
+    final hrm = _isHrm(backendOverride);
+    return _post(
+      hrm
+          ? ApiEndpoints.hrmSignatoryReject(approvalPk)
+          : ApiEndpoints.erpSignatoryReject(approvalPk),
+      <String, String>{'comments': comments},
+      hrm ? BackendSource.hrm : BackendSource.erp,
+      'Failed to reject',
     );
-
-    if (response.statusCode != null &&
-        response.statusCode! >= 200 &&
-        response.statusCode! < 300) {
-    } else {
-      throw ApiException(
-        statusCode: response.statusCode,
-        message:
-            _apiService.extractMessage(response.data) ?? 'Failed to reject',
-        details: response.data is Map<String, dynamic> ? response.data : null,
-      );
-    }
   }
 
+  /// ERP's content-type id for a model name. ERP only: an HRM record already
+  /// carries its content-type id in `signatory_details`.
   Future<List<SignatoryApprovalTaskContentType>> getTaskContentTypes({
     String? modelName,
-    BackendSource? backendOverride,
   }) async {
     final response = await _apiService.get(
       ApiEndpoints.erpSignatoryTaskContentTypes,
@@ -75,7 +67,7 @@ class ErpSignatoryApprovalsRepository {
           ? <String, String>{'model_name': modelName}
           : null,
       requiresAuth: true,
-      backend: backendOverride ?? backend,
+      backend: BackendSource.erp,
     );
 
     final decoded = _apiService.safeDecode(response.data);
@@ -109,148 +101,99 @@ class ErpSignatoryApprovalsRepository {
     }
   }
 
+  /// [taskTypeId] is ERP's content-type id. [taskType] is HRM's workflow key
+  /// (`salary_advance`, ...) and is required, by HRM only, to find the mirrored
+  /// task; ERP resolves the task from the content type alone.
   Future<void> overrideApprove(
     String taskTypeId,
     String taskObjectId,
     String comments, {
     BackendSource? backendOverride,
-  }) async {
-    // if (erpSignatoryApprovalTaskTypes[taskTypeId] == null) {
-    //   throw ApiException(
-    //     message: 'Invalid task type',
-    //   );
-    // }
-
-    final requestData = <String, String>{
-      "task_content_type_id": taskTypeId,
-      "task_object_id": taskObjectId,
-      "comments": comments,
-    };
-
-    log(
-      requestData.toString(),
-      name: 'SignatoryRepository.overrideApprove.request',
-    );
-
-    final response = await _apiService.post(
-      ApiEndpoints.erpSignatoryOverrideApprove,
-      data: requestData,
-      requiresAuth: true,
-      backend: backendOverride ?? backend,
-    );
-
-    if (response.statusCode != null &&
-        response.statusCode! >= 200 &&
-        response.statusCode! < 300) {
-    } else {
-      throw ApiException(
-        statusCode: response.statusCode,
-        message:
-            _apiService.extractMessage(response.data) ??
-            'Failed to override approve',
-        details: response.data is Map<String, dynamic> ? response.data : null,
-      );
-    }
-  }
+    String? taskType,
+  }) => _override(
+    approve: true,
+    taskTypeId: taskTypeId,
+    taskObjectId: taskObjectId,
+    comments: comments,
+    backendOverride: backendOverride,
+    taskType: taskType,
+  );
 
   Future<void> overrideReject(
     String taskTypeId,
     String taskObjectId,
     String comments, {
     BackendSource? backendOverride,
-  }) async {
+    String? taskType,
+  }) => _override(
+    approve: false,
+    taskTypeId: taskTypeId,
+    taskObjectId: taskObjectId,
+    comments: comments,
+    backendOverride: backendOverride,
+    taskType: taskType,
+  );
+
+  Future<void> _override({
+    required bool approve,
+    required String taskTypeId,
+    required String taskObjectId,
+    required String comments,
+    required BackendSource? backendOverride,
+    required String? taskType,
+  }) {
+    final hrm = _isHrm(backendOverride);
     final requestData = <String, String>{
-      "task_content_type_id": taskTypeId,
-      "task_object_id": taskObjectId,
-      "comments": comments,
+      'task_content_type_id': taskTypeId,
+      'task_object_id': taskObjectId,
+      'comments': comments,
+      if (hrm && taskType != null) 'task_type': taskType,
     };
 
     log(
       requestData.toString(),
-      name: 'SignatoryRepository.overrideReject.request',
+      name: approve
+          ? 'SignatoryRepository.overrideApprove.request'
+          : 'SignatoryRepository.overrideReject.request',
     );
 
-    final response = await _apiService.post(
-      ApiEndpoints.erpSignatoryOverrideReject,
-      data: requestData,
-      requiresAuth: true,
-      backend: backendOverride ?? backend,
-    );
+    final endpoint = hrm
+        ? (approve
+              ? ApiEndpoints.hrmSignatoryOverrideApprove
+              : ApiEndpoints.hrmSignatoryOverrideReject)
+        : (approve
+              ? ApiEndpoints.erpSignatoryOverrideApprove
+              : ApiEndpoints.erpSignatoryOverrideReject);
 
-    if (response.statusCode != null &&
-        response.statusCode! >= 200 &&
-        response.statusCode! < 300) {
-    } else {
-      throw ApiException(
-        statusCode: response.statusCode,
-        message:
-            _apiService.extractMessage(response.data) ??
-            'Failed to override reject',
-        details: response.data is Map<String, dynamic> ? response.data : null,
-      );
-    }
+    return _post(
+      endpoint,
+      requestData,
+      hrm ? BackendSource.hrm : BackendSource.erp,
+      approve ? 'Failed to override approve' : 'Failed to override reject',
+    );
   }
 
-  Future<AuditHistoryByIdResponse> getApprovalHistoryById(
-    String signatoryLayerEntryId, {
-    BackendSource? backendOverride,
-  }) async {
-    final response = await _apiService.get(
-      ApiEndpoints.erpSignatoryApprovalHistoryById(signatoryLayerEntryId),
+  Future<void> _post(
+    String endpoint,
+    Map<String, dynamic> data,
+    BackendSource source,
+    String fallbackMessage,
+  ) async {
+    final response = await _apiService.post(
+      endpoint,
+      data: data,
       requiresAuth: true,
-      backend: backendOverride ?? backend,
+      backend: source,
     );
+
+    final status = response.statusCode;
+    if (status != null && status >= 200 && status < 300) return;
 
     final decoded = _apiService.safeDecode(response.data);
-
-    if (response.statusCode != null &&
-        response.statusCode! >= 200 &&
-        response.statusCode! < 300) {
-      if (decoded is! Map<String, dynamic>) {
-        throw ApiException(
-          statusCode: response.statusCode,
-          message: 'Invalid Signatory Approval history response',
-          details: decoded is Map<String, dynamic> ? decoded : null,
-        );
-      }
-
-      return AuditHistoryByIdResponse.fromJson(
-        json: decoded,
-        moduleDataParser: SignatoryApprovalHistoryByIdResponse.fromJson,
-      );
-    } else {
-      throw ApiException(
-        statusCode: response.statusCode,
-        message:
-            _apiService.extractMessage(response.data) ??
-            'Failed to get Signatory Approval history',
-        details: response.data is Map<String, dynamic> ? response.data : null,
-      );
-    }
-  }
-}
-
-class SignatoryApprovalHistoryByIdResponse {
-  final String pk;
-  final String taskObjectId;
-  final int? sequence;
-  final String? status;
-
-  SignatoryApprovalHistoryByIdResponse({
-    required this.pk,
-    required this.taskObjectId,
-    required this.sequence,
-    required this.status,
-  });
-
-  factory SignatoryApprovalHistoryByIdResponse.fromJson(
-    Map<String, dynamic> json,
-  ) {
-    return SignatoryApprovalHistoryByIdResponse(
-      pk: json['pk']?.toString() ?? '',
-      taskObjectId: json['task_object_id']?.toString() ?? '',
-      sequence: json['sequence'] as int?,
-      status: json['status']?.toString(),
+    throw ApiException(
+      statusCode: status,
+      message: _apiService.extractMessage(decoded) ?? fallbackMessage,
+      details: decoded is Map<String, dynamic> ? decoded : null,
     );
   }
 }

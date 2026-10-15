@@ -507,6 +507,66 @@ class EmployeeLeaveManagementRepository {
     );
   }
 
+  /// Approve, reject or override one signatory row of a request's chain, and
+  /// return the server's confirmation message, if it sent one.
+  ///
+  /// [approvalId] is the row's `approval_id` - not the leave request's id. The
+  /// backend keeps "Approved" as the comment only when none is sent at all, so a
+  /// blank approval comment is sent as that rather than as an empty string.
+  Future<String?> decideApproval({
+    required int approvalId,
+    required EmployeeLeaveApprovalAction action,
+    required String comments,
+  }) async {
+    final id = approvalId.toString();
+    final endpoint = switch (action) {
+      EmployeeLeaveApprovalAction.approve =>
+        ApiEndpoints.employeeLeaveManagementApprove(id),
+      EmployeeLeaveApprovalAction.reject =>
+        ApiEndpoints.employeeLeaveManagementReject(id),
+      EmployeeLeaveApprovalAction.overrideApprove =>
+        ApiEndpoints.employeeLeaveManagementOverrideApprove(id),
+      EmployeeLeaveApprovalAction.overrideReject =>
+        ApiEndpoints.employeeLeaveManagementOverrideReject(id),
+    };
+    final approving =
+        action == EmployeeLeaveApprovalAction.approve ||
+        action == EmployeeLeaveApprovalAction.overrideApprove;
+    final trimmed = comments.trim();
+
+    final response = await _apiService.post(
+      endpoint,
+      data: <String, dynamic>{
+        'comments': trimmed.isEmpty && approving ? 'Approved' : trimmed,
+      },
+      requiresAuth: true,
+      backend: backend,
+    );
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (_isSuccessful(response.statusCode)) {
+      return decoded is Map<String, dynamic>
+          ? decoded['message']?.toString()
+          : null;
+    }
+    throw ApiException(
+      statusCode: response.statusCode,
+      message:
+          _apiService.extractMessage(decoded) ??
+          switch (action) {
+            EmployeeLeaveApprovalAction.approve =>
+              'Failed to approve leave request',
+            EmployeeLeaveApprovalAction.reject =>
+              'Failed to reject leave request',
+            EmployeeLeaveApprovalAction.overrideApprove =>
+              'Failed to override approve leave request',
+            EmployeeLeaveApprovalAction.overrideReject =>
+              'Failed to override reject leave request',
+          },
+      details: decoded is Map<String, dynamic> ? decoded : null,
+    );
+  }
+
   Future<DownloadResult> downloadLeaveRequestPdf(int leaveRequestId) async {
     final url = _apiService.absoluteUrl(
       backend: backend,

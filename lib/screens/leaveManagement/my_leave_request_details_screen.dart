@@ -11,9 +11,11 @@ import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/dialogs/confirmation_dialogs.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
+import '../../widgets/general/details_app_bar_actions.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
+import '../../widgets/sections/signatory_details_section.dart';
 import 'modals/my_leave_request_form_modal.dart';
 import 'utils/leave_request_details_sections.dart';
 
@@ -22,7 +24,8 @@ import 'utils/leave_request_details_sections.dart';
 /// Same body as Employee Leave Management's details page
 /// ([LeaveRequestDetailsSections]) with a smaller action set: edit and cancel
 /// (both also gated on the response's `can_update` / `can_cancel`) and a PDF
-/// export — no audit history and no signatory approval workflow.
+/// export — no audit history. The approval chain is shown so the requester can
+/// follow it, but never acted on: that is Employee Leave Management's page.
 class MyLeaveRequestDetailsScreen extends StatefulWidget {
   final int leaveRequestId;
 
@@ -170,19 +173,35 @@ class _MyLeaveRequestDetailsScreenState
               ),
               title: 'Leave Request Details',
               subtitle: details == null ? null : '#${details.id}',
-              actions: [
-                if (provider.hasExportPermission)
-                  IconButton(
-                    tooltip: 'Download PDF',
-                    onPressed: provider.detailsStatus == DataUiStatus.loaded
-                        ? () => _downloadPdf(context)
-                        : null,
-                    icon: const Icon(
-                      Icons.picture_as_pdf_rounded,
+              actions: buildDetailsAppBarActions(
+                signatories: details == null || details.approvals.isEmpty
+                    ? null
+                    : DetailsBarAction(
+                        label: 'Approval Workflow',
+                        icon: Icons.groups_rounded,
+                        onPressed: () => showSignatoryModal(
+                          context,
+                          SignatoryDetailsSection.viewOnly(
+                            title: 'Leave Approval Workflow',
+                            signatories: details.approvals,
+                            // The request's own status is the overall one;
+                            // leave reports no overall status of its chain.
+                            reportedStatus: details.status,
+                          ),
+                        ),
+                      ),
+                actions: [
+                  if (provider.hasExportPermission)
+                    DetailsBarAction(
+                      label: 'Download PDF',
+                      icon: Icons.picture_as_pdf_rounded,
                       color: Colors.redAccent,
+                      onPressed: provider.detailsStatus == DataUiStatus.loaded
+                          ? () => _downloadPdf(context)
+                          : null,
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
             ..._buildBodySlivers(provider, details),
           ],

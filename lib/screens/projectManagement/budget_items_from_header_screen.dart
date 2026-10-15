@@ -16,6 +16,7 @@ import 'package:nexora/widgets/forms/read_only_field.dart';
 import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:nexora/widgets/general/chips.dart';
 import 'package:nexora/widgets/general/custom_sliver_app_bar.dart';
+import '../../widgets/general/details_app_bar_actions.dart';
 import 'package:nexora/widgets/general/modal_header_sliver_app_bar.dart';
 import 'package:nexora/widgets/general/pagination_navigation_widget.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
@@ -463,43 +464,15 @@ class _BudgetItemsFromHeaderScreenState extends State<BudgetItemsFromHeaderScree
 
   // ─── SIGNATORIES TAB ────────────────────────────────────────────────────────
 
-  Widget _buildSignatoriesTab(BudgetItemsFromHeaderProvider provider) {
-    if (provider.budgetHeaderStatus == DataUiStatus.loading || provider.budgetHeaderStatus == DataUiStatus.initial) {
-      return const Center(
-        child: GenericSkeletonLoader(itemCount: 3, itemHeight: 150)
-      );
-    }
-    else if (provider.budgetHeaderStatus == DataUiStatus.error) {
-      return Center(child: Text(provider.budgetHeaderError ?? 'Error loading header details'));
-    }
-    else {
-      final header = provider.selectedBudgetHeader;
-      if (header == null) {
-        return const Center(child: Text('Error loading header details'));
-      }
-
-      final signatories = header.signatoryDetails;
-      if (signatories.isEmpty) {
-        return const Center(child: Text('This budget header has no signatories yet'));
-      }
-
-      return RefreshIndicator(
-        onRefresh: _refresh,
-        child: SignatoryDetailsSection(
-          taskType: SignatoryTaskType.boqbudgetingheader,
-          taskObjectId: header.uuid,
-          title: 'Budget Header Signatory',
-          signatories: signatories,
-          hasApprovePermission: provider.hasApprovePermission,
-          hasRejectPermission: provider.hasRejectPermission,
-          hasOverridePermission: provider.hasOverridePermission,
-          hasAuditViewPermission: provider.hasAuditViewPermission,
-          auditHistoryTitle: 'Budget Signatory History',
-          refreshData: _refresh,
-        ),
-      );
-    }
-
+  SignatoryDetailsSection _signatoriesSection(BudgetHeaderDetail header) {
+    return SignatoryDetailsSection.erp(
+      taskType: SignatoryTaskType.boqbudgetingheader,
+      taskObjectId: header.uuid,
+      title: 'Budget Header Signatory',
+      signatories: header.signatoryDetails,
+      history: header.signatoryHistory,
+      refreshData: _refresh,
+    );
   }
 
   // ─── BUILD ──────────────────────────────────────────────────────────────────
@@ -509,87 +482,68 @@ class _BudgetItemsFromHeaderScreenState extends State<BudgetItemsFromHeaderScree
     final provider = context.watch<BudgetItemsFromHeaderProvider>();
     final header = provider.selectedBudgetHeader;
     final hasSignatories = header != null && header.signatoryDetails.isNotEmpty;
-    final tabCount = hasSignatories ? 2 : 1;
     final showSubmitButton = (header?.canResubmit == true && provider.hasResubmitPermission)
       || (header?.canSubmit == true && provider.hasSubmitPermission);
 
     return Scaffold(
-      body: DefaultTabController(
-        length: tabCount,
-        child: NestedScrollView(
-          headerSliverBuilder: (context, innerBoxIsScrolled) => [
-            CustomSliverAppBar(
-              floating: true,
-              pinned: true,
-              leading: IconButton(
-                icon: const Icon(Icons.arrow_back_ios_new_rounded),
-                onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
-              ),
-              title: 'Budget Items',
-              subtitle: header != null ? "Header: ${header.title}" : null,
+      body: NestedScrollView(
+        headerSliverBuilder: (context, innerBoxIsScrolled) => [
+          CustomSliverAppBar(
+            floating: true,
+            pinned: true,
+            leading: IconButton(
+              icon: const Icon(Icons.arrow_back_ios_new_rounded),
+              onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
+            ),
+            title: 'Budget Items',
+            subtitle: header != null ? "Header: ${header.title}" : null,
+            actions: buildDetailsAppBarActions(
+              signatories: hasSignatories
+                  ? DetailsBarAction(
+                      label: 'Signatories',
+                      icon: Icons.groups_rounded,
+                      onPressed: () => showSignatoryModal(
+                        context,
+                        _signatoriesSection(header),
+                      ),
+                    )
+                  : null,
               actions: [
                 if (header != null) ...[
-                  IconButton(
-                    tooltip: 'View Estimated Cost Summary',
-                    onPressed: () {
-                      showDialog(
-                        context: context,
-                        builder: (context) => HeaderEstimatedCostSummaryDialog(
-                          onRefresh: _refresh
-                        ),
-                      );
-                    },
-                    icon: const Icon(Icons.calculate_outlined),
-                  ),
-                  IconButton(
-                    tooltip: 'View Header details',
-                    onPressed: () {
-                      showDialog(
-                        context: context,
-                        builder: (context) => HeaderInfoDialog(onRefresh: _refresh),
-                      );
-                    },
-                    icon: const Icon(Icons.info_outline_rounded),
-                  ),
-
-                  if (showSubmitButton)...[
-                    IconButton(
-                      tooltip: header.canResubmit ? "Resubmit for Approval"
-                          : header.canSubmit ? "Submit for Approval"
-                          : "Submit for Approval",
-                      onPressed: header.canResubmit ? _openConfirmResubmitDialog
-                          : header.canSubmit ? _openConfirmSubmitDialog
-                          : _openConfirmSubmitDialog,
-                      icon: Icon(
-                          Icons.send,
-                          color: header.canResubmit ? Colors.orange : header.canSubmit ? Colors.green : Colors.green,
-                        )
+                  DetailsBarAction(
+                    label: 'View Estimated Cost Summary',
+                    icon: Icons.calculate_outlined,
+                    onPressed: () => showDialog(
+                      context: context,
+                      builder: (context) =>
+                          HeaderEstimatedCostSummaryDialog(onRefresh: _refresh),
                     ),
-                  ],
-
+                  ),
+                  DetailsBarAction(
+                    label: 'View Header details',
+                    icon: Icons.info_outline_rounded,
+                    onPressed: () => showDialog(
+                      context: context,
+                      builder: (context) => HeaderInfoDialog(onRefresh: _refresh),
+                    ),
+                  ),
+                  if (showSubmitButton)
+                    DetailsBarAction(
+                      label: header.canResubmit
+                          ? 'Resubmit for Approval'
+                          : 'Submit for Approval',
+                      icon: Icons.send,
+                      color: header.canResubmit ? Colors.orange : Colors.green,
+                      onPressed: header.canResubmit
+                          ? _openConfirmResubmitDialog
+                          : _openConfirmSubmitDialog,
+                    ),
                 ],
               ],
-              appBarBottomWidget: PreferredSize(
-                preferredSize: const Size.fromHeight(kToolbarHeight - 14),
-                child: TabBar(
-                  isScrollable: true,
-                  tabAlignment: TabAlignment.start,
-                  tabs: [
-                    const TabHeader(title: 'Budget Items', icon: Icons.list_rounded),
-                    if (hasSignatories)
-                      const TabHeader(title: 'Signatories', icon: Icons.groups_rounded),
-                  ],
-                ),
-              ),
             ),
-          ],
-          body: TabBarView(
-            children: [
-              _buildItemsTab(provider),
-              if (hasSignatories) _buildSignatoriesTab(provider),
-            ],
           ),
-        ),
+        ],
+        body: _buildItemsTab(provider),
       ),
     );
   }

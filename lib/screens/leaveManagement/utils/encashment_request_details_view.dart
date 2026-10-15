@@ -4,17 +4,16 @@ import '../../../models/leaveManagement/my_encashment_request_models.dart';
 import '../../../models/permission_models.dart';
 import '../../../providers/leaveManagementProviders/encashment_request_details_provider_base.dart';
 import '../../../routes/app_routes.dart';
-import '../../../services/api_service.dart';
 import '../../../theme/app_theme.dart';
 import '../../../utils/common_primitives.dart';
 import '../../../utils/permission_registry.dart';
 import '../../../widgets/cards/info_card.dart';
 import '../../../widgets/dialogs/confirmation_dialogs.dart';
 import '../../../widgets/general/chips.dart';
+import '../../../widgets/general/details_app_bar_actions.dart';
 import '../../../widgets/general/custom_sliver_app_bar.dart';
 import '../../../widgets/general/expandable_fab.dart';
 import '../../../widgets/general/no_permission.dart';
-import '../../../widgets/general/text_item_display_widgets.dart';
 import '../../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../../../widgets/sections/signatory_details_section.dart';
 import 'employee_leave_management_utils.dart';
@@ -67,8 +66,10 @@ Future<bool> confirmEncashmentCancel(BuildContext context) async {
 ///
 /// Update, submit and cancel are only available here (each gated on its
 /// permission *and* the response's `can_*` flag). The Signatories tab appears
-/// once the request has been submitted and the backend returns approval layers;
-/// the viewer only watches it, so no approve / reject / override is offered.
+/// once the request has been submitted and the backend returns approval layers.
+/// Approve / reject / override are offered per approver when the backend says the
+/// signed-in employee may take them - which it never does on the requester's own
+/// page.
 ///
 /// [extraFabActions] come before the standard actions (e.g. audit history).
 /// The screen must rebuild this when [provider] notifies (watch it).
@@ -126,69 +127,45 @@ class EncashmentRequestDetailsView extends StatelessWidget {
     final details = provider.details;
     final signatories = details?.signatoryDetails;
     final hasSignatories = signatories?.layers.isNotEmpty == true;
-    return DefaultTabController(
-      length: hasSignatories ? 2 : 1,
-      child: Scaffold(
-        body: NestedScrollView(
-          headerSliverBuilder: (context, innerBoxIsScrolled) => [
-            CustomSliverAppBar(
-              floating: true,
-              pinned: true,
-              leading: IconButton(
-                onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
-                icon: const Icon(Icons.arrow_back_ios_new_rounded),
-              ),
-              title: 'Encashment Request ${details == null ? 'Details' : '#${details.id}'}',
-              subtitle: details == null ? null : '${!isOwnDetails ? 'Employee: ${details.employee.fullName}\n' : ''}Requested: ${formatEmployeeLeaveDateTime(details.createdAt)}',
-              appBarBottomWidget: PreferredSize(
-                preferredSize: const Size.fromHeight(kToolbarHeight - 14),
-                child: TabBar(
-                  isScrollable: true,
-                  tabAlignment: TabAlignment.start,
-                  tabs: [
-                    const TabHeader(
-                      title: 'Details',
-                      icon: Icons.info_outline_rounded,
-                    ),
-                    if (hasSignatories)
-                      const TabHeader(
-                        title: 'Signatories',
-                        icon: Icons.groups_rounded,
-                      ),
-                  ],
-                ),
-              ),
+    return Scaffold(
+      body: NestedScrollView(
+        headerSliverBuilder: (context, innerBoxIsScrolled) => [
+          CustomSliverAppBar(
+            floating: true,
+            pinned: true,
+            leading: IconButton(
+              onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
+              icon: const Icon(Icons.arrow_back_ios_new_rounded),
             ),
-          ],
-          body: TabBarView(
-            children: [
-              _EncashmentDetailsTab(
-                provider: provider,
-                requestId: requestId,
-                onEdit: onEdit,
-                onSubmit: onSubmit,
-                onCancel: onCancel,
-                extraFabActions: extraFabActions,
-              ),
-              if (hasSignatories && details != null && signatories != null)
-                SignatoryDetailsSection(
-                  taskType: SignatoryTaskType.leaveEncashment,
-                  taskObjectId: signatories.taskObjectId.isEmpty
-                      ? details.id.toString()
-                      : signatories.taskObjectId,
-                  title: 'Encashment Signatories',
-                  auditHistoryTitle: 'Signatory Audit History',
-                  signatories: signatories.layers,
-                  hasApprovePermission: false,
-                  hasRejectPermission: false,
-                  hasOverridePermission: false,
-                  hasAuditViewPermission: false,
-                  backend: BackendSource.hrm,
-                  refreshData: () =>
-                      provider.fetchDetails(requestId, force: true),
-                ),
-            ],
+            title: 'Encashment Request ${details == null ? 'Details' : '#${details.id}'}',
+            subtitle: details == null ? null : '${!isOwnDetails ? 'Employee: ${details.employee.fullName}\n' : ''}Requested: ${formatEmployeeLeaveDateTime(details.createdAt)}',
+            actions: buildDetailsAppBarActions(
+              signatories: hasSignatories && signatories != null
+                  ? DetailsBarAction(
+                      label: 'Signatories',
+                      icon: Icons.groups_rounded,
+                      onPressed: () => showSignatoryModal(
+                        context,
+                        SignatoryDetailsSection.hrm(
+                          details: signatories,
+                          title: 'Encashment Signatories',
+                          history: details?.signatoryHistory,
+                          refreshData: () =>
+                              provider.fetchDetails(requestId, force: true),
+                        ),
+                      ),
+                    )
+                  : null,
+            ),
           ),
+        ],
+        body: _EncashmentDetailsTab(
+          provider: provider,
+          requestId: requestId,
+          onEdit: onEdit,
+          onSubmit: onSubmit,
+          onCancel: onCancel,
+          extraFabActions: extraFabActions,
         ),
       ),
     );

@@ -316,55 +316,14 @@ class EmployeeRegularizationApprovalDetailsModel {
   }
 }
 
-class EmployeeRegularizationSignatoryDetailsModel {
-  final bool success;
-  final String taskType;
-  final int? taskContentTypeId;
-  final String taskObjectId;
-  final Map<int, List<SignatoryDetailModel>> layers;
-
-  const EmployeeRegularizationSignatoryDetailsModel({
-    required this.success,
-    required this.taskType,
-    this.taskContentTypeId,
-    required this.taskObjectId,
-    required this.layers,
-  });
-
-  factory EmployeeRegularizationSignatoryDetailsModel.fromJson(
-    Map<String, dynamic> json,
-  ) {
-    final data = _asMap(json['data']);
-    final layers = <int, List<SignatoryDetailModel>>{};
-    for (final entry in data.entries) {
-      final layer = int.tryParse(entry.key.toString());
-      if (layer == null || entry.value is! List) continue;
-      layers[layer] = (entry.value as List)
-          .map(_asMap)
-          .map(SignatoryDetailModel.fromJson)
-          .toList(growable: false);
-    }
-
-    return EmployeeRegularizationSignatoryDetailsModel(
-      success: json['success'] as bool? ?? false,
-      taskType: json['task_type']?.toString() ?? '',
-      taskContentTypeId: json['task_content_type_id'] == null
-          ? null
-          : _asInt(json['task_content_type_id']),
-      taskObjectId: json['task_object_id']?.toString() ?? '',
-      layers: layers,
-    );
-  }
-}
-
 class EmployeeRegularizationDetailModel {
   final int id;
   final EmployeeRegularizationEmployeeDetailsModel employeeDetails;
   final EmployeeRegularizationAttendanceDetailsModel attendanceDetails;
   final EmployeeRegularizationRequestDetailsModel regularizationDetails;
   final EmployeeRegularizationApprovalDetailsModel? approvalDetails;
-  final EmployeeRegularizationSignatoryDetailsModel? signatoryDetails;
-  final Map<String, dynamic> signatoryHistory;
+  final HrmSignatoryDetails? signatoryDetails;
+  final SignatoryHistory? signatoryHistory;
   final bool canEdit;
   final bool canHrEdit;
   final bool canDelete;
@@ -377,7 +336,7 @@ class EmployeeRegularizationDetailModel {
     required this.regularizationDetails,
     this.approvalDetails,
     this.signatoryDetails,
-    required this.signatoryHistory,
+    this.signatoryHistory,
     required this.canEdit,
     required this.canHrEdit,
     required this.canDelete,
@@ -406,11 +365,9 @@ class EmployeeRegularizationDetailModel {
             )
           : null,
       signatoryDetails: signatories is Map
-          ? EmployeeRegularizationSignatoryDetailsModel.fromJson(
-              _asMap(signatories),
-            )
+          ? HrmSignatoryDetails.fromJson(_asMap(signatories))
           : null,
-      signatoryHistory: _asMap(json['signatory_history']),
+      signatoryHistory: SignatoryHistory.tryParse(json['signatory_history']),
       canEdit: json['can_edit'] as bool? ?? false,
       canHrEdit: json['can_hr_edit'] as bool? ?? false,
       canDelete: json['can_delete'] as bool? ?? false,

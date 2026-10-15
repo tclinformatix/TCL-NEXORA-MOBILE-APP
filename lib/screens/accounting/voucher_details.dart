@@ -6,6 +6,7 @@ import 'package:nexora/widgets/dialogs/confirmation_dialogs.dart';
 import 'package:nexora/widgets/filters/searchable_dropdown.dart';
 import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:nexora/widgets/general/custom_sliver_app_bar.dart';
+import 'package:nexora/widgets/general/details_app_bar_actions.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 import 'package:nexora/widgets/general/chips.dart';
 import 'package:nexora/theme/app_theme.dart';
@@ -990,49 +991,15 @@ class _VoucherDetailsState extends State<VoucherDetails> {
     );
   }
 
-  Widget _buildSignatoriesTab(AccountingVoucherDetailsProvider provider) {
-    if (provider.voucherStatus == DataUiStatus.loading || provider.voucherStatus == DataUiStatus.initial) {
-      return const Center(
-        child: GenericSkeletonLoader(itemCount: 3, itemHeight: 150)
-      );
-    }
-    else if (provider.voucherStatus == DataUiStatus.error) {
-      return Center(child: Text(provider.voucherError ?? 'Error loading Voucher Details'));
-    }
-    else {
-      final details = provider.voucherDetails;
-      if (details == null) {
-        return const Center(
-          child: Text('Error loading Voucher Details'),
-        );
-      }
-
-      final signatories = details.signatoryDetails;
-
-      if (signatories.isEmpty) {
-        return const Center(
-          child: Text('This voucher has no signatories yet'),
-        );
-      }
-
-      return RefreshIndicator(
-        onRefresh: () async {
-          await _refresh();
-        },
-        child: SignatoryDetailsSection(
-          taskType: SignatoryTaskType.journalentry,
-          taskObjectId: details.uuid,
-          title: "Voucher Posting Signatory",
-          signatories: signatories,
-          hasApprovePermission: provider.hasApprovePermission,
-          hasRejectPermission: provider.hasRejectPermission,
-          hasOverridePermission: provider.hasOverridePermission,
-          hasAuditViewPermission: provider.hasAuditViewPermission,
-          auditHistoryTitle: 'Voucher Signatory History',
-          refreshData: _refresh,
-        ),
-      );
-    }
+  SignatoryDetailsSection _signatoriesSection(VoucherDetailModel details) {
+    return SignatoryDetailsSection.erp(
+      taskType: SignatoryTaskType.journalentry,
+      taskObjectId: details.uuid,
+      title: 'Voucher Posting Signatory',
+      signatories: details.signatoryDetails,
+      history: details.signatoryHistory,
+      refreshData: _refresh,
+    );
   }
 
   @override
@@ -1042,7 +1009,7 @@ class _VoucherDetailsState extends State<VoucherDetails> {
 
     return Scaffold(
       body: DefaultTabController(
-        length: voucherDetails != null && voucherDetails.signatoryDetails.isNotEmpty ? 3 : 2,
+        length: 2,
         child: NestedScrollView(
           headerSliverBuilder: (context, innerBoxIsScrolled) => [
             CustomSliverAppBar(
@@ -1056,68 +1023,61 @@ class _VoucherDetailsState extends State<VoucherDetails> {
               ),
               title: 'Voucher Details',
               subtitle: voucherDetails?.voucherNumber,
-              actions: [
-                PopupMenuButton<String>(
-                  tooltip: 'More',
-                  onSelected: (value) async {
-                    final details = voucherDetails;
-                    if (details == null) return;
-                    if (value == 'export') {
-                      await provider.exportVoucherPdf(voucherUuid: details.uuid, voucherNumber: details.voucherNumber);
-                    } else if (value == 'submit') {
-                      await _openConfirmSubmitVoucherDialog();
-                    } else if (value == 'resubmit') {
-                      await _openConfirmResubmitVoucherDialog();
-                    } else if (value == 'reverse') {
-                      await _openConfirmReverseVoucherDialog();
-                    }
-                  },
-                  itemBuilder: (context) => [
-                    if (provider.hasExportPermission)...[
-                      const PopupMenuItem(
-                          value: 'export',
-                          child: Text('Export')
+              actions: buildDetailsAppBarActions(
+                signatories:
+                    voucherDetails != null &&
+                        voucherDetails.signatoryDetails.isNotEmpty
+                    ? DetailsBarAction(
+                        label: 'Signatories',
+                        icon: Icons.groups_rounded,
+                        onPressed: () => showSignatoryModal(
+                          context,
+                          _signatoriesSection(voucherDetails),
+                        ),
+                      )
+                    : null,
+                actions: [
+                  if (voucherDetails != null && provider.hasExportPermission)
+                    DetailsBarAction(
+                      label: 'Export',
+                      icon: Icons.file_download_rounded,
+                      onPressed: () => provider.exportVoucherPdf(
+                        voucherUuid: voucherDetails.uuid,
+                        voucherNumber: voucherDetails.voucherNumber,
                       ),
-                    ],
-
-                    if (voucherDetails?.status == 'DRAFT' && provider.hasSubmitPermission && !provider.canResubmit)...[
-                      const PopupMenuItem(
-                          value: 'submit',
-                          child: Text('Submit')
-                      ),
-                    ],
-
-                    if (voucherDetails?.status == 'DRAFT' && provider.hasResubmitPermission && provider.canResubmit)...[
-                      const PopupMenuItem(
-                          value: 'resubmit',
-                          child: Text('Resubmit')
-                      ),
-                    ],
-
-                    if (voucherDetails?.status == 'POSTED')...[
-                      const PopupMenuItem(
-                          value: 'reverse',
-                          child: Text('Reverse')
-                      ),
-                    ],
-                  ],
-                  child: const Padding(
-                    padding: EdgeInsets.all(8),
-                    child: Icon(Icons.more_vert_rounded),
-                  ),
-                ),
-              ],
-              appBarBottomWidget: PreferredSize(
-                preferredSize: const Size.fromHeight(kToolbarHeight - 14),
+                    ),
+                  if (voucherDetails?.status == 'DRAFT' &&
+                      provider.hasSubmitPermission &&
+                      !provider.canResubmit)
+                    DetailsBarAction(
+                      label: 'Submit',
+                      icon: Icons.send_rounded,
+                      onPressed: _openConfirmSubmitVoucherDialog,
+                    ),
+                  if (voucherDetails?.status == 'DRAFT' &&
+                      provider.hasResubmitPermission &&
+                      provider.canResubmit)
+                    DetailsBarAction(
+                      label: 'Resubmit',
+                      icon: Icons.restart_alt_rounded,
+                      onPressed: _openConfirmResubmitVoucherDialog,
+                    ),
+                  if (voucherDetails?.status == 'POSTED')
+                    DetailsBarAction(
+                      label: 'Reverse',
+                      icon: Icons.undo_rounded,
+                      onPressed: _openConfirmReverseVoucherDialog,
+                    ),
+                ],
+              ),
+              appBarBottomWidget: const PreferredSize(
+                preferredSize: Size.fromHeight(kToolbarHeight - 14),
                 child: TabBar(
                   isScrollable: true,
                   tabAlignment: TabAlignment.start,
                   tabs: [
-                    const TabHeader(title: "Voucher Information", icon: Icons.info_outline_rounded),
-                    const TabHeader(title: "Voucher Lines", icon: Icons.list_rounded),
-                    if (voucherDetails != null && voucherDetails.signatoryDetails.isNotEmpty)...[
-                      const TabHeader(title: "Signatories", icon: Icons.groups_rounded),
-                    ],
+                    TabHeader(title: "Voucher Information", icon: Icons.info_outline_rounded),
+                    TabHeader(title: "Voucher Lines", icon: Icons.list_rounded),
                   ],
                 ),
               ),
@@ -1127,9 +1087,6 @@ class _VoucherDetailsState extends State<VoucherDetails> {
             children: [
               _buildVoucherInformationTab(provider),
               _buildVoucherLinesTab(provider),
-              if (voucherDetails != null && voucherDetails.signatoryDetails.isNotEmpty)...[
-                _buildSignatoriesTab(provider),
-              ],
 
             ],
           ),

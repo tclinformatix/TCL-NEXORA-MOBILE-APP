@@ -11,11 +11,12 @@ import '../../../widgets/general/chips.dart';
 import '../../../widgets/general/show_toast_message.dart';
 import 'employee_leave_document_tile.dart';
 import 'employee_leave_management_utils.dart';
-
 /// The read-only body of a leave request's details page: status, employee,
 /// leave policy, reason, supporting documents and audit cards. Shared by
-/// Employee Leave Management and My Leave Requests, whose detail responses
-/// only differ in the signatory data neither page renders yet.
+/// Employee Leave Management and My Leave Requests, whose detail responses only
+/// differ in the approvers' decision flags (the requester's carry none). The
+/// approval chain is not part of this body: each page opens it as a modal from
+/// its app bar.
 ///
 /// Owns the "opening / downloading document" busy state so the two screens
 /// only have to supply the parsed [details].

@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../models/audit_history_models.dart';
 import '../../models/leaveManagement/employee_leave_management_models.dart';
 import '../../models/permission_models.dart';
+import '../../models/signatory_details_model.dart';
 import '../../repositories/leaveManagementRepositories/employee_leave_management_repository.dart';
 import '../../services/download_manager.dart';
 import '../../utils/api_exception.dart';
@@ -13,6 +14,7 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import '../signatory_details_provider.dart' show SignatoryDecisions;
 
 class EmployeeLeaveManagementDetailsProvider extends ChangeNotifier {
   final EmployeeLeaveManagementRepository _repository;
@@ -31,12 +33,18 @@ class EmployeeLeaveManagementDetailsProvider extends ChangeNotifier {
   bool _hasCancelPermission = false;
   bool _hasAuditViewPermission = false;
   bool _hasExportPermission = false;
+  bool _hasApprovePermission = false;
+  bool _hasRejectPermission = false;
+  bool _hasOverridePermission = false;
 
   bool get hasViewPermission => _hasViewPermission;
   bool get hasUpdatePermission => _hasUpdatePermission;
   bool get hasCancelPermission => _hasCancelPermission;
   bool get hasAuditViewPermission => _hasAuditViewPermission;
   bool get hasExportPermission => _hasExportPermission;
+  bool get hasApprovePermission => _hasApprovePermission;
+  bool get hasRejectPermission => _hasRejectPermission;
+  bool get hasOverridePermission => _hasOverridePermission;
 
   Future<void> checkPermissions({
     required BuildContext context,
@@ -54,6 +62,9 @@ class EmployeeLeaveManagementDetailsProvider extends ChangeNotifier {
         PermissionCheckRequest(feature, PermissionAction.cancel),
         PermissionCheckRequest(feature, PermissionAction.auditView),
         PermissionCheckRequest(feature, PermissionAction.export),
+        PermissionCheckRequest(feature, PermissionAction.approve),
+        PermissionCheckRequest(feature, PermissionAction.reject),
+        PermissionCheckRequest(feature, PermissionAction.override),
       ],
       userId:
           permissionsProvider.loadedUserId ??
@@ -77,6 +88,15 @@ class EmployeeLeaveManagementDetailsProvider extends ChangeNotifier {
           break;
         case PermissionAction.export:
           _hasExportPermission = result.allowed;
+          break;
+        case PermissionAction.approve:
+          _hasApprovePermission = result.allowed;
+          break;
+        case PermissionAction.reject:
+          _hasRejectPermission = result.allowed;
+          break;
+        case PermissionAction.override:
+          _hasOverridePermission = result.allowed;
           break;
       }
     }
@@ -223,6 +243,98 @@ class EmployeeLeaveManagementDetailsProvider extends ChangeNotifier {
     return success;
   }
 
+  // ── Approval chain ────────────────────────────────────────────────────────
+
+  /// The request's approval chain, narrowed to what this employee may actually
+  /// call. The server's `can_*` flags say whose turn it is and what is open to
+  /// them; leave's endpoints additionally demand the matching approve / reject /
+  /// override feature permission (unlike ERP's and HRM's, which ask only that the
+  /// caller is signed in), so a flag without its permission would be a button
+  /// that is certain to be refused.
+  Map<int, List<SignatoryDetailModel>> get approvals {
+    final chain = _details?.approvals ?? const {};
+    return {
+      for (final layer in chain.entries)
+        layer.key: [
+          for (final entry in layer.value)
+            entry.copyWithFlags(
+              canApprove: entry.canApprove && _hasApprovePermission,
+              canReject: entry.canReject && _hasRejectPermission,
+              canOverrideApprove:
+                  entry.canOverrideApprove && _hasOverridePermission,
+              canOverrideReject:
+                  entry.canOverrideReject && _hasOverridePermission,
+            ),
+        ],
+    };
+  }
+
+  /// The four decisions the shared signatory section offers, run against
+  /// leave's own endpoints.
+  SignatoryDecisions get approvalDecisions => SignatoryDecisions(
+    approve: (entry, comments) => decideApproval(
+      entry,
+      EmployeeLeaveApprovalAction.approve,
+      comments,
+    ),
+    reject: (entry, comments) => decideApproval(
+      entry,
+      EmployeeLeaveApprovalAction.reject,
+      comments,
+    ),
+    overrideApprove: (entry, comments) => decideApproval(
+      entry,
+      EmployeeLeaveApprovalAction.overrideApprove,
+      comments,
+    ),
+    overrideReject: (entry, comments) => decideApproval(
+      entry,
+      EmployeeLeaveApprovalAction.overrideReject,
+      comments,
+    ),
+  );
+
+  /// Runs one decision on [entry] (whose `pk` is the `approval_id`); true once
+  /// it went through. The caller reloads the request: a decision can finish the
+  /// whole chain and change the request's status.
+  Future<bool> decideApproval(
+    SignatoryDetailModel entry,
+    EmployeeLeaveApprovalAction action,
+    String comments,
+  ) async {
+    try {
+      final message = await _repository.decideApproval(
+        approvalId: entry.pk,
+        action: action,
+        comments: comments,
+      );
+      CustomToast.showToast(
+        message ??
+            switch (action) {
+              EmployeeLeaveApprovalAction.approve => 'Leave request approved',
+              EmployeeLeaveApprovalAction.reject => 'Leave request rejected',
+              EmployeeLeaveApprovalAction.overrideApprove =>
+                'Leave request override approved',
+              EmployeeLeaveApprovalAction.overrideReject =>
+                'Leave request override rejected',
+            },
+        type: ToastType.success,
+      );
+      return true;
+    } on ApiException catch (e) {
+      CustomToast.showToast(
+        e.message ?? 'Failed to update the leave approval',
+        type: ToastType.error,
+      );
+    } catch (_) {
+      CustomToast.showToast(
+        'Network error. Please check your connection and try again.',
+        type: ToastType.error,
+      );
+    }
+    return false;
+  }
+
   DataUiStatus _downloadStatus = DataUiStatus.initial;
   DataUiStatus get downloadStatus => _downloadStatus;
 
@@ -306,6 +418,9 @@ class EmployeeLeaveManagementDetailsProvider extends ChangeNotifier {
     _hasCancelPermission = false;
     _hasAuditViewPermission = false;
     _hasExportPermission = false;
+    _hasApprovePermission = false;
+    _hasRejectPermission = false;
+    _hasOverridePermission = false;
 
     _detailsStatus = DataUiStatus.initial;
     _detailsError = null;

@@ -278,51 +278,6 @@ class MyEarlyPayoutActorModel {
   }
 }
 
-/// `signatory_details` of the details response: HRM wraps the layer-number map
-/// in `data` and adds the task metadata the shared signatory section needs.
-class MyEarlyPayoutSignatoryDetailsModel {
-  final bool success;
-  final String overallStatus;
-  final String taskType;
-  final int? taskContentTypeId;
-  final String taskObjectId;
-  final Map<int, List<SignatoryDetailModel>> layers;
-
-  const MyEarlyPayoutSignatoryDetailsModel({
-    required this.success,
-    required this.overallStatus,
-    required this.taskType,
-    this.taskContentTypeId,
-    required this.taskObjectId,
-    required this.layers,
-  });
-
-  factory MyEarlyPayoutSignatoryDetailsModel.fromJson(
-    Map<String, dynamic> json,
-  ) {
-    final layers = <int, List<SignatoryDetailModel>>{};
-    for (final entry in _asMap(json['data']).entries) {
-      final layer = int.tryParse(entry.key);
-      final value = entry.value;
-      if (layer == null || value is! List) continue;
-      layers[layer] = value
-          .whereType<Map<String, dynamic>>()
-          .map(SignatoryDetailModel.fromJson)
-          .toList(growable: false);
-    }
-    return MyEarlyPayoutSignatoryDetailsModel(
-      success: json['success'] as bool? ?? false,
-      overallStatus: json['overall_status']?.toString() ?? '',
-      taskType: json['task_type']?.toString() ?? '',
-      taskContentTypeId: json['task_content_type_id'] == null
-          ? null
-          : _asInt(json['task_content_type_id']),
-      taskObjectId: json['task_object_id']?.toString() ?? '',
-      layers: layers,
-    );
-  }
-}
-
 /// `fetch/` response; create, update and submit return the same shape.
 class MyEarlyPayoutDetailModel {
   final int id;
@@ -345,7 +300,8 @@ class MyEarlyPayoutDetailModel {
 
   /// Only the employee-facing (HR) feature acts on this one.
   final bool canMarkAsPaid;
-  final MyEarlyPayoutSignatoryDetailsModel? signatoryDetails;
+  final HrmSignatoryDetails? signatoryDetails;
+  final SignatoryHistory? signatoryHistory;
   final MyEarlyPayoutActorModel? createdBy;
   final MyEarlyPayoutActorModel? updatedBy;
   final DateTime? createdAt;
@@ -371,6 +327,7 @@ class MyEarlyPayoutDetailModel {
     required this.canExport,
     required this.canMarkAsPaid,
     required this.signatoryDetails,
+    this.signatoryHistory,
     required this.createdBy,
     required this.updatedBy,
     required this.createdAt,
@@ -404,8 +361,9 @@ class MyEarlyPayoutDetailModel {
       canSubmit: json['can_submit'] as bool? ?? false,
       canExport: json['can_export'] as bool? ?? false,
       canMarkAsPaid: json['can_mark_as_paid'] as bool? ?? false,
+      signatoryHistory: SignatoryHistory.tryParse(json['signatory_history']),
       signatoryDetails: signatories is Map<String, dynamic>
-          ? MyEarlyPayoutSignatoryDetailsModel.fromJson(signatories)
+          ? HrmSignatoryDetails.fromJson(signatories)
           : null,
       createdBy: MyEarlyPayoutActorModel.tryParse(json['created_by_info']),
       updatedBy: MyEarlyPayoutActorModel.tryParse(json['updated_by_info']),

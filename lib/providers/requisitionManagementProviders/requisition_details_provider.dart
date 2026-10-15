@@ -50,9 +50,6 @@ class RequisitionDetailsProvider extends ChangeNotifier {
   bool _hasDeletePermission = false;
   bool _hasAuditViewPermission = false;
   bool _hasAuditViewModelPermission = false;
-  bool _hasApprovePermission = false;
-  bool _hasRejectPermission = false;
-  bool _hasOverridePermission = false;
   bool _hasSubmitPermission = false;
   bool _hasExportPermission = false;
   bool _hasExcelExportPermission = false;
@@ -87,9 +84,6 @@ class RequisitionDetailsProvider extends ChangeNotifier {
   bool get hasDeletePermission => _hasDeletePermission;
   bool get hasAuditViewPermission => _hasAuditViewPermission;
   bool get hasAuditViewModelPermission => _hasAuditViewModelPermission;
-  bool get hasApprovePermission => _hasApprovePermission;
-  bool get hasRejectPermission => _hasRejectPermission;
-  bool get hasOverridePermission => _hasOverridePermission;
   bool get hasSubmitPermission => _hasSubmitPermission;
   bool get hasExportPermission => _hasExportPermission;
   bool get hasExcelExportPermission => _hasExcelExportPermission;
@@ -133,18 +127,6 @@ class RequisitionDetailsProvider extends ChangeNotifier {
       PermissionCheckRequest(
         PermissionFeature.requisitionDetails,
         PermissionAction.auditViewModel,
-      ),
-      PermissionCheckRequest(
-        PermissionFeature.requisitionDetails,
-        PermissionAction.approve,
-      ),
-      PermissionCheckRequest(
-        PermissionFeature.requisitionDetails,
-        PermissionAction.reject,
-      ),
-      PermissionCheckRequest(
-        PermissionFeature.requisitionDetails,
-        PermissionAction.override,
       ),
       PermissionCheckRequest(
         PermissionFeature.requisitionDetails,
@@ -194,15 +176,6 @@ class RequisitionDetailsProvider extends ChangeNotifier {
             break;
           case PermissionAction.auditViewModel:
             _hasAuditViewModelPermission = res.allowed;
-            break;
-          case PermissionAction.approve:
-            _hasApprovePermission = res.allowed;
-            break;
-          case PermissionAction.reject:
-            _hasRejectPermission = res.allowed;
-            break;
-          case PermissionAction.override:
-            _hasOverridePermission = res.allowed;
             break;
           case PermissionAction.submit:
             _hasSubmitPermission = res.allowed;

@@ -9,7 +9,6 @@ import '../../modals/audit_history_by_id_modal.dart';
 import '../../providers/attendanceProviders/my_regularization_request_details_provider.dart';
 import '../../providers/attendanceProviders/my_regularization_request_provider.dart';
 import '../../routes/app_routes.dart';
-import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/color_resolver.dart';
 import '../../utils/common_primitives.dart';
@@ -18,6 +17,7 @@ import '../../widgets/dialogs/confirmation_dialogs.dart';
 import '../../widgets/filters/entity_filter_dropdown.dart';
 import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/general/chips.dart';
+import '../../widgets/general/details_app_bar_actions.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/modal_header_sliver_app_bar.dart';
@@ -86,16 +86,6 @@ class _MyRegularizationRequestDetailsScreenState
         provider.fetchDetails(widget.requestId),
       ]);
     });
-  }
-
-  Future<void> _refresh() async {
-    final provider = context.read<MyRegularizationRequestDetailsProvider>();
-    await provider.checkPermissions(context: context, forceRefresh: true);
-    if (!mounted || !provider.hasViewPermission) return;
-    await Future.wait([
-      provider.fetchUtils(force: true),
-      provider.fetchDetails(widget.requestId, force: true),
-    ]);
   }
 
   Future<void> _openEditModal(
@@ -215,69 +205,47 @@ class _MyRegularizationRequestDetailsScreenState
     final details = provider.details;
     final signatories = details?.signatoryDetails;
     final hasSignatories = signatories?.layers.isNotEmpty == true;
-    return DefaultTabController(
-      length: hasSignatories ? 2 : 1,
-      child: Scaffold(
-        body: NestedScrollView(
-          headerSliverBuilder: (context, innerBoxIsScrolled) => [
-            CustomSliverAppBar(
-              floating: true,
-              pinned: true,
-              leading: IconButton(
-                onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
-                icon: const Icon(Icons.arrow_back_ios_new_rounded),
-              ),
-              title: 'Regularization Request Details',
-              subtitle: details == null
-                  ? null
-                  : _requestDate(details.regularizationDetails.date),
-              appBarBottomWidget: PreferredSize(
-                preferredSize: const Size.fromHeight(kToolbarHeight - 14),
-                child: TabBar(
-                  isScrollable: true,
-                  tabAlignment: TabAlignment.start,
-                  tabs: [
-                    const TabHeader(
-                      title: 'Details',
-                      icon: Icons.info_outline_rounded,
-                    ),
-                    if (hasSignatories)
-                      const TabHeader(
-                        title: 'Signatories',
-                        icon: Icons.groups_rounded,
-                      ),
-                  ],
-                ),
-              ),
+    return Scaffold(
+      body: NestedScrollView(
+        headerSliverBuilder: (context, innerBoxIsScrolled) => [
+          CustomSliverAppBar(
+            floating: true,
+            pinned: true,
+            leading: IconButton(
+              onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
+              icon: const Icon(Icons.arrow_back_ios_new_rounded),
             ),
-          ],
-          body: TabBarView(
-            children: [
-              _MyRegularizationRequestDetailsTab(
-                requestId: widget.requestId,
-                openEditModal: _openEditModal,
-                openHistory: _openHistory,
-                confirmSubmit: _confirmSubmit,
-                confirmDelete: _confirmDelete,
-              ),
-              if (hasSignatories && details != null && signatories != null)
-                SignatoryDetailsSection(
-                  taskType: SignatoryTaskType.attendanceRegularizationRequest,
-                  taskObjectId: signatories.taskObjectId.isEmpty
-                      ? details.id.toString()
-                      : signatories.taskObjectId,
-                  title: 'Regularization Signatories',
-                  auditHistoryTitle: 'Signatory Audit History',
-                  signatories: signatories.layers,
-                  hasApprovePermission: false,
-                  hasRejectPermission: false,
-                  hasOverridePermission: false,
-                  hasAuditViewPermission: provider.hasAuditViewPermission,
-                  backend: BackendSource.hrm,
-                  refreshData: _refresh,
-                ),
-            ],
+            title: 'Regularization Request Details',
+            subtitle: details == null
+                ? null
+                : _requestDate(details.regularizationDetails.date),
+            actions: buildDetailsAppBarActions(
+              signatories: hasSignatories && signatories != null
+                  ? DetailsBarAction(
+                      label: 'Signatories',
+                      icon: Icons.groups_rounded,
+                      // The requester follows the chain; deciding on it is the
+                      // approvers' page (Employee Regularization).
+                      onPressed: () => showSignatoryModal(
+                        context,
+                        SignatoryDetailsSection.viewOnly(
+                          title: 'Regularization Signatories',
+                          signatories: signatories.layers,
+                          reportedStatus: signatories.overallStatus,
+                          history: details?.signatoryHistory,
+                        ),
+                      ),
+                    )
+                  : null,
+            ),
           ),
+        ],
+        body: _MyRegularizationRequestDetailsTab(
+          requestId: widget.requestId,
+          openEditModal: _openEditModal,
+          openHistory: _openHistory,
+          confirmSubmit: _confirmSubmit,
+          confirmDelete: _confirmDelete,
         ),
       ),
     );
