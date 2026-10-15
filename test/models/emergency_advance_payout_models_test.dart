@@ -1,0 +1,572 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:nexora/models/salaryAdvance/emergency_advance_payout_models.dart';
+
+import '../helpers/fake_emergency_advance_repository.dart';
+
+void main() {
+  group('static utils', () {
+    test('parses the choice maps in the server\'s order', () {
+      final utils = EmergencyAdvanceStaticUtils.fromJson({
+        'companies': [
+          {
+            'id': 1,
+            'name': 'Tanvir Constructions Limited',
+            'short_name': 'TCL',
+          },
+        ],
+        'status': {
+          'UNRESOLVED': 'Unresolved',
+          'IN_PROGRESS': 'In Progress',
+          'RESOLVED': 'Resolved',
+        },
+        'route': {
+          'PAYROLL': 'Payroll Disbursement',
+          'ADVANCE': 'Salary Advance',
+        },
+        'next_action': {
+          'PAY_FROM_PAYROLL': 'Pay from payroll',
+          'BLOCKED': 'Blocked',
+          'NONE': 'Resolved',
+        },
+      });
+
+      expect(utils.companies.single.id, 1);
+      expect(utils.statuses.keys, ['UNRESOLVED', 'IN_PROGRESS', 'RESOLVED']);
+      expect(utils.routes['ADVANCE'], 'Salary Advance');
+      expect(utils.nextActions['PAY_FROM_PAYROLL'], 'Pay from payroll');
+    });
+
+    test('an old-shaped or empty response degrades to empty maps', () {
+      final utils = EmergencyAdvanceStaticUtils.fromJson({
+        'companies': <dynamic>[],
+        'kind': {'EARLY_PAYOUT': 'Early Payout'},
+      });
+
+      expect(utils.statuses, isEmpty);
+      expect(utils.routes, isEmpty);
+      expect(utils.nextActions, isEmpty);
+    });
+  });
+
+  group('labels', () {
+    test('the utils map wins, then the built-in label, then a tidy key', () {
+      expect(emergencyAdvanceStatusLabel('IN_PROGRESS'), 'In Progress');
+      expect(
+        emergencyAdvanceStatusLabel('IN_PROGRESS', {'IN_PROGRESS': 'Underway'}),
+        'Underway',
+      );
+      expect(emergencyAdvanceRouteLabel('PAYROLL'), 'Payroll Disbursement');
+      expect(
+        emergencyAdvanceNextActionLabel('DISBURSE_ADVANCE'),
+        'Disburse advance',
+      );
+      expect(emergencyAdvanceStatusLabel('SOMETHING_NEW'), 'Something new');
+      expect(emergencyAdvanceSourceLabel(null), '—');
+      expect(
+        emergencyAdvanceSourceLabel('EARLY_PAYOUT_REQUEST'),
+        'Salary paid through an early payout request',
+      );
+    });
+
+    test('payroll statuses read as sentences', () {
+      expect(emergencyAdvancePayrollStatusLabel(null), 'Not calculated');
+      expect(emergencyAdvancePayrollStatusLabel('NO_RUN'), 'Not calculated');
+      expect(
+        emergencyAdvancePayrollStatusLabel('APPROVED'),
+        'Payroll approved',
+      );
+      expect(emergencyAdvancePayrollStatusLabel('PAID'), 'Paid');
+    });
+  });
+
+  group('pay period options', () {
+    test('the create form\'s lookup carries the employee\'s payroll', () {
+      final period = EmergencyAdvancePayPeriodOption.fromJson({
+        'id': 22,
+        'period_name': 'July 2026',
+        'start_date': '2026-07-01',
+        'end_date': '2026-07-31',
+        'status': 'OPEN',
+        'payroll_run_id': 300,
+        'payroll_run_status': 'APPROVED',
+        'payroll_is_paid': false,
+      });
+
+      expect(period.hasPayrollInfo, isTrue);
+      expect(period.displayName, 'July 2026 — Payroll approved');
+    });
+
+    test(
+      'no run for the period reads "Not calculated"; the filter lookup is plain',
+      () {
+        final noRun = EmergencyAdvancePayPeriodOption.fromJson({
+          'id': 23,
+          'period_name': 'August 2026',
+          'payroll_run_id': null,
+          'payroll_run_status': null,
+          'payroll_is_paid': null,
+        });
+        expect(noRun.displayName, 'August 2026 — Not calculated');
+
+        final plain = EmergencyAdvancePayPeriodOption.fromJson({
+          'id': 24,
+          'period_name': 'September 2026',
+          'status': 'OPEN',
+        });
+        expect(plain.hasPayrollInfo, isFalse);
+        expect(plain.displayName, 'September 2026');
+      },
+    );
+  });
+
+  group('employee context', () {
+    test('parses the panels and the open requests', () {
+      final context = EmergencyAdvanceEmployeeContext.fromJson({
+        'last_salary_disbursement': {
+          'payroll_record_id': 11,
+          'payroll_run_id': 300,
+          'payroll_run_name': 'Payroll Run July 2026',
+          'pay_period_name': 'July 2026',
+          'gross_salary': 55000.0,
+          'net_salary': 48500.0,
+          'amount_paid': 48500.0,
+          'payment_status': 'PAID',
+          'payment_date': '2026-07-30',
+          'payment_method': null,
+        },
+        'last_salary_advance': {
+          'id': 5,
+          'advance_amount': 20000.0,
+          'advance_date': '2026-08-01',
+          'status': 'DISBURSED',
+          'status_display': 'Disbursed',
+          'recovery_installments': 1,
+          'installment_amount': 20000.0,
+          'total_recovered': 0.0,
+          'remaining_balance': 20000.0,
+          'recovery_period_name': 'September 2026',
+        },
+        'open_records': [
+          {
+            'id': 2,
+            'pay_period_name': 'October 2026',
+            'amount': 5000.0,
+            'status': 'IN_PROGRESS',
+            'status_display': 'In Progress',
+          },
+        ],
+      });
+
+      expect(context.lastSalary?.netSalary, 48500);
+      expect(context.lastSalary?.paymentMethod, isNull);
+      expect(context.lastAdvance?.isSinglePeriod, isTrue);
+      expect(context.lastAdvance?.recoveryPeriodName, 'September 2026');
+      expect(context.openRecords.single.statusLabel, 'In Progress');
+      expect(context.openRecords.single.amount, 5000);
+    });
+
+    test('an employee never paid and never advanced has two nulls', () {
+      final context = EmergencyAdvanceEmployeeContext.fromJson({
+        'last_salary_disbursement': null,
+        'last_salary_advance': null,
+        'open_records': <dynamic>[],
+      });
+
+      expect(context.lastSalary, isNull);
+      expect(context.lastAdvance, isNull);
+      expect(context.openRecords, isEmpty);
+    });
+  });
+
+  group('creation state', () {
+    test(
+      'a payable period: payroll route, the outstanding salary is the cap',
+      () {
+        final state = EmergencyAdvanceCreationState.fromJson(
+          creationStateJson(warnings: ['This salary is on hold.']),
+        );
+
+        expect(state.isPayroll, isTrue);
+        expect(state.isAdvance, isFalse);
+        expect(state.isBlocked, isFalse);
+        expect(state.suggestedAmount, 48500);
+        expect(state.maxAmount, 48500);
+        expect(state.amountBasis, 'PAYROLL_OUTSTANDING');
+        expect(state.payroll.runName, 'HO November 2026');
+        expect(state.payroll.outstanding, 48500);
+        expect(state.headroom, isNull);
+        expect(state.warnings, ['This salary is on hold.']);
+      },
+    );
+
+    test('an unapproved period: advance route with the headroom figures', () {
+      final state = EmergencyAdvanceCreationState.fromJson(
+        creationStateJson(route: 'ADVANCE', suggested: 15000, max: 15000),
+      );
+
+      expect(state.isAdvance, isTrue);
+      expect(state.payroll.status, 'CALCULATED');
+      final figures = state.headroom!.figures!;
+      expect(figures.maxRequestable, 15000);
+      expect(figures.isNetBinding, isTrue);
+      expect(figures.basicCap, 40000);
+      expect(figures.pendingSamePeriodAdvances, 500);
+      expect(state.headroom!.notes, ['Mess fooding estimated.']);
+    });
+
+    test('blocked: no route, no amounts, the reason, and the open record', () {
+      final state = EmergencyAdvanceCreationState.fromJson(
+        creationStateJson(
+          blockedReason: 'Emergency record #5 is already open.',
+          existingRecordId: 5,
+        ),
+      );
+
+      expect(state.isBlocked, isTrue);
+      expect(state.isPayroll, isFalse);
+      expect(state.route, isNull);
+      expect(state.maxAmount, isNull);
+      expect(state.blockedReason, 'Emergency record #5 is already open.');
+      expect(state.existingRecordId, 5);
+    });
+
+    test('an evaluation without figures keeps its reason', () {
+      final evaluation = EmergencyAdvanceHeadroomEvaluation.tryParse({
+        'scenario': 'INVALID_PERIOD',
+        'reason': 'An advance cannot be recovered from this period.',
+        'pay_period': null,
+        'headroom': null,
+        'projection': <String, dynamic>{},
+      });
+
+      expect(evaluation?.figures, isNull);
+      expect(evaluation?.scenario, 'INVALID_PERIOD');
+      expect(evaluation?.reason, contains('cannot be recovered'));
+      expect(evaluation?.notes, isEmpty);
+      expect(EmergencyAdvanceHeadroomEvaluation.tryParse(null), isNull);
+    });
+  });
+
+  group('payroll snapshot', () {
+    test('no run for the period', () {
+      final snapshot = EmergencyAdvancePayrollSnapshot.fromJson({
+        'status': 'NO_RUN',
+        'status_display': 'Not calculated',
+        'run': null,
+        'payroll_record_id': null,
+        'net_salary': null,
+        'amount_paid': null,
+        'outstanding': null,
+        'payment_status': null,
+        'is_paid': false,
+        'on_hold': false,
+        'early_payout_request': null,
+      });
+
+      expect(snapshot.hasRun, isFalse);
+      expect(snapshot.runName, isNull);
+      expect(snapshot.outstanding, isNull);
+      expect(snapshot.statusLabel, 'Not calculated');
+      expect(snapshot.earlyPayoutRequest, isNull);
+    });
+
+    test('an open early payout request and a hold', () {
+      final snapshot = EmergencyAdvancePayrollSnapshot.fromJson({
+        'status': 'APPROVED',
+        'status_display': 'Approved',
+        'run': {'id': 312, 'run_name': 'HO November 2026'},
+        'net_salary': 48500.0,
+        'amount_paid': 0.0,
+        'outstanding': 48500.0,
+        'on_hold': true,
+        'early_payout_request': {
+          'id': 9,
+          'status': 'PENDING',
+          'status_display': 'Pending',
+        },
+      });
+
+      expect(snapshot.hasRun, isTrue);
+      expect(snapshot.runId, 312);
+      expect(snapshot.onHold, isTrue);
+      expect(snapshot.earlyPayoutRequest?.id, 9);
+      expect(snapshot.statusLabel, 'Approved');
+    });
+  });
+
+  group('summary', () {
+    test('parses the counters the tiles use', () {
+      final summary = EmergencyAdvanceSummary.fromJson({
+        'total': 12,
+        'unresolved': 5,
+        'in_progress': 2,
+        'resolved': 5,
+        'payable_now': 3,
+        'needs_advance': 2,
+        'awaiting_approval': 1,
+        'to_disburse': 1,
+      });
+
+      expect(summary.total, 12);
+      expect(summary.unresolved, 5);
+      expect(summary.inProgress, 2);
+      expect(summary.resolved, 5);
+      expect(summary.payableNow, 3);
+      expect(summary.needsAdvance, 2);
+    });
+  });
+
+  group('list item', () {
+    test('parses an unresolved row: no route, source or resolver yet', () {
+      final item = EmergencyAdvancePayoutListItem.fromJson(
+        emergencyListRowJson(),
+      );
+
+      expect(item.id, 8);
+      expect(item.employeeId, 'TCL10126');
+      expect(item.companyId, 1);
+      expect(item.payPeriodId, 26);
+      expect(item.payPeriodStart, DateTime(2026, 11, 1));
+      expect(item.status, 'UNRESOLVED');
+      expect(item.resolutionRoute, isNull);
+      expect(item.routeLabel, isNull);
+      expect(item.resolutionSource, isNull);
+      expect(item.amount, 20000);
+      expect(item.suggestedAmount, 48500);
+      expect(item.amountBasisDisplay, 'Outstanding net salary');
+      expect(item.salaryAdvanceId, isNull);
+      expect(item.resolvedAt, isNull);
+      expect(item.canEdit, isTrue);
+      expect(item.isResolved, isFalse);
+      expect(item.nextAction.key, 'PAY_FROM_PAYROLL');
+      expect(item.nextAction.hint, isNull);
+    });
+
+    test('reads the list\'s payroll block', () {
+      final item = EmergencyAdvancePayoutListItem.fromJson(
+        emergencyListRowJson(),
+      );
+
+      expect(item.payrollStatus, 'APPROVED');
+      expect(item.payrollRunName, 'HO November 2026');
+      expect(item.payrollIsPaid, isFalse);
+      expect(item.payrollLabel, 'Payroll approved');
+    });
+
+    test('an in-progress row carries its route, advance and status', () {
+      final item = EmergencyAdvancePayoutListItem.fromJson(
+        emergencyListRowJson(scenario: EmergencyScenario.advancePending),
+      );
+
+      expect(item.status, 'IN_PROGRESS');
+      expect(item.routeLabel, 'Salary Advance');
+      expect(item.salaryAdvanceId, 103);
+      expect(item.salaryAdvanceStatus, 'PENDING');
+      expect(item.nextAction.key, 'AWAIT_APPROVAL');
+      expect(item.canEdit, isFalse);
+      expect(item.canDelete, isFalse);
+    });
+
+    test('a resolved row has a source and a resolved time', () {
+      final item = EmergencyAdvancePayoutListItem.fromJson(
+        emergencyListRowJson(scenario: EmergencyScenario.resolvedPayroll),
+      );
+
+      expect(item.isResolved, isTrue);
+      expect(item.resolutionSource, 'RECORD');
+      expect(item.resolutionSourceDisplay, 'Paid from payroll on this record');
+      expect(item.resolvedAt, isNotNull);
+      expect(item.nextAction.isResolved, isTrue);
+      expect(item.payrollIsPaid, isTrue);
+    });
+
+    test('labels prefer the utils map, then the server, then the built-in', () {
+      final item = EmergencyAdvancePayoutListItem.fromJson(
+        emergencyListRowJson(),
+      );
+      expect(item.statusLabel(), 'Unresolved');
+      expect(item.statusLabel({'UNRESOLVED': 'Open'}), 'Open');
+
+      final bare = EmergencyAdvancePayoutListItem.fromJson({
+        'id': 1,
+        'status': 'IN_PROGRESS',
+      });
+      expect(bare.statusLabel(), 'In Progress');
+      expect(bare.payrollStatus, 'NO_RUN');
+      expect(bare.nextAction.key, 'NONE');
+      expect(bare.nextAction.displayLabel, 'Resolved');
+    });
+
+    test('tolerates numbers where strings are documented and vice versa', () {
+      final item = EmergencyAdvancePayoutListItem.fromJson({
+        'id': '9',
+        'pay_period': '3',
+        'amount': 1250.5,
+        'suggested_amount': '900',
+      });
+      expect(item.id, 9);
+      expect(item.payPeriodId, 3);
+      expect(item.amount, 1250.5);
+      expect(item.suggestedAmount, 900);
+    });
+  });
+
+  group('list response', () {
+    test('parses pagination and rows', () {
+      final response = EmergencyAdvancePayoutListResponse.fromJson({
+        'count': 7,
+        'total_pages': 1,
+        'current_page': 1,
+        'page_size': 10,
+        'next': null,
+        'previous': null,
+        'results': [emergencyListRowJson()],
+      });
+
+      expect(response.count, 7);
+      expect(response.totalPages, 1);
+      expect(response.results.single.id, 8);
+      expect(response.next, isNull);
+    });
+
+    test('a bare response is an empty first page', () {
+      final response = EmergencyAdvancePayoutListResponse.fromJson({});
+      expect(response.results, isEmpty);
+      expect(response.currentPage, 1);
+      expect(response.pageSize, 10);
+    });
+  });
+
+  group('detail', () {
+    test(
+      'a payable record: the payroll route is open and pay_amount is set',
+      () {
+        final detail = EmergencyAdvancePayoutDetail.fromJson(
+          emergencyRecordJson(),
+        );
+
+        expect(detail.employee.fullName, 'Syed Saurav Anwar Niloy');
+        expect(detail.employee.companyName, 'Tanvir Constructions Limited');
+        // The detail's payroll is the fuller snapshot; the shared list fields
+        // read from it too.
+        expect(detail.payrollRunName, 'HO November 2026');
+        expect(detail.payrollStatus, 'APPROVED');
+        expect(detail.nextAction.key, 'PAY_FROM_PAYROLL');
+        expect(detail.nextAction.hint, contains('payroll disbursement'));
+
+        final resolution = detail.resolution;
+        expect(resolution.route, 'PAYROLL');
+        expect(resolution.availableRoute, 'PAYROLL');
+        expect(resolution.payAmount, 20000);
+        expect(resolution.advance, isNull);
+        expect(resolution.headroom, isNull);
+        expect(resolution.blockedReason, isNull);
+        expect(resolution.payroll.outstanding, 48500);
+        expect(resolution.steps.map((step) => '${step.key}:${step.state}'), [
+          'RECORDED:done',
+          'PAYROLL_APPROVED:done',
+          'PAID:current',
+        ]);
+        expect(resolution.steps.first.by, 'Tanvir Ahmed');
+        expect(resolution.steps.first.at, isNotNull);
+      },
+    );
+
+    test('a record that needs an advance carries the headroom', () {
+      final detail = EmergencyAdvancePayoutDetail.fromJson(
+        emergencyRecordJson(scenario: EmergencyScenario.needsAdvance),
+      );
+
+      expect(detail.nextAction.key, 'START_ADVANCE');
+      expect(detail.resolution.route, 'ADVANCE');
+      expect(detail.resolution.payAmount, isNull);
+      expect(detail.resolution.headroom?.figures?.maxRequestable, 15000);
+      expect(detail.payrollStatus, 'CALCULATED');
+      expect(detail.resolution.steps[1].state, 'current');
+    });
+
+    test('an advance in flight links to the advance', () {
+      final detail = EmergencyAdvancePayoutDetail.fromJson(
+        emergencyRecordJson(scenario: EmergencyScenario.advanceApproved),
+      );
+
+      final advance = detail.resolution.advance!;
+      expect(advance.id, 103);
+      expect(advance.advanceAmount, 20000);
+      expect(advance.statusLabel, 'Approved');
+      expect(advance.approvedAt, isNotNull);
+      expect(advance.recoveryPeriodName, 'November 2026');
+      expect(detail.nextAction.key, 'DISBURSE_ADVANCE');
+      expect(detail.routeStartedAt, isNotNull);
+      expect(detail.routeStartedBy?.fullName, 'Tanvir Ahmed');
+    });
+
+    test('a blocked record explains why', () {
+      final detail = EmergencyAdvancePayoutDetail.fromJson(
+        emergencyRecordJson(scenario: EmergencyScenario.blocked),
+      );
+
+      expect(detail.nextAction.key, 'BLOCKED');
+      expect(detail.resolution.blockedReason, contains('on hold'));
+      expect(detail.resolution.payroll.onHold, isTrue);
+    });
+
+    test(
+      'a record resolved through payroll has the payment and the resolver',
+      () {
+        final detail = EmergencyAdvancePayoutDetail.fromJson(
+          emergencyRecordJson(scenario: EmergencyScenario.resolvedPayroll),
+        );
+
+        expect(detail.isResolved, isTrue);
+        expect(detail.resolutionSource, 'RECORD');
+        final payment = detail.payrollPayment!;
+        expect(payment.amount, 20000);
+        expect(payment.payrollRunName, 'HO November 2026');
+        expect(payment.paymentMethod, 'BANK');
+        expect(payment.isFinal, isFalse);
+        expect(detail.resolvedBy?.fullName, 'Tanvir Ahmed');
+        expect(detail.nextAction.isResolved, isTrue);
+      },
+    );
+
+    test('events keep the server\'s newest-first order', () {
+      final detail = EmergencyAdvancePayoutDetail.fromJson(
+        emergencyRecordJson(scenario: EmergencyScenario.resolvedPayroll),
+      );
+
+      expect(detail.events.map((event) => event.event), [
+        'RESOLVED',
+        'CREATED',
+      ]);
+      expect(detail.events.first.eventDisplay, 'Resolved');
+      expect(detail.events.last.actor, 'Tanvir Ahmed');
+      expect(detail.events.last.createdAt, isNotNull);
+    });
+
+    test('nobody recorded means null actors, not empty ones', () {
+      final detail = EmergencyAdvancePayoutDetail.fromJson(
+        emergencyRecordJson(),
+      );
+
+      expect(detail.createdBy?.fullName, 'Tanvir Ahmed');
+      expect(detail.resolvedBy, isNull);
+      expect(detail.routeStartedBy, isNull);
+      expect(detail.routeStartedAt, isNull);
+      expect(detail.payrollPayment, isNull);
+    });
+
+    test('the answer to raising an advance can carry a submit error', () {
+      final plain = EmergencyAdvancePayoutDetail.fromJson(
+        emergencyRecordJson(scenario: EmergencyScenario.advanceDraft),
+      );
+      expect(plain.submitError, isNull);
+
+      final failed = EmergencyAdvancePayoutDetail.fromJson({
+        ...emergencyRecordJson(scenario: EmergencyScenario.advanceDraft),
+        'submit_error': 'No approval workflow is configured.',
+      });
+      expect(failed.submitError, 'No approval workflow is configured.');
+    });
+  });
+}

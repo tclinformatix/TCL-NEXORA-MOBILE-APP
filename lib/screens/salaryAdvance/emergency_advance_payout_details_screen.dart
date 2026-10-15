@@ -589,11 +589,14 @@ class _EmergencyAdvancePayoutDetailsScreenState
           InfoRow(
             icon: Icons.request_quote_outlined,
             label: 'Salary Advance',
-            valueWidget: _AdvanceLink(
-              advance: advance,
-              textTheme: textTheme,
-              onTap: () =>
-                  _openAdvance(advance.id, companyId: details.companyId),
+            // Flexible: a long status must wrap rather than push the label out.
+            valueWidget: Flexible(
+              child: _AdvanceLink(
+                advance: advance,
+                textTheme: textTheme,
+                onTap: () =>
+                    _openAdvance(advance.id, companyId: details.companyId),
+              ),
             ),
           ),
       ],
@@ -748,6 +751,7 @@ class _AdvanceLink extends StatelessWidget {
       onTap: onTap,
       child: Text(
         'Advance #${advance.id} · ${advance.statusLabel}',
+        textAlign: TextAlign.end,
         style: textTheme.labelLarge?.copyWith(
           color: AppTheme.primaryColor,
           fontWeight: FontWeight.bold,

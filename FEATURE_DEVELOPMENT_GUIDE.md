@@ -1735,73 +1735,72 @@ and can be passed in.
 
 ### Emergency Advance & Early Payouts (`lib/screens/salaryAdvance/emergency_advance_payouts_screen.dart`, `emergency_advance_payout_details_screen.dart`)
 
-HR recording money an employee needs before payday (`emergency-advance-payouts/` endpoints, HRM backend, permission feature
-`emergency-advance-payout` = `PermissionFeature.emergencyAdvancePayout`, sidebar entry under `salary-advance`, priority 8). Which of the two
-kinds a record is isn't chosen by the user — the **server decides from the employee's payroll for the chosen pay period**
-(`period-state/`): an APPROVED, unpaid run → **Disburse** (pays the outstanding net salary now through payroll's mark-as-paid, records a
-`DISBURSED` *early payout*); no run / DRAFT / CALCULATED / FINALIZED → **Save as Not Migrated** (an *emergency advance* placeholder with an
-editable amount, nothing paid; Salary Advance Management imports it later and flips it to `MIGRATED`); paid / held / an open early payout
-request → **blocked**, with the reason. Files: `models/salaryAdvance/emergency_advance_payout_models.dart`, `EmergencyAdvancePayoutRepository`
-(over `SalaryAdvanceRepositoryBase`), `EmergencyAdvancePayoutsProvider` (list), `EmergencyAdvancePayoutDetailsProvider`,
-`EmergencyAdvancePayoutFormProvider` (owned by the create sheet), `EmergencyAdvanceHistoryMixin` (per-record audit, shared by the first two),
-`modals/emergency_advance_payout_form_modal.dart` (create **and** edit sheets), `utils/emergency_advance_payout_widgets.dart`. Tests:
-`test/models/emergency_advance_payout_models_test.dart`, `test/providers/emergency_advance_payouts_provider_test.dart`,
-`test/providers/emergency_advance_payout_form_provider_test.dart`, `test/widgets/emergency_advance_payout_form_modal_test.dart`,
-`test/widgets/emergency_advance_payouts_screen_test.dart`, with the fake in `test/helpers/fake_emergency_advance_repository.dart`.
+Requests for money an employee needs before payday (`emergency-advance-payouts/` endpoints, HRM backend, permission feature
+`emergency-advance-payout` = `PermissionFeature.emergencyAdvancePayout`, sidebar entry under `salary-advance`, priority 8). **Record first,
+resolve after.** Creating a request moves no money; it starts `UNRESOLVED`. It is resolved from its own page by one of the two real payment
+flows — **payroll disbursement** when the employee's payroll for the period is APPROVED and unpaid, a **salary advance** when it isn't — and
+its status (`UNRESOLVED` / `IN_PROGRESS` / `RESOLVED`) is *derived by the server* from those flows, which also keep an event trail. The route
+is never the client's choice: `creation-state/` (create form) and `resolution` (details) say which is open. Files:
+`models/salaryAdvance/emergency_advance_payout_models.dart`, `EmergencyAdvancePayoutRepository`, `EmergencyAdvancePayoutsProvider` (list +
+KPI summary), `EmergencyAdvancePayoutDetailsProvider` (resolving steps), `EmergencyAdvancePayoutFormProvider` (owned by the create sheet),
+`EmergencyAdvanceHistoryMixin`, `modals/emergency_advance_payout_form_modal.dart` (create, edit **and** raise-advance sheets),
+`modals/emergency_advance_summary_modal.dart` (KPI tiles), `utils/emergency_advance_payout_widgets.dart`. Tests: `test/models/…_models_test`,
+`test/providers/emergency_advance_payouts_provider_test` (list, summary and details providers), `…_form_provider_test`,
+`test/widgets/emergency_advance_payout_form_modal_test`, `…_payouts_screen_test`; the fake and the JSON builders (one per
+`EmergencyScenario`) are in `test/helpers/fake_emergency_advance_repository.dart`.
 
-- **The API doc was incomplete; the backend and the web page filled it** (and `emergency_advance_early_payouts_doc.txt` was extended to
-  match — read its added sections before changing a request). Missing from the original: `employee-context/` (the create form's side panels),
-  `disburse/`, and the create / update / delete shapes. All three writes answer with the **detail serializer's** shape (201 / 201 / 200);
-  **delete answers 200 `{"id": n}`**, not an empty 204. Empty values the samples showed as `null` / `{}` / `[]` are real and all handled:
-  `payroll_run` / `payroll_run_name` null (a placeholder raised before payroll was cut), `default_amount` null (an early payout, or no salary
-  structure), `*_by_info` `{}` (nobody recorded → `MyEarlyPayoutActorModel.tryParse` returns null), `migrated_advance` null,
-  `sync_issues` `[]`, `payroll_run_status` null.
-- **Numbers come two ways.** Serializer `DecimalField`s (`amount`, `default_amount`) are **strings** (`"25000.00"`); the plain dicts
-  `period-state/` and `employee-context/` build carry `Decimal`s that DRF writes as JSON **numbers** (`9600.0`). `_asDouble` takes both.
-- **Utils differ from the early-payout lookups** — don't copy their parsers: employees are under `employees` with plain `employee_first_name`
-  etc. keys (`EmergencyAdvanceEmployeeOption`; early payouts use `employee__employee_id`), pay periods under `payperiods`. The create form asks
-  for pay periods with `employee_id` + `scope=create`, which narrows the list and adds `payroll_run_id` / `payroll_run_status` /
-  `payroll_is_paid` (null when the employee has no run). `EmergencyAdvancePayPeriodOption.hasPayrollInfo` tells "key present, null" (label
-  "— Not calculated") from "key absent" (the list filter, plain name). The filter drawer's employees and periods are one batched
-  `employee=true&pay_period=true` call (§5).
-- **The create sheet owns its provider *and* makes the API call**, unlike the usual "modal pops a payload" shape (§7). A disbursement can be
-  refused by ERP or by a state change since the form loaded; the message has to stay next to the form that can fix it, and nothing may be
-  popped until it's actually saved. `EmergencyAdvancePayoutCreateModal` pops an `EmergencyAdvanceSaveResult`; the list then toasts, and
-  `goToFirstPage()` (newest first, so the new record is on page one). The edit sheet *does* follow the usual shape (pops an
-  `EmergencyAdvanceEditResult`; the details provider calls `PATCH`, since an edit has no server-side decision to react to).
-- **`EmergencyAdvancePayoutFormProvider` is a chain** — Company → Employee → Pay Period → period state — where each pick discards everything
-  below it and a response for a pick the user has since changed is dropped (`_contextToken` / `_stateToken`). The amount field is prefilled
-  from `state.amount` by the *sheet* (it owns the controller): `_onPeriodChanged` awaits `selectPeriod`, then applies it only if
-  `provider.periodId` still equals the pick. `amount_editable` (false for a disbursement) makes the field read-only.
-- **Disburse is a confirm-then-pay step** (`ActionConfirmationDialog`, "Disburse Salary"), needs the `disburse` permission (otherwise the button
-  is disabled with a note), and sends **no `amount`** (the server pays the outstanding net) and — like the web — **no `disbursement`
-  instruction**, so the company's disbursement settings choose the method and accounts. There are therefore no ERP pickers here, unlike
-  Salary Advance's disburse modal. Add the `SalaryAdvancePaymentSection` if a payment-method choice is ever wanted; the endpoint accepts
-  `disbursement` and `send_emails`.
-- **Edit and delete are details-page-only**, per the doc's permission split (list: view / create / disburse / audit-view / audit-view-model;
-  details: view / update / delete / audit-view — the original doc also listed `audit-view-model` for the details page, which was a mistake, so
-  the model-wide history is list-only). Each needs its permission **and** the record's `can_edit` / `can_delete`,
-  which are true only while `NOT_MIGRATED`. The list refetches after either (read the list provider *before* awaiting a delete — popping
-  disposes the `State`). The details page offers only the record's own audit history (`audit-view`).
-- **`EmergencyAdvancePayoutDetail extends EmergencyAdvancePayoutListItem`** through named `fromJson` constructors (initialiser-list parsing),
-  mirroring the backend's `DetailSerializer(ListSerializer)`. This is the one place the "don't reuse the list model for the detail" rule (§10)
-  is deliberately not followed: the detail is a strict superset of the row here. Reused as-is: `MyEarlyPayoutCompanyModel`,
-  `MyEarlyPayoutEmployeeModel` (`employee_details`), `MyEarlyPayoutActorModel`, `EarlyPayoutHistoryByIdData`, `EarlyPayoutMessageSliver`,
-  `formatEarlyPayoutDateTime`.
-- **Payroll sync warning.** `has_sync_issue` / `sync_issues` mean payroll for the period was *calculated before this record existed*, so the run
-  leaves it out until the record is migrated, its advance disbursed and the employee recalculated. The list card shows a chip, the details page
-  a banner naming each run (the web's wording). It only appears for emergency advances against a CALCULATED / FINALIZED run.
-- **Migration card.** A migrated record links to its salary advance (`AppRoutes.salaryAdvanceManagementDetails`, `SalaryAdvanceDetailsArgs`
-  with no `companyId` — the response has none, and that screen falls back to the statistics' company). An early payout shows a Disbursement
-  card instead.
-- **Judgment calls — revisit if the backend or product disagrees:** the reason is required in the UI (the web requires it; the backend
-  doesn't); the payment date can't be in the future (the backend doesn't check, the web doesn't restrict it); `company_id` *is* part of the
-  create / disburse payload (unlike Salary Advance's), and is sent as an int along with `pay_period`; the amount is sent as a 2-decimal
-  string; the sidebar label is the web's "Emergency Advance & Early Payouts".
-- **Gotchas found here:** `OutlinedInfoCard` **ignores `title` / `message` when given a `child`** — put the heading in the child. A
-  `CustomTextFormField` with `isRequired` renders its label as `RichText`, and `TitleValueText` is `RichText` too: use `find.textContaining(…,
-  findRichText: true)` in widget tests. A test that re-pumps a second provider tree reuses the first tree's `State`, so a scenario that needs
-  different data is its own `testWidgets`.
+- **The backend was redesigned after the first implementation** (it used to be "disburse now" vs "save a Not Migrated placeholder" with
+  `kind`, `period-state/`, `disburse/`). Gone: `kind`, `NOT_MIGRATED/MIGRATED/DISBURSED`, `period-state/`, `disburse/`, sync issues,
+  migration. New: `creation-state/`, `summary/`, `{id}/resolve/payroll/`, `{id}/resolve/advance/`, `resolution`, `events`, the `resolve`
+  permission, filters `route` and `next_action`. `emergency_advance_early_payouts_doc.txt` was rewritten from the backend
+  (`utils_emergency_advance_payout/{emergency_advance_payout,state,resolution}.py`) and the web page.
+- **Numbers come two ways.** Serializer `DecimalField`s (`amount`, `suggested_amount`, the payment's `amount`) are **strings**; the plain
+  dicts (`creation-state`, `resolution`, `employee-context`, headroom) are JSON **numbers**. `_asDouble` takes both.
+- **List vs detail `payroll` differ** — the list's is `{run_id, run_name, status, is_paid}` (from query annotations), the detail's is the
+  fuller snapshot (`run: {id, run_name}`, `outstanding`, `on_hold`, …). `EmergencyAdvancePayoutListItem` reads the three fields both carry
+  (`payrollStatus`, `payrollRunName`, `payrollIsPaid`); the detail keeps the full `resolution.payroll` as `EmergencyAdvancePayrollSnapshot`.
+  The detail extends the list item through named `fromJson` constructors (a strict superset; the one deliberate exception to §10).
+- **Utils**: `status` / `route` / `next_action` are `{key: label}` maps. **`BLOCKED` is not offered as a Next Step filter** — the server only
+  filters by keys in its query map, so it would silently show everything (`nextActionFilterOptions`). Employees are under `employees` with
+  plain `employee_*` keys; pay periods under `payperiods`; the create form asks with `employee_id` + `scope=create`, which narrows the list and
+  adds `payroll_run_id` / `payroll_run_status` / `payroll_is_paid`.
+- **KPI tiles are a bottom sheet** opened from an app-bar action (not a strip). `summary/` takes the list's filters **except status and next
+  step**, so counts don't move when a tile is applied; it is fetched each time the sheet opens, and cleared when the filter set changed
+  (`_summaryKey`) so another company's numbers never show. A tile applies a status **or** a next step (`applyKpiFilter`), tapping the applied
+  one clears it. The tiles are `AnalyticsKpiTile` in a `KpiGrid`; the grid's proportions scale with the device pixel ratio, so widget tests that
+  open the sheet set `devicePixelRatio` to a phone's (2.875) or the tiles overflow.
+- **The create sheet owns its provider *and* makes the API call** (§7's exception): a refusal must stay next to the form that can fix it.
+  Chain Company → Employee → Pay Period → creation state; each pick discards what hangs off it and stale responses are dropped by token. The
+  state decides the aside card — `EmergencyAdvancePayableCard` (payroll route; outstanding salary is the cap) or
+  `EmergencyAdvanceHeadroomCard` (advance route; basic-salary and projected-net caps drawn as meters that fill as the amount is typed) — or a
+  blocked card with the reason, plus an **Open record #N** button when `existing_record_id` is set (the sheet pops
+  `EmergencyAdvanceCreateResult.openExisting`). The amount is prefilled with `suggested_amount` and held to `max_amount`. On success the list
+  toasts, refetches page one and **opens the new record** (resolving it is the next thing anyone does).
+- **Edit sends only what changed.** The server re-checks a sent `amount` against what the route can pay today, so an unchanged amount could
+  refuse an edit to the reason alone. The screen diffs against the loaded record and does nothing if nothing changed. Edit and delete stay
+  details-page-only, gated by their permission **and** `can_edit` / `can_delete` (true only while unresolved with no live advance).
+- **Resolving steps live on the details page** and follow `resolution.next_action.key`: `PAY_FROM_PAYROLL` → confirm dialog, then
+  `resolve/payroll/` (pays `resolution.pay_amount`; **no `disbursement` instruction and no payment date are sent**, so the company's settings
+  decide the method and accounts, and the date is today — there is no payroll disbursement screen in the app); `START_ADVANCE` → sheet
+  (`EmergencyAdvanceStartAdvanceModal`: amount reduced to the headroom, remarks, "submit now" switch; the sheet calls `onSubmit`, which returns
+  the refusal text, so errors stay in it) → `resolve/advance/`; `SUBMIT_ADVANCE` / `DISBURSE_ADVANCE` → the **Salary Advance Management**
+  calls (`submitSalaryAdvance`, and `disburseSalaryAdvance` through the shared `SalaryAdvanceDisburseModal`, so the details provider mixes in
+  `SalaryAdvanceErpPickersMixin` and takes that repository too); `AWAIT_APPROVAL` / `BLOCKED` / `NONE` have no button. A start-advance answer can
+  carry `submit_error`: the advance exists as a linked draft, so it is a warning toast, not a failure.
+- **Permissions per step** (checked together in one bulk call, keyed `feature:action` because the actions repeat across features): `resolve`
+  **plus** the flow's own — payroll: `mark-as-pay` on `payroll-disbursement` *or* `payroll-run-management`; advance: `create` / `submit` /
+  `disburse` on `salary-advance-management`. A user who can't take the step still sees it with a "someone with the resolve permission has to"
+  note. Page permissions: list — view, create, audit-view, audit-view-model; details — view, update, delete, resolve, audit-view
+  (model-wide history is list-only).
+- **Details layout**: Resolution card (vertical `EmergencyAdvanceStepper` from `resolution.steps`, then the next-step or resolved panel),
+  Request, Payroll for the Period, Reason, Remarks, Activity (`EmergencyAdvanceTimeline` from `events`, newest first), Record. `InfoRow`
+  places a `valueWidget` unwrapped — wrap long ones in `Flexible` or they overflow.
+- **Judgment calls — revisit if the backend or product disagrees:** payroll payment uses the default date and settings (above); `company_id`
+  is part of the create payload (an int, with `pay_period`); amounts go out as 2-decimal strings; the UI requires a reason (so does the backend).
+- **Gotchas found here:** `OutlinedInfoCard` ignores `title` / `message` when given a `child`. `CustomTextFormField` with `isRequired`
+  renders its label as `RichText`, and so does `TitleValueText` — use `find.textContaining(…, findRichText: true)`. Toasts started in one
+  `testWidgets` leave a timer the next test's first pump can trip over: end toast tests with two pumps (10 s, then 1 s). A `switch`
+  statement can't fall through in Dart 3 — use `if`s.
 - Not exercised against a live backend: the response shapes are read from the backend code, its tests and the web client.
 
 ### My Investment Requests & Employee Investment Management (`lib/screens/investmentManagement/`)
@@ -1976,7 +1975,7 @@ configuration. See [Reports catalogue and report screens](#reports-catalogue-and
 | A shared payroll-snapshot (earnings vs deductions, carried forward) display, and a self-service create-a-Draft → details-page-actions feature with a company-scoped paginated lookup | `PayrollBreakdownView` (`lib/widgets/sections/payroll_breakdown_view.dart`) + `MyEarlyPayoutsProvider` / `MyEarlyPayoutDetailsProvider` + `my_early_payouts_screen.dart` — see the [My Early Payouts case study](#my-early-payouts-libscreenssalaryadvancemy_early_payouts_screendart-my_early_payout_details_screendart) |
 | A self-service twin of a management feature whose HR routes the employee can't call (own `…/employee/…` endpoints, one portfolio call feeding totals and tabs of cards with a top-right action menu), reusing the management details cards / schedule tab | `MyAdvancesProvider` + `my_advances_screen.dart` + `my_advance_details_screen.dart` + `utils/salary_advance_details_cards.dart` — see the [My Advances case study](#my-advances-libscreenssalaryadvancemy_advances_screendart-my_advance_details_screendart) |
 | A form modal that owns its option-list provider (created with the sheet, so it works from a list *and* a route-scoped details page) | `MyAdvanceFormModal` + `MyAdvanceFormProvider` |
-| A create form whose outcome the **server** decides from a chain of picks (disburse / save / blocked), with employee side panels, stale-response guards per step and a confirm-then-pay step that stays open on a refusal | `EmergencyAdvancePayoutCreateModal` + `EmergencyAdvancePayoutFormProvider` — see the [Emergency Advance case study](#emergency-advance--early-payouts-libscreenssalaryadvanceemergency_advance_payouts_screendart-emergency_advance_payout_details_screendart) |
+| A create form whose outcome the **server** decides from a chain of picks (route, maximum amount, or blocked), with employee side panels, stale-response guards per step and a refusal that stays in the sheet | `EmergencyAdvancePayoutCreateModal` + `EmergencyAdvancePayoutFormProvider` — see the [Emergency Advance case study](#emergency-advance--early-payouts-libscreenssalaryadvanceemergency_advance_payouts_screendart-emergency_advance_payout_details_screendart) |
 | A per-record audit history (status + error + payload) shared by a list provider and a details provider | `EmergencyAdvanceHistoryMixin` (`lib/providers/salaryAdvanceProviders/emergency_advance_history_mixin.dart`) |
 | Permissions + update / submit / delete shared by a list provider and a details provider | `MyAdvanceActionsMixin` (`lib/providers/salaryAdvanceProviders/my_advance_actions_mixin.dart`) |
 | HTTP helpers shared by several repositories of one domain | `SalaryAdvanceRepositoryBase` (`lib/repositories/salaryAdvanceRepositories/salary_advance_repository_base.dart`) |

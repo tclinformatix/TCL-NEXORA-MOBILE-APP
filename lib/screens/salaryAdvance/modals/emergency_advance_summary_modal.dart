@@ -180,6 +180,7 @@ class _EmergencyAdvanceSummaryModalState
           style: Theme.of(context).textTheme.labelLarge,
         ),
         KpiGrid(
+          baseRatio: 1.15,
           tiles: [
             for (final tile in _tiles)
               AnalyticsKpiTile(
