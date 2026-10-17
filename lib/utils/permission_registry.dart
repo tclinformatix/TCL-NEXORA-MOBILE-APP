@@ -67,6 +67,7 @@ class PermissionFeature {
   static const employeeEarlyPayouts =
       "employee-payroll-payment-collection-request";
   static const emergencyAdvancePayout = "emergency-advance-payout";
+  static const earlyPayoutSettings = "payroll-payment-collection-settings";
   static const bonusTypes = "bonus-types";
   static const bonusRecords = "bonus-records";
   static const loan = "loan";

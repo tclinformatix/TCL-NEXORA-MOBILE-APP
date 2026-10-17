@@ -777,6 +777,43 @@ class ApiEndpoints {
   static String employeeInvestmentHistoryById(String pk) =>
       '$employeeInvestmentBaseUrl/$pk/history/';
 
+  // Application templates and the per-company settings that sit beside them
+  // (Loan, Salary Advance and Early Payout settings — one backend each, one
+  // shape). The `salaryAdvanceSettings*` constants further up belong to the
+  // older placeholder block and are not these.
+  static const String applicationTemplatesBaseUrl =
+      '/service_payroll/application-templates';
+  static const String applicationTemplates = '$applicationTemplatesBaseUrl/';
+  static const String applicationTemplatePlaceholders =
+      '$applicationTemplatesBaseUrl/placeholders/';
+  static const String applicationTemplatePreviewDraft =
+      '$applicationTemplatesBaseUrl/preview/';
+  static String applicationTemplateDetail(int id) =>
+      '$applicationTemplatesBaseUrl/$id/';
+  static String applicationTemplateSetDefault(int id) =>
+      '$applicationTemplatesBaseUrl/$id/set-default/';
+  static String applicationTemplateDuplicate(int id) =>
+      '$applicationTemplatesBaseUrl/$id/duplicate/';
+  static String applicationTemplatePreviewPdf(int id) =>
+      '$applicationTemplatesBaseUrl/$id/preview/pdf/';
+
+  static const String loanSettingsBaseUrl = '/service_payroll/loan/settings';
+  static const String advanceSettingsBaseUrl =
+      '/service_payroll/salary-advances/settings';
+  static const String earlyPayoutSettingsBaseUrl =
+      '/service_payroll/payroll-payment-collection/settings';
+
+  // The six routes every module's settings share, off its own base URL.
+  static String moduleSettingsUtils(String base) => '$base/utils/';
+  static String moduleSettingsFetch(String base) => '$base/';
+  static String moduleSettingsCreate(String base) => '$base/create/';
+  static String moduleSettingsUpdate(String base, int id) =>
+      '$base/$id/update/';
+  static String moduleSettingsDelete(String base, int id) =>
+      '$base/$id/delete/';
+  static String moduleSettingsModelHistory(String base) =>
+      '$base/model-history/';
+
   // Accounting Endpoints
   static const String accountingBaseUrl = '/accounting';
   static const String accountingUtilsBaseUrl =

@@ -756,6 +756,55 @@ Shape (see `WorkshiftFormModal` in `workshifts_screen.dart`, `AttendanceSettings
   where per-field validators pull their weight, e.g. `AttendanceSettingsFormModal`), then
   `Navigator.pop(context, payload)`.
 
+### Split-view editor (live preview above, draggable tool sheet below)
+
+For a screen where the user edits something *and* has to see the result while doing it — a document
+template, a layout — and the edit controls are too many for one form modal. Reference: the application
+template editor (`lib/screens/applicationTemplates/application_template_editor_screen.dart`); read its
+[case study](#application-template-settings-loan--salary-advance--early-payout-libscreensapplicationtemplates)
+for the data side.
+
+- **It is its own pushed route, not a modal**, with a plain `Scaffold` + `AppBar` (not `AppShell`): a full-screen
+  editor needs the whole viewport, and a push from an `AppShell` list does not reload permissions. The caller
+  hands over everything it already has in a small args class (`ApplicationTemplateEditorArgs`), including
+  whether the user may *save* — without it the same screen is a viewer. It pops `true` after a save so the list
+  refreshes. A route-scoped provider owns the draft (see [Details screen](#details-screen-with-tabs)); a back
+  press with unsaved changes is caught by `PopScope(canPop: !isDirty)` and asks before discarding.
+- **Layout:** a `Stack` — the preview in a `Positioned.fill` whose bottom padding is `sheetExtent × height`, over
+  which a `DraggableScrollableSheet` sits (`snap: true`, three resting heights: peek 20%, default 45%, tall 85%;
+  tapping the grab handle steps through them). The sheet's extent reaches the preview through a
+  `ValueNotifier` fed by a `NotificationListener<DraggableScrollableNotification>`, so only the preview's
+  padding rebuilds while dragging. Set the notifier in a post-frame callback when the scheduler is in the
+  build/layout phase — a notification can arrive then. Keep the sheet's minimum large enough for its pinned
+  header on a short (landscape) screen, and lift it (to 65%) when the keyboard opens — the body shrinks by the
+  keyboard's height, so a 45% sheet would leave a text field a sliver.
+- **Sheet content is one `CustomScrollView` driven by the sheet's own scroll controller** — a pinned
+  `SliverPersistentHeader` (grab handle + tool tabs) then the selected tool's slivers — so one drag scrolls the
+  controls while there is more to see and resizes the sheet once there is not. Give it
+  `AlwaysScrollableScrollPhysics`, or a tool whose content is shorter than the sheet can't be dragged at all.
+  Tool tabs are plain state (`EditorTool`), not a `TabBarView`; wrap each tab's label in a
+  `FittedBox(scaleDown)` — a third of a narrow phone is not much.
+- **Zoomable preview:** `InteractiveViewer(constrained: false)` around `SizedBox(width: viewportWidth,
+  child: FittedBox(fit: BoxFit.fitWidth, child: page))`, with the page laid out at its natural (A4-points)
+  width. 100% is "fit to width", so the sheet resizing the viewport's *height* never changes the scale. The
+  `boundaryMargin` is what allows zooming out below 100% (`InteractiveViewer` will not scale the child smaller
+  than its boundary needs to fill the viewport). Double-tap toggles fit ↔ 220%, animated with a
+  `Matrix4Tween`; a chip shows the zoom and returns to fit. In tests the zoom is a paint transform:
+  `getSize` still reports the layout size — measure `getBottomRight - getTopLeft`.
+- **Re-orderable block list:** `SliverReorderableList` with no default drag handles and a
+  `ReorderableDragStartListener` on a leading six-dot icon (`Icons.drag_indicator_rounded`) inside each tile; use
+  `onReorderItem` (its `newIndex` is already adjusted — `onReorder` is deprecated) and a `findChildIndexCallback`
+  keyed on a **stable local id** so a tile's state survives a reorder. Every tile is an expandable header with a
+  trailing arrow (`AnimatedRotation`) and a body in an `AnimatedSize`; only one body is open at a time. The body
+  carries Move up / Move down (the tap alternative to dragging) and Remove. After a tile opens, wait out its
+  animation (`TemplateBlockTile.expandDuration`) before `Scrollable.ensureVisible`, or only its header is brought
+  on screen.
+- **Instant versus round-trip feedback:** decide per change whether it can alter what the server would send
+  back. Anything that cannot (reorder, remove, accent colour, font size) repaints the preview from what is
+  already resolved — each resolved block is kept by its local id — so it is instant; only an edit to a block's own
+  fields or an added block asks the server, debounced (longer for keystrokes) with a token so a slower earlier
+  response never overwrites a newer one. A block the server has not seen yet draws as a "Rendering…" stub.
+
 ---
 
 ## 8. Screen File Organization (splitting large screens)
@@ -995,6 +1044,17 @@ See the [Attendance Records case study](#attendance-records-file-split) and
   `pump(duration)` elapses *before* it builds a frame, so a toast shown in that frame is still on screen when the test
   ends and trips "Timer is still pending" in the next one. Settle with three pumps: `pump()` (show), `pump(10s)`
   (expire), `pump(1s)` (finish the dismiss animation).
+
+- **`Navigator.pushNamed<T>` throws for a route from the `routes` table.** The table builds
+  `MaterialPageRoute<void>`, which is not a `Route<T>?` for any other `T`, so `pushNamed<bool>(…)` fails with "type
+  'MaterialPageRoute<dynamic>' is not a subtype of type 'Route<bool?>?'". Call it untyped and compare the result
+  (`await pushNamed(route, arguments: …) == true`); the pushed screen can still `Navigator.pop(context, true)`. A test
+  that pushes the screen with `Navigator.push<bool>(MaterialPageRoute(…))` directly will not catch this — drive it
+  through the route name.
+- **Never scroll a controller from `didUpdateWidget` (or `build`).** `ScrollController.jumpTo` sends a scroll
+  notification synchronously, and the `AppBar` listens for them and calls `setState` — "setState() or markNeedsBuild()
+  called during build". Do it in a post-frame callback, and only when the offset actually has to change (a no-op
+  `jumpTo(0)` sends nothing, which is why a test that never scrolled first will not show it).
 
 ---
 
@@ -1976,6 +2036,59 @@ modal keeping its own layout), `modals/signatory_layer_signatories_sheet.dart` (
   `test/helpers/fake_signatory_layer_repository.dart` is a fake repository (`implements` + `noSuchMethod`,
   swap the per-list closures to delay or fail a response) reusable for provider and modal tests.
 
+### Application Template Settings — Loan / Salary Advance / Early Payout (`lib/screens/applicationTemplates/`)
+
+Three sidebar features — **Loan Settings** (`loan` / `loan-settings`), **Salary Advance Settings**
+(`salary-advance` / `salary-advance-settings`) and **Early Payout Settings** (`salary-advance` /
+`payroll-payment-collection-settings`) — that are the same screen bound to a different module, exactly as on the
+web (`ModuleSettingsPage` + `MODULE_CONFIG`). They are built once and configured, in the shape of
+`ReportCatalogueScreen`:
+
+- `ApplicationTemplateModuleConfig` (`lib/models/applicationTemplates/application_template_models.dart`) is the
+  per-module data: the backend `module` string, the permission feature, title / noun, the settings base URL, which
+  history block belongs to it (the other module's is refused on save), whether it carries the payroll slip, and its
+  extra switches (`enable_interest` on Loan only, with a warning while on). The three screens
+  (`salary_advance_settings_screen.dart`, `early_payout_settings_screen.dart`, `lib/screens/loan/loan_settings_screen.dart`)
+  are ten lines each handing `ModuleSettingsScreen` its config and route.
+- **One repository** (`ApplicationTemplateRepository`, root-registered) takes the module config on each settings
+  call and builds the URL from it. **Two providers, both scoped to a screen**: `ModuleSettingsProvider` (page —
+  permissions, companies, the General settings form, the template list, the editor catalogue, template actions,
+  audit) and `TemplateEditorProvider` (route — the draft, the preview, save). Nothing is registered in `main.dart`
+  except the repository.
+- **Screen:** `AppShell` + `NestedScrollView` with two tabs — **General** (switch cards, an in-card Save that is
+  enabled only while dirty, an `ExpandableFab` for Reset to Defaults / model Audit History) and **Application Templates** (a card
+  per template with Default / Active chips and a menu: Sample PDF, Make default, Duplicate, Delete; New Template FAB
+  only while the list is non-empty — the empty state has its own button). The company is the shared filter, so it
+  lives in an end drawer opened from the app bar. Editing / creating pushes
+  `AppRoutes.applicationTemplateEditor`; the editor is the [split-view editor](#split-view-editor-live-preview-above-draggable-tool-sheet-below).
+- **Permissions:** the module's own feature for everything — view / create / update / delete / audit-view-model (the
+  model-wide audit browser; there is no per-record history). The General tab
+  saves through **create** when the company has no row yet and **update** after, so either permission lets it be
+  edited. A template is edited with update, created / duplicated with create.
+- **API:** the web page and `service_payroll/urls.py` are the spec (`application_templates_api_doc.txt` records it).
+  Settings are one row per company, absent until saved; `GET …/settings/?company_id=` always answers, with
+  `id: null, configured: false` and the model defaults for a company never configured. The settings payload is only
+  booleans, parsed generically (every boolean the backend sends), so a new switch needs a `ModuleSettingToggle`
+  and nothing else.
+- **Editor facts worth knowing:**
+  - Block types and their fields mirror `blocks.py` (`kBlockDefaults`). A new block is seeded from those defaults —
+    the web editor does not, so a fresh letterhead shows its logo switch "off" while the backend prints it.
+  - The preview is the server's: `POST application-templates/preview/` with the unsaved draft, validated by the same
+    rules as a save, returns each block resolved. Rendering `**bold**` and the early payout's `payroll_breakdown`
+    (`groups` arrive as `[label, rows]` *pairs*) goes beyond the web preview, which draws the first as literal text and
+    the second not at all. An empty block list prints the built-in layout, so it is not previewed.
+  - The picker hides the other module's history block, and `payroll_breakdown` everywhere but Early Payout (the
+    renderer fills it only for payment collection). A block already on the page that the picker would hide still shows.
+  - Text fields are plain (the PDF escapes its input); placeholders are inserted at the caret from a grouped sheet,
+    and only the ones the catalogue marks `available` for the module are offered.
+  - A template that has never been saved has no Sample PDF (the endpoint is per saved template, so it prints the last
+    *saved* version even when the draft has changes — the tooltip says so).
+- **Testing notes:** `test/helpers/fake_application_template_repository.dart` (`implements` + `noSuchMethod`, a
+  `previewHandler` to delay or fail a render). The editor is tested end to end in
+  `test/widgets/application_template_editor_screen_test.dart` (sheet snapping and dragging, expand / collapse, Move
+  down, handle-drag reorder, typing → preview, save / discard), the viewport (pinch, double-tap, limits) in
+  `template_preview_paper_test.dart`, and the screens through the real route name in `module_settings_screen_test.dart`.
+
 ### Attendance Records file split
 
 `lib/screens/attendance/` — reference example of the
@@ -2053,3 +2166,5 @@ configuration. See [Reports catalogue and report screens](#reports-catalogue-and
 | Rendering a top-level (`AppShell`) screen in a widget test | `test/widgets/my_advances_screen_test.dart` + `test/helpers/my_advance_fixtures.dart` (`FakeAuthProvider`, `FakePermissionsProvider`) |
 
 | A self-service / HR pair that shares **everything** below the permission key (repository base, both provider bases, list screen, details screen, form modal, models), with the list filters and the HR-only form fields passed in; a form with a single optional file sent as multipart | `InvestmentsProviderBase` / `InvestmentDetailsProviderBase` / `InvestmentRepositoryBase`, `InvestmentsListScreen` (`leadingFilters`), `InvestmentDetailsScreen`, `InvestmentFormModal` + `InvestmentEmployeeSource` in `lib/screens/investmentManagement/` — see the [Investment case study](#my-investment-requests--employee-investment-management-libscreensinvestmentmanagement) |
+| A screen that is the same for several features and differs only by a config object (module string, permission feature, URLs, extra switches), with page-scoped providers and one shared repository | `ModuleSettingsScreen` + `ApplicationTemplateModuleConfig` + `ModuleSettingsProvider` + `ApplicationTemplateRepository` — see the [Application Template Settings case study](#application-template-settings-loan--salary-advance--early-payout-libscreensapplicationtemplates) |
+| A full-screen editor with a live preview that stays on screen: zoomable page above, draggable multi-snap tool sheet below, re-orderable expandable block list | `ApplicationTemplateEditorScreen` + `utils/template_editor_sheet.dart` + `utils/template_preview_viewport.dart` + `utils/template_block_tile.dart` — see [§7](#split-view-editor-live-preview-above-draggable-tool-sheet-below) |

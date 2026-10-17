@@ -92,6 +92,7 @@ import 'package:nexora/repositories/leaveManagementRepositories/leave_policy_rep
 import 'package:nexora/repositories/leaveManagementRepositories/my_encashment_request_repository.dart';
 import 'package:nexora/repositories/leaveManagementRepositories/my_leave_request_repository.dart';
 import 'package:nexora/repositories/leaveManagementRepositories/signatory_layer_repository.dart';
+import 'package:nexora/repositories/applicationTemplateRepositories/application_template_repository.dart';
 import 'package:nexora/repositories/reportRepositories/report_catalogue_repository.dart';
 import 'package:nexora/providers/employeeProviders/employee_bulk_operations_provider.dart';
 import 'package:nexora/providers/employeeProviders/employee_export_data_provider.dart';
@@ -172,6 +173,14 @@ Future<void> main() async {
         ),
         Provider(
           create: (context) => ReportCatalogueRepository(
+            apiService: context.read<ApiService>(),
+            downloadManager: context.read<DownloadManager>(),
+          ),
+        ),
+        // Shared by the Loan, Salary Advance and Early Payout settings screens
+        // and the template editor; their providers are page-scoped.
+        Provider(
+          create: (context) => ApplicationTemplateRepository(
             apiService: context.read<ApiService>(),
             downloadManager: context.read<DownloadManager>(),
           ),

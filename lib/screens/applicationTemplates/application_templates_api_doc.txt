@@ -1,0 +1,156 @@
+Application Templates & Module Settings (Loan Settings, Salary Advance Settings, Early Payout Settings)
+
+Source: written from the backend (HRM-API service_payroll/urls.py, views/module_settings_viewset.py,
+views/application_template_viewset.py, utils/application_templates/*) and the web pages
+(HRM-SITE: components/application-templates/*, components/document-templates/*, utils/applicationTemplateApi.js).
+There was no hand-written API doc, so this file is the spec the Flutter feature was built from.
+
+Screens (one implementation, three bindings — see ApplicationTemplateModuleConfig):
+ - Loan Settings                 sidebar loan / loan-settings                               module LOAN
+ - Salary Advance Settings       sidebar salary-advance / salary-advance-settings           module SALARY_ADVANCE
+ - Early Payout Settings         sidebar salary-advance / payroll-payment-collection-settings
+                                                                                           module PAYROLL_PAYMENT_COLLECTION
+Each screen has two tabs: General (document rules for the selected company) and Application Templates.
+Template create/update is a separate full-screen editor reached from the templates tab.
+
+Base URL: $baseUrl/api/service_payroll/   (HRM backend)
+
+
+=== Permissions ===
+Every settings route is gated on the module's own settings feature (loan-settings / salary-advance-settings /
+payroll-payment-collection-settings): view, create, update, delete, audit-view, audit-view-model.
+Template routes accept ANY of the three features for the same action (TEMPLATE_FEATURES), so a user who holds only
+one module's settings feature can still manage that module's templates.
+Approval routing is deliberately NOT configured here (it belongs to the ERP signatory engine).
+
+
+=== Module settings (one row per company; absent until saved) ===
+Prefixes:
+ - loan/settings/
+ - salary-advances/settings/
+ - payroll-payment-collection/settings/
+
+GET  <prefix>/utils/                          view          -> { "companies": [{ "id", "name", ... }] }
+GET  <prefix>/?company_id=                    view          the row, or the model defaults
+        saved:   { "id": 3, "company": 7, "company_name": "...", "enforce_default_template": true,
+                   ["enable_interest": false,]  "created_at", "updated_at" }
+        never configured (200, not 404):
+                 { "id": null, "company": 7, "company_name": null, "configured": false,
+                   "enforce_default_template": true, ["enable_interest": false,] "created_at": null, "updated_at": null }
+POST <prefix>/create/                         create        body { "company": 7, "enforce_default_template": false, ... }
+        A second POST for a company that already has a row is treated as an update (200, not 400).
+PATCH <prefix>/<pk>/update/                   update        partial body
+DELETE <prefix>/<pk>/delete/                  delete        reverts the company to the defaults  -> { "success": "..." }
+GET  <prefix>/<pk>/history/                   audit-view    standard single-record audit response
+GET  <prefix>/model-history/                  audit-view-model   standard model audit browser (year/month/date drill-down)
+
+Fields:
+ - enforce_default_template (bool, default true)  all modules. On: every download uses the default template.
+   Off: whoever downloads may pick any active template.
+ - enable_interest (bool, default false)          LOAN only. Changes payroll arithmetic (amortization schedule,
+   interest booked as income), hence the warning shown while it is on.
+
+The Flutter client saves with create when the loaded row has id == null, update otherwise, sending
+{ "company": <id>, <every switch> }.
+
+
+=== Application templates ===
+Prefix: application-templates/
+
+GET    ?module=<MODULE>&company_id=<id>        view     plain array (NOT paginated) of templates
+GET    <id>/                                   view     one template
+POST   (empty path)                            create   body = template payload (below). An empty/absent `blocks` is
+                                                        replaced by the module's default blocks.
+PATCH  <id>/                                   update   partial body
+DELETE <id>/                                   delete   refused (400) if it is the default and other active templates exist
+POST   <id>/set-default/                       update   400 if inactive; demotes the previous default
+POST   <id>/duplicate/                         create   optional body { "name" }; default name "<name> (copy)"; not default
+GET    placeholders/?module=                   view     the editor catalogue (below)
+POST   preview/                                view     live preview of an UNSAVED draft (below)
+GET    <id>/preview/                           view     the same preview for a saved template (JSON, sample data)
+GET    <id>/preview/pdf/                       view     the saved template as an inline PDF, sample data
+                                                        (opened with DownloadManager.openRemoteFile)
+
+Template (request and response):
+{
+  "id", "company": 7, "company_name", "module": "SALARY_ADVANCE", "module_display",
+  "name", "description", "is_default", "is_active",
+  "show_company_logo", "show_letterhead",
+  "accent_color": "#4f46e5",          7-character hex, validated
+  "body_font_size": "10.0",           decimal(3,1) — arrives as text; the editor offers 8 to 12 in half points
+  "blocks": [ { "type": "...", ...fields } ],
+  "block_count", "created_at", "updated_at"
+}
+Name must be unique per (company, module). Errors are { "error": "<message>" } with 400.
+
+Placeholder catalogue (GET placeholders/?module=):
+{
+  "placeholders": [ { "key", "label", "group", "available" } ],   available=false for another module's placeholder
+  "block_types": [ ...sorted block type names... ],
+  "singleton_blocks": [ ...at most once per template... ],
+  "request_fields": [ { "key", "label" } ],      choices for the request_details block, per module
+  "salary_fields":  [ { "key", "label" } ],      choices for the salary_context block
+  "default_blocks": [ ...the module's starting set... ]
+}
+Per module, not per company: fetched once per screen.
+
+Draft preview (POST preview/):
+ body:  { "company", "module", "name", "blocks": [...], "accent_color", "body_font_size", "show_company_logo",
+          "show_letterhead" }
+ Validated by the SAME rules as a save, so a draft that previews will save. A refusal is a 400 { "error": "..." } (one
+ line per problem, e.g. "Block 3: unknown placeholder(s) {{nope}}. They would render as empty text.") — shown to the
+ user over the preview.
+ An empty `blocks` list makes the renderer fall back to the built-in layout (the Flutter editor does not call the
+ server for it).
+ response: { "module", "template": {...}, "style": { accent_color, body_font_size, show_company_logo, show_letterhead },
+             "blocks": [ ...one resolved block per sent block, same order... ],
+             "unknown_placeholders": [ "key", ... ] }
+ Each resolved block is independent of the others, which is what lets the editor reorder / remove / restyle without
+ another request.
+
+Block schema (blocks.py BLOCK_SCHEMA — the authority; unknown keys are rejected, missing keys are defaulted):
+ letterhead           show_logo:bool=true  show_address:bool=true  align: left|center|right = center      (singleton)
+ ref_date             ref_format:str="{{module_short}}/{{record_id}}/{{year}}"  show_date:bool=true        (singleton)
+ recipient            text:str="The Management"
+ subject              text:str="Application for {{module_name}}"                                           (singleton)
+ salutation           text:str="Dear Sir/Madam,"                                                           (singleton)
+ body                 text:str=""
+ request_details      fields:[key]=[]      keys from request_fields; empty = every field
+ payroll_breakdown    show_allowances/show_deductions/show_taxes/show_outstanding: bool=true               (singleton)
+                      (only PAYROLL_PAYMENT_COLLECTION fills it)
+ loan_history         show_status:bool=true include_closed:bool=true limit:int=10 (1..50)                  LOAN only
+ advance_history      same fields                                                                          SALARY_ADVANCE only
+ salary_context       fields:[key]=[]      keys from salary_fields; empty = every field
+ declaration          text:str=""
+ signatories          show_pending:bool=true  show_comments:bool=true                                      (singleton)
+ applicant_signature  label:str="Signature of Applicant"                                                   (singleton)
+ note                 text:str=""
+ spacer               height:int=12 (0..200 points)
+Text fields that may carry {{placeholders}} (an unregistered key is rejected on save): ref_date.ref_format and the
+`text` of recipient, subject, salutation, body, declaration, note. `**word**` makes text bold in the PDF.
+A history block that is not the module's own is rejected (a loan template cannot hold advance_history; payment
+collection holds neither).
+
+Resolved block shapes the preview draws (what the renderer adds to the block's own fields):
+ letterhead:   company_name, company_address, logo_available
+ ref_date:     reference, date
+ recipient/subject/salutation/body/declaration/note:   rendered
+ request_details/salary_context:   rows [ { key, label, value } ]
+ payroll_breakdown:  title, groups [ [ "Summary", [ { label, value, amount?, is_total? } ] ], [ "Allowances", [...] ], ... ]
+                     (each group is a two-element ARRAY of label and rows; a sample preview omits amount/is_total)
+ loan_history/advance_history:  title, rows [ { type, date, amount, installments, paid, outstanding, status, conduct } ]
+                     conduct is Cleared | Running | In Arrears
+ applicant_signature:  name, employee_id
+ signatories:  boxes [ { status, full_name, designation_title, department_name, action_at, comments } ]
+                     status is Approved | Rejected | Overridden | Pending
+ spacer:       height
+
+
+=== Judgment calls made by the Flutter client ===
+ - Early Payout is the only module offered the payroll_breakdown block; Loan / Advance templates are not offered it (the
+   renderer would print nothing). A template that already contains one still edits normally.
+ - New blocks are seeded with the schema defaults client-side. The web editor leaves them empty, so its switches show
+   "off" for a block the backend then prints as "on".
+ - The web preview prints `**bold**` literally and has no payroll_breakdown renderer; the Flutter preview renders both,
+   matching the PDF.
+ - Reset to defaults (DELETE settings) and the settings audit history are in the Flutter app but not on the web page.

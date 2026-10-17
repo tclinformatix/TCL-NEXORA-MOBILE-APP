@@ -531,6 +531,10 @@ const Map<String, dynamic> featurePriorities = {
         'priority': 5,
         'label': 'Loan Types',
       },
+      'loan-settings': {
+        'priority': 6,
+        'label': 'Loan Settings',
+      },
     },
   },
   'accounting': {

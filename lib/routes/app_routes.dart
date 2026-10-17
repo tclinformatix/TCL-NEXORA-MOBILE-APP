@@ -42,6 +42,9 @@ import '../screens/investmentManagement/my_investment_request_details_screen.dar
 import '../screens/investmentManagement/my_investment_requests_screen.dart';
 import '../screens/salaryAdvance/emergency_advance_payout_details_screen.dart';
 import '../screens/salaryAdvance/emergency_advance_payouts_screen.dart';
+import '../screens/applicationTemplates/application_template_editor_screen.dart';
+import '../screens/loan/loan_settings_screen.dart';
+import '../screens/salaryAdvance/early_payout_settings_screen.dart';
 import '../screens/salaryAdvance/employee_early_payout_details_screen.dart';
 import '../screens/salaryAdvance/employee_early_payouts_screen.dart';
 import '../screens/salaryAdvance/my_advance_details_screen.dart';
@@ -50,6 +53,7 @@ import '../screens/salaryAdvance/my_early_payout_details_screen.dart';
 import '../screens/salaryAdvance/my_early_payouts_screen.dart';
 import '../screens/salaryAdvance/salary_advance_details_screen.dart';
 import '../screens/salaryAdvance/salary_advance_management.dart';
+import '../screens/salaryAdvance/salary_advance_settings_screen.dart';
 import '../screens/salaryAdvance/utils/my_advance_widgets.dart' show MyAdvanceDetailsArgs;
 import '../screens/salaryAdvance/utils/salary_advance_utils.dart'
     show SalaryAdvanceDetailsArgs;
@@ -110,6 +114,8 @@ class AppRoutes {
   // Salary Advance Routes
   static const String salaryAdvanceSettings =
       '/salary-advance/salary-advance-settings';
+  static const String earlyPayoutSettings =
+      '/salary-advance/payroll-payment-collection-settings';
   static const String salaryAdvanceSignatoryLayer =
       '/salary-advance/salary-advance-signatory-layer';
   static const String salaryAdvanceApproval =
@@ -136,6 +142,14 @@ class AppRoutes {
       '/salary-advance/emergency-advance-payout';
   static const String emergencyAdvancePayoutDetails =
       '/salary-advance/emergency-advance-payout-details';
+
+  // Loan Routes
+  static const String loanSettings = '/loan/loan-settings';
+
+  // Application Templates (shared by Loan, Salary Advance and Early Payout
+  // settings). Pushed from their template lists, never from the sidebar.
+  static const String applicationTemplateEditor =
+      '/application-templates/template-editor';
 
   // Investment Routes
   static const String myInvestmentRequests =
@@ -296,6 +310,8 @@ class AppRoutes {
     if (groupKey == 'salary-advance') {
       return switch (featureName) {
         'salary-advance-management' => AppRoutes.salaryAdvanceManagement,
+        'salary-advance-settings' => AppRoutes.salaryAdvanceSettings,
+        'payroll-payment-collection-settings' => AppRoutes.earlyPayoutSettings,
         'my-advances' => AppRoutes.myAdvances,
         'salary-advance-reports' => AppRoutes.salaryAdvanceReports,
         'salary-advance-report' => AppRoutes.salaryAdvanceReport,
@@ -303,6 +319,12 @@ class AppRoutes {
         'employee-payroll-payment-collection-request' =>
           AppRoutes.employeeEarlyPayouts,
         'emergency-advance-payout' => AppRoutes.emergencyAdvancePayouts,
+        _ => featureRoute(groupKey: groupKey, featureName: featureName),
+      };
+    }
+    if (groupKey == 'loan') {
+      return switch (featureName) {
+        'loan-settings' => AppRoutes.loanSettings,
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
       };
     }
@@ -425,6 +447,15 @@ class AppRoutes {
     employeesAddEmployee: (context) => const AddEmployeeScreen(),
 
     salaryAdvanceManagement: (context) => const SalaryAdvanceManagement(),
+    salaryAdvanceSettings: (context) => const SalaryAdvanceSettingsScreen(),
+    earlyPayoutSettings: (context) => const EarlyPayoutSettingsScreen(),
+    loanSettings: (context) => const LoanSettingsScreen(),
+    applicationTemplateEditor: (context) {
+      final args =
+          ModalRoute.of(context)?.settings.arguments
+              as ApplicationTemplateEditorArgs;
+      return ApplicationTemplateEditorScreen(args: args);
+    },
     salaryAdvanceManagementDetails: (context) {
       final args =
           ModalRoute.of(context)?.settings.arguments
