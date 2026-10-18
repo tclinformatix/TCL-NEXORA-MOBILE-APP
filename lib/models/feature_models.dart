@@ -444,8 +444,66 @@ const Map<String, dynamic> featurePriorities = {
       },
     },
   },
-  'salary-advance': {
+  'investment-management': {
     'priority': 10,
+    'icon': Icons.trending_up_rounded,
+    'label': 'Investment Management',
+    'children': {
+      'employee-investment-management': {
+        'priority': 1,
+        'label': 'Employee Investment Management',
+      },
+      'employee-investment-request': {
+        'priority': 2,
+        'label': 'My Investment Requests',
+      },
+      // 'investment-approval': {
+      //   'priority': 3,
+      //   'label': 'Investment Approval'
+      // },
+      // 'investment-signatory': {
+      //   'priority': 4,
+      //   'label': 'Investment Signatory'
+      // },
+    },
+  },
+  'loan': {
+    'priority': 11,
+    'icon': Icons.handshake_outlined,
+    'label': 'Loan',
+    'children': {
+      'loan-management': {
+        'priority': 1,
+        'label': 'Loan Management',
+      },
+      'loan-repayments': {
+        'priority': 2,
+        'label': 'Loan Repayments',
+      },
+      'loan-types': {
+        'priority': 3,
+        'label': 'Loan Types',
+      },
+      'loan-calculator': {
+        'priority': 4,
+        'label': 'Loan Calculator',
+      },
+      'my-loans': {
+        'priority': 5,
+        'label': 'My Loans',
+      },
+      'loan-reports': {
+        'priority': 6,
+        'label': 'Loan Reports',
+      },
+      'loan-settings': {
+        'priority': 7,
+        'label': 'Loan Settings',
+      },
+    },
+  },
+  'salary-advance': {
+    'priority': 12,
     'icon': Icons.attach_money_rounded,
     'label': 'Salary Advance',
     'children': {
@@ -480,60 +538,6 @@ const Map<String, dynamic> featurePriorities = {
       'emergency-advance-payout': {
         'priority': 8,
         'label': 'Emergency Advance & Early Payouts',
-      },
-    },
-  },
-  'investment-management': {
-    'priority': 11,
-    'icon': Icons.trending_up_rounded,
-    'label': 'Investment Management',
-    'children': {
-      'employee-investment-management': {
-        'priority': 1,
-        'label': 'Employee Investment Management',
-      },
-      'employee-investment-request': {
-        'priority': 2,
-        'label': 'My Investment Requests',
-      },
-      // 'investment-approval': {
-      //   'priority': 3,
-      //   'label': 'Investment Approval'
-      // },
-      // 'investment-signatory': {
-      //   'priority': 4,
-      //   'label': 'Investment Signatory'
-      // },
-    },
-  },
-  'loan': {
-    'priority': 12,
-    'icon': Icons.handshake_outlined,
-    'label': 'Loan',
-    'children': {
-      'loan-analytics': {
-        'priority': 1,
-        'label': 'Loan Analytics',
-      },
-      'loan-calculator': {
-        'priority': 2,
-        'label': 'Loan Calculator',
-      },
-      'loan-repayments': {
-        'priority': 3,
-        'label': 'Loan Repayments',
-      },
-      'loan-reports': {
-        'priority': 4,
-        'label': 'Loan Reports',
-      },
-      'loan-types': {
-        'priority': 5,
-        'label': 'Loan Types',
-      },
-      'loan-settings': {
-        'priority': 6,
-        'label': 'Loan Settings',
       },
     },
   },

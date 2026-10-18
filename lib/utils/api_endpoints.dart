@@ -777,6 +777,22 @@ class ApiEndpoints {
   static String employeeInvestmentHistoryById(String pk) =>
       '$employeeInvestmentBaseUrl/$pk/history/';
 
+  // Loan Management
+  static const String loanBaseUrl = '/service_payroll/loan';
+
+  // Loan Reports
+  static const String loanReportsBaseUrl = '$loanBaseUrl/reports';
+  static const String loanReportsCatalogue =
+      '$loanReportsBaseUrl/catalogue/list/';
+  static const String loanReportsUtils =
+      '$loanReportsBaseUrl/catalogue/utils/';
+  static String loanReportPreview(String slug) =>
+      '$loanReportsBaseUrl/$slug/preview/';
+  static String loanReportPdf(String slug) =>
+      '$loanReportsBaseUrl/$slug/pdf/';
+  static String loanReportExcel(String slug) =>
+      '$loanReportsBaseUrl/$slug/excel/';
+
   // Application templates and the per-company settings that sit beside them
   // (Loan, Salary Advance and Early Payout settings — one backend each, one
   // shape). The `salaryAdvanceSettings*` constants further up belong to the

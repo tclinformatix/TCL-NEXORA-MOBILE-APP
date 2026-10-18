@@ -30,6 +30,7 @@ import '../screens/assetManagement/asset_subcategory_screen.dart';
 import '../screens/assetManagement/asset_screen.dart';
 import '../screens/attendance/attendance_report_screen.dart';
 import '../screens/attendance/attendance_reports_screen.dart';
+import '../screens/loan/loan_reports_screen.dart';
 import '../screens/requisitionManagement/approved_requisition_list_screen.dart';
 import '../screens/requisitionManagement/requisition_list_screen.dart';
 import '../screens/projectManagement/boq_header_line_items_screen.dart';
@@ -145,6 +146,7 @@ class AppRoutes {
 
   // Loan Routes
   static const String loanSettings = '/loan/loan-settings';
+  static const String loanReports = '/loan/loan-reports';
 
   // Application Templates (shared by Loan, Salary Advance and Early Payout
   // settings). Pushed from their template lists, never from the sidebar.
@@ -325,6 +327,7 @@ class AppRoutes {
     if (groupKey == 'loan') {
       return switch (featureName) {
         'loan-settings' => AppRoutes.loanSettings,
+        'loan-reports' => AppRoutes.loanReports,
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
       };
     }
@@ -450,6 +453,7 @@ class AppRoutes {
     salaryAdvanceSettings: (context) => const SalaryAdvanceSettingsScreen(),
     earlyPayoutSettings: (context) => const EarlyPayoutSettingsScreen(),
     loanSettings: (context) => const LoanSettingsScreen(),
+    loanReports: (context) => const LoanReportsScreen(),
     applicationTemplateEditor: (context) {
       final args =
           ModalRoute.of(context)?.settings.arguments
