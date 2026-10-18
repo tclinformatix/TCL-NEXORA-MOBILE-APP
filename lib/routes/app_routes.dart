@@ -30,6 +30,7 @@ import '../screens/assetManagement/asset_subcategory_screen.dart';
 import '../screens/assetManagement/asset_screen.dart';
 import '../screens/attendance/attendance_reports_screen.dart';
 import '../screens/loan/loan_calculator_screen.dart';
+import '../screens/salary/salary_grades_screen.dart';
 import '../screens/loan/loan_details_screen.dart';
 import '../screens/loan/loan_management_screen.dart';
 import '../screens/loan/loan_reports_screen.dart';
@@ -117,6 +118,9 @@ class AppRoutes {
   // Employees Routes
   static const String employeesEmployeeList = '/employees/employee-list';
   static const String employeesAddEmployee = '/employees/add-employee';
+
+  // Salary Routes
+  static const String salaryGrades = '/salary/salary-grades';
 
   // Salary Advance Routes
   static const String salaryAdvanceSettings =
@@ -320,6 +324,12 @@ class AppRoutes {
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
       };
     }
+    if (groupKey == 'salary') {
+      return switch (featureName) {
+        'salary-grade' => AppRoutes.salaryGrades,
+        _ => featureRoute(groupKey: groupKey, featureName: featureName),
+      };
+    }
     if (groupKey == 'salary-advance') {
       return switch (featureName) {
         'salary-advance-management' => AppRoutes.salaryAdvanceManagement,
@@ -462,6 +472,8 @@ class AppRoutes {
 
     employeesEmployeeList: (context) => const EmployeeListScreen(),
     employeesAddEmployee: (context) => const AddEmployeeScreen(),
+
+    salaryGrades: (context) => const SalaryGradesScreen(),
 
     salaryAdvanceManagement: (context) => const SalaryAdvanceManagement(),
     salaryAdvanceSettings: (context) => const SalaryAdvanceSettingsScreen(),

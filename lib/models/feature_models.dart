@@ -403,7 +403,7 @@ const Map<String, dynamic> featurePriorities = {
         'priority': 6,
         'label': 'Salary Deduction Type',
       },
-      'salary-grades': {
+      'salary-grade': {
         'priority': 7,
         'label': 'Salary Grades',
       },

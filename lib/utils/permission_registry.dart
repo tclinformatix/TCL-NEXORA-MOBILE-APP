@@ -56,7 +56,7 @@ class PermissionFeature {
   static const paymentMethodManagement = "payment-method-management";
   static const taxBrackets = "tax-brackets";
   static const salary = "salary";
-  static const salaryGrades = "salary-grades";
+  static const salaryGrades = "salary-grade";
   static const salaryStructures = "salary-structures";
   static const salaryAllowanceDeduction = "salary-allowance-deduction";
   static const salaryAllowanceType = "salary-allowance-type";

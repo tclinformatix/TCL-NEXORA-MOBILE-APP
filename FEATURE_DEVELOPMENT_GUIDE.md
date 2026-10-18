@@ -351,7 +351,9 @@ Shape (see `workshifts_screen.dart` / `attendance_settings_screen.dart` / `requi
   2+ → `ExpandableFab`.
 - List cards: wrap in `InkWell` with `onTap` pushing the details route if the feature has one (see
   [§4](#4-routing--navigation)); `PopupMenuButton` for Edit/Delete/View History, each item gated on
-  its permission.
+  its permission. A feature with **no details endpoint** has no details page: `onTap` opens a
+  read-only bottom sheet of what the list row carries and every action stays in the card's menu (the
+  menu is absent when none is permitted) — see [Salary Grades](#salary-grades-libscreenssalary).
 
 ### Reports catalogue and report screens
 
@@ -2371,6 +2373,55 @@ web (`ModuleSettingsPage` + `MODULE_CONFIG`). They are built once and configured
   down, handle-drag reorder, typing → preview, save / discard), the viewport (pinch, double-tap, limits) in
   `template_preview_paper_test.dart`, and the screens through the real route name in `module_settings_screen_test.dart`.
 
+### Salary Grades (`lib/screens/salary/`)
+
+Feature key `salary-grade` = `PermissionFeature.salaryGrades`, group `salary`. Built from `service_payroll/urls.py`
+(`salary-grades/…`), `views/salary/salary_grade.py`, `utils/utils_salary_grade/utils_salary_grade.py` and the web's
+`salary/salary-grades/page.jsx` (+ its `salaryGradeApi.js`, modals and table config). A plain list: company /
+status / salary-range filters, search, pagination, create, and per-card edit / clone / delete / history — **no details
+page, because there is no details endpoint** (`fetch-all/` returns everything a grade has).
+
+**Files:** `models/salary/salary_grade_models.dart`, `repositories/salaryRepositories/salary_grade_repository.dart`,
+`providers/salaryProviders/salary_grade_provider.dart`, `screens/salary/salary_grades_screen.dart` (screen +
+`SalaryGradeListCard`), `modals/salary_grade_modals.dart` (`SalaryGradeFormModal` create/edit,
+`SalaryGradeDetailsModal`), `utils/salary_grade_utils.dart`. Tests: `test/helpers/salary_grade_fixtures.dart`
+(`FakeSalaryGradeRepository` records every list query and mutation), `test/models/salary_grade_models_test.dart`,
+`test/providers/salary_grade_provider_test.dart`, `test/widgets/salary_grades_screen_test.dart`.
+
+- **The permission key is singular.** The backend decorator is `permission_name = "salary-grade"` and the web checks
+  `'salary-grade'`; the registry and the sidebar map (`featurePriorities`) used to say `salary-grades`, which can never
+  match a feature the backend returns, so the sidebar entry could not have resolved. Both were corrected, and
+  `resolveRoute` gained a `salary` group case mapping `salary-grade` → `AppRoutes.salaryGrades` (without it the
+  fallback `featureRoute()` composes `/salary/salary-grade`, which is not the route). A route name and the permission
+  key are different things: the route stays `/salary/salary-grades` like the web's.
+- **Tapping a card opens a read-only sheet**, not a page: name, code, status, the range, company (with short name),
+  created / last updated and the description ("No description provided." when empty). It is a `shrinkWrap`
+  `CustomScrollView` so the sheet is as tall as its content rather than full height. Edit / Clone / Delete / View History
+  are the card's `PopupMenuButton`, each gated on its permission — Clone on `create`, which is what the backend guards
+  it with.
+- **Clone is a confirm, then a bare `POST`.** The backend lets the body override any field (including the company), the
+  web sends none, and so does the app; the copy is the newest record, so the list goes back to page 1 to show it. The
+  confirm and delete dialogs ignore a second tap while their request is in flight — a repeated clone would make two
+  copies.
+- **Delete answers `{"detail": …}`**, which `ApiService.extractMessage` does not read (it knows `error` / `message`), so
+  the success toast is a fixed string. Deleting a page's only row steps the list back one page (the backend answers 404 for
+  a page past the end).
+- **Filter semantics are the backend's, not "range overlaps":** `min_salary` keeps grades whose *minimum is at least* the
+  value, `max_salary` those whose *maximum is at most* it — the drawer labels say so. Both fields share one 600 ms debounce
+  (`setSalaryRange`), and status is the leave-policy-style `bool?` option list. Changing company keeps the other filters
+  (none of them is company-scoped); Reset clears them all and returns to the first company.
+- **Latest list request wins** (`_listToken`) instead of the `if (loading) return` re-entrancy guard the older list
+  providers use: with filters changing while a request is in flight, that guard silently drops the newer request and
+  leaves stale results on screen. The provider also tracks `permissionStatus`, so the screen shows a skeleton until the
+  forced permission check answers instead of flashing the no-permission view.
+- **Money arrives as strings** (`"40000.00"`); `_asDouble` reads either. The form sends `min_salary` / `max_salary` as
+  two-decimal strings, as the web does, and refuses a maximum below the minimum before asking (the serializer would 400).
+  The grade code is generated server-side and read-only; edit shows the company read-only and omits it from the PATCH body
+  (the web does the same).
+- **History:** `{pk}/history/`'s module data is only `model_name` / `record_id` (no name), so the sheet header shows the
+  grade's own name and code, taken from the list row.
+- Not exercised against a live backend: shapes are read from the serializers and the web page.
+
 ### Attendance Records file split
 
 `lib/screens/attendance/` — reference example of the
@@ -2423,6 +2474,7 @@ configuration. See [Reports catalogue and report screens](#reports-catalogue-and
 | Read-only detail display sections | `InfoCard`/`InfoRow` usage in `workshift_details_screen.dart` or `attendance_settings_screen.dart` |
 | Splitting a modal-heavy screen into `modals/` + `utils/` sub-folders | `lib/screens/attendance/` (screen + `modals/` + `utils/`) — see the [case study](#attendance-records-file-split) |
 | A top-level screen whose tabs are each independent standalone lists (own permissions/filters/CRUD) | `lib/screens/attendance/overtime_screen.dart` + `overtime_record_tab.dart` — see the [Overtime case study](#overtime) |
+| A plain paginated list with **no details endpoint**: tap opens a read-only sheet, every action (edit / clone / delete / history) is in the card menu, filters include a debounced numeric range, and the provider keeps only the latest list answer | `SalaryGradesScreen` + `SalaryGradeListCard` + `modals/salary_grade_modals.dart` + `SalaryGradeProvider` — see the [Salary Grades case study](#salary-grades-libscreenssalary) |
 | A list screen with selection mode for bulk actions | `SelectionModeMixin` (`lib/providers/selection_mode_mixin.dart`) + `SelectionModeBar`/`SelectableListItem`/`BulkActionBar` (`lib/widgets/general/selection_mode_widgets.dart`), wired up in `lib/screens/salaryAdvance/salary_advance_management.dart` — see [§7](#list-screen-with-selection-mode-bulk-actions) and the Salary Advance Management case study |
 | A details page with several independent endpoints (one status each), a route-scoped provider and money actions (disburse / void with a confirm-then-retry step), plus a shared payment form | `SalaryAdvanceDetailsScreen` + `SalaryAdvanceDetailsProvider` + `utils/salary_advance_details_tabs.dart` + `utils/salary_advance_payment_section.dart` — see the [Details screen](#details-screen) notes in the Salary Advance Management case study |
 | State shared by two providers (a mixin over `ChangeNotifier`) | `SalaryAdvanceErpPickersMixin` (`lib/providers/salaryAdvanceProviders/salary_advance_erp_pickers_mixin.dart`) |

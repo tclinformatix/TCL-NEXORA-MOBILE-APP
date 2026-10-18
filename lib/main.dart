@@ -57,6 +57,7 @@ import 'package:nexora/providers/salaryAdvanceProviders/my_advances_provider.dar
 import 'package:nexora/providers/salaryAdvanceProviders/my_early_payout_details_provider.dart';
 import 'package:nexora/providers/salaryAdvanceProviders/my_early_payouts_provider.dart';
 import 'package:nexora/providers/salaryAdvanceProviders/salary_advance_management_provider.dart';
+import 'package:nexora/providers/salaryProviders/salary_grade_provider.dart';
 import 'package:nexora/providers/leaveManagementProviders/employee_leave_management_details_provider.dart';
 import 'package:nexora/providers/leaveManagementProviders/employee_leave_management_provider.dart';
 import 'package:nexora/providers/leaveManagementProviders/leave_balance_details_provider.dart';
@@ -91,6 +92,7 @@ import 'package:nexora/repositories/salaryAdvanceRepositories/employee_early_pay
 import 'package:nexora/repositories/salaryAdvanceRepositories/my_advance_repository.dart';
 import 'package:nexora/repositories/salaryAdvanceRepositories/my_early_payout_repository.dart';
 import 'package:nexora/repositories/salaryAdvanceRepositories/salary_advance_management_repository.dart';
+import 'package:nexora/repositories/salaryRepositories/salary_grade_repository.dart';
 import 'package:nexora/repositories/leaveManagementRepositories/employee_leave_management_repository.dart';
 import 'package:nexora/repositories/leaveManagementRepositories/employee_encashment_management_repository.dart';
 import 'package:nexora/repositories/leaveManagementRepositories/leave_balance_repository.dart';
@@ -255,6 +257,10 @@ Future<void> main() async {
         Provider(
           create: (context) =>
               HolidayRepository(apiService: context.read<ApiService>()),
+        ),
+        Provider(
+          create: (context) =>
+              SalaryGradeRepository(apiService: context.read<ApiService>()),
         ),
         Provider(
           create: (context) => SalaryAdvanceManagementRepository(
@@ -528,6 +534,11 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => EmployeeSpecificHolidayProvider(
             repository: context.read<HolidayRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => SalaryGradeProvider(
+            repository: context.read<SalaryGradeRepository>(),
           ),
         ),
         ChangeNotifierProvider(

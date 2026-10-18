@@ -577,6 +577,23 @@ class ApiEndpoints {
   static const String salaryAdvanceSignatoryCreate =
       '$salaryAdvanceSignatoryBaseUrl/create/';
 
+  // Salary Grades (`salary-grade`, service_payroll). There is no details
+  // endpoint: `fetch-all/` carries everything a grade has. Clone is a POST whose
+  // body may override fields; the app sends none.
+  static const String salaryGradeBaseUrl = '/service_payroll/salary-grades';
+  static const String salaryGradeUtils = '$salaryGradeBaseUrl/utils/';
+  static const String salaryGradeFetch = '$salaryGradeBaseUrl/fetch-all/';
+  static const String salaryGradeCreate = '$salaryGradeBaseUrl/create/';
+  static String salaryGradeUpdate(String pk) =>
+      '$salaryGradeBaseUrl/$pk/update/';
+  static String salaryGradeClone(String pk) => '$salaryGradeBaseUrl/$pk/clone/';
+  static String salaryGradeDelete(String pk) =>
+      '$salaryGradeBaseUrl/$pk/delete/';
+  static const String salaryGradeModelHistory =
+      '$salaryGradeBaseUrl/model-history/';
+  static String salaryGradeHistoryById(String pk) =>
+      '$salaryGradeBaseUrl/$pk/history/';
+
   // Salary Advance Management Endpoints (service_payroll backend — distinct
   // from the salary_advances/* block above, which belongs to the older
   // settings/signatory/approval placeholders).
