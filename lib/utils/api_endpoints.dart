@@ -641,7 +641,8 @@ class ApiEndpoints {
   // answer to the `my-advances` permission; the management routes above do not.
   static const String myAdvanceBaseUrl =
       '$salaryAdvanceManagementBaseUrl/employee';
-  static const String myAdvanceUtils = '$myAdvanceBaseUrl/fetch-employee-utils/';
+  static const String myAdvanceUtils =
+      '$myAdvanceBaseUrl/fetch-employee-utils/';
   static const String myAdvancePortfolio = '$myAdvanceBaseUrl/my-portfolio/';
   // How much the caller may advance against a pay period (`?recovery_start_period=`,
   // plus `exclude_advance` when editing). The management twin also takes the
@@ -787,17 +788,94 @@ class ApiEndpoints {
 
   // Loan Management
   static const String loanBaseUrl = '/service_payroll/loan';
+  static const String loanManagementUtils = '$loanBaseUrl/utils/';
+  static const String loanManagementFetch = '$loanBaseUrl/fetch/';
+  static const String loanManagementCreate = '$loanBaseUrl/create/';
+  static const String loanManagementModelHistory =
+      '$loanBaseUrl/model-history/';
+  static const String loanManagementOverview =
+      '$loanBaseUrl/dashboard/company-summary/';
+  static const String loanManagementCompanyStatistics =
+      '$loanBaseUrl/company-statistics/';
+  static const String loanManagementEmployeeStatistics =
+      '$loanBaseUrl/employee-statistics/';
+  // Suggested first repayment date for an employee and loan type
+  // (`?employee_id=&loan_type=`); the self-service twin takes no employee.
+  static const String loanManagementSuggestiveRecovery =
+      '$loanBaseUrl/suggestive-recovery/';
+  static const String loanManagementDisburseBatch =
+      '$loanBaseUrl/disburse-batch/';
+  static const String loanManagementErpBankAccounts =
+      '$loanBaseUrl/erp-bank-accounts/';
+  static const String loanManagementErpCashAccounts =
+      '$loanBaseUrl/erp-cash-accounts/';
+  static const String loanManagementErpChequeBooks =
+      '$loanBaseUrl/erp-cheque-books/';
+  static String loanManagementDetails(String pk) => '$loanBaseUrl/$pk/detail/';
+  static String loanManagementInstallmentSchedule(String pk) =>
+      '$loanBaseUrl/$pk/installment-schedule/';
+  // `update` is PATCH here, unlike salary advances (PUT).
+  static String loanManagementUpdate(String pk) => '$loanBaseUrl/$pk/update/';
+  static String loanManagementDelete(String pk) => '$loanBaseUrl/$pk/delete/';
+  static String loanManagementSubmit(String pk) => '$loanBaseUrl/$pk/submit/';
+  static String loanManagementHistoryById(String pk) =>
+      '$loanBaseUrl/$pk/history/';
+  static String loanManagementDisbursements(String pk) =>
+      '$loanBaseUrl/$pk/disbursements/';
+  static String loanManagementDisburse(String pk) =>
+      '$loanBaseUrl/$pk/disburse/';
+  // `pk` is the LoanDisbursement id, not the loan's.
+  static String loanManagementVoidDisbursement(String pk) =>
+      '$loanBaseUrl/$pk/void-disbursement/';
+  static String loanManagementApplicationPdf(String pk) =>
+      '$loanBaseUrl/$pk/application/pdf/';
+  static String loanManagementApplicationTemplates(String pk) =>
+      '$loanBaseUrl/$pk/application/templates/';
+  // The Loan Statement, under `loan-management → export`.
+  static String loanManagementStatementPdf(String pk) =>
+      '$loanBaseUrl/reports/$pk/loan-detail/';
+
+  // Loan Calculator (`loan-calculator → calculate`). Four POSTs; nothing is
+  // saved. It sits beside `loan/`, not under it. Its lookups (companies,
+  // employees, loan types, active loans) are the Loan Management routes above.
+  static const String loanCalculatorBaseUrl = '/service_payroll/calculator';
+  static const String loanCalculatorInstallment =
+      '$loanCalculatorBaseUrl/calculate-installment/';
+  static const String loanCalculatorSchedule =
+      '$loanCalculatorBaseUrl/generate-schedule/';
+  static const String loanCalculatorEligibility =
+      '$loanCalculatorBaseUrl/check-eligibility/';
+  static String loanCalculatorEarlySettlement(String loanId) =>
+      '$loanCalculatorBaseUrl/$loanId/early-settlement/';
+
+  // My Loans (the signed-in employee's own loans). The `employee/` routes
+  // answer to `my-loans` (or `employee-loan-request`); the management routes
+  // above do not.
+  static const String myLoanBaseUrl = '$loanBaseUrl/employee';
+  static const String myLoanUtils = '$myLoanBaseUrl/utils/';
+  static const String myLoanPortfolio = '$myLoanBaseUrl/my-portfolio/';
+  static const String myLoanSuggestiveRecovery =
+      '$myLoanBaseUrl/suggestive-recovery/';
+  static const String myLoanCreate = '$myLoanBaseUrl/create/';
+  static String myLoanDetails(String pk) => '$myLoanBaseUrl/$pk/details/';
+  static String myLoanInstallmentSchedule(String pk) =>
+      '$myLoanBaseUrl/$pk/installment-schedule/';
+  static String myLoanUpdate(String pk) => '$myLoanBaseUrl/$pk/update/';
+  static String myLoanDelete(String pk) => '$myLoanBaseUrl/$pk/delete/';
+  static String myLoanSubmit(String pk) => '$myLoanBaseUrl/$pk/submit/';
+  static String myLoanApplicationPdf(String pk) =>
+      '$myLoanBaseUrl/$pk/application/pdf/';
+  static String myLoanApplicationTemplates(String pk) =>
+      '$myLoanBaseUrl/$pk/application/templates/';
 
   // Loan Reports
   static const String loanReportsBaseUrl = '$loanBaseUrl/reports';
   static const String loanReportsCatalogue =
       '$loanReportsBaseUrl/catalogue/list/';
-  static const String loanReportsUtils =
-      '$loanReportsBaseUrl/catalogue/utils/';
+  static const String loanReportsUtils = '$loanReportsBaseUrl/catalogue/utils/';
   static String loanReportPreview(String slug) =>
       '$loanReportsBaseUrl/$slug/preview/';
-  static String loanReportPdf(String slug) =>
-      '$loanReportsBaseUrl/$slug/pdf/';
+  static String loanReportPdf(String slug) => '$loanReportsBaseUrl/$slug/pdf/';
   static String loanReportExcel(String slug) =>
       '$loanReportsBaseUrl/$slug/excel/';
 

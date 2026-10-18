@@ -233,7 +233,9 @@ class _ChequeRecipients extends StatelessWidget {
 
 // ── Single disburse (details screen) ─────────────────────────────────────────
 
-/// Pays out one approved advance — `POST /salary-advances/{pk}/disburse/`.
+/// Pays out one approved advance — `POST /salary-advances/{pk}/disburse/` — or,
+/// with a different [title], one approved loan (`POST /loan/{pk}/disburse/`):
+/// the payment is the same form, and the caller supplies the request.
 ///
 /// [onSubmit] runs the request and answers whether it succeeded; the modal
 /// stays open on a failure (ERP's message names the account to set or the
@@ -249,6 +251,7 @@ class SalaryAdvanceDisburseModal extends StatefulWidget {
   final String outstanding;
   final SalaryAdvanceErpPickersMixin pickers;
   final Future<bool> Function(Map<String, dynamic> payload) onSubmit;
+  final String title;
 
   const SalaryAdvanceDisburseModal({
     super.key,
@@ -258,6 +261,7 @@ class SalaryAdvanceDisburseModal extends StatefulWidget {
     required this.outstanding,
     required this.pickers,
     required this.onSubmit,
+    this.title = 'Disburse Salary Advance',
   });
 
   @override
@@ -347,7 +351,7 @@ class _SalaryAdvanceDisburseModalState
           slivers: [
             ModalHeaderSliverAppBar(
               icon: Icons.payments_outlined,
-              title: 'Disburse Salary Advance',
+              title: widget.title,
               onClose: () => Navigator.pop(context),
             ),
             SliverPadding(

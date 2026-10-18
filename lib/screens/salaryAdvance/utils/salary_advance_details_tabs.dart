@@ -13,10 +13,13 @@ import 'salary_advance_utils.dart';
 // callbacks — so the screen file stays about wiring.
 
 // ── Shared pieces ─────────────────────────────────────────────────────────────
+//
+// Public because the Loan details page builds its tabs from them too (it lives
+// in lib/screens/loan/): the two details screens share one tab chrome.
 
 /// Loading / error / empty chrome every tab shares, as slivers for a
 /// `CustomScrollView` wrapped in a `RefreshIndicator`.
-List<Widget>? _stateSlivers(
+List<Widget>? detailsTabStateSlivers(
   BuildContext context, {
   required DataUiStatus status,
   required String? error,
@@ -57,11 +60,15 @@ List<Widget>? _stateSlivers(
   return null;
 }
 
-class _TabScroll extends StatelessWidget {
+class DetailsTabScroll extends StatelessWidget {
   final Future<void> Function() onRefresh;
   final List<Widget> slivers;
 
-  const _TabScroll({required this.onRefresh, required this.slivers});
+  const DetailsTabScroll({
+    super.key,
+    required this.onRefresh,
+    required this.slivers,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -73,12 +80,17 @@ class _TabScroll extends StatelessWidget {
 }
 
 /// A small label-over-value figure.
-class _Figure extends StatelessWidget {
+class DetailsFigure extends StatelessWidget {
   final String label;
   final String value;
   final Color? color;
 
-  const _Figure({required this.label, required this.value, this.color});
+  const DetailsFigure({
+    super.key,
+    required this.label,
+    required this.value,
+    this.color,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -94,14 +106,15 @@ class _Figure extends StatelessWidget {
   }
 }
 
-class _SummaryTile extends StatelessWidget {
+class DetailsSummaryTile extends StatelessWidget {
   final IconData icon;
   final String label;
   final String value;
   final String? detail;
   final Color color;
 
-  const _SummaryTile({
+  const DetailsSummaryTile({
+    super.key,
     required this.icon,
     required this.label,
     required this.value,
@@ -285,18 +298,20 @@ class SalaryAdvanceScheduleTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final state = _stateSlivers(
+    final state = detailsTabStateSlivers(
       context,
       status: status,
       error: error,
       fallbackError: 'Failed to load the recovery schedule',
       onRetry: onRefresh,
     );
-    if (state != null) return _TabScroll(onRefresh: onRefresh, slivers: state);
+    if (state != null) {
+      return DetailsTabScroll(onRefresh: onRefresh, slivers: state);
+    }
 
     final advance = this.advance;
     if (advance == null) {
-      return _TabScroll(
+      return DetailsTabScroll(
         onRefresh: onRefresh,
         slivers: const [
           SliverFillRemaining(
@@ -314,14 +329,14 @@ class SalaryAdvanceScheduleTab extends StatelessWidget {
     final progress = taken > 0 ? (recovered / taken).clamp(0.0, 1.0) : 0.0;
     final rows = advance.periodBreakdown;
 
-    return _TabScroll(
+    return DetailsTabScroll(
       onRefresh: onRefresh,
       slivers: [
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
           sliver: SliverList.list(
             children: [
-              _SummaryTile(
+              DetailsSummaryTile(
                 icon: Icons.request_quote_outlined,
                 label: 'Advance Amount',
                 value: formatAmount(advance.advanceAmount),
@@ -331,7 +346,7 @@ class SalaryAdvanceScheduleTab extends StatelessWidget {
                 color: AppTheme.primaryColor,
               ),
               const SizedBox(height: 8),
-              _SummaryTile(
+              DetailsSummaryTile(
                 icon: Icons.download_done_rounded,
                 label: 'Total Recovered',
                 value: formatAmount(advance.totalRecovered),
@@ -340,7 +355,7 @@ class SalaryAdvanceScheduleTab extends StatelessWidget {
                 color: Colors.green,
               ),
               const SizedBox(height: 8),
-              _SummaryTile(
+              DetailsSummaryTile(
                 icon: Icons.account_balance_wallet_outlined,
                 label: 'Remaining Balance',
                 value: formatAmount(advance.remainingBalance),
@@ -467,8 +482,11 @@ class _ScheduleRow extends StatelessWidget {
               spacing: 24,
               runSpacing: 4,
               children: [
-                _Figure(label: 'Amount Due', value: formatAmount(row.due)),
-                _Figure(
+                DetailsFigure(
+                  label: 'Amount Due',
+                  value: formatAmount(row.due),
+                ),
+                DetailsFigure(
                   label: 'Amount Recovered',
                   value: formatAmount(row.collected),
                   color: collected > 0 ? Colors.green : null,
@@ -515,7 +533,7 @@ class _ScheduleRow extends StatelessWidget {
 /// method, the cheque or bank transaction behind it, and the ERP voucher.
 ///
 /// Renders when nothing has been paid yet too, and says so: approval
-/// authorises the payout, it doesn't make it, and an approved advance with no
+/// authorises the payout, it doesn't make it, and an approved advance or loan with no
 /// disbursement would otherwise look like a section that failed to load.
 class SalaryAdvanceDisbursementsTab extends StatelessWidget {
   final DataUiStatus status;
@@ -532,6 +550,10 @@ class SalaryAdvanceDisbursementsTab extends StatelessWidget {
   final ValueChanged<SalaryAdvanceDisbursementModel> onVoid;
   final ValueChanged<String> onOpenVoucher;
 
+  /// What was paid out, for the messages ([advance] or [loan]): the tab is
+  /// shared by both details pages.
+  final String noun;
+
   const SalaryAdvanceDisbursementsTab({
     super.key,
     required this.status,
@@ -543,24 +565,27 @@ class SalaryAdvanceDisbursementsTab extends StatelessWidget {
     required this.onRefresh,
     required this.onVoid,
     required this.onOpenVoucher,
+    this.noun = 'advance',
   });
 
   @override
   Widget build(BuildContext context) {
-    final state = _stateSlivers(
+    final state = detailsTabStateSlivers(
       context,
       status: status,
       error: error,
-      fallbackError: "Could not read this advance's disbursements",
+      fallbackError: "Could not read this $noun's disbursements",
       onRetry: onRefresh,
     );
-    if (state != null) return _TabScroll(onRefresh: onRefresh, slivers: state);
+    if (state != null) {
+      return DetailsTabScroll(onRefresh: onRefresh, slivers: state);
+    }
 
     final textTheme = Theme.of(context).textTheme;
     final rows = data?.disbursements ?? const [];
 
     if (rows.isEmpty) {
-      return _TabScroll(
+      return DetailsTabScroll(
         onRefresh: onRefresh,
         slivers: [
           SliverFillRemaining(
@@ -603,7 +628,7 @@ class SalaryAdvanceDisbursementsTab extends StatelessWidget {
     }
 
     final outstanding = data?.outstandingValue ?? 0;
-    return _TabScroll(
+    return DetailsTabScroll(
       onRefresh: onRefresh,
       slivers: [
         SliverPadding(
@@ -806,18 +831,20 @@ class SalaryAdvanceHistoryTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final state = _stateSlivers(
+    final state = detailsTabStateSlivers(
       context,
       status: status,
       error: error,
       fallbackError: 'Failed to load advance history',
       onRetry: onRefresh,
     );
-    if (state != null) return _TabScroll(onRefresh: onRefresh, slivers: state);
+    if (state != null) {
+      return DetailsTabScroll(onRefresh: onRefresh, slivers: state);
+    }
 
     final stats = this.stats;
     if (stats == null) {
-      return _TabScroll(
+      return DetailsTabScroll(
         onRefresh: onRefresh,
         slivers: const [
           SliverFillRemaining(
@@ -832,35 +859,35 @@ class SalaryAdvanceHistoryTab extends StatelessWidget {
     final summary = stats.summary;
     final outstanding = double.tryParse(summary.totalOutstanding) ?? 0;
 
-    return _TabScroll(
+    return DetailsTabScroll(
       onRefresh: onRefresh,
       slivers: [
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
           sliver: SliverList.list(
             children: [
-              _SummaryTile(
+              DetailsSummaryTile(
                 icon: Icons.description_outlined,
                 label: 'Advances Taken',
                 value: summary.advanceCount.toString(),
                 color: AppTheme.secondaryColor,
               ),
               const SizedBox(height: 8),
-              _SummaryTile(
+              DetailsSummaryTile(
                 icon: Icons.upload_outlined,
                 label: 'Lifetime Drawn',
                 value: formatAmount(summary.totalTaken),
                 color: AppTheme.primaryColor,
               ),
               const SizedBox(height: 8),
-              _SummaryTile(
+              DetailsSummaryTile(
                 icon: Icons.download_outlined,
                 label: 'Lifetime Recovered',
                 value: formatAmount(summary.totalRecovered),
                 color: Colors.green,
               ),
               const SizedBox(height: 8),
-              _SummaryTile(
+              DetailsSummaryTile(
                 icon: Icons.account_balance_wallet_outlined,
                 label: 'Still Outstanding',
                 value: formatAmount(summary.totalOutstanding),
@@ -958,16 +985,16 @@ class _HistoryCard extends StatelessWidget {
                 spacing: 24,
                 runSpacing: 4,
                 children: [
-                  _Figure(
+                  DetailsFigure(
                     label: 'Amount',
                     value: formatAmount(advance.advanceAmount),
                   ),
-                  _Figure(
+                  DetailsFigure(
                     label: 'Recovered',
                     value: formatAmount(advance.recoveredAmount),
                     color: Colors.green,
                   ),
-                  _Figure(
+                  DetailsFigure(
                     label: 'Outstanding',
                     value: formatAmount(advance.remainingBalance),
                     color: outstanding > 0 ? AppTheme.dangerColor : null,

@@ -1,0 +1,60 @@
+Permissions details:
+
+Feature slug: my-loans
+ - actions: view, create, update, delete, submit
+ - the backend accepts `my-loans` OR `employee-loan-request` on every route below; the app checks `my-loans`.
+ - `loan-management` is NOT held by an employee: its routes (employee-statistics, detail, the Loan Statement,
+   the application PDF without /employee/) 403 for them. That is why this feature has its own routes and
+   takes the repayment schedule from the portfolio.
+
+List page: My Loans        (my_loans_screen.dart, sidebar: loan > my-loans, route /loan/my-loans)
+Details page: My Loan      (my_loan_details_screen.dart, pushed from a card; no sidebar entry)
+
+Source of truth: web src/app/(admin)/loan/my-loans/page.jsx and [id]/page.jsx, and
+service_payroll/views/loan/loan_requests/loan_employee_viewset.py. Twin of My Advances.
+
+
+* Api Endpoints *
+
+All under $baseUrl/api/service_payroll/loan/employee/
+The employee is always the caller (request.user.username). Nothing takes an employee id.
+
+Portfolio (the whole list screen):
+endpoint: .../my-portfolio/            GET
+response: { employee{employee_id, employee_full_name, company_id, department, designation, location},
+            summary{ loan_count, total_taken, total_recovered, total_outstanding },
+            active[row + period_breakdown + loan_deduction_skipped],
+            pending[row + can_edit, can_submit, can_delete],
+            history[row],
+            next_deduction{ pay_period_id, pay_period_name, total_due, per_loan[{loan_id, loan_type, amount}] } }
+row: { id, loan_type (NAME), loan_date, loan_amount, interest_rate, total_installments, installment_amount,
+       recovered_amount, remaining_balance, repaid_percentage (number), is_settled, status, status_display }
+notes:
+ - active = DISBURSED or ACTIVE; pending = DRAFT or PENDING; history = everything else (COMPLETED, REJECTED,
+   CANCELLED — and APPROVED-but-unpaid, which is not yet being repaid).
+ - period_breakdown rows: { pay_period_id, pay_period_name, status past|current|future|skipped, collected, due,
+   is_estimated?, voucher? }. Employees cannot open vouchers in Accounting.
+ - The portfolio row has no reason / purpose / remarks: editing fetches the full record first.
+
+Loan types (the form's picker):
+endpoint: .../utils/                   GET   ?company_id=<own>&loan_type=true[&loan_type_search=&loan_types_page=]
+  needs create or update. -> loan_types[{ id, loan_code, loan_name, max_loan_amount|null, interest_rate,
+  max_repayment_period_months, repayment_type }]; the form warns against the selected type's ceilings.
+
+Suggested repayment start:
+endpoint: .../suggestive-recovery/     GET   ?loan_type=<id>
+  -> { ..., suggestive_recovery_start_date }   (needs create or update)
+
+Details:   .../{pk}/details/    GET    401 if the loan is not the caller's. Same shape as the management detail,
+           every can_approve-style flag false; can_edit / can_submit / can_delete true only for DRAFT.
+Amortization: .../{pk}/installment-schedule/   GET   (same payload as management; empty unless interest was on)
+Create:    .../create/          POST   body as the management create without `employee` (set to the caller).
+           response 201, a DRAFT.
+Update:    .../{pk}/update/     PATCH  DRAFT only (errors come back as 404 {"error"}).
+Submit:    .../{pk}/submit/     POST   no body -> 201, the loan, now PENDING (routed to the signatory engine).
+Delete:    .../{pk}/delete/     DELETE 204, DRAFT only.
+
+Application PDF:
+  .../{pk}/application/pdf/?template_id=     (view)
+  .../{pk}/application/templates/            { enforce_default, templates[{id, name, is_default}] }
+  The picker is shown only when enforce_default is false and more than one template is active.

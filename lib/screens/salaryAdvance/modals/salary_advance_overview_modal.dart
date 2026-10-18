@@ -29,34 +29,81 @@ String _axisValue(num v) => _axisFormat.format(v);
 /// that was never fully re-labeled for salary advances — this modal uses
 /// this app's own `AppDonutChart` default center (label + total) and plain
 /// comma-formatted numbers instead of replicating either.
-class SalaryAdvanceOverviewModal extends StatefulWidget {
+///
+/// The body is [BorrowingOverviewModal], shared with the Loan Overview (the
+/// backend serves both from one dashboard builder).
+class SalaryAdvanceOverviewModal extends StatelessWidget {
   final int companyId;
 
   const SalaryAdvanceOverviewModal({super.key, required this.companyId});
 
   @override
-  State<SalaryAdvanceOverviewModal> createState() =>
-      _SalaryAdvanceOverviewModalState();
+  Widget build(BuildContext context) {
+    final provider = context.read<SalaryAdvanceManagementProvider>();
+    return BorrowingOverviewModal(
+      title: 'Advance Overview',
+      noun: 'advance',
+      nounPlural: 'Advances',
+      listenable: provider,
+      status: () => provider.overviewStatus,
+      error: () => provider.overviewError,
+      overview: () => provider.overview,
+      load: () => provider.fetchOverview(companyId: companyId, force: true),
+    );
+  }
 }
 
-class _SalaryAdvanceOverviewModalState
-    extends State<SalaryAdvanceOverviewModal> {
+/// The company dashboard of a lending module — salary advances or loans: the
+/// same KPI tiles and charts, worded for the [noun]. [listenable] is the
+/// provider that owns the answer; [status], [error] and [overview] read it
+/// afresh on every change, and [load] (re)fetches it.
+class BorrowingOverviewModal extends StatefulWidget {
+  final String title;
+
+  /// Singular and plural, as the sentences need them: "advance" / "Advances".
+  final String noun;
+  final String nounPlural;
+
+  /// Loans are split by type as well (`by_type`); advances have none.
+  final bool showByType;
+  final Listenable listenable;
+  final DataUiStatus Function() status;
+  final String? Function() error;
+  final SalaryAdvanceOverviewResponse? Function() overview;
+  final Future<void> Function() load;
+
+  const BorrowingOverviewModal({
+    super.key,
+    required this.title,
+    required this.noun,
+    required this.nounPlural,
+    required this.listenable,
+    required this.status,
+    required this.error,
+    required this.overview,
+    required this.load,
+    this.showByType = false,
+  });
+
+  @override
+  State<BorrowingOverviewModal> createState() => _BorrowingOverviewModalState();
+}
+
+class _BorrowingOverviewModalState extends State<BorrowingOverviewModal> {
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      context.read<SalaryAdvanceManagementProvider>().fetchOverview(
-        companyId: widget.companyId,
-        force: true,
-      );
+      widget.load();
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<SalaryAdvanceManagementProvider>(
-      builder: (context, provider, _) {
+    return ListenableBuilder(
+      listenable: widget.listenable,
+      builder: (context, _) {
         return SafeArea(
           child: SizedBox(
             height: MediaQuery.sizeOf(context).height * 0.94,
@@ -66,14 +113,12 @@ class _SalaryAdvanceOverviewModalState
                 slivers: [
                   ModalHeaderSliverAppBar(
                     icon: Icons.insights_rounded,
-                    title: 'Advance Overview',
+                    title: widget.title,
                     onClose: () => Navigator.pop(context),
                   ),
                   SliverPadding(
                     padding: const EdgeInsets.symmetric(vertical: 16),
-                    sliver: SliverToBoxAdapter(
-                      child: _buildBody(context, provider),
-                    ),
+                    sliver: SliverToBoxAdapter(child: _buildBody(context)),
                   ),
                 ],
               ),
@@ -84,20 +129,17 @@ class _SalaryAdvanceOverviewModalState
     );
   }
 
-  Widget _buildBody(
-    BuildContext context,
-    SalaryAdvanceManagementProvider provider,
-  ) {
-    if (provider.overviewStatus == DataUiStatus.initial ||
-        provider.overviewStatus == DataUiStatus.loading) {
+  Widget _buildBody(BuildContext context) {
+    final status = widget.status();
+    if (status == DataUiStatus.initial || status == DataUiStatus.loading) {
       return const SizedBox(
         height: 420,
         child: Center(child: CircularProgressIndicator()),
       );
     }
 
-    final overview = provider.overview;
-    if (provider.overviewStatus == DataUiStatus.error || overview == null) {
+    final overview = widget.overview();
+    if (status == DataUiStatus.error || overview == null) {
       return SizedBox(
         height: 300,
         child: Center(
@@ -106,14 +148,11 @@ class _SalaryAdvanceOverviewModalState
             spacing: 12,
             children: [
               Text(
-                provider.overviewError ?? 'Failed to load advance overview',
+                widget.error() ?? 'Failed to load the ${widget.noun} overview',
                 textAlign: TextAlign.center,
               ),
               ElevatedButton(
-                onPressed: () => provider.fetchOverview(
-                  companyId: widget.companyId,
-                  force: true,
-                ),
+                onPressed: widget.load,
                 child: const Text('Retry'),
               ),
             ],
@@ -122,14 +161,27 @@ class _SalaryAdvanceOverviewModalState
       );
     }
 
-    return _OverviewContent(overview: overview);
+    return _OverviewContent(
+      overview: overview,
+      noun: widget.noun,
+      nounPlural: widget.nounPlural,
+      showByType: widget.showByType,
+    );
   }
 }
 
 class _OverviewContent extends StatelessWidget {
   final SalaryAdvanceOverviewResponse overview;
+  final String noun;
+  final String nounPlural;
+  final bool showByType;
 
-  const _OverviewContent({required this.overview});
+  const _OverviewContent({
+    required this.overview,
+    required this.noun,
+    required this.nounPlural,
+    required this.showByType,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -145,7 +197,7 @@ class _OverviewContent extends StatelessWidget {
               label: 'Total Outstanding',
               value: formatAmount(kpis.outstanding),
               detail:
-                  '${kpis.openCount} advance(s) still being repaid by ${kpis.borrowerCount} employee(s)',
+                  '${kpis.openCount} $noun(s) still being repaid by ${kpis.borrowerCount} employee(s)',
               color: AppTheme.primaryColor,
             ),
             _KpiTile(
@@ -181,7 +233,7 @@ class _OverviewContent extends StatelessWidget {
         const SizedBox(height: 16),
 
         SectionCard(
-          title: 'Advances by Status',
+          title: '$nounPlural by Status',
           icon: Icons.pie_chart_outline_rounded,
           child: _StatusDonut(byStatus: overview.byStatus),
         ),
@@ -203,6 +255,18 @@ class _OverviewContent extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
+
+        if (showByType) ...[
+          SectionCard(
+            title: 'Outstanding by Loan Type',
+            icon: Icons.category_outlined,
+            child: _LabelValueBarChart(
+              data: overview.byType,
+              fallbackColor: Colors.deepPurple,
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
 
         SectionCard(
           title: 'Borrowed by Purpose',
@@ -417,10 +481,7 @@ class _LabelValueBarChart extends StatelessWidget {
     return AppBarChart(
       data: [
         for (final d in data)
-          ChartDataPoint(
-            name: d.label,
-            value: double.tryParse(d.value) ?? 0
-          ),
+          ChartDataPoint(name: d.label, value: double.tryParse(d.value) ?? 0),
       ],
       fallbackColor: fallbackColor,
       swapAxes: true,
@@ -496,16 +557,17 @@ class _NeedsAttentionSection extends StatelessWidget {
             style: Theme.of(context).textTheme.labelMedium,
           ),
           const SizedBox(height: 8),
-          for (int i=0; i<arrears.length; i++)...[
+          for (int i = 0; i < arrears.length; i++) ...[
             _KpiRow(
               title: arrears[i].employee,
               subtitle: arrears[i].employeeId,
               value: formatAmount(arrears[i].shortfall),
               valueColor: Colors.orange,
-              subvalue: '${arrears[i].periodsBehind} period(s) behind · ${arrears[i].ageingBucket}',
+              subvalue:
+                  '${arrears[i].periodsBehind} period(s) behind · ${arrears[i].ageingBucket}',
               subvalueColor: AppTheme.dangerColor,
             ),
-            if (i < arrears.length-1)...[
+            if (i < arrears.length - 1) ...[
               Divider(
                 height: 6,
                 color: Theme.of(context).dividerColor.withAlpha(120),
@@ -578,14 +640,15 @@ class _AwaitingApprovalSection extends StatelessWidget {
       children: [
         Text('OLDEST FIRST', style: Theme.of(context).textTheme.labelMedium),
         const SizedBox(height: 8),
-        for (int i=0; i<pending.length; i++)...[
+        for (int i = 0; i < pending.length; i++) ...[
           _KpiRow(
             title: pending[i].employee,
             subtitle: pending[i].employeeId,
             value: formatAmount(pending[i].amount),
-            subvalue: '${pending[i].daysWaiting} day(s) waiting · ${pending[i].stage}',
+            subvalue:
+                '${pending[i].daysWaiting} day(s) waiting · ${pending[i].stage}',
           ),
-          if (i < pending.length-1)...[
+          if (i < pending.length - 1) ...[
             Divider(
               height: 6,
               color: Theme.of(context).dividerColor.withAlpha(120),
@@ -632,7 +695,7 @@ class _KpiRow extends StatelessWidget {
             ),
             style: textTheme.bodySmall?.copyWith(
               color: textTheme.bodyMedium?.color,
-              fontWeight: FontWeight.bold
+              fontWeight: FontWeight.bold,
             ),
           ),
 
@@ -650,4 +713,3 @@ class _KpiRow extends StatelessWidget {
     );
   }
 }
-

@@ -1,0 +1,146 @@
+Permissions details:
+
+Feature slug: loan-management (sidebar: loan > loan-management, route /loan/loan-management)
+ - actions: view, create, update, delete, audit-view, audit-view-model, submit, approve, reject, export, excel_export, disburse
+ - `export` only gates "Export Reports", which opens the separate Loan Reports feature (loan-reports).
+ - `disburse` is its own permission: `update` does not allow disbursing or voiding.
+ - The overview (dashboard/company-summary) needs only `view`.
+
+List page: Loan Management        (loan_management_screen.dart)
+Details page: Loan Details        (loan_details_screen.dart, pushed from a card; no sidebar entry)
+
+Source of truth: the web pages src/app/(admin)/loan/loan-management/page.jsx and [id]/page.jsx, and
+service_payroll/views/loan/loan_requests/loan_viewset.py (+ utils/_utils_loan/*, serializers.py).
+It is the twin of Salary Advance Management: same disbursement contract, same utils builder, same dashboard.
+The salary advance option / ERP / disbursement / voucher / void / template models are reused as-is.
+
+
+* Api Endpoints *
+
+All under $baseUrl/api/service_payroll/loan/
+
+Utils:
+endpoint: .../utils/                    GET
+query params:
+ - static=true                      -> companies, status ({KEY: label})
+ - company_id=X & employee=true     -> employees (paginated; employee_search, employees_page)
+ - company_id=X & pay_period=true   -> payperiods (paginated; pay_period_search)
+ - company_id=X & loan_type=true    -> loan_types (paginated, limit 200; loan_type_search)
+   loan_types[]: { id, loan_code, loan_name, max_loan_amount|null, interest_rate,
+                   max_repayment_period_months, repayment_type }
+   max_loan_amount is NULL for a percentage-of-salary type: the ceiling is the server's to work out.
+ (pass the next-page query params from `next` verbatim to get the next page)
+
+List:
+endpoint: .../fetch/                    GET
+query params: company_id (required), status, employee_id, loan_type_id, pay_period_id, start_date, end_date
+              (loan_date range), search, page, page_size
+notes:
+ - Unlike advances, pay_period_id IS applied server-side, and it OVERRIDES start_date/end_date with the
+   period's own dates. The app therefore treats a pay period and a date range as alternatives (picking one
+   clears the other).
+ - search matches the employee name, employee id, loan type name / code and status.
+row: { id, employee_details{employee_id, employee_full_name, company_name, designation, department},
+       company_id ("7"), loan_type_name, loan_amount, interest_rate, loan_date, repayment_start_date,
+       can_delete, total_installments, installment_amount, total_paid, remaining_balance, status,
+       approved_by_name?, approved_at, reason, purpose, purpose_display, remarks, created_at, updated_at }
+Pagination: { count, total_pages, current_page, page_size, results }
+
+Statuses: DRAFT, PENDING, APPROVED, DISBURSED, ACTIVE, COMPLETED, REJECTED, CANCELLED.
+ - Payroll recovers only from DISBURSED / ACTIVE. APPROVED authorises paying; it does not pay.
+ - APPROVED, DISBURSED and ACTIVE can still be disbursed (a part-paid loan is ACTIVE).
+ - Statuses arrive from two serializers that disagree on casing: compare upper-cased.
+
+Create:
+endpoint: .../create/                   POST
+body: { employee ("TCL10125"), loan_type (id), loan_amount ("60000", a string), loan_date,
+        total_installments, interest_rate (the type's), remarks, repayment_start_date }
+response: 201, the loan (detail shape), always a DRAFT.
+errors: {"error": "..."} — e.g. "Pending Employee Loan already exists" (one PENDING at a time),
+        "Employee already has an active or approved loan of this type..." (type without allow_multiple),
+        ceiling messages for loan_amount / total_installments.
+notes: there is no `reason` in the form (the model has it; the web does not send it).
+
+Suggested repayment start:
+endpoint: .../suggestive-recovery/      GET   ?loan_type=<id>&employee_id=<id>
+response: { loan_type_id, loan_type_name, allow_multiple, reference_loan_id,
+            suggestive_recovery_start_date }
+notes: after the employee's latest live loan of the type when it allows only one (else of any), never
+       earlier than the 1st of next month. The web calls a helper that doesn't exist, so it never fills
+       this in; the app does.
+
+Details:
+endpoint: .../{pk}/detail/              GET
+response: the list row's fields plus employee, employee_name, loan_type (id), can_submit, can_edit,
+          can_delete (true only for DRAFT), signatory_details, signatory_history, created_by_info,
+          updated_by_info, approved_by.
+
+Update:
+endpoint: .../{pk}/update/              PATCH  (not PUT, unlike advances)
+body: { loan_type, loan_amount, loan_date, total_installments, remarks, repayment_start_date }
+response: 200, the loan. DRAFT only. Validation failures come back as 404 {"error"}.
+
+Submit:  .../{pk}/submit/   POST, no body -> 201, the loan, now PENDING. DRAFT only.
+Delete:  .../{pk}/delete/   DELETE -> 204. DRAFT only (400 otherwise).
+
+Employee statistics (the schedule and the borrower's other loans):
+endpoint: .../employee-statistics/?loan_id=   GET
+response: { employee{employee_id, employee_full_name, company_id, department, designation, location},
+            current_loan{ id, loan_type, loan_amount, interest_rate, loan_date, total_installments,
+                          installment_amount, total_paid, remaining_balance, status, status_display,
+                          remarks, loan_deduction_skipped,
+                          period_breakdown[{pay_period_id, pay_period_name, status past|current|future|skipped,
+                                            collected, due, is_estimated?, voucher?}] },
+            other_loans[{ id, loan_type, loan_date, loan_amount, interest_rate, total_installments,
+                          installment_amount, recovered_amount, remaining_balance, repaid_percentage,
+                          is_settled, status, status_display }],
+            summary{ loan_count, total_taken, total_recovered, total_outstanding } }
+notes: `skipped` = payroll suspended that period's deduction (neither paid nor missed).
+
+Amortization:
+endpoint: .../{pk}/installment-schedule/   GET
+response: { loan_id, interest_enabled, interest_method, interest_rate, installment_count,
+            totals{principal, interest, total_payable},
+            schedule[{ id, installment_no, due_date, principal_component, interest_component,
+                       total_amount, is_paid, paid_amount, paid_in_pay_period, pay_period_name }] }
+notes: empty unless the company had interest on at disbursement (the default is off): the tab is offered only
+       when schedule is non-empty. interest_enabled=false with rows = the company has since switched it off
+       and payroll is NOT recovering against the schedule (the tab says so).
+
+Disbursements:
+endpoint: .../{pk}/disbursements/       GET   — same shape as salary advances
+  { id, status, approved_amount, disbursed_total, outstanding_to_disburse, disbursements[...] }
+endpoint: .../{pk}/disburse/            POST  — body: disbursed_amount (default: all outstanding),
+  disbursement_date, payment_method BANK|CASH|CHEQUE, erp_bank_account_id / erp_cash_account_id,
+  reference_no, remarks, cheque fields (flat). Blocking: if ERP refuses nothing is written.
+  response 201 { message, disbursement_id, disbursed_amount, voucher_no }
+endpoint: .../disburse-batch/           POST  — { items:[{id, cheque?}], ...batch-wide fields, cheque? }
+  ONE voucher for the batch, all or nothing. 201 { message, count, disbursement_ids, voucher_no, ... }
+endpoint: .../{disbursement_pk}/void-disbursement/   POST  { reason?, void_siblings? }
+  pk is the LOAN DISBURSEMENT id. A batch-paid disbursement is refused (400, nothing changed) with a message
+  naming `void_siblings`; the app confirms and repeats with void_siblings=true. Refused once payroll has
+  recovered anything.
+endpoints: .../erp-bank-accounts/, .../erp-cash-accounts/, .../erp-cheque-books/   GET ?company_id=
+  ({bank_accounts|cash_accounts|cheque_books: [...]}).
+
+Pay Period Detail:
+endpoint: .../company-statistics/?company_id=&pay_period_id=      GET
+response.pay_period: { id, name, start_date, end_date, is_processed, entries[], total, total_remaining,
+                       loan_deduction_skipped_for_run, skipped_entries[], skipped_total }
+entry: { employee{...,location}, loan_id, expected_amount, remaining_after }          (not processed)
+       { employee, loan_id, amount_paid, balance_after }                              (processed)
+skipped_entry: { employee, loan_id, would_be_due, remaining_balance }
+notes: the web reads `amount_recovered` for a processed period, which a loan never carries; the app reads
+       amount_paid.
+
+Overview:
+endpoint: dashboard/company-summary/?company_id=    GET    (loan-management view)
+  the advance dashboard's payload (kpis, by_status, by_department, by_purpose, trend, forward, arrears,
+  pending) plus by_type [{label, value}].
+
+Audit history:
+  .../{pk}/history/ (audit-view)    .../model-history/ (audit-view-model)
+
+Documents:
+  .../{pk}/application/pdf/?template_id=   .../{pk}/application/templates/   (view)
+  .../reports/{pk}/loan-detail/            the Loan Statement PDF (export)

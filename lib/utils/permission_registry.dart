@@ -149,6 +149,7 @@ class PermissionFeature {
   static const loanSignatory = "loan-signatory";
   static const loanApproval = "loan-approval";
   static const loanManagement = "loan-management";
+  static const myLoans = "my-loans";
   static const erpSignatory = "erp-signatory";
   static const erpSignatoryEngine = "erp-signatory-engine";
   static const erpSignatoryLayers = "erp-signatory-layers";

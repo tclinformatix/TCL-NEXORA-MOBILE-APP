@@ -46,6 +46,8 @@ import 'package:nexora/providers/investmentManagementProviders/employee_investme
 import 'package:nexora/providers/investmentManagementProviders/employee_investments_provider.dart';
 import 'package:nexora/providers/investmentManagementProviders/my_investment_details_provider.dart';
 import 'package:nexora/providers/investmentManagementProviders/my_investments_provider.dart';
+import 'package:nexora/providers/loanProviders/loan_management_provider.dart';
+import 'package:nexora/providers/loanProviders/my_loans_provider.dart';
 import 'package:nexora/providers/salaryAdvanceProviders/emergency_advance_payout_details_provider.dart';
 import 'package:nexora/providers/salaryAdvanceProviders/emergency_advance_payouts_provider.dart';
 import 'package:nexora/providers/salaryAdvanceProviders/employee_early_payout_details_provider.dart';
@@ -80,6 +82,8 @@ import 'package:nexora/repositories/attendanceRepositories/overtime_repository.d
 import 'package:nexora/repositories/attendanceRepositories/holiday_repository.dart';
 import 'package:nexora/repositories/investmentManagementRepositories/employee_investment_repository.dart';
 import 'package:nexora/repositories/investmentManagementRepositories/my_investment_repository.dart';
+import 'package:nexora/repositories/loanRepositories/loan_management_repository.dart';
+import 'package:nexora/repositories/loanRepositories/my_loan_repository.dart';
 import 'package:nexora/repositories/salaryAdvanceRepositories/emergency_advance_payout_repository.dart';
 import 'package:nexora/repositories/salaryAdvanceRepositories/employee_early_payout_repository.dart';
 import 'package:nexora/repositories/salaryAdvanceRepositories/my_advance_repository.dart';
@@ -258,6 +262,18 @@ Future<void> main() async {
         ),
         Provider(
           create: (context) => MyAdvanceRepository(
+            apiService: context.read<ApiService>(),
+            downloadManager: context.read<DownloadManager>(),
+          ),
+        ),
+        Provider(
+          create: (context) => LoanManagementRepository(
+            apiService: context.read<ApiService>(),
+            downloadManager: context.read<DownloadManager>(),
+          ),
+        ),
+        Provider(
+          create: (context) => MyLoanRepository(
             apiService: context.read<ApiService>(),
             downloadManager: context.read<DownloadManager>(),
           ),
@@ -517,6 +533,15 @@ Future<void> main() async {
           ),
         ),
         ChangeNotifierProvider(
+          create: (context) => LoanManagementProvider(
+            repository: context.read<LoanManagementRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) =>
+              MyLoansProvider(repository: context.read<MyLoanRepository>()),
+        ),
+        ChangeNotifierProvider(
           create: (context) => MyEarlyPayoutsProvider(
             repository: context.read<MyEarlyPayoutRepository>(),
           ),
@@ -544,7 +569,8 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => EmergencyAdvancePayoutDetailsProvider(
             repository: context.read<EmergencyAdvancePayoutRepository>(),
-            advanceRepository: context.read<SalaryAdvanceManagementRepository>(),
+            advanceRepository: context
+                .read<SalaryAdvanceManagementRepository>(),
           ),
         ),
         ChangeNotifierProvider(

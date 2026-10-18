@@ -7,10 +7,12 @@ import '../../models/salaryAdvance/salary_advance_management_models.dart';
 import '../../services/download_manager.dart';
 import '../../utils/api_endpoints.dart';
 import '../../utils/api_exception.dart';
+import '../../providers/salaryAdvanceProviders/salary_advance_erp_pickers_mixin.dart';
 import '../../utils/pagination_utils.dart';
 import 'salary_advance_repository_base.dart';
 
-class SalaryAdvanceManagementRepository extends SalaryAdvanceRepositoryBase {
+class SalaryAdvanceManagementRepository extends SalaryAdvanceRepositoryBase
+    implements ErpDisbursementLookups {
   SalaryAdvanceManagementRepository({
     required super.apiService,
     required super.downloadManager,
@@ -208,6 +210,7 @@ class SalaryAdvanceManagementRepository extends SalaryAdvanceRepositoryBase {
 
   // ── Bulk Disburse ─────────────────────────────────────────────────────────
 
+  @override
   Future<List<SalaryAdvanceErpBankAccountModel>> fetchErpBankAccounts({
     required int companyId,
   }) async {
@@ -241,6 +244,7 @@ class SalaryAdvanceManagementRepository extends SalaryAdvanceRepositoryBase {
     }
   }
 
+  @override
   Future<List<SalaryAdvanceErpCashAccountModel>> fetchErpCashAccounts({
     required int companyId,
   }) async {
@@ -274,6 +278,7 @@ class SalaryAdvanceManagementRepository extends SalaryAdvanceRepositoryBase {
     }
   }
 
+  @override
   Future<List<SalaryAdvanceErpChequeBookModel>> fetchErpChequeBooks({
     required int companyId,
     String? bankAccountId,

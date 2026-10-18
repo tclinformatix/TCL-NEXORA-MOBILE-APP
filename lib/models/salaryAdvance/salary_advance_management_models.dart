@@ -816,6 +816,9 @@ class SalaryAdvanceOverviewResponse {
   final List<SalaryAdvanceOverviewStatusSlice> byStatus;
   final List<SalaryAdvanceOverviewLabelValue> byDepartment;
   final List<SalaryAdvanceOverviewLabelValue> byPurpose;
+
+  /// Outstanding by loan type — only the loan dashboard sends it.
+  final List<SalaryAdvanceOverviewLabelValue> byType;
   final List<SalaryAdvanceOverviewTrendPoint> trend;
   final List<SalaryAdvanceOverviewForwardPoint> forward;
   final List<SalaryAdvanceOverviewArrearsItem> arrears;
@@ -828,6 +831,7 @@ class SalaryAdvanceOverviewResponse {
     required this.byStatus,
     required this.byDepartment,
     required this.byPurpose,
+    this.byType = const [],
     required this.trend,
     required this.forward,
     required this.arrears,
@@ -839,6 +843,7 @@ class SalaryAdvanceOverviewResponse {
     final byStatusRaw = json['by_status'] as List<dynamic>? ?? const [];
     final byDepartmentRaw = json['by_department'] as List<dynamic>? ?? const [];
     final byPurposeRaw = json['by_purpose'] as List<dynamic>? ?? const [];
+    final byTypeRaw = json['by_type'] as List<dynamic>? ?? const [];
     final trendRaw = json['trend'] as List<dynamic>? ?? const [];
     final forwardRaw = json['forward'] as List<dynamic>? ?? const [];
     final arrearsRaw = json['arrears'] as List<dynamic>? ?? const [];
@@ -863,6 +868,10 @@ class SalaryAdvanceOverviewResponse {
           .map(SalaryAdvanceOverviewLabelValue.fromJson)
           .toList(growable: false),
       byPurpose: byPurposeRaw
+          .whereType<Map<String, dynamic>>()
+          .map(SalaryAdvanceOverviewLabelValue.fromJson)
+          .toList(growable: false),
+      byType: byTypeRaw
           .whereType<Map<String, dynamic>>()
           .map(SalaryAdvanceOverviewLabelValue.fromJson)
           .toList(growable: false),

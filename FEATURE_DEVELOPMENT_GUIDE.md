@@ -1679,6 +1679,96 @@ shared fakes in `test/helpers/my_advance_fixtures.dart`.
     scenario that needs different permissions is its own test.
   - Not exercised against a live backend: the response shapes are read from the backend code and the web, not from a running server.
 
+### Loan Management & My Loans (`lib/screens/loan/`)
+
+The lending twin of [Salary Advance Management](#salary-advance-management-libscreenssalaryadvance) and
+[My Advances](#my-advances-libscreenssalaryadvancemy_advances_screendart-my_advance_details_screendart): same
+screens, same actions, same disbursement contract. Built in one pass from the backend's `service_payroll/urls.py`,
+`loan_viewset.py` / `loan_employee_viewset.py` / `utils_loan_statistics.py` and the web's
+`loan/loan-management/page.jsx`, `[id]/page.jsx`, `loan/my-loans/page.jsx`, `[id]/page.jsx` (feature keys
+`loan-management` = `PermissionFeature.loanManagement`, `my-loans` = `PermissionFeature.myLoans`; the sidebar
+entries already existed, `resolveRoute` maps them). The API is in `loan_management_api_doc.txt` and
+`my_loans_api_doc.txt`, written from the code. **Read the two Salary Advance case studies first** — this one only
+records what differs and what is shared.
+
+**Files**
+
+| Layer | Files |
+|---|---|
+| Models (`lib/models/loan/`) | `loan_management_models.dart` (utils incl. `LoanTypeOptionModel`, list, Pay Period Detail, `LoanSuggestedStart`), `loan_details_models.dart` (`LoanDetailModel`, `LoanScheduleStats`, `LoanHistoryEntry`, `LoanEmployeeStatistics`, `LoanAmortization`), `my_loan_models.dart` (`MyLoanPortfolio`, `MyLoanEntry`) |
+| Repositories (`lib/repositories/loanRepositories/`) | `LoanManagementRepository`, `MyLoanRepository` — both over `SalaryAdvanceRepositoryBase` |
+| Providers (`lib/providers/loanProviders/`) | `LoanManagementProvider` (app-wide), `LoanDetailsProvider` (route-scoped), `MyLoansProvider`, `MyLoanDetailsProvider`, `MyLoanFormProvider` (owned by the form modal), `MyLoanActionsMixin` |
+| Screens | `loan_management_screen.dart`, `loan_details_screen.dart`, `my_loans_screen.dart`, `my_loan_details_screen.dart` |
+| Modals | `loan_form_modal.dart` (create + edit, HR), `my_loan_form_modal.dart`, `loan_disburse_modal.dart` (bulk), `loan_pay_period_modal.dart`, `loan_overview_modal.dart` |
+| Utils | `loan_utils.dart` (route args, status wording, `checkLoanTerms`, `estimatedInstallment`), `loan_form_widgets.dart` (`LoanTypeReferenceCard`, `LoanTermsFields`), `loan_details_cards.dart`, `loan_details_tabs.dart`, `my_loan_widgets.dart`, `loan_void_flow.dart` |
+| Tests | `test/helpers/loan_fixtures.dart` (JSON builders + both fake repositories), `test/models/loan_models_test.dart`, `test/utils/loan_utils_test.dart`, `test/providers/loan_providers_test.dart`, `test/widgets/loan_management_screen_test.dart`, `loan_details_screen_test.dart`, `loan_form_modal_test.dart`, `loan_modals_test.dart`, `my_loans_screen_test.dart`, `my_loan_details_screen_test.dart`, `my_loan_form_modal_test.dart` |
+
+**What is reused, not forked** (the two backends share a base, so the shapes are identical):
+company / employee / pay-period option models, the ERP account models and `SalaryAdvanceErpPickersMixin`
+(now typed over a small `ErpDisbursementLookups` interface that both repositories implement), the disbursement,
+voucher, void-result, batch-result and application-template models, `SalaryAdvancePaymentSection` /
+`SalaryAdvanceDisburseModal` (a new `title` parameter: single loan payout is the same form), the
+`SalaryAdvanceDisbursementsTab` (new `noun` parameter), `SalaryAdvanceVoucherLink`, `SalaryAdvanceVoidAttempt`, and the
+tab chrome — `detailsTabStateSlivers`, `DetailsTabScroll`, `DetailsSummaryTile`, `DetailsFigure` were private helpers
+of `salary_advance_details_tabs.dart` and are now public for exactly this reason. The **Overview** is the advance
+overview made generic: `BorrowingOverviewModal` (in `salary_advance_overview_modal.dart`) takes the provider's
+status/error/data as callbacks and a `showByType` flag; `SalaryAdvanceOverviewResponse` gained `byType`. Do the same
+for the next lending-shaped module rather than copying the 650-line modal.
+
+**Where loans differ from advances**
+
+- **Real terms, not a headroom.** A loan has a type (with an interest rate, a tenure ceiling and an amount ceiling),
+  an amount, installments and a repayment start date — there is no `advance-headroom`. The form instead warns, live,
+  against the *selected type's* ceilings (`checkLoanTerms`) and previews the monthly installment (flat interest, as the
+  web does). `max_loan_amount` is `null` for a percentage-of-salary type: say "Based on salary" and check nothing
+  client-side; the server works it out.
+- **The rate is never typed.** Picking a type sets it (shown read-only; sent on create only — the web's edit payload
+  omits it).
+- **Suggested repayment start.** Picking an employee **and** a type asks `suggestive-recovery/` and fills the date. The
+  web calls a helper that doesn't exist in its API file, so it silently never fills it; the app does. Only on create
+  (an edit keeps the saved date); a token drops an answer for a pick since changed. My Loan's twin has no employee
+  param.
+- **The list filters on a pay period server-side**, and the pay period *overrides* `start_date`/`end_date`. So
+  (unlike advances, where the period fills the dates) a pay period and a date range are **alternatives**: picking
+  one clears the other, in the provider, and the screen mirrors that into the drawer's date fields.
+- **PATCH, not PUT**, for update. Update failures come back as 404 `{"error"}` (the message is shown, not "not found").
+- **Disbursable = APPROVED, DISBURSED or ACTIVE** (a part-paid loan is ACTIVE). Compared upper-cased: two serializers
+  disagree on casing. The details page also needs `outstanding_to_disburse > 0`, and — like advances — shows Disburse
+  disabled with the reason while that amount is unknown rather than hiding it.
+- **Statuses** are DRAFT/PENDING/APPROVED/DISBURSED/ACTIVE/COMPLETED/REJECTED/CANCELLED (`loanStatusLabel/Color`).
+  Payroll recovers only from DISBURSED/ACTIVE: approval authorises paying, it does not pay.
+- **Repayment schedule rows can be `skipped`** (payroll suspended that period's deduction — neither paid nor missed);
+  the Pay Period Detail also lists `skipped_entries` ("would have paid"). The pay-period figure of a processed period
+  is `amount_paid` (the web reads `amount_recovered`, which a loan never carries — don't copy that).
+- **Amortization tab** (`installment-schedule/`) exists only when the loan has rows — with interest off, the default,
+  none do, so offering the tab would be an empty table on every loan. The tab count of the details screens is therefore
+  dynamic (`DefaultTabController` re-creates its controller when `length` changes). `interest_enabled == false` with
+  rows means the company switched interest off since: the tab warns payroll isn't recovering against it.
+- **Details page** has Details / Repayment / [Amortization] / Disbursements / History. The company for the ERP
+  pickers is the response's own `company_id` (advances had to take it from the route), with the route argument as a head
+  start. The void flow (reason → batch-sibling confirm → needs-attention dialog) is `runLoanVoidFlow`, the advance
+  screen's flow lifted out of its State.
+- **Create button wording.** My Loans says *Create Loan Request* (it saves a Draft, which the web form says too), unlike
+  My Advances' *Submit Request*. The web's confirm-before-save dialog on the employee form was not ported (the Draft is
+  reversible), same as My Advances.
+- **My Loans** is the My Advances screen with loans: one portfolio call drives everything; active = DISBURSED/ACTIVE,
+  an APPROVED loan awaiting payout is in History; cards (not the web's "pick one loan" strip); the schedule comes from the
+  portfolio (an employee can't call `employee-statistics`); the form owns `MyLoanFormProvider` (loan types, searchable /
+  paged, scoped to the portfolio's company). Cards note a skipped deduction.
+
+**Gotchas**
+
+- A failing `dart format lib/screens/loan` reformatted `loan_reports_screen.dart`, which wasn't part of this work —
+  format only the files you touched (and `git checkout` anything else it changed).
+- Test dates: the loan date defaults to *today*, so a fixed suggested repayment date goes stale and trips "cannot be
+  before the loan date" once the calendar passes it. `soonAfterToday` in `loan_fixtures.dart` is always 45 days ahead.
+- The test font is wider than the real one: `SelectionModeBar` and the KPI grid overflow in tests that enter selection
+  mode or open the summary sheet — those tests ignore only `overflowed` errors (`_ignoreOverflow`).
+- A tab that starts off-screen on a 420px window needs `drag(find.byType(TabBar), …)` before tapping.
+- Not exercised against a live backend: shapes are read from the serializers and the web, not from a running server.
+- Deferred: nothing from the web's two pages is missing apart from the confirm dialog above and the loan calculator /
+  loan types / repayments pages, which are separate features.
+
 ### Employee Leave Management (`lib/screens/leaveManagement/`)
 
 Built in two passes: list screen first (filters/search/pagination/bulk approve-reject/export/audit
@@ -2279,6 +2369,7 @@ configuration. See [Reports catalogue and report screens](#reports-catalogue-and
 | State shared by two providers (a mixin over `ChangeNotifier`) | `SalaryAdvanceErpPickersMixin` (`lib/providers/salaryAdvanceProviders/salary_advance_erp_pickers_mixin.dart`) |
 | A create/edit form whose limit comes from the server (a card + meters, a limit-aware amount field with slider and quick picks, per-item choices that re-project, option lists judged per selected employee, a blocking warning) | `SalaryAdvanceFormModal` + `utils/salary_advance_headroom_widgets.dart` — see [Pass 4](#pass-4-single-period-advances-and-the-advance-headroom) |
 | Sending the user to another feature's create form with it already filled in (a typed route argument the target list screen opens its form from, once) | `EarlyPayoutPrefill` + `openEarlyPayoutRequest` (`utils/early_payout_prefill.dart`), consumed by `EarlyPayoutsListScreen` — see [Early payout prefill](#early-payout-prefill-the-hook-for-other-screens) |
+| A lending-shaped feature (terms form with per-type ceilings, schedule, disbursement) built mostly from another's parts: a shared repository base, ERP-picker interface, generic overview modal and public tab chrome | `lib/screens/loan/` — see the [Loan Management & My Loans case study](#loan-management--my-loans-libscreensloan) |
 | A fake repository + fake `PermissionsProvider` rendering a whole details screen in a widget test | `test/widgets/salary_advance_details_screen_test.dart` |
 | A multi-series (2+ named lines) trend chart | `AppMultiTrendChart` + `ChartSeries` in `lib/widgets/charts/app_charts.dart`, used by `modals/salary_advance_overview_modal.dart`'s "Disbursed vs Recovered" panel |
 | A form that attaches **and** removes multiple files (existing + new) | `EmployeeLeaveFormModal` (`lib/screens/leaveManagement/modals/employee_leave_form_modal.dart`) + `sendLeaveMultipart` (`lib/repositories/leaveManagementRepositories/leave_multipart_request.dart`) — see the [Employee Leave Management case study](#employee-leave-management-libscreensleavemanagement) |

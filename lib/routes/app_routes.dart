@@ -29,7 +29,13 @@ import '../screens/assetManagement/asset_maintenance_plan_screen.dart';
 import '../screens/assetManagement/asset_subcategory_screen.dart';
 import '../screens/assetManagement/asset_screen.dart';
 import '../screens/attendance/attendance_reports_screen.dart';
+import '../screens/loan/loan_details_screen.dart';
+import '../screens/loan/loan_management_screen.dart';
 import '../screens/loan/loan_reports_screen.dart';
+import '../screens/loan/my_loan_details_screen.dart';
+import '../screens/loan/my_loans_screen.dart';
+import '../screens/loan/utils/loan_utils.dart'
+    show LoanDetailsArgs, MyLoanDetailsArgs;
 import '../screens/requisitionManagement/approved_requisition_list_screen.dart';
 import '../screens/requisitionManagement/requisition_list_screen.dart';
 import '../screens/projectManagement/boq_header_line_items_screen.dart';
@@ -55,7 +61,8 @@ import '../screens/salaryAdvance/salary_advance_details_screen.dart';
 import '../screens/salaryAdvance/salary_advance_management.dart';
 import '../screens/salaryAdvance/salary_advance_settings_screen.dart';
 import '../screens/salaryAdvance/utils/early_payout_prefill.dart';
-import '../screens/salaryAdvance/utils/my_advance_widgets.dart' show MyAdvanceDetailsArgs;
+import '../screens/salaryAdvance/utils/my_advance_widgets.dart'
+    show MyAdvanceDetailsArgs;
 import '../screens/salaryAdvance/utils/salary_advance_utils.dart'
     show SalaryAdvanceDetailsArgs;
 import '../screens/leaveManagement/employee_leave_management_details_screen.dart';
@@ -145,6 +152,10 @@ class AppRoutes {
   // Loan Routes
   static const String loanSettings = '/loan/loan-settings';
   static const String loanReports = '/loan/loan-reports';
+  static const String loanManagement = '/loan/loan-management';
+  static const String loanManagementDetails = '/loan/loan-management-details';
+  static const String myLoans = '/loan/my-loans';
+  static const String myLoanDetails = '/loan/my-loan-details';
 
   // Application Templates (shared by Loan, Salary Advance and Early Payout
   // settings). Pushed from their template lists, never from the sidebar.
@@ -326,6 +337,8 @@ class AppRoutes {
       return switch (featureName) {
         'loan-settings' => AppRoutes.loanSettings,
         'loan-reports' => AppRoutes.loanReports,
+        'loan-management' => AppRoutes.loanManagement,
+        'my-loans' => AppRoutes.myLoans,
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
       };
     }
@@ -452,6 +465,18 @@ class AppRoutes {
     earlyPayoutSettings: (context) => const EarlyPayoutSettingsScreen(),
     loanSettings: (context) => const LoanSettingsScreen(),
     loanReports: (context) => const LoanReportsScreen(),
+    loanManagement: (context) => const LoanManagementScreen(),
+    loanManagementDetails: (context) {
+      final args =
+          ModalRoute.of(context)?.settings.arguments as LoanDetailsArgs;
+      return LoanDetailsScreen(args: args);
+    },
+    myLoans: (context) => const MyLoansScreen(),
+    myLoanDetails: (context) {
+      final args =
+          ModalRoute.of(context)?.settings.arguments as MyLoanDetailsArgs;
+      return MyLoanDetailsScreen(args: args);
+    },
     applicationTemplateEditor: (context) {
       final args =
           ModalRoute.of(context)?.settings.arguments

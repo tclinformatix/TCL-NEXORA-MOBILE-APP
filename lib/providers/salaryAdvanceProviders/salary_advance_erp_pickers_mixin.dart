@@ -1,20 +1,38 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/salaryAdvance/salary_advance_management_models.dart';
-import '../../repositories/salaryAdvanceRepositories/salary_advance_management_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 
-/// The ERP account pickers every salary-advance disbursement form needs (bank
-/// accounts, cash accounts, cheque books) — shared by the list provider's bulk
-/// disburse and the details provider's single disburse so the two modals read
-/// the same state through `SalaryAdvancePaymentSection`.
+/// Where the pickers' lists come from. ERP owns the accounts and both modules
+/// proxy them from their own routes (`salary-advances/erp-bank-accounts/`,
+/// `loan/erp-bank-accounts/`, …) with the same answers, so the salary advance
+/// and the loan repository both implement this and share the mixin below.
+abstract interface class ErpDisbursementLookups {
+  Future<List<SalaryAdvanceErpBankAccountModel>> fetchErpBankAccounts({
+    required int companyId,
+  });
+
+  Future<List<SalaryAdvanceErpCashAccountModel>> fetchErpCashAccounts({
+    required int companyId,
+  });
+
+  Future<List<SalaryAdvanceErpChequeBookModel>> fetchErpChequeBooks({
+    required int companyId,
+    String? bankAccountId,
+  });
+}
+
+/// The ERP account pickers every disbursement form needs (bank accounts, cash
+/// accounts, cheque books) — shared by the list provider's bulk disburse and
+/// the details provider's single disburse so the two modals read the same state
+/// through `SalaryAdvancePaymentSection`, and by salary advances and loans.
 ///
 /// Each picker is fetched when its dropdown is opened, independently of the
 /// others — none of these endpoints support search or pagination, so the
 /// dropdowns filter the loaded list locally.
 mixin SalaryAdvanceErpPickersMixin on ChangeNotifier {
-  SalaryAdvanceManagementRepository get erpRepository;
+  ErpDisbursementLookups get erpRepository;
 
   DataUiStatus _erpBankAccountsStatus = DataUiStatus.initial;
   String? _erpBankAccountsError;
