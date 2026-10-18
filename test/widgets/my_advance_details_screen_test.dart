@@ -20,7 +20,7 @@ Future<FakeMyAdvanceRepository> _open(
   int advanceId = 105,
   int? companyId = 7,
 }) async {
-  tester.view.physicalSize = const Size(420, 1000);
+  tester.view.physicalSize = const Size(420, 2400);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
 

@@ -77,8 +77,8 @@ class SalaryAdvanceActor {
   }
 }
 
-/// The Emergency Advance record an advance was imported from; `null` on the
-/// details response when it wasn't imported.
+/// The Emergency Advance record this advance was raised to resolve; `null` on
+/// the details response when it wasn't raised for one.
 class SalaryAdvanceEmergencySource {
   final int id;
   final String amount;
@@ -99,6 +99,38 @@ class SalaryAdvanceEmergencySource {
       amount: json['amount']?.toString() ?? '0',
       payPeriodName: json['pay_period_name']?.toString() ?? '',
       createdAt: _asDate(json['created_at']),
+    );
+  }
+}
+
+/// A loan installment HR skipped (amount `0`) or reduced for the advance's
+/// recovery period (`loan_adjustments[]` of the details response). Written back
+/// on edit as `{loan, amount}`; the server replaces the saved list with it.
+class SalaryAdvanceLoanAdjustment {
+  final int loanId;
+  final String loanName;
+
+  /// What the installment would have been.
+  final String scheduledAmount;
+
+  /// What it was set to; `0` means skipped.
+  final String amount;
+
+  const SalaryAdvanceLoanAdjustment({
+    required this.loanId,
+    required this.loanName,
+    required this.scheduledAmount,
+    required this.amount,
+  });
+
+  bool get isSkip => _asDouble(amount) == 0;
+
+  factory SalaryAdvanceLoanAdjustment.fromJson(Map<String, dynamic> json) {
+    return SalaryAdvanceLoanAdjustment(
+      loanId: _asInt(json['loan']),
+      loanName: json['loan_name']?.toString() ?? '',
+      scheduledAmount: json['scheduled_amount']?.toString() ?? '0',
+      amount: json['amount']?.toString() ?? '0',
     );
   }
 }
@@ -141,6 +173,11 @@ class SalaryAdvanceDetailModel {
   final SalaryAdvanceActor? updatedBy;
   final SalaryAdvanceEmergencySource? emergencySource;
 
+  /// Loan installments HR changed for the recovery period. Empty for advances
+  /// raised without any, and always empty from My Advances (employees can't set
+  /// them).
+  final List<SalaryAdvanceLoanAdjustment> loanAdjustments;
+
   const SalaryAdvanceDetailModel({
     required this.id,
     required this.employeeId,
@@ -173,6 +210,7 @@ class SalaryAdvanceDetailModel {
     required this.createdBy,
     required this.updatedBy,
     required this.emergencySource,
+    this.loanAdjustments = const [],
   });
 
   /// The name to show for the borrower: the full name where the response has
@@ -236,6 +274,12 @@ class SalaryAdvanceDetailModel {
       emergencySource: SalaryAdvanceEmergencySource.tryParse(
         json['emergency_source'],
       ),
+      loanAdjustments: [
+        if (json['loan_adjustments'] is List)
+          for (final row in json['loan_adjustments'] as List)
+            if (row is Map<String, dynamic>)
+              SalaryAdvanceLoanAdjustment.fromJson(row),
+      ],
     );
   }
 }

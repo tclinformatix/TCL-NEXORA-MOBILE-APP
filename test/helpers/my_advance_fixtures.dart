@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:nexora/models/permission_models.dart';
+import 'package:nexora/models/salaryAdvance/emergency_advance_payout_models.dart';
 import 'package:nexora/models/user_model.dart';
 import 'package:nexora/models/salaryAdvance/my_advance_models.dart';
 import 'package:nexora/models/salaryAdvance/salary_advance_details_models.dart';
@@ -25,11 +26,13 @@ Map<String, dynamic> advanceEntryJson({
   bool settled = false,
   List<Map<String, dynamic>>? periodBreakdown,
   bool? canEdit,
+  // 2 is an advance raised before they became single-period.
+  int installments = 2,
 }) => {
   'id': id,
   'advance_date': date,
   'advance_amount': amount,
-  'recovery_installments': 2,
+  'recovery_installments': installments,
   'installment_amount': '2500.00',
   'recovered_amount': recovered,
   'remaining_balance': remaining,
@@ -184,6 +187,27 @@ Map<String, dynamic> myAdvanceDetailsJson({
   'can_mark_as_paid': false,
 };
 
+/// What `employee/advance-headroom/` answers for a period an advance can be
+/// raised against: [max] is the most that may be requested.
+Map<String, dynamic> advanceHeadroomJson({double max = 26500}) => {
+  'scenario': 'NORMAL',
+  'reason': null,
+  'pay_period': {'id': 37, 'name': 'July 2027'},
+  'headroom': {
+    'basic_cap': 40000.0,
+    'same_period_advances': 10000.0,
+    'basic_headroom': 30000.0,
+    'projected_net': 28500.0,
+    'pending_same_period_advances': 2000.0,
+    'carried_forward': 0.0,
+    'net_cap': 26500.0,
+    'max_requestable': max,
+    'binding_constraint': 'NET',
+    'loans': <dynamic>[],
+  },
+  'projection': {'assumptions': <dynamic>[], 'warnings': <dynamic>[]},
+};
+
 /// Serves canned responses and records what it was asked.
 class FakeMyAdvanceRepository implements MyAdvanceRepository {
   Map<String, dynamic> portfolio;
@@ -215,6 +239,11 @@ class FakeMyAdvanceRepository implements MyAdvanceRepository {
 
   int createdId = 205;
 
+  /// The `advance-headroom/` requests made, and what to answer them with.
+  final List<({int payPeriodId, int? excludeAdvanceId})> headroomCalls = [];
+  Map<String, dynamic> headroom = advanceHeadroomJson();
+  Object? headroomError;
+
   FakeMyAdvanceRepository({
     Map<String, dynamic>? portfolio,
     Map<String, dynamic>? details,
@@ -244,6 +273,23 @@ class FakeMyAdvanceRepository implements MyAdvanceRepository {
         results: payPeriods,
       ),
     );
+  }
+
+  @override
+  Future<EmergencyAdvanceHeadroomEvaluation> fetchAdvanceHeadroom({
+    required int payPeriodId,
+    int? excludeAdvanceId,
+  }) async {
+    headroomCalls.add((
+      payPeriodId: payPeriodId,
+      excludeAdvanceId: excludeAdvanceId,
+    ));
+    final error = headroomError;
+    if (error != null) {
+      headroomError = null;
+      throw error;
+    }
+    return EmergencyAdvanceHeadroomEvaluation.tryParse(headroom)!;
   }
 
   @override

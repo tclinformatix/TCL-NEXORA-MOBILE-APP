@@ -17,9 +17,11 @@ import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
 import '../../widgets/general/pagination_navigation_widget.dart';
+import '../../widgets/general/show_toast_message.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import 'modals/early_payout_form_modal.dart';
+import 'utils/early_payout_prefill.dart';
 import 'utils/my_early_payout_widgets.dart';
 
 /// The list screen both early-payout features are built on: a searchable,
@@ -39,6 +41,11 @@ import 'utils/my_early_payout_widgets.dart';
 /// Update, submit, delete and the PDF live on the details page only, so a freshly
 /// created request (a Draft) opens straight into it. The host rebuilds this when
 /// its provider notifies (it watches the provider).
+///
+/// A [prefill] is how another screen sends the user here to request an early
+/// payout (see [EarlyPayoutPrefill]): once the permissions and filters have
+/// loaded the create form opens with it, once. Without the `create` permission
+/// the screen says so instead.
 class EarlyPayoutsListScreen extends StatefulWidget {
   final EarlyPayoutsProviderBase provider;
   final String title;
@@ -49,8 +56,13 @@ class EarlyPayoutsListScreen extends StatefulWidget {
   final String permissionFeature;
   final bool showEmployee;
 
-  /// Builds the create form (each feature configures its own).
-  final Widget Function(BuildContext context) createModalBuilder;
+  /// Builds the create form (each feature configures its own); [prefill] is
+  /// null unless the user arrived with one.
+  final Widget Function(BuildContext context, EarlyPayoutPrefill? prefill)
+  createModalBuilder;
+
+  /// Open the create form with this on arrival.
+  final EarlyPayoutPrefill? prefill;
 
   /// Performs the create call for what the form returned; the new request's id,
   /// or null when it failed.
@@ -72,6 +84,7 @@ class EarlyPayoutsListScreen extends StatefulWidget {
     required this.permissionFeature,
     required this.createModalBuilder,
     required this.createRequest,
+    this.prefill,
     this.showEmployee = false,
     this.extraRunFilters,
     this.onRunScopeChanged,
@@ -110,7 +123,24 @@ class _EarlyPayoutsListScreenState extends State<EarlyPayoutsListScreen> {
       );
       if (!mounted || !_provider.hasViewPermission) return;
       await _provider.fetchUtils();
+      if (!mounted) return;
+      await _openPrefilledCreate();
     });
+  }
+
+  /// Arriving from another screen with an approved payroll: open the request
+  /// form pre-filled. The screen only ever does this once.
+  Future<void> _openPrefilledCreate() async {
+    final prefill = widget.prefill;
+    if (prefill == null) return;
+    if (!_provider.hasCreatePermission) {
+      CustomToast.showToast(
+        'You do not have permission to request an early payout.',
+        type: ToastType.error,
+      );
+      return;
+    }
+    await _openCreateModal(prefill: prefill);
   }
 
   @override
@@ -164,13 +194,13 @@ class _EarlyPayoutsListScreenState extends State<EarlyPayoutsListScreen> {
     );
   }
 
-  Future<void> _openCreateModal() async {
+  Future<void> _openCreateModal({EarlyPayoutPrefill? prefill}) async {
     final result = await showModalBottomSheet<EarlyPayoutFormResult>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
       requestFocus: false,
-      builder: widget.createModalBuilder,
+      builder: (context) => widget.createModalBuilder(context, prefill),
     );
     if (result == null || !mounted) return;
     final createdId = await widget.createRequest(result);

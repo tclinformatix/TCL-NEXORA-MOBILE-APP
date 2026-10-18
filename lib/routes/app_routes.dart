@@ -54,6 +54,7 @@ import '../screens/salaryAdvance/my_early_payouts_screen.dart';
 import '../screens/salaryAdvance/salary_advance_details_screen.dart';
 import '../screens/salaryAdvance/salary_advance_management.dart';
 import '../screens/salaryAdvance/salary_advance_settings_screen.dart';
+import '../screens/salaryAdvance/utils/early_payout_prefill.dart';
 import '../screens/salaryAdvance/utils/my_advance_widgets.dart' show MyAdvanceDetailsArgs;
 import '../screens/salaryAdvance/utils/salary_advance_utils.dart'
     show SalaryAdvanceDetailsArgs;
@@ -471,12 +472,22 @@ class AppRoutes {
     },
     salaryAdvanceReports: (context) => const SalaryAdvanceReportsScreen(),
     salaryAdvanceReport: (context) => const SalaryAdvanceReportScreen(),
-    myEarlyPayouts: (context) => const MyEarlyPayoutsScreen(),
+    myEarlyPayouts: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments;
+      return MyEarlyPayoutsScreen(
+        prefill: args is EarlyPayoutPrefill ? args : null,
+      );
+    },
     myEarlyPayoutDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return MyEarlyPayoutDetailsScreen(requestId: args);
     },
-    employeeEarlyPayouts: (context) => const EmployeeEarlyPayoutsScreen(),
+    employeeEarlyPayouts: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments;
+      return EmployeeEarlyPayoutsScreen(
+        prefill: args is EarlyPayoutPrefill ? args : null,
+      );
+    },
     employeeEarlyPayoutDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return EmployeeEarlyPayoutDetailsScreen(requestId: args);

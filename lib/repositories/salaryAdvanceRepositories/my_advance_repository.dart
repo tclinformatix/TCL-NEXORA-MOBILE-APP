@@ -1,8 +1,10 @@
+import '../../models/salaryAdvance/emergency_advance_payout_models.dart';
 import '../../models/salaryAdvance/my_advance_models.dart';
 import '../../models/salaryAdvance/salary_advance_details_models.dart';
 import '../../models/salaryAdvance/salary_advance_management_models.dart';
 import '../../services/download_manager.dart';
 import '../../utils/api_endpoints.dart';
+import '../../utils/api_exception.dart';
 import 'salary_advance_repository_base.dart';
 
 /// The signed-in employee's own advances (`salary-advances/employee/…`).
@@ -52,6 +54,30 @@ class MyAdvanceRepository extends SalaryAdvanceRepositoryBase {
         failureMessage: 'Failed to fetch pay periods',
       ),
     );
+  }
+
+  /// `GET …/employee/advance-headroom/` — how much the caller may advance
+  /// against [payPeriodId] (basic salary and projected net pay), the same
+  /// answer the management form gets. [excludeAdvanceId] is the Draft being
+  /// edited, so it doesn't count against itself. There are no loan installment
+  /// choices here: the employee endpoint doesn't accept them.
+  Future<EmergencyAdvanceHeadroomEvaluation> fetchAdvanceHeadroom({
+    required int payPeriodId,
+    int? excludeAdvanceId,
+  }) async {
+    final json = await getJson(
+      ApiEndpoints.myAdvanceHeadroom,
+      queryParams: {
+        'recovery_start_period': payPeriodId,
+        if (excludeAdvanceId != null) 'exclude_advance': excludeAdvanceId,
+      },
+      failureMessage: 'Could not work out the advance limit',
+    );
+    final evaluation = EmergencyAdvanceHeadroomEvaluation.tryParse(json);
+    if (evaluation == null) {
+      throw ApiException(message: 'Could not work out the advance limit');
+    }
+    return evaluation;
   }
 
   Future<SalaryAdvanceDetailModel> fetchDetails(int id) async {

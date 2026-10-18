@@ -604,8 +604,12 @@ class ApiEndpoints {
       '$salaryAdvanceManagementBaseUrl/erp-cheque-books/';
   static const String salaryAdvanceManagementDisburseBatch =
       '$salaryAdvanceManagementBaseUrl/disburse-batch/';
-  static const String salaryAdvanceManagementImportableEmergencyRecords =
-      '$salaryAdvanceManagementBaseUrl/importable-emergency-records/';
+  // The basic-salary / projected-net-pay caps for an employee against a pay
+  // period (`?employee=&recovery_start_period=`, plus `exclude_advance` when
+  // editing and `loan_adjustments` as JSON). Replaced the removed
+  // `importable-emergency-records/`.
+  static const String salaryAdvanceManagementAdvanceHeadroom =
+      '$salaryAdvanceManagementBaseUrl/advance-headroom/';
   static const String salaryAdvanceManagementCompanyStatistics =
       '$salaryAdvanceManagementBaseUrl/company-statistics/';
   static const String salaryAdvanceManagementEmployeeStatistics =
@@ -639,6 +643,10 @@ class ApiEndpoints {
       '$salaryAdvanceManagementBaseUrl/employee';
   static const String myAdvanceUtils = '$myAdvanceBaseUrl/fetch-employee-utils/';
   static const String myAdvancePortfolio = '$myAdvanceBaseUrl/my-portfolio/';
+  // How much the caller may advance against a pay period (`?recovery_start_period=`,
+  // plus `exclude_advance` when editing). The management twin also takes the
+  // employee and HR's loan installment choices; this one takes neither.
+  static const String myAdvanceHeadroom = '$myAdvanceBaseUrl/advance-headroom/';
   static const String myAdvanceCreate = '$myAdvanceBaseUrl/create/';
   static String myAdvanceDetails(String pk) =>
       '$myAdvanceBaseUrl/$pk/fetch_advance/';

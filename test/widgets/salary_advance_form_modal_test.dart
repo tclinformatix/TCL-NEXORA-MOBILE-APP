@@ -1,12 +1,17 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/models/salaryAdvance/emergency_advance_payout_models.dart';
 import 'package:nexora/models/salaryAdvance/salary_advance_details_models.dart';
 import 'package:nexora/models/salaryAdvance/salary_advance_management_models.dart';
 import 'package:nexora/models/utils_paginated_list_model.dart';
 import 'package:nexora/providers/salaryAdvanceProviders/salary_advance_management_provider.dart';
 import 'package:nexora/repositories/salaryAdvanceRepositories/salary_advance_management_repository.dart';
+import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/screens/salaryAdvance/modals/salary_advance_form_modal.dart';
+import 'package:nexora/screens/salaryAdvance/utils/early_payout_prefill.dart';
+import 'package:nexora/utils/api_exception.dart';
+import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
 
@@ -19,26 +24,60 @@ final _employee = SalaryAdvanceEmployeeOptionModel(
   lastName: 'Niloy',
 );
 
-final _record = SalaryAdvanceEmergencyRecordModel(
-  id: 12,
-  employeeId: 'TCL10126',
-  employeeName: 'Syed Saurav Niloy',
-  payPeriodId: 38,
-  payPeriodName: 'August 2027',
-  amount: '15000.00',
-  reason: 'Medical emergency',
-  remarks: '',
-  hasSyncIssue: false,
-);
+/// What `advance-headroom/` answers for a pay period, given the installment
+/// choices the form sent (`[{loan, amount}]`).
+Map<String, dynamic> _headroomJson(
+  int periodId,
+  List<Map<String, dynamic>>? adjustments,
+) {
+  if (periodId == 39) {
+    return {
+      'scenario': 'INVALID_PERIOD',
+      'reason': 'Choose a later period.',
+      'headroom': null,
+    };
+  }
+  final skipsCarLoan = (adjustments ?? const []).any(
+    (a) => a['loan'] == 7 && a['amount'] == 0,
+  );
+  return {
+    'scenario': 'NORMAL',
+    'reason': null,
+    'headroom': {
+      'basic_cap': 40000.0,
+      'same_period_advances': 10000.0,
+      'basic_headroom': 30000.0,
+      'projected_net': skipsCarLoan ? 33000.0 : 28500.0,
+      'pending_same_period_advances': 2000.0,
+      'carried_forward': 0.0,
+      'net_cap': skipsCarLoan ? 31000.0 : 26500.0,
+      // Skipping the car loan's installment frees up the salary.
+      'max_requestable': skipsCarLoan ? 30000.0 : 26500.0,
+      'binding_constraint': skipsCarLoan ? 'BASIC' : 'NET',
+      'loans': [
+        {
+          'id': 7,
+          'name': 'Car Loan',
+          'scheduled_amount': 3000.0,
+          'remaining_balance': 12000.0,
+          'adjusted_amount': skipsCarLoan ? 0.0 : null,
+          'other_adjustment': null,
+        },
+      ],
+    },
+    'projection': {'assumptions': <dynamic>[], 'warnings': <dynamic>[]},
+  };
+}
 
 class _FakeRepository implements SalaryAdvanceManagementRepository {
-  final SalaryAdvanceEmergencyRecordModel record;
-
-  _FakeRepository({SalaryAdvanceEmergencyRecordModel? record})
-    : record = record ?? _record;
-
   /// The employee ids the pay periods were requested for (null = company-wide).
   final List<String?> payPeriodEmployeeIds = [];
+
+  /// Every `advance-headroom/` request the form made.
+  final List<Map<String, dynamic>> headroomCalls = [];
+
+  /// Fail the next headroom request with this message.
+  String? failNextHeadroom;
 
   @override
   Future<SalaryAdvanceUtilsResponse> fetchUtils({
@@ -61,7 +100,7 @@ class _FakeRepository implements SalaryAdvanceManagementRepository {
           : null,
       payPeriods: payPeriod
           ? UtilsPaginatedList(
-              count: 2,
+              count: 3,
               next: null,
               results: [
                 SalaryAdvancePayPeriodModel(id: 37, periodName: 'July 2027'),
@@ -71,6 +110,10 @@ class _FakeRepository implements SalaryAdvanceManagementRepository {
                   // Only judged per employee: this one's payroll is approved.
                   approvedPayrollRunId: employeeId == null ? null : 14,
                 ),
+                SalaryAdvancePayPeriodModel(
+                  id: 39,
+                  periodName: 'September 2027',
+                ),
               ],
             )
           : null,
@@ -78,15 +121,26 @@ class _FakeRepository implements SalaryAdvanceManagementRepository {
   }
 
   @override
-  Future<UtilsPaginatedList<SalaryAdvanceEmergencyRecordModel>>
-  fetchImportableEmergencyRecords({
-    required int companyId,
-    String? employeeId,
-    String? search,
-    int pageSize = 50,
-    Map<String, dynamic>? pageParams,
+  Future<EmergencyAdvanceHeadroomEvaluation> fetchAdvanceHeadroom({
+    required String employeeId,
+    required int payPeriodId,
+    int? excludeAdvanceId,
+    List<Map<String, dynamic>>? loanAdjustments,
   }) async {
-    return UtilsPaginatedList(count: 1, next: null, results: [record]);
+    headroomCalls.add({
+      'employeeId': employeeId,
+      'payPeriodId': payPeriodId,
+      'excludeAdvanceId': excludeAdvanceId,
+      'loanAdjustments': loanAdjustments,
+    });
+    final failure = failNextHeadroom;
+    if (failure != null) {
+      failNextHeadroom = null;
+      throw ApiException(statusCode: 400, message: failure);
+    }
+    return EmergencyAdvanceHeadroomEvaluation.tryParse(
+      _headroomJson(payPeriodId, loanAdjustments),
+    )!;
   }
 
   @override
@@ -129,12 +183,16 @@ class _HostState extends State<_Host> {
   }
 }
 
+/// Every route the form pushed (name and arguments): the early payout one.
+final List<RouteSettings> _pushed = [];
+
 Future<_FakeRepository> _open(
   WidgetTester tester,
   Widget modal, {
   _FakeRepository? repository,
 }) async {
-  tester.view.physicalSize = const Size(400, 3200);
+  _pushed.clear();
+  tester.view.physicalSize = const Size(400, 4200);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
 
@@ -146,7 +204,17 @@ Future<_FakeRepository> _open(
     ChangeNotifierProvider.value(
       value: provider,
       child: ToastificationWrapper(
-        child: MaterialApp(home: _Host(modal: modal)),
+        child: MaterialApp(
+          navigatorKey: AppRoutes.navigatorKey,
+          home: _Host(modal: modal),
+          onGenerateRoute: (settings) {
+            _pushed.add(settings);
+            return MaterialPageRoute(
+              settings: settings,
+              builder: (_) => Text('route:${settings.name}'),
+            );
+          },
+        ),
       ),
     ),
   );
@@ -157,6 +225,41 @@ Future<_FakeRepository> _open(
 
 Map<String, dynamic>? _result(WidgetTester tester) =>
     tester.state<_HostState>(find.byType(_Host)).result;
+
+/// The text field of the [CustomTextFormField] with this label.
+Finder _field(String label) => find.descendant(
+  of: find.byWidgetPredicate(
+    (w) => w is CustomTextFormField && w.label == label,
+  ),
+  matching: find.byType(TextField),
+);
+
+String _text(WidgetTester tester, String label) =>
+    tester.widget<TextField>(_field(label)).controller!.text;
+
+Finder get _submitButton =>
+    find.widgetWithText(ElevatedButton, 'Create Salary Advance');
+
+bool _submitEnabled(WidgetTester tester, [Finder? button]) =>
+    tester.widget<ElevatedButton>(button ?? _submitButton).onPressed != null;
+
+/// Picks the employee, then the pay period, the way a user would.
+Future<void> _pick(WidgetTester tester, {required String period}) async {
+  await tester.tap(find.text('Select Employee'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Syed Saurav Niloy (TCL10126)'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Select Pay Period'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(period));
+  await tester.pumpAndSettle();
+}
+
+/// Lets a debounced installment choice be projected.
+Future<void> _settleAdjustments(WidgetTester tester) async {
+  await tester.pump(const Duration(milliseconds: 450));
+  await tester.pumpAndSettle();
+}
 
 void main() {
   group('create', () {
@@ -173,96 +276,242 @@ void main() {
       );
     });
 
-    testWidgets('does not list emergency records until the toggle is on', (
-      tester,
-    ) async {
+    testWidgets('has no emergency import and no installment count — an advance '
+        'is repaid from one salary', (tester) async {
       await _open(tester, const SalaryAdvanceFormModal(defaultCompanyId: 1));
 
-      expect(find.textContaining('Syed Saurav Niloy'), findsNothing);
-
-      await tester.tap(find.byType(Switch));
-      await tester.pumpAndSettle();
-
+      expect(find.byType(Switch), findsNothing);
+      expect(find.textContaining('Import from Emergency'), findsNothing);
+      expect(_field('Recovery Installments'), findsNothing);
       expect(
-        find.textContaining('Syed Saurav Niloy (TCL10126)'),
+        find.textContaining('Repaid From (Pay Period)', findRichText: true),
         findsOneWidget,
       );
-      expect(find.textContaining('August 2027'), findsWidgets);
     });
 
-    testWidgets('picking a record fills the form and locks the employee; '
-        'submit sends source_emergency_record', (tester) async {
-      // The record's period is one whose payroll is already approved for the
-      // employee, so the form blocks it — switch to the open one to submit.
+    testWidgets('asks to choose the employee and period before it shows a '
+        'limit', (tester) async {
       final repo = await _open(
         tester,
         const SalaryAdvanceFormModal(defaultCompanyId: 1),
       );
 
-      await tester.tap(find.byType(Switch));
-      await tester.pumpAndSettle();
-      await tester.tap(find.textContaining('Syed Saurav Niloy (TCL10126)'));
-      await tester.pumpAndSettle();
-
-      // Pay periods were re-fetched for the record's employee.
-      expect(repo.payPeriodEmployeeIds.last, 'TCL10126');
-      expect(find.text('15000'), findsOneWidget);
-      expect(find.text('Medical emergency'), findsOneWidget);
       expect(
-        find.textContaining('Importing emergency advance #12'),
+        find.textContaining('Choose the employee and the pay period'),
         findsOneWidget,
       );
-
-      // August 2027's payroll is approved for them: the form says so and the
-      // button is disabled rather than letting the API refuse it.
-      expect(find.textContaining('already approved'), findsOneWidget);
-      final submit = tester.widget<ElevatedButton>(
-        find.widgetWithText(ElevatedButton, 'Create Salary Advance'),
-      );
-      expect(submit.onPressed, isNull);
+      expect(repo.headroomCalls, isEmpty);
     });
 
-    testWidgets('a record on an open period submits with its id', (
+    testWidgets('picking the employee and period asks for the headroom and '
+        'shows the limit', (tester) async {
+      final repo = await _open(
+        tester,
+        const SalaryAdvanceFormModal(defaultCompanyId: 1),
+      );
+
+      await _pick(tester, period: 'July 2027');
+
+      expect(repo.headroomCalls, hasLength(1));
+      expect(repo.headroomCalls.single, {
+        'employeeId': 'TCL10126',
+        'payPeriodId': 37,
+        'excludeAdvanceId': null,
+        // Always sent, so a stale choice can never be priced in.
+        'loanAdjustments': <Map<String, dynamic>>[],
+      });
+      expect(find.text('YOU CAN REQUEST'), findsOneWidget);
+      // The limit is also on the amount field, with the projected net as the
+      // tighter of the two caps.
+      expect(find.text('up to ৳26,500.00'), findsOneWidget);
+      expect(find.textContaining('limited by net pay'), findsOneWidget);
+      // Other advances repaid from the same period, not everything owed.
+      expect(find.text('Other advances repaid from July 2027'), findsOneWidget);
+    });
+
+    testWidgets('an amount over the limit is flagged and blocks submit', (
       tester,
     ) async {
-      // July 2027 has no approved payroll for the employee, so nothing blocks.
-      final repo = _FakeRepository(
-        record: SalaryAdvanceEmergencyRecordModel(
-          id: 12,
-          employeeId: 'TCL10126',
-          employeeName: 'Syed Saurav Niloy',
-          payPeriodId: 37,
-          payPeriodName: 'July 2027',
-          amount: '15000.00',
-          reason: 'Medical emergency',
-          remarks: '',
-          hasSyncIssue: false,
-        ),
+      await _open(tester, const SalaryAdvanceFormModal(defaultCompanyId: 1));
+      await _pick(tester, period: 'July 2027');
+
+      await tester.enterText(_field('Advance Amount'), '30000');
+      await tester.enterText(_field('Reason'), 'Medical');
+      await tester.pumpAndSettle();
+
+      expect(
+        find.textContaining('limited by projected net pay'),
+        findsOneWidget,
       );
+      expect(_submitEnabled(tester), isFalse);
+
+      await tester.enterText(_field('Advance Amount'), '26500');
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('limited by projected net pay'), findsNothing);
+      expect(_submitEnabled(tester), isTrue);
+    });
+
+    testWidgets('Max fills the limit and submit sends one installment', (
+      tester,
+    ) async {
+      await _open(tester, const SalaryAdvanceFormModal(defaultCompanyId: 1));
+      await _pick(tester, period: 'July 2027');
+
+      await tester.tap(find.text('Max'));
+      await tester.pumpAndSettle();
+      expect(_text(tester, 'Advance Amount'), '26500');
+
+      await tester.enterText(_field('Reason'), ' Medical ');
+      await tester.pumpAndSettle();
+      await tester.tap(_submitButton);
+      await tester.pumpAndSettle();
+
+      final payload = _result(tester)!;
+      expect(payload['employee'], 'TCL10126');
+      expect(payload['recovery_start_period'], 37);
+      expect(payload['advance_amount'], 26500);
+      expect(payload['recovery_installments'], 1);
+      expect(payload['reason'], 'Medical');
+      expect(payload['loan_adjustments'], isEmpty);
+      expect(payload.containsKey('source_emergency_record'), isFalse);
+    });
+
+    testWidgets('skipping a loan installment re-projects the limit and is '
+        'sent with the advance', (tester) async {
+      final repo = await _open(
+        tester,
+        const SalaryAdvanceFormModal(defaultCompanyId: 1),
+      );
+      await _pick(tester, period: 'July 2027');
+
+      expect(find.text('Loan installments in July 2027'), findsOneWidget);
+      expect(find.text('Car Loan'), findsOneWidget);
+
+      await tester.tap(find.text('Skip'));
+      await tester.pump();
+      // Held back until the choice has been projected.
+      await tester.enterText(_field('Reason'), 'Medical');
+      await tester.enterText(_field('Advance Amount'), '1000');
+      await tester.pump();
+      expect(_submitEnabled(tester), isFalse);
+
+      await _settleAdjustments(tester);
+
+      expect(repo.headroomCalls, hasLength(2));
+      expect(repo.headroomCalls.last['loanAdjustments'], [
+        {'loan': 7, 'amount': 0},
+      ]);
+      expect(find.text('up to ৳30,000.00'), findsOneWidget);
+      expect(find.text('Car Loan: installment adjusted by HR'), findsOneWidget);
+      expect(_submitEnabled(tester), isTrue);
+
+      await tester.tap(_submitButton);
+      await tester.pumpAndSettle();
+      expect(_result(tester)!['loan_adjustments'], [
+        {'loan': 7, 'amount': 0},
+      ]);
+    });
+
+    testWidgets('a custom installment above what is owed is flagged', (
+      tester,
+    ) async {
+      await _open(tester, const SalaryAdvanceFormModal(defaultCompanyId: 1));
+      await _pick(tester, period: 'July 2027');
+
+      await tester.tap(find.text('Custom'));
+      await tester.pumpAndSettle();
+      await tester.enterText(_field('Deduct'), '13000');
+      await tester.pump();
+
+      expect(
+        find.textContaining('Cannot exceed what is still owed (৳12,000.00)'),
+        findsOneWidget,
+      );
+      // Let the debounced projection run so no timer outlives the test.
+      await _settleAdjustments(tester);
+    });
+
+    testWidgets('a period whose payroll is approved is locked and never '
+        'projected', (tester) async {
+      final repo = await _open(
+        tester,
+        const SalaryAdvanceFormModal(defaultCompanyId: 1),
+      );
+
+      await _pick(tester, period: 'August 2027');
+
+      expect(find.textContaining('already approved'), findsOneWidget);
+      expect(repo.headroomCalls, isEmpty);
+      expect(find.text('Max'), findsNothing);
+      expect(_submitEnabled(tester), isFalse);
+      expect(tester.widget<TextField>(_field('Advance Amount')).enabled, false);
+    });
+
+    testWidgets('a locked period offers Request Early Payout, pre-filled for '
+        'HR with the employee, the run and what was typed', (tester) async {
+      await _open(tester, const SalaryAdvanceFormModal(defaultCompanyId: 1));
+
+      await tester.enterText(_field('Reason'), ' Medical ');
+      await tester.enterText(_field('Remarks'), 'Urgent');
+      await _pick(tester, period: 'August 2027');
+      await tester.tap(find.text('Request Early Payout'));
+      await tester.pumpAndSettle();
+
+      final route = _pushed.last;
+      expect(route.name, AppRoutes.employeeEarlyPayouts);
+      final prefill = route.arguments as EarlyPayoutPrefill;
+      expect(prefill.payrollRunId, 14);
+      expect(prefill.companyId, 1);
+      expect(prefill.employeeId, 'TCL10126');
+      expect(prefill.employeeName, 'Syed Saurav Niloy');
+      expect(prefill.periodName, 'August 2027');
+      expect(prefill.reason, 'Medical');
+      expect(prefill.remarks, 'Urgent');
+    });
+
+    testWidgets('a period that is not locked has no early payout action', (
+      tester,
+    ) async {
+      await _open(tester, const SalaryAdvanceFormModal(defaultCompanyId: 1));
+
+      await _pick(tester, period: 'July 2027');
+
+      expect(find.text('Request Early Payout'), findsNothing);
+    });
+
+    testWidgets('a period that cannot take an advance shows why and blocks '
+        'submit', (tester) async {
+      await _open(tester, const SalaryAdvanceFormModal(defaultCompanyId: 1));
+
+      await _pick(tester, period: 'September 2027');
+
+      expect(find.text('This period cannot take an advance'), findsOneWidget);
+      expect(find.text('Choose a later period.'), findsOneWidget);
+      expect(_submitEnabled(tester), isFalse);
+    });
+
+    testWidgets('a failed projection says so and can be retried; it does not '
+        'lock the form', (tester) async {
+      final repo = _FakeRepository()..failNextHeadroom = 'Payroll is busy.';
       await _open(
         tester,
         const SalaryAdvanceFormModal(defaultCompanyId: 1),
         repository: repo,
       );
 
-      await tester.tap(find.byType(Switch));
-      await tester.pumpAndSettle();
-      await tester.tap(find.textContaining('Syed Saurav Niloy (TCL10126)'));
+      await _pick(tester, period: 'July 2027');
+
+      expect(find.text('Could not work out the advance limit'), findsOneWidget);
+      expect(find.text('Payroll is busy.'), findsOneWidget);
+      // The server enforces the caps, so the form doesn't second-guess it.
+      expect(_submitEnabled(tester), isTrue);
+
+      await tester.tap(find.text('Retry'));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('already approved'), findsNothing);
-      await tester.tap(
-        find.widgetWithText(ElevatedButton, 'Create Salary Advance'),
-      );
-      await tester.pumpAndSettle();
-
-      final payload = _result(tester)!;
-      expect(payload['source_emergency_record'], 12);
-      expect(payload['employee'], 'TCL10126');
-      expect(payload['recovery_start_period'], 37);
-      expect(payload['advance_amount'], 15000);
-      expect(payload['recovery_installments'], 1);
-      expect(payload['reason'], 'Medical emergency');
+      expect(repo.headroomCalls, hasLength(2));
+      expect(find.text('YOU CAN REQUEST'), findsOneWidget);
     });
   });
 
@@ -276,15 +525,24 @@ void main() {
       'advance_date': '2026-10-12',
       'recovery_start_period': 37,
       'recovery_period_name': 'July 2027',
+      // Raised before advances became single-period.
       'recovery_installments': 2,
       'reason': 'test reason 2',
       'remarks': 'note',
       'status': 'DRAFT',
       'can_edit': true,
+      'loan_adjustments': [
+        {
+          'loan': 7,
+          'loan_name': 'Car Loan',
+          'scheduled_amount': '3000.00',
+          'amount': '0.00',
+        },
+      ],
     });
 
-    testWidgets('prefills the advance, hides the company and import toggle, '
-        'and fixes the employee', (tester) async {
+    testWidgets('prefills the advance, hides the company and fixes the '
+        'employee', (tester) async {
       final repo = await _open(
         tester,
         SalaryAdvanceFormModal(defaultCompanyId: 1, initialDetails: details),
@@ -301,27 +559,83 @@ void main() {
       expect(repo.payPeriodEmployeeIds.last, 'TCL10125');
     });
 
-    testWidgets('submits the changed fields without a source record', (
-      tester,
-    ) async {
+    testWidgets('explains that a draft raised with installments is switched '
+        'to a single period', (tester) async {
       await _open(
         tester,
         SalaryAdvanceFormModal(defaultCompanyId: 1, initialDetails: details),
       );
 
-      await tester.tap(
-        find.widgetWithText(ElevatedButton, 'Update Salary Advance'),
+      expect(find.textContaining('raised over 2 installments'), findsOneWidget);
+    });
+
+    testWidgets('asks for the headroom without the draft itself and with the '
+        'installment choices already saved on it', (tester) async {
+      final repo = await _open(
+        tester,
+        SalaryAdvanceFormModal(defaultCompanyId: 1, initialDetails: details),
       );
+
+      expect(repo.headroomCalls, hasLength(1));
+      final call = repo.headroomCalls.single;
+      expect(call['employeeId'], 'TCL10125');
+      expect(call['payPeriodId'], 37);
+      expect(call['excludeAdvanceId'], 105);
+      expect(call['loanAdjustments'], [
+        {'loan': 7, 'amount': 0},
+      ]);
+      // The saved skip is shown as chosen.
+      expect(
+        tester
+            .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Skip'))
+            .selected,
+        isTrue,
+      );
+    });
+
+    testWidgets('submits a single period with the installment choices, '
+        'without a source record', (tester) async {
+      await _open(
+        tester,
+        SalaryAdvanceFormModal(defaultCompanyId: 1, initialDetails: details),
+      );
+
+      final update = find.widgetWithText(
+        ElevatedButton,
+        'Update Salary Advance',
+      );
+      await tester.tap(update);
       await tester.pumpAndSettle();
 
       final payload = _result(tester)!;
       expect(payload['employee'], 'TCL10125');
       expect(payload['advance_amount'], 5000);
       expect(payload['advance_date'], '2026-10-12');
-      expect(payload['recovery_installments'], 2);
+      expect(payload['recovery_installments'], 1);
       expect(payload['recovery_start_period'], 37);
       expect(payload['reason'], 'test reason 2');
+      expect(payload['loan_adjustments'], [
+        {'loan': 7, 'amount': 0},
+      ]);
       expect(payload.containsKey('source_emergency_record'), isFalse);
+    });
+
+    testWidgets('Reset sends an empty list, which is what clears the saved '
+        'choices', (tester) async {
+      await _open(
+        tester,
+        SalaryAdvanceFormModal(defaultCompanyId: 1, initialDetails: details),
+      );
+
+      await tester.tap(find.text('Reset'));
+      await tester.pump();
+      await _settleAdjustments(tester);
+      await tester.tap(
+        find.widgetWithText(ElevatedButton, 'Update Salary Advance'),
+      );
+      await tester.pumpAndSettle();
+
+      expect(_result(tester)!['loan_adjustments'], isEmpty);
     });
   });
 }

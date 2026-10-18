@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../models/salaryAdvance/emergency_advance_payout_models.dart';
 import '../../models/salaryAdvance/salary_advance_management_models.dart';
 import '../../models/utils_paginated_list_model.dart';
 import '../../repositories/salaryAdvanceRepositories/my_advance_repository.dart';
@@ -7,7 +8,8 @@ import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
 
-/// The recovery-start-period options of the advance request form. Owned by the
+/// The recovery-start-period options of the advance request form, and how much
+/// the chosen period lets the employee request. Owned by the
 /// form modal (created with it, disposed with it) rather than registered
 /// app-wide, so the same form works from the list and from the details page
 /// without either provider carrying the other's lookup.
@@ -76,6 +78,67 @@ class MyAdvanceFormProvider extends ChangeNotifier {
       _payPeriods.search(query, _fetch, _notify);
 
   Future<void> loadMore() => _payPeriods.loadMore(_fetch, _notify);
+
+  // ── Advance headroom ─────────────────────────────────────────────────────
+  //
+  // An advance is repaid in full from one period's salary, so how much can be
+  // requested depends on the period: the basic salary and the period's projected
+  // net pay. Asked when the period is picked — never per keystroke of the amount,
+  // which is checked against the answer locally. A request token discards an
+  // answer for a period the user has since left.
+
+  DataUiStatus _headroomStatus = DataUiStatus.initial;
+  String? _headroomError;
+  EmergencyAdvanceHeadroomEvaluation? _headroom;
+  int _headroomToken = 0;
+
+  DataUiStatus get headroomStatus => _headroomStatus;
+  String? get headroomError => _headroomError;
+
+  /// The latest answer; null while loading, after a failure, or before a pick —
+  /// never the previous period's figures under this period's heading.
+  EmergencyAdvanceHeadroomEvaluation? get headroom => _headroom;
+
+  /// [excludeAdvanceId] is the Draft being edited.
+  Future<void> loadHeadroom({
+    required int payPeriodId,
+    int? excludeAdvanceId,
+  }) async {
+    final token = ++_headroomToken;
+    _headroomStatus = DataUiStatus.loading;
+    _headroomError = null;
+    _headroom = null;
+    _notify();
+
+    try {
+      final evaluation = await _repository.fetchAdvanceHeadroom(
+        payPeriodId: payPeriodId,
+        excludeAdvanceId: excludeAdvanceId,
+      );
+      if (token != _headroomToken) return;
+      _headroom = evaluation;
+      _headroomStatus = DataUiStatus.loaded;
+    } on ApiException catch (e) {
+      if (token != _headroomToken) return;
+      _headroomStatus = DataUiStatus.error;
+      _headroomError = e.message ?? 'Could not work out the advance limit';
+    } catch (_) {
+      if (token != _headroomToken) return;
+      _headroomStatus = DataUiStatus.error;
+      _headroomError =
+          'Network error. Please check your connection and try again.';
+    }
+    _notify();
+  }
+
+  /// Forgets the figures: the period they were for was cleared or locked.
+  void clearHeadroom() {
+    _headroomToken++;
+    _headroomStatus = DataUiStatus.initial;
+    _headroomError = null;
+    _headroom = null;
+    _notify();
+  }
 
   @override
   void dispose() {

@@ -214,5 +214,62 @@ void main() {
       expect(provider.payPeriods.last.approvedPayrollRunId, 14);
       provider.dispose();
     });
+
+    test(
+      'asks the headroom for a period, excluding the draft being edited',
+      () async {
+        final repo = FakeMyAdvanceRepository();
+        final provider = MyAdvanceFormProvider(repository: repo, companyId: 7);
+
+        final loading = provider.loadHeadroom(
+          payPeriodId: 37,
+          excludeAdvanceId: 105,
+        );
+        // Not the previous period's figures under this period's heading.
+        expect(provider.headroomStatus, DataUiStatus.loading);
+        expect(provider.headroom, isNull);
+        await loading;
+
+        expect(repo.headroomCalls.single, (
+          payPeriodId: 37,
+          excludeAdvanceId: 105,
+        ));
+        expect(provider.headroomStatus, DataUiStatus.loaded);
+        expect(provider.headroom?.figures?.maxRequestable, 26500);
+        provider.dispose();
+      },
+    );
+
+    test('a failed headroom keeps the message and can be cleared', () async {
+      final repo = FakeMyAdvanceRepository()
+        ..headroomError = apiError(
+          'That pay period is not one of this employee\'s company.',
+        );
+      final provider = MyAdvanceFormProvider(repository: repo, companyId: 7);
+
+      await provider.loadHeadroom(payPeriodId: 37);
+
+      expect(provider.headroomStatus, DataUiStatus.error);
+      expect(provider.headroomError, contains('not one of this employee'));
+      expect(provider.headroom, isNull);
+
+      provider.clearHeadroom();
+      expect(provider.headroomStatus, DataUiStatus.initial);
+      expect(provider.headroomError, isNull);
+      provider.dispose();
+    });
+
+    test('an answer for a period the user has left is discarded', () async {
+      final repo = FakeMyAdvanceRepository();
+      final provider = MyAdvanceFormProvider(repository: repo, companyId: 7);
+
+      final stale = provider.loadHeadroom(payPeriodId: 37);
+      provider.clearHeadroom();
+      await stale;
+
+      expect(provider.headroomStatus, DataUiStatus.initial);
+      expect(provider.headroom, isNull);
+      provider.dispose();
+    });
   });
 }

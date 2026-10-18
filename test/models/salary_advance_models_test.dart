@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nexora/models/salaryAdvance/emergency_advance_payout_models.dart';
 import 'package:nexora/models/salaryAdvance/salary_advance_details_models.dart';
 import 'package:nexora/models/salaryAdvance/salary_advance_management_models.dart';
+import 'package:nexora/screens/salaryAdvance/utils/salary_advance_utils.dart';
 
 void main() {
   group('SalaryAdvancePayPeriodModel', () {
@@ -23,30 +25,116 @@ void main() {
     });
   });
 
-  group('SalaryAdvanceEmergencyRecordModel', () {
-    test('parses an importable emergency record', () {
-      final record = SalaryAdvanceEmergencyRecordModel.fromJson({
-        'id': 12,
-        'employee_id': 'TCL10126',
-        'employee_name': 'Syed Saurav Anwar Niloy',
-        'pay_period': 37,
-        'pay_period_name': 'July 2027',
-        'kind': 'EMERGENCY_ADVANCE',
-        'status': 'NOT_MIGRATED',
-        'amount': '15000.00',
-        'reason': 'Medical emergency',
-        'remarks': '',
-        'has_sync_issue': true,
-        'created_at': '2026-09-14T11:02:51.512330+06:00',
-      });
+  group('advance-headroom response', () {
+    final json = <String, dynamic>{
+      'scenario': 'NORMAL',
+      'reason': null,
+      'pay_period': {'id': 37, 'name': 'July 2027'},
+      'headroom': {
+        'basic_cap': '40000.00',
+        'same_period_advances': '10000.00',
+        'basic_headroom': '30000.00',
+        'projected_net': '28500.00',
+        'pending_same_period_advances': '2000.00',
+        'carried_forward': '0.00',
+        'net_cap': '26500.00',
+        'max_requestable': '26500',
+        'binding_constraint': 'NET',
+        'loans': [
+          {
+            'id': 7,
+            'name': 'Car Loan',
+            'scheduled_amount': '3000.00',
+            'remaining_balance': '12000.00',
+            'adjusted_amount': '1500.00',
+            'other_adjustment': null,
+          },
+          {
+            'id': 9,
+            'name': 'Bike Loan',
+            'scheduled_amount': '500.00',
+            'remaining_balance': '2000.00',
+            'adjusted_amount': null,
+            'other_adjustment': {'amount': '250.00', 'advance': 61},
+          },
+        ],
+      },
+      'projection': {
+        'assumptions': [
+          {'code': 'MESS_ESTIMATED_LAST_PERIOD', 'message': 'Mess estimated'},
+        ],
+        'warnings': <dynamic>[],
+      },
+    };
 
-      expect(record.id, 12);
-      expect(record.employeeId, 'TCL10126');
-      expect(record.payPeriodId, 37);
-      expect(record.amount, '15000.00');
-      expect(record.reason, 'Medical emergency');
-      expect(record.hasSyncIssue, isTrue);
-      expect(record.createdAt, isNotNull);
+    test('reads the caps, the binding limit and the loans', () {
+      final evaluation = EmergencyAdvanceHeadroomEvaluation.tryParse(json)!;
+      final figures = evaluation.figures!;
+
+      expect(figures.maxRequestable, 26500);
+      expect(figures.isNetBinding, isTrue);
+      expect(figures.samePeriodAdvances, 10000);
+      expect(figures.pendingSamePeriodAdvances, 2000);
+      expect(evaluation.notes, ['Mess estimated']);
+
+      expect(figures.loans.map((l) => l.name), ['Car Loan', 'Bike Loan']);
+      expect(figures.loans.first.adjustedAmount, 1500);
+      expect(figures.loans.last.adjustedAmount, isNull);
+      expect(figures.loans.last.otherAdjustment?.advanceId, 61);
+      expect(figures.adjustedLoans.single.id, 7);
+    });
+
+    test('an older server still sends outstanding_advances', () {
+      final headroom = Map<String, dynamic>.of(
+        json['headroom'] as Map<String, dynamic>,
+      )..remove('same_period_advances');
+      final old = {
+        ...json,
+        'headroom': {...headroom, 'outstanding_advances': '7000.00'},
+      };
+
+      final figures = EmergencyAdvanceHeadroomEvaluation.tryParse(
+        old,
+      )!.figures!;
+      expect(figures.samePeriodAdvances, 7000);
+    });
+
+    test(
+      'a period that cannot take an advance has no figures, only a reason',
+      () {
+        final blocked = EmergencyAdvanceHeadroomEvaluation.tryParse({
+          'scenario': 'INVALID_PERIOD',
+          'reason': 'Choose a later period.',
+          'headroom': null,
+        })!;
+        final early = EmergencyAdvanceHeadroomEvaluation.tryParse({
+          'scenario': 'EARLY_PAYOUT',
+          'reason': 'Payroll is approved.',
+          'headroom': null,
+        })!;
+
+        expect(blocked.figures, isNull);
+        expect(blocked.reason, 'Choose a later period.');
+        expect(blocked.isBlocked, isFalse);
+        expect(early.isEarlyPayout, isTrue);
+        expect(
+          EmergencyAdvanceHeadroomEvaluation.tryParse({
+            'scenario': 'BLOCKED',
+            'headroom': null,
+          })!.isBlocked,
+          isTrue,
+        );
+      },
+    );
+  });
+
+  group('single-period advances', () {
+    test('only advances raised with installments are described as such', () {
+      expect(isSinglePeriodAdvance(1), isTrue);
+      expect(isSinglePeriodAdvance(0), isTrue);
+      expect(isSinglePeriodAdvance(3), isFalse);
+      expect(recoveryPlanLabel(1), 'Single period');
+      expect(recoveryPlanLabel(3), '3 installments');
     });
   });
 
@@ -167,7 +255,7 @@ void main() {
       expect(details.signatoryDetails?.layers, isEmpty);
     });
 
-    test('reads the emergency_source of an imported advance', () {
+    test('reads the emergency_source of an advance raised for a request', () {
       final details = SalaryAdvanceDetailModel.fromJson({
         ...json,
         'emergency_source': {
@@ -180,6 +268,32 @@ void main() {
 
       expect(details.emergencySource?.id, 12);
       expect(details.emergencySource?.payPeriodName, 'July 2027');
+    });
+
+    test('reads the loan installments HR skipped or reduced', () {
+      final details = SalaryAdvanceDetailModel.fromJson({
+        ...json,
+        'loan_adjustments': [
+          {
+            'loan': 7,
+            'loan_name': 'Car Loan',
+            'scheduled_amount': '3000.00',
+            'amount': '0.00',
+          },
+          {
+            'loan': 9,
+            'loan_name': 'Bike Loan',
+            'scheduled_amount': '500.00',
+            'amount': '250.50',
+          },
+        ],
+      });
+
+      expect(details.loanAdjustments.map((a) => a.loanId), [7, 9]);
+      expect(details.loanAdjustments.first.isSkip, isTrue);
+      expect(details.loanAdjustments.last.isSkip, isFalse);
+      // None sent (an advance raised without any, or from My Advances).
+      expect(SalaryAdvanceDetailModel.fromJson(json).loanAdjustments, isEmpty);
     });
   });
 

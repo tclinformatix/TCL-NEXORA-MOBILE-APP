@@ -144,60 +144,6 @@ class SalaryAdvancePayPeriodModel {
   }
 }
 
-// ── Importable Emergency Records (create modal) ───────────────────────────────
-
-/// A `NOT_MIGRATED` Emergency Advance placeholder from
-/// `GET /salary-advances/importable-emergency-records/`. Importing one sends
-/// its [id] as `source_emergency_record` with the create payload; the backend
-/// copies nothing from it, so the form prefill is purely a convenience.
-class SalaryAdvanceEmergencyRecordModel {
-  final int id;
-  final String employeeId;
-  final String employeeName;
-  final int payPeriodId;
-  final String payPeriodName;
-  final String amount;
-  final String reason;
-  final String remarks;
-
-  /// Payroll for the period is already calculated, so the record is stale
-  /// against it — the web picker shows a warning icon.
-  final bool hasSyncIssue;
-  final DateTime? createdAt;
-
-  SalaryAdvanceEmergencyRecordModel({
-    required this.id,
-    required this.employeeId,
-    required this.employeeName,
-    required this.payPeriodId,
-    required this.payPeriodName,
-    required this.amount,
-    required this.reason,
-    required this.remarks,
-    required this.hasSyncIssue,
-    this.createdAt,
-  });
-
-  factory SalaryAdvanceEmergencyRecordModel.fromJson(
-    Map<String, dynamic> json,
-  ) {
-    return SalaryAdvanceEmergencyRecordModel(
-      id: _asInt(json['id']),
-      employeeId: json['employee_id']?.toString() ?? '',
-      employeeName: json['employee_name']?.toString() ?? '',
-      payPeriodId: _asInt(json['pay_period']),
-      payPeriodName: json['pay_period_name']?.toString() ?? '',
-      amount: json['amount']?.toString() ?? '0',
-      reason: json['reason']?.toString() ?? '',
-      remarks: json['remarks']?.toString() ?? '',
-      hasSyncIssue: json['has_sync_issue'] as bool? ?? false,
-      createdAt: json['created_at'] == null
-          ? null
-          : DateTime.tryParse(json['created_at'].toString()),
-    );
-  }
-}
-
 // ── Pay Period Detail (company-statistics) ────────────────────────────────────
 
 class SalaryAdvanceStatsEmployeeModel {

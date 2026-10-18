@@ -1,20 +1,24 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:nexora/widgets/cards/info_cards.dart';
 import 'package:provider/provider.dart';
 
+import '../../../models/salaryAdvance/emergency_advance_payout_models.dart';
 import '../../../models/salaryAdvance/salary_advance_details_models.dart';
 import '../../../models/salaryAdvance/salary_advance_management_models.dart';
 import '../../../providers/salaryAdvanceProviders/salary_advance_management_provider.dart';
 import '../../../utils/common_primitives.dart';
-import '../../../utils/input_formatting.dart';
+import '../../../widgets/cards/outlined_cards.dart';
 import '../../../widgets/filters/company_filter_dropdown.dart';
 import '../../../widgets/filters/entity_filter_dropdown.dart';
 import '../../../widgets/forms/custom_text_form_field.dart';
 import '../../../widgets/general/modal_header_sliver_app_bar.dart';
 import '../../../widgets/general/show_toast_message.dart';
+import '../utils/early_payout_prefill.dart';
+import '../utils/salary_advance_headroom_widgets.dart';
 import '../utils/salary_advance_utils.dart';
 
 // ── Salary Advance Form Modal (create + edit) ───────────────────────────────
@@ -23,15 +27,22 @@ import '../utils/salary_advance_utils.dart';
 /// details screen. Like every form modal it doesn't call the API: it validates
 /// and pops the request body for the caller.
 ///
-/// Create can import a `NOT_MIGRATED` Emergency Advance record: the toggle
-/// lists the company's records, picking one fills the form (employee, amount,
-/// pay period, one installment, reason, remarks) and sends its id as
-/// `source_emergency_record`. The backend copies nothing from the record and
-/// refuses a different employee, so the employee is locked once one is picked.
+/// An advance is repaid in full from one pay period's salary, so there is no
+/// installment count: the request is always sent with `recovery_installments:
+/// 1`. What can be taken is capped by two limits — the basic salary and the
+/// salary of the chosen period — which `advance-headroom/` works out once an
+/// employee and a pay period are picked. The card shows both, the amount field
+/// knows the limit, and submit is held back while the amount is over it (the
+/// server enforces the same caps).
 ///
-/// In both modes the pay periods are fetched for the chosen employee, because
-/// a period whose payroll is already approved for them can't take an advance —
-/// the form says so and blocks submit rather than letting the API refuse it.
+/// HR can also skip or reduce the employee's loan installments for that period
+/// so the advance fits the salary. Those choices are re-projected (debounced)
+/// and sent as `loan_adjustments`; the list is always sent, since an empty one
+/// is what clears choices saved on an edited draft.
+///
+/// Pay periods are fetched for the chosen employee, because a period whose
+/// payroll is already approved for them can't take an advance — the form says
+/// so and blocks submit rather than letting the API refuse it.
 class SalaryAdvanceFormModal extends StatefulWidget {
   final int? defaultCompanyId;
 
@@ -53,37 +64,45 @@ class SalaryAdvanceFormModal extends StatefulWidget {
 class _SalaryAdvanceFormModalState extends State<SalaryAdvanceFormModal> {
   final _advanceAmountController = TextEditingController();
   final _advanceDateController = TextEditingController();
-  final _recoveryInstallmentsController = TextEditingController(text: '1');
   final _reasonController = TextEditingController();
   final _remarksController = TextEditingController();
   final _companySearchController = TextEditingController();
   final _employeeSearchController = TextEditingController();
   final _payPeriodSearchController = TextEditingController();
-  final _importSearchController = TextEditingController();
 
   Timer? _employeeSearchDebounce;
   Timer? _payPeriodSearchDebounce;
-  Timer? _importSearchDebounce;
+  Timer? _adjustmentsDebounce;
+
+  /// Held so `dispose` can drop the headroom without a (deactivated) context.
+  late final SalaryAdvanceManagementProvider _provider;
 
   DateTime? _advanceDate;
   int? _selectedCompanyId;
   String? _selectedEmployeeId;
   int? _selectedPayPeriodId;
 
-  bool _importMode = false;
-  SalaryAdvanceEmergencyRecordModel? _sourceRecord;
+  /// HR's installment choices, and the payload the headroom was last asked
+  /// about — typing a custom amount isn't re-projected on every keystroke.
+  Map<int, LoanInstallmentChoice> _adjustments = {};
+  List<Map<String, dynamic>> _projectedAdjustments = const [];
+
+  /// The loans last listed, kept while a re-projection is in flight so the
+  /// editor doesn't blink away under the user's finger.
+  List<EmergencyAdvanceHeadroomLoan> _loans = const [];
 
   bool get _isEdit => widget.isEdit;
 
   @override
   void initState() {
     super.initState();
+    _provider = context.read<SalaryAdvanceManagementProvider>();
+    _provider.clearAdvanceHeadroom();
     _selectedCompanyId = widget.defaultCompanyId;
 
-    // See the matching comment in _SalaryAdvanceManagementState.initState —
-    // SearchableDropdown's search box has no onChanged of its own, so the
-    // actual server-side search request is driven by listening on the
-    // controller directly.
+    // SearchableDropdown's search box has no onChanged of its own — see the
+    // matching comment in _SalaryAdvanceManagementState.initState: the
+    // server-side search is driven by listening on the controller directly.
     _employeeSearchController.addListener(_onEmployeeSearchChanged);
     _payPeriodSearchController.addListener(_onPayPeriodSearchChanged);
 
@@ -96,30 +115,30 @@ class _SalaryAdvanceFormModalState extends State<SalaryAdvanceFormModal> {
         _advanceDateController.text = _dateParam(details.advanceDate!);
       }
       _advanceAmountController.text = _trimTrailingZeros(details.advanceAmount);
-      _recoveryInstallmentsController.text = details.recoveryInstallments
-          .toString();
       _reasonController.text = details.reason;
       _remarksController.text = details.remarks;
+      // Seeded from what is saved on the advance.
+      _adjustments = loanChoicesFromSaved(details.loanAdjustments);
+      _projectedAdjustments = loanAdjustmentsPayload(_adjustments);
     } else {
       _advanceDate = DateTime.now();
       _advanceDateController.text = _dateParam(_advanceDate!);
     }
     _advanceAmountController.addListener(_rebuild);
-    _recoveryInstallmentsController.addListener(_rebuild);
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       final companyId = _selectedCompanyId;
       if (companyId == null) return;
-      final provider = context.read<SalaryAdvanceManagementProvider>();
       if (_isEdit) {
-        // Employee is fixed, so only the pay periods (judged against them) matter.
-        provider.reloadFormPayPeriods(
+        // Employee is fixed, so only the pay periods (judged against them)
+        // matter; the headroom waits for them, to know if the period is locked.
+        await _provider.reloadFormPayPeriods(
           companyId: companyId,
           employeeId: _selectedEmployeeId,
         );
+        if (mounted) _loadHeadroom();
       } else {
-        provider.clearImportableRecords();
-        provider.loadFormEntities(companyId: companyId);
+        await _provider.loadFormEntities(companyId: companyId);
       }
     });
   }
@@ -146,7 +165,7 @@ class _SalaryAdvanceFormModalState extends State<SalaryAdvanceFormModal> {
     _employeeSearchDebounce?.cancel();
     _employeeSearchDebounce = Timer(const Duration(milliseconds: 500), () {
       if (!mounted) return;
-      context.read<SalaryAdvanceManagementProvider>().searchFormEmployees(
+      _provider.searchFormEmployees(
         companyId: companyId,
         query: _employeeSearchController.text,
       );
@@ -159,41 +178,36 @@ class _SalaryAdvanceFormModalState extends State<SalaryAdvanceFormModal> {
     _payPeriodSearchDebounce?.cancel();
     _payPeriodSearchDebounce = Timer(const Duration(milliseconds: 500), () {
       if (!mounted) return;
-      context.read<SalaryAdvanceManagementProvider>().searchFormPayPeriods(
+      _provider.searchFormPayPeriods(
         companyId: companyId,
         query: _payPeriodSearchController.text,
       );
     });
   }
 
-  void _onImportSearchChanged(String value) {
-    final companyId = _selectedCompanyId;
-    if (companyId == null) return;
-    _importSearchDebounce?.cancel();
-    _importSearchDebounce = Timer(const Duration(milliseconds: 400), () {
-      if (!mounted) return;
-      context.read<SalaryAdvanceManagementProvider>().fetchImportableRecords(
-        companyId: companyId,
-        search: value.trim(),
-      );
-    });
-  }
-
   @override
   void dispose() {
+    _provider.clearAdvanceHeadroom();
     _advanceAmountController.dispose();
     _advanceDateController.dispose();
-    _recoveryInstallmentsController.dispose();
     _reasonController.dispose();
     _remarksController.dispose();
     _companySearchController.dispose();
     _employeeSearchController.dispose();
     _payPeriodSearchController.dispose();
-    _importSearchController.dispose();
     _employeeSearchDebounce?.cancel();
     _payPeriodSearchDebounce?.cancel();
-    _importSearchDebounce?.cancel();
+    _adjustmentsDebounce?.cancel();
     super.dispose();
+  }
+
+  /// Installments are per period and per employee, so a new pick starts over.
+  void _resetProjection() {
+    _adjustmentsDebounce?.cancel();
+    _adjustments = {};
+    _projectedAdjustments = const [];
+    _loans = const [];
+    _provider.clearAdvanceHeadroom();
   }
 
   Future<void> _onCompanyChanged(int? id) async {
@@ -202,19 +216,11 @@ class _SalaryAdvanceFormModalState extends State<SalaryAdvanceFormModal> {
       _selectedCompanyId = id;
       _selectedEmployeeId = null;
       _selectedPayPeriodId = null;
-      _sourceRecord = null;
+      _resetProjection();
     });
     _employeeSearchController.clear();
     _payPeriodSearchController.clear();
-    _importSearchController.clear();
-    final provider = context.read<SalaryAdvanceManagementProvider>();
-    provider.clearImportableRecords();
-    if (id != null) {
-      await provider.loadFormEntities(companyId: id);
-      if (_importMode && mounted) {
-        await provider.fetchImportableRecords(companyId: id);
-      }
-    }
+    if (id != null) await _provider.loadFormEntities(companyId: id);
   }
 
   Future<void> _onEmployeeChanged(String? id) async {
@@ -223,54 +229,57 @@ class _SalaryAdvanceFormModalState extends State<SalaryAdvanceFormModal> {
       _selectedEmployeeId = id;
       // Periods are judged per employee, so the old pick may no longer apply.
       _selectedPayPeriodId = null;
+      _resetProjection();
     });
     _employeeSearchController.clear();
     final companyId = _selectedCompanyId;
     if (companyId == null) return;
-    await context.read<SalaryAdvanceManagementProvider>().reloadFormPayPeriods(
-      companyId: companyId,
-      employeeId: id,
-    );
+    await _provider.reloadFormPayPeriods(companyId: companyId, employeeId: id);
   }
 
-  Future<void> _onImportToggled(bool on) async {
+  void _onPayPeriodChanged(int? id) {
+    if (id == _selectedPayPeriodId) return;
     setState(() {
-      _importMode = on;
-      if (!on) _sourceRecord = null;
+      _selectedPayPeriodId = id;
+      _resetProjection();
     });
-    final companyId = _selectedCompanyId;
-    if (companyId == null) return;
-    final provider = context.read<SalaryAdvanceManagementProvider>();
-    if (on) {
-      _importSearchController.clear();
-      await provider.fetchImportableRecords(companyId: companyId);
-    } else {
-      provider.clearImportableRecords();
-    }
+    _payPeriodSearchController.clear();
+    _loadHeadroom();
   }
 
-  /// Fills the form from the picked record: same employee, amount and pay
-  /// period, recovered in one installment unless changed. Picking the picked
-  /// record again deselects it (and unlocks the employee).
-  Future<void> _onRecordPicked(SalaryAdvanceEmergencyRecordModel record) async {
-    if (_sourceRecord?.id == record.id) {
-      setState(() => _sourceRecord = null);
+  /// HR changed an installment: re-project once the typing settles.
+  void _onAdjustmentsChanged(Map<int, LoanInstallmentChoice> next) {
+    setState(() => _adjustments = next);
+    _adjustmentsDebounce?.cancel();
+    _adjustmentsDebounce = Timer(const Duration(milliseconds: 400), () {
+      if (!mounted) return;
+      final payload = loanAdjustmentsPayload(_adjustments);
+      // Toggled and toggled back: nothing new to project.
+      if (jsonEncode(payload) == jsonEncode(_projectedAdjustments)) return;
+      setState(() => _projectedAdjustments = payload);
+      _loadHeadroom();
+    });
+  }
+
+  /// Asks how much may be advanced against the chosen period, with the current
+  /// installment choices. A period locked by an approved payroll isn't asked:
+  /// the form already says an early payout is the way, and the projection is
+  /// the expensive part.
+  void _loadHeadroom() {
+    final employeeId = _selectedEmployeeId;
+    final periodId = _selectedPayPeriodId;
+    if (employeeId == null ||
+        periodId == null ||
+        _isPayrollApproved(_selectedPayPeriod(_provider.formPayPeriods))) {
+      _provider.clearAdvanceHeadroom();
+      if (mounted) setState(() {});
       return;
     }
-    setState(() {
-      _sourceRecord = record;
-      _selectedEmployeeId = record.employeeId;
-      _selectedPayPeriodId = record.payPeriodId;
-      _advanceAmountController.text = _trimTrailingZeros(record.amount);
-      _recoveryInstallmentsController.text = '1';
-      if (record.reason.isNotEmpty) _reasonController.text = record.reason;
-      if (record.remarks.isNotEmpty) _remarksController.text = record.remarks;
-    });
-    final companyId = _selectedCompanyId;
-    if (companyId == null) return;
-    await context.read<SalaryAdvanceManagementProvider>().reloadFormPayPeriods(
-      companyId: companyId,
-      employeeId: record.employeeId,
+    _provider.fetchAdvanceHeadroom(
+      employeeId: employeeId,
+      payPeriodId: periodId,
+      excludeAdvanceId: widget.initialDetails?.id,
+      loanAdjustments: _projectedAdjustments,
     );
   }
 
@@ -304,31 +313,33 @@ class _SalaryAdvanceFormModalState extends State<SalaryAdvanceFormModal> {
     return null;
   }
 
+  /// Only meaningful once an employee is chosen: the id is that employee's
+  /// approved, unpaid payroll run for the period.
+  bool _isPayrollApproved(SalaryAdvancePayPeriodModel? period) =>
+      _selectedEmployeeId != null && period?.approvedPayrollRunId != null;
+
   /// Pay-period options plus the current pick when the (employee-scoped) list
-  /// doesn't hold it — the record being imported or the advance being edited
-  /// can name a period that isn't a valid recovery start any more, and the
-  /// dropdown can only show what is in its items.
+  /// doesn't hold it — the advance being edited can name a period that isn't a
+  /// valid recovery start any more, and the dropdown can only show what is in
+  /// its items.
   List<SalaryAdvancePayPeriodModel> _payPeriodItems(
     List<SalaryAdvancePayPeriodModel> loaded,
   ) {
     final id = _selectedPayPeriodId;
     if (id == null || loaded.any((p) => p.id == id)) return loaded;
-    final name = _sourceRecord?.payPeriodName.isNotEmpty == true
-        ? _sourceRecord!.payPeriodName
-        : widget.initialDetails?.recoveryPeriodName ?? '';
+    final name = widget.initialDetails?.recoveryPeriodName ?? '';
     if (name.isEmpty) return loaded;
     return [SalaryAdvancePayPeriodModel(id: id, periodName: name), ...loaded];
   }
 
-  /// Employee options plus the one the form is fixed to (an imported record's,
-  /// or the advance being edited) when the loaded page doesn't include them.
+  /// Employee options plus the one the edit form is fixed to when the loaded
+  /// page doesn't include them.
   List<SalaryAdvanceEmployeeOptionModel> _employeeItems(
     List<SalaryAdvanceEmployeeOptionModel> loaded,
   ) {
     final id = _selectedEmployeeId;
     if (id == null || loaded.any((e) => e.employeeId == id)) return loaded;
-    final name =
-        _sourceRecord?.employeeName ?? widget.initialDetails?.displayName ?? '';
+    final name = widget.initialDetails?.displayName ?? '';
     return [
       SalaryAdvanceEmployeeOptionModel(
         employeeId: id,
@@ -340,29 +351,52 @@ class _SalaryAdvanceFormModalState extends State<SalaryAdvanceFormModal> {
     ];
   }
 
-  double? get _installmentPreview {
-    final amount = double.tryParse(_advanceAmountController.text.trim());
-    final installments = int.tryParse(
-      _recoveryInstallmentsController.text.trim(),
-    );
-    if (amount == null || amount <= 0) return null;
-    if (installments == null || installments < 1) return null;
-    return amount / installments;
+  double get _amount =>
+      double.tryParse(_advanceAmountController.text.trim()) ?? 0;
+
+  /// The employee's name for the early payout form, which may not list them on
+  /// its first page.
+  String? get _employeeName {
+    final id = _selectedEmployeeId;
+    for (final employee in _provider.formEmployees) {
+      if (employee.employeeId == id) return employee.fullName;
+    }
+    return widget.initialDetails?.displayName;
   }
+
+  /// Sends HR to Employee Early Payouts with the request already filled in. It
+  /// opens on top of this form, so what was typed here is still waiting.
+  void _requestEarlyPayout(int payrollRunId, String periodName) {
+    openEarlyPayoutRequest(
+      EarlyPayoutPrefill(
+        payrollRunId: payrollRunId,
+        companyId: _selectedCompanyId,
+        employeeId: _selectedEmployeeId,
+        employeeName: _employeeName,
+        periodName: periodName,
+        reason: _reasonController.text.trim(),
+        remarks: _remarksController.text.trim(),
+      ),
+      onBehalfOfEmployee: true,
+    );
+  }
+
+  /// The installment choices are typed faster than they are projected.
+  bool get _adjustmentsPending =>
+      jsonEncode(loanAdjustmentsPayload(_adjustments)) !=
+      jsonEncode(_projectedAdjustments);
 
   Map<String, dynamic> _buildPayload() {
     return {
       'employee': _selectedEmployeeId,
-      'advance_amount':
-          double.tryParse(_advanceAmountController.text.trim()) ?? 0,
+      'advance_amount': _amount,
       'advance_date': _advanceDateController.text.trim(),
-      'recovery_installments':
-          int.tryParse(_recoveryInstallmentsController.text.trim()) ?? 1,
+      // Repaid in full from one period's salary; the server accepts nothing else.
+      'recovery_installments': 1,
       'recovery_start_period': _selectedPayPeriodId,
       'reason': _reasonController.text.trim(),
       'remarks': _remarksController.text.trim(),
-      if (!_isEdit && _sourceRecord != null)
-        'source_emergency_record': _sourceRecord!.id,
+      'loan_adjustments': loanAdjustmentsPayload(_adjustments),
     };
   }
 
@@ -378,8 +412,14 @@ class _SalaryAdvanceFormModalState extends State<SalaryAdvanceFormModal> {
       );
       return;
     }
-    final amount = double.tryParse(_advanceAmountController.text.trim());
-    if (amount == null || amount <= 0) {
+    if (_selectedPayPeriodId == null) {
+      CustomToast.showToast(
+        'Please select the pay period the advance is repaid from',
+        type: ToastType.warning,
+      );
+      return;
+    }
+    if (_amount <= 0) {
       CustomToast.showToast(
         'Please enter a valid advance amount',
         type: ToastType.warning,
@@ -396,23 +436,6 @@ class _SalaryAdvanceFormModalState extends State<SalaryAdvanceFormModal> {
     if (_advanceDate!.isAfter(DateTime.now())) {
       CustomToast.showToast(
         'Advance date cannot be in the future',
-        type: ToastType.warning,
-      );
-      return;
-    }
-    final installments = int.tryParse(
-      _recoveryInstallmentsController.text.trim(),
-    );
-    if (installments == null || installments < 1) {
-      CustomToast.showToast(
-        'Please enter valid recovery installments',
-        type: ToastType.warning,
-      );
-      return;
-    }
-    if (_selectedPayPeriodId == null) {
-      CustomToast.showToast(
-        'Please select a recovery start period',
         type: ToastType.warning,
       );
       return;
@@ -455,13 +478,42 @@ class _SalaryAdvanceFormModalState extends State<SalaryAdvanceFormModal> {
     final provider = context.watch<SalaryAdvanceManagementProvider>();
     final payPeriods = _payPeriodItems(provider.formPayPeriods);
     final selectedPeriod = _selectedPayPeriod(payPeriods);
-    // Only meaningful once an employee is chosen: the id is that employee's
-    // approved, unpaid payroll run for the period.
-    final payrollApproved =
-        _selectedEmployeeId != null &&
-        selectedPeriod?.approvedPayrollRunId != null;
-    final employeeLocked = _isEdit || _sourceRecord != null;
-    final preview = _installmentPreview;
+    final payrollApproved = _isPayrollApproved(selectedPeriod);
+    final periodName =
+        selectedPeriod?.periodName ??
+        widget.initialDetails?.recoveryPeriodName ??
+        '';
+    final legacyInstallments =
+        _isEdit && (widget.initialDetails?.recoveryInstallments ?? 1) > 1;
+
+    // What the headroom said. The loans stay listed while a re-projection
+    // loads (the provider holds no answer meanwhile), and a new pick empties
+    // them in `_resetProjection`.
+    final evaluation = provider.headroom;
+    final figures = evaluation?.figures;
+    final freshLoans = figures?.loans;
+    if (freshLoans != null) _loans = freshLoans;
+    final maxRequestable = figures?.maxRequestable;
+    final headroomLoading = provider.headroomStatus == DataUiStatus.loading;
+    // Answered, but with no figures: blocked, an invalid period, or payroll
+    // that is already approved.
+    final periodBlocked =
+        provider.headroomStatus == DataUiStatus.loaded && figures == null;
+    final overCap = exceedsAdvanceLimit(_amount, maxRequestable);
+    final ready = _selectedEmployeeId != null && _selectedPayPeriodId != null;
+    // The payroll run an early payout would be raised against: the period's
+    // approved one, or the one the headroom itself reports.
+    final earlyPayoutRunId = payrollApproved
+        ? selectedPeriod?.approvedPayrollRunId
+        : (evaluation?.isEarlyPayout ?? false)
+        ? evaluation?.payrollRunId
+        : null;
+    final submitBlocked =
+        payrollApproved ||
+        periodBlocked ||
+        overCap ||
+        headroomLoading ||
+        _adjustmentsPending;
 
     return SliverPadding(
       padding: const EdgeInsets.symmetric(vertical: 16),
@@ -477,37 +529,6 @@ class _SalaryAdvanceFormModalState extends State<SalaryAdvanceFormModal> {
               searchController: _companySearchController,
               onChanged: (id) => _onCompanyChanged(id as int?),
             ),
-            const SizedBox(height: 8),
-
-            SwitchListTile(
-              dense: true,
-              contentPadding: EdgeInsets.zero,
-              value: _importMode,
-              onChanged: _selectedCompanyId == null ? null : _onImportToggled,
-              title: const Text(
-                'Import from Emergency Advance & Early Payouts',
-              ),
-            ),
-            if (_importMode) ...[
-              _EmergencyRecordPicker(
-                provider: provider,
-                companyId: _selectedCompanyId,
-                searchController: _importSearchController,
-                selectedId: _sourceRecord?.id,
-                onSearchChanged: _onImportSearchChanged,
-                onPicked: _onRecordPicked,
-              ),
-              if (_sourceRecord != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text(
-                    'Importing emergency advance #${_sourceRecord!.id} for '
-                    '${_sourceRecord!.employeeName}, ${_sourceRecord!.payPeriodName}. '
-                    'It is marked Migrated once this advance is created.',
-                    style: Theme.of(context).textTheme.labelLarge,
-                  ),
-                ),
-            ],
             const SizedBox(height: 16),
           ],
 
@@ -516,8 +537,7 @@ class _SalaryAdvanceFormModalState extends State<SalaryAdvanceFormModal> {
             label: 'Employee',
             icon: Icons.badge_outlined,
             defaultValue: 'Select Employee',
-            // An imported record fixes the employee: the server refuses a mismatch.
-            enabled: _selectedCompanyId != null && !employeeLocked,
+            enabled: _selectedCompanyId != null && !_isEdit,
             items: _employeeItems(provider.formEmployees),
             displayText: employeeOptionDisplay,
             idOf: (e) => e.employeeId,
@@ -535,16 +555,55 @@ class _SalaryAdvanceFormModalState extends State<SalaryAdvanceFormModal> {
           ),
           const SizedBox(height: 16),
 
-          CustomTextFormField(
+          if (legacyInstallments) ...[
+            InfoCard(
+              info:
+                  'This draft was raised over ${widget.initialDetails!.recoveryInstallments} installments. Advances are now repaid in full from one pay period\'s salary — saving switches it to that.',
+              color: Colors.blue,
+              fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
+            ),
+            const SizedBox(height: 16),
+          ],
+
+          EntityFilterDropdown<SalaryAdvancePayPeriodModel>(
             isRequired: true,
-            controller: _advanceAmountController,
-            label: 'Advance Amount',
-            hint: 'e.g. 40000',
-            textInputType: const TextInputType.numberWithOptions(decimal: true),
-            inputFormatters: [
-              InputFormatting.toDecimalPlaces(decimalPlaces: 2),
-            ],
+            label: 'Repaid From (Pay Period)',
+            icon: Icons.calendar_month_outlined,
+            defaultValue: 'Select Pay Period',
+            enabled: _selectedCompanyId != null,
+            items: payPeriods,
+            displayText: payPeriodOptionDisplay,
+            idOf: (p) => p.id,
+            selectedId: _selectedPayPeriodId,
+            searchController: _payPeriodSearchController,
+            isLoading: provider.formPayPeriodsLoading,
+            hasMore: provider.formPayPeriodsHasMore,
+            isLoadingMore: provider.formPayPeriodsLoadingMore,
+            onLoadMore: _selectedCompanyId == null
+                ? null
+                : () => provider.loadMoreFormPayPeriods(
+                    companyId: _selectedCompanyId!,
+                  ),
+            onChanged: (id) => _onPayPeriodChanged(id as int?),
           ),
+          if (payrollApproved) ...[
+            const SizedBox(height: 12),
+            InfoCard(
+              info:
+                  "This employee's payroll for ${selectedPeriod?.periodName ?? 'this period'} is already approved, so an advance can't be raised against it. Request an early payout instead, or choose a later recovery period.",
+              color: Colors.amber,
+              fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
+            ),
+          ],
+          if (earlyPayoutRunId != null)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                onPressed: () => _requestEarlyPayout(earlyPayoutRunId, periodName),
+                icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                label: const Text('Request Early Payout'),
+              ),
+            ),
           const SizedBox(height: 16),
 
           CustomTextFormField(
@@ -565,58 +624,43 @@ class _SalaryAdvanceFormModalState extends State<SalaryAdvanceFormModal> {
           ),
           const SizedBox(height: 16),
 
-          EntityFilterDropdown<SalaryAdvancePayPeriodModel>(
-            isRequired: true,
-            label: 'Recovery Start Period',
-            icon: Icons.calendar_month_outlined,
-            defaultValue: 'Select Pay Period',
-            enabled: _selectedCompanyId != null,
-            items: payPeriods,
-            displayText: payPeriodOptionDisplay,
-            idOf: (p) => p.id,
-            selectedId: _selectedPayPeriodId,
-            searchController: _payPeriodSearchController,
-            isLoading: provider.formPayPeriodsLoading,
-            hasMore: provider.formPayPeriodsHasMore,
-            isLoadingMore: provider.formPayPeriodsLoadingMore,
-            onLoadMore: _selectedCompanyId == null
-                ? null
-                : () => provider.loadMoreFormPayPeriods(
-                    companyId: _selectedCompanyId!,
-                  ),
-            onChanged: (id) {
-              setState(() => _selectedPayPeriodId = id as int?);
-              _payPeriodSearchController.clear();
-            },
-          ),
-          if (payrollApproved) ...[
-            const SizedBox(height: 12),
-            InfoCard(
-              info:
-                  "This employee's payroll for ${selectedPeriod?.periodName ?? 'this period'} is already approved, so an advance can't be raised against it. Request an early payout instead, or choose a later recovery period.",
-              color: Colors.amber,
-              fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
-            ),
+          if (!payrollApproved) ...[
+            if (_loans.isNotEmpty) ...[
+              SalaryAdvanceLoanAdjustmentsEditor(
+                loans: _loans,
+                choices: _adjustments,
+                onChanged: _onAdjustmentsChanged,
+                periodName: periodName,
+              ),
+              const SizedBox(height: 16),
+            ],
+            if (ready) ...[
+              SalaryAdvanceHeadroomPanel(
+                status: provider.headroomStatus,
+                error: provider.headroomError,
+                evaluation: evaluation,
+                periodName: periodName,
+                amount: _amount,
+                onRetry: _loadHeadroom,
+              ),
+              const SizedBox(height: 16),
+            ] else ...[
+              const OutlinedInfoCard(
+                icon: Icons.account_balance_wallet_outlined,
+                message:
+                    'Choose the employee and the pay period the advance is repaid from to see how much they can take.',
+                isExpanded: true,
+              ),
+              const SizedBox(height: 16),
+            ],
           ],
-          const SizedBox(height: 16),
 
-          CustomTextFormField(
-            isRequired: true,
-            controller: _recoveryInstallmentsController,
-            label: 'Recovery Installments',
-            hint: 'e.g. 1',
-            textInputType: TextInputType.number,
-            inputFormatters: [InputFormatting.digitsOnly],
+          SalaryAdvanceAmountField(
+            controller: _advanceAmountController,
+            maxRequestable: maxRequestable,
+            netBinding: figures?.isNetBinding ?? false,
+            enabled: !payrollApproved && !periodBlocked,
           ),
-          if (preview != null) ...[
-            const SizedBox(height: 8),
-            Text(
-              'Monthly deduction: ${formatAmount(preview.toStringAsFixed(2))}',
-              style: Theme.of(
-                context,
-              ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.bold),
-            ),
-          ],
           const SizedBox(height: 16),
 
           CustomTextFormField(
@@ -639,160 +683,12 @@ class _SalaryAdvanceFormModalState extends State<SalaryAdvanceFormModal> {
           const SizedBox(height: 24),
 
           ElevatedButton.icon(
-            onPressed: payrollApproved ? null : _submit,
+            onPressed: submitBlocked ? null : _submit,
             icon: const Icon(Icons.save_rounded),
             label: Text(
               _isEdit ? 'Update Salary Advance' : 'Create Salary Advance',
             ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-// ── Emergency record picker ─────────────────────────────────────────────────
-
-/// The company's `NOT_MIGRATED` emergency advance records: a search box and a
-/// bounded, scrollable list to tick one from. State lives in the provider.
-class _EmergencyRecordPicker extends StatelessWidget {
-  final SalaryAdvanceManagementProvider provider;
-  final int? companyId;
-  final TextEditingController searchController;
-  final int? selectedId;
-  final ValueChanged<String> onSearchChanged;
-  final ValueChanged<SalaryAdvanceEmergencyRecordModel> onPicked;
-
-  const _EmergencyRecordPicker({
-    required this.provider,
-    required this.companyId,
-    required this.searchController,
-    required this.selectedId,
-    required this.onSearchChanged,
-    required this.onPicked,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final records = provider.importableRecords;
-    final status = provider.importableStatus;
-
-    return Container(
-      padding: const EdgeInsets.all(8),
-      decoration: ShapeDecoration(
-        shape: RoundedSuperellipseBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: BorderSide(color: Theme.of(context).dividerColor),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          CustomTextFormField(
-            isDense: true,
-            controller: searchController,
-            hint: 'Search by employee name, ID or pay period',
-            prefixIcon: const Icon(Icons.search_rounded),
-            onChanged: (v) => onSearchChanged(v ?? ''),
-            maxLines: 1,
-          ),
-          const SizedBox(height: 8),
-          if (status == DataUiStatus.loading || status == DataUiStatus.initial)
-            const Padding(
-              padding: EdgeInsets.all(12),
-              child: Center(
-                child: SizedBox.square(
-                  dimension: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-              ),
-            )
-          else if (status == DataUiStatus.error)
-            Padding(
-              padding: const EdgeInsets.all(8),
-              child: Text(
-                provider.importableError ??
-                    'Could not load emergency advance records.',
-                style: textTheme.labelLarge?.copyWith(
-                  color: Theme.of(context).colorScheme.error,
-                ),
-              ),
-            )
-          else if (records.isEmpty)
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: Center(
-                child: Text(
-                  'No records to import.',
-                  style: textTheme.labelLarge,
-                ),
-              ),
-            )
-          else
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 260),
-              child: ListView.builder(
-                shrinkWrap: true,
-                itemCount:
-                    records.length + (provider.importableHasMore ? 1 : 0),
-                itemBuilder: (context, index) {
-                  if (index == records.length) {
-                    return Align(
-                      alignment: Alignment.center,
-                      child: TextButton(
-                        onPressed:
-                            provider.importableLoadingMore || companyId == null
-                            ? null
-                            : () => provider.loadMoreImportableRecords(
-                                companyId: companyId!,
-                              ),
-                        child: provider.importableLoadingMore
-                            ? const SizedBox.square(
-                                dimension: 16,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : const Text('Load More'),
-                      ),
-                    );
-                  }
-                  final record = records[index];
-                  final selected = record.id == selectedId;
-                  return ListTile(
-                    dense: true,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                    selected: selected,
-                    leading: Icon(
-                      selected
-                          ? Icons.check_circle_rounded
-                          : Icons.radio_button_unchecked_rounded,
-                      color: selected ? Theme.of(context).primaryColor : null,
-                    ),
-                    title: Text(
-                      '${record.employeeName} (${record.employeeId})',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    subtitle: Text(
-                      '${record.payPeriodName}  •  ${formatAmount(record.amount)}  •  ${formatDate(record.createdAt)}',
-                    ),
-                    trailing: record.hasSyncIssue
-                        ? const Tooltip(
-                            message:
-                                'Payroll for this period is already calculated',
-                            child: Icon(
-                              Icons.warning_amber_rounded,
-                              color: Colors.orange,
-                            ),
-                          )
-                        : null,
-                    onTap: () => onPicked(record),
-                  );
-                },
-              ),
-            ),
         ],
       ),
     );

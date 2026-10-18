@@ -1,7 +1,9 @@
+import 'dart:convert';
+
 import '../../models/audit_history_models.dart';
+import '../../models/salaryAdvance/emergency_advance_payout_models.dart';
 import '../../models/salaryAdvance/salary_advance_details_models.dart';
 import '../../models/salaryAdvance/salary_advance_management_models.dart';
-import '../../models/utils_paginated_list_model.dart';
 import '../../services/download_manager.dart';
 import '../../utils/api_endpoints.dart';
 import '../../utils/api_exception.dart';
@@ -370,35 +372,38 @@ class SalaryAdvanceManagementRepository extends SalaryAdvanceRepositoryBase {
     }
   }
 
-  // ── Importable Emergency Records (create modal) ──────────────────────────
+  // ── Advance headroom (create / edit form) ────────────────────────────────
 
-  /// One page of the company's `NOT_MIGRATED` emergency advance records.
-  /// [pageParams] is the previous page's `nextPageQueryParams`, merged in
-  /// verbatim (it already carries `company_id`, `page`, `page_size`, …).
-  Future<UtilsPaginatedList<SalaryAdvanceEmergencyRecordModel>>
-  fetchImportableEmergencyRecords({
-    required int companyId,
-    String? employeeId,
-    String? search,
-    int pageSize = 50,
-    Map<String, dynamic>? pageParams,
+  /// How much [employeeId] may advance against [payPeriodId]
+  /// (`GET advance-headroom/`): the basic-salary and projected-net-pay caps, the
+  /// loans the period recovers, and why nothing can be advanced when that is so.
+  ///
+  /// [excludeAdvanceId] is the draft being edited, so it doesn't count against
+  /// itself. [loanAdjustments] (`[{loan, amount}]`, `0` = skip) prices the salary
+  /// with HR's skipped or reduced loan installments; null means "as saved on the
+  /// excluded advance", an empty list means none.
+  Future<EmergencyAdvanceHeadroomEvaluation> fetchAdvanceHeadroom({
+    required String employeeId,
+    required int payPeriodId,
+    int? excludeAdvanceId,
+    List<Map<String, dynamic>>? loanAdjustments,
   }) async {
     final json = await getJson(
-      ApiEndpoints.salaryAdvanceManagementImportableEmergencyRecords,
+      ApiEndpoints.salaryAdvanceManagementAdvanceHeadroom,
       queryParams: {
-        'company_id': companyId,
-        'page_size': pageSize,
-        if (employeeId != null && employeeId.isNotEmpty)
-          'employee_id': employeeId,
-        if (search != null && search.isNotEmpty) 'search': search,
-        ...?pageParams,
+        'employee': employeeId,
+        'recovery_start_period': payPeriodId,
+        if (excludeAdvanceId != null) 'exclude_advance': excludeAdvanceId,
+        if (loanAdjustments != null)
+          'loan_adjustments': jsonEncode(loanAdjustments),
       },
-      failureMessage: 'Failed to fetch emergency advance records',
+      failureMessage: 'Could not work out the advance limit',
     );
-    return UtilsPaginatedList.fromJson(
-      json,
-      SalaryAdvanceEmergencyRecordModel.fromJson,
-    );
+    final evaluation = EmergencyAdvanceHeadroomEvaluation.tryParse(json);
+    if (evaluation == null) {
+      throw ApiException(message: 'Could not work out the advance limit');
+    }
+    return evaluation;
   }
 
   // ── Pay Period Detail (company-statistics) ───────────────────────────────

@@ -11,6 +11,7 @@ import '../../../widgets/filters/entity_filter_dropdown.dart';
 import '../../../widgets/forms/custom_text_form_field.dart';
 import '../../../widgets/general/modal_header_sliver_app_bar.dart';
 import '../../../widgets/general/show_toast_message.dart';
+import '../utils/early_payout_prefill.dart';
 import '../utils/my_early_payout_widgets.dart';
 
 /// What the form hands back: the caller does the create / update API call.
@@ -42,11 +43,17 @@ class EarlyPayoutFormResult {
 /// remarks. It only produces a Draft; submitting for approval is a separate
 /// action on the details page. Editing can only change the reason and remarks,
 /// so the run (and employee) are shown read-only.
+///
+/// A [prefill] (sent by a screen that found the payroll approved — see
+/// [EarlyPayoutPrefill]) opens the form with the run, employee and text already
+/// chosen. It only saves the user those picks: nothing is submitted until they
+/// press Create Request.
 class EarlyPayoutFormModal extends StatefulWidget {
   final EarlyPayoutsProviderBase? provider;
   final EarlyPayoutEmployeeSource? employeeSource;
   final int? defaultCompanyId;
   final MyEarlyPayoutDetailModel? initialDetails;
+  final EarlyPayoutPrefill? prefill;
 
   /// Edit mode only: whether to say whose request it is (the employee-facing
   /// feature; a self-service request is always the signed-in employee's own).
@@ -59,6 +66,7 @@ class EarlyPayoutFormModal extends StatefulWidget {
     required EarlyPayoutsProviderBase this.provider,
     this.employeeSource,
     this.defaultCompanyId,
+    this.prefill,
   }) : initialDetails = null,
        showEmployee = false;
 
@@ -68,7 +76,8 @@ class EarlyPayoutFormModal extends StatefulWidget {
     this.showEmployee = false,
   }) : provider = null,
        employeeSource = null,
-       defaultCompanyId = null;
+       defaultCompanyId = null,
+       prefill = null;
 
   bool get isEdit => initialDetails != null;
 
@@ -102,16 +111,71 @@ class _EarlyPayoutFormModalState extends State<EarlyPayoutFormModal> {
       return;
     }
 
-    _selectedCompanyId = widget.defaultCompanyId;
+    final prefill = widget.prefill;
+    _selectedCompanyId = prefill?.companyId ?? widget.defaultCompanyId;
+    if (prefill != null) {
+      _selectedRunId = prefill.payrollRunId;
+      // A self-service request has no employee to pick.
+      if (widget.employeeSource != null) {
+        _selectedEmployeeId = prefill.employeeId;
+      }
+      _reasonController.text = prefill.reason;
+      _remarksController.text = prefill.remarks;
+    }
     // SearchableDropdown's search box has no onChanged of its own, so the
     // server-side searches are driven by listening on the controllers.
     _runSearchController.addListener(_onRunSearchChanged);
     _employeeSearchController.addListener(_onEmployeeSearchChanged);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       final companyId = _selectedCompanyId;
       if (!mounted || companyId == null) return;
-      _provider.loadFormRuns(companyId: companyId);
+      await _provider.loadFormRuns(companyId: companyId);
+      final runId = _selectedRunId;
+      final source = widget.employeeSource;
+      if (!mounted || runId == null || source == null) return;
+      await source.loadFormEmployees(companyId: companyId, payrollRunId: runId);
     });
+  }
+
+  /// The loaded runs plus the prefilled one, which may not be on the first page.
+  List<MyEarlyPayoutRunOptionModel> _runItems(
+    List<MyEarlyPayoutRunOptionModel> loaded,
+  ) {
+    final prefill = widget.prefill;
+    if (prefill == null ||
+        _selectedRunId != prefill.payrollRunId ||
+        loaded.any((run) => run.id == prefill.payrollRunId)) {
+      return loaded;
+    }
+    return [
+      MyEarlyPayoutRunOptionModel(
+        id: prefill.payrollRunId,
+        runName: '',
+        periodName: prefill.periodName ?? '',
+      ),
+      ...loaded,
+    ];
+  }
+
+  /// The loaded employees plus the prefilled one, for the same reason.
+  List<EarlyPayoutEmployeeOptionModel> _employeeItems(
+    List<EarlyPayoutEmployeeOptionModel> loaded,
+  ) {
+    final prefill = widget.prefill;
+    final id = _selectedEmployeeId;
+    if (prefill == null ||
+        id == null ||
+        id != prefill.employeeId ||
+        loaded.any((employee) => employee.employeeId == id)) {
+      return loaded;
+    }
+    return [
+      EarlyPayoutEmployeeOptionModel(
+        employeeId: id,
+        firstName: prefill.employeeName ?? '',
+      ),
+      ...loaded,
+    ];
   }
 
   @override
@@ -321,7 +385,7 @@ class _EarlyPayoutFormModalState extends State<EarlyPayoutFormModal> {
         icon: Icons.event_repeat_rounded,
         defaultValue: 'Select Payroll Run',
         enabled: _selectedCompanyId != null,
-        items: provider.formRuns,
+        items: _runItems(provider.formRuns),
         displayText: (run) => run.displayName,
         idOf: (run) => run.id,
         selectedId: _selectedRunId,
@@ -343,7 +407,7 @@ class _EarlyPayoutFormModalState extends State<EarlyPayoutFormModal> {
           defaultValue: 'Select Employee',
           enabled: _selectedRunId != null,
           disabledHint: 'Select a payroll run first',
-          items: source.formEmployees,
+          items: _employeeItems(source.formEmployees),
           displayText: (employee) => employee.displayName,
           idOf: (employee) => employee.employeeId,
           selectedId: _selectedEmployeeId,

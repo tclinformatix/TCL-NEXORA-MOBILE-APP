@@ -72,6 +72,17 @@ Color overviewVariantColor(String variant) => switch (variant) {
   _ => Colors.grey,
 };
 
+/// Advances are repaid in full from one pay period's salary. Ones raised before
+/// that rule still recover in installments and keep being described that way.
+bool isSinglePeriodAdvance(int recoveryInstallments) =>
+    recoveryInstallments <= 1;
+
+/// "Single period" or "N installments" — the web's `recoveryPlanLabel`.
+String recoveryPlanLabel(int recoveryInstallments) =>
+    isSinglePeriodAdvance(recoveryInstallments)
+    ? 'Single period'
+    : '$recoveryInstallments installments';
+
 String employeeOptionDisplay(SalaryAdvanceEmployeeOptionModel e) =>
     '${e.fullName} (${e.employeeId})';
 

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../models/audit_history_models.dart';
 import '../../models/permission_models.dart';
+import '../../models/salaryAdvance/emergency_advance_payout_models.dart';
 import '../../models/salaryAdvance/salary_advance_management_models.dart';
 import '../../models/utils_paginated_list_model.dart';
 import '../../repositories/salaryAdvanceRepositories/salary_advance_management_repository.dart';
@@ -863,94 +864,70 @@ class SalaryAdvanceManagementProvider extends ChangeNotifier
     }
   }
 
-  // ── Form (create): importable Emergency Advance records ──────────────────
+  // ── Form (create / edit): advance headroom ───────────────────────────────
   //
-  // Behind the create form's "Import from Emergency Advance" toggle: the
-  // company's NOT_MIGRATED placeholders. Picking one sends its id as
-  // `source_emergency_record`; the backend copies nothing from it, so the
-  // form's prefill is just a convenience.
+  // Once an employee and the pay period the advance is repaid from are chosen,
+  // the form asks how much they may take (basic salary, projected net pay) and
+  // which loan installments that period recovers. Like the form's option lists
+  // it is independent of the list screen. A request token discards an answer
+  // for a pick the user has since changed.
 
-  DataUiStatus _importableStatus = DataUiStatus.initial;
-  String? _importableError;
-  UtilsPaginatedList<SalaryAdvanceEmergencyRecordModel> _importablePage =
-      UtilsPaginatedList.initial();
-  bool _importableLoadingMore = false;
-  String _importableSearch = '';
-  int _importableToken = 0;
+  DataUiStatus _headroomStatus = DataUiStatus.initial;
+  String? _headroomError;
+  EmergencyAdvanceHeadroomEvaluation? _headroom;
+  int _headroomToken = 0;
 
-  DataUiStatus get importableStatus => _importableStatus;
-  String? get importableError => _importableError;
-  List<SalaryAdvanceEmergencyRecordModel> get importableRecords =>
-      _importablePage.results;
-  bool get importableHasMore => _importablePage.hasMore;
-  bool get importableLoadingMore => _importableLoadingMore;
+  DataUiStatus get headroomStatus => _headroomStatus;
+  String? get headroomError => _headroomError;
 
-  /// Fetches the first page, replacing whatever was listed. A response that
-  /// lands after a newer search (or [clearImportableRecords]) is discarded.
-  Future<void> fetchImportableRecords({
-    required int companyId,
-    String search = '',
+  /// The latest answer; null while loading, after a failure, or before a pick.
+  EmergencyAdvanceHeadroomEvaluation? get headroom => _headroom;
+
+  /// [excludeAdvanceId] is the draft being edited. [loanAdjustments] is the
+  /// form's current installment choices (`[{loan, amount}]`); the server prices
+  /// the salary with them, and an empty list means none.
+  Future<void> fetchAdvanceHeadroom({
+    required String employeeId,
+    required int payPeriodId,
+    int? excludeAdvanceId,
+    List<Map<String, dynamic>> loanAdjustments = const [],
   }) async {
-    final token = ++_importableToken;
-    _importableSearch = search;
-    _importableStatus = DataUiStatus.loading;
-    _importableError = null;
-    _importablePage = UtilsPaginatedList.initial();
+    final token = ++_headroomToken;
+    _headroomStatus = DataUiStatus.loading;
+    _headroomError = null;
+    _headroom = null;
     notifyListeners();
 
     try {
-      final page = await _repository.fetchImportableEmergencyRecords(
-        companyId: companyId,
-        search: search,
+      final evaluation = await _repository.fetchAdvanceHeadroom(
+        employeeId: employeeId,
+        payPeriodId: payPeriodId,
+        excludeAdvanceId: excludeAdvanceId,
+        loanAdjustments: loanAdjustments,
       );
-      if (token != _importableToken) return;
-      _importablePage = page;
-      _importableStatus = page.results.isEmpty
-          ? DataUiStatus.empty
-          : DataUiStatus.loaded;
+      if (token != _headroomToken) return;
+      _headroom = evaluation;
+      _headroomStatus = DataUiStatus.loaded;
     } on ApiException catch (e) {
-      if (token != _importableToken) return;
-      _importableStatus = DataUiStatus.error;
-      _importableError = e.message ?? 'Could not load emergency advances';
+      if (token != _headroomToken) return;
+      _headroomStatus = DataUiStatus.error;
+      _headroomError = e.message ?? 'Could not work out the advance limit';
     } catch (_) {
-      if (token != _importableToken) return;
-      _importableStatus = DataUiStatus.error;
-      _importableError =
+      if (token != _headroomToken) return;
+      _headroomStatus = DataUiStatus.error;
+      _headroomError =
           'Network error. Please check your connection and try again.';
     }
     notifyListeners();
   }
 
-  Future<void> loadMoreImportableRecords({required int companyId}) async {
-    if (_importableLoadingMore || !_importablePage.hasMore) return;
-    final token = _importableToken;
-    _importableLoadingMore = true;
-    notifyListeners();
-
-    try {
-      final page = await _repository.fetchImportableEmergencyRecords(
-        companyId: companyId,
-        search: _importableSearch,
-        pageParams: _importablePage.nextPageQueryParams,
-      );
-      if (token == _importableToken) {
-        _importablePage = _importablePage.appendPage(page);
-      }
-    } catch (_) {
-      // The records already loaded stay usable; "Load more" can be retried.
-    } finally {
-      _importableLoadingMore = false;
-      notifyListeners();
-    }
-  }
-
-  void clearImportableRecords() {
-    _importableToken++;
-    _importableStatus = DataUiStatus.initial;
-    _importableError = null;
-    _importablePage = UtilsPaginatedList.initial();
-    _importableLoadingMore = false;
-    _importableSearch = '';
+  /// Forgets the figures: the pick they were for changed, or the form closed.
+  /// Doesn't notify, so it is safe from a modal's `dispose`.
+  void clearAdvanceHeadroom() {
+    _headroomToken++;
+    _headroomStatus = DataUiStatus.initial;
+    _headroomError = null;
+    _headroom = null;
   }
 
   // ── Pay Period Detail (company-statistics) ───────────────────────────────
@@ -1262,7 +1239,7 @@ class SalaryAdvanceManagementProvider extends ChangeNotifier
     resetErpPickers();
 
     clearOverview();
-    clearImportableRecords();
+    clearAdvanceHeadroom();
     clearPayPeriodStatistics();
 
     notifyListeners();

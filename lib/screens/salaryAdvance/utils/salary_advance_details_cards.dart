@@ -101,9 +101,9 @@ class SalaryAdvanceDetailsCards extends StatelessWidget {
         if (source != null)
           InfoRow(
             icon: Icons.move_to_inbox_outlined,
-            label: 'Imported From',
+            label: 'Raised For',
             value:
-                'Emergency advance #${source.id} (${source.payPeriodName}, ${formatAmount(source.amount)})',
+                'Emergency request #${source.id} (${source.payPeriodName}, ${formatAmount(source.amount)})',
           ),
       ],
     );
@@ -148,6 +148,7 @@ class SalaryAdvanceDetailsCards extends StatelessWidget {
   Widget _recoveryCard(BuildContext context, SalaryAdvanceDetailModel details) {
     final progress = details.recoveredFraction;
     final cleared = (double.tryParse(details.remainingBalance) ?? 0) <= 0;
+    final singlePeriod = isSinglePeriodAdvance(details.recoveryInstallments);
     return InfoCardDetailed(
       icon: Icons.event_repeat_rounded,
       color: Colors.blue,
@@ -158,21 +159,26 @@ class SalaryAdvanceDetailsCards extends StatelessWidget {
           label: 'Recovery Start Period',
           value: _orDash(details.recoveryPeriodName),
         ),
+        // An advance is repaid in full from one salary, so "installments"
+        // only describes the ones raised before that rule.
         InfoRow(
           icon: Icons.numbers_rounded,
-          label: 'Total Installments',
-          value: details.recoveryInstallments.toString(),
+          label: 'Recovery Plan',
+          value: singlePeriod
+              ? 'Repaid in full from one salary'
+              : recoveryPlanLabel(details.recoveryInstallments),
         ),
         InfoRow(
           icon: Icons.payments_outlined,
-          label: 'Installment Amount',
+          label: singlePeriod ? 'Recovered From Salary' : 'Installment Amount',
           value: formatAmount(details.installmentAmount),
         ),
         InfoRow(
           icon: Icons.playlist_add_check_rounded,
-          label: 'Recovered Installments',
-          value:
-              '${details.recoveredInstallments} / ${details.recoveryInstallments}',
+          label: singlePeriod ? 'Recovery Status' : 'Recovered Installments',
+          value: singlePeriod
+              ? (cleared ? 'Recovered' : 'Awaiting payroll')
+              : '${details.recoveredInstallments} / ${details.recoveryInstallments}',
         ),
         InfoRow(
           icon: Icons.download_done_rounded,

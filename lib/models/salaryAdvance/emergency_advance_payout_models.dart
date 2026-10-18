@@ -579,11 +579,72 @@ class EmergencyAdvancePayrollSnapshot {
       : emergencyAdvancePayrollStatusLabel(status);
 }
 
+/// An installment HR has skipped or reduced on a loan (`loans[].other_adjustment`):
+/// another approved advance recovering from the same period already did.
+class EmergencyAdvanceHeadroomOtherAdjustment {
+  final double amount;
+  final int advanceId;
+
+  const EmergencyAdvanceHeadroomOtherAdjustment({
+    required this.amount,
+    required this.advanceId,
+  });
+
+  static EmergencyAdvanceHeadroomOtherAdjustment? tryParse(dynamic json) {
+    if (json is! Map<String, dynamic> || json.isEmpty) return null;
+    return EmergencyAdvanceHeadroomOtherAdjustment(
+      amount: _asDouble(json['amount']),
+      advanceId: _asInt(json['advance']),
+    );
+  }
+}
+
+/// One loan the pay period recovers (`headroom.loans[]`), with the installment
+/// due and — when the request being evaluated skips or reduces it — what it was
+/// changed to. Only Salary Advance Management sends adjustments; My Advances
+/// still lists the loans.
+class EmergencyAdvanceHeadroomLoan {
+  final int id;
+  final String name;
+  final double scheduledAmount;
+  final double remainingBalance;
+
+  /// What this request sets the installment to; null when it leaves it alone.
+  final double? adjustedAmount;
+  final EmergencyAdvanceHeadroomOtherAdjustment? otherAdjustment;
+
+  const EmergencyAdvanceHeadroomLoan({
+    required this.id,
+    required this.name,
+    required this.scheduledAmount,
+    required this.remainingBalance,
+    required this.adjustedAmount,
+    required this.otherAdjustment,
+  });
+
+  factory EmergencyAdvanceHeadroomLoan.fromJson(Map<String, dynamic> json) {
+    return EmergencyAdvanceHeadroomLoan(
+      id: _asInt(json['id']),
+      name: _asString(json['name']),
+      scheduledAmount: _asDouble(json['scheduled_amount']),
+      remainingBalance: _asDouble(json['remaining_balance']),
+      adjustedAmount: _asNullableDouble(json['adjusted_amount']),
+      otherAdjustment: EmergencyAdvanceHeadroomOtherAdjustment.tryParse(
+        json['other_adjustment'],
+      ),
+    );
+  }
+}
+
 /// The figures of an advance headroom evaluation (`headroom`): the two limits an
 /// advance must satisfy — the basic salary, and the salary it is repaid from.
 class EmergencyAdvanceHeadroomFigures {
   final double basicCap;
-  final double outstandingAdvances;
+
+  /// Other advances repaid from this same period; they are what the basic
+  /// salary has to cover besides the request. (Advances repaid from other
+  /// periods are settled there and no longer count.)
+  final double samePeriodAdvances;
   final double basicHeadroom;
   final double projectedNet;
   final double pendingSamePeriodAdvances;
@@ -594,9 +655,13 @@ class EmergencyAdvanceHeadroomFigures {
   /// `BASIC` or `NET`: which limit is the tighter one.
   final String bindingConstraint;
 
+  /// The loans the period recovers, for the installment choices. Empty when the
+  /// employee has none.
+  final List<EmergencyAdvanceHeadroomLoan> loans;
+
   const EmergencyAdvanceHeadroomFigures({
     required this.basicCap,
-    required this.outstandingAdvances,
+    required this.samePeriodAdvances,
     required this.basicHeadroom,
     required this.projectedNet,
     required this.pendingSamePeriodAdvances,
@@ -604,12 +669,17 @@ class EmergencyAdvanceHeadroomFigures {
     required this.netCap,
     required this.maxRequestable,
     required this.bindingConstraint,
+    this.loans = const [],
   });
 
   factory EmergencyAdvanceHeadroomFigures.fromJson(Map<String, dynamic> json) {
     return EmergencyAdvanceHeadroomFigures(
       basicCap: _asDouble(json['basic_cap']),
-      outstandingAdvances: _asDouble(json['outstanding_advances']),
+      // `outstanding_advances` is what older servers called it, before the
+      // basic cap stopped counting advances repaid from other periods.
+      samePeriodAdvances: _asDouble(
+        json['same_period_advances'] ?? json['outstanding_advances'],
+      ),
       basicHeadroom: _asDouble(json['basic_headroom']),
       projectedNet: _asDouble(json['projected_net']),
       pendingSamePeriodAdvances: _asDouble(
@@ -619,10 +689,17 @@ class EmergencyAdvanceHeadroomFigures {
       netCap: _asDouble(json['net_cap']),
       maxRequestable: _asDouble(json['max_requestable']),
       bindingConstraint: _asString(json['binding_constraint']),
+      loans: _parseList(json['loans'], EmergencyAdvanceHeadroomLoan.fromJson),
     );
   }
 
   bool get isNetBinding => bindingConstraint == 'NET';
+
+  /// Loans whose installment this request changes, for the ledger.
+  List<EmergencyAdvanceHeadroomLoan> get adjustedLoans => [
+    for (final loan in loans)
+      if (loan.adjustedAmount != null) loan,
+  ];
 }
 
 /// `headroom_evaluation` of `creation-state/` and of a resolution: how much
@@ -639,12 +716,25 @@ class EmergencyAdvanceHeadroomEvaluation {
   /// The projection's assumptions and warnings, as sentences.
   final List<String> notes;
 
+  /// The approved payroll run behind an `EARLY_PAYOUT` answer
+  /// (`projection.payroll_run.id`): what an early payout request is raised
+  /// against. Null for any other scenario.
+  final int? payrollRunId;
+
   const EmergencyAdvanceHeadroomEvaluation({
     required this.scenario,
     required this.reason,
     required this.figures,
     required this.notes,
+    this.payrollRunId,
   });
+
+  /// The employee's payroll for the period is already approved, so the route
+  /// is an early payout rather than an advance.
+  bool get isEarlyPayout => scenario == 'EARLY_PAYOUT';
+
+  /// The period cannot take an advance at all (see [reason]).
+  bool get isBlocked => scenario == 'BLOCKED';
 
   static EmergencyAdvanceHeadroomEvaluation? tryParse(dynamic json) {
     if (json is! Map<String, dynamic> || json.isEmpty) return null;
@@ -664,6 +754,7 @@ class EmergencyAdvanceHeadroomEvaluation {
             for (final item in projection[key] as List)
               if (messageOf(item) != null) messageOf(item)!,
       ],
+      payrollRunId: _asNullableInt(_asMap(projection['payroll_run'])['id']),
     );
   }
 }

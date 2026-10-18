@@ -66,7 +66,7 @@ Map<String, dynamic> headroomEvaluationJson({
   'pay_period': {'id': 26, 'name': 'November 2026'},
   'headroom': {
     'basic_cap': 40000.0,
-    'outstanding_advances': 10000.0,
+    'same_period_advances': 10000.0,
     'basic_headroom': 30000.0,
     'projected_net': 15500.0,
     'pending_same_period_advances': 500.0,

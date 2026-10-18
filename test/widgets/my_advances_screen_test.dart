@@ -25,7 +25,7 @@ Future<FakeMyAdvanceRepository> _open(
   // the totals sheet is only laid out as on a phone at a phone's ratio.
   double pixelRatio = 1,
 }) async {
-  tester.view.physicalSize = Size(420 * pixelRatio, 1000 * pixelRatio);
+  tester.view.physicalSize = Size(420 * pixelRatio, 2400 * pixelRatio);
   tester.view.devicePixelRatio = pixelRatio;
   addTearDown(tester.view.reset);
   _openedWith = null;
@@ -100,6 +100,27 @@ void main() {
     expect(find.text('Active (2)'), findsOneWidget);
     expect(find.text('Awaiting Approval (2)'), findsOneWidget);
     expect(find.text('History (1)'), findsOneWidget);
+  });
+
+  testWidgets('a single-period advance is not described as installments', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      repository: FakeMyAdvanceRepository(
+        portfolio: portfolioJson(
+          active: [advanceEntryJson(id: 98, installments: 1)],
+        ),
+      ),
+    );
+
+    expect(
+      find.textContaining(
+        'Taken: Oct 08, 2026  •  Repaid in full from one salary',
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Installment:'), findsNothing);
   });
 
   testWidgets('the dashboard action opens the lifetime totals', (tester) async {

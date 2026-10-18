@@ -262,8 +262,12 @@ class MyAdvanceCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   spacing: 2,
                   children: [
+                    // Repaid in full from one salary now; only advances raised
+                    // before that rule still carry installments.
                     Text(
-                      'Taken: ${formatDate(advance.advanceDate)}  •  Installment: ${formatAmount(advance.installmentAmount)} × ${advance.recoveryInstallments}',
+                      isSinglePeriodAdvance(advance.recoveryInstallments)
+                          ? 'Taken: ${formatDate(advance.advanceDate)}  •  Repaid in full from one salary'
+                          : 'Taken: ${formatDate(advance.advanceDate)}  •  Installment: ${formatAmount(advance.installmentAmount)} × ${advance.recoveryInstallments}',
                       style: textTheme.labelLarge,
                     ),
                     if (nextDue != null)

@@ -734,12 +734,15 @@ class _CapMeter extends StatelessWidget {
 /// beside the create form and in the raise-advance sheet.
 ///
 /// An advance is repaid in full from one period's salary, so two limits apply:
-/// everything owed on advances plus this request may not exceed the basic salary,
-/// and this request plus the other advances recovering from the same salary may
-/// not exceed what that salary is projected to pay. The card leads with the
-/// answer, draws each limit as a meter that fills as [amount] is typed, and lists
-/// what the payroll engine assumed. [evaluation] without figures (the period
-/// cannot take an advance) shows its reason instead.
+/// the other advances repaid from that period plus this request may not exceed
+/// the basic salary, and this request plus the other advances recovering from
+/// the same salary may not exceed what that salary is projected to pay. The card
+/// leads with the answer, draws each limit as a meter that fills as [amount] is
+/// typed, and lists what the payroll engine assumed. [evaluation] without
+/// figures (the period cannot take an advance) shows its reason instead.
+///
+/// Shared by the emergency flow and the Salary Advance Management form, whose
+/// HR-only loan installment choices show up in the ledger as `loan: a → b`.
 class EmergencyAdvanceHeadroomCard extends StatelessWidget {
   final EmergencyAdvanceHeadroomEvaluation? evaluation;
   final String periodName;
@@ -760,8 +763,10 @@ class EmergencyAdvanceHeadroomCard extends StatelessWidget {
     if (figures == null) {
       return OutlinedErrorCard(
         icon: Icons.lock_outline_rounded,
-        title: data.scenario == 'BLOCKED'
+        title: data.isBlocked
             ? 'No advance is possible for this period'
+            : data.isEarlyPayout
+            ? 'Payroll for this period is already approved'
             : 'This period cannot take an advance',
         message: data.reason,
         isExpanded: true,
@@ -791,7 +796,7 @@ class EmergencyAdvanceHeadroomCard extends StatelessWidget {
         _CapMeter(
           label: 'Basic salary',
           limit: figures.basicCap,
-          committed: figures.outstandingAdvances,
+          committed: figures.samePeriodAdvances,
           request: request,
           limiting: !netBinding,
         ),
@@ -809,8 +814,8 @@ class EmergencyAdvanceHeadroomCard extends StatelessWidget {
               value: formatPayrollAmount(figures.basicCap),
             ),
             _LedgerRow(
-              label: 'Owed on other advances',
-              value: formatPayrollAmount(figures.outstandingAdvances),
+              label: 'Other advances repaid from $periodName',
+              value: formatPayrollAmount(figures.samePeriodAdvances),
             ),
             _LedgerRow(
               label: 'Projected net pay for $periodName',
@@ -820,6 +825,13 @@ class EmergencyAdvanceHeadroomCard extends StatelessWidget {
               _LedgerRow(
                 label: 'Other advances recovering from it',
                 value: formatPayrollAmount(figures.pendingSamePeriodAdvances),
+              ),
+            for (final loan in figures.adjustedLoans)
+              _LedgerRow(
+                label: '${loan.name}: installment adjusted by HR',
+                value:
+                    '${formatPayrollAmount(loan.scheduledAmount)} → '
+                    '${formatPayrollAmount(loan.adjustedAmount!)}',
               ),
             if (figures.carriedForward > 0)
               _LedgerRow(

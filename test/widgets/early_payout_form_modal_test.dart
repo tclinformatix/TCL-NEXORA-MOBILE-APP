@@ -8,6 +8,7 @@ import 'package:nexora/providers/salaryAdvanceProviders/my_early_payouts_provide
 import 'package:nexora/repositories/salaryAdvanceRepositories/employee_early_payout_repository.dart';
 import 'package:nexora/repositories/salaryAdvanceRepositories/my_early_payout_repository.dart';
 import 'package:nexora/screens/salaryAdvance/modals/early_payout_form_modal.dart';
+import 'package:nexora/screens/salaryAdvance/utils/early_payout_prefill.dart';
 import 'package:toastification/toastification.dart';
 
 const _run = MyEarlyPayoutRunOptionModel(
@@ -330,6 +331,154 @@ void main() {
       expect(result.payrollRunId, 337);
       expect(result.employeeId, 'TCL99999');
       expect(result.reason, 'Medical emergency');
+    });
+  });
+
+  group('create with a prefill', () {
+    testWidgets('self-service: opens with the run and the text chosen and '
+        'returns them untouched', (tester) async {
+      final repository = _FakeMyRepository();
+      final provider = MyEarlyPayoutsProvider(repository: repository);
+      await _open(
+        tester,
+        EarlyPayoutFormModal.create(
+          provider: provider,
+          defaultCompanyId: 1,
+          prefill: const EarlyPayoutPrefill(
+            payrollRunId: 337,
+            companyId: 7,
+            reason: 'Medical emergency',
+            remarks: 'Urgent',
+          ),
+        ),
+      );
+
+      // The prefill's company wins over the list's, and the run is chosen.
+      expect(repository.runCompanyIds, [7]);
+      expect(find.text('Select Payroll Run'), findsNothing);
+      expect(find.text('November 2026 — payout test 4'), findsOneWidget);
+      expect(find.text('Medical emergency'), findsOneWidget);
+      expect(find.text('Urgent'), findsOneWidget);
+
+      await tester.tap(find.text('Create Request'));
+      await tester.pumpAndSettle();
+
+      final result = _result(tester)!;
+      expect(result.companyId, 7);
+      expect(result.payrollRunId, 337);
+      expect(result.reason, 'Medical emergency');
+      expect(result.remarks, 'Urgent');
+      // Nothing to name: a self-service request is always the caller's own.
+      expect(result.employeeId, isNull);
+    });
+
+    testWidgets('a run that is not on the loaded page is shown from the '
+        'prefill', (tester) async {
+      final provider = MyEarlyPayoutsProvider(repository: _FakeMyRepository());
+      await _open(
+        tester,
+        EarlyPayoutFormModal.create(
+          provider: provider,
+          defaultCompanyId: 7,
+          prefill: const EarlyPayoutPrefill(
+            payrollRunId: 999,
+            periodName: 'August 2027',
+            reason: 'Medical emergency',
+          ),
+        ),
+      );
+
+      expect(find.text('Select Payroll Run'), findsNothing);
+      expect(find.text('August 2027'), findsOneWidget);
+
+      await tester.tap(find.text('Create Request'));
+      await tester.pumpAndSettle();
+
+      expect(_result(tester)!.payrollRunId, 999);
+    });
+
+    testWidgets('employee-facing: the run and the employee are chosen, and the '
+        'employees are loaded for that run', (tester) async {
+      final repository = _FakeEmployeeRepository();
+      final provider = EmployeeEarlyPayoutsProvider(repository: repository);
+      await _open(
+        tester,
+        EarlyPayoutFormModal.create(
+          provider: provider,
+          employeeSource: provider,
+          defaultCompanyId: 1,
+          prefill: const EarlyPayoutPrefill(
+            payrollRunId: 337,
+            companyId: 1,
+            employeeId: 'TCL99999',
+            reason: 'Medical emergency',
+          ),
+        ),
+      );
+
+      expect(repository.employeeCalls.single, (companyId: 1, runId: 337));
+      expect(find.text('Select Payroll Run'), findsNothing);
+      expect(find.text('Select Employee'), findsNothing);
+      expect(find.text('TCL Informatix Ltd Admin (TCL99999)'), findsOneWidget);
+
+      await tester.tap(find.text('Create Request'));
+      await tester.pumpAndSettle();
+
+      final result = _result(tester)!;
+      expect(result.companyId, 1);
+      expect(result.payrollRunId, 337);
+      expect(result.employeeId, 'TCL99999');
+    });
+
+    testWidgets('an employee that is not on the loaded page is shown by the '
+        'name the prefill carries', (tester) async {
+      final provider = EmployeeEarlyPayoutsProvider(
+        repository: _FakeEmployeeRepository(),
+      );
+      await _open(
+        tester,
+        EarlyPayoutFormModal.create(
+          provider: provider,
+          employeeSource: provider,
+          defaultCompanyId: 1,
+          prefill: const EarlyPayoutPrefill(
+            payrollRunId: 337,
+            employeeId: 'TCL12345',
+            employeeName: 'Jane Doe',
+            reason: 'Medical emergency',
+          ),
+        ),
+      );
+
+      expect(find.text('Jane Doe (TCL12345)'), findsOneWidget);
+
+      await tester.tap(find.text('Create Request'));
+      await tester.pumpAndSettle();
+
+      expect(_result(tester)!.employeeId, 'TCL12345');
+    });
+
+    testWidgets('self-service ignores an employee in the prefill', (
+      tester,
+    ) async {
+      final provider = MyEarlyPayoutsProvider(repository: _FakeMyRepository());
+      await _open(
+        tester,
+        EarlyPayoutFormModal.create(
+          provider: provider,
+          defaultCompanyId: 7,
+          prefill: const EarlyPayoutPrefill(
+            payrollRunId: 337,
+            employeeId: 'TCL99999',
+            reason: 'Medical emergency',
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Create Request'));
+      await tester.pumpAndSettle();
+
+      expect(_result(tester)!.employeeId, isNull);
     });
   });
 }

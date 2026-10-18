@@ -325,7 +325,9 @@ class SalaryAdvanceScheduleTab extends StatelessWidget {
                 icon: Icons.request_quote_outlined,
                 label: 'Advance Amount',
                 value: formatAmount(advance.advanceAmount),
-                detail: '${advance.recoveryInstallments} installment(s)',
+                detail: isSinglePeriodAdvance(advance.recoveryInstallments)
+                    ? 'repaid from one salary'
+                    : recoveryPlanLabel(advance.recoveryInstallments),
                 color: AppTheme.primaryColor,
               ),
               const SizedBox(height: 8),
@@ -342,9 +344,11 @@ class SalaryAdvanceScheduleTab extends StatelessWidget {
                 icon: Icons.account_balance_wallet_outlined,
                 label: 'Remaining Balance',
                 value: formatAmount(advance.remainingBalance),
-                detail: remaining > 0
-                    ? '${formatAmount(advance.installmentAmount)} per period'
-                    : 'Fully recovered',
+                detail: remaining <= 0
+                    ? 'Fully recovered'
+                    : isSinglePeriodAdvance(advance.recoveryInstallments)
+                    ? 'in full from its period'
+                    : '${formatAmount(advance.installmentAmount)} per period',
                 color: remaining > 0 ? AppTheme.dangerColor : Colors.green,
               ),
               const SizedBox(height: 16),
@@ -947,7 +951,7 @@ class _HistoryCard extends StatelessWidget {
                 ],
               ),
               Text(
-                '${formatDate(advance.advanceDate)}  •  ${advance.recoveryInstallments} × ${formatAmount(advance.installmentAmount)}',
+                '${formatDate(advance.advanceDate)}  •  ${isSinglePeriodAdvance(advance.recoveryInstallments) ? 'Single period' : '${advance.recoveryInstallments} × ${formatAmount(advance.installmentAmount)}'}',
                 style: textTheme.labelLarge,
               ),
               Wrap(

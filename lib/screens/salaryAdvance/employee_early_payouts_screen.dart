@@ -17,6 +17,7 @@ import '../../widgets/filters/entity_filter_dropdown.dart';
 import '../../widgets/general/expandable_fab.dart';
 import 'early_payouts_list_screen.dart';
 import 'modals/early_payout_form_modal.dart';
+import 'utils/early_payout_prefill.dart';
 
 /// Early payouts of every employee, as HR manages them. The list, its filters
 /// and the create action are [EarlyPayoutsListScreen], shared with My Early
@@ -24,8 +25,14 @@ import 'modals/early_payout_form_modal.dart';
 /// disabled until one is selected), the employee-picking create form, the audit
 /// history (model-wide from the FAB, per request from each card) and whose
 /// request a card is.
+///
+/// A [prefill] (route argument, see [EarlyPayoutPrefill]) opens the create form
+/// with the run and employee already chosen — how Salary Advance Management
+/// sends HR here when an employee's payroll is approved.
 class EmployeeEarlyPayoutsScreen extends StatefulWidget {
-  const EmployeeEarlyPayoutsScreen({super.key});
+  final EarlyPayoutPrefill? prefill;
+
+  const EmployeeEarlyPayoutsScreen({super.key, this.prefill});
 
   @override
   State<EmployeeEarlyPayoutsScreen> createState() =>
@@ -117,10 +124,12 @@ class _EmployeeEarlyPayoutsScreenState
       detailsRoute: AppRoutes.employeeEarlyPayoutDetails,
       permissionFeature: PermissionFeature.employeeEarlyPayouts,
       showEmployee: true,
-      createModalBuilder: (_) => EarlyPayoutFormModal.create(
+      prefill: widget.prefill,
+      createModalBuilder: (_, prefill) => EarlyPayoutFormModal.create(
         provider: provider,
         employeeSource: provider,
         defaultCompanyId: provider.selectedCompanyId,
+        prefill: prefill,
       ),
       createRequest: (result) async {
         final companyId = result.companyId;

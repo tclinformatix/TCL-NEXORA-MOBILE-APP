@@ -1011,8 +1011,12 @@ class SalaryAdvanceListCard extends StatelessWidget {
                     style: Theme.of(context).textTheme.labelLarge,
                   ),
 
+                  // Repaid in full from one salary now; only advances raised
+                  // before that rule still carry installments.
                   Text(
-                    'Advance: ${formatAmount(item.advanceAmount)}  •  Installment: ${formatAmount(item.installmentAmount)} × ${item.recoveryInstallments}',
+                    isSinglePeriodAdvance(item.recoveryInstallments)
+                        ? 'Advance: ${formatAmount(item.advanceAmount)}  •  Repaid in full from this salary'
+                        : 'Advance: ${formatAmount(item.advanceAmount)}  •  Installment: ${formatAmount(item.installmentAmount)} × ${item.recoveryInstallments}',
                     style: Theme.of(context).textTheme.labelLarge,
                   ),
 
