@@ -28,7 +28,6 @@ import '../screens/assetManagement/asset_work_log_screen.dart';
 import '../screens/assetManagement/asset_maintenance_plan_screen.dart';
 import '../screens/assetManagement/asset_subcategory_screen.dart';
 import '../screens/assetManagement/asset_screen.dart';
-import '../screens/attendance/attendance_report_screen.dart';
 import '../screens/attendance/attendance_reports_screen.dart';
 import '../screens/loan/loan_reports_screen.dart';
 import '../screens/requisitionManagement/approved_requisition_list_screen.dart';
@@ -65,7 +64,6 @@ import '../screens/leaveManagement/leave_balance_screen.dart';
 import '../screens/leaveManagement/leave_reports_screen.dart';
 import '../screens/leaveManagement/employee_encashment_details_screen.dart';
 import '../screens/leaveManagement/employee_encashment_management_screen.dart';
-import '../screens/leaveManagement/leave_report_screen.dart';
 import '../screens/leaveManagement/leave_policy_details_screen.dart';
 import '../screens/leaveManagement/leave_policy_screen.dart';
 import '../screens/leaveManagement/my_encashment_request_details_screen.dart';
@@ -87,7 +85,6 @@ import '../screens/attendance/overtime_screen.dart';
 import '../screens/attendance/overtime_record_details_screen.dart';
 import '../screens/attendance/holiday_screen.dart';
 import '../screens/attendance/company_holiday_details_screen.dart';
-import '../screens/salaryAdvance/salary_advance_report_screen.dart';
 import '../screens/salaryAdvance/salary_advance_reports_screen.dart';
 
 /// The app routes class.
