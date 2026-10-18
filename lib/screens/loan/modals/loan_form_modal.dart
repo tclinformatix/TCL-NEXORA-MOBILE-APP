@@ -30,13 +30,25 @@ import '../utils/loan_utils.dart';
 ///
 /// Editing a draft keeps the employee fixed; the loan type, amount, dates,
 /// installments and remarks can change.
+///
+/// With a [seed] (the Loan Calculator's "Apply for This Loan") it is the create
+/// form opened already filled in, for [defaultCompanyId]'s company — which is
+/// therefore not asked again. Everything stays editable.
 class LoanFormModal extends StatefulWidget {
   final int? defaultCompanyId;
 
   /// Non-null opens the edit form for this loan (employee read-only).
   final LoanDetailModel? initialDetails;
 
-  const LoanFormModal({super.key, this.defaultCompanyId, this.initialDetails});
+  /// Non-null opens the create form pre-filled.
+  final LoanFormSeed? seed;
+
+  const LoanFormModal({
+    super.key,
+    this.defaultCompanyId,
+    this.initialDetails,
+    this.seed,
+  });
 
   bool get isEdit => initialDetails != null;
 
@@ -106,12 +118,31 @@ class _LoanFormModalState extends State<LoanFormModal> {
       _loanDate = DateTime.now();
       _loanDateController.text = _dateParam(_loanDate!);
       _interestController.text = '0';
+      final seed = widget.seed;
+      if (seed != null) {
+        _selectedEmployeeId = seed.employeeId;
+        _selectedLoanTypeId = seed.loanTypeId;
+        _amountController.text = seed.amount;
+        _installmentsController.text = seed.installments.toString();
+      }
     }
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final companyId = _selectedCompanyId;
       if (companyId == null) return;
       await _provider.loadFormEntities(companyId: companyId);
+      if (!mounted || widget.seed == null) return;
+      // The type's rate and the suggested first repayment date are what picking
+      // them by hand would have filled in.
+      final type = _typeById(_provider.formLoanTypes, _selectedLoanTypeId);
+      if (type != null) {
+        setState(() {
+          _interestController.text = trimTrailingZeros(
+            type.interestRate.toString(),
+          );
+        });
+      }
+      await _suggestRepaymentStart();
     });
   }
 
@@ -241,7 +272,8 @@ class _LoanFormModalState extends State<LoanFormModal> {
   ) {
     final id = _selectedEmployeeId;
     if (id == null || loaded.any((e) => e.employeeId == id)) return loaded;
-    final name = widget.initialDetails?.displayName ?? '';
+    final name =
+        widget.initialDetails?.displayName ?? widget.seed?.employeeName ?? '';
     return [
       SalaryAdvanceEmployeeOptionModel(
         employeeId: id,
@@ -377,7 +409,7 @@ class _LoanFormModalState extends State<LoanFormModal> {
       padding: const EdgeInsets.symmetric(vertical: 16),
       sliver: SliverList.list(
         children: [
-          if (!_isEdit) ...[
+          if (!_isEdit && widget.seed == null) ...[
             CompanyFilterDropdown<SalaryAdvanceCompanyModel>(
               isRequired: true,
               items: provider.filterCompanies,

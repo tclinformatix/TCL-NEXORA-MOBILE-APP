@@ -501,6 +501,9 @@ class FakeLoanManagementRepository implements LoanManagementRepository {
     ),
     loanListItemJson(id: 43, status: 'PENDING', name: 'Nadia Karim'),
   ]);
+  /// A list served for one status filter instead of [list] (the calculator asks
+  /// for ACTIVE and DISBURSED separately).
+  final Map<String, Map<String, dynamic>> listByStatus = {};
   Map<String, dynamic> details;
   Map<String, dynamic> statistics = loanStatisticsJson();
   Map<String, dynamic> amortization = amortizationJson();
@@ -600,7 +603,7 @@ class FakeLoanManagementRepository implements LoanManagementRepository {
       'search': search,
       'page': page,
     });
-    return LoanListResponseModel.fromJson(list);
+    return LoanListResponseModel.fromJson(listByStatus[status] ?? list);
   }
 
   @override

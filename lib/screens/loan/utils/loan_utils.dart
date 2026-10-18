@@ -29,6 +29,28 @@ class MyLoanDetailsArgs {
   const MyLoanDetailsArgs({required this.loanId, this.companyId});
 }
 
+/// What the Loan Calculator hands the create form when a checked request is
+/// carried on to an application: the form opens already filled in, for the
+/// calculator's company, and everything stays editable.
+class LoanFormSeed {
+  final String employeeId;
+
+  /// Shown for [employeeId] until the employee list has loaded (and when the
+  /// first page doesn't include them).
+  final String employeeName;
+  final int loanTypeId;
+  final String amount;
+  final int installments;
+
+  const LoanFormSeed({
+    required this.employeeId,
+    required this.employeeName,
+    required this.loanTypeId,
+    required this.amount,
+    required this.installments,
+  });
+}
+
 /// The display label for a loan status key, matching the utils endpoint's
 /// `status` map (which the details screen doesn't load).
 String loanStatusLabel(String status) => switch (status.toUpperCase()) {

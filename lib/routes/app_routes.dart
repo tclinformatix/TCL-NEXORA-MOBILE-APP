@@ -29,6 +29,7 @@ import '../screens/assetManagement/asset_maintenance_plan_screen.dart';
 import '../screens/assetManagement/asset_subcategory_screen.dart';
 import '../screens/assetManagement/asset_screen.dart';
 import '../screens/attendance/attendance_reports_screen.dart';
+import '../screens/loan/loan_calculator_screen.dart';
 import '../screens/loan/loan_details_screen.dart';
 import '../screens/loan/loan_management_screen.dart';
 import '../screens/loan/loan_reports_screen.dart';
@@ -152,6 +153,7 @@ class AppRoutes {
   // Loan Routes
   static const String loanSettings = '/loan/loan-settings';
   static const String loanReports = '/loan/loan-reports';
+  static const String loanCalculator = '/loan/loan-calculator';
   static const String loanManagement = '/loan/loan-management';
   static const String loanManagementDetails = '/loan/loan-management-details';
   static const String myLoans = '/loan/my-loans';
@@ -337,6 +339,7 @@ class AppRoutes {
       return switch (featureName) {
         'loan-settings' => AppRoutes.loanSettings,
         'loan-reports' => AppRoutes.loanReports,
+        'loan-calculator' => AppRoutes.loanCalculator,
         'loan-management' => AppRoutes.loanManagement,
         'my-loans' => AppRoutes.myLoans,
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
@@ -465,6 +468,7 @@ class AppRoutes {
     earlyPayoutSettings: (context) => const EarlyPayoutSettingsScreen(),
     loanSettings: (context) => const LoanSettingsScreen(),
     loanReports: (context) => const LoanReportsScreen(),
+    loanCalculator: (context) => const LoanCalculatorScreen(),
     loanManagement: (context) => const LoanManagementScreen(),
     loanManagementDetails: (context) {
       final args =

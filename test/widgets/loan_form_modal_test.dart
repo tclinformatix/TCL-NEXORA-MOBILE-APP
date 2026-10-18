@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nexora/models/loan/loan_details_models.dart';
 import 'package:nexora/providers/loanProviders/loan_management_provider.dart';
 import 'package:nexora/screens/loan/modals/loan_form_modal.dart';
+import 'package:nexora/screens/loan/utils/loan_utils.dart';
 import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
@@ -241,6 +242,53 @@ void main() {
         'repayment_start_date': '2026-11-01',
       });
       expect(repo.suggestionCalls, isEmpty);
+    });
+  });
+
+  group('seeded from the calculator', () {
+    const seed = LoanFormSeed(
+      employeeId: 'TCL10125',
+      employeeName: 'Ahsanul Amin Shanto',
+      loanTypeId: 3,
+      amount: '50000',
+      installments: 12,
+    );
+
+    testWidgets('opens filled in, without asking for the company', (
+      tester,
+    ) async {
+      final repo = await _open(
+        tester,
+        const LoanFormModal(defaultCompanyId: 7, seed: seed),
+      );
+
+      expect(find.text('Tanvir Constructions'), findsNothing);
+      expect(find.text('Ahsanul Amin Shanto (TCL10125)'), findsOneWidget);
+      expect(find.text('Car Loan (CAR)'), findsOneWidget);
+      expect(_text(tester, 'Loan Amount'), '50000');
+      expect(_text(tester, 'Total Installments'), '12');
+      // What picking the type and the employee by hand would have filled in.
+      expect(_text(tester, 'Interest Rate (%)'), '5');
+      expect(_text(tester, 'Repayment Start Date'), suggested);
+      expect(repo.suggestionCalls.single, (
+        loanTypeId: 3,
+        employeeId: 'TCL10125',
+      ));
+    });
+
+    testWidgets('pops the request like any create', (tester) async {
+      await _open(tester, const LoanFormModal(defaultCompanyId: 7, seed: seed));
+
+      await tester.tap(find.widgetWithText(ElevatedButton, _create));
+      await tester.pumpAndSettle();
+
+      final result = _result(tester)!;
+      expect(result['employee'], 'TCL10125');
+      expect(result['loan_type'], 3);
+      expect(result['loan_amount'], '50000');
+      expect(result['total_installments'], 12);
+      expect(result['interest_rate'], 5.0);
+      expect(result['repayment_start_date'], suggested);
     });
   });
 }

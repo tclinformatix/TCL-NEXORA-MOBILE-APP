@@ -1766,8 +1766,67 @@ for the next lending-shaped module rather than copying the 650-line modal.
   mode or open the summary sheet — those tests ignore only `overflowed` errors (`_ignoreOverflow`).
 - A tab that starts off-screen on a 420px window needs `drag(find.byType(TabBar), …)` before tapping.
 - Not exercised against a live backend: shapes are read from the serializers and the web, not from a running server.
-- Deferred: nothing from the web's two pages is missing apart from the confirm dialog above and the loan calculator /
-  loan types / repayments pages, which are separate features.
+- Deferred: nothing from the web's two pages is missing apart from the confirm dialog above; the
+  [loan calculator](#loan-calculator-libscreensloanloan_calculator_screendart) is its own case study, and loan types /
+  repayments are separate features.
+
+### Loan Calculator (`lib/screens/loan/loan_calculator_screen.dart`)
+
+Four what-if tools — **Installment**, **Schedule**, **Eligibility**, **Early Settlement** — that compute and save
+nothing. Built from `service_payroll/urls.py` (`calculator/…`), `views/loan/loan_calculator.py`,
+`utils/utils_loan.py` and the web's `loan/loan-calculator/page.jsx` (feature `loan-calculator` =
+`PermissionFeature.loanCalculator`, actions `view` + `calculate`; the sidebar entry already existed, `resolveRoute`
+maps it). The API is in `loan_calculator_api_doc.txt`. It is the first screen here with **no list and no details
+page**: a tab bar of four independent forms, each with its result under it.
+
+**Files:** `lib/models/loan/loan_calculator_models.dart` (`LoanCalculationMethod`, one result model per tool),
+`lib/repositories/loanRepositories/loan_calculator_repository.dart` (the four POSTs),
+`lib/providers/loanProviders/loan_calculator_provider.dart`, `lib/screens/loan/loan_calculator_screen.dart` (shell,
+permission gate, `TabBar`), `utils/loan_calculator_tabs.dart` (Installment, Schedule),
+`utils/loan_calculator_lookup_tabs.dart` (Eligibility, Early Settlement), `utils/loan_calculator_widgets.dart`
+(form card, Calculate/Clear row, result card, figure grid, shared inputs). Tests: `test/helpers/loan_calculator_fixtures.dart`,
+`test/models/loan_calculator_models_test.dart`, `test/providers/loan_calculator_provider_test.dart`,
+`test/widgets/loan_calculator_screen_test.dart` (+ a seeded-form group in `loan_form_modal_test.dart`).
+
+- **A calculator is a result, not an error.** `CalculationState<T>` (idle / running / done + result) per tool, with
+  **no error string**: a failed run is a toast (the web's message) and the card falls back to its empty state. A token
+  per tool drops an answer that lands after Clear or a newer run; picking another employee / type / loan drops the
+  verdict that was about the old one.
+- **Inputs live in the tab, results and picks live in the provider.** Each tab is `AutomaticKeepAliveClientMixin` so
+  what was typed survives a tab switch (the web keeps all four forms' state); the provider holds what must outlive the
+  tab or be cleared by something else — the results, and the picked employee / loan type / loan, which belong to the
+  company and are cleared with it. Test consequence: kept-alive tabs stay in the tree, so a label alone (`Loan Amount`)
+  is ambiguous — scope finders `find.descendant(of: find.byType(LoanScheduleTab), …)`.
+- **Lookups are another feature's, and say so.** Companies, employees, loan types and the loans to settle are
+  *Loan Management's* routes (`loan-management → view`) — exactly the web's choice — so the calculator provider takes
+  `LoanManagementRepository` as a second dependency (`lookups`) instead of duplicating five calls, and a user holding
+  only `loan-calculator` still runs the first two tabs; the other two show the 403 message with a Retry. The company
+  picker therefore sits in those two tabs, not above the tab bar as on the web.
+- **Early settlement lists ACTIVE *and* DISBURSED loans** (two `fetch/` calls, merged newest first). The web lists
+  ACTIVE only, which leaves out a loan that has been paid out but not yet had its first deduction; payroll recovers
+  from both and the route does not check status.
+- **Eligibility validates against the type's ceilings before asking**, through the same `checkLoanTerms` and
+  `LoanTypeReferenceCard` as the loan form — the check route itself ignores the repayment-period ceiling, and the
+  web's calculator mirrors the form so it "cannot propose a tenure the application would reject". The tenure is always
+  sent (it prices the debt-to-income check; without it the estimate uses the type's *maximum* tenure and flatters it).
+  An unknown employee/type is a 200 with only a `reason`: `LoanEligibilityResult.hasAssessment` is false and the card
+  shows the verdict and reason with no empty figure tiles.
+- **Apply for This Loan is the loan form, seeded** — not a second creation path. `LoanFormModal(seed: LoanFormSeed(…))`
+  opens the create form pre-filled (employee, type, recommended amount, tenure), without the company dropdown (the
+  calculator's company is decided), then fills the type's rate and asks for the suggested repayment start like a
+  hand-picked create. The calculator provider posts the popped payload to `LoanManagementRepository.createLoan` itself
+  (not via `LoanManagementProvider.createLoan`, which re-fetches a list that may never have been opened) and toasts; it
+  needs `loan-management → create`, checked in the same permission call — without it the eligible result says so.
+- **Money arrives as strings.** The calculator returns raw `Decimal`s through the plain JSON encoder (the serializer-backed
+  loan routes send numbers), so every model reads figures through `_asDouble`. Rates show without trailing zeros
+  (`calculatorPercent`: 18.2%, not 18.20%).
+- **Schedule rows are cards, built lazily** (`SliverList.builder`; up to 600 rows) under a `SliverList.list` that holds
+  the form and the summary — a table with six columns does not fit a phone, and the loan details' installment cards
+  already set the look.
+- **Known backend difference** (documented, not "fixed"): the calculator's Flat Rate treats the rate as *annual*
+  (12% over 6 installments = 6% of the principal); loan creation and the form's preview charge the rate once over the
+  whole loan and round the installment to whole units. They agree at 12 installments and differ otherwise.
+- Not exercised against a live backend: shapes are read from the serializers and the web.
 
 ### Employee Leave Management (`lib/screens/leaveManagement/`)
 
@@ -2369,6 +2428,7 @@ configuration. See [Reports catalogue and report screens](#reports-catalogue-and
 | State shared by two providers (a mixin over `ChangeNotifier`) | `SalaryAdvanceErpPickersMixin` (`lib/providers/salaryAdvanceProviders/salary_advance_erp_pickers_mixin.dart`) |
 | A create/edit form whose limit comes from the server (a card + meters, a limit-aware amount field with slider and quick picks, per-item choices that re-project, option lists judged per selected employee, a blocking warning) | `SalaryAdvanceFormModal` + `utils/salary_advance_headroom_widgets.dart` — see [Pass 4](#pass-4-single-period-advances-and-the-advance-headroom) |
 | Sending the user to another feature's create form with it already filled in (a typed route argument the target list screen opens its form from, once) | `EarlyPayoutPrefill` + `openEarlyPayoutRequest` (`utils/early_payout_prefill.dart`), consumed by `EarlyPayoutsListScreen` — see [Early payout prefill](#early-payout-prefill-the-hook-for-other-screens) |
+| A screen of independent what-if tools (tab bar of forms, result under each, nothing saved), with lookups borrowed from another feature and a hand-off into that feature's create form | `lib/screens/loan/loan_calculator_screen.dart` — see the [Loan Calculator case study](#loan-calculator-libscreensloanloan_calculator_screendart) |
 | A lending-shaped feature (terms form with per-type ceilings, schedule, disbursement) built mostly from another's parts: a shared repository base, ERP-picker interface, generic overview modal and public tab chrome | `lib/screens/loan/` — see the [Loan Management & My Loans case study](#loan-management--my-loans-libscreensloan) |
 | A fake repository + fake `PermissionsProvider` rendering a whole details screen in a widget test | `test/widgets/salary_advance_details_screen_test.dart` |
 | A multi-series (2+ named lines) trend chart | `AppMultiTrendChart` + `ChartSeries` in `lib/widgets/charts/app_charts.dart`, used by `modals/salary_advance_overview_modal.dart`'s "Disbursed vs Recovered" panel |
