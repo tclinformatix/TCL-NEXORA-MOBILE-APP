@@ -297,29 +297,31 @@ class SalaryGradeDetailsModal extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 16),
               sliver: SliverList.list(
                 children: [
-                  Text(
-                    grade.gradeName,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
                     runSpacing: 4,
+                    alignment: WrapAlignment.spaceBetween,
                     children: [
                       if (grade.gradeCode.isNotEmpty)
-                        SolidColorChip(
+                        GenericChip(
                           label: grade.gradeCode,
                           color: AppTheme.primaryColor,
-                          fontSize: theme.textTheme.labelMedium?.fontSize,
+                          fontSize: theme.textTheme.labelLarge?.fontSize,
                         ),
-                      GenericChip(
+                      SolidColorChip(
                         label: salaryGradeStatusLabel(grade.isActive),
                         color: statusColor,
-                        fontSize: theme.textTheme.labelMedium?.fontSize,
+                        fontSize: theme.textTheme.labelLarge?.fontSize,
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 8),
+
+                  Text(
+                    grade.gradeName,
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   const SizedBox(height: 16),
 

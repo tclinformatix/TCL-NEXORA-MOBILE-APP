@@ -701,39 +701,37 @@ class SalaryGradeListCard extends StatelessWidget {
       child: Card(
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         child: Padding(
-          padding: EdgeInsets.fromLTRB(12, hasMenu ? 0 : 10, hasMenu ? 0 : 12, 10),
+          padding: EdgeInsets.fromLTRB(8, hasMenu ? 0 : 8, hasMenu ? 0 : 8, 8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
-            spacing: 4,
+            spacing: 2,
             children: [
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
                     child: Padding(
-                      padding: EdgeInsets.only(top: 10, right: hasMenu ? 8 : 12),
+                      padding: const EdgeInsets.only(top: 8, right: 8),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
-                        spacing: 4,
+                        spacing: 2,
                         children: [
                           SizedBox(
                             width: double.infinity,
                             child: Wrap(
                               spacing: 8,
-                              runSpacing: 4,
+                              runSpacing: 2,
                               alignment: WrapAlignment.spaceBetween,
                               crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
-                                Text(
-                                  grade.gradeName,
-                                  style: theme.textTheme.bodyMedium?.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
+                                GenericChip(
+                                  label: grade.gradeCode,
+                                  color: AppTheme.primaryColor,
+                                  fontSize: chipFontSize,
                                 ),
+
                                 SolidColorChip(
                                   label: salaryGradeStatusLabel(grade.isActive),
                                   color: salaryGradeStatusColor(grade.isActive),
@@ -743,15 +741,14 @@ class SalaryGradeListCard extends StatelessWidget {
                             ),
                           ),
 
-                          if (grade.gradeCode.isNotEmpty)...[
-                            SolidColorChip(
-                              label: grade.gradeCode,
-                              color: AppTheme.primaryColor,
-                              fontSize: chipFontSize,
+                          Text(
+                            grade.gradeName,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.bold,
                             ),
-                          ],
-
-
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ],
                       ),
                     ),
@@ -790,42 +787,30 @@ class SalaryGradeListCard extends StatelessWidget {
               ),
 
               Container(
-                margin: const EdgeInsets.only(right: 12),
+                width: double.infinity,
+                margin: const EdgeInsets.only(right: 8),
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                 decoration: ShapeDecoration(
-                  color: Colors.blueGrey.withAlpha(40),
-                  shape: RoundedSuperellipseBorder(
-                    borderRadius: BorderRadius.circular(8)
-                  )
+                    color: Colors.blueGrey.withAlpha(40),
+                    shape: RoundedSuperellipseBorder(
+                        borderRadius: BorderRadius.circular(8)
+                    )
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: 4,
+                child: Wrap(
+                  spacing: 30,
+                  runSpacing: 2,
                   children: [
-                    IconLeadingRow(
-                      icon: Icons.payments_outlined,
-                      iconSize: theme.textTheme.bodySmall?.fontSize,
-                      iconAlignment: CrossAxisAlignment.start,
-                      child: TitleValueText(
-                        title: 'Range:',
-                        value: formatSalaryRange(grade.minSalary, grade.maxSalary),
-                        style: theme.textTheme.labelLarge,
-                      ),
+                    TitleValueText(
+                      title: 'Min Salary:',
+                      value: formatSalaryAmount(grade.minSalary),
+                      style: theme.textTheme.labelLarge,
                     ),
 
-                    if (grade.description.isNotEmpty)...[
-                      IconLeadingRow(
-                        icon: Icons.description_outlined,
-                        iconSize: theme.textTheme.bodySmall?.fontSize,
-                        iconAlignment: CrossAxisAlignment.start,
-                        child: TitleValueText(
-                          title: 'Description:',
-                          value: grade.description,
-                          style: theme.textTheme.labelLarge,
-                        ),
-                      ),
-                    ],
+                    TitleValueText(
+                      title: 'Max Salary:',
+                      value: formatSalaryAmount(grade.maxSalary),
+                      style: theme.textTheme.labelLarge,
+                    ),
                   ],
                 ),
               ),
