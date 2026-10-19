@@ -594,6 +594,48 @@ class ApiEndpoints {
   static String salaryGradeHistoryById(String pk) =>
       '$salaryGradeBaseUrl/$pk/history/';
 
+  // Salary Allowance Types (`salary-allowance-type`, service_payroll). The
+  // backend calls them `allowance-types`; the code is generated server-side.
+  static const String salaryAllowanceTypeBaseUrl =
+      '/service_payroll/allowance-types';
+  static const String salaryAllowanceTypeUtils =
+      '$salaryAllowanceTypeBaseUrl/utils/';
+  static const String salaryAllowanceTypeFetch =
+      '$salaryAllowanceTypeBaseUrl/fetch-all/';
+  static String salaryAllowanceTypeDetails(String pk) =>
+      '$salaryAllowanceTypeBaseUrl/$pk/details/';
+  static const String salaryAllowanceTypeCreate =
+      '$salaryAllowanceTypeBaseUrl/create/';
+  static String salaryAllowanceTypeUpdate(String pk) =>
+      '$salaryAllowanceTypeBaseUrl/$pk/update/';
+  static String salaryAllowanceTypeDelete(String pk) =>
+      '$salaryAllowanceTypeBaseUrl/$pk/delete/';
+  static const String salaryAllowanceTypeModelHistory =
+      '$salaryAllowanceTypeBaseUrl/model-history/';
+  static String salaryAllowanceTypeHistoryById(String pk) =>
+      '$salaryAllowanceTypeBaseUrl/$pk/history/';
+
+  // Salary Deduction Types (`salary-deduction-type`, service_payroll): the same
+  // shape as the allowance types above, under `deduction-types`.
+  static const String salaryDeductionTypeBaseUrl =
+      '/service_payroll/deduction-types';
+  static const String salaryDeductionTypeUtils =
+      '$salaryDeductionTypeBaseUrl/utils/';
+  static const String salaryDeductionTypeFetch =
+      '$salaryDeductionTypeBaseUrl/fetch-all/';
+  static String salaryDeductionTypeDetails(String pk) =>
+      '$salaryDeductionTypeBaseUrl/$pk/details/';
+  static const String salaryDeductionTypeCreate =
+      '$salaryDeductionTypeBaseUrl/create/';
+  static String salaryDeductionTypeUpdate(String pk) =>
+      '$salaryDeductionTypeBaseUrl/$pk/update/';
+  static String salaryDeductionTypeDelete(String pk) =>
+      '$salaryDeductionTypeBaseUrl/$pk/delete/';
+  static const String salaryDeductionTypeModelHistory =
+      '$salaryDeductionTypeBaseUrl/model-history/';
+  static String salaryDeductionTypeHistoryById(String pk) =>
+      '$salaryDeductionTypeBaseUrl/$pk/history/';
+
   // Salary Advance Management Endpoints (service_payroll backend — distinct
   // from the salary_advances/* block above, which belongs to the older
   // settings/signatory/approval placeholders).

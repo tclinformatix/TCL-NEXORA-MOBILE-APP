@@ -379,38 +379,39 @@ const Map<String, dynamic> featurePriorities = {
     'icon': Icons.payments_outlined,
     'label': 'Salary',
     'children': {
-      'bonus-records': {
-        'priority': 1,
-        'label': 'Bonus Records',
-      },
-      'bonus-types': {
-        'priority': 2,
-        'label': 'Bonus Types',
-      },
-      'salary-advance-management': {
-        'priority': 3,
-        'label': 'Salary Advance Management',
-      },
-      'salary-allowance-deduction': {
-        'priority': 4,
-        'label': 'Salary Allowance Deduction',
-      },
-      'salary-allowance-type': {
-        'priority': 5,
-        'label': 'Salary Allowance Type',
-      },
-      'salary-deduction-type': {
-        'priority': 6,
-        'label': 'Salary Deduction Type',
-      },
       'salary-grade': {
-        'priority': 7,
+        'priority': 1,
         'label': 'Salary Grades',
       },
       'salary-structures': {
-        'priority': 8,
+        'priority': 2,
         'label': 'Salary Structures',
       },
+      'salary-allowance-type': {
+        'priority': 3,
+        'label': 'Salary Allowance Type',
+      },
+      'salary-deduction-type': {
+        'priority': 4,
+        'label': 'Salary Deduction Type',
+      },
+      'bonus-types': {
+        'priority': 5,
+        'label': 'Bonus Types',
+      },
+      'bonus-records': {
+        'priority': 6,
+        'label': 'Bonus Records',
+      },
+
+      // 'salary-advance-management': {
+      //   'priority': 3,
+      //   'label': 'Salary Advance Management',
+      // },
+      // 'salary-allowance-deduction': {
+      //   'priority': 4,
+      //   'label': 'Salary Allowance Deduction',
+      // },
     },
   },
   'salary-appraisal': {

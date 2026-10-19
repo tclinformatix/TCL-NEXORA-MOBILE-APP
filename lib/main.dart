@@ -57,6 +57,10 @@ import 'package:nexora/providers/salaryAdvanceProviders/my_advances_provider.dar
 import 'package:nexora/providers/salaryAdvanceProviders/my_early_payout_details_provider.dart';
 import 'package:nexora/providers/salaryAdvanceProviders/my_early_payouts_provider.dart';
 import 'package:nexora/providers/salaryAdvanceProviders/salary_advance_management_provider.dart';
+import 'package:nexora/providers/salaryProviders/salary_allowance_type_details_provider.dart';
+import 'package:nexora/providers/salaryProviders/salary_allowance_type_provider.dart';
+import 'package:nexora/providers/salaryProviders/salary_deduction_type_details_provider.dart';
+import 'package:nexora/providers/salaryProviders/salary_deduction_type_provider.dart';
 import 'package:nexora/providers/salaryProviders/salary_grade_provider.dart';
 import 'package:nexora/providers/leaveManagementProviders/employee_leave_management_details_provider.dart';
 import 'package:nexora/providers/leaveManagementProviders/employee_leave_management_provider.dart';
@@ -92,6 +96,8 @@ import 'package:nexora/repositories/salaryAdvanceRepositories/employee_early_pay
 import 'package:nexora/repositories/salaryAdvanceRepositories/my_advance_repository.dart';
 import 'package:nexora/repositories/salaryAdvanceRepositories/my_early_payout_repository.dart';
 import 'package:nexora/repositories/salaryAdvanceRepositories/salary_advance_management_repository.dart';
+import 'package:nexora/repositories/salaryRepositories/salary_allowance_type_repository.dart';
+import 'package:nexora/repositories/salaryRepositories/salary_deduction_type_repository.dart';
 import 'package:nexora/repositories/salaryRepositories/salary_grade_repository.dart';
 import 'package:nexora/repositories/leaveManagementRepositories/employee_leave_management_repository.dart';
 import 'package:nexora/repositories/leaveManagementRepositories/employee_encashment_management_repository.dart';
@@ -261,6 +267,16 @@ Future<void> main() async {
         Provider(
           create: (context) =>
               SalaryGradeRepository(apiService: context.read<ApiService>()),
+        ),
+        Provider(
+          create: (context) => SalaryAllowanceTypeRepository(
+            apiService: context.read<ApiService>(),
+          ),
+        ),
+        Provider(
+          create: (context) => SalaryDeductionTypeRepository(
+            apiService: context.read<ApiService>(),
+          ),
         ),
         Provider(
           create: (context) => SalaryAdvanceManagementRepository(
@@ -539,6 +555,26 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => SalaryGradeProvider(
             repository: context.read<SalaryGradeRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => SalaryAllowanceTypeProvider(
+            repository: context.read<SalaryAllowanceTypeRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => SalaryAllowanceTypeDetailsProvider(
+            repository: context.read<SalaryAllowanceTypeRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => SalaryDeductionTypeProvider(
+            repository: context.read<SalaryDeductionTypeRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => SalaryDeductionTypeDetailsProvider(
+            repository: context.read<SalaryDeductionTypeRepository>(),
           ),
         ),
         ChangeNotifierProvider(

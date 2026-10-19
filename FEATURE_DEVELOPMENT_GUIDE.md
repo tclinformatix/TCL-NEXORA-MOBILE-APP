@@ -2422,6 +2422,62 @@ page, because there is no details endpoint** (`fetch-all/` returns everything a 
   grade's own name and code, taken from the list row.
 - Not exercised against a live backend: shapes are read from the serializers and the web page.
 
+### Salary Allowance Types & Salary Deduction Types (`lib/screens/salary/`)
+
+Feature keys `salary-allowance-type` / `salary-deduction-type` (`PermissionFeature.salaryAllowanceType` /
+`salaryDeductionType`, group `salary`). The backend calls the routes `allowance-types/…` and `deduction-types/…`
+(`service_payroll/urls.py`, `views/allowance/allowance_type.py`, `views/deduction/deduction_type.py`,
+`utils/utils_benefits_and_deduuction_type/`), so the endpoint constants are `salaryAllowanceType*` /
+`salaryDeductionType*` but the paths say `allowance-types` / `deduction-types`. The plain "list + details page" shape — the
+complement of Salary Grades: **here there *is* a details endpoint**, so a card opens a page and edit / delete / history
+live there; the card's own menu holds only the record's audit history.
+
+**Files (per feature):** `models/salary/salary_<x>_type_models.dart` (list row + a separate, richer detail model +
+paged response), `repositories/salaryRepositories/salary_<x>_type_repository.dart`, two providers —
+`SalaryXTypeProvider` (list: permissions view / create / audit-view / audit-view-model, filters, paging, create, history)
+and `SalaryXTypeDetailsProvider` (own permissions view / update / delete / audit-view, record, update, delete, history),
+`screens/salary/salary_<x>_types_screen.dart` (+ `SalaryXTypeListCard`),
+`salary_<x>_type_details_screen.dart`, `modals/salary_<x>_type_modals.dart` (one create/edit form).
+**Shared by both:** `models/salary/salary_type_common_models.dart` (company, choice list, yes/no filter option, utils
+response, history module data) and `screens/salary/utils/salary_type_utils.dart` (money / percentage formatting, status and
+category colours, default-amount validation). Tests: `test/helpers/salary_type_fixtures.dart` (a fake repository for each),
+`test/models/salary_type_models_test.dart`, `test/providers/salary_type_providers_test.dart`,
+`test/widgets/salary_{allowance,deduction}_type_screens_test.dart`.
+
+- **Choice lists come from utils as `{VALUE: "Label"}` maps** (`builder.add_choices` is `dict(choices)`), not lists of
+  `{value, label}` — `parseSalaryTypeChoices` reads either. The lists are fetched with `?static=true` along with the
+  companies and replace the built-in defaults (`defaultAllowanceCalculationTypes`, `defaultDeductionCalculationTypes`,
+  `defaultDeductionCategories`); the defaults are what a form uses until (or if) utils answers. The two types label
+  `PERCENTAGE` differently ("of Base Salary" vs "of Gross Salary"), which is why the label is the server's, not ours.
+- **Details provider fetches the choices itself, best effort** (`fetchCalculationTypes` / `fetchChoices`, errors
+  swallowed): the edit form needs them and the page is fully usable on the defaults, so a failed utils call must not blank
+  or error the page.
+- **A percentage is strictly between 0 and 100.** The serializer's `validate_type_amounts` rejects 0 and 100; the web
+  form only checks `> 100`. The app's form refuses both (`validateSalaryTypeDefaultAmount`) rather than letting the API
+  be the validator. A fixed amount only has to be non-negative.
+- **The deduction cap only bounds a fixed deduction.** `max_deduction_amount` is optional; the serializer refuses
+  `cap < default_amount` only when the type is `FIXED` (a percentage default is a rate, not an amount), and the form does
+  the same. An empty cap is sent as `null` (create and update): on update that is how a cap is cleared.
+- **Company and code are fixed after creation.** The code is generated server-side and is read-only; the update serializer
+  makes `company` read-only too, so the edit form shows the company as a disabled `CompanyFilterDropdown` and the PATCH
+  body omits it. Create sends `company` only (the web also sends a redundant `company_id`).
+- **The new record is not opened after create.** The web redirects to the details page; the app follows the app-wide
+  convention instead (toast, list back to page 1, which is where the newest record is). `createXType` returns `bool`.
+- **The details provider is app-wide, not route-scoped** — a details page here can never open another record of the same
+  kind (see [Details screen](#details-screen-with-tabs)). The list and details providers share no state, so after an
+  edit or delete the screen calls `SalaryXTypeProvider.refreshList()`; `afterDelete: true` steps the list back one page
+  when the deleted row was the only one on it (the backend answers 404 for a page past the end).
+- **Delete answers `{"detail": …}`**, which `ApiService.extractMessage` does not read, so the success toast is a fixed
+  string; the dialog ignores a second tap while its request is in flight.
+- **Two route constants per feature:** `/salary/salary-allowance-type` (what the web uses, and what `resolveRoute`'s
+  fallback would compose) and `/salary/salary-allowance-type/details`, which takes the id as a bare `int` argument.
+  `resolveRoute` still gets an explicit `salary` case per feature.
+- **Test traps met here:** `TitleValueText` is rich text, so assert it with `find.textContaining(…, findRichText: true)`;
+  a fixture name that equals a chip label ("Loan Repayment" is both a deduction name and the `LOAN` category's label)
+  makes `find.text` match twice; and a details page is pushed over a blank page in tests so its back button and the pop
+  after a delete have somewhere to go.
+- Not exercised against a live backend: shapes are read from the serializers and the web pages.
+
 ### Attendance Records file split
 
 `lib/screens/attendance/` — reference example of the
@@ -2475,6 +2531,7 @@ configuration. See [Reports catalogue and report screens](#reports-catalogue-and
 | Splitting a modal-heavy screen into `modals/` + `utils/` sub-folders | `lib/screens/attendance/` (screen + `modals/` + `utils/`) — see the [case study](#attendance-records-file-split) |
 | A top-level screen whose tabs are each independent standalone lists (own permissions/filters/CRUD) | `lib/screens/attendance/overtime_screen.dart` + `overtime_record_tab.dart` — see the [Overtime case study](#overtime) |
 | A plain paginated list with **no details endpoint**: tap opens a read-only sheet, every action (edit / clone / delete / history) is in the card menu, filters include a debounced numeric range, and the provider keeps only the latest list answer | `SalaryGradesScreen` + `SalaryGradeListCard` + `modals/salary_grade_modals.dart` + `SalaryGradeProvider` — see the [Salary Grades case study](#salary-grades-libscreenssalary) |
+| A plain paginated list **with** a details endpoint: a card opens a single-page details screen (FAB: edit / delete / history), the list card's menu only has history, two providers (list, details), one create/edit form, and a utils-driven choice list | `SalaryAllowanceTypesScreen` + `SalaryAllowanceTypeDetailsScreen` + `modals/salary_allowance_type_modals.dart` + `SalaryAllowanceTypeProvider` / `SalaryAllowanceTypeDetailsProvider` (the deduction pair adds a category and an optional cap) — see the [Salary Allowance & Deduction Types case study](#salary-allowance-types--salary-deduction-types-libscreenssalary) |
 | A list screen with selection mode for bulk actions | `SelectionModeMixin` (`lib/providers/selection_mode_mixin.dart`) + `SelectionModeBar`/`SelectableListItem`/`BulkActionBar` (`lib/widgets/general/selection_mode_widgets.dart`), wired up in `lib/screens/salaryAdvance/salary_advance_management.dart` — see [§7](#list-screen-with-selection-mode-bulk-actions) and the Salary Advance Management case study |
 | A details page with several independent endpoints (one status each), a route-scoped provider and money actions (disburse / void with a confirm-then-retry step), plus a shared payment form | `SalaryAdvanceDetailsScreen` + `SalaryAdvanceDetailsProvider` + `utils/salary_advance_details_tabs.dart` + `utils/salary_advance_payment_section.dart` — see the [Details screen](#details-screen) notes in the Salary Advance Management case study |
 | State shared by two providers (a mixin over `ChangeNotifier`) | `SalaryAdvanceErpPickersMixin` (`lib/providers/salaryAdvanceProviders/salary_advance_erp_pickers_mixin.dart`) |

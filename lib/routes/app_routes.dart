@@ -30,6 +30,10 @@ import '../screens/assetManagement/asset_subcategory_screen.dart';
 import '../screens/assetManagement/asset_screen.dart';
 import '../screens/attendance/attendance_reports_screen.dart';
 import '../screens/loan/loan_calculator_screen.dart';
+import '../screens/salary/salary_allowance_type_details_screen.dart';
+import '../screens/salary/salary_allowance_types_screen.dart';
+import '../screens/salary/salary_deduction_type_details_screen.dart';
+import '../screens/salary/salary_deduction_types_screen.dart';
 import '../screens/salary/salary_grades_screen.dart';
 import '../screens/loan/loan_details_screen.dart';
 import '../screens/loan/loan_management_screen.dart';
@@ -121,6 +125,12 @@ class AppRoutes {
 
   // Salary Routes
   static const String salaryGrades = '/salary/salary-grades';
+  static const String salaryAllowanceTypes = '/salary/salary-allowance-type';
+  static const String salaryAllowanceTypeDetails =
+      '/salary/salary-allowance-type/details';
+  static const String salaryDeductionTypes = '/salary/salary-deduction-type';
+  static const String salaryDeductionTypeDetails =
+      '/salary/salary-deduction-type/details';
 
   // Salary Advance Routes
   static const String salaryAdvanceSettings =
@@ -327,6 +337,8 @@ class AppRoutes {
     if (groupKey == 'salary') {
       return switch (featureName) {
         'salary-grade' => AppRoutes.salaryGrades,
+        'salary-allowance-type' => AppRoutes.salaryAllowanceTypes,
+        'salary-deduction-type' => AppRoutes.salaryDeductionTypes,
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
       };
     }
@@ -474,6 +486,16 @@ class AppRoutes {
     employeesAddEmployee: (context) => const AddEmployeeScreen(),
 
     salaryGrades: (context) => const SalaryGradesScreen(),
+    salaryAllowanceTypes: (context) => const SalaryAllowanceTypesScreen(),
+    salaryAllowanceTypeDetails: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments as int;
+      return SalaryAllowanceTypeDetailsScreen(allowanceTypeId: args);
+    },
+    salaryDeductionTypes: (context) => const SalaryDeductionTypesScreen(),
+    salaryDeductionTypeDetails: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments as int;
+      return SalaryDeductionTypeDetailsScreen(deductionTypeId: args);
+    },
 
     salaryAdvanceManagement: (context) => const SalaryAdvanceManagement(),
     salaryAdvanceSettings: (context) => const SalaryAdvanceSettingsScreen(),

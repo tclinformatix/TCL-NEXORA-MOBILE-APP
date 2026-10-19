@@ -778,11 +778,9 @@ class SalaryGradeListCard extends StatelessWidget {
                             child: const Text('View History'),
                           ),
                         ],
-
                       ],
                     ),
                   ],
-
                 ],
               ),
 
