@@ -39,6 +39,8 @@ import '../screens/salary/salary_allowance_types_screen.dart';
 import '../screens/salary/salary_deduction_type_details_screen.dart';
 import '../screens/salary/salary_deduction_types_screen.dart';
 import '../screens/salary/salary_grades_screen.dart';
+import '../screens/salary/salary_structure_details_screen.dart';
+import '../screens/salary/salary_structures_screen.dart';
 import '../screens/loan/loan_details_screen.dart';
 import '../screens/loan/loan_management_screen.dart';
 import '../screens/loan/loan_reports_screen.dart';
@@ -129,6 +131,9 @@ class AppRoutes {
 
   // Salary Routes
   static const String salaryGrades = '/salary/salary-grades';
+  static const String salaryStructures = '/salary/salary-structures';
+  static const String salaryStructureDetails =
+      '/salary/salary-structures/details';
   static const String salaryAllowanceTypes = '/salary/salary-allowance-type';
   static const String salaryAllowanceTypeDetails =
       '/salary/salary-allowance-type/details';
@@ -345,6 +350,7 @@ class AppRoutes {
     if (groupKey == 'salary') {
       return switch (featureName) {
         'salary-grade' => AppRoutes.salaryGrades,
+        'salary-structures' => AppRoutes.salaryStructures,
         'salary-allowance-type' => AppRoutes.salaryAllowanceTypes,
         'salary-deduction-type' => AppRoutes.salaryDeductionTypes,
         'bonus-types' => AppRoutes.bonusTypes,
@@ -496,6 +502,11 @@ class AppRoutes {
     employeesAddEmployee: (context) => const AddEmployeeScreen(),
 
     salaryGrades: (context) => const SalaryGradesScreen(),
+    salaryStructures: (context) => const SalaryStructuresScreen(),
+    salaryStructureDetails: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments as int;
+      return SalaryStructureDetailsScreen(structureId: args);
+    },
     salaryAllowanceTypes: (context) => const SalaryAllowanceTypesScreen(),
     salaryAllowanceTypeDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;

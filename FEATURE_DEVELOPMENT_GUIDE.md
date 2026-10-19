@@ -2545,6 +2545,67 @@ screens `bonus_types_screen.dart`, `bonus_type_details_screen.dart`, `bonus_reco
   menu and the cards' menus are all `PopupMenuButton`s, so address the card's with `find.descendant(of: find.byType(BonusRecordListCard)…)`.
 - Not exercised against a live backend: shapes are read from the serializers and the web pages.
 
+### Salary Structures (`lib/screens/salary/`)
+
+Feature key `salary-structures` = `PermissionFeature.salaryStructures`, group `salary`. Built from `service_payroll/urls.py`,
+`views/salary/salary_structure.py`, `utils/utils_salary_structures/utils_salary_structures.py` (+ the serializers) and the web's
+`salary/salary-structures/page.jsx`, `[id]/page.jsx`, modals and `salaryStructureApi.js`. The biggest salary feature: a list
+(with analytics and compare), and a **three-tab details page** — Details, Components & Structure Adjustments, Assigned Employees.
+
+**Files:** `models/salary/salary_structure_models.dart`; `repositories/salaryRepositories/salary_structure_repository.dart`; providers
+`SalaryStructureProvider` (list), `SalaryStructureDetailsProvider` (record + components + assigned employees, app-wide),
+`SalaryStructureFormProvider` / `SalaryStructurePickerProvider` (`salary_structure_form_provider.dart`) and
+`SalaryStructureAnalysisProvider` — the last three are **owned by the sheet that uses them**; screens `salary_structures_screen.dart`
+(+ `SalaryStructureListCard`), `salary_structure_details_screen.dart`, `salary_structure_components_tab.dart`,
+`salary_structure_employees_tab.dart` (+ `AssignedEmployeeCard`); `modals/salary_structure_{form,action,employee,analysis,compare,analytics}_modal(s).dart`;
+`utils/salary_structure_utils.dart`. Tests: `test/helpers/salary_structure_fixtures.dart`, `test/models/salary_structure_models_test.dart`,
+`test/providers/salary_structure_providers_test.dart`, `test/widgets/salary_structure_screens_test.dart`.
+
+- **Permissions go beyond the usual six.** `analysis` guards breakdown-or-view, validate, compare and summary (breakdown also opens to
+  `view`); `assign` guards assign-employees; **`delete` guards remove-employees**. The list needs `analysis` for its Compare and Analytics
+  app bar icons; the details page shows Validate/Compare only with `analysis`, Clone with `create`, Assign with `assign`, and "Remove" /
+  "Remove All" with `delete`. The web checks none of these.
+- **Salary type is `BASE_SALARY` / `HOURLY_RATE`** (backend property and the `salary_type` filter); the web compares against `HOURLY`.
+  `isHourlySalaryType` accepts both. A structure has exactly one of `base_salary` / `hourly_rate`, so the form sends the other as `null`.
+  A base salary must lie in the grade's range (checked in the form); an hourly rate can only be checked server-side (the month depends on
+  the company's working hours).
+- **The list has a search** (`structure_name` / grade name); the web's page says there is none but the backend implements it.
+- **Utils lists are paged and server-searched per flag:** `salary_grade`, `allowance_type`, `deduction_type`, `employee` (response key
+  `employees`), searched with `salary_grade_search`, `allowance_type_search`, `deduction_type_search`, `employee_search`. They come back
+  as id/name/code only and include **inactive** types, which the serializer then refuses ("is inactive") — the toast carries that.
+- **Components are edited through a partial PATCH.** `update` replaces a whole `allowances` / `deductions` list, so Add / Remove send only
+  that key with the new full id list (`SalaryStructureDetailsProvider._setComponents`); the edit form sends neither and leaves them alone.
+  The detail response nests full allowance / deduction types, so no lookup is needed (the web fetches one).
+- **Assigned Employees tab:** own `Scaffold` with an `ExpandableFab` (Assign — `assign`; Remove All — `delete`, only when the structure
+  has employees; one action → plain FAB). The status filter is an **`Expansible` body under the search field**, opened by the filter
+  `IconButton` in the field's `suffixIcon` (a `Badge` dot shows an active filter; "Clear filters" resets search + status). Per-card
+  menu removes one employee.
+  **Remove All is a selection mode** (`SelectionModeMixin<String>` on the details provider, ids = employee codes), entered by the FAB's
+  Remove All action or a long press on a card: `startRemovalSelection` fetches **every** assigned employee (the web only removes the
+  loaded page; 100 a time, the backend's max, behind a blocking progress dialog) and selects them all. The FAB becomes a `BulkActionBar`
+  button — "Remove All" while everyone is selected, "Remove Selected (n)" once any is unticked — which opens the Remove Employees sheet
+  (cancelling the sheet keeps the selection; a successful removal or Cancel ends the mode). Selection spans pages, so `SelectionModeBar`
+  counts against all assigned employees, not the page.
+- **Assign / remove semantics (backend):** both are all-or-nothing. An employee holds one assignment, so assigning someone who already
+  has a structure **moves** them (the sheet says so; the list can't tell who). Remove with `effective_to` ends the assignment and keeps it
+  as inactive history; without it the assignment is deleted. The web's extra remove fields (`effective_from`, custom salary, remarks) are
+  ignored by the serializer, so the app sends `employees` + `effective_to` only. A structure with assigned employees can't be deleted —
+  the page refuses before asking.
+- **Analysis sheets own their provider** (`SalaryStructureAnalysisProvider`, one per sheet) because the list and the details page both
+  open them. Analytics = `summary/` in a `KpiGrid` of `AnalyticsKpiTile`s + a ranked `AppBarChart` + the structure list. Compare picks from
+  the same `summary/` (unpaged, searched locally), 2–4 structures, optional single base salary, result as a horizontally scrolling
+  `Table`. Breakdown has a simulator that sends **either** `base_salary` **or** `hourly_rate` (the backend refuses both).
+- **KpiGrid + `AnalyticsKpiTile`:** don't use `detail:` on tiles in a `KpiGrid` — its aspect ratio leaves no room for a third line and it
+  overflows; put the sentence in a caption under the grid. Widget tests showing a `KpiGrid` need `devicePixelRatio = 3` (the ratio is
+  derived from it; at 1 the tiles are ~20px tall).
+- **Clone** sends only `structure_name` (the backend lets the body override anything). From the list the copy shows on page 1; from the
+  details page the app `pushReplacementNamed`s to the copy, as the web does.
+- **Routes:** `/salary/salary-structures` and `/salary/salary-structures/details` (bare `int` argument).
+- **Test traps met here:** a scrollable `TabBar` leaves the third tab off-screen — drag the bar before tapping it, and tap the tab text
+  `descendant` of the `TabBar` (the same words are an info row on the Details tab); a status label ("Inactive") is also a card chip, so
+  disambiguate when picking it in a dropdown; sheets sit over the tab behind them, so scope finders to the sheet's type.
+- Not exercised against a live backend: shapes are read from the serializers and the web pages.
+
 ### Attendance Records file split
 
 `lib/screens/attendance/` — reference example of the
@@ -2600,6 +2661,7 @@ configuration. See [Reports catalogue and report screens](#reports-catalogue-and
 | A plain paginated list with **no details endpoint**: tap opens a read-only sheet, every action (edit / clone / delete / history) is in the card menu, filters include a debounced numeric range, and the provider keeps only the latest list answer | `SalaryGradesScreen` + `SalaryGradeListCard` + `modals/salary_grade_modals.dart` + `SalaryGradeProvider` — see the [Salary Grades case study](#salary-grades-libscreenssalary) |
 | A plain paginated list **with** a details endpoint: a card opens a single-page details screen (FAB: edit / delete / history), the list card's menu only has history, two providers (list, details), one create/edit form, and a utils-driven choice list | `SalaryAllowanceTypesScreen` + `SalaryAllowanceTypeDetailsScreen` + `modals/salary_allowance_type_modals.dart` + `SalaryAllowanceTypeProvider` / `SalaryAllowanceTypeDetailsProvider` (the deduction pair adds a category and an optional cap) — see the [Salary Allowance & Deduction Types case study](#salary-allowance-types--salary-deduction-types-libscreenssalary) |
 | A selection-mode list with **two** bulk decisions (approve / reject) over only the pending rows, a sheet that confirms with remarks and then lists the records the server skipped, and a details page whose workflow buttons come from the record's `can_*` flags | `BonusRecordsScreen` + `BonusRecordProvider` + `modals/bonus_record_decision_modals.dart` + `BonusRecordDetailsScreen` — see the [Bonus Types & Bonus Records case study](#bonus-types--bonus-records-libscreenssalary) |
+| A details page with three tabs (record, an editable sub-collection, a paginated related list whose filter is an `Expansible` body under the search field with an `ExpandableFab`), plus analysis sheets that each own their provider (breakdown / validate / compare / analytics in a `KpiGrid`) | `SalaryStructureDetailsScreen` + `salary_structure_components_tab.dart` + `salary_structure_employees_tab.dart` + `modals/salary_structure_*` — see the [Salary Structures case study](#salary-structures-libscreenssalary) |
 | A create/edit form with several company-scoped paged, server-searched lookups loaded in one utils call and a reference-amount preview that fills (but never fixes) the amount | `BonusRecordFormModal` + `BonusRecordFormProvider` + `BonusBreakdownCard` (`utils/bonus_utils.dart`) |
 | A list screen with selection mode for bulk actions | `SelectionModeMixin` (`lib/providers/selection_mode_mixin.dart`) + `SelectionModeBar`/`SelectableListItem`/`BulkActionBar` (`lib/widgets/general/selection_mode_widgets.dart`), wired up in `lib/screens/salaryAdvance/salary_advance_management.dart` — see [§7](#list-screen-with-selection-mode-bulk-actions) and the Salary Advance Management case study |
 | A details page with several independent endpoints (one status each), a route-scoped provider and money actions (disburse / void with a confirm-then-retry step), plus a shared payment form | `SalaryAdvanceDetailsScreen` + `SalaryAdvanceDetailsProvider` + `utils/salary_advance_details_tabs.dart` + `utils/salary_advance_payment_section.dart` — see the [Details screen](#details-screen) notes in the Salary Advance Management case study |

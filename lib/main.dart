@@ -66,6 +66,8 @@ import 'package:nexora/providers/salaryProviders/salary_allowance_type_provider.
 import 'package:nexora/providers/salaryProviders/salary_deduction_type_details_provider.dart';
 import 'package:nexora/providers/salaryProviders/salary_deduction_type_provider.dart';
 import 'package:nexora/providers/salaryProviders/salary_grade_provider.dart';
+import 'package:nexora/providers/salaryProviders/salary_structure_details_provider.dart';
+import 'package:nexora/providers/salaryProviders/salary_structure_provider.dart';
 import 'package:nexora/providers/leaveManagementProviders/employee_leave_management_details_provider.dart';
 import 'package:nexora/providers/leaveManagementProviders/employee_leave_management_provider.dart';
 import 'package:nexora/providers/leaveManagementProviders/leave_balance_details_provider.dart';
@@ -105,6 +107,7 @@ import 'package:nexora/repositories/salaryRepositories/bonus_type_repository.dar
 import 'package:nexora/repositories/salaryRepositories/salary_allowance_type_repository.dart';
 import 'package:nexora/repositories/salaryRepositories/salary_deduction_type_repository.dart';
 import 'package:nexora/repositories/salaryRepositories/salary_grade_repository.dart';
+import 'package:nexora/repositories/salaryRepositories/salary_structure_repository.dart';
 import 'package:nexora/repositories/leaveManagementRepositories/employee_leave_management_repository.dart';
 import 'package:nexora/repositories/leaveManagementRepositories/employee_encashment_management_repository.dart';
 import 'package:nexora/repositories/leaveManagementRepositories/leave_balance_repository.dart';
@@ -273,6 +276,10 @@ Future<void> main() async {
         Provider(
           create: (context) =>
               SalaryGradeRepository(apiService: context.read<ApiService>()),
+        ),
+        Provider(
+          create: (context) =>
+              SalaryStructureRepository(apiService: context.read<ApiService>()),
         ),
         Provider(
           create: (context) => SalaryAllowanceTypeRepository(
@@ -569,6 +576,16 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => SalaryGradeProvider(
             repository: context.read<SalaryGradeRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => SalaryStructureProvider(
+            repository: context.read<SalaryStructureRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => SalaryStructureDetailsProvider(
+            repository: context.read<SalaryStructureRepository>(),
           ),
         ),
         ChangeNotifierProvider(

@@ -677,6 +677,39 @@ class ApiEndpoints {
   static String bonusRecordHistoryById(String pk) =>
       '$bonusRecordBaseUrl/$pk/history/';
 
+  // Salary Structures (`salary-structures`, service_payroll). Besides the usual
+  // CRUD + audit routes: clone, a breakdown / validate per structure, a compare
+  // and a company summary (all `analysis`), and the employees assigned to one.
+  static const String salaryStructureBaseUrl =
+      '/service_payroll/salary-structures';
+  static const String salaryStructureUtils = '$salaryStructureBaseUrl/utils/';
+  static const String salaryStructureFetch = '$salaryStructureBaseUrl/fetch-all/';
+  static String salaryStructureDetails(String pk) =>
+      '$salaryStructureBaseUrl/$pk/details/';
+  static const String salaryStructureCreate = '$salaryStructureBaseUrl/create/';
+  static String salaryStructureUpdate(String pk) =>
+      '$salaryStructureBaseUrl/$pk/update/';
+  static String salaryStructureDelete(String pk) =>
+      '$salaryStructureBaseUrl/$pk/delete/';
+  static String salaryStructureClone(String pk) =>
+      '$salaryStructureBaseUrl/$pk/clone/';
+  static String salaryStructureBreakdown(String pk) =>
+      '$salaryStructureBaseUrl/$pk/breakdown/';
+  static String salaryStructureValidate(String pk) =>
+      '$salaryStructureBaseUrl/$pk/validate/';
+  static const String salaryStructureCompare = '$salaryStructureBaseUrl/compare/';
+  static const String salaryStructureSummary = '$salaryStructureBaseUrl/summary/';
+  static String salaryStructureEmployees(String pk) =>
+      '$salaryStructureBaseUrl/$pk/employees/';
+  static String salaryStructureAssignEmployees(String pk) =>
+      '$salaryStructureBaseUrl/$pk/assign-employees/';
+  static String salaryStructureRemoveEmployees(String pk) =>
+      '$salaryStructureBaseUrl/$pk/remove-employees/';
+  static const String salaryStructureModelHistory =
+      '$salaryStructureBaseUrl/model-history/';
+  static String salaryStructureHistoryById(String pk) =>
+      '$salaryStructureBaseUrl/$pk/history/';
+
   // Salary Advance Management Endpoints (service_payroll backend — distinct
   // from the salary_advances/* block above, which belongs to the older
   // settings/signatory/approval placeholders).

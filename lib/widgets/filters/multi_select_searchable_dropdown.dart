@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/utils/color_utils.dart';
 
 import '../../theme/app_theme.dart';
 import '../forms/custom_text_form_field.dart';
@@ -486,12 +487,15 @@ class _SelectedChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final accentColor = Theme.of(context).brightness == Brightness.dark
+        ? AppTheme.primaryColor.toMaterialColor.shade600
+        : AppTheme.primaryColor.toMaterialColor;
     return Container(
       padding: const EdgeInsets.only(left: 8, right: 4, top: 2, bottom: 2),
       decoration: ShapeDecoration(
-        color: AppTheme.primaryColor.withAlpha(28),
+        color: accentColor.withAlpha(28),
         shape: RoundedSuperellipseBorder(
-          side: BorderSide(color: AppTheme.primaryColor.withAlpha(90)),
+          side: BorderSide(color: accentColor.withAlpha(90)),
           borderRadius: BorderRadius.circular(24),
         ),
       ),
@@ -501,8 +505,8 @@ class _SelectedChip extends StatelessWidget {
           Flexible(
             child: Text(
               label,
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                color: AppTheme.primaryColor,
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                color: accentColor,
                 fontWeight: FontWeight.w600,
               ),
               overflow: TextOverflow.ellipsis,
