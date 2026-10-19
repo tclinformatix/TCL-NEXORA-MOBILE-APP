@@ -2478,6 +2478,73 @@ category colours, default-amount validation). Tests: `test/helpers/salary_type_f
   after a delete have somewhere to go.
 - Not exercised against a live backend: shapes are read from the serializers and the web pages.
 
+### Bonus Types & Bonus Records (`lib/screens/salary/`)
+
+Feature keys `bonus-types` / `bonus-records` (`PermissionFeature.bonusTypes` / `bonusRecords`, group `salary`).
+Built from `service_payroll/urls.py`, `views/bonus/bonus_{type,record}.py`, `utils/utils_bonuses/` and the web's
+`salary/bonus-{types,records}/page.jsx` (+ `[id]/page.jsx`, modals, `bonusRecordsApi.js`). **Bonus Types** is the
+[allowance / deduction types](#salary-allowance-types--salary-deduction-types-libscreenssalary) shape again (list, details
+page, one create/edit form, reusing `salary_type_common_models.dart` and `salary_type_utils.dart`). **Bonus Records** adds a
+selection-mode list, an approval workflow on the details page and a form that looks things up. The backend's bulk *upload*
+(`bulk/…`) is not in the app.
+
+**Files:** `models/salary/bonus_type_models.dart`, `bonus_record_models.dart`; `repositories/salaryRepositories/bonus_type_repository.dart`,
+`bonus_record_repository.dart`; providers `BonusTypeProvider` / `BonusTypeDetailsProvider`, `BonusRecordProvider` (list,
+`with SelectionModeMixin<int>`), `BonusRecordDetailsProvider`, and `BonusRecordFormProvider` (owned by the form modal);
+screens `bonus_types_screen.dart`, `bonus_type_details_screen.dart`, `bonus_records_screen.dart`,
+`bonus_record_details_screen.dart`; modals `bonus_type_modals.dart`, `bonus_record_form_modal.dart`,
+`bonus_record_decision_modals.dart`; `utils/bonus_utils.dart` (formatting, status colours, `BonusBreakdownCard`). Tests:
+`test/helpers/bonus_fixtures.dart` (a fake for each repository), `test/models/bonus_models_test.dart`,
+`test/providers/bonus_providers_test.dart`, `test/widgets/bonus_type_screens_test.dart`, `bonus_record_screens_test.dart`.
+
+- **Selection mode follows the Salary Advance pattern, with two decisions instead of one.** Only `PENDING` rows are
+  selectable (`selectableIds` / `isItemSelectable`); entry is the app-bar menu's "Multi-Select" or a long press, both
+  silently doing nothing without `approve` or `reject` (the bar shows Approve / Reject buttons only for the permission held).
+  The card drops its horizontal margin because `SelectableListItem` pads the row. Selection is **per page**: every list
+  load prunes selected ids that left the screen (`_pruneSelection`), a company change leaves selection mode, and a failed
+  bulk call keeps the selection so it can be retried.
+- **A bulk call is one request that can half-succeed.** `bulk-action/` decides each record in its own savepoint and answers
+  `{total, succeeded, failed, results[]}` with HTTP 200 even when some were skipped. `BonusRecordProvider.bulkDecide`
+  returns the result (`null` only when the call itself failed): a clean run toasts and the sheet closes, a partial one swaps
+  the sheet to a per-record result list. The records are captured when the sheet opens, because deciding clears the selection
+  and reloads the list under it. Reject asks for a reason in both the single and bulk dialogs — the backend does not insist,
+  the web does.
+- **The details page trusts the record's `can_*` flags** (`can_edit`, `can_delete`, `can_approve`, `can_reject`,
+  `can_mark_as_paid`): each already folds in status and the caller's permission, so approve / reject / mark-as-paid are shown from
+  the flag alone (no `approve` permission request on that provider), while edit / delete also need the `update` / `delete`
+  permission checked there. The workflow actions are **app bar actions** (`buildDetailsAppBarActions`; at most two at a time —
+  approve + reject while pending, mark as paid once approved), while edit / delete / history stay in the FAB.
+  `BonusRecordDetailsProvider.actionInFlight` disables them while one runs, and a refusal still reloads the record because
+  someone has probably decided it first. Mark as Paid is in the app although only approve / reject were asked for: without it an
+  approved record is a dead end.
+- **The detail response has no company id** (only names), but the edit form needs one to scope its lookups, so the details
+  route takes a `BonusRecordDetailsArgs(id, companyId)` — the company the list was open on. Bonus types' details need only the id.
+- **Form lookups: a modal-owned provider with paged, server-searched lists.** `BonusRecordFormProvider` holds three
+  `PagedOptionList`s (employees, bonus types, pay periods) loaded in **one** utils call
+  (`?company_id=…&employee=true&bonus_type=true&pay_period=true`), plus the amount preview. The utils keys are
+  `employees`, `bonus_type` and `payperiods`, and only *active* bonus types are listed, so an edited record's own type is
+  prepended when the page lacks it. Edit skips the employee list (the employee is fixed and shown as a card). The list screen's
+  filter drawer batches the same call and re-searches per list through `_ServerSearch` (a debounced controller listener whose
+  `reset()` empties the box without searching, for Reset and company changes).
+- **The amount is always the user's.** `calculate-amount/` is a reference: the form shows the salary, the rule and the result
+  (`BonusBreakdownCard`) and, on **create only**, fills the amount from it (or the type's default amount when it can't be
+  worked out); the user can overwrite it, and "Use calculated" puts it back. A token discards a preview for a pair the user has
+  left. A failed preview shows its message and never blocks the form.
+- **Validation differs from the allowance / deduction types.** A percentage bonus may be exactly 100 (`0 < p <= 100`; those
+  types exclude 100); a fixed bonus needs an amount above zero; a performance bonus's baseline is optional. Whichever of
+  `default_amount` / `percentage` a type doesn't use is sent as `null`, which is how switching type on edit clears the old
+  one. The bonus name must be at least 3 characters. A bonus record's amount must be above zero (the web allows zero; the
+  serializer does not).
+- **A bonus type used by any record can't be deleted** (the backend says "Deactivate it instead"); the toast carries that.
+- **No header block on the details pages.** The record's name, code chip, company and status chip are the first
+  `InfoCardDetailed` ("… Information", using `InfoRow.valueWidget` for the chips), followed by the specifications, the description and
+  a separate "Audit Information" card (created / last updated); the body is wrapped in a `SafeArea`. The salary allowance and deduction
+  type details pages are built the same way.
+- **Test traps met here:** `SelectionModeBar` overflows 420px in the test font, so selection-mode tests install the
+  overflow-only `FlutterError.onError` filter *inside* the test (a `setUp` is overridden by the binding); the app bar's "More"
+  menu and the cards' menus are all `PopupMenuButton`s, so address the card's with `find.descendant(of: find.byType(BonusRecordListCard)…)`.
+- Not exercised against a live backend: shapes are read from the serializers and the web pages.
+
 ### Attendance Records file split
 
 `lib/screens/attendance/` — reference example of the
@@ -2532,6 +2599,8 @@ configuration. See [Reports catalogue and report screens](#reports-catalogue-and
 | A top-level screen whose tabs are each independent standalone lists (own permissions/filters/CRUD) | `lib/screens/attendance/overtime_screen.dart` + `overtime_record_tab.dart` — see the [Overtime case study](#overtime) |
 | A plain paginated list with **no details endpoint**: tap opens a read-only sheet, every action (edit / clone / delete / history) is in the card menu, filters include a debounced numeric range, and the provider keeps only the latest list answer | `SalaryGradesScreen` + `SalaryGradeListCard` + `modals/salary_grade_modals.dart` + `SalaryGradeProvider` — see the [Salary Grades case study](#salary-grades-libscreenssalary) |
 | A plain paginated list **with** a details endpoint: a card opens a single-page details screen (FAB: edit / delete / history), the list card's menu only has history, two providers (list, details), one create/edit form, and a utils-driven choice list | `SalaryAllowanceTypesScreen` + `SalaryAllowanceTypeDetailsScreen` + `modals/salary_allowance_type_modals.dart` + `SalaryAllowanceTypeProvider` / `SalaryAllowanceTypeDetailsProvider` (the deduction pair adds a category and an optional cap) — see the [Salary Allowance & Deduction Types case study](#salary-allowance-types--salary-deduction-types-libscreenssalary) |
+| A selection-mode list with **two** bulk decisions (approve / reject) over only the pending rows, a sheet that confirms with remarks and then lists the records the server skipped, and a details page whose workflow buttons come from the record's `can_*` flags | `BonusRecordsScreen` + `BonusRecordProvider` + `modals/bonus_record_decision_modals.dart` + `BonusRecordDetailsScreen` — see the [Bonus Types & Bonus Records case study](#bonus-types--bonus-records-libscreenssalary) |
+| A create/edit form with several company-scoped paged, server-searched lookups loaded in one utils call and a reference-amount preview that fills (but never fixes) the amount | `BonusRecordFormModal` + `BonusRecordFormProvider` + `BonusBreakdownCard` (`utils/bonus_utils.dart`) |
 | A list screen with selection mode for bulk actions | `SelectionModeMixin` (`lib/providers/selection_mode_mixin.dart`) + `SelectionModeBar`/`SelectableListItem`/`BulkActionBar` (`lib/widgets/general/selection_mode_widgets.dart`), wired up in `lib/screens/salaryAdvance/salary_advance_management.dart` — see [§7](#list-screen-with-selection-mode-bulk-actions) and the Salary Advance Management case study |
 | A details page with several independent endpoints (one status each), a route-scoped provider and money actions (disburse / void with a confirm-then-retry step), plus a shared payment form | `SalaryAdvanceDetailsScreen` + `SalaryAdvanceDetailsProvider` + `utils/salary_advance_details_tabs.dart` + `utils/salary_advance_payment_section.dart` — see the [Details screen](#details-screen) notes in the Salary Advance Management case study |
 | State shared by two providers (a mixin over `ChangeNotifier`) | `SalaryAdvanceErpPickersMixin` (`lib/providers/salaryAdvanceProviders/salary_advance_erp_pickers_mixin.dart`) |

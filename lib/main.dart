@@ -57,6 +57,10 @@ import 'package:nexora/providers/salaryAdvanceProviders/my_advances_provider.dar
 import 'package:nexora/providers/salaryAdvanceProviders/my_early_payout_details_provider.dart';
 import 'package:nexora/providers/salaryAdvanceProviders/my_early_payouts_provider.dart';
 import 'package:nexora/providers/salaryAdvanceProviders/salary_advance_management_provider.dart';
+import 'package:nexora/providers/salaryProviders/bonus_record_details_provider.dart';
+import 'package:nexora/providers/salaryProviders/bonus_record_provider.dart';
+import 'package:nexora/providers/salaryProviders/bonus_type_details_provider.dart';
+import 'package:nexora/providers/salaryProviders/bonus_type_provider.dart';
 import 'package:nexora/providers/salaryProviders/salary_allowance_type_details_provider.dart';
 import 'package:nexora/providers/salaryProviders/salary_allowance_type_provider.dart';
 import 'package:nexora/providers/salaryProviders/salary_deduction_type_details_provider.dart';
@@ -96,6 +100,8 @@ import 'package:nexora/repositories/salaryAdvanceRepositories/employee_early_pay
 import 'package:nexora/repositories/salaryAdvanceRepositories/my_advance_repository.dart';
 import 'package:nexora/repositories/salaryAdvanceRepositories/my_early_payout_repository.dart';
 import 'package:nexora/repositories/salaryAdvanceRepositories/salary_advance_management_repository.dart';
+import 'package:nexora/repositories/salaryRepositories/bonus_record_repository.dart';
+import 'package:nexora/repositories/salaryRepositories/bonus_type_repository.dart';
 import 'package:nexora/repositories/salaryRepositories/salary_allowance_type_repository.dart';
 import 'package:nexora/repositories/salaryRepositories/salary_deduction_type_repository.dart';
 import 'package:nexora/repositories/salaryRepositories/salary_grade_repository.dart';
@@ -277,6 +283,14 @@ Future<void> main() async {
           create: (context) => SalaryDeductionTypeRepository(
             apiService: context.read<ApiService>(),
           ),
+        ),
+        Provider(
+          create: (context) =>
+              BonusTypeRepository(apiService: context.read<ApiService>()),
+        ),
+        Provider(
+          create: (context) =>
+              BonusRecordRepository(apiService: context.read<ApiService>()),
         ),
         Provider(
           create: (context) => SalaryAdvanceManagementRepository(
@@ -575,6 +589,25 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => SalaryDeductionTypeDetailsProvider(
             repository: context.read<SalaryDeductionTypeRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) =>
+              BonusTypeProvider(repository: context.read<BonusTypeRepository>()),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => BonusTypeDetailsProvider(
+            repository: context.read<BonusTypeRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => BonusRecordProvider(
+            repository: context.read<BonusRecordRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => BonusRecordDetailsProvider(
+            repository: context.read<BonusRecordRepository>(),
           ),
         ),
         ChangeNotifierProvider(

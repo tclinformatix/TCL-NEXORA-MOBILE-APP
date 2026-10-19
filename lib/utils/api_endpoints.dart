@@ -636,6 +636,47 @@ class ApiEndpoints {
   static String salaryDeductionTypeHistoryById(String pk) =>
       '$salaryDeductionTypeBaseUrl/$pk/history/';
 
+  // Bonus Types (`bonus-types`, service_payroll): the same shape as the
+  // allowance / deduction types above.
+  static const String bonusTypeBaseUrl = '/service_payroll/bonus-types';
+  static const String bonusTypeUtils = '$bonusTypeBaseUrl/utils/';
+  static const String bonusTypeFetch = '$bonusTypeBaseUrl/fetch-all/';
+  static String bonusTypeDetails(String pk) => '$bonusTypeBaseUrl/$pk/details/';
+  static const String bonusTypeCreate = '$bonusTypeBaseUrl/create/';
+  static String bonusTypeUpdate(String pk) => '$bonusTypeBaseUrl/$pk/update/';
+  static String bonusTypeDelete(String pk) => '$bonusTypeBaseUrl/$pk/delete/';
+  static const String bonusTypeModelHistory = '$bonusTypeBaseUrl/model-history/';
+  static String bonusTypeHistoryById(String pk) =>
+      '$bonusTypeBaseUrl/$pk/history/';
+
+  // Bonus Records (`bonus-records`, service_payroll). Approve / reject / mark
+  // as paid are POSTs; `bulk-action/` decides many pending records at once.
+  // (The backend also has `bulk/…` upload routes; the app does not use them.)
+  static const String bonusRecordBaseUrl = '/service_payroll/bonus-records';
+  static const String bonusRecordUtils = '$bonusRecordBaseUrl/utils/';
+  static const String bonusRecordFetch = '$bonusRecordBaseUrl/fetch-all/';
+  static String bonusRecordDetails(String pk) =>
+      '$bonusRecordBaseUrl/$pk/details/';
+  static const String bonusRecordCalculateAmount =
+      '$bonusRecordBaseUrl/calculate-amount/';
+  static const String bonusRecordCreate = '$bonusRecordBaseUrl/create/';
+  static String bonusRecordUpdate(String pk) =>
+      '$bonusRecordBaseUrl/$pk/update/';
+  static String bonusRecordDelete(String pk) =>
+      '$bonusRecordBaseUrl/$pk/delete/';
+  static String bonusRecordApprove(String pk) =>
+      '$bonusRecordBaseUrl/$pk/approve/';
+  static String bonusRecordReject(String pk) =>
+      '$bonusRecordBaseUrl/$pk/reject/';
+  static String bonusRecordMarkAsPaid(String pk) =>
+      '$bonusRecordBaseUrl/$pk/mark-as-paid/';
+  static const String bonusRecordBulkAction =
+      '$bonusRecordBaseUrl/bulk-action/';
+  static const String bonusRecordModelHistory =
+      '$bonusRecordBaseUrl/model-history/';
+  static String bonusRecordHistoryById(String pk) =>
+      '$bonusRecordBaseUrl/$pk/history/';
+
   // Salary Advance Management Endpoints (service_payroll backend — distinct
   // from the salary_advances/* block above, which belongs to the older
   // settings/signatory/approval placeholders).

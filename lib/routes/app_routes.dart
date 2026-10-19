@@ -30,6 +30,10 @@ import '../screens/assetManagement/asset_subcategory_screen.dart';
 import '../screens/assetManagement/asset_screen.dart';
 import '../screens/attendance/attendance_reports_screen.dart';
 import '../screens/loan/loan_calculator_screen.dart';
+import '../screens/salary/bonus_record_details_screen.dart';
+import '../screens/salary/bonus_records_screen.dart';
+import '../screens/salary/bonus_type_details_screen.dart';
+import '../screens/salary/bonus_types_screen.dart';
 import '../screens/salary/salary_allowance_type_details_screen.dart';
 import '../screens/salary/salary_allowance_types_screen.dart';
 import '../screens/salary/salary_deduction_type_details_screen.dart';
@@ -131,6 +135,10 @@ class AppRoutes {
   static const String salaryDeductionTypes = '/salary/salary-deduction-type';
   static const String salaryDeductionTypeDetails =
       '/salary/salary-deduction-type/details';
+  static const String bonusTypes = '/salary/bonus-types';
+  static const String bonusTypeDetails = '/salary/bonus-types/details';
+  static const String bonusRecords = '/salary/bonus-records';
+  static const String bonusRecordDetails = '/salary/bonus-records/details';
 
   // Salary Advance Routes
   static const String salaryAdvanceSettings =
@@ -339,6 +347,8 @@ class AppRoutes {
         'salary-grade' => AppRoutes.salaryGrades,
         'salary-allowance-type' => AppRoutes.salaryAllowanceTypes,
         'salary-deduction-type' => AppRoutes.salaryDeductionTypes,
+        'bonus-types' => AppRoutes.bonusTypes,
+        'bonus-records' => AppRoutes.bonusRecords,
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
       };
     }
@@ -495,6 +505,17 @@ class AppRoutes {
     salaryDeductionTypeDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return SalaryDeductionTypeDetailsScreen(deductionTypeId: args);
+    },
+    bonusTypes: (context) => const BonusTypesScreen(),
+    bonusTypeDetails: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments as int;
+      return BonusTypeDetailsScreen(bonusTypeId: args);
+    },
+    bonusRecords: (context) => const BonusRecordsScreen(),
+    bonusRecordDetails: (context) {
+      final args =
+          ModalRoute.of(context)?.settings.arguments as BonusRecordDetailsArgs;
+      return BonusRecordDetailsScreen(args: args);
     },
 
     salaryAdvanceManagement: (context) => const SalaryAdvanceManagement(),
