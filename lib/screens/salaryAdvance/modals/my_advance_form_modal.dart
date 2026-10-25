@@ -207,13 +207,13 @@ class _MyAdvanceFormState extends State<_MyAdvanceForm> {
   }
 
   /// Asks how much may be requested against the chosen period. A period locked
-  /// by an approved payroll isn't asked: the form already says an early payout
-  /// is the way, and the projection is the expensive part.
+  /// by an approved payroll is asked too: the form points to an early payout
+  /// unless the answer is `BLOCKED` (the salary is already paid, or nothing is
+  /// left to pay), when the reason is shown instead — the web form's rule.
   void _loadHeadroom() {
     final provider = context.read<MyAdvanceFormProvider>();
     final id = _selectedPayPeriodId;
-    if (id == null ||
-        _selected(provider.payPeriods)?.approvedPayrollRunId != null) {
+    if (id == null) {
       provider.clearHeadroom();
       return;
     }
@@ -325,6 +325,13 @@ class _MyAdvanceFormState extends State<_MyAdvanceForm> {
     final overCap = exceedsAdvanceLimit(_amount, maxRequestable);
     final submitBlocked =
         payrollApproved || periodBlocked || overCap || headroomLoading;
+    // An approved payroll points to an early payout — unless the server says
+    // nothing can be paid at all, which the headroom panel explains.
+    // The server can also say so for a period the list didn't flag
+    // (`EARLY_PAYOUT`), with the run it reports.
+    final showApprovedNotice =
+        (payrollApproved || (evaluation?.isEarlyPayout ?? false)) &&
+        !(evaluation?.isBlocked ?? false);
     // The payroll run an early payout would be raised against: the period's
     // approved one, or the one the headroom itself reports.
     final earlyPayoutRunId = payrollApproved
@@ -375,25 +382,16 @@ class _MyAdvanceFormState extends State<_MyAdvanceForm> {
                 ),
               ),
             ),
-          if (payrollApproved) ...[
+          if (showApprovedNotice) ...[
             const SizedBox(height: 12),
-            InfoCard(
-              info:
-                  'Your payroll for ${selectedPeriod?.periodName ?? 'this period'} is already approved, so an advance can\'t be raised against it. Request an early payout instead, or choose a later recovery period.',
-              color: Colors.amber,
-              fontSize: textTheme.labelLarge?.fontSize,
+            AdvancePayrollApprovedCard(
+              periodName: periodName,
+              subject: 'Your',
+              onRequestEarlyPayout: earlyPayoutRunId == null
+                  ? null
+                  : () => _requestEarlyPayout(earlyPayoutRunId, periodName),
             ),
           ],
-          if (earlyPayoutRunId != null)
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton.icon(
-                onPressed: () =>
-                    _requestEarlyPayout(earlyPayoutRunId, periodName),
-                icon: const Icon(Icons.open_in_new_rounded, size: 16),
-                label: const Text('Request Early Payout'),
-              ),
-            ),
           const SizedBox(height: 16),
 
           CustomTextFormField(
@@ -414,7 +412,7 @@ class _MyAdvanceFormState extends State<_MyAdvanceForm> {
           ),
           const SizedBox(height: 16),
 
-          if (!payrollApproved) ...[
+          if (!showApprovedNotice) ...[
             if (_selectedPayPeriodId != null)
               SalaryAdvanceHeadroomPanel(
                 status: provider.headroomStatus,

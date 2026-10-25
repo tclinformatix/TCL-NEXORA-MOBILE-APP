@@ -303,7 +303,7 @@ period report is a smaller `AppBarChart` example.
 | `buildDetailsAppBarActions` + `DetailsBarAction` (`details_app_bar_actions.dart`) | The `actions` of every details screen's `CustomSliverAppBar`: Signatories icon first, then the screen's other actions, collapsing by count (>3 → overflow menu, 3 → compact icons, <3 → normal). See [App bar actions](#app-bar-actions-on-a-details-screen). || `SignatoryDetailsSection` + `showSignatoryModal` (`lib/widgets/sections/`) | The signatory chain of any record, opened as a modal from an app-bar icon — layers, decisions, overall-status chip, and a history page inside the same modal. See [Signatory approval modal](#signatory-approval-modal). |
 | `TimelineEntry` | Timeline row with an optional expandable body and connector. Pass `nodeChild` for a number, icon, or short text inside the circular node; it is padded and scaled down to stay inside the node. |
 | `LeavePolicyApprovalWorkflow` (`lib/widgets/sections/`) | Shared responsive approval-hierarchy editor/viewer used by Leave Policy forms and details. It renders optional line-manager/department-lead stages, signatory-skip rules, the mandatory final-sanction stage, and a live flow preview. Omit callbacks for read-only details mode. |
-| `PayrollBreakdownView` (`lib/widgets/sections/`) + `PayrollBreakdownModel` (`lib/models/payroll_breakdown_models.dart`) | The approved payroll snapshot (`payroll_breakdown` in a payroll-record-backed response): an Earnings & Additions / Deductions & Recoveries ledger (side by side from 640px wide, stacked below), payment-status chip, settlement strip ending in net payable, plus "Outstanding Brought Forward" (only when non-empty) and "Outstanding Deductions (Carried Forward)" cards. Mirrors the web `PayrollBreakdownView`; the model's getters take each figure from its section first and fall back to `totals`. Pass `breakdown: null` for the "no snapshot" card and `requestedAmount` to add a "Requested Early Payout" figure. |
+| `PayrollBreakdownView` (`lib/widgets/sections/`) + `PayrollBreakdownModel` (`lib/models/payroll_breakdown_models.dart`) | The approved payroll snapshot (`payroll_breakdown` in a payroll-record-backed response): an Earnings & Additions / Deductions & Recoveries ledger (side by side from 640px wide, stacked below), payment-status chip, settlement strip ending in net payable, plus "Outstanding Brought Forward" (only when non-empty) and "Outstanding Deductions (Carried Forward)" cards. Mirrors the web `PayrollBreakdownView`; the model's getters take each figure from its section first and fall back to `totals`. Pass `breakdown: null` for the "no snapshot" card and `requestedAmount` to add a "Requested Early Payout" figure; `projected: true` swaps the payment status for an "Estimate" chip (the advance forms' projected payslip). Earned-basis payrolls (`totals.salary_basis == 'EARNED'`) start from "Earned Salary" and list the unpaid days in brackets, as the web does. |
 | `PaginationNavigationWidget` | The `bottomNavigationBar` for every main paginated list — first/previous/next/last navigation, a page-size selector, and a compact current/total-page display that expands into the jump-to-page field. Pass the provider's `currentPage`, `totalPages`, `pageSize`, navigation callbacks, `onPageSizeChanged`, and a `jumpController`. |
 | `ExpandableFab` + `ActionButton` | Multi-action FAB (edit/delete/history/etc.) — pass 2+ `ActionButton`s as `children`. For exactly one available action, use a plain `FloatingActionButton` instead (see any `_buildFab` in the codebase for the "1 action → plain FAB, 2+ → ExpandableFab" branch). |
 | `selection_mode_widgets.dart` (`SelectionModeBar`, `SelectableListItem`, `BulkActionBar`) | The UI half of the [selection-mode bulk-action pattern](#list-screen-with-selection-mode-bulk-actions) — pairs with the `SelectionModeMixin` provider mixin ([§9](#9-provider-patterns)). `SelectableListItem` wraps a list card to add its checkbox/long-press/tap-to-toggle from the *outside*, so the card itself never needs to know selection mode exists. |
@@ -1313,7 +1313,7 @@ since bulk disburse + overview pushed this past three modals):
 | `salary_advance_management.dart` | List screen + `SalaryAdvanceListCard` (selection-mode-aware) + `_openXModal` handlers |
 | `salary_advance_details_screen.dart` | `SalaryAdvanceDetailsScreen` (route-scoped provider wrapper) + its view, the Details tab and the void / submit / delete dialogs |
 | `modals/salary_advance_form_modal.dart` | `SalaryAdvanceFormModal` (create **and** edit): employee → pay period → advance headroom card, HR's loan installment choices and the limit-aware amount field |
-| `utils/salary_advance_headroom_widgets.dart` | `SalaryAdvanceHeadroomPanel` (loading / error / the card), `SalaryAdvanceAmountField` (slider + 25/50/75/Max picks), `SalaryAdvanceLoanAdjustmentsEditor` + `LoanInstallmentChoice` / `loanAdjustmentsPayload` / `loanChoicesFromSaved` |
+| `utils/salary_advance_headroom_widgets.dart` | `SalaryAdvanceHeadroomPanel` (loading / error / the card; remembers whether the projected payslip is open across re-projections), `AdvanceAmountField` (slider + 25/50/75/Max picks; shared with the Emergency Advance forms via `label` / `capMessage`), `SalaryAdvanceLoanAdjustmentsEditor` + `LoanInstallmentChoice` / `loanAdjustmentsPayload` / `loanChoicesFromSaved` |
 | `modals/salary_advance_disburse_modal.dart` | `SalaryAdvanceBulkDisburseModal` (list) and `SalaryAdvanceDisburseModal` (details, one advance) — both thin shells over `SalaryAdvancePaymentSection` |
 | `modals/salary_advance_pay_period_modal.dart` | `SalaryAdvancePayPeriodModal` ("Pay Period Detail", `company-statistics`) |
 | `modals/salary_advance_overview_modal.dart` | `SalaryAdvanceOverviewModal` + its private KPI tile/section-card/list-row widgets |
@@ -1327,7 +1327,10 @@ Detail, ERP pickers, bulk disburse, overview) and `salary_advance_details_models
 incl. the saved `loan_adjustments`, employee statistics, disbursements, void result, application
 templates). The advance headroom response has no model of its own: it is the Emergency Advance
 feature's `EmergencyAdvanceHeadroomEvaluation` (`emergency_advance_payout_models.dart`), the same
-shape `creation-state/` embeds, and its card is that feature's `EmergencyAdvanceHeadroomCard`. Provider
+shape `creation-state/` embeds, and its card is that feature's `EmergencyAdvanceHeadroomCard`. The evaluation
+keeps the projection's `assumptions` and `warnings` as separate lists of `EmergencyAdvanceProjectionNote`
+(`code` + `message`; there is no merged `notes` any more) and parses `projection.breakdown` — the projected
+payslip — into a `PayrollBreakdownModel`. Provider
 state shared by both disburse flows lives in `SalaryAdvanceErpPickersMixin`
 (`lib/providers/salaryAdvanceProviders/`).
 
@@ -1506,8 +1509,12 @@ Triggered by a backend + web change; read from the backend's `service_payroll/ur
   loan installments (when the period recovers any) → limit card → amount → reason → remarks. It asks for
   the headroom when the period is picked, and again — debounced 400 ms, and not at all if the choices
   came back to what was last projected — when an installment choice changes. A period whose payroll is
-  already approved for the employee is **not** projected (the projection is the expensive part and the
-  warning card already says an early payout is the way). The loans stay listed while a re-projection is
+  already approved for the employee **is** projected too, as on the web: the "already approved" card with
+  Request Early Payout is shown only while the answer isn't `BLOCKED`; a `BLOCKED` answer (the salary is
+  already paid, or nothing is left to pay) shows the headroom panel's "No advance is possible for this
+  period" with the server's reason instead, since an early payout can't be raised either (the web's
+  `AdvanceLimitAside` rule). Skipping the call hid `BLOCKED` and offered a button that would fail. The
+  loans stay listed while a re-projection is
   in flight (`_loans`, a memo refreshed in `build`), and an employee or period change starts over.
 - **Submit is blocked** while the payroll is approved, the period can't take an advance, the amount is
   over `max_requestable`, the headroom is loading, or an installment choice hasn't been projected yet. It
@@ -1521,9 +1528,16 @@ Triggered by a backend + web change; read from the backend's `service_payroll/ur
 - The card is the Emergency Advance feature's `EmergencyAdvanceHeadroomCard`, updated rather than
   forked: the basic meter now measures `samePeriodAdvances`, adjusted loans appear in the ledger
   ("Car Loan: installment adjusted by HR ৳3,000.00 → ৳0.00") and an `EARLY_PAYOUT` answer gets its own
-  title. The amount field (`SalaryAdvanceAmountField`) adds a slider and 25/50/75/Max quick picks once the
-  limit is known; its slider snaps to ৳1 / ৳10 / ৳100 steps by limit size and always reaches the exact
-  limit at the far end. `ChoiceChip`s stand in for the web's button group on the loan rows
+  title. The card now lists the projection's assumptions as teal and its warnings as amber
+  `OutlinedInfoCard`s (amber is `shade800` in light mode only, plain amber text is unreadable there), and
+  "See the projected payslip" opens the projection's breakdown under the card — `PayrollBreakdownView(projected: true)`,
+  headed "Estimate" instead of Paid/Unpaid — and scrolls it into view (`Scrollable.ensureVisible` after the
+  frame). The card owns that toggle; `initiallyShowPayslip` / `onShowPayslipChanged` let a parent that
+  swaps the card for a spinner while re-projecting (`SalaryAdvanceHeadroomPanel`) keep it open. The amount
+  field (`AdvanceAmountField`, formerly `SalaryAdvanceAmountField`) adds a slider and 25/50/75/Max quick
+  picks once the limit is known; its slider snaps to ৳1 / ৳10 / ৳100 steps by limit size and always reaches
+  the exact limit at the far end (a limit with cents is written with two decimals, never rounded up past
+  it). `label` and `capMessage` let the emergency forms reuse it. `ChoiceChip`s stand in for the web's button group on the loan rows
   (`SegmentedButton` isn't used anywhere in the app).
 - **Single-period wording** (`isSinglePeriodAdvance`, `recoveryPlanLabel` in `salary_advance_utils.dart`)
   replaces "Installment: ৳x × 1" on the list card and the Details tab's Recovery card
@@ -1657,8 +1671,8 @@ shared fakes in `test/helpers/my_advance_fixtures.dart`.
   modal can't read a route-scoped provider (see [§7](#details-screen-with-tabs)). The rules are the management form's
   ([Pass 4](#pass-4-single-period-advances-and-the-advance-headroom)): no installment count (the payload always says
   `recovery_installments: 1`, and a draft raised with installments says saving switches it), the limit card and
-  `SalaryAdvanceAmountField` once a period is picked, submit held back while the amount is over the limit / the period can't take
-  an advance / the projection is loading but **not** when it merely failed, and an approved period is never projected. A headroom
+  `AdvanceAmountField` once a period is picked, submit held back while the amount is over the limit / the period can't take
+  an advance / the projection is loading but **not** when it merely failed, and an approved period is projected too — its early payout notice gives way to the headroom panel's "No advance is possible" when the answer is `BLOCKED` (salary already paid), as on the web. A headroom
   answer of `EARLY_PAYOUT` (the period wasn't flagged but the engine says the payroll is approved) offers the same early payout
   button, with the run from `projection.payroll_run.id`. The payload has no `loan_adjustments` key — the server refuses it here.
   The cards say "Repaid in full from one salary" for a single-period advance and keep "Installment: ৳x × n" for the older ones.
@@ -2186,9 +2200,14 @@ KPI summary), `EmergencyAdvancePayoutDetailsProvider` (resolving steps), `Emerge
 - **The create sheet owns its provider *and* makes the API call** (§7's exception): a refusal must stay next to the form that can fix it.
   Chain Company → Employee → Pay Period → creation state; each pick discards what hangs off it and stale responses are dropped by token. The
   state decides the aside card — `EmergencyAdvancePayableCard` (payroll route; outstanding salary is the cap) or
-  `EmergencyAdvanceHeadroomCard` (advance route; basic-salary and projected-net caps drawn as meters that fill as the amount is typed) — or a
+  `EmergencyAdvanceHeadroomCard` (advance route; basic-salary and projected-net caps drawn as meters that fill as the amount is typed, the
+  projection's assumptions / warnings, and the projected payslip on demand) — or a
   blocked card with the reason, plus an **Open record #N** button when `existing_record_id` is set (the sheet pops
-  `EmergencyAdvanceCreateResult.openExisting`). The amount is prefilled with `suggested_amount` and held to `max_amount`. On success the list
+  `EmergencyAdvanceCreateResult.openExisting`). The amount ("Amount Needed") is prefilled with `suggested_amount` and held to `max_amount`;
+  it is the shared `AdvanceAmountField`, so it has the slider and quick picks, with a payroll-specific `capMessage` ("what is left of the
+  approved salary") on the payroll route. The edit sheet uses the same field, limited to what the server will accept today — the
+  `resolution.headroom` cap for an advance-route record (which also shows the headroom card), the outstanding salary when payroll can pay
+  it — and blocks saving above it; the web's edit modal has neither (a deliberate addition). On success the list
   toasts, refetches page one and **opens the new record** (resolving it is the next thing anyone does).
 - **Edit sends only what changed.** The server re-checks a sent `amount` against what the route can pay today, so an unchanged amount could
   refuse an edit to the reason alone. The screen diffs against the loaded record and does nothing if nothing changed. Edit and delete stay
@@ -2782,7 +2801,7 @@ configuration. See [Reports catalogue and report screens](#reports-catalogue-and
 | Several independent multi-select pickers (one per row/layer) with their own search/pagination | `SignatoryEmployeePicker` (`lib/screens/leaveManagement/utils/signatory_employee_picker.dart`) used by `SignatoryLayerBulkCreateModal` |
 | A fake repository for provider / modal widget tests | `test/helpers/fake_signatory_layer_repository.dart` |
 | An HR twin of a self-service feature where the list screen and form modal can be shared too (extra run-scoped filter, capability interface for an extra form field, per-feature actions passed in) | `EmployeeEarlyPayoutsProvider` over `EarlyPayoutsProviderBase`, `EarlyPayoutsListScreen`, `EarlyPayoutFormModal` + `EarlyPayoutEmployeeSource` — see the [Employee Early Payouts case study](#employee-early-payouts-libscreenssalaryadvanceemployee_early_payouts_screendart-employee_early_payout_details_screendart) |
-| A shared payroll-snapshot (earnings vs deductions, carried forward) display, and a self-service create-a-Draft → details-page-actions feature with a company-scoped paginated lookup | `PayrollBreakdownView` (`lib/widgets/sections/payroll_breakdown_view.dart`) + `MyEarlyPayoutsProvider` / `MyEarlyPayoutDetailsProvider` + `my_early_payouts_screen.dart` — see the [My Early Payouts case study](#my-early-payouts-libscreenssalaryadvancemy_early_payouts_screendart-my_early_payout_details_screendart) |
+| A shared payroll-snapshot (earnings vs deductions, carried forward) display — `projected: true` for a forecast ("Estimate", no payment status), and an earned-basis layout (`salary_basis: EARNED`: Earned Salary plus unpaid days in brackets) — and a self-service create-a-Draft → details-page-actions feature with a company-scoped paginated lookup | `PayrollBreakdownView` (`lib/widgets/sections/payroll_breakdown_view.dart`) + `MyEarlyPayoutsProvider` / `MyEarlyPayoutDetailsProvider` + `my_early_payouts_screen.dart` — see the [My Early Payouts case study](#my-early-payouts-libscreenssalaryadvancemy_early_payouts_screendart-my_early_payout_details_screendart) |
 | A self-service twin of a management feature whose HR routes the employee can't call (own `…/employee/…` endpoints, one portfolio call feeding totals and tabs of cards with a top-right action menu), reusing the management details cards / schedule tab | `MyAdvancesProvider` + `my_advances_screen.dart` + `my_advance_details_screen.dart` + `utils/salary_advance_details_cards.dart` — see the [My Advances case study](#my-advances-libscreenssalaryadvancemy_advances_screendart-my_advance_details_screendart) |
 | A form modal that owns its option-list provider (created with the sheet, so it works from a list *and* a route-scoped details page) | `MyAdvanceFormModal` + `MyAdvanceFormProvider` |
 | A create form whose outcome the **server** decides from a chain of picks (route, maximum amount, or blocked), with employee side panels, stale-response guards per step and a refusal that stays in the sheet | `EmergencyAdvancePayoutCreateModal` + `EmergencyAdvancePayoutFormProvider` — see the [Emergency Advance case study](#emergency-advance--early-payouts-libscreenssalaryadvanceemergency_advance_payouts_screendart-emergency_advance_payout_details_screendart) |

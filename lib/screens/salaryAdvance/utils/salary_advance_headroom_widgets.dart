@@ -8,6 +8,7 @@ import '../../../utils/common_primitives.dart';
 import '../../../utils/input_formatting.dart';
 import '../../../widgets/cards/outlined_cards.dart';
 import '../../../widgets/forms/custom_text_form_field.dart';
+import '../../../widgets/general/chips.dart';
 import '../../../widgets/sections/payroll_breakdown_view.dart'
     show formatPayrollAmount;
 import 'emergency_advance_payout_widgets.dart'
@@ -28,6 +29,99 @@ const _amountPrefix = Padding(
 /// comparison is exact.
 bool exceedsAdvanceLimit(double amount, double? maxRequestable) =>
     maxRequestable != null && amount > maxRequestable;
+
+// ── Payroll already approved ─────────────────────────────────────────────────
+
+/// Shown in place of the limit when the chosen period's payroll is already
+/// approved: no advance can be raised against it, so an early payout is the way.
+/// [subject] is whose payroll it is ("This employee's" for HR, "Your" for the
+/// employee); [onRequestEarlyPayout] is null when there is no run to raise it
+/// against, which hides the button. Shared by both advance forms so they look
+/// the same.
+class AdvancePayrollApprovedCard extends StatelessWidget {
+  final String periodName;
+  final String subject;
+  final VoidCallback? onRequestEarlyPayout;
+
+  const AdvancePayrollApprovedCard({
+    super.key,
+    required this.periodName,
+    required this.subject,
+    this.onRequestEarlyPayout,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final name = periodName.isEmpty ? 'this period' : periodName;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: ShapeDecoration(
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+        color: Colors.amber.withAlpha(40),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 8,
+        children: [
+          Row(
+            spacing: 6,
+            children: [
+              const Icon(
+                Icons.account_balance_wallet_outlined,
+                color: Colors.amber,
+              ),
+              Expanded(child: Text('$name is already approved')),
+            ],
+          ),
+          Text(
+            "$subject payroll for $name is already approved, so an advance "
+            "can't be raised against it. Request an early payout instead, or "
+            "choose a later recovery period.",
+            style: textTheme.labelLarge,
+          ),
+          Wrap(
+            spacing: 6,
+            runSpacing: 2,
+            children: [
+              OutlinedChip(
+                label: 'Salary Advance',
+                labelStyle: textTheme.labelLarge?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  decoration: TextDecoration.lineThrough,
+                  color: Colors.grey,
+                ),
+                color: Colors.grey,
+              ),
+              const Icon(Icons.arrow_right_alt, color: Colors.grey),
+              OutlinedChip(
+                label: 'Early Payout',
+                fontSize: textTheme.labelLarge?.fontSize,
+                color: Colors.amber,
+              ),
+            ],
+          ),
+          if (onRequestEarlyPayout != null)
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: ElevatedButton.icon(
+                onPressed: onRequestEarlyPayout,
+                icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                label: const Text('Request Early Payout'),
+                style: ElevatedButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  backgroundColor: Colors.orange,
+                  foregroundColor: Colors.white,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
 
 // ── Headroom card ────────────────────────────────────────────────────────────
 

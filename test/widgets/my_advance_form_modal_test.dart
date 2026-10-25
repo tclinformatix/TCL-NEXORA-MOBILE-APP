@@ -242,16 +242,47 @@ void main() {
     });
 
     testWidgets('a period whose payroll is approved blocks the request and '
-        'offers the early payout, never projected', (tester) async {
+        'offers the early payout', (tester) async {
       final repo = await _open(tester, const MyAdvanceFormModal(companyId: 7));
 
       await _pickPeriod(tester, 'August 2027');
 
-      expect(find.textContaining('already approved'), findsOneWidget);
+      expect(find.text('August 2027 is already approved'), findsOneWidget);
       expect(find.text('Request Early Payout'), findsOneWidget);
-      expect(repo.headroomCalls, isEmpty);
+      // Asked anyway: the answer decides whether this notice is the right one.
+      expect(repo.headroomCalls, hasLength(1));
       expect(_submitEnabled(tester, 'Submit Request'), isFalse);
       expect(find.text('Max'), findsNothing);
+    });
+
+    testWidgets('an approved period whose salary cannot be paid says why '
+        'instead of offering an early payout', (tester) async {
+      final repo = FakeMyAdvanceRepository()
+        ..headroom = {
+          'scenario': 'BLOCKED',
+          'reason': 'The salary for August 2027 has already been paid.',
+          'headroom': null,
+          'projection': <String, dynamic>{},
+        };
+      await _open(
+        tester,
+        const MyAdvanceFormModal(companyId: 7),
+        repository: repo,
+      );
+
+      await _pickPeriod(tester, 'August 2027');
+
+      expect(
+        find.text('No advance is possible for this period'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('The salary for August 2027 has already been paid.'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('is already approved'), findsNothing);
+      expect(find.text('Request Early Payout'), findsNothing);
+      expect(_submitEnabled(tester, 'Submit Request'), isFalse);
     });
 
     testWidgets('Request Early Payout opens My Early Payouts pre-filled with '
@@ -295,10 +326,7 @@ void main() {
 
       await _pickPeriod(tester, 'July 2027');
 
-      expect(
-        find.text('Payroll for this period is already approved'),
-        findsOneWidget,
-      );
+      expect(find.text('July 2027 is already approved'), findsOneWidget);
       expect(_submitEnabled(tester, 'Submit Request'), isFalse);
       await tester.tap(find.text('Request Early Payout'));
       await tester.pumpAndSettle();
