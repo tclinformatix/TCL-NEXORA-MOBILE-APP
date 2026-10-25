@@ -3,9 +3,9 @@ import 'package:provider/provider.dart';
 
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../models/permission_models.dart';
-import '../../models/salary/salary_appraisal_models.dart';
-import '../../providers/salaryProviders/salary_appraisal_setting_details_provider.dart';
-import '../../providers/salaryProviders/salary_appraisal_setting_provider.dart';
+import '../../models/salaryAppraisal/salary_appraisal_models.dart';
+import '../../providers/salaryAppraisalProviders/salary_appraisal_setting_details_provider.dart';
+import '../../providers/salaryAppraisalProviders/salary_appraisal_setting_provider.dart';
 import '../../routes/app_routes.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/common_primitives.dart';

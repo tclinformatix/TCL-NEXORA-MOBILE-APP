@@ -7,10 +7,10 @@ import 'package:provider/provider.dart';
 
 import '../../../models/salary/bonus_record_models.dart'
     show BonusEmployeeOption;
-import '../../../models/salary/salary_increment_models.dart';
+import '../../../models/salaryAppraisal/salary_increment_models.dart';
 import '../../../models/salary/salary_type_common_models.dart';
-import '../../../providers/salaryProviders/salary_increment_form_provider.dart';
-import '../../../repositories/salaryRepositories/salary_increment_repository.dart';
+import '../../../providers/salaryAppraisalProviders/salary_increment_form_provider.dart';
+import '../../../repositories/salaryAppraisalRepositories/salary_increment_repository.dart';
 import '../../../theme/app_theme.dart';
 import '../../../utils/common_primitives.dart';
 import '../../../utils/input_formatting.dart';

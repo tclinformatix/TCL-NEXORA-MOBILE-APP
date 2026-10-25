@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../models/salary/bonus_record_models.dart' show BonusEmployeeOption;
 import '../../models/utils_paginated_list_model.dart';
-import '../../repositories/salaryRepositories/salary_appraisal_setting_repository.dart';
+import '../../repositories/salaryAppraisalRepositories/salary_appraisal_setting_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../leaveManagementProviders/paged_option_list.dart';

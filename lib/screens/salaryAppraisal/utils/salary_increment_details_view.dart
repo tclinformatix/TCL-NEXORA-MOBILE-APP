@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../models/permission_models.dart';
-import '../../../models/salary/salary_increment_models.dart';
-import '../../../providers/salaryProviders/salary_increment_details_provider_base.dart';
+import '../../../models/salaryAppraisal/salary_increment_models.dart';
+import '../../../providers/salaryAppraisalProviders/salary_increment_details_provider_base.dart';
 import '../../../routes/app_routes.dart';
 import '../../../theme/app_theme.dart';
 import '../../../utils/common_primitives.dart';

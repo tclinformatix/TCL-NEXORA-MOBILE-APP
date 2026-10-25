@@ -1,8 +1,8 @@
 import '../signatory_details_model.dart';
 import '../utils_paginated_list_model.dart';
-import 'bonus_record_models.dart' show BonusEmployeeOption;
-import 'salary_structure_models.dart' show isHourlySalaryType;
-import 'salary_type_common_models.dart';
+import '../salary/bonus_record_models.dart' show BonusEmployeeOption;
+import '../salary/salary_structure_models.dart' show isHourlySalaryType;
+import '../salary/salary_type_common_models.dart';
 
 // The models of the two salary increment features, which share their
 // responses: Employee Salary Increment Management (HR, `salary-increment-

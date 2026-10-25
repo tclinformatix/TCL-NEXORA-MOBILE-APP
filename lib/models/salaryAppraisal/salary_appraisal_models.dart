@@ -1,6 +1,6 @@
 import '../utils_paginated_list_model.dart';
-import 'bonus_record_models.dart' show BonusEmployeeOption;
-import 'salary_type_common_models.dart';
+import '../salary/bonus_record_models.dart' show BonusEmployeeOption;
+import '../salary/salary_type_common_models.dart';
 
 int _asInt(dynamic v, [int fallback = 0]) {
   if (v is int) return v;

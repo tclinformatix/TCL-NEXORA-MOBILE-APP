@@ -66,11 +66,13 @@ import 'package:nexora/providers/salaryProviders/salary_allowance_type_provider.
 import 'package:nexora/providers/salaryProviders/salary_deduction_type_details_provider.dart';
 import 'package:nexora/providers/salaryProviders/salary_deduction_type_provider.dart';
 import 'package:nexora/providers/salaryProviders/salary_grade_provider.dart';
-import 'package:nexora/providers/salaryProviders/my_salary_increments_provider.dart';
-import 'package:nexora/providers/salaryProviders/salary_appraisal_setting_details_provider.dart';
-import 'package:nexora/providers/salaryProviders/salary_appraisal_setting_provider.dart';
-import 'package:nexora/providers/salaryProviders/salary_increment_details_providers.dart';
-import 'package:nexora/providers/salaryProviders/salary_increment_management_provider.dart';
+import 'package:nexora/providers/salaryAppraisalProviders/my_salary_increments_provider.dart';
+import 'package:nexora/providers/salaryAppraisalProviders/salary_appraisal_details_providers.dart';
+import 'package:nexora/providers/salaryAppraisalProviders/salary_appraisal_list_providers.dart';
+import 'package:nexora/providers/salaryAppraisalProviders/salary_appraisal_setting_details_provider.dart';
+import 'package:nexora/providers/salaryAppraisalProviders/salary_appraisal_setting_provider.dart';
+import 'package:nexora/providers/salaryAppraisalProviders/salary_increment_details_providers.dart';
+import 'package:nexora/providers/salaryAppraisalProviders/salary_increment_management_provider.dart';
 import 'package:nexora/providers/salaryProviders/salary_structure_details_provider.dart';
 import 'package:nexora/providers/salaryProviders/salary_structure_provider.dart';
 import 'package:nexora/providers/leaveManagementProviders/employee_leave_management_details_provider.dart';
@@ -112,8 +114,9 @@ import 'package:nexora/repositories/salaryRepositories/bonus_type_repository.dar
 import 'package:nexora/repositories/salaryRepositories/salary_allowance_type_repository.dart';
 import 'package:nexora/repositories/salaryRepositories/salary_deduction_type_repository.dart';
 import 'package:nexora/repositories/salaryRepositories/salary_grade_repository.dart';
-import 'package:nexora/repositories/salaryRepositories/salary_appraisal_setting_repository.dart';
-import 'package:nexora/repositories/salaryRepositories/salary_increment_repository.dart';
+import 'package:nexora/repositories/salaryAppraisalRepositories/salary_appraisal_record_repository.dart';
+import 'package:nexora/repositories/salaryAppraisalRepositories/salary_appraisal_setting_repository.dart';
+import 'package:nexora/repositories/salaryAppraisalRepositories/salary_increment_repository.dart';
 import 'package:nexora/repositories/salaryRepositories/salary_structure_repository.dart';
 import 'package:nexora/repositories/leaveManagementRepositories/employee_leave_management_repository.dart';
 import 'package:nexora/repositories/leaveManagementRepositories/employee_encashment_management_repository.dart';
@@ -301,6 +304,17 @@ Future<void> main() async {
         Provider(
           create: (context) =>
               MySalaryIncrementRepository(apiService: context.read<ApiService>()),
+        ),
+        Provider(
+          create: (context) => HrSalaryAppraisalRepository(
+            apiService: context.read<ApiService>(),
+            downloadManager: context.read<DownloadManager>(),
+          ),
+        ),
+        Provider(
+          create: (context) => AutoSalaryAppraisalRepository(
+            apiService: context.read<ApiService>(),
+          ),
         ),
         Provider(
           create: (context) => SalaryAllowanceTypeRepository(
@@ -637,6 +651,26 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => MySalaryIncrementDetailsProvider(
             repository: context.read<MySalaryIncrementRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => HrSalaryAppraisalProvider(
+            repository: context.read<HrSalaryAppraisalRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => HrSalaryAppraisalDetailsProvider(
+            repository: context.read<HrSalaryAppraisalRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => AutoSalaryAppraisalProvider(
+            repository: context.read<AutoSalaryAppraisalRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => AutoSalaryAppraisalDetailsProvider(
+            repository: context.read<AutoSalaryAppraisalRepository>(),
           ),
         ),
         ChangeNotifierProvider(

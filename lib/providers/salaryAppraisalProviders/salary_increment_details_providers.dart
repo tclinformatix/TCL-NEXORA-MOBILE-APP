@@ -1,6 +1,6 @@
 import '../../models/audit_history_models.dart';
 import '../../models/salary/salary_type_common_models.dart';
-import '../../repositories/salaryRepositories/salary_increment_repository.dart';
+import '../../repositories/salaryAppraisalRepositories/salary_increment_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';

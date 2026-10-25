@@ -2,9 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/permission_models.dart';
-import '../../models/salary/salary_increment_models.dart';
+import '../../models/salaryAppraisal/salary_increment_models.dart';
 import '../../models/salary/salary_type_common_models.dart';
-import '../../repositories/salaryRepositories/salary_increment_repository.dart';
+import '../../repositories/salaryAppraisalRepositories/salary_increment_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/pagination_utils.dart';

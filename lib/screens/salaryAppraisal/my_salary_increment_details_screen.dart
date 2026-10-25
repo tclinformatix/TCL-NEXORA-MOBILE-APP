@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../../models/salary/salary_increment_models.dart';
-import '../../providers/salaryProviders/my_salary_increments_provider.dart';
-import '../../providers/salaryProviders/salary_increment_details_providers.dart';
-import '../../repositories/salaryRepositories/salary_increment_repository.dart';
+import '../../models/salaryAppraisal/salary_increment_models.dart';
+import '../../providers/salaryAppraisalProviders/my_salary_increments_provider.dart';
+import '../../providers/salaryAppraisalProviders/salary_increment_details_providers.dart';
+import '../../repositories/salaryAppraisalRepositories/salary_increment_repository.dart';
 import 'modals/salary_increment_form_modal.dart';
 import 'utils/salary_increment_details_view.dart';
 import 'utils/salary_increment_utils.dart';

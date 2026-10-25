@@ -3,8 +3,8 @@ import 'package:provider/provider.dart';
 
 import '../../models/permission_models.dart';
 import '../../models/salary/salary_type_common_models.dart';
-import '../../providers/salaryProviders/my_salary_increments_provider.dart';
-import '../../repositories/salaryRepositories/salary_increment_repository.dart';
+import '../../providers/salaryAppraisalProviders/my_salary_increments_provider.dart';
+import '../../repositories/salaryAppraisalRepositories/salary_increment_repository.dart';
 import '../../routes/app_routes.dart';
 import '../../widgets/filters/entity_filter_dropdown.dart';
 import '../../widgets/filters/feature_filter_drawer.dart';

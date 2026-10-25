@@ -6,10 +6,10 @@ import 'package:provider/provider.dart';
 
 import '../../../models/salary/bonus_record_models.dart'
     show BonusEmployeeOption;
-import '../../../models/salary/salary_appraisal_models.dart';
+import '../../../models/salaryAppraisal/salary_appraisal_models.dart';
 import '../../../models/salary/salary_type_common_models.dart';
-import '../../../providers/salaryProviders/salary_appraisal_employee_picker_provider.dart';
-import '../../../repositories/salaryRepositories/salary_appraisal_setting_repository.dart';
+import '../../../providers/salaryAppraisalProviders/salary_appraisal_employee_picker_provider.dart';
+import '../../../repositories/salaryAppraisalRepositories/salary_appraisal_setting_repository.dart';
 import '../../../theme/app_theme.dart';
 import '../../../utils/common_primitives.dart';
 import '../../../utils/input_formatting.dart';

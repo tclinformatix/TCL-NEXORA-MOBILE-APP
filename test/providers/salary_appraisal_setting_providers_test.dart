@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:nexora/models/salary/salary_appraisal_models.dart';
-import 'package:nexora/providers/salaryProviders/salary_appraisal_employee_picker_provider.dart';
-import 'package:nexora/providers/salaryProviders/salary_appraisal_setting_details_provider.dart';
-import 'package:nexora/providers/salaryProviders/salary_appraisal_setting_provider.dart';
+import 'package:nexora/models/salaryAppraisal/salary_appraisal_models.dart';
+import 'package:nexora/providers/salaryAppraisalProviders/salary_appraisal_employee_picker_provider.dart';
+import 'package:nexora/providers/salaryAppraisalProviders/salary_appraisal_setting_details_provider.dart';
+import 'package:nexora/providers/salaryAppraisalProviders/salary_appraisal_setting_provider.dart';
 import 'package:nexora/utils/common_primitives.dart';
 import 'package:toastification/toastification.dart';
 

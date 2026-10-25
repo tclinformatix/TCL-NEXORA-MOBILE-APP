@@ -2,10 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nexora/models/audit_history_models.dart';
 import 'package:nexora/models/salary/bonus_record_models.dart'
     show BonusEmployeeOption;
-import 'package:nexora/models/salary/salary_increment_models.dart';
+import 'package:nexora/models/salaryAppraisal/salary_increment_models.dart';
 import 'package:nexora/models/salary/salary_type_common_models.dart';
 import 'package:nexora/models/utils_paginated_list_model.dart';
-import 'package:nexora/repositories/salaryRepositories/salary_increment_repository.dart';
+import 'package:nexora/repositories/salaryAppraisalRepositories/salary_increment_repository.dart';
 import 'package:nexora/utils/api_exception.dart';
 
 import 'salary_structure_fixtures.dart' show emptyHistory;

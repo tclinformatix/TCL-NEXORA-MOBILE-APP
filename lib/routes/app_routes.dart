@@ -34,6 +34,10 @@ import '../screens/salary/bonus_record_details_screen.dart';
 import '../screens/salary/bonus_records_screen.dart';
 import '../screens/salary/bonus_type_details_screen.dart';
 import '../screens/salary/bonus_types_screen.dart';
+import '../screens/salaryAppraisal/auto_salary_appraisal_details_screen.dart';
+import '../screens/salaryAppraisal/auto_salary_appraisal_screen.dart';
+import '../screens/salaryAppraisal/hr_salary_appraisal_details_screen.dart';
+import '../screens/salaryAppraisal/hr_salary_appraisal_screen.dart';
 import '../screens/salaryAppraisal/my_salary_increment_details_screen.dart';
 import '../screens/salaryAppraisal/my_salary_increments_screen.dart';
 import '../screens/salaryAppraisal/salary_appraisal_setting_details_screen.dart';
@@ -155,6 +159,14 @@ class AppRoutes {
       '/salary-appraisal/employee-salary-increment-management';
   static const String salaryIncrementManagementDetails =
       '/salary-appraisal/employee-salary-increment-management/details';
+  static const String hrSalaryAppraisal =
+      '/salary-appraisal/hr-salary-appraisal';
+  static const String hrSalaryAppraisalDetails =
+      '/salary-appraisal/hr-salary-appraisal/details';
+  static const String autoSalaryAppraisals =
+      '/salary-appraisal/auto-created-appraisals';
+  static const String autoSalaryAppraisalDetails =
+      '/salary-appraisal/auto-created-appraisals/details';
 
   static const String salaryAllowanceTypes = '/salary/salary-allowance-type';
   static const String salaryAllowanceTypeDetails =
@@ -387,6 +399,8 @@ class AppRoutes {
         'employee-salary-increment-request' => AppRoutes.mySalaryIncrements,
         'employee-salary-increment-management' =>
           AppRoutes.salaryIncrementManagement,
+        'hr-salary-appraisal' => AppRoutes.hrSalaryAppraisal,
+        'auto-created-appraisals' => AppRoutes.autoSalaryAppraisals,
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
       };
     }
@@ -558,6 +572,16 @@ class AppRoutes {
           ModalRoute.of(context)?.settings.arguments
               as SalaryIncrementDetailsArgs;
       return SalaryIncrementManagementDetailsScreen(args: args);
+    },
+    hrSalaryAppraisal: (context) => const HrSalaryAppraisalScreen(),
+    hrSalaryAppraisalDetails: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments as int;
+      return HrSalaryAppraisalDetailsScreen(recordId: args);
+    },
+    autoSalaryAppraisals: (context) => const AutoSalaryAppraisalScreen(),
+    autoSalaryAppraisalDetails: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments as int;
+      return AutoSalaryAppraisalDetailsScreen(recordId: args);
     },
     salaryAllowanceTypes: (context) => const SalaryAllowanceTypesScreen(),
     salaryAllowanceTypeDetails: (context) {

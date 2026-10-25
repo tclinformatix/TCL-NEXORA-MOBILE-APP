@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart' show protected;
 
 import '../../models/audit_history_models.dart';
-import '../../models/salary/salary_increment_models.dart';
+import '../../models/salaryAppraisal/salary_increment_models.dart';
 import '../../models/salary/salary_type_common_models.dart';
 import '../../services/api_service.dart';
 import '../../utils/api_endpoints.dart';
@@ -56,11 +56,44 @@ class SalaryIncrementEndpoints {
   );
 }
 
+/// What a form that picks a designation, salary structure, location and
+/// department (and, for HR, an employee) needs from a repository: a company's
+/// paged utils lists, answered in one call. The salary increment and salary
+/// appraisal repositories all serve it.
+abstract interface class SalaryIncrementOptionsSource {
+  /// `GET utils/?company_id=…` with any of the paged lists switched on.
+  /// [pageParams] is the previous page's `nextPageQueryParams`.
+  Future<SalaryIncrementUtilsResponse> fetchOptions({
+    required int companyId,
+    bool designations = false,
+    bool salaryStructures = false,
+    bool locations = false,
+    bool departments = false,
+    bool employees = false,
+    String? designationSearch,
+    String? salaryStructureSearch,
+    String? locationSearch,
+    String? departmentSearch,
+    String? employeeSearch,
+    Map<String, dynamic>? pageParams,
+  });
+}
+
+/// A repository that can tell what an employee is paid today, which a form
+/// shows above the percentage it asks for. Not every options source can (the
+/// automated appraisal approval starts from the figure on the record).
+abstract interface class SalaryIncrementCurrentSalarySource {
+  Future<SalaryIncrementCurrentSalary> fetchCurrentSalary({String? employeeId});
+}
+
 /// What the two salary increment repositories share: the utils lookups, the
 /// current salary, loading a request and the four calls that change one
 /// (create, update, cancel, submit). Listing differs per feature (HR is
 /// company-scoped and searchable) and lives in the subclasses.
-abstract class SalaryIncrementRepositoryBase {
+abstract class SalaryIncrementRepositoryBase
+    implements
+        SalaryIncrementOptionsSource,
+        SalaryIncrementCurrentSalarySource {
   @protected
   final ApiService apiService;
   @protected
@@ -89,6 +122,7 @@ abstract class SalaryIncrementRepositoryBase {
   /// first load can batch them into one call. [pageParams] is the previous
   /// page's `nextPageQueryParams`, passed through unchanged for "Load More".
   /// `employees` is only answered by the HR endpoint.
+  @override
   Future<SalaryIncrementUtilsResponse> fetchOptions({
     required int companyId,
     bool designations = false,
@@ -129,6 +163,7 @@ abstract class SalaryIncrementRepositoryBase {
 
   /// `GET current-salary/` — the salary assignment in force today. HR names the
   /// employee ([employeeId]); the employee's own endpoint needs nothing.
+  @override
   Future<SalaryIncrementCurrentSalary> fetchCurrentSalary({
     String? employeeId,
   }) async {

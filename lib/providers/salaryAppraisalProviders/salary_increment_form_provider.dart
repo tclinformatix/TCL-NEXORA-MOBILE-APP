@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/salary/bonus_record_models.dart' show BonusEmployeeOption;
-import '../../models/salary/salary_increment_models.dart';
+import '../../models/salaryAppraisal/salary_increment_models.dart';
 import '../../models/utils_paginated_list_model.dart';
-import '../../repositories/salaryRepositories/salary_increment_repository.dart';
+import '../../repositories/salaryAppraisalRepositories/salary_increment_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
@@ -19,13 +19,17 @@ const String _networkError =
 /// departments (and, for HR, its active employees) are paged, server-searched
 /// lists; the first page of each loads in **one** utils call. The create form
 /// can change company, which starts the lists over; the edit form fixes it.
+///
+/// It serves the salary appraisal forms too: any [SalaryIncrementOptionsSource]
+/// will do, and [loadCurrentSalary] is a no-op for one that cannot tell what an
+/// employee is paid (the automated appraisal approval).
 class SalaryIncrementFormProvider extends ChangeNotifier {
-  final SalaryIncrementRepositoryBase _repository;
+  final SalaryIncrementOptionsSource _repository;
   final bool _withEmployees;
   int? _companyId;
 
   SalaryIncrementFormProvider({
-    required SalaryIncrementRepositoryBase repository,
+    required SalaryIncrementOptionsSource repository,
     int? companyId,
     bool withEmployees = false,
   }) : _repository = repository,
@@ -250,10 +254,21 @@ class SalaryIncrementFormProvider extends ChangeNotifier {
   String? get currentSalaryError => _salaryError;
   SalaryIncrementCurrentSalary? get currentSalary => _currentSalary;
 
+  /// The repository as a source of salaries, or null when it can't tell what an
+  /// employee is paid.
+  SalaryIncrementCurrentSalarySource? get _salarySource =>
+      switch (_repository) {
+        final SalaryIncrementCurrentSalarySource source => source,
+        _ => null,
+      };
+
   /// The salary a new request starts from: [employeeId]'s for HR, the signed-in
   /// employee's own when null. An employee with no active salary structure is
   /// an error the form shows (the backend refuses the request).
   Future<void> loadCurrentSalary({String? employeeId}) async {
+    final source = _salarySource;
+    if (source == null) return;
+
     final token = ++_salaryToken;
     _salaryStatus = DataUiStatus.loading;
     _salaryError = null;
@@ -261,9 +276,7 @@ class SalaryIncrementFormProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final salary = await _repository.fetchCurrentSalary(
-        employeeId: employeeId,
-      );
+      final salary = await source.fetchCurrentSalary(employeeId: employeeId);
       if (token != _salaryToken) return;
       _currentSalary = salary;
       _salaryStatus = DataUiStatus.loaded;

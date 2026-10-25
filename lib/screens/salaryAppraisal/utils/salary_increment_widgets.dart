@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../models/salary/salary_increment_models.dart';
+import '../../../models/salaryAppraisal/salary_increment_models.dart';
 import '../../../models/salary/salary_type_common_models.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/general/chips.dart';

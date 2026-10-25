@@ -645,7 +645,8 @@ class ApiEndpoints {
   static const String bonusTypeCreate = '$bonusTypeBaseUrl/create/';
   static String bonusTypeUpdate(String pk) => '$bonusTypeBaseUrl/$pk/update/';
   static String bonusTypeDelete(String pk) => '$bonusTypeBaseUrl/$pk/delete/';
-  static const String bonusTypeModelHistory = '$bonusTypeBaseUrl/model-history/';
+  static const String bonusTypeModelHistory =
+      '$bonusTypeBaseUrl/model-history/';
   static String bonusTypeHistoryById(String pk) =>
       '$bonusTypeBaseUrl/$pk/history/';
 
@@ -683,7 +684,8 @@ class ApiEndpoints {
   static const String salaryStructureBaseUrl =
       '/service_payroll/salary-structures';
   static const String salaryStructureUtils = '$salaryStructureBaseUrl/utils/';
-  static const String salaryStructureFetch = '$salaryStructureBaseUrl/fetch-all/';
+  static const String salaryStructureFetch =
+      '$salaryStructureBaseUrl/fetch-all/';
   static String salaryStructureDetails(String pk) =>
       '$salaryStructureBaseUrl/$pk/details/';
   static const String salaryStructureCreate = '$salaryStructureBaseUrl/create/';
@@ -697,8 +699,10 @@ class ApiEndpoints {
       '$salaryStructureBaseUrl/$pk/breakdown/';
   static String salaryStructureValidate(String pk) =>
       '$salaryStructureBaseUrl/$pk/validate/';
-  static const String salaryStructureCompare = '$salaryStructureBaseUrl/compare/';
-  static const String salaryStructureSummary = '$salaryStructureBaseUrl/summary/';
+  static const String salaryStructureCompare =
+      '$salaryStructureBaseUrl/compare/';
+  static const String salaryStructureSummary =
+      '$salaryStructureBaseUrl/summary/';
   static String salaryStructureEmployees(String pk) =>
       '$salaryStructureBaseUrl/$pk/employees/';
   static String salaryStructureAssignEmployees(String pk) =>
@@ -777,6 +781,55 @@ class ApiEndpoints {
       '$mySalaryIncrementBaseUrl/$pk/cancel/';
   static String mySalaryIncrementSubmit(String pk) =>
       '$mySalaryIncrementBaseUrl/$pk/submit/';
+
+  // Employee Salary Appraisal Management (`hr-salary-appraisal`): the
+  // appraisals HR raises directly. Its PDF / Excel report belongs to the same
+  // permission feature and lists the salary change history.
+  static const String hrSalaryAppraisalBaseUrl =
+      '/salary_appraisal/hr-salary-appraisal';
+  static const String hrSalaryAppraisalUtils =
+      '$hrSalaryAppraisalBaseUrl/utils/';
+  static const String hrSalaryAppraisalCurrentSalary =
+      '$hrSalaryAppraisalBaseUrl/current-salary/';
+  static const String hrSalaryAppraisalFetch =
+      '$hrSalaryAppraisalBaseUrl/fetch/';
+  static String hrSalaryAppraisalDetails(String pk) =>
+      '$hrSalaryAppraisalBaseUrl/$pk/details/';
+  static const String hrSalaryAppraisalCreate =
+      '$hrSalaryAppraisalBaseUrl/create/';
+  static String hrSalaryAppraisalUpdate(String pk) =>
+      '$hrSalaryAppraisalBaseUrl/$pk/update/';
+  static String hrSalaryAppraisalDelete(String pk) =>
+      '$hrSalaryAppraisalBaseUrl/$pk/delete/';
+  static const String hrSalaryAppraisalModelHistory =
+      '$hrSalaryAppraisalBaseUrl/model-history/';
+  static String hrSalaryAppraisalHistoryById(String pk) =>
+      '$hrSalaryAppraisalBaseUrl/$pk/history/';
+  static const String salaryAppraisalReportPdf =
+      '/salary_appraisal/generate-report/export-pdf/';
+  static const String salaryAppraisalReportExcel =
+      '/salary_appraisal/generate-report/export-excel/';
+
+  // Automated Salary Appraisals (`auto-created-appraisals`): the appraisals
+  // the yearly policy creates, which HR approves or rejects.
+  static const String autoSalaryAppraisalBaseUrl =
+      '/salary_appraisal/company-salary-appraisal';
+  static const String autoSalaryAppraisalUtils =
+      '$autoSalaryAppraisalBaseUrl/utils/';
+  static const String autoSalaryAppraisalFetch =
+      '$autoSalaryAppraisalBaseUrl/fetch/';
+  static String autoSalaryAppraisalDetails(String pk) =>
+      '$autoSalaryAppraisalBaseUrl/$pk/details/';
+  static String autoSalaryAppraisalApprove(String pk) =>
+      '$autoSalaryAppraisalBaseUrl/$pk/approve/';
+  static String autoSalaryAppraisalReject(String pk) =>
+      '$autoSalaryAppraisalBaseUrl/$pk/reject/';
+  static String autoSalaryAppraisalDelete(String pk) =>
+      '$autoSalaryAppraisalBaseUrl/$pk/delete/';
+  static const String autoSalaryAppraisalModelHistory =
+      '$autoSalaryAppraisalBaseUrl/model-history/';
+  static String autoSalaryAppraisalHistoryById(String pk) =>
+      '$autoSalaryAppraisalBaseUrl/$pk/history/';
 
   // Salary Advance Management Endpoints (service_payroll backend — distinct
   // from the salary_advances/* block above, which belongs to the older

@@ -433,11 +433,11 @@ const Map<String, dynamic> featurePriorities = {
       },
       'hr-salary-appraisal': {
         'priority': 4,
-        'label': 'HR Salary Appraisal',
+        'label': 'Employee Salary Appraisal Management',
       },
       'auto-created-appraisals': {
         'priority': 5,
-        'label': 'Auto Created Appraisals',
+        'label': 'Automated Salary Appraisals',
       },
       // 'salary-increment-approval': {
       //   'priority': 6,

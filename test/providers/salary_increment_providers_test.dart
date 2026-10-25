@@ -1,10 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:nexora/models/salary/salary_increment_models.dart';
-import 'package:nexora/providers/salaryProviders/my_salary_increments_provider.dart';
-import 'package:nexora/providers/salaryProviders/salary_increment_details_providers.dart';
-import 'package:nexora/providers/salaryProviders/salary_increment_form_provider.dart';
-import 'package:nexora/providers/salaryProviders/salary_increment_management_provider.dart';
+import 'package:nexora/models/salaryAppraisal/salary_increment_models.dart';
+import 'package:nexora/providers/salaryAppraisalProviders/my_salary_increments_provider.dart';
+import 'package:nexora/providers/salaryAppraisalProviders/salary_increment_details_providers.dart';
+import 'package:nexora/providers/salaryAppraisalProviders/salary_increment_form_provider.dart';
+import 'package:nexora/providers/salaryAppraisalProviders/salary_increment_management_provider.dart';
 import 'package:nexora/utils/common_primitives.dart';
 import 'package:toastification/toastification.dart';
 
