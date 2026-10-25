@@ -351,42 +351,54 @@ const Map<String, dynamic> featurePriorities = {
     'icon': Icons.payment_rounded,
     'label': 'Payroll',
     'children': {
-      'pay-period': {
-        'priority': 1,
-        'label': 'Pay Period',
-      },
-      'payment-method-management': {
-        'priority': 2,
-        'label': 'Payment Method Management',
-      },
-      'payroll-approval': {
-        'priority': 3,
-        'label': 'Payroll Approval',
-      },
-      'payroll-record-management': {
-        'priority': 4,
-        'label': 'Payroll Record Management',
-      },
-      'payroll-run-management': {
-        'priority': 5,
-        'label': 'Payroll Run Management',
-      },
       'payroll-settings': {
-        'priority': 6,
+        'priority': 1,
         'label': 'Payroll Settings',
       },
-      'payroll-signatory': {
-        'priority': 7,
-        'label': 'Payroll Signatory',
+      'pay-period': {
+        'priority': 2,
+        'label': 'Pay Period',
       },
-      'tax-brackets': {
-        'priority': 8,
-        'label': 'Tax Brackets',
+      'payroll-run-management': {
+        'priority': 3,
+        'label': 'Payroll Run Management',
+      },
+      'payroll-disbursement': {
+        'priority': 4,
+        'label': 'Payroll Disbursement',
+      },
+      'payroll-record-management': {
+        'priority': 5,
+        'label': 'Payroll Record Management',
+      },
+      'bank-advice': {
+        'priority': 6,
+        'label': 'Bank Advice',
+      },
+      'payroll-reports': {
+        'priority': 7,
+        'label': 'Payroll Reports',
       },
       'tax-management': {
-        'priority': 9,
+        'priority': 8,
         'label': 'Tax Management',
       },
+      // 'payment-method-management': {
+      //   'priority': 2,
+      //   'label': 'Payment Method Management',
+      // },
+      // 'payroll-approval': {
+      //   'priority': 3,
+      //   'label': 'Payroll Approval',
+      // },
+      // 'payroll-signatory': {
+      //   'priority': 7,
+      //   'label': 'Payroll Signatory',
+      // },
+      // 'tax-brackets': {
+      //   'priority': 8,
+      //   'label': 'Tax Brackets',
+      // },
     },
   },
   'salary': {

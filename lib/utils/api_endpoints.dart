@@ -538,6 +538,22 @@ class ApiEndpoints {
   static const String leaveSignatoryLayerModelHistory =
       '$leaveSignatoryLayerBaseUrl/model-history/';
 
+
+  // Payroll
+
+  // Payroll Reports
+  static const String payrollReportsBaseUrl = '/service_payroll/payroll/reports';
+  static const String payrollReportsCatalogue =
+      '$payrollReportsBaseUrl/catalogue/list/';
+  static const String payrollReportsUtils =
+      '$payrollReportsBaseUrl/catalogue/utils/';
+  static String payrollReportPreview(String slug) =>
+      '$payrollReportsBaseUrl/$slug/preview/';
+  static String payrollReportPdf(String slug) =>
+      '$payrollReportsBaseUrl/$slug/pdf/';
+  static String payrollReportExcel(String slug) =>
+      '$payrollReportsBaseUrl/$slug/excel/';
+
   // Salary Advance Endpoints
   static const String salaryAdvanceBaseUrl = '/salary_advances';
   static const String salaryAdvanceEmployeeBaseUrl =

@@ -33,6 +33,7 @@ import '../screens/loan/loan_calculator_screen.dart';
 import '../screens/messFooding/mess_fooding_config_screen.dart';
 import '../screens/messFooding/mess_fooding_management_details_screen.dart';
 import '../screens/messFooding/mess_fooding_management_screen.dart';
+import '../screens/payroll/payroll_reports_screen.dart';
 import '../screens/salary/bonus_record_details_screen.dart';
 import '../screens/salary/bonus_records_screen.dart';
 import '../screens/salary/bonus_type_details_screen.dart';
@@ -143,6 +144,10 @@ class AppRoutes {
   // Employees Routes
   static const String employeesEmployeeList = '/employees/employee-list';
   static const String employeesAddEmployee = '/employees/add-employee';
+
+  // Payroll Routes
+  static const String payrollReports = '/payroll/reports';
+  static const String payrollReport = '/payroll/report';
 
   // Salary Routes
   static const String salaryGrades = '/salary/salary-grades';
@@ -390,6 +395,13 @@ class AppRoutes {
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
       };
     }
+    if (groupKey == 'payroll') {
+      return switch (featureName) {
+        'payroll-reports' => AppRoutes.payrollReports,
+        'payroll-report' => AppRoutes.payrollReport,
+        _ => featureRoute(groupKey: groupKey, featureName: featureName),
+      };
+    }
     if (groupKey == 'salary') {
       return switch (featureName) {
         'salary-grade' => AppRoutes.salaryGrades,
@@ -562,6 +574,9 @@ class AppRoutes {
 
     employeesEmployeeList: (context) => const EmployeeListScreen(),
     employeesAddEmployee: (context) => const AddEmployeeScreen(),
+
+    payrollReports: (context) => const PayrollReportsScreen(),
+    payrollReport: (context) => const PayrollReportScreen(),
 
     salaryGrades: (context) => const SalaryGradesScreen(),
     salaryStructures: (context) => const SalaryStructuresScreen(),
