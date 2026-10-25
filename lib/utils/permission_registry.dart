@@ -98,6 +98,8 @@ class PermissionFeature {
   static const salaryAppraisal = "salary-appraisal";
   static const employeeSalaryIncrementRequest =
       "employee-salary-increment-request";
+  static const employeeSalaryIncrementManagement =
+      "employee-salary-increment-management";
   static const salaryIncrementSignatoryLayer =
       "salary-increment-signatory-layer";
   static const salaryIncrementApproval = "salary-increment-approval";
@@ -106,7 +108,7 @@ class PermissionFeature {
   static const generateDocuments = "generate-documents";
   static const companySalaryAppraisalSettings =
       "company-salary-appraisal-settings";
-  static const autoCreatedAppraisals = "auto-created-appraisals";
+  static const automatedSalaryAppraisals = "auto-created-appraisals";
   static const encashmentSignatoryLayers = "encashment-signatory-layers";
   static const myEncashmentRequests = "employee-encashment";
   static const encashmentApproval = "encashment-approval";

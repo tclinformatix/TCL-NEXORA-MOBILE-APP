@@ -2606,6 +2606,105 @@ Feature key `salary-structures` = `PermissionFeature.salaryStructures`, group `s
   disambiguate when picking it in a dropdown; sheets sit over the tab behind them, so scope finders to the sheet's type.
 - Not exercised against a live backend: shapes are read from the serializers and the web pages.
 
+### Company Salary Appraisal Settings (`lib/screens/salary/`)
+
+Feature key `company-salary-appraisal-settings` = `PermissionFeature.companySalaryAppraisalSettings`, group `salary-appraisal`
+(sidebar priority 2). Built from `salary_appraisal/urls.py`, `views/company_salary_appraisal_settings_viewset.py`,
+`utils/utils_company_salary_appraisal_settings.py` + its serializers and the web's `company-salary-appraisal-settings/` pages.
+One row **per company** (`OneToOneField`): the yearly policy %, the day and month the auto-increment runs, and the employees exempted.
+
+**Files:** `models/salary/salary_appraisal_models.dart`; `repositories/salaryRepositories/salary_appraisal_setting_repository.dart`;
+providers `SalaryAppraisalSettingProvider` (list), `SalaryAppraisalSettingDetailsProvider` (record + exempted list + selection mode,
+app-wide), `SalaryAppraisalEmployeePickerProvider` (owned by the sheet); screens `salary_appraisal_settings_screen.dart`
+(+ `SalaryAppraisalSettingCard`), `salary_appraisal_setting_details_screen.dart`, `salary_appraisal_setting_exempted_tab.dart`
+(+ `ExemptedEmployeeCard`); `modals/salary_appraisal_setting_modals.dart` (form, add-exempted sheet, remove confirmation);
+`utils/salary_appraisal_utils.dart`. Tests: `test/helpers/salary_appraisal_fixtures.dart`,
+`test/providers/salary_appraisal_setting_providers_test.dart`, `test/widgets/salary_appraisal_setting_screens_test.dart`.
+
+- **The list has no search** (the backend `fetch/` only takes `company_id`), so the filter icon sits in the app bar's `actions`
+  (`FeatureFilterDrawer`, company only). The list is one card per company, paged anyway.
+- **Exempted employees are the details response's `skip_employees_details`: whole, never paginated.** The Exempted Employees tab
+  therefore searches **locally** (`setExemptSearch`, no request) and the details page has two tabs (Details, Exempted Employees).
+- **The backend only knows the exemptions as a list on the setting.** Add and remove are both `PATCH update/` with the **whole new
+  `skip_employees` list** (so both need `update`, not `delete`; `canChangeExempted`). Adding merges the old and new codes into a set —
+  the serializer refuses a repeated employee. Update is partial, so editing the policy sends no `skip_employees` and vice versa.
+- **Removing is a selection mode, as on Assigned Employees** (`SelectionModeMixin<String>`, ids = employee codes), entered by the FAB's
+  "Remove Exempted Employees" action or a long press on a card. There is nothing to fetch (the list is local), so
+  `startRemovalSelection` is synchronous and selects **every** exempted employee, not just the ones the search shows. The bulk button
+  reads "Remove All" while all are selected, "Remove Selected (n)" otherwise, and opens an `ActionConfirmationDialog` (the web's
+  confirm; no extra fields to ask for, so no sheet). Cancelling keeps the selection; success or Cancel ends the mode.
+- **Add Exempted Employees** picks from the company's active employees (`utils/?employee=true&company_id=` → `employees`, 20 a page,
+  `employee_search`) in `MultiSelectSearchableDropdown`; those already exempted are filtered out of the options. The create form uses
+  the same picker (it also picks the company, which empties the chosen employees and restarts the list); edit sends neither.
+- **Validation mirrors the serializer:** policy ≥ 0 (the form also caps it at 100, the web's input `max`); month 1–12; day within the
+  month — **February counts as 28** (`salaryAppraisalDaysInMonth`); skip employees must belong to the company. A second setting for a
+  company is refused ("Settings already exist…"); creating returns the new id and the list follows the company it was made for.
+- **Delete** is refused once increment requests belong to the setting; the dialog says so and the backend's message is toasted.
+- **Test traps met here:** a non-scrollable two-tab `TabBar` overflows in the test font — the details screen uses a scrollable bar like
+  Salary Structures; `DeleteDialog` has **two** `ElevatedButton`s (tap its `Delete` text), `ActionConfirmationDialog` has one
+  (`Cancel` is an `OutlinedButton`); a `MultiSelectSearchableDropdown` panel stays open after a pick and covers the submit button —
+  tap outside it first; the picker's option row overflows by a fraction in the test font (`_ignoreRenderOverflow()`).
+- Not exercised against a live backend: shapes are read from the serializers and the web pages.
+
+### Employee Salary Increment Management & My Salary Increment Requests (`lib/screens/salary/`)
+
+HR raising and managing **other employees'** salary increment requests (`salary_appraisal/salary-increment-management/`, permission
+feature `employee-salary-increment-management` = `PermissionFeature.employeeSalaryIncrementManagement`, sidebar priority 4) and the
+employee's own (`salary_appraisal/salary-appraisal/`, feature `employee-salary-increment-request` =
+`PermissionFeature.employeeSalaryIncrementRequest`, priority 3). Same responses, so the two share everything below the permission key —
+the pattern of the [Encashment pair](#employee-encashment-management-libscreensleavemanagementemployee_encashment_management_screendart-employee_encashment_details_screendart).
+Built from the two viewsets, `utils/utils_salary_increment_request.py`, `serializers/salary_increment_request_serializer.py` and the web's
+`employee-salary-increment-management/` and `employee-salary-increment-request/` pages.
+
+**Files:** `models/salary/salary_increment_models.dart` (list item, detail, current salary, option, utils — shared);
+`repositories/salaryRepositories/salary_increment_repository.dart` (`SalaryIncrementRepositoryBase` + `SalaryIncrementEndpoints`
+`.management` / `.self`, `SalaryIncrementManagementRepository`, `MySalaryIncrementRepository`); providers
+`SalaryIncrementManagementProvider` / `MySalaryIncrementsProvider` (lists), `SalaryIncrementDetailsProviderBase` →
+`SalaryIncrementManagementDetailsProvider` (+ history) / `MySalaryIncrementDetailsProvider` (`salary_increment_details_providers.dart`),
+`SalaryIncrementFormProvider` (owned by the form); screens `salary_increment_management_screen.dart`,
+`salary_increment_management_details_screen.dart`, `my_salary_increments_screen.dart`, `my_salary_increment_details_screen.dart`;
+shared `modals/salary_increment_form_modal.dart`, `utils/salary_increment_details_view.dart` (`SalaryIncrementDetailsView`),
+`utils/salary_increment_widgets.dart` (`SalaryIncrementListCard`), `utils/salary_increment_utils.dart`. Tests:
+`test/helpers/salary_increment_fixtures.dart` (a `FakeIncrementApi` mixin behind both fake repositories),
+`test/providers/salary_increment_providers_test.dart`, `test/widgets/salary_increment_screens_test.dart`.
+
+- **A request carries every final value while it is a draft** — percentage and the final designation, salary structure, working
+  location and department, plus effective dates and remarks. Create only produces a **draft**; update, submit and cancel are on the
+  details page, each gated on its permission *and* the response's `can_edit` / `can_submit` / `can_cancel`. After a create the screen
+  pushes the details route (`createRequest` returns the id, not a bool). The four finals are **required in the form, as on the web**,
+  although the backend allows null (null means "unchanged" when the increment is applied) — loosen `_submit` if that is wanted.
+- **`can_cancel` is hard-coded `False` by the backend today** (the real check is commented out in `get_can_cancel`), so the Cancel action
+  never appears even though `PATCH cancel/` exists (self: draft; HR: draft or pending). The web shows the same. Nothing to change in the
+  app once the backend returns the flag.
+- **The company travels in the route arguments** (`SalaryIncrementDetailsArgs(requestId, companyId)`): no response carries it, and the
+  edit form needs it to list the designations/structures/locations/departments that may be chosen. HR passes the list's selected
+  company; the employee's list passes the first of their companies (a self list never sends a company — the backend ignores it).
+- **The form owns its option lists** (`SalaryIncrementFormProvider`, one utils call: `designation`, `salary_structure`, `location`,
+  `department`, + `employee` for HR). Keys are inconsistent and the parser copes: `designations`, **`salary_structure`** (singular),
+  `locations`, `departments` (with `location__name` — a department name alone repeats), `employees`. The edit form adds the record's own
+  final refs to the options (they may be inactive or on a later page). HR picks company → employee; the employee's own form only the
+  company (`CompanyFilterDropdown` disables itself with one) and loads their salary on open.
+- **`current-salary/` is the salary the request starts from**: HR passes `employee_id`; the employee's own takes nothing. A custom
+  figure on the assignment wins over the structure's. An hourly employee has `hourly_rate` and no `base_salary`, so the card and the
+  live preview speak in rates ("৳250.00 / hr"); the percentage is the same either way. An employee with no active structure is an error
+  in the card and the form's submit is disabled (the backend refuses it).
+- **Validation mirrors the serializer, not the web:** percentage must be **> 0** and ≤ 1000 (the web allows 0); effective-from can't be
+  in the past — **unless an edit leaves the saved date untouched**; effective-to not before it; one open (draft/pending) request per
+  employee (the toast carries the refusal).
+- **Details are one page, no tabs:** request, salary breakdown, a current-vs-proposed comparison (changed rows flagged — the current
+  values are live, so after the increment applies they equal the finals), employee (HR only), timeline, remarks. Signatories open from an
+  app-bar icon as an HRM modal: `SignatoryDetailsSection.hrm` for HR (an approver decides when the server's `can_*` flags say so),
+  `.viewOnly` on the employee's page. Decisions refetch the details **silently**.
+- **Only HR has audit routes.** The employee viewset has no `history/` or `model-history/` (the web calls them and would 404), so My
+  Salary Increment Requests has no history anywhere; HR has the per-card "View History", the details FAB's history and the model history.
+- **Filters:** HR — Company → Employee (paged, server-searched) → Status in the drawer, search in the field (`search` matches name or
+  code); self — Status only, so the filter icon is in the app bar (no search field). Statuses come from `utils/?static=true` (`status`
+  map) with built-in names until it answers.
+- **Test traps met here:** a card label ("Employee") also appears as the "Raised By" value — assert on a label unique to the card
+  ("Employee ID"); the form's four dropdowns are picked by their `Select …` default text; the date field is read-only, so tap it and the
+  dialog's `OK` (today); an `EntityFilterDropdown` panel overflows by a fraction in the test font (`_ignoreRenderOverflow()`).
+- Not exercised against a live backend: shapes are read from the serializers and the web pages.
+
 ### Attendance Records file split
 
 `lib/screens/attendance/` — reference example of the
@@ -2662,6 +2761,8 @@ configuration. See [Reports catalogue and report screens](#reports-catalogue-and
 | A plain paginated list **with** a details endpoint: a card opens a single-page details screen (FAB: edit / delete / history), the list card's menu only has history, two providers (list, details), one create/edit form, and a utils-driven choice list | `SalaryAllowanceTypesScreen` + `SalaryAllowanceTypeDetailsScreen` + `modals/salary_allowance_type_modals.dart` + `SalaryAllowanceTypeProvider` / `SalaryAllowanceTypeDetailsProvider` (the deduction pair adds a category and an optional cap) — see the [Salary Allowance & Deduction Types case study](#salary-allowance-types--salary-deduction-types-libscreenssalary) |
 | A selection-mode list with **two** bulk decisions (approve / reject) over only the pending rows, a sheet that confirms with remarks and then lists the records the server skipped, and a details page whose workflow buttons come from the record's `can_*` flags | `BonusRecordsScreen` + `BonusRecordProvider` + `modals/bonus_record_decision_modals.dart` + `BonusRecordDetailsScreen` — see the [Bonus Types & Bonus Records case study](#bonus-types--bonus-records-libscreenssalary) |
 | A details page with three tabs (record, an editable sub-collection, a paginated related list whose filter is an `Expansible` body under the search field with an `ExpandableFab`), plus analysis sheets that each own their provider (breakdown / validate / compare / analytics in a `KpiGrid`) | `SalaryStructureDetailsScreen` + `salary_structure_components_tab.dart` + `salary_structure_employees_tab.dart` + `modals/salary_structure_*` — see the [Salary Structures case study](#salary-structures-libscreenssalary) |
+| A details page whose exempted/related list arrives whole with the record (no pagination): local search, selection-mode removal over the whole list that rewrites the parent through a partial PATCH, and a picker that filters out what is already in | `SalaryAppraisalSettingDetailsScreen` + `salary_appraisal_setting_exempted_tab.dart` + `SalaryAppraisalSettingDetailsProvider` + `modals/salary_appraisal_setting_modals.dart` — see the [Company Salary Appraisal Settings case study](#company-salary-appraisal-settings-libscreenssalary) |
+| A self-service / HR pair over a request that is a draft until submitted, sharing a repository base (endpoint sets), a details-provider base, a details view, a list card and one form with the employee/company picks passed in; the form previews the effect of a percentage on a salary loaded for the picked employee | `SalaryIncrementRepositoryBase`, `SalaryIncrementDetailsProviderBase`, `SalaryIncrementDetailsView`, `SalaryIncrementListCard`, `SalaryIncrementFormModal` + `SalaryIncrementFormProvider` — see the [Salary Increment case study](#employee-salary-increment-management--my-salary-increment-requests-libscreenssalary) |
 | A create/edit form with several company-scoped paged, server-searched lookups loaded in one utils call and a reference-amount preview that fills (but never fixes) the amount | `BonusRecordFormModal` + `BonusRecordFormProvider` + `BonusBreakdownCard` (`utils/bonus_utils.dart`) |
 | A list screen with selection mode for bulk actions | `SelectionModeMixin` (`lib/providers/selection_mode_mixin.dart`) + `SelectionModeBar`/`SelectableListItem`/`BulkActionBar` (`lib/widgets/general/selection_mode_widgets.dart`), wired up in `lib/screens/salaryAdvance/salary_advance_management.dart` — see [§7](#list-screen-with-selection-mode-bulk-actions) and the Salary Advance Management case study |
 | A details page with several independent endpoints (one status each), a route-scoped provider and money actions (disburse / void with a confirm-then-retry step), plus a shared payment form | `SalaryAdvanceDetailsScreen` + `SalaryAdvanceDetailsProvider` + `utils/salary_advance_details_tabs.dart` + `utils/salary_advance_payment_section.dart` — see the [Details screen](#details-screen) notes in the Salary Advance Management case study |

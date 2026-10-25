@@ -419,30 +419,34 @@ const Map<String, dynamic> featurePriorities = {
     'icon': Icons.money,
     'label': 'Salary Appraisal',
     'children': {
-      'auto-created-appraisals': {
-        'priority': 1,
-        'label': 'Auto Created Appraisals',
-      },
       'company-salary-appraisal-settings': {
-        'priority': 2,
+        'priority': 1,
         'label': 'Company Salary Appraisal Settings',
       },
       'employee-salary-increment-request': {
-        'priority': 3,
+        'priority': 2,
         'label': 'Employee Salary Increment Request',
+      },
+      'employee-salary-increment-management': {
+        'priority': 3,
+        'label': 'Employee Salary Increment Management',
       },
       'hr-salary-appraisal': {
         'priority': 4,
         'label': 'HR Salary Appraisal',
       },
-      'salary-increment-approval': {
+      'auto-created-appraisals': {
         'priority': 5,
-        'label': 'Salary Increment Approval',
+        'label': 'Auto Created Appraisals',
       },
-      'salary-increment-signatory-layer': {
-        'priority': 6,
-        'label': 'Salary Increment Signatory Layer',
-      },
+      // 'salary-increment-approval': {
+      //   'priority': 6,
+      //   'label': 'Salary Increment Approval',
+      // },
+      // 'salary-increment-signatory-layer': {
+      //   'priority': 7,
+      //   'label': 'Salary Increment Signatory Layer',
+      // },
     },
   },
   'investment-management': {

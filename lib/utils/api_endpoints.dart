@@ -710,6 +710,74 @@ class ApiEndpoints {
   static String salaryStructureHistoryById(String pk) =>
       '$salaryStructureBaseUrl/$pk/history/';
 
+  // Company Salary Appraisal Settings (`company-salary-appraisal-settings`,
+  // salary_appraisal). One row per company: the yearly policy %, the day and
+  // month it runs, and the employees exempted from it.
+  static const String salaryAppraisalSettingBaseUrl =
+      '/salary_appraisal/company-salary-appraisal-settings';
+  static const String salaryAppraisalSettingUtils =
+      '$salaryAppraisalSettingBaseUrl/utils/';
+  static const String salaryAppraisalSettingFetch =
+      '$salaryAppraisalSettingBaseUrl/fetch/';
+  static String salaryAppraisalSettingDetails(String pk) =>
+      '$salaryAppraisalSettingBaseUrl/$pk/details/';
+  static const String salaryAppraisalSettingCreate =
+      '$salaryAppraisalSettingBaseUrl/create/';
+  static String salaryAppraisalSettingUpdate(String pk) =>
+      '$salaryAppraisalSettingBaseUrl/$pk/update/';
+  static String salaryAppraisalSettingDelete(String pk) =>
+      '$salaryAppraisalSettingBaseUrl/$pk/delete/';
+  static const String salaryAppraisalSettingModelHistory =
+      '$salaryAppraisalSettingBaseUrl/model-history/';
+  static String salaryAppraisalSettingHistoryById(String pk) =>
+      '$salaryAppraisalSettingBaseUrl/$pk/history/';
+
+  // Employee Salary Increment Management (`employee-salary-increment-
+  // management`, HR) and My Salary Increment Requests (`employee-salary-
+  // increment-request`, self service). The same operations under two base URLs;
+  // only HR's has the audit routes.
+  static const String salaryIncrementManagementBaseUrl =
+      '/salary_appraisal/salary-increment-management';
+  static const String salaryIncrementManagementUtils =
+      '$salaryIncrementManagementBaseUrl/utils/';
+  static const String salaryIncrementManagementCurrentSalary =
+      '$salaryIncrementManagementBaseUrl/current-salary/';
+  static const String salaryIncrementManagementFetch =
+      '$salaryIncrementManagementBaseUrl/fetch/';
+  static String salaryIncrementManagementDetails(String pk) =>
+      '$salaryIncrementManagementBaseUrl/$pk/details/';
+  static const String salaryIncrementManagementCreate =
+      '$salaryIncrementManagementBaseUrl/create/';
+  static String salaryIncrementManagementUpdate(String pk) =>
+      '$salaryIncrementManagementBaseUrl/$pk/update/';
+  static String salaryIncrementManagementCancel(String pk) =>
+      '$salaryIncrementManagementBaseUrl/$pk/cancel/';
+  static String salaryIncrementManagementSubmit(String pk) =>
+      '$salaryIncrementManagementBaseUrl/$pk/submit/';
+  static const String salaryIncrementManagementModelHistory =
+      '$salaryIncrementManagementBaseUrl/model-history/';
+  static String salaryIncrementManagementHistoryById(String pk) =>
+      '$salaryIncrementManagementBaseUrl/$pk/history/';
+
+  static const String mySalaryIncrementBaseUrl =
+      '/salary_appraisal/salary-appraisal';
+  static const String mySalaryIncrementUtils =
+      '$mySalaryIncrementBaseUrl/utils/';
+  static const String mySalaryIncrementCurrentSalary =
+      '$mySalaryIncrementBaseUrl/current-salary/';
+  static const String mySalaryIncrementFetch =
+      '$mySalaryIncrementBaseUrl/fetch/';
+  static String mySalaryIncrementDetails(String pk) =>
+      '$mySalaryIncrementBaseUrl/$pk/details/';
+  static const String mySalaryIncrementCreate =
+      '$mySalaryIncrementBaseUrl/create/';
+  static String mySalaryIncrementUpdate(String pk) =>
+      '$mySalaryIncrementBaseUrl/$pk/update/';
+  static String mySalaryIncrementCancel(String pk) =>
+      '$mySalaryIncrementBaseUrl/$pk/cancel/';
+  static String mySalaryIncrementSubmit(String pk) =>
+      '$mySalaryIncrementBaseUrl/$pk/submit/';
+
   // Salary Advance Management Endpoints (service_payroll backend — distinct
   // from the salary_advances/* block above, which belongs to the older
   // settings/signatory/approval placeholders).

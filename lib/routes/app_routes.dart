@@ -34,6 +34,14 @@ import '../screens/salary/bonus_record_details_screen.dart';
 import '../screens/salary/bonus_records_screen.dart';
 import '../screens/salary/bonus_type_details_screen.dart';
 import '../screens/salary/bonus_types_screen.dart';
+import '../screens/salaryAppraisal/my_salary_increment_details_screen.dart';
+import '../screens/salaryAppraisal/my_salary_increments_screen.dart';
+import '../screens/salaryAppraisal/salary_appraisal_setting_details_screen.dart';
+import '../screens/salaryAppraisal/salary_increment_management_details_screen.dart';
+import '../screens/salaryAppraisal/salary_increment_management_screen.dart';
+import '../screens/salaryAppraisal/utils/salary_increment_utils.dart'
+    show SalaryIncrementDetailsArgs;
+import '../screens/salaryAppraisal/salary_appraisal_settings_screen.dart';
 import '../screens/salary/salary_allowance_type_details_screen.dart';
 import '../screens/salary/salary_allowance_types_screen.dart';
 import '../screens/salary/salary_deduction_type_details_screen.dart';
@@ -134,6 +142,20 @@ class AppRoutes {
   static const String salaryStructures = '/salary/salary-structures';
   static const String salaryStructureDetails =
       '/salary/salary-structures/details';
+  // Salary Appraisal Routes
+  static const String salaryAppraisalSettings =
+      '/salary-appraisal/company-salary-appraisal-settings';
+  static const String salaryAppraisalSettingDetails =
+      '/salary-appraisal/company-salary-appraisal-settings/details';
+  static const String mySalaryIncrements =
+      '/salary-appraisal/employee-salary-increment-request';
+  static const String mySalaryIncrementDetails =
+      '/salary-appraisal/employee-salary-increment-request/details';
+  static const String salaryIncrementManagement =
+      '/salary-appraisal/employee-salary-increment-management';
+  static const String salaryIncrementManagementDetails =
+      '/salary-appraisal/employee-salary-increment-management/details';
+
   static const String salaryAllowanceTypes = '/salary/salary-allowance-type';
   static const String salaryAllowanceTypeDetails =
       '/salary/salary-allowance-type/details';
@@ -358,6 +380,16 @@ class AppRoutes {
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
       };
     }
+    if (groupKey == 'salary-appraisal') {
+      return switch (featureName) {
+        'company-salary-appraisal-settings' =>
+          AppRoutes.salaryAppraisalSettings,
+        'employee-salary-increment-request' => AppRoutes.mySalaryIncrements,
+        'employee-salary-increment-management' =>
+          AppRoutes.salaryIncrementManagement,
+        _ => featureRoute(groupKey: groupKey, featureName: featureName),
+      };
+    }
     if (groupKey == 'salary-advance') {
       return switch (featureName) {
         'salary-advance-management' => AppRoutes.salaryAdvanceManagement,
@@ -506,6 +538,26 @@ class AppRoutes {
     salaryStructureDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return SalaryStructureDetailsScreen(structureId: args);
+    },
+    salaryAppraisalSettings: (context) => const SalaryAppraisalSettingsScreen(),
+    salaryAppraisalSettingDetails: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments as int;
+      return SalaryAppraisalSettingDetailsScreen(settingId: args);
+    },
+    mySalaryIncrements: (context) => const MySalaryIncrementsScreen(),
+    mySalaryIncrementDetails: (context) {
+      final args =
+          ModalRoute.of(context)?.settings.arguments
+              as SalaryIncrementDetailsArgs;
+      return MySalaryIncrementDetailsScreen(args: args);
+    },
+    salaryIncrementManagement: (context) =>
+        const SalaryIncrementManagementScreen(),
+    salaryIncrementManagementDetails: (context) {
+      final args =
+          ModalRoute.of(context)?.settings.arguments
+              as SalaryIncrementDetailsArgs;
+      return SalaryIncrementManagementDetailsScreen(args: args);
     },
     salaryAllowanceTypes: (context) => const SalaryAllowanceTypesScreen(),
     salaryAllowanceTypeDetails: (context) {

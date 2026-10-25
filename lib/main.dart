@@ -66,6 +66,11 @@ import 'package:nexora/providers/salaryProviders/salary_allowance_type_provider.
 import 'package:nexora/providers/salaryProviders/salary_deduction_type_details_provider.dart';
 import 'package:nexora/providers/salaryProviders/salary_deduction_type_provider.dart';
 import 'package:nexora/providers/salaryProviders/salary_grade_provider.dart';
+import 'package:nexora/providers/salaryProviders/my_salary_increments_provider.dart';
+import 'package:nexora/providers/salaryProviders/salary_appraisal_setting_details_provider.dart';
+import 'package:nexora/providers/salaryProviders/salary_appraisal_setting_provider.dart';
+import 'package:nexora/providers/salaryProviders/salary_increment_details_providers.dart';
+import 'package:nexora/providers/salaryProviders/salary_increment_management_provider.dart';
 import 'package:nexora/providers/salaryProviders/salary_structure_details_provider.dart';
 import 'package:nexora/providers/salaryProviders/salary_structure_provider.dart';
 import 'package:nexora/providers/leaveManagementProviders/employee_leave_management_details_provider.dart';
@@ -107,6 +112,8 @@ import 'package:nexora/repositories/salaryRepositories/bonus_type_repository.dar
 import 'package:nexora/repositories/salaryRepositories/salary_allowance_type_repository.dart';
 import 'package:nexora/repositories/salaryRepositories/salary_deduction_type_repository.dart';
 import 'package:nexora/repositories/salaryRepositories/salary_grade_repository.dart';
+import 'package:nexora/repositories/salaryRepositories/salary_appraisal_setting_repository.dart';
+import 'package:nexora/repositories/salaryRepositories/salary_increment_repository.dart';
 import 'package:nexora/repositories/salaryRepositories/salary_structure_repository.dart';
 import 'package:nexora/repositories/leaveManagementRepositories/employee_leave_management_repository.dart';
 import 'package:nexora/repositories/leaveManagementRepositories/employee_encashment_management_repository.dart';
@@ -280,6 +287,20 @@ Future<void> main() async {
         Provider(
           create: (context) =>
               SalaryStructureRepository(apiService: context.read<ApiService>()),
+        ),
+        Provider(
+          create: (context) => SalaryAppraisalSettingRepository(
+            apiService: context.read<ApiService>(),
+          ),
+        ),
+        Provider(
+          create: (context) => SalaryIncrementManagementRepository(
+            apiService: context.read<ApiService>(),
+          ),
+        ),
+        Provider(
+          create: (context) =>
+              MySalaryIncrementRepository(apiService: context.read<ApiService>()),
         ),
         Provider(
           create: (context) => SalaryAllowanceTypeRepository(
@@ -586,6 +607,36 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => SalaryStructureDetailsProvider(
             repository: context.read<SalaryStructureRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => SalaryAppraisalSettingProvider(
+            repository: context.read<SalaryAppraisalSettingRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => SalaryAppraisalSettingDetailsProvider(
+            repository: context.read<SalaryAppraisalSettingRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => SalaryIncrementManagementProvider(
+            repository: context.read<SalaryIncrementManagementRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => SalaryIncrementManagementDetailsProvider(
+            repository: context.read<SalaryIncrementManagementRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => MySalaryIncrementsProvider(
+            repository: context.read<MySalaryIncrementRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => MySalaryIncrementDetailsProvider(
+            repository: context.read<MySalaryIncrementRepository>(),
           ),
         ),
         ChangeNotifierProvider(
