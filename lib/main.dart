@@ -65,6 +65,11 @@ import 'package:nexora/providers/salaryProviders/salary_allowance_type_details_p
 import 'package:nexora/providers/salaryProviders/salary_allowance_type_provider.dart';
 import 'package:nexora/providers/salaryProviders/salary_deduction_type_details_provider.dart';
 import 'package:nexora/providers/salaryProviders/salary_deduction_type_provider.dart';
+import 'package:nexora/providers/messFoodingProviders/mess_fooding_collection_provider.dart';
+import 'package:nexora/providers/messFoodingProviders/mess_fooding_config_provider.dart';
+import 'package:nexora/providers/messFoodingProviders/mess_fooding_disbursement_provider.dart';
+import 'package:nexora/providers/messFoodingProviders/mess_fooding_header_details_provider.dart';
+import 'package:nexora/providers/messFoodingProviders/mess_fooding_header_provider.dart';
 import 'package:nexora/providers/salaryProviders/salary_grade_provider.dart';
 import 'package:nexora/providers/salaryAppraisalProviders/my_salary_increments_provider.dart';
 import 'package:nexora/providers/salaryAppraisalProviders/salary_appraisal_details_providers.dart';
@@ -113,6 +118,10 @@ import 'package:nexora/repositories/salaryRepositories/bonus_record_repository.d
 import 'package:nexora/repositories/salaryRepositories/bonus_type_repository.dart';
 import 'package:nexora/repositories/salaryRepositories/salary_allowance_type_repository.dart';
 import 'package:nexora/repositories/salaryRepositories/salary_deduction_type_repository.dart';
+import 'package:nexora/repositories/messFoodingRepositories/mess_fooding_collection_repository.dart';
+import 'package:nexora/repositories/messFoodingRepositories/mess_fooding_config_repository.dart';
+import 'package:nexora/repositories/messFoodingRepositories/mess_fooding_disbursement_repository.dart';
+import 'package:nexora/repositories/messFoodingRepositories/mess_fooding_header_repository.dart';
 import 'package:nexora/repositories/salaryRepositories/salary_grade_repository.dart';
 import 'package:nexora/repositories/salaryAppraisalRepositories/salary_appraisal_record_repository.dart';
 import 'package:nexora/repositories/salaryAppraisalRepositories/salary_appraisal_setting_repository.dart';
@@ -286,6 +295,28 @@ Future<void> main() async {
         Provider(
           create: (context) =>
               SalaryGradeRepository(apiService: context.read<ApiService>()),
+        ),
+        Provider(
+          create: (context) => MessFoodingConfigRepository(
+            apiService: context.read<ApiService>(),
+          ),
+        ),
+        Provider(
+          create: (context) => MessFoodingHeaderRepository(
+            apiService: context.read<ApiService>(),
+            downloadManager: context.read<DownloadManager>(),
+          ),
+        ),
+        Provider(
+          create: (context) => MessFoodingDisbursementRepository(
+            apiService: context.read<ApiService>(),
+          ),
+        ),
+        Provider(
+          create: (context) => MessFoodingCollectionRepository(
+            apiService: context.read<ApiService>(),
+            downloadManager: context.read<DownloadManager>(),
+          ),
         ),
         Provider(
           create: (context) =>
@@ -611,6 +642,33 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => SalaryGradeProvider(
             repository: context.read<SalaryGradeRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => MessFoodingConfigProvider(
+            repository: context.read<MessFoodingConfigRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => MessFoodingHeaderProvider(
+            repository: context.read<MessFoodingHeaderRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => MessFoodingHeaderDetailsProvider(
+            repository: context.read<MessFoodingHeaderRepository>(),
+            collectionRepository: context
+                .read<MessFoodingCollectionRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => MessFoodingDisbursementProvider(
+            repository: context.read<MessFoodingDisbursementRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => MessFoodingCollectionProvider(
+            repository: context.read<MessFoodingCollectionRepository>(),
           ),
         ),
         ChangeNotifierProvider(

@@ -30,6 +30,9 @@ import '../screens/assetManagement/asset_subcategory_screen.dart';
 import '../screens/assetManagement/asset_screen.dart';
 import '../screens/attendance/attendance_reports_screen.dart';
 import '../screens/loan/loan_calculator_screen.dart';
+import '../screens/messFooding/mess_fooding_config_screen.dart';
+import '../screens/messFooding/mess_fooding_management_details_screen.dart';
+import '../screens/messFooding/mess_fooding_management_screen.dart';
 import '../screens/salary/bonus_record_details_screen.dart';
 import '../screens/salary/bonus_records_screen.dart';
 import '../screens/salary/bonus_type_details_screen.dart';
@@ -146,6 +149,12 @@ class AppRoutes {
   static const String salaryStructures = '/salary/salary-structures';
   static const String salaryStructureDetails =
       '/salary/salary-structures/details';
+  // Mess Fooding Routes
+  static const String messFoodingConfig = '/mess-fooding/mess-fooding-config';
+  static const String messFoodingManagement =
+      '/mess-fooding/mess-fooding-management';
+  static const String messFoodingManagementDetails =
+      '/mess-fooding/mess-fooding-management/details';
   // Salary Appraisal Routes
   static const String salaryAppraisalSettings =
       '/salary-appraisal/company-salary-appraisal-settings';
@@ -392,6 +401,13 @@ class AppRoutes {
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
       };
     }
+    if (groupKey == 'mess-fooding') {
+      return switch (featureName) {
+        'mess-fooding-config' => AppRoutes.messFoodingConfig,
+        'mess-fooding-management' => AppRoutes.messFoodingManagement,
+        _ => featureRoute(groupKey: groupKey, featureName: featureName),
+      };
+    }
     if (groupKey == 'salary-appraisal') {
       return switch (featureName) {
         'company-salary-appraisal-settings' =>
@@ -552,6 +568,12 @@ class AppRoutes {
     salaryStructureDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return SalaryStructureDetailsScreen(structureId: args);
+    },
+    messFoodingConfig: (context) => const MessFoodingConfigScreen(),
+    messFoodingManagement: (context) => const MessFoodingManagementScreen(),
+    messFoodingManagementDetails: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments as int;
+      return MessFoodingManagementDetailsScreen(headerId: args);
     },
     salaryAppraisalSettings: (context) => const SalaryAppraisalSettingsScreen(),
     salaryAppraisalSettingDetails: (context) {

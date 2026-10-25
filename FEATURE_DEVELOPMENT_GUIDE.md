@@ -2792,6 +2792,65 @@ Tests: `test/helpers/salary_appraisal_record_fixtures.dart` (a `FakeAppraisalApi
   `pumpWidget` of a new home, so close it before rendering the next screen in a visual check.
 - Not exercised against a live backend: shapes are read from the serializers and the web pages.
 
+### Mess Fooding Config & Management (`lib/screens/messFooding/`)
+
+Feature keys `mess-fooding-config` / `mess-fooding-management`, plus the two that live on a header's page,
+`mess-fooding-disbursement` and `mess-fooding-collection` (`PermissionFeature.messFoodingConfig` / `messFoodingManagement` /
+`messFoodingDisbursement` / `messFoodingCollection`); sidebar group `mess-fooding` (priority 13, the groups after it moved down one).
+Built from `mess_fooding/urls.py`, the four viewsets, `util/` and `serializer/`, and the web's `mess-fooding/` pages. The backend app
+mounts four routers under `/api/mess-fooding/` — `mess-fooding` (Config), `mess-fooding-header` (Management), `mess-fooding-credited`
+(Disbursements) and `mess-fooding-debited` (Collections) — and one `mess-fooding-util/` router with a utils route for each
+(`util/`, `mess-fooding-header-util/`, `mess-fooding-credited-util/`, `mess-fooding-debited-util/`).
+
+**Files:** `models/messFooding/mess_fooding_{common,config,header,entry}_models.dart`; `repositories/messFoodingRepositories/`
+(`mess_fooding_repository_base.dart` — JSON helpers + history, and a downloading subclass — then one repository per router);
+`providers/messFoodingProviders/` (`MessFoodingConfigProvider`, `MessFoodingHeaderProvider`, `MessFoodingHeaderDetailsProvider`, the two
+tab providers over `MessFoodingEntryProviderBase<T>`, three form-owned option providers, and the `MessFoodingPermissionsMixin` /
+`MessFoodingHistoryMixin`); screens `mess_fooding_config_screen.dart`, `mess_fooding_management_screen.dart`,
+`mess_fooding_management_details_screen.dart`, `mess_fooding_entry_tab.dart` (+ the thin `…_collections_tab.dart` /
+`…_disbursements_tab.dart`), `modals/` and `utils/`. Tests: `test/helpers/mess_fooding_fixtures.dart` (a fake per repository),
+`test/models/mess_fooding_models_test.dart`, `test/providers/mess_fooding_providers_test.dart`, `test/widgets/mess_fooding_screens_test.dart`.
+
+- **Config has no edit.** The web's edit modal disables the company *and* the location dropdown, so "Update" can only resubmit what was
+  there; the backend's PATCH exists but moving a config to another location would silently re-home every header under it. The app offers
+  create and delete only (and the repository has no update call). Tapping a card opens a read-only sheet of the list row.
+- **A header's page has three tabs** — Details, Collection Records, Disbursements — and each tab past the first needs its own feature's
+  `view` (the web checks the same two), so the tab list is built from the permission check (`TabController` created once it answers, with a
+  `TickerProviderStateMixin`); with neither, the page is the details alone and drops the `TabBar`. Submit / Finalize / Export PDF are app
+  bar actions (`buildDetailsAppBarActions`), Edit / Delete / History the Details tab's FAB. Submit and finalize ask first; a refusal still
+  reloads the header, since someone has usually got there first.
+- **Create a header, then open it** (as the web does) — unlike the salary types, where the list just goes back to page 1: a header is a
+  container whose next step is entering its disbursements and collections.
+- **Whether rows can change is the header's `can_edit`, not the list's `can_update`.** The collection / disbursement list answers carry a
+  `can_update`, but it is computed from the first row and is `false` for an empty list — exactly when the first entry is added. The tabs take
+  `canEditHeader` from the header detail instead, and the detail's `can_delete` gates Delete.
+- **`MessFoodingEntryTab<T, P>` is the shared tab.** Disbursements and collections are the same shape of tab (search + date-range sheet,
+  summary above the list, pagination, add / edit / delete / history, model history scoped by `company_id` + `mess_fooding_header_id`), so one
+  generic widget drives an app-wide `MessFoodingEntryProviderBase<T>` and the two thin files only supply the card, the form and the labels.
+  The provider is app-wide, so the tab calls `resetState()` then `attach(headerId:, companyId:)` when it opens.
+- **The summary figures come from the collection list.** `grand_total_credited` / `grand_total_debited` / `grand_total_collected_by_payroll`
+  arrive with every page of `mess-fooding-debited/list/`, so the details provider asks for a page of one (`fetchTotals`) and a tab calls it
+  again after any change. "Collectable" (charged) and "collected" (withheld by payroll, what the accrual voucher credits) are different
+  numbers; the collected line turns to a warning while there is a gap.
+- **Bulk upload uses the underscored action.** The collection viewset guards it with `bulk_upload`, not the `bulk-upload` the rest of the app
+  uses (`PermissionAction.bulkUpload`), so there is a second constant, `bulkUploadSnakeCase`. The workbook is read with openpyxl, so the picker
+  allows `.xlsx` only. The upload is all-or-nothing and a refusal comes back as `400 {"error": "<python repr of {'row_errors': [...]}>"}` — a
+  stringified dict, because the util raises `ValueError(dict)` — which `parseMessFoodingBulkRowErrors` pulls the rows back out of (Python's repr
+  double-quotes a message that holds a single quote).
+- **Forms don't let the API be the validator for a closed pay period.** Entries can only be written to an `OPEN` period, so the entry forms show
+  a warning and disable the button when the header's pay period isn't open; dates are picked inside the period. The collection form shows the
+  remaining disbursement budget (`credited - debited`, plus the record's own amount when editing) because the backend refuses a collection that
+  would exceed it.
+- **Utils keys to remember:** the header utils list is `payperiods` (one word) and its `mess_fooding` rows are `{id, company__name,
+  location__name}`; the web's header modal reads `pay_periods` and `pk` / `location_name`, which never match, so read the backend.
+  `CompanyLocationListSerializer` has no `location_code`, so the web's "Location Code" row never shows; the app doesn't offer one.
+- **Backend loose end (not the app's):** `submit` looks up the users to notify with `Permission.objects.filter(feature__name='mess-fooding-header',
+  action__name__in=['finalize'])`, but the viewset's feature was renamed to `mess-fooding-management` (commit 6e83dd72), so no one is notified.
+- **Test traps met here:** `TitleValueText` is rich text, so assert it with `find.textContaining(…, findRichText: true)`; tapping an
+  `ExpandableFab` by type hits the middle of its (expanded-size) box, so tap its `FloatingActionButton`; the third tab starts off-screen on a
+  phone (`ensureVisible` before tapping it); a dropdown hint that the page behind repeats ("July 2026") needs `.last`.
+- Not exercised against a live backend: shapes are read from the serializers and the web pages.
+
 ### Attendance Records file split
 
 `lib/screens/attendance/` — reference example of the
@@ -2883,3 +2942,6 @@ configuration. See [Reports catalogue and report screens](#reports-catalogue-and
 | A self-service / HR pair that shares **everything** below the permission key (repository base, both provider bases, list screen, details screen, form modal, models), with the list filters and the HR-only form fields passed in; a form with a single optional file sent as multipart | `InvestmentsProviderBase` / `InvestmentDetailsProviderBase` / `InvestmentRepositoryBase`, `InvestmentsListScreen` (`leadingFilters`), `InvestmentDetailsScreen`, `InvestmentFormModal` + `InvestmentEmployeeSource` in `lib/screens/investmentManagement/` — see the [Investment case study](#my-investment-requests--employee-investment-management-libscreensinvestmentmanagement) |
 | A screen that is the same for several features and differs only by a config object (module string, permission feature, URLs, extra switches), with page-scoped providers and one shared repository | `ModuleSettingsScreen` + `ApplicationTemplateModuleConfig` + `ModuleSettingsProvider` + `ApplicationTemplateRepository` — see the [Application Template Settings case study](#application-template-settings-loan--salary-advance--early-payout-libscreensapplicationtemplates) |
 | A full-screen editor with a live preview that stays on screen: zoomable page above, draggable multi-snap tool sheet below, re-orderable expandable block list | `ApplicationTemplateEditorScreen` + `utils/template_editor_sheet.dart` + `utils/template_preview_viewport.dart` + `utils/template_block_tile.dart` — see [§7](#split-view-editor-live-preview-above-draggable-tool-sheet-below) |
+| A list whose rows open a details page with a **permission-driven tab list** (a tab per related feature the user may view, a single-tab fallback with no `TabBar`), a summary fed by another feature's list, workflow actions (confirm → submit / finalize) in the app bar and a PDF export | `MessFoodingManagementDetailsScreen` + `MessFoodingHeaderDetailsProvider` — see the [Mess Fooding case study](#mess-fooding-config--management-libscreensmessfooding) |
+| A tab that is the same list for two features (search + date-range sheet, summary slot, add / edit / delete / history, extra FAB actions) over one provider base | `MessFoodingEntryTab<T, P>` + `MessFoodingEntryProviderBase<T>` (`lib/providers/messFoodingProviders/`), configured by `MessFoodingDisbursementsTab` / `MessFoodingCollectionsTab` |
+| Bulk upload of a header's rows where the backend refuses the whole file and names the bad rows in a stringified dict | `MessFoodingBulkUploadModal` + `MessFoodingCollectionProvider` + `parseMessFoodingBulkRowErrors` |

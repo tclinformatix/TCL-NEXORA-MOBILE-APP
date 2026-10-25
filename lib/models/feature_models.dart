@@ -331,8 +331,23 @@ const Map<String, dynamic> featurePriorities = {
       // },
     }
   },
-  'payroll': {
+  'mess-fooding': {
     'priority': 7,
+    'icon': Icons.restaurant_rounded,
+    'label': 'Mess Fooding',
+    'children': {
+      'mess-fooding-config': {
+        'priority': 1,
+        'label': 'Mess Fooding Config',
+      },
+      'mess-fooding-management': {
+        'priority': 2,
+        'label': 'Mess Fooding Management',
+      },
+    },
+  },
+  'payroll': {
+    'priority': 8,
     'icon': Icons.payment_rounded,
     'label': 'Payroll',
     'children': {
@@ -375,7 +390,7 @@ const Map<String, dynamic> featurePriorities = {
     },
   },
   'salary': {
-    'priority': 8,
+    'priority': 9,
     'icon': Icons.payments_outlined,
     'label': 'Salary',
     'children': {
@@ -415,7 +430,7 @@ const Map<String, dynamic> featurePriorities = {
     },
   },
   'salary-appraisal': {
-    'priority': 9,
+    'priority': 10,
     'icon': Icons.money,
     'label': 'Salary Appraisal',
     'children': {
@@ -450,7 +465,7 @@ const Map<String, dynamic> featurePriorities = {
     },
   },
   'investment-management': {
-    'priority': 10,
+    'priority': 11,
     'icon': Icons.trending_up_rounded,
     'label': 'Investment Management',
     'children': {
@@ -473,7 +488,7 @@ const Map<String, dynamic> featurePriorities = {
     },
   },
   'loan': {
-    'priority': 11,
+    'priority': 12,
     'icon': Icons.handshake_outlined,
     'label': 'Loan',
     'children': {
@@ -508,7 +523,7 @@ const Map<String, dynamic> featurePriorities = {
     },
   },
   'salary-advance': {
-    'priority': 12,
+    'priority': 13,
     'icon': Icons.attach_money_rounded,
     'label': 'Salary Advance',
     'children': {
@@ -547,7 +562,7 @@ const Map<String, dynamic> featurePriorities = {
     },
   },
   'accounting': {
-    'priority': 13,
+    'priority': 14,
     'icon': Icons.account_balance_wallet_outlined,
     'label': 'Accounting',
     'children': {
@@ -570,7 +585,7 @@ const Map<String, dynamic> featurePriorities = {
     }
   },
   'project-management': {
-    'priority': 14,
+    'priority': 15,
     'icon': Icons.maps_home_work_outlined,
     'label': 'Project Management',
     'children': {
@@ -601,7 +616,7 @@ const Map<String, dynamic> featurePriorities = {
     },
   },
   'requisition-management': {
-    'priority': 15,
+    'priority': 16,
     'icon': Icons.request_page_outlined,
     'label': 'Requisition Management',
     'children': {
@@ -620,7 +635,7 @@ const Map<String, dynamic> featurePriorities = {
     },
   },
   'asset-management': {
-    'priority': 16,
+    'priority': 17,
     'icon': Icons.inventory_2_outlined,
     'label': 'Asset Management',
     'children': {
@@ -655,7 +670,7 @@ const Map<String, dynamic> featurePriorities = {
     },
   },
   'erp-signatory': {
-    'priority': 17,
+    'priority': 18,
     'icon': Icons.admin_panel_settings_outlined,
     'label': 'ERP Signatory',
     'children': {
@@ -670,7 +685,7 @@ const Map<String, dynamic> featurePriorities = {
     },
   },
   'permissions': {
-    'priority': 18,
+    'priority': 19,
     'icon': Icons.lock_outline_rounded,
     'label': 'Permissions',
     'children': {

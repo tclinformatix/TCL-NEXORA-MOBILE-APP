@@ -57,6 +57,11 @@ class PermissionFeature {
   static const taxBrackets = "tax-brackets";
   static const salary = "salary";
   static const salaryGrades = "salary-grade";
+  static const messFooding = "mess-fooding";
+  static const messFoodingConfig = "mess-fooding-config";
+  static const messFoodingManagement = "mess-fooding-management";
+  static const messFoodingDisbursement = "mess-fooding-disbursement";
+  static const messFoodingCollection = "mess-fooding-collection";
   static const salaryStructures = "salary-structures";
   static const salaryAllowanceDeduction = "salary-allowance-deduction";
   static const salaryAllowanceType = "salary-allowance-type";
@@ -182,6 +187,10 @@ class PermissionAction {
   static const returnItem = "return-item";
   static const excelExport = "excel_export";
   static const bulkUpload = "bulk-upload";
+
+  /// Mess fooding's bulk upload is guarded by `bulk_upload` (underscore), a
+  /// different action from `bulk-upload` as far as the backend is concerned.
+  static const bulkUploadSnakeCase = "bulk_upload";
   static const override = "override";
   static const exportSystemGenerated = "export-system-generated";
   static const viewSalaryAppraisals = "view_salary_appraisals";

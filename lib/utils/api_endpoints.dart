@@ -594,6 +594,92 @@ class ApiEndpoints {
   static String salaryGradeHistoryById(String pk) =>
       '$salaryGradeBaseUrl/$pk/history/';
 
+  // Mess Fooding (`mess_fooding` app on the HRM backend, mounted at
+  // `/api/mess-fooding/`). Four viewsets share one `…/util/` router:
+  //   mess-fooding            → Config      (`mess-fooding-config`)
+  //   mess-fooding-header     → Management  (`mess-fooding-management`)
+  //   mess-fooding-credited   → Disbursements (`mess-fooding-disbursement`)
+  //   mess-fooding-debited    → Collections (`mess-fooding-collection`)
+  static const String messFoodingBaseUrl = '/mess-fooding';
+
+  static const String messFoodingConfigUtils =
+      '$messFoodingBaseUrl/mess-fooding-util/util/';
+  static const String messFoodingConfigBaseUrl =
+      '$messFoodingBaseUrl/mess-fooding';
+  static const String messFoodingConfigFetch =
+      '$messFoodingConfigBaseUrl/list/';
+  static const String messFoodingConfigCreate =
+      '$messFoodingConfigBaseUrl/create/';
+  static String messFoodingConfigDelete(String pk) =>
+      '$messFoodingConfigBaseUrl/$pk/delete/';
+  static const String messFoodingConfigModelHistory =
+      '$messFoodingConfigBaseUrl/model-history/';
+  static String messFoodingConfigHistoryById(String pk) =>
+      '$messFoodingConfigBaseUrl/$pk/history/';
+
+  static const String messFoodingHeaderUtils =
+      '$messFoodingBaseUrl/mess-fooding-util/mess-fooding-header-util/';
+  static const String messFoodingHeaderBaseUrl =
+      '$messFoodingBaseUrl/mess-fooding-header';
+  static const String messFoodingHeaderFetch =
+      '$messFoodingHeaderBaseUrl/list/';
+  static String messFoodingHeaderDetails(String pk) =>
+      '$messFoodingHeaderBaseUrl/$pk/details/';
+  static const String messFoodingHeaderCreate =
+      '$messFoodingHeaderBaseUrl/create/';
+  static String messFoodingHeaderUpdate(String pk) =>
+      '$messFoodingHeaderBaseUrl/$pk/update/';
+  static String messFoodingHeaderDelete(String pk) =>
+      '$messFoodingHeaderBaseUrl/$pk/delete/';
+  static String messFoodingHeaderSubmit(String pk) =>
+      '$messFoodingHeaderBaseUrl/$pk/submit/';
+  static String messFoodingHeaderFinalize(String pk) =>
+      '$messFoodingHeaderBaseUrl/$pk/finalize/';
+  static const String messFoodingHeaderExportPdf =
+      '$messFoodingHeaderBaseUrl/export-pdf/';
+  static const String messFoodingHeaderModelHistory =
+      '$messFoodingHeaderBaseUrl/model-history/';
+  static String messFoodingHeaderHistoryById(String pk) =>
+      '$messFoodingHeaderBaseUrl/$pk/history/';
+
+  static const String messFoodingDisbursementUtils =
+      '$messFoodingBaseUrl/mess-fooding-util/mess-fooding-credited-util/';
+  static const String messFoodingDisbursementBaseUrl =
+      '$messFoodingBaseUrl/mess-fooding-credited';
+  static const String messFoodingDisbursementFetch =
+      '$messFoodingDisbursementBaseUrl/list/';
+  static const String messFoodingDisbursementCreate =
+      '$messFoodingDisbursementBaseUrl/create/';
+  static String messFoodingDisbursementUpdate(String pk) =>
+      '$messFoodingDisbursementBaseUrl/$pk/update/';
+  static String messFoodingDisbursementDelete(String pk) =>
+      '$messFoodingDisbursementBaseUrl/$pk/delete/';
+  static const String messFoodingDisbursementModelHistory =
+      '$messFoodingDisbursementBaseUrl/model-history/';
+  static String messFoodingDisbursementHistoryById(String pk) =>
+      '$messFoodingDisbursementBaseUrl/$pk/history/';
+
+  static const String messFoodingCollectionUtils =
+      '$messFoodingBaseUrl/mess-fooding-util/mess-fooding-debited-util/';
+  static const String messFoodingCollectionBaseUrl =
+      '$messFoodingBaseUrl/mess-fooding-debited';
+  static const String messFoodingCollectionFetch =
+      '$messFoodingCollectionBaseUrl/list/';
+  static const String messFoodingCollectionCreate =
+      '$messFoodingCollectionBaseUrl/create/';
+  static String messFoodingCollectionUpdate(String pk) =>
+      '$messFoodingCollectionBaseUrl/$pk/update/';
+  static String messFoodingCollectionDelete(String pk) =>
+      '$messFoodingCollectionBaseUrl/$pk/delete/';
+  static const String messFoodingCollectionBulkUpload =
+      '$messFoodingCollectionBaseUrl/bulk-upload/';
+  static const String messFoodingCollectionBulkTemplate =
+      '$messFoodingCollectionBaseUrl/bulk-download-template/';
+  static const String messFoodingCollectionModelHistory =
+      '$messFoodingCollectionBaseUrl/model-history/';
+  static String messFoodingCollectionHistoryById(String pk) =>
+      '$messFoodingCollectionBaseUrl/$pk/history/';
+
   // Salary Allowance Types (`salary-allowance-type`, service_payroll). The
   // backend calls them `allowance-types`; the code is generated server-side.
   static const String salaryAllowanceTypeBaseUrl =
