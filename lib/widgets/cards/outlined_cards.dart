@@ -3,20 +3,88 @@ import 'package:nexora/theme/app_theme.dart';
 
 class OutlinedInfoCard extends StatelessWidget {
   final IconData? icon;
+  final double? iconSize;
   final String? title;
   final String? message;
   final Widget? child;
   final Color? color;
   final bool? isExpanded;
+  final VisualDensity? visualDensity;
 
-  const OutlinedInfoCard({super.key, this.icon, this.title, this.message, this.child, this.color, this.isExpanded});
+  const OutlinedInfoCard({super.key, this.icon, this.iconSize, this.title, this.message, this.child, this.color, this.isExpanded, this.visualDensity});
+
+  EdgeInsets getMargin() {
+    if (visualDensity == null) {
+      return const EdgeInsets.symmetric(vertical: 4);
+    }
+    else {
+      switch (visualDensity) {
+        case VisualDensity.minimumDensity:
+          return const EdgeInsets.symmetric(vertical: 8);
+        case VisualDensity.comfortable:
+          return const EdgeInsets.symmetric(vertical: 6);
+        case VisualDensity.standard:
+          return const EdgeInsets.symmetric(vertical: 4);
+        case VisualDensity.compact:
+          return const EdgeInsets.symmetric(vertical: 2);
+        case VisualDensity.maximumDensity:
+          return EdgeInsets.zero;
+        default:
+          return const EdgeInsets.symmetric(vertical: 4);
+      }
+    }
+  }
+
+  EdgeInsets getPadding() {
+    if (visualDensity == null) {
+      return const EdgeInsets.all(10);
+    }
+    else {
+      switch (visualDensity) {
+        case VisualDensity.minimumDensity:
+          return const EdgeInsets.all(18);
+        case VisualDensity.comfortable:
+          return const EdgeInsets.all(14);
+        case VisualDensity.standard:
+          return const EdgeInsets.all(10);
+        case VisualDensity.compact:
+          return const EdgeInsets.all(6);
+        case VisualDensity.maximumDensity:
+          return const EdgeInsets.all(4);
+        default:
+          return const EdgeInsets.all(10);
+      }
+    }
+  }
+
+  double getSpacing() {
+    if (visualDensity == null) {
+      return 8;
+    }
+    else {
+      switch (visualDensity) {
+        case VisualDensity.minimumDensity:
+          return 16;
+        case VisualDensity.comfortable:
+          return 12;
+        case VisualDensity.standard:
+          return 8;
+        case VisualDensity.compact:
+          return 6;
+        case VisualDensity.maximumDensity:
+          return 4;
+        default:
+          return 8;
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Container(
       width: isExpanded == true ? double.infinity : null,
-      margin: const EdgeInsetsGeometry.symmetric(vertical: 6),
-      padding: const EdgeInsets.all(10),
+      margin: getMargin(),
+      padding: getPadding(),
       decoration: ShapeDecoration(
         shape: RoundedSuperellipseBorder(
           side: BorderSide(color: (color ?? AppTheme.primaryColor).withAlpha(160)),
@@ -28,8 +96,16 @@ class OutlinedInfoCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (icon != null)...[
-            Icon(icon, color: color ?? AppTheme.primaryColor),
-            const SizedBox(width: 8),
+            Icon(
+              icon,
+              color: color ?? AppTheme.primaryColor,
+              size: iconSize ?? (
+                  title != null
+                      ? Theme.of(context).textTheme.titleMedium?.fontSize
+                      : Theme.of(context).textTheme.bodyLarge?.fontSize
+              ),
+            ),
+            SizedBox(width: getSpacing()),
           ],
           Expanded(
             child: child ?? Column(
@@ -45,7 +121,7 @@ class OutlinedInfoCard extends StatelessWidget {
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  SizedBox(height: getSpacing()/2),
                 ],
                 if (message != null)...[
                   Text(
@@ -106,7 +182,7 @@ class OutlinedErrorCard extends StatelessWidget {
                 if (title != null)...[
                   Text(
                     title!,
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: color,
                       fontWeight: FontWeight.bold,
                     ),

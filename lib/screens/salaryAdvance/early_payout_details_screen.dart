@@ -315,6 +315,7 @@ class _EarlyPayoutDetailsTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final details = provider.details;
     return SafeArea(
+      top: false,
       child: Scaffold(
         resizeToAvoidBottomInset: false,
         floatingActionButton: _buildFab(details),
@@ -337,7 +338,7 @@ class _EarlyPayoutDetailsTab extends StatelessWidget {
                 const EarlyPayoutMessageSliver(message: 'No details available')
               else
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 88),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
                   sliver: SliverList.list(
                     children: [
                       _requestCard(details),

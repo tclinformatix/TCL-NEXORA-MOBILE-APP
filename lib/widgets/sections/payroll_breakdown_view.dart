@@ -33,12 +33,17 @@ const _amountStyleFeatures = [FontFeature.tabularFigures()];
 ///
 /// [requestedAmount] adds a "Requested Early Payout" figure to the settlement
 /// strip when positive.
+///
+/// [projected] is for a forecast (the projected payslip of an advance form)
+/// rather than a calculated record: there is no payment to report, so the header
+/// says "Estimate" instead of Paid / Unpaid.
 class PayrollBreakdownView extends StatelessWidget {
   final PayrollBreakdownModel? breakdown;
   final String? payrollRunName;
   final String? payPeriodName;
   final double? requestedAmount;
   final String title;
+  final bool projected;
 
   const PayrollBreakdownView({
     super.key,
@@ -47,6 +52,7 @@ class PayrollBreakdownView extends StatelessWidget {
     this.payPeriodName,
     this.requestedAmount,
     this.title = 'Approved Payroll Snapshot & Breakdown',
+    this.projected = false,
   });
 
   @override
@@ -79,6 +85,7 @@ class PayrollBreakdownView extends StatelessWidget {
           payrollRunName: payrollRunName,
           payPeriodName: payPeriodName,
           requestedAmount: requestedAmount,
+          projected: projected,
         ),
         if (breakdown.arrearsOwedItems.isNotEmpty)
           _ArrearsOwedCard(breakdown: breakdown),
@@ -106,11 +113,15 @@ class _LedgerRowData {
   final String? subtext;
   final double amount;
 
+  /// Listed for information only: shown in brackets and left out of the totals.
+  final bool informational;
+
   const _LedgerRowData({
     required this.label,
     this.tag,
     this.subtext,
     required this.amount,
+    this.informational = false,
   });
 }
 
@@ -120,6 +131,7 @@ class _LedgerCard extends StatelessWidget {
   final String? payrollRunName;
   final String? payPeriodName;
   final double? requestedAmount;
+  final bool projected;
 
   const _LedgerCard({
     required this.breakdown,
@@ -127,16 +139,36 @@ class _LedgerCard extends StatelessWidget {
     required this.payrollRunName,
     required this.payPeriodName,
     required this.requestedAmount,
+    required this.projected,
   });
 
   List<_LedgerRowData> get _earningRows {
     final items = breakdown.benefitItems;
     return [
-      _LedgerRowData(
-        label: 'Contractual Base Salary',
-        subtext: 'Standard monthly base wage',
-        amount: breakdown.grossSalary,
-      ),
+      if (breakdown.isEarnedBasis) ...[
+        // Pay is built from the days the attendance earned; the days not paid
+        // are listed so the gap to the full salary is explained.
+        _LedgerRowData(
+          label: 'Earned Salary',
+          subtext:
+              'Daily rate x paid days, of a '
+              '${NumberFormat.decimalPattern().format(breakdown.grossSalary)} '
+              'monthly salary',
+          amount: breakdown.earnedSalary,
+        ),
+        for (final item in breakdown.unpaidAttendanceItems)
+          _LedgerRowData(
+            label: '${item.label} (not paid)',
+            subtext: 'For information - not deducted',
+            amount: item.amount,
+            informational: true,
+          ),
+      ] else
+        _LedgerRowData(
+          label: 'Contractual Base Salary',
+          subtext: 'Standard monthly base wage',
+          amount: breakdown.grossSalary,
+        ),
       if (items.isEmpty)
         _LedgerRowData(
           label: 'Allowances & Benefits',
@@ -251,26 +283,29 @@ class _LedgerCard extends StatelessWidget {
                     Text('$period$run', style: textTheme.labelLarge),
                   ],
                 ),
-                Wrap(
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 8,
-                  runSpacing: 6,
-                  children: [
-                    Text('Payment Status:', style: textTheme.labelLarge),
-                    SolidColorChip(
-                      label: payment.isPaid ? 'Paid' : 'Unpaid',
-                      color: payment.isPaid ? Colors.green : Colors.orange,
-                      fontSize: textTheme.labelLarge?.fontSize,
-                    ),
-                    if (payment.paymentDate != null)
-                      GenericChip(
-                        label:
-                            'Disbursed: '
-                            '${DateFormat('dd MMM yyyy').format(payment.paymentDate!.toLocal())}',
-                        color: Colors.blueGrey,
+                if (projected)
+                  const GenericChip(label: 'Estimate', color: Colors.blue)
+                else
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      Text('Payment Status:', style: textTheme.labelLarge),
+                      SolidColorChip(
+                        label: payment.isPaid ? 'Paid' : 'Unpaid',
+                        color: payment.isPaid ? Colors.green : Colors.orange,
+                        fontSize: textTheme.labelLarge?.fontSize,
                       ),
-                  ],
-                ),
+                      if (payment.paymentDate != null)
+                        GenericChip(
+                          label:
+                              'Disbursed: '
+                              '${DateFormat('dd MMM yyyy').format(payment.paymentDate!.toLocal())}',
+                          color: Colors.blueGrey,
+                        ),
+                    ],
+                  ),
               ],
             ),
           ),
@@ -444,11 +479,21 @@ class _LedgerRow extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           Text(
-            formatPayrollAmount(row.amount),
-            style: _amountStyle(
-              textTheme.bodySmall,
-              color: deduction && row.amount > 0 ? _deductionsColor : null,
-            ),
+            row.informational
+                ? '(${formatPayrollAmount(row.amount)})'
+                : formatPayrollAmount(row.amount),
+            style: row.informational
+                ? textTheme.bodySmall?.copyWith(
+                    color: Colors.grey,
+                    fontStyle: FontStyle.italic,
+                    fontFeatures: _amountStyleFeatures,
+                  )
+                : _amountStyle(
+                    textTheme.bodySmall,
+                    color: deduction && row.amount > 0
+                        ? _deductionsColor
+                        : null,
+                  ),
           ),
         ],
       ),

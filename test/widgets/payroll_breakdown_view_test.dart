@@ -78,11 +78,37 @@ PayrollBreakdownModel _breakdown({
   });
 }
 
+/// A payroll priced from attendance: ৳30,000 of a ৳40,000 salary was earned, the
+/// ৳10,000 of unpaid days is listed for information only.
+PayrollBreakdownModel _earnedBreakdown() {
+  return PayrollBreakdownModel.fromJson({
+    'payroll_record_id': 1,
+    'sections': [
+      {'key': 'gross_salary', 'kind': 'amount', 'amount': 40000.0},
+      {'key': 'earned_salary', 'kind': 'amount', 'amount': 30000.0},
+      {
+        'key': 'unpaid_attendance',
+        'kind': 'lines',
+        'items': [
+          {'key': 'Absent', 'label': 'Absent', 'amount': 10000.0},
+        ],
+        'total': 10000.0,
+      },
+      {'key': 'benefits', 'kind': 'lines', 'items': <dynamic>[], 'total': 0.0},
+      {'key': 'gross_pay', 'kind': 'amount', 'amount': 30000.0},
+      {'key': 'net_wage', 'kind': 'amount', 'amount': 30000.0},
+    ],
+    'totals': {'salary_basis': 'EARNED', 'earned_salary': 30000.0},
+    'payment': null,
+  });
+}
+
 Future<void> _pump(
   WidgetTester tester,
   PayrollBreakdownModel? breakdown, {
   double width = 360,
   double? requestedAmount,
+  bool projected = false,
 }) {
   tester.view.physicalSize = Size(width, 1600);
   tester.view.devicePixelRatio = 1;
@@ -97,6 +123,7 @@ Future<void> _pump(
             payrollRunName: 'payout test 4',
             payPeriodName: 'November 2026',
             requestedAmount: requestedAmount,
+            projected: projected,
           ),
         ),
       ),
@@ -266,6 +293,49 @@ void main() {
 
     await _pump(tester, _breakdown(), requestedAmount: 0);
     expect(find.text('REQUESTED EARLY PAYOUT'), findsNothing);
+  });
+
+  testWidgets('a projected payslip says Estimate instead of a payment status', (
+    tester,
+  ) async {
+    await _pump(tester, _breakdown(), projected: true);
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Estimate'), findsOneWidget);
+    expect(find.text('Payment Status:'), findsNothing);
+    expect(find.text('Unpaid'), findsNothing);
+    expect(find.text('NET PAYABLE SALARY'), findsOneWidget);
+  });
+
+  testWidgets('a projected payslip never shows a disbursement date', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      _breakdown(isPaid: true, paymentDate: '2026-11-30T10:00:00Z'),
+      projected: true,
+    );
+
+    expect(find.textContaining('Disbursed: '), findsNothing);
+  });
+
+  testWidgets('earned pay starts from the earned salary and lists unpaid days', (
+    tester,
+  ) async {
+    await _pump(tester, _earnedBreakdown());
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Earned Salary'), findsOneWidget);
+    expect(
+      find.text('Daily rate x paid days, of a 40,000 monthly salary'),
+      findsOneWidget,
+    );
+    expect(find.text('Contractual Base Salary'), findsNothing);
+    // The unpaid days are information, in brackets, and not part of the totals.
+    expect(find.text('Absent (not paid)'), findsOneWidget);
+    expect(find.text('For information - not deducted'), findsOneWidget);
+    expect(find.text('(৳10,000.00)'), findsOneWidget);
+    expect(find.text('৳30,000.00'), findsWidgets);
   });
 
   testWidgets('explains when there is no snapshot', (tester) async {

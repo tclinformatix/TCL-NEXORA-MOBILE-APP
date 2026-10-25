@@ -18,6 +18,7 @@ import '../../../widgets/general/modal_header_sliver_app_bar.dart';
 import '../../../widgets/sections/payroll_breakdown_view.dart'
     show formatPayrollAmount;
 import '../utils/emergency_advance_payout_widgets.dart';
+import '../utils/salary_advance_headroom_widgets.dart' show AdvanceAmountField;
 
 /// What the create sheet pops with: the record it saved, or the id of the open
 /// record that already covers the chosen employee and pay period (the user chose
@@ -486,19 +487,18 @@ class _CreateFormState extends State<_CreateForm> {
     ];
   }
 
+  /// The Create Salary Advance form's amount field: typed, or set with the
+  /// slider and quick picks once the route's limit is known.
   Widget _amountField(EmergencyAdvanceCreationState state) {
     final max = state.maxAmount;
-    final amount = _amount;
-    final over = amount != null && !_withinMax(amount, max);
-    return CustomTextFormField(
+    return AdvanceAmountField(
       label: 'Amount Needed',
-      isRequired: true,
       controller: _amountController,
-      prefix: _amountPrefix,
-      textInputType: const TextInputType.numberWithOptions(decimal: true),
-      inputFormatters: [InputFormatting.toDecimalPlaces(decimalPlaces: 2)],
-      errorText: over
-          ? 'At most ${formatPayrollAmount(max!)} can be recorded for this period.'
+      maxRequestable: max,
+      netBinding: state.headroom?.figures?.isNetBinding ?? false,
+      // Payroll's limit is what is left of the approved salary, not an advance cap.
+      capMessage: state.isPayroll && max != null
+          ? 'Up to ${formatPayrollAmount(max)} — what is left of the approved salary.'
           : null,
     );
   }
@@ -556,8 +556,27 @@ class _EmergencyAdvancePayoutEditModalState
     return value != null && value > 0 ? value : null;
   }
 
-  bool get _valid =>
-      _amount != null && _reasonController.text.trim().isNotEmpty;
+  EmergencyAdvanceHeadroomEvaluation? get _headroom =>
+      widget.details.resolution.headroom;
+
+  /// What the server holds an edited amount to today: the advance headroom, or
+  /// the salary still to be paid when payroll can pay it. Null when neither is
+  /// known (the server still checks).
+  double? get _max {
+    final resolution = widget.details.resolution;
+    final figures = resolution.headroom?.figures;
+    if (figures != null) return figures.maxRequestable;
+    return resolution.availableRoute == EmergencyAdvanceRoute.payroll
+        ? resolution.payroll.outstanding
+        : null;
+  }
+
+  bool get _valid {
+    final amount = _amount;
+    return amount != null &&
+        _withinMax(amount, _max) &&
+        _reasonController.text.trim().isNotEmpty;
+  }
 
   void _submit() {
     final amount = _amount;
@@ -596,17 +615,23 @@ class _EmergencyAdvancePayoutEditModalState
               sliver: SliverList.list(
                 children: [
                   _fixedSummary(textTheme, details),
-                  CustomTextFormField(
-                    label: 'Amount',
-                    isRequired: true,
-                    controller: _amountController,
-                    prefix: _amountPrefix,
-                    textInputType: const TextInputType.numberWithOptions(
-                      decimal: true,
+                  // What an advance can take now, when that is the next step.
+                  if (_headroom?.figures != null) ...[
+                    EmergencyAdvanceHeadroomCard(
+                      evaluation: _headroom,
+                      periodName: details.payPeriodName,
+                      amount: _amount ?? 0,
                     ),
-                    inputFormatters: [
-                      InputFormatting.toDecimalPlaces(decimalPlaces: 2),
-                    ],
+                    const SizedBox(height: 16),
+                  ],
+                  AdvanceAmountField(
+                    label: 'Amount',
+                    controller: _amountController,
+                    maxRequestable: _max,
+                    netBinding: _headroom?.figures?.isNetBinding ?? false,
+                    capMessage: _headroom?.figures == null && _max != null
+                        ? 'Up to ${formatPayrollAmount(_max!)} — what is left of the approved salary.'
+                        : null,
                   ),
                   if (details.suggestedAmount != null) ...[
                     const SizedBox(height: 6),

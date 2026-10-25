@@ -57,9 +57,65 @@ Map<String, dynamic> _payroll({
   };
 }
 
+/// The projected payslip of [headroomEvaluationJson] (`projection.breakdown`): a
+/// ৳45,000 gross pay less tax and a loan instalment, netting ৳15,500. It has no
+/// payment block, as a forecast never does.
+Map<String, dynamic> projectedBreakdownJson() => {
+  'payroll_record_id': null,
+  'sections': [
+    {'key': 'gross_salary', 'kind': 'amount', 'amount': 40000.0},
+    {
+      'key': 'benefits',
+      'kind': 'lines',
+      'items': [
+        {'key': 'House Rent', 'label': 'House Rent', 'amount': 5000.0},
+      ],
+      'total': 5000.0,
+    },
+    {'key': 'gross_pay', 'kind': 'amount', 'amount': 45000.0},
+    {
+      'key': 'attendance_deduction',
+      'kind': 'lines',
+      'items': <dynamic>[],
+      'total': 0.0,
+    },
+    {
+      'key': 'other_deductions',
+      'kind': 'lines',
+      'items': [
+        {
+          'key': 'Monthly Tax',
+          'label': 'Monthly Tax',
+          'amount': 2500.0,
+          'group': 'Tax',
+          'family': 'tax_deductions',
+        },
+        {
+          'key': 'Car Loan',
+          'label': 'Car Loan',
+          'amount': 27000.0,
+          'group': 'Loan',
+          'family': 'loan_deductions',
+        },
+      ],
+      'total': 29500.0,
+    },
+    {'key': 'net_wage', 'kind': 'amount', 'amount': 15500.0},
+    {
+      'key': 'outstanding_this_month',
+      'kind': 'lines',
+      'items': <dynamic>[],
+      'total': 0.0,
+    },
+  ],
+  'totals': <String, dynamic>{'salary_basis': 'FULL'},
+  'payment': null,
+};
+
 Map<String, dynamic> headroomEvaluationJson({
   double maxRequestable = 15000,
   String binding = 'NET',
+  List<Map<String, dynamic>> warnings = const [],
 }) => {
   'scenario': 'NORMAL',
   'reason': null,
@@ -84,7 +140,8 @@ Map<String, dynamic> headroomEvaluationJson({
         'message': 'Mess fooding estimated.',
       },
     ],
-    'warnings': <dynamic>[],
+    'warnings': warnings,
+    'breakdown': projectedBreakdownJson(),
   },
 };
 
@@ -418,6 +475,7 @@ Map<String, dynamic> creationStateJson({
   String? blockedReason,
   int? existingRecordId,
   List<String> warnings = const [],
+  List<Map<String, dynamic>> projectionWarnings = const [],
 }) {
   final payroll = route == 'PAYROLL'
       ? _payroll()
@@ -438,7 +496,7 @@ Map<String, dynamic> creationStateJson({
         ? null
         : (route == 'PAYROLL' ? 'PAYROLL_OUTSTANDING' : 'ADVANCE_HEADROOM'),
     'headroom_evaluation': route == 'ADVANCE' && blockedReason == null
-        ? headroomEvaluationJson()
+        ? headroomEvaluationJson(warnings: projectionWarnings)
         : null,
     'warnings': warnings,
     'blocked_reason': blockedReason,

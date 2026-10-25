@@ -206,8 +206,54 @@ void main() {
       await tester.enterText(_reasonField(), 'Medical bill');
       await tester.pump();
 
-      expect(find.textContaining('At most'), findsOneWidget);
+      expect(
+        find.textContaining('what is left of the approved salary'),
+        findsOneWidget,
+      );
       expect(_button(tester, 'Record Request').onPressed, isNull);
+    });
+
+    testWidgets('the amount has a slider and quick picks up to the limit', (
+      tester,
+    ) async {
+      await _open<EmergencyAdvanceCreateResult>(tester, _createModal());
+      await _pickEmployeeAndPeriod(tester);
+
+      expect(find.byType(Slider), findsOneWidget);
+      expect(find.text('up to ৳48,500.00'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(ChoiceChip, '50%'));
+      await tester.pump();
+      expect(find.text('24250'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Max'));
+      await tester.pump();
+      expect(find.text('48500'), findsOneWidget);
+    });
+
+    testWidgets('Max reaches a limit with cents exactly', (tester) async {
+      await _open<EmergencyAdvanceCreateResult>(
+        tester,
+        _createModal(),
+        repository: _repositoryWith(
+          creationStateJson(suggested: 9600.5, max: 9600.5),
+        ),
+      );
+      await _pickEmployeeAndPeriod(tester);
+
+      await tester.tap(find.widgetWithText(ChoiceChip, '25%'));
+      await tester.pump();
+      expect(find.text('2400'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Max'));
+      await tester.pump();
+      await tester.enterText(_reasonField(), 'Medical bill');
+      await tester.pump();
+
+      // Rounded up to 9,601 it would be over the limit and refused.
+      expect(find.text('9600.50'), findsOneWidget);
+      expect(find.textContaining('what is left'), findsNothing);
+      expect(_button(tester, 'Record Request').onPressed, isNotNull);
     });
 
     testWidgets('an amount of zero cannot be recorded', (tester) async {
@@ -253,6 +299,36 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('15000'), findsOneWidget);
+      // An advance is capped by the headroom, whose binding limit is net pay.
+      expect(find.byType(Slider), findsOneWidget);
+    });
+
+    testWidgets('the advance limit card opens the projected payslip', (
+      tester,
+    ) async {
+      await _open<EmergencyAdvanceCreateResult>(
+        tester,
+        _createModal(),
+        repository: _repositoryWith(
+          creationStateJson(route: 'ADVANCE', suggested: 15000, max: 15000),
+        ),
+      );
+      await _pickEmployeeAndPeriod(tester);
+
+      expect(find.text('Projected payslip'), findsNothing);
+      await tester.tap(find.text('See the projected payslip'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Projected payslip'), findsOneWidget);
+      expect(find.text('Estimate'), findsOneWidget);
+      expect(
+        find.text("How November 2026's net pay was projected"),
+        findsOneWidget,
+      );
+      expect(find.text('Monthly Tax'), findsOneWidget);
+      expect(find.text('NET PAYABLE SALARY'), findsOneWidget);
+      // A forecast has no payment to report.
+      expect(find.text('Unpaid'), findsNothing);
     });
 
     testWidgets('a blocked period says why and offers nothing to submit', (
@@ -370,6 +446,69 @@ void main() {
       expect(result.amount, 25000.5);
       expect(result.reason, 'Surgery');
       expect(result.remarks, '');
+    });
+
+    testWidgets(
+      'the amount has a slider and quick picks up to what payroll can pay',
+      (tester) async {
+        await _open<EmergencyAdvanceEditResult>(
+          tester,
+          EmergencyAdvancePayoutEditModal(details: details()),
+        );
+
+        expect(find.byType(Slider), findsOneWidget);
+        // Payroll is the route here: no advance limit card.
+        expect(find.text('STILL AVAILABLE'), findsNothing);
+
+        await tester.tap(find.widgetWithText(ChoiceChip, 'Max'));
+        await tester.pump();
+        expect(find.text('48500'), findsOneWidget);
+        await tester.tap(find.text('Save Changes'));
+        await tester.pumpAndSettle();
+
+        expect(_result<EmergencyAdvanceEditResult>(tester)!.amount, 48500);
+      },
+    );
+
+    testWidgets('an amount over what can be paid today cannot be saved', (
+      tester,
+    ) async {
+      await _open<EmergencyAdvanceEditResult>(
+        tester,
+        EmergencyAdvancePayoutEditModal(details: details()),
+      );
+
+      await tester.enterText(find.text('20000'), '60000');
+      await tester.pump();
+
+      expect(
+        find.textContaining('what is left of the approved salary'),
+        findsOneWidget,
+      );
+      expect(_button(tester, 'Save Changes').onPressed, isNull);
+    });
+
+    testWidgets('a record waiting for an advance shows the advance limit', (
+      tester,
+    ) async {
+      await _open<EmergencyAdvanceEditResult>(
+        tester,
+        EmergencyAdvancePayoutEditModal(
+          details: EmergencyAdvancePayoutDetail.fromJson(
+            emergencyRecordJson(scenario: EmergencyScenario.needsAdvance),
+          ),
+        ),
+      );
+
+      expect(find.text('STILL AVAILABLE'), findsOneWidget);
+      expect(find.text('Mess fooding estimated.'), findsOneWidget);
+      expect(find.text('See the projected payslip'), findsOneWidget);
+      // The 20,000 asked for is over the 15,000 the headroom allows today.
+      expect(_button(tester, 'Save Changes').onPressed, isNull);
+
+      await tester.enterText(find.text('20000'), '15000');
+      await tester.pump();
+      expect(_button(tester, 'Save Changes').onPressed, isNotNull);
     });
 
     testWidgets('an empty reason or a zero amount disables saving', (

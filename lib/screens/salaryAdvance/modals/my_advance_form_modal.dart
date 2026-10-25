@@ -434,7 +434,7 @@ class _MyAdvanceFormState extends State<_MyAdvanceForm> {
             const SizedBox(height: 16),
           ],
 
-          SalaryAdvanceAmountField(
+          AdvanceAmountField(
             controller: _amountController,
             maxRequestable: maxRequestable,
             netBinding: figures?.isNetBinding ?? false,

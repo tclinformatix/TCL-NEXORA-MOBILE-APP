@@ -33,7 +33,12 @@ bool exceedsAdvanceLimit(double amount, double? maxRequestable) =>
 
 /// The headroom's loading / failure / answer, in the one slot the form gives it.
 /// The answer is the same card the Emergency Advance form uses.
-class SalaryAdvanceHeadroomPanel extends StatelessWidget {
+///
+/// The form re-projects (and shows a spinner in this slot) every time HR changes
+/// a loan installment, which is when the projected payslip is worth watching, so
+/// whether it is open is remembered here rather than in the card that comes and
+/// goes.
+class SalaryAdvanceHeadroomPanel extends StatefulWidget {
   final DataUiStatus status;
   final String? error;
   final EmergencyAdvanceHeadroomEvaluation? evaluation;
@@ -54,7 +59,17 @@ class SalaryAdvanceHeadroomPanel extends StatelessWidget {
   });
 
   @override
+  State<SalaryAdvanceHeadroomPanel> createState() =>
+      _SalaryAdvanceHeadroomPanelState();
+}
+
+class _SalaryAdvanceHeadroomPanelState
+    extends State<SalaryAdvanceHeadroomPanel> {
+  bool _showPayslip = false;
+
+  @override
   Widget build(BuildContext context) {
+    final status = widget.status;
     switch (status) {
       case DataUiStatus.initial:
       case DataUiStatus.loading:
@@ -84,11 +99,11 @@ class SalaryAdvanceHeadroomPanel extends StatelessWidget {
             OutlinedErrorCard(
               icon: Icons.error_outline_rounded,
               title: 'Could not work out the advance limit',
-              message: error,
+              message: widget.error,
               isExpanded: true,
             ),
             TextButton.icon(
-              onPressed: onRetry,
+              onPressed: widget.onRetry,
               icon: const Icon(Icons.refresh_rounded),
               label: const Text('Retry'),
             ),
@@ -97,9 +112,12 @@ class SalaryAdvanceHeadroomPanel extends StatelessWidget {
       case DataUiStatus.empty:
       case DataUiStatus.loaded:
         return EmergencyAdvanceHeadroomCard(
-          evaluation: evaluation,
-          periodName: periodName,
-          amount: amount,
+          evaluation: widget.evaluation,
+          periodName: widget.periodName,
+          amount: widget.amount,
+          initiallyShowPayslip: _showPayslip,
+          // Remembered, not rebuilt: the card already shows its own state.
+          onShowPayslipChanged: (show) => _showPayslip = show,
         );
     }
   }
@@ -107,13 +125,14 @@ class SalaryAdvanceHeadroomPanel extends StatelessWidget {
 
 // ── Amount ───────────────────────────────────────────────────────────────────
 
-/// The advance amount, aware of the limit for the chosen period.
+/// The amount of an advance (or of an emergency request), aware of the limit for
+/// the chosen period.
 ///
 /// Once [maxRequestable] is known the field gains a slider over 0 → limit and
 /// quick picks (25 / 50 / 75 % / Max), so the usual answer is one tap rather
 /// than typing and checking. Typing stays the precise route; an amount above the
 /// limit is marked here, before the server would refuse it.
-class SalaryAdvanceAmountField extends StatelessWidget {
+class AdvanceAmountField extends StatelessWidget {
   final TextEditingController controller;
 
   /// The headroom's `max_requestable`; null while it is unknown.
@@ -124,15 +143,22 @@ class SalaryAdvanceAmountField extends StatelessWidget {
 
   /// Off while the period can't take an advance at all.
   final bool enabled;
+  final String label;
+
+  /// Replaces the "limited by…" message when the limit is not an advance cap
+  /// (what is left of an approved salary, say).
+  final String? capMessage;
 
   static const _quickPicks = [25, 50, 75, 100];
 
-  const SalaryAdvanceAmountField({
+  const AdvanceAmountField({
     super.key,
     required this.controller,
     required this.maxRequestable,
     this.netBinding = false,
     this.enabled = true,
+    this.label = 'Advance Amount',
+    this.capMessage,
   });
 
   /// A slider step that keeps the handle useful at any limit.
@@ -146,7 +172,10 @@ class SalaryAdvanceAmountField extends StatelessWidget {
       pct == 100 ? max : (max * pct / 100).floorToDouble();
 
   void _set(double value) {
-    final text = value.toStringAsFixed(0);
+    // A limit with cents (what is left of a salary) must be reachable exactly.
+    final text = value == value.roundToDouble()
+        ? value.toStringAsFixed(0)
+        : value.toStringAsFixed(2);
     controller.value = TextEditingValue(
       text: text,
       selection: TextSelection.collapsed(offset: text.length),
@@ -167,7 +196,7 @@ class SalaryAdvanceAmountField extends StatelessWidget {
           spacing: 4,
           children: [
             CustomTextFormField(
-              label: 'Advance Amount',
+              label: label,
               isRequired: true,
               enabled: enabled,
               controller: controller,
@@ -186,8 +215,9 @@ class SalaryAdvanceAmountField extends StatelessWidget {
                       ),
                     ),
               errorText: over
-                  ? 'Up to ${formatPayrollAmount(max!)} — limited by '
-                        '${netBinding ? 'projected net pay' : 'basic salary'}.'
+                  ? capMessage ??
+                        'Up to ${formatPayrollAmount(max!)} — limited by '
+                            '${netBinding ? 'projected net pay' : 'basic salary'}.'
                   : null,
             ),
             if (max != null && max > 0 && enabled) ...[
@@ -213,6 +243,8 @@ class SalaryAdvanceAmountField extends StatelessWidget {
                       tooltip: formatPayrollAmount(_targetFor(pct, max)),
                       selected: amount > 0 && amount == _targetFor(pct, max),
                       onSelected: (_) => _set(_targetFor(pct, max)),
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
                     ),
                 ],
               ),

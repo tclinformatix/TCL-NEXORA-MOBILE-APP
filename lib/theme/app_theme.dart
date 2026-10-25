@@ -9,7 +9,8 @@ class AppTheme {
 
   // Background and Foreground colors
   static const Color primaryBackgroundColor = Color(0xFFF0F0F2);
-  static const Color secondaryBackgroundColor = Color(0xFFE6E6E6);
+  // static const Color secondaryBackgroundColor = Color(0xFFE6E6E6);
+  static const Color secondaryBackgroundColor = Color(0xFFFFFFFF);
   static const Color primaryBackgroundColorDark = Color(0xFF141A21);
   static const Color secondaryBackgroundColorDark = Color(0xFF202831);
   static const Color tertiaryBackgroundColor = Color(0xFFFAFAFA);
@@ -459,7 +460,7 @@ class AppTheme {
 
   static final CardThemeData defaultCardTheme = CardThemeData(
     shadowColor: Colors.black.withAlpha(100),
-    color: tertiaryBackgroundColor,
+    color: secondaryBackgroundColor,
     elevation: 5,
     shape: RoundedSuperellipseBorder(
       borderRadius: BorderRadius.circular(10),

@@ -109,6 +109,11 @@ class PayrollBreakdownSection {
 /// prefers the section values and falls back to these.
 class PayrollBreakdownTotals {
   final double? grossSalary;
+
+  /// `EARNED` when the salary was priced from attendance (daily rate x paid
+  /// days) rather than paid as the full contractual amount.
+  final String? salaryBasis;
+  final double? earnedSalary;
   final double? totalAllowance;
   final double? grossPay;
   final double? totalAttendanceDeduction;
@@ -121,6 +126,8 @@ class PayrollBreakdownTotals {
 
   const PayrollBreakdownTotals({
     this.grossSalary,
+    this.salaryBasis,
+    this.earnedSalary,
     this.totalAllowance,
     this.grossPay,
     this.totalAttendanceDeduction,
@@ -136,6 +143,8 @@ class PayrollBreakdownTotals {
     double? read(String key) => json[key] == null ? null : _asDouble(json[key]);
     return PayrollBreakdownTotals(
       grossSalary: read('gross_salary'),
+      salaryBasis: _nullableString(json['salary_basis']),
+      earnedSalary: read('earned_salary'),
       totalAllowance: read('total_allowance'),
       grossPay: read('gross_pay'),
       totalAttendanceDeduction: read('total_attendance_deduction'),
@@ -237,6 +246,18 @@ class PayrollBreakdownModel {
   List<PayrollBreakdownItem> get outstandingItems =>
       _items('outstanding_this_month');
   List<PayrollBreakdownItem> get arrearsOwedItems => _items('arrears_owed');
+
+  /// Pay is earned (daily rate x paid days) rather than the full contractual
+  /// salary: the ledger then starts from [earnedSalary], and the days that were
+  /// not paid are listed for information only.
+  bool get isEarnedBasis => totals.salaryBasis == 'EARNED';
+
+  /// Days not paid on an earned-basis payroll; never deducted anywhere.
+  List<PayrollBreakdownItem> get unpaidAttendanceItems =>
+      isEarnedBasis ? _items('unpaid_attendance') : const [];
+
+  double get earnedSalary =>
+      section('earned_salary')?.amount ?? totals.earnedSalary ?? 0;
 
   double get grossSalary =>
       section('gross_salary')?.amount ?? totals.grossSalary ?? 0;

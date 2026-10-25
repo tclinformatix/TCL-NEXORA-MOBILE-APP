@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../models/payroll_breakdown_models.dart';
 import '../../../models/salaryAdvance/emergency_advance_payout_models.dart';
 import '../../../models/salaryAdvance/my_early_payout_models.dart'
     show MyEarlyPayoutActorModel;
@@ -12,7 +13,7 @@ import '../../../widgets/cards/outlined_cards.dart';
 import '../../../widgets/general/chips.dart';
 import '../../../widgets/general/text_item_display_widgets.dart';
 import '../../../widgets/sections/payroll_breakdown_view.dart'
-    show formatPayrollAmount;
+    show PayrollBreakdownView, formatPayrollAmount;
 import 'my_early_payout_widgets.dart' show formatEarlyPayoutDateTime;
 
 // Building blocks of the Emergency Advance & Early Payouts feature: colours and
@@ -514,11 +515,10 @@ class _FigureHeader extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(12),
-      decoration: ShapeDecoration(
-        shape: RoundedSuperellipseBorder(
-          borderRadius: BorderRadius.circular(14),
-        ),
-        color: color.withAlpha(30),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [color.withAlpha(30), Colors.blueGrey.withAlpha(40)],
+        )
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -738,26 +738,67 @@ class _CapMeter extends StatelessWidget {
 /// the basic salary, and this request plus the other advances recovering from
 /// the same salary may not exceed what that salary is projected to pay. The card
 /// leads with the answer, draws each limit as a meter that fills as [amount] is
-/// typed, and lists what the payroll engine assumed. [evaluation] without
-/// figures (the period cannot take an advance) shows its reason instead.
+/// typed, and lists what the payroll engine assumed (teal) and what it warns
+/// about (amber). [evaluation] without figures (the period cannot take an
+/// advance) shows its reason instead.
+///
+/// "See the projected payslip" opens the payslip the figures came from under the
+/// card and scrolls it into view, as the web form does. It is the same
+/// [PayrollBreakdownView] an early payout's details show, marked as an estimate.
+/// A parent that rebuilds the card from scratch (the form swaps it for a
+/// spinner while it re-projects) keeps the payslip open through
+/// [initiallyShowPayslip] / [onShowPayslipChanged].
 ///
 /// Shared by the emergency flow and the Salary Advance Management form, whose
 /// HR-only loan installment choices show up in the ledger as `loan: a → b`.
-class EmergencyAdvanceHeadroomCard extends StatelessWidget {
+class EmergencyAdvanceHeadroomCard extends StatefulWidget {
   final EmergencyAdvanceHeadroomEvaluation? evaluation;
   final String periodName;
   final double amount;
+  final bool initiallyShowPayslip;
+  final ValueChanged<bool>? onShowPayslipChanged;
 
   const EmergencyAdvanceHeadroomCard({
     super.key,
     required this.evaluation,
     required this.periodName,
     required this.amount,
+    this.initiallyShowPayslip = false,
+    this.onShowPayslipChanged,
   });
 
   @override
+  State<EmergencyAdvanceHeadroomCard> createState() =>
+      _EmergencyAdvanceHeadroomCardState();
+}
+
+class _EmergencyAdvanceHeadroomCardState
+    extends State<EmergencyAdvanceHeadroomCard> {
+  final _payslipKey = GlobalKey();
+  late bool _showPayslip = widget.initiallyShowPayslip;
+
+  String get periodName => widget.periodName;
+
+  void _setShowPayslip(bool show) {
+    setState(() => _showPayslip = show);
+    widget.onShowPayslipChanged?.call(show);
+    if (!show) return;
+    // The payslip lands under the fold of the modal: bring it into view once it
+    // has been laid out.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = _payslipKey.currentContext;
+      if (!mounted || target == null) return;
+      Scrollable.ensureVisible(
+        target,
+        duration: const Duration(milliseconds: 350),
+        curve: Curves.easeOutCubic,
+      );
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final data = evaluation;
+    final data = widget.evaluation;
     if (data == null) return const SizedBox.shrink();
     final figures = data.figures;
     if (figures == null) {
@@ -774,87 +815,227 @@ class EmergencyAdvanceHeadroomCard extends StatelessWidget {
     }
 
     final textTheme = Theme.of(context).textTheme;
-    final request = math.max(0.0, amount);
+    final request = math.max(0.0, widget.amount);
     final max = figures.maxRequestable;
     final over = request > max;
     final netBinding = figures.isNetBinding;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 8,
-      children: [
-        _FigureHeader(
-          color: Colors.green,
-          caption: request > 0 ? 'Still available' : 'You can request',
-          figure: formatPayrollAmount(over ? 0 : max - request),
-          figureIsProblem: max <= 0 || over,
-          footer: Text(
-            'Repaid in full from $periodName · limited by '
-            '${netBinding ? 'net pay' : 'basic salary'}',
-            style: textTheme.labelLarge,
-          ),
+    final breakdown = data.breakdown;
+    final card = Container(
+      decoration: ShapeDecoration(
+        shape: RoundedRectangleBorder(
+          side: BorderSide(color: Theme.of(context).dividerColor.withAlpha(60)),
+          borderRadius: BorderRadius.circular(14),
         ),
-        _CapMeter(
-          label: 'Basic salary',
-          limit: figures.basicCap,
-          committed: figures.samePeriodAdvances,
-          request: request,
-          limiting: !netBinding,
-        ),
-        _CapMeter(
-          label: 'Projected net pay',
-          limit: figures.projectedNet,
-          committed: figures.pendingSamePeriodAdvances,
-          request: request,
-          limiting: netBinding,
-        ),
-        Column(
+      ),
+      child: ClipRSuperellipse(
+        borderRadius: BorderRadius.circular(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _LedgerRow(
-              label: 'Basic salary',
-              value: formatPayrollAmount(figures.basicCap),
-            ),
-            _LedgerRow(
-              label: 'Other advances repaid from $periodName',
-              value: formatPayrollAmount(figures.samePeriodAdvances),
-            ),
-            _LedgerRow(
-              label: 'Projected net pay for $periodName',
-              value: formatPayrollAmount(figures.projectedNet),
-            ),
-            if (figures.pendingSamePeriodAdvances > 0)
-              _LedgerRow(
-                label: 'Other advances recovering from it',
-                value: formatPayrollAmount(figures.pendingSamePeriodAdvances),
+            _FigureHeader(
+              color: Colors.green,
+              caption: request > 0 ? 'Still available' : 'You can request',
+              figure: formatPayrollAmount(over ? 0 : max - request),
+              figureIsProblem: max <= 0 || over,
+              footer: Text(
+                'Repaid in full from $periodName · limited by '
+                '${netBinding ? 'net pay' : 'basic salary'}',
+                style: textTheme.labelLarge,
               ),
-            for (final loan in figures.adjustedLoans)
-              _LedgerRow(
-                label: '${loan.name}: installment adjusted by HR',
-                value:
-                    '${formatPayrollAmount(loan.scheduledAmount)} → '
-                    '${formatPayrollAmount(loan.adjustedAmount!)}',
+            ),
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _CapMeter(
+                    label: 'Basic salary',
+                    limit: figures.basicCap,
+                    committed: figures.samePeriodAdvances,
+                    request: request,
+                    limiting: !netBinding,
+                  ),
+                  const SizedBox(height: 12),
+                  _CapMeter(
+                    label: 'Projected net pay',
+                    limit: figures.projectedNet,
+                    committed: figures.pendingSamePeriodAdvances,
+                    request: request,
+                    limiting: netBinding,
+                  ),
+                  const SizedBox(height: 12),
+                  Column(
+                    spacing: 4,
+                    children: [
+                      _LedgerRow(
+                        label: 'Basic salary',
+                        value: formatPayrollAmount(figures.basicCap),
+                      ),
+                      _LedgerRow(
+                        label: 'Other advances repaid from $periodName',
+                        value: formatPayrollAmount(figures.samePeriodAdvances),
+                      ),
+                      _LedgerRow(
+                        label: 'Projected net pay for $periodName',
+                        value: formatPayrollAmount(figures.projectedNet),
+                      ),
+                      if (figures.pendingSamePeriodAdvances > 0)
+                        _LedgerRow(
+                          label: 'Other advances recovering from it',
+                          value: formatPayrollAmount(figures.pendingSamePeriodAdvances),
+                        ),
+                      for (final loan in figures.adjustedLoans)
+                        _LedgerRow(
+                          label: '${loan.name}: installment adjusted by HR',
+                          value:
+                          '${formatPayrollAmount(loan.scheduledAmount)} → '
+                              '${formatPayrollAmount(loan.adjustedAmount!)}',
+                        ),
+                      if (figures.carriedForward > 0)
+                        _LedgerRow(
+                          label: 'Carried forward from earlier periods',
+                          value: formatPayrollAmount(figures.carriedForward),
+                        ),
+                      _LedgerRow(
+                        label: 'Most that can be advanced',
+                        value: formatPayrollAmount(max),
+                        strong: true,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+
+                  for (final note in data.assumptions)
+                    OutlinedInfoCard(
+                      icon: Icons.info_outline_rounded,
+                      iconSize: textTheme.bodySmall?.fontSize,
+                      color: Colors.teal,
+                      message: note.message,
+                      isExpanded: true,
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  for (final note in data.warnings)
+                    OutlinedInfoCard(
+                      icon: Icons.warning_amber_rounded,
+                      iconSize: textTheme.bodySmall?.fontSize,
+                      color: Theme.of(context).brightness == Brightness.light
+                          ? Colors.amber.shade800
+                          : Colors.amber,
+                      message: note.message,
+                      isExpanded: true,
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  if (breakdown != null)...[
+                    const SizedBox(height: 8),
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TextButton.icon(
+                        onPressed: () => _setShowPayslip(!_showPayslip),
+                        style: TextButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                          padding: EdgeInsets.zero,
+                        ),
+                        icon: Icon(
+                          _showPayslip
+                              ? Icons.keyboard_arrow_up_rounded
+                              : Icons.description_outlined,
+                          size: textTheme.bodyMedium?.fontSize,
+                        ),
+                        label: Text(
+                          _showPayslip
+                              ? 'Hide projected payslip'
+                              : 'See the projected payslip',
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
               ),
-            if (figures.carriedForward > 0)
-              _LedgerRow(
-                label: 'Carried forward from earlier periods',
-                value: formatPayrollAmount(figures.carriedForward),
-              ),
-            _LedgerRow(
-              label: 'Most that can be advanced',
-              value: formatPayrollAmount(max),
-              strong: true,
             ),
           ],
         ),
-        for (final note in data.notes)
+      ),
+    );
+    if (!_showPayslip || breakdown == null) return card;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
+      children: [
+        card,
+        _ProjectedPayslipSection(
+          key: _payslipKey,
+          breakdown: breakdown,
+          periodName: periodName,
+          onClose: () => _setShowPayslip(false),
+        ),
+      ],
+    );
+  }
+}
+
+/// The projected payslip opened under the headroom card: the same ledger an
+/// early payout's details show, marked as an estimate.
+class _ProjectedPayslipSection extends StatelessWidget {
+  final PayrollBreakdownModel breakdown;
+  final String periodName;
+  final VoidCallback onClose;
+
+  const _ProjectedPayslipSection({
+    super.key,
+    required this.breakdown,
+    required this.periodName,
+    required this.onClose,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.all(8),
+      decoration: ShapeDecoration(
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(8),
+          side: BorderSide(color: Theme.of(context).dividerColor.withAlpha(60))
+        )
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
+        children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 6,
+            spacing: 8,
             children: [
-              const Icon(Icons.info_outline_rounded, size: 14),
-              Expanded(child: Text(note, style: textTheme.labelMedium)),
+              const Icon(
+                Icons.description_outlined,
+                color: AppTheme.primaryColor,
+              ),
+              Expanded(
+                child: Text(
+                  periodName.isEmpty
+                      ? 'How the net pay was projected'
+                      : "How $periodName's net pay was projected",
+                  style: TextStyle(
+                    fontSize: textTheme.bodySmall?.fontSize,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              IconButton(
+                onPressed: onClose,
+                style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                icon: const Icon(Icons.close_rounded, size: 18),
+                tooltip: 'Close',
+              ),
             ],
           ),
-      ],
+          PayrollBreakdownView(
+            breakdown: breakdown,
+            payPeriodName: periodName,
+            title: 'Projected payslip',
+            projected: true,
+          ),
+        ],
+      ),
     );
   }
 }

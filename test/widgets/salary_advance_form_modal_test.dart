@@ -79,6 +79,9 @@ class _FakeRepository implements SalaryAdvanceManagementRepository {
   /// Fail the next headroom request with this message.
   String? failNextHeadroom;
 
+  /// The approved period's headroom answers `BLOCKED` instead of `EARLY_PAYOUT`.
+  bool approvedPeriodBlocked = false;
+
   @override
   Future<SalaryAdvanceUtilsResponse> fetchUtils({
     bool static_ = false,
@@ -137,6 +140,20 @@ class _FakeRepository implements SalaryAdvanceManagementRepository {
     if (failure != null) {
       failNextHeadroom = null;
       throw ApiException(statusCode: 400, message: failure);
+    }
+    // The approved period: an early payout is the way, unless the salary has
+    // already been paid (or nothing is left of it), which the server calls BLOCKED.
+    if (payPeriodId == 38) {
+      return EmergencyAdvanceHeadroomEvaluation.tryParse({
+        'scenario': approvedPeriodBlocked ? 'BLOCKED' : 'EARLY_PAYOUT',
+        'reason': approvedPeriodBlocked
+            ? 'The salary for August 2027 has already been paid.'
+            : 'Payroll for August 2027 is approved.',
+        'headroom': null,
+        'projection': {
+          'payroll_run': {'id': 14, 'name': 'HO August 2027'},
+        },
+      })!;
     }
     return EmergencyAdvanceHeadroomEvaluation.tryParse(
       _headroomJson(payPeriodId, loanAdjustments),
@@ -432,8 +449,8 @@ void main() {
       await _settleAdjustments(tester);
     });
 
-    testWidgets('a period whose payroll is approved is locked and never '
-        'projected', (tester) async {
+    testWidgets('a period whose payroll is approved is locked and points to an '
+        'early payout', (tester) async {
       final repo = await _open(
         tester,
         const SalaryAdvanceFormModal(defaultCompanyId: 1),
@@ -441,11 +458,37 @@ void main() {
 
       await _pick(tester, period: 'August 2027');
 
-      expect(find.textContaining('already approved'), findsOneWidget);
-      expect(repo.headroomCalls, isEmpty);
+      expect(find.text('August 2027 is already approved'), findsOneWidget);
+      expect(find.text('Request Early Payout'), findsOneWidget);
+      // Asked anyway: the answer decides whether this card is the right one.
+      expect(repo.headroomCalls, hasLength(1));
       expect(find.text('Max'), findsNothing);
       expect(_submitEnabled(tester), isFalse);
       expect(tester.widget<TextField>(_field('Advance Amount')).enabled, false);
+    });
+
+    testWidgets('an approved period whose salary cannot be paid says why '
+        'instead of offering an early payout', (tester) async {
+      final repo = await _open(
+        tester,
+        const SalaryAdvanceFormModal(defaultCompanyId: 1),
+        repository: _FakeRepository()..approvedPeriodBlocked = true,
+      );
+
+      await _pick(tester, period: 'August 2027');
+
+      expect(repo.headroomCalls, hasLength(1));
+      expect(
+        find.text('No advance is possible for this period'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('The salary for August 2027 has already been paid.'),
+        findsOneWidget,
+      );
+      expect(find.text('August 2027 is already approved'), findsNothing);
+      expect(find.text('Request Early Payout'), findsNothing);
+      expect(_submitEnabled(tester), isFalse);
     });
 
     testWidgets('a locked period offers Request Early Payout, pre-filled for '

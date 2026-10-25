@@ -1,3 +1,4 @@
+import '../payroll_breakdown_models.dart';
 import '../utils_paginated_list_model.dart';
 import 'my_early_payout_models.dart';
 
@@ -702,10 +703,35 @@ class EmergencyAdvanceHeadroomFigures {
   ];
 }
 
+/// One entry of the projection's `assumptions` or `warnings`: what the payroll
+/// engine had to guess ("Mess fooding estimated…") or flags ("Tax unavailable…").
+/// The [code] (`MESS_ESTIMATED_LAST_PERIOD`, `TAX_UNAVAILABLE`, …) names the
+/// case; [message] is the sentence to show.
+class EmergencyAdvanceProjectionNote {
+  final String code;
+  final String message;
+
+  const EmergencyAdvanceProjectionNote({
+    required this.code,
+    required this.message,
+  });
+
+  /// Null for anything without a message, since there is nothing to show.
+  static EmergencyAdvanceProjectionNote? tryParse(dynamic json) {
+    if (json is! Map<String, dynamic>) return null;
+    final message = _nullableString(json['message']);
+    if (message == null) return null;
+    return EmergencyAdvanceProjectionNote(
+      code: _asString(json['code']),
+      message: message,
+    );
+  }
+}
+
 /// `headroom_evaluation` of `creation-state/` and of a resolution: how much
-/// salary advance the employee may still take against the pay period. The
-/// payroll engine's full projected payslip (`projection`) is not modelled; only
-/// what it assumed ([notes]) is kept.
+/// salary advance the employee may still take against the pay period, with the
+/// payroll engine's projection behind it: the [assumptions] it made, the
+/// [warnings] it raised, and the projected payslip ([breakdown]).
 class EmergencyAdvanceHeadroomEvaluation {
   final String scenario;
 
@@ -713,8 +739,19 @@ class EmergencyAdvanceHeadroomEvaluation {
   final String? reason;
   final EmergencyAdvanceHeadroomFigures? figures;
 
-  /// The projection's assumptions and warnings, as sentences.
-  final List<String> notes;
+  /// What the projection assumed to price the salary (an estimated mess bill, a
+  /// pending leave counted as paid, …). Kept apart from [warnings]: one is
+  /// context, the other asks for attention.
+  final List<EmergencyAdvanceProjectionNote> assumptions;
+
+  /// What the projection flagged (tax could not be worked out, the salary is
+  /// already in a calculated run, …).
+  final List<EmergencyAdvanceProjectionNote> warnings;
+
+  /// The projected payslip (`projection.breakdown`), in the shape of an approved
+  /// payroll's snapshot. Null when the projection carries none (a period that
+  /// cannot be projected).
+  final PayrollBreakdownModel? breakdown;
 
   /// The approved payroll run behind an `EARLY_PAYOUT` answer
   /// (`projection.payroll_run.id`): what an early payout request is raised
@@ -725,7 +762,9 @@ class EmergencyAdvanceHeadroomEvaluation {
     required this.scenario,
     required this.reason,
     required this.figures,
-    required this.notes,
+    this.assumptions = const [],
+    this.warnings = const [],
+    this.breakdown,
     this.payrollRunId,
   });
 
@@ -739,8 +778,12 @@ class EmergencyAdvanceHeadroomEvaluation {
   static EmergencyAdvanceHeadroomEvaluation? tryParse(dynamic json) {
     if (json is! Map<String, dynamic> || json.isEmpty) return null;
     final projection = _asMap(json['projection']);
-    String? messageOf(dynamic item) =>
-        item is Map ? _nullableString(item['message']) : null;
+    List<EmergencyAdvanceProjectionNote> notesOf(String key) => [
+      if (projection[key] is List)
+        for (final item in projection[key] as List)
+          if (EmergencyAdvanceProjectionNote.tryParse(item) != null)
+            EmergencyAdvanceProjectionNote.tryParse(item)!,
+    ];
     final headroom = json['headroom'];
     return EmergencyAdvanceHeadroomEvaluation(
       scenario: _asString(json['scenario']),
@@ -748,12 +791,9 @@ class EmergencyAdvanceHeadroomEvaluation {
       figures: headroom is Map<String, dynamic>
           ? EmergencyAdvanceHeadroomFigures.fromJson(headroom)
           : null,
-      notes: [
-        for (final key in const ['assumptions', 'warnings'])
-          if (projection[key] is List)
-            for (final item in projection[key] as List)
-              if (messageOf(item) != null) messageOf(item)!,
-      ],
+      assumptions: notesOf('assumptions'),
+      warnings: notesOf('warnings'),
+      breakdown: PayrollBreakdownModel.tryParse(projection['breakdown']),
       payrollRunId: _asNullableInt(_asMap(projection['payroll_run'])['id']),
     );
   }

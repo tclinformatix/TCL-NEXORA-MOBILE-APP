@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:nexora/widgets/cards/info_cards.dart';
+import 'package:nexora/widgets/general/chips.dart';
 import 'package:provider/provider.dart';
 
 import '../../../models/salaryAdvance/emergency_advance_payout_models.dart';
@@ -262,15 +263,14 @@ class _SalaryAdvanceFormModalState extends State<SalaryAdvanceFormModal> {
   }
 
   /// Asks how much may be advanced against the chosen period, with the current
-  /// installment choices. A period locked by an approved payroll isn't asked:
-  /// the form already says an early payout is the way, and the projection is
-  /// the expensive part.
+  /// installment choices. A period locked by an approved payroll is asked too:
+  /// the form says an early payout is the way unless the answer is `BLOCKED`
+  /// (the salary is already paid, or nothing is left to pay), when the reason
+  /// is shown instead — the same rule as the web form.
   void _loadHeadroom() {
     final employeeId = _selectedEmployeeId;
     final periodId = _selectedPayPeriodId;
-    if (employeeId == null ||
-        periodId == null ||
-        _isPayrollApproved(_selectedPayPeriod(_provider.formPayPeriods))) {
+    if (employeeId == null || periodId == null) {
       _provider.clearAdvanceHeadroom();
       if (mounted) setState(() {});
       return;
@@ -500,6 +500,9 @@ class _SalaryAdvanceFormModalState extends State<SalaryAdvanceFormModal> {
     final periodBlocked =
         provider.headroomStatus == DataUiStatus.loaded && figures == null;
     final overCap = exceedsAdvanceLimit(_amount, maxRequestable);
+    // An approved payroll points to an early payout — unless the server says
+    // nothing can be paid at all, which the headroom panel explains.
+    final showApprovedCard = payrollApproved && !(evaluation?.isBlocked ?? false);
     final ready = _selectedEmployeeId != null && _selectedPayPeriodId != null;
     // The payroll run an early payout would be raised against: the period's
     // approved one, or the one the headroom itself reports.
@@ -586,24 +589,112 @@ class _SalaryAdvanceFormModalState extends State<SalaryAdvanceFormModal> {
                   ),
             onChanged: (id) => _onPayPeriodChanged(id as int?),
           ),
-          if (payrollApproved) ...[
+          if (showApprovedCard) ...[
             const SizedBox(height: 12),
-            InfoCard(
-              info:
-                  "This employee's payroll for ${selectedPeriod?.periodName ?? 'this period'} is already approved, so an advance can't be raised against it. Request an early payout instead, or choose a later recovery period.",
-              color: Colors.amber,
-              fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
-            ),
-          ],
-          if (earlyPayoutRunId != null)
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton.icon(
-                onPressed: () => _requestEarlyPayout(earlyPayoutRunId, periodName),
-                icon: const Icon(Icons.open_in_new_rounded, size: 16),
-                label: const Text('Request Early Payout'),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: ShapeDecoration(
+                shape: RoundedSuperellipseBorder(
+                  borderRadius: BorderRadius.circular(12)
+                ),
+                color: Colors.amber.withAlpha(40),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 8,
+                children: [
+                  Row(
+                    spacing: 6,
+                    children: [
+                      const Icon(
+                        Icons.account_balance_wallet_outlined,
+                        color: Colors.amber,
+                      ),
+                      Expanded(
+                        child: Text(
+                          "${selectedPeriod?.periodName} is already approved",
+                        ),
+                      )
+                    ],
+                  ),
+
+                  Text(
+                    "This employee's payroll for ${selectedPeriod?.periodName ?? 'this period'} is already approved, "
+                    "so an advance can't be raised against it. Request an early payout instead, or choose a later recovery period.",
+                    style: Theme.of(context).textTheme.labelLarge,
+                  ),
+
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 2,
+                    children: [
+                      OutlinedChip(
+                        label: "Salary Advance",
+                        labelStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          decoration: TextDecoration.lineThrough,
+                          color: Colors.grey
+                        ),
+                        color: Colors.grey
+                      ),
+                      const Icon(Icons.arrow_right_alt, color: Colors.grey,),
+                      OutlinedChip(
+                        label: "Early Payout",
+                        fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
+                        color: Colors.amber
+                      ),
+                    ],
+                  ),
+
+                  if (earlyPayoutRunId != null)...[
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: ElevatedButton.icon(
+                        onPressed: () => _requestEarlyPayout(earlyPayoutRunId, periodName),
+                        icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                        label: const Text('Request Early Payout'),
+                        style: ElevatedButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                          backgroundColor: Colors.orange,
+                          foregroundColor: Colors.white
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
+          ]
+          else...[
+            if (_loans.isNotEmpty) ...[
+              SalaryAdvanceLoanAdjustmentsEditor(
+                loans: _loans,
+                choices: _adjustments,
+                onChanged: _onAdjustmentsChanged,
+                periodName: periodName,
+              ),
+              const SizedBox(height: 16),
+            ],
+            if (ready) ...[
+              const SizedBox(height: 12),
+              SalaryAdvanceHeadroomPanel(
+                status: provider.headroomStatus,
+                error: provider.headroomError,
+                evaluation: evaluation,
+                periodName: periodName,
+                amount: _amount,
+                onRetry: _loadHeadroom,
+              ),
+            ] else ...[
+              const OutlinedInfoCard(
+                icon: Icons.account_balance_wallet_outlined,
+                message:
+                'Choose the employee and the pay period the advance is repaid from to see how much they can take.',
+                isExpanded: true,
+              ),
+            ],
+          ],
+
           const SizedBox(height: 16),
 
           CustomTextFormField(
@@ -624,38 +715,7 @@ class _SalaryAdvanceFormModalState extends State<SalaryAdvanceFormModal> {
           ),
           const SizedBox(height: 16),
 
-          if (!payrollApproved) ...[
-            if (_loans.isNotEmpty) ...[
-              SalaryAdvanceLoanAdjustmentsEditor(
-                loans: _loans,
-                choices: _adjustments,
-                onChanged: _onAdjustmentsChanged,
-                periodName: periodName,
-              ),
-              const SizedBox(height: 16),
-            ],
-            if (ready) ...[
-              SalaryAdvanceHeadroomPanel(
-                status: provider.headroomStatus,
-                error: provider.headroomError,
-                evaluation: evaluation,
-                periodName: periodName,
-                amount: _amount,
-                onRetry: _loadHeadroom,
-              ),
-              const SizedBox(height: 16),
-            ] else ...[
-              const OutlinedInfoCard(
-                icon: Icons.account_balance_wallet_outlined,
-                message:
-                    'Choose the employee and the pay period the advance is repaid from to see how much they can take.',
-                isExpanded: true,
-              ),
-              const SizedBox(height: 16),
-            ],
-          ],
-
-          SalaryAdvanceAmountField(
+          AdvanceAmountField(
             controller: _advanceAmountController,
             maxRequestable: maxRequestable,
             netBinding: figures?.isNetBinding ?? false,

@@ -75,7 +75,8 @@ void main() {
       expect(figures.isNetBinding, isTrue);
       expect(figures.samePeriodAdvances, 10000);
       expect(figures.pendingSamePeriodAdvances, 2000);
-      expect(evaluation.notes, ['Mess estimated']);
+      expect(evaluation.assumptions.map((n) => n.message), ['Mess estimated']);
+      expect(evaluation.warnings, isEmpty);
 
       expect(figures.loans.map((l) => l.name), ['Car Loan', 'Bike Loan']);
       expect(figures.loans.first.adjustedAmount, 1500);

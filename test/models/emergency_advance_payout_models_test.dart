@@ -211,7 +211,51 @@ void main() {
       expect(figures.isNetBinding, isTrue);
       expect(figures.basicCap, 40000);
       expect(figures.pendingSamePeriodAdvances, 500);
-      expect(state.headroom!.notes, ['Mess fooding estimated.']);
+      expect(state.headroom!.assumptions.map((n) => n.message), [
+        'Mess fooding estimated.',
+      ]);
+      expect(
+        state.headroom!.assumptions.single.code,
+        'MESS_ESTIMATED_LAST_PERIOD',
+      );
+      expect(state.headroom!.warnings, isEmpty);
+    });
+
+    test('the projection keeps assumptions and warnings apart', () {
+      final evaluation = EmergencyAdvanceHeadroomEvaluation.tryParse(
+        headroomEvaluationJson(
+          warnings: [
+            {
+              'code': 'TAX_UNAVAILABLE',
+              'message': 'Tax could not be worked out.',
+            },
+            // Nothing to show without a message.
+            {'code': 'IN_CALCULATED_RUN'},
+          ],
+        ),
+      )!;
+
+      expect(evaluation.assumptions.map((n) => n.message), [
+        'Mess fooding estimated.',
+      ]);
+      expect(evaluation.warnings.single.code, 'TAX_UNAVAILABLE');
+      expect(
+        evaluation.warnings.single.message,
+        'Tax could not be worked out.',
+      );
+    });
+
+    test('the projection carries the projected payslip', () {
+      final evaluation = EmergencyAdvanceHeadroomEvaluation.tryParse(
+        headroomEvaluationJson(),
+      )!;
+
+      final breakdown = evaluation.breakdown!;
+      expect(breakdown.grossPay, 45000);
+      expect(breakdown.totalDeductions, 29500);
+      expect(breakdown.netWage, 15500);
+      expect(breakdown.payrollRecordId, isNull);
+      expect(breakdown.payment.isPaid, isFalse);
     });
 
     test('blocked: no route, no amounts, the reason, and the open record', () {
@@ -242,7 +286,9 @@ void main() {
       expect(evaluation?.figures, isNull);
       expect(evaluation?.scenario, 'INVALID_PERIOD');
       expect(evaluation?.reason, contains('cannot be recovered'));
-      expect(evaluation?.notes, isEmpty);
+      expect(evaluation?.assumptions, isEmpty);
+      expect(evaluation?.warnings, isEmpty);
+      expect(evaluation?.breakdown, isNull);
       expect(EmergencyAdvanceHeadroomEvaluation.tryParse(null), isNull);
     });
   });
