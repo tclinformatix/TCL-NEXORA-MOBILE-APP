@@ -43,9 +43,24 @@ const _onlyAdd = {
   'bulk-upload-excel',
 };
 
-Future<void> _openFabAction(WidgetTester tester, String tooltip) async {
-  await expandEmployeeFab(tester);
-  await tester.tap(find.byTooltip(tooltip));
+/// The more-menu of the first employee card (the app bar has menus of its own).
+final _cardMenu = find
+    .descendant(
+      of: find.byType(EmployeeListCard),
+      matching: find.byType(PopupMenuButton<void>),
+    )
+    .first;
+
+Future<void> _openExportReport(WidgetTester tester) async {
+  await tester.tap(find.byTooltip('Export Employee Report'));
+  await tester.pumpAndSettle();
+}
+
+/// An entry of the app bar's Bulk menu.
+Future<void> _openBulkAction(WidgetTester tester, String label) async {
+  await tester.tap(find.byTooltip('Bulk'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(label));
   await tester.pumpAndSettle();
 }
 
@@ -313,7 +328,7 @@ void main() {
     });
 
     group('actions', () {
-      testWidgets('with every permission the button opens five actions', (
+      testWidgets('with every permission the button opens two actions', (
         tester,
       ) async {
         await openEmployees(tester, const EmployeeListScreen());
@@ -322,10 +337,81 @@ void main() {
         await expandEmployeeFab(tester);
 
         expect(find.byTooltip('Add Employee'), findsOneWidget);
-        expect(find.byTooltip('Export Employee Report'), findsOneWidget);
-        expect(find.byTooltip('Bulk Upload Employees'), findsOneWidget);
-        expect(find.byTooltip('Bulk Upload History'), findsOneWidget);
         expect(find.byTooltip('View Employee Audit History'), findsOneWidget);
+        // Export and Bulk live in the app bar, not behind the button.
+        expect(find.byTooltip('Export Employee Report'), findsOneWidget);
+        expect(find.byTooltip('Bulk Upload Employees'), findsNothing);
+        expect(find.byTooltip('Bulk Upload History'), findsNothing);
+      });
+
+      testWidgets('the app bar has analytics, a lone Export and a Bulk menu', (
+        tester,
+      ) async {
+        await openEmployees(tester, const EmployeeListScreen());
+        final bar = find.byType(SliverAppBar);
+        Finder inBar(Finder finder) =>
+            find.descendant(of: bar, matching: finder);
+
+        final analytics = inBar(find.byTooltip('Analytics'));
+        final export = inBar(find.byTooltip('Export Employee Report'));
+        final bulk = inBar(find.byTooltip('Bulk'));
+        expect(analytics, findsOneWidget);
+        expect(export, findsOneWidget);
+        expect(bulk, findsOneWidget);
+        // Left to right: analytics, export, then the menu at the edge.
+        expect(
+          tester.getCenter(analytics).dx,
+          lessThan(tester.getCenter(export).dx),
+        );
+        expect(
+          tester.getCenter(export).dx,
+          lessThan(tester.getCenter(bulk).dx),
+        );
+        // Both are plain icon buttons; the bulk actions are behind the menu.
+        expect(
+          inBar(find.byIcon(Icons.file_download_outlined)),
+          findsOneWidget,
+        );
+        expect(inBar(find.byIcon(Icons.layers_outlined)), findsOneWidget);
+        expect(inBar(find.text('Bulk')), findsNothing);
+        expect(inBar(find.text('Bulk Upload Employees')), findsNothing);
+        expect(inBar(find.text('Bulk Upload History')), findsNothing);
+      });
+
+      testWidgets('the Bulk menu offers the upload and its history', (
+        tester,
+      ) async {
+        await openEmployees(tester, const EmployeeListScreen());
+
+        await tester.tap(find.byTooltip('Bulk'));
+        await tester.pumpAndSettle();
+
+        final upload = find.text('Bulk Upload Employees');
+        final history = find.text('Bulk Upload History');
+        expect(upload, findsOneWidget);
+        expect(history, findsOneWidget);
+        expect(
+          tester.getCenter(upload).dy,
+          lessThan(tester.getCenter(history).dy),
+        );
+        // The menu drops down from the button.
+        expect(
+          tester.getTopLeft(upload).dy,
+          greaterThan(tester.getBottomLeft(find.byTooltip('Bulk')).dy),
+        );
+      });
+
+      testWidgets('without the export right there is no Export button', (
+        tester,
+      ) async {
+        await openEmployees(
+          tester,
+          const EmployeeListScreen(),
+          denied: const {'export', 'excel_export'},
+        );
+
+        expect(find.byTooltip('Export Employee Report'), findsNothing);
+        expect(find.byTooltip('Bulk'), findsOneWidget);
       });
 
       testWidgets('with only the right to add it is a plain button', (
@@ -380,7 +466,7 @@ void main() {
       ) async {
         await openEmployees(tester, const EmployeeListScreen());
 
-        await tester.tap(find.byType(PopupMenuButton<void>).first);
+        await tester.tap(_cardMenu);
         await tester.pumpAndSettle();
 
         expect(find.text('Attendance Reports'), findsOneWidget);
@@ -395,7 +481,7 @@ void main() {
           denied: const {'delete', 'audit-view'},
         );
 
-        await tester.tap(find.byType(PopupMenuButton<void>).first);
+        await tester.tap(_cardMenu);
         await tester.pumpAndSettle();
 
         expect(find.text('Attendance Reports'), findsOneWidget);
@@ -406,7 +492,7 @@ void main() {
       testWidgets('deleting asks first, then removes the card', (tester) async {
         final fakes = await openEmployees(tester, const EmployeeListScreen());
 
-        await tester.tap(find.byType(PopupMenuButton<void>).first);
+        await tester.tap(_cardMenu);
         await tester.pumpAndSettle();
         await tester.tap(find.text('Delete Employee'));
         await tester.pumpAndSettle();
@@ -419,7 +505,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(fakes.employees.deleted, isEmpty);
 
-        await tester.tap(find.byType(PopupMenuButton<void>).first);
+        await tester.tap(_cardMenu);
         await tester.pumpAndSettle();
         await tester.tap(find.text('Delete Employee'));
         await tester.pumpAndSettle();
@@ -435,7 +521,7 @@ void main() {
       testWidgets('the history is asked for by employee id', (tester) async {
         final fakes = await openEmployees(tester, const EmployeeListScreen());
 
-        await tester.tap(find.byType(PopupMenuButton<void>).first);
+        await tester.tap(_cardMenu);
         await tester.pumpAndSettle();
         await tester.tap(find.text('View History'));
         await tester.pumpAndSettle();
@@ -501,7 +587,7 @@ void main() {
       testWidgets('opens on the list\'s company and status', (tester) async {
         final fakes = await openEmployees(tester, const EmployeeListScreen());
 
-        await _openFabAction(tester, 'Export Employee Report');
+        await _openExportReport(tester);
 
         expect(find.text('Export Employee Report'), findsOneWidget);
         expect(fakes.employees.exportOptionRequests, [7]);
@@ -512,7 +598,7 @@ void main() {
 
       testWidgets('exports the report with the scope', (tester) async {
         final fakes = await openEmployees(tester, const EmployeeListScreen());
-        await _openFabAction(tester, 'Export Employee Report');
+        await _openExportReport(tester);
 
         await tester.tap(find.text('Export PDF'));
         await tester.pump();
@@ -532,7 +618,7 @@ void main() {
           const EmployeeListScreen(),
           denied: const {'excel_export'},
         );
-        await _openFabAction(tester, 'Export Employee Report');
+        await _openExportReport(tester);
 
         expect(find.text('Export PDF'), findsOneWidget);
         expect(find.text('Export Excel'), findsNothing);
@@ -540,7 +626,7 @@ void main() {
 
       testWidgets('the custom report asks for columns first', (tester) async {
         final fakes = await openEmployees(tester, const EmployeeListScreen());
-        await _openFabAction(tester, 'Export Employee Report');
+        await _openExportReport(tester);
         await pickEmployee(tester, 'Employee Summary', 'Custom Report');
 
         expect(find.byTooltip('Always included'), findsWidgets);
@@ -561,7 +647,7 @@ void main() {
       testWidgets('offers the template and waits for a file', (tester) async {
         final fakes = await openEmployees(tester, const EmployeeListScreen());
 
-        await _openFabAction(tester, 'Bulk Upload Employees');
+        await _openBulkAction(tester, 'Bulk Upload Employees');
 
         expect(find.text('Bulk Upload Employees'), findsOneWidget);
         expect(fakes.bulk.optionRequests, [7]);
@@ -578,7 +664,7 @@ void main() {
 
       testWidgets('downloads the template', (tester) async {
         final fakes = await openEmployees(tester, const EmployeeListScreen());
-        await _openFabAction(tester, 'Bulk Upload Employees');
+        await _openBulkAction(tester, 'Bulk Upload Employees');
 
         await tester.tap(find.text('Download Excel Template'));
         await _showToasts(tester);
@@ -595,7 +681,7 @@ void main() {
         final fakes = EmployeeFakes();
         fakes.bulk.optionsError = employeeError('Not allowed');
         await openEmployees(tester, const EmployeeListScreen(), fakes: fakes);
-        await _openFabAction(tester, 'Bulk Upload Employees');
+        await _openBulkAction(tester, 'Bulk Upload Employees');
 
         expect(find.text('Not allowed'), findsOneWidget);
 
@@ -606,7 +692,7 @@ void main() {
         expect(find.text('Download Excel Template'), findsOneWidget);
       });
 
-      testWidgets('without the permission the actions are not offered', (
+      testWidgets('without the permission there is no Bulk menu', (
         tester,
       ) async {
         await openEmployees(
@@ -614,10 +700,10 @@ void main() {
           const EmployeeListScreen(),
           denied: const {'bulk-upload-excel'},
         );
-        await expandEmployeeFab(tester);
 
-        expect(find.byTooltip('Bulk Upload Employees'), findsNothing);
-        expect(find.byTooltip('Bulk Upload History'), findsNothing);
+        expect(find.byTooltip('Bulk'), findsNothing);
+        expect(find.byTooltip('Export Employee Report'), findsOneWidget);
+        await expandEmployeeFab(tester);
         expect(find.byTooltip('Add Employee'), findsOneWidget);
       });
     });
@@ -646,7 +732,7 @@ void main() {
         ];
         await openEmployees(tester, const EmployeeListScreen(), fakes: fakes);
 
-        await _openFabAction(tester, 'Bulk Upload History');
+        await _openBulkAction(tester, 'Bulk Upload History');
 
         expect(find.text('Employee Bulk Upload History'), findsOneWidget);
         expect(find.text('staff.xlsx'), findsOneWidget);
@@ -661,7 +747,7 @@ void main() {
       testWidgets('no uploads is the empty state', (tester) async {
         await openEmployees(tester, const EmployeeListScreen());
 
-        await _openFabAction(tester, 'Bulk Upload History');
+        await _openBulkAction(tester, 'Bulk Upload History');
 
         expect(find.text('No bulk uploads yet'), findsOneWidget);
       });
@@ -680,7 +766,7 @@ void main() {
           ),
         ];
         await openEmployees(tester, const EmployeeListScreen(), fakes: fakes);
-        await _openFabAction(tester, 'Bulk Upload History');
+        await _openBulkAction(tester, 'Bulk Upload History');
 
         await tester.tap(find.text('Import 4 valid'));
         await tester.pump();
@@ -705,7 +791,7 @@ void main() {
         ];
         fakes.bulk.rows = [bulkRow(rowNumber: 4, key: 'EMP-010')];
         await openEmployees(tester, const EmployeeListScreen(), fakes: fakes);
-        await _openFabAction(tester, 'Bulk Upload History');
+        await _openBulkAction(tester, 'Bulk Upload History');
 
         await tester.tap(find.text('Show rows'));
         await tester.pumpAndSettle();

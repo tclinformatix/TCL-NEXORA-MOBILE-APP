@@ -371,14 +371,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                   pinned: true,
                   title: 'Employee List',
                   subtitle: provider.selectedCompany?.name,
-                  actions: [
-                    if (provider.hasAnalysisPermission)
-                      IconButton(
-                        tooltip: 'Analytics',
-                        onPressed: _openAnalytics,
-                        icon: const Icon(Icons.analytics_rounded),
-                      ),
-                  ],
+                  actions: _buildAppBarActions(provider),
                   appBarBottomWidget: !canSearch
                       ? null
                       : PreferredSize(
@@ -428,12 +421,57 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
     );
   }
 
+  /// Analytics, the report export and the Bulk menu, each only for those who
+  /// may use it. The bulk and export actions need a company to act on.
+  List<Widget> _buildAppBarActions(EmployeesProvider provider) {
+    final hasCompany = provider.selectedCompany != null;
+    return [
+      if (provider.hasAnalysisPermission)
+        IconButton(
+          tooltip: 'Analytics',
+          onPressed: _openAnalytics,
+          icon: const Icon(Icons.analytics_rounded),
+        ),
+      if (provider.hasExportPermission && hasCompany)
+        IconButton(
+          tooltip: 'Export Employee Report',
+          onPressed: () => _openExport(provider),
+          icon: const Icon(Icons.file_download_outlined),
+        ),
+      if (provider.hasBulkUploadPermission && hasCompany)
+        _buildBulkMenu(provider),
+    ];
+  }
+
+  Widget _buildBulkMenu(EmployeesProvider provider) {
+    return PopupMenuButton<void>(
+      tooltip: 'Bulk',
+      icon: const Icon(Icons.layers_outlined),
+      position: PopupMenuPosition.under,
+      itemBuilder: (context) => [
+        PopupMenuItem(
+          onTap: () => _openBulkUpload(provider),
+          child: const _BulkMenuRow(
+            icon: Icons.upload_file_rounded,
+            label: 'Bulk Upload Employees',
+          ),
+        ),
+        PopupMenuItem(
+          onTap: () => _openBulkHistory(provider),
+          child: const _BulkMenuRow(
+            icon: Icons.manage_history_rounded,
+            label: 'Bulk Upload History',
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget? _buildFab(EmployeesProvider provider) {
     if (provider.permissionStatus != DataUiStatus.loaded ||
         !provider.hasViewPermission) {
       return null;
     }
-    final hasCompany = provider.selectedCompany != null;
     final canCreate = provider.hasCreatePermission;
     final actions = <ActionButton>[
       if (provider.hasAuditViewModelPermission)
@@ -442,27 +480,6 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
           icon: Icons.history_rounded,
           color: AppTheme.secondaryColor,
           tooltip: 'View Employee Audit History',
-        ),
-      if (provider.hasBulkUploadPermission && hasCompany) ...[
-        ActionButton(
-          onPressed: () => _openBulkHistory(provider),
-          icon: Icons.manage_history_rounded,
-          color: Colors.indigo,
-          tooltip: 'Bulk Upload History',
-        ),
-        ActionButton(
-          onPressed: () => _openBulkUpload(provider),
-          icon: Icons.upload_file_rounded,
-          color: Colors.teal,
-          tooltip: 'Bulk Upload Employees',
-        ),
-      ],
-      if (provider.hasExportPermission && hasCompany)
-        ActionButton(
-          onPressed: () => _openExport(provider),
-          icon: Icons.file_download_outlined,
-          color: Colors.cyan.shade700,
-          tooltip: 'Export Employee Report',
         ),
       if (canCreate)
         ActionButton(
@@ -486,10 +503,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
         child: Icon(action.icon),
       );
     }
-    return ExpandableFab(
-      distance: actions.length > 3 ? 150 : 112,
-      children: actions,
-    );
+    return ExpandableFab(distance: 112, children: actions);
   }
 
   List<Widget> _buildBody(EmployeesProvider provider) {
@@ -724,6 +738,26 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
           },
         );
       },
+    );
+  }
+}
+
+/// One line of the Bulk menu: an icon and what it does.
+class _BulkMenuRow extends StatelessWidget {
+  final IconData icon;
+  final String label;
+
+  const _BulkMenuRow({required this.icon, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 12,
+      children: [
+        Icon(icon, size: 20),
+        Flexible(child: Text(label)),
+      ],
     );
   }
 }

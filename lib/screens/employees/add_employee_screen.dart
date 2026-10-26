@@ -478,7 +478,7 @@ class _BottomBar extends StatelessWidget {
                   Row(
                     spacing: 8,
                     children: [
-                      OutlinedButton.icon(
+                      OutlinedButton(
                         style: OutlinedButton.styleFrom(
                           visualDensity: compact,
                           padding: sidePadding,
@@ -486,8 +486,7 @@ class _BottomBar extends StatelessWidget {
                         onPressed: provider.isFirstStep || submitting
                             ? null
                             : provider.goBack,
-                        icon: const Icon(Icons.arrow_back_rounded, size: 18),
-                        label: const Text('Back'),
+                        child: const Text('Back'),
                       ),
                       Expanded(
                         child: ElevatedButton.icon(
@@ -519,18 +518,14 @@ class _BottomBar extends StatelessWidget {
                         ),
                       ),
                       if (!provider.isLastStep)
-                        OutlinedButton.icon(
+                        OutlinedButton(
                           style: OutlinedButton.styleFrom(
                             visualDensity: compact,
                             padding: sidePadding,
                           ),
                           onPressed: submitting ? null : provider.goNext,
-                          icon: const Icon(
-                            Icons.arrow_forward_rounded,
-                            size: 18,
-                          ),
-                          iconAlignment: IconAlignment.end,
-                          label: const Text('Next'),
+
+                          child: const Text('Next'),
                         ),
                     ],
                   ),

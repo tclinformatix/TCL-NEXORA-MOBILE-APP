@@ -2954,6 +2954,11 @@ Tests: `test/helpers/employee_{fixtures,app}.dart`, `test/models/employee_models
 - **List:** per company (no company → nothing to list), status defaults to Active as the web's, "All Statuses" clears it. A tap opens a
   read-only profile sheet from `{id}/detail/` (no salary); there is no edit or full details page. Departments are scoped on the picked
   location. Filter lookups are `PagedOptionList`s searched on the server.
+- **Card and app bar:** the card's header column (between photo and menu) is ID + status chips in a `spaceBetween` wrap, the name, then
+  `designation · department · location` (`employeePlacement`); phone and joining date follow as `TitleValueText`s (wrap, spacing 24) on the
+  blueGrey panel. The app bar's `actions` hold Analytics, Export (its own icon button) and a **Bulk** `PopupMenuButton` shown as the
+  `layers_outlined` icon (upload, upload history; tooltip `Bulk`); the FAB keeps only model history and Add, so a menu's `PopupMenuButton<void>` is not the card's — tests tap
+  the card's through `EmployeeListCard`.
 - **Export report:** report type, a custom-column picker (ordered chips, `max_columns`, fixed columns), location / department /
   status / hiring-date scope, PDF and Excel each behind its own permission. Starts on the list's current filters.
 - **Bulk upload:** job-based and Excel only (all the employee spec offers). Upload → poll `status/` (fast, then backing off) → review
@@ -2963,6 +2968,8 @@ Tests: `test/helpers/employee_{fixtures,app}.dart`, `test/models/employee_models
 - **Add Employee:** eleven steps, seven required. The employee ID is generated (company + appointment-or-working location + department) and
   read-only. Each step validates the way the serializers do, so the API is not the validator. Create unlocks once every required step is in
   order, from any step; a refusal jumps to the step the backend names. Optional steps are all-or-nothing once started; Skip empties them.
+  The bottom bar is two rows: `n/7 required steps done` (left) with Skip (right, optional steps only), then Back · Create Employee
+  (takes the width, label scales down) · Next.
 - **Web / backend mismatches found (and how they are handled):**
   - `create-employee/` reads **one** emergency contact (the flat `employee_emergency_contact_*` fields) and ignores the web's
     `emergency_contacts` array. The first contact travels with the create; the rest are filed afterwards through
