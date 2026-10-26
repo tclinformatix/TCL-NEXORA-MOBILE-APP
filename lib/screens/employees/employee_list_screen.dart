@@ -5,11 +5,9 @@ import 'package:provider/provider.dart';
 
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../modals/audit_history_modal.dart';
-import '../../modals/employees/employeeList/employee_list_analytics_modal.dart';
 import '../../models/employee/employee_common_models.dart';
 import '../../models/employee/employee_list_models.dart';
 import '../../models/permission_models.dart';
-import '../../providers/businessCompanyProviders/business_company_provider.dart';
 import '../../providers/employeeProviders/employees_provider.dart';
 import '../../routes/app_routes.dart';
 import '../../services/api_service.dart';
@@ -37,8 +35,8 @@ import 'utils/employee_widgets.dart';
 /// Company → Location → Department / Designation filters and the status
 /// (Active until changed), searched by name or ID. A tap opens the employee's
 /// profile; the card menu holds attendance reports, history and delete; the
-/// button at the bottom adds an employee, exports the report, bulk uploads and
-/// shows the audit history. The analytics sheet is in the app bar.
+/// app bar exports the report and bulk uploads; the button at the bottom adds
+/// an employee and shows the audit history.
 class EmployeeListScreen extends StatefulWidget {
   const EmployeeListScreen({super.key});
 
@@ -183,17 +181,6 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
         employee: employee,
         statusLabels: provider.statuses,
       ),
-    );
-  }
-
-  void _openAnalytics() {
-    context.read<BusinessCompanyProvider>().fetchAllFilterData();
-    showModalBottomSheet<void>(
-      context: context,
-      useSafeArea: true,
-      isScrollControlled: true,
-      requestFocus: false,
-      builder: (_) => const EmployeeListAnalyticsModal(),
     );
   }
 
@@ -421,17 +408,11 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
     );
   }
 
-  /// Analytics, the report export and the Bulk menu, each only for those who
-  /// may use it. The bulk and export actions need a company to act on.
+  /// The report export and the Bulk menu, each only for those who may use it.
+  /// Both need a company to act on.
   List<Widget> _buildAppBarActions(EmployeesProvider provider) {
     final hasCompany = provider.selectedCompany != null;
     return [
-      if (provider.hasAnalysisPermission)
-        IconButton(
-          tooltip: 'Analytics',
-          onPressed: _openAnalytics,
-          icon: const Icon(Icons.analytics_rounded),
-        ),
       if (provider.hasExportPermission && hasCompany)
         IconButton(
           tooltip: 'Export Employee Report',

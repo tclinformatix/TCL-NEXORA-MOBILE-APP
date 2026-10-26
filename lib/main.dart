@@ -175,8 +175,6 @@ import 'package:toastification/toastification.dart';
 import 'repositories/auth_repository.dart';
 import 'repositories/accountingRepositories/acounting_configuration_repository.dart';
 import 'repositories/businessCompanyRepositories/business_company_repository.dart';
-import 'repositories/employeeRepositories/employee_analytics_repository.dart';
-import 'providers/employeeProviders/employee_newcomer_termination_analytics_provider.dart';
 import 'providers/businessCompanyProviders/business_company_provider.dart';
 import 'services/download_manager.dart';
 import 'services/api_service.dart';
@@ -244,11 +242,6 @@ Future<void> main() async {
         Provider(
           create: (context) =>
               ProfileRepository(apiService: context.read<ApiService>()),
-        ),
-        Provider(
-          create: (context) => EmployeeAnalyticsRepository(
-            apiService: context.read<ApiService>(),
-          ),
         ),
         Provider(
           create: (context) => EmployeeRepository(
@@ -598,11 +591,6 @@ Future<void> main() async {
           create: (context) => AddEmployeeProvider(
             formRepository: context.read<EmployeeFormRepository>(),
             employeeRepository: context.read<EmployeeRepository>(),
-          ),
-        ),
-        ChangeNotifierProvider(
-          create: (context) => EmployeeNewcomerTerminationAnalyticsProvider(
-            employeeRepository: context.read<EmployeeAnalyticsRepository>(),
           ),
         ),
         ChangeNotifierProvider(

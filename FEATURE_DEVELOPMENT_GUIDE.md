@@ -2931,14 +2931,14 @@ transaction), `emergency-contact-information/create/`, the per-section `…/util
 (`options`, `template/excel`, `upload/excel`, `{id}/status|rows|error-report|commit|cancel`, `history`).
 
 **Permissions.** The list and its actions use the `employee` feature (`PermissionFeature.employee`: view / create / delete / audit-view /
-audit-view-model / export / excel_export / `bulk-upload-excel`). Analytics and attendance reports are still guarded by the sidebar's own
-`employee-list` key (`analysis`, `view`). Add Employee gates on `add-employee` view / create, as the web does. One
+audit-view-model / export / excel_export / `bulk-upload-excel`). The attendance reports are still guarded by the sidebar's own
+`employee-list` key (`view`). Add Employee gates on `add-employee` view / create, as the web does. One
 `EmployeePermissionsMixin` keeps grants as `feature|action` pairs because the list spans two features.
 
 **Files:** `models/employee/employee_{common,list,export,bulk}_models.dart`, `add_employee_models.dart` (the `AddEmployeeDraft`, every step's
 validation, the payload and `parseEmployeeCreateFailure`); `repositories/employeeRepositories/` (`employee_repository_base.dart` with the
 JSON / multipart / history / download helpers, then `employee_repository.dart`, `employee_form_repository.dart`,
-`employee_bulk_repository.dart`, `employee_analytics_repository.dart`); `providers/employeeProviders/` (`employee_provider_mixins.dart`,
+`employee_bulk_repository.dart`); `providers/employeeProviders/` (`employee_provider_mixins.dart`,
 `employees_provider.dart`, `employee_profile_provider.dart`, `employee_export_provider.dart`, `employee_bulk_providers.dart`,
 `add_employee_provider.dart`); screens `employee_list_screen.dart`, `add_employee_screen.dart`, `modals/` (profile sheet, export report,
 bulk upload + history in `employee_bulk_modals.dart`) and `utils/` (`employee_widgets.dart` for the card, avatar and slivers;
@@ -2948,17 +2948,17 @@ Tests: `test/helpers/employee_{fixtures,app}.dart`, `test/models/employee_models
 
 - **Replaced, not adapted:** the old list loaded everything and filtered on the device; the old bulk-add (employees / personal / contact /
   bank) and export-data endpoints no longer exist, so `EmployeeProvider`, `EmployeeExportDataProvider`, `EmployeeBulkOperationsProvider`,
-  `EmployeeListRepository`, `EmployeeCard`, `EmployeeModel` and the four `BulkAdd…` modals are gone. Analytics
-  (`EmployeeListAnalyticsModal`, which needs `BusinessCompanyProvider.fetchAllFilterData()` first) and the attendance reports dialog
-  (`AttendanceReportTarget`) were kept and re-pointed.
+  `EmployeeListRepository`, `EmployeeCard`, `EmployeeModel` and the four `BulkAdd…` modals are gone. The attendance reports dialog
+  (`AttendanceReportTarget`) was kept and re-pointed. The newcomer / termination analytics (`employee-newcomer/count/`) was dropped from
+  the list: the web's rewrite dropped it too, and it is meant for a separate dashboard (the backend route still exists).
 - **List:** per company (no company → nothing to list), status defaults to Active as the web's, "All Statuses" clears it. A tap opens a
   read-only profile sheet from `{id}/detail/` (no salary); there is no edit or full details page. Departments are scoped on the picked
   location. Filter lookups are `PagedOptionList`s searched on the server.
 - **Card and app bar:** the card's header column (between photo and menu) is ID + status chips in a `spaceBetween` wrap, the name, then
   `designation · department · location` (`employeePlacement`); phone and joining date follow as `TitleValueText`s (wrap, spacing 24) on the
-  blueGrey panel. The app bar's `actions` hold Analytics, Export (its own icon button) and a **Bulk** `PopupMenuButton` shown as the
-  `layers_outlined` icon (upload, upload history; tooltip `Bulk`); the FAB keeps only model history and Add, so a menu's `PopupMenuButton<void>` is not the card's — tests tap
-  the card's through `EmployeeListCard`.
+  blueGrey panel. The app bar's `actions` hold Export (its own icon button) and a **Bulk** `PopupMenuButton` shown as the
+  `layers_outlined` icon (upload, upload history; tooltip `Bulk`); the FAB keeps only model history and Add. The app bar's menu is also a
+  `PopupMenuButton<void>`, so tests tap the card's through `EmployeeListCard`.
 - **Export report:** report type, a custom-column picker (ordered chips, `max_columns`, fixed columns), location / department /
   status / hiring-date scope, PDF and Excel each behind its own permission. Starts on the list's current filters.
 - **Bulk upload:** job-based and Excel only (all the employee spec offers). Upload → poll `status/` (fast, then backing off) → review

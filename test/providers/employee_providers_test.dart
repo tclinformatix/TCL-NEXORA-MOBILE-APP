@@ -371,7 +371,6 @@ void main() {
       expect(provider.hasPdfExportPermission, isTrue);
       expect(provider.hasExcelExportPermission, isTrue);
       expect(provider.hasBulkUploadPermission, isTrue);
-      expect(provider.hasAnalysisPermission, isTrue);
       expect(provider.hasAttendanceReportsPermission, isTrue);
       expect(provider.permissionStatus, DataUiStatus.loaded);
     });
@@ -380,17 +379,17 @@ void main() {
       final provider = await _listProvider(
         tester,
         EmployeeFakes(),
-        deniedPairs: const {'employee|delete', 'employee-list|analysis'},
+        deniedPairs: const {'employee|delete', 'employee-list|view'},
         denied: const {'excel_export'},
       );
 
       expect(provider.hasDeletePermission, isFalse);
-      expect(provider.hasAnalysisPermission, isFalse);
       expect(provider.hasExcelExportPermission, isFalse);
       // PDF alone is enough to export.
       expect(provider.hasExportPermission, isTrue);
+      // Viewing employees and viewing the sidebar's list are two grants.
       expect(provider.hasViewPermission, isTrue);
-      expect(provider.hasAttendanceReportsPermission, isTrue);
+      expect(provider.hasAttendanceReportsPermission, isFalse);
     });
 
     testWidgets('permissions: no export at all', (tester) async {

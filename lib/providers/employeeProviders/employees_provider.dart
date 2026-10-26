@@ -43,12 +43,7 @@ class EmployeesProvider extends ChangeNotifier
       PermissionAction.bulkUploadExcel,
     ])
       PermissionCheckRequest(PermissionFeature.employee, action),
-    // The analytics and the attendance reports are still guarded by the
-    // sidebar's own key.
-    PermissionCheckRequest(
-      PermissionFeature.employeeList,
-      PermissionAction.analysis,
-    ),
+    // The attendance reports are still guarded by the sidebar's own key.
     PermissionCheckRequest(
       PermissionFeature.employeeList,
       PermissionAction.view,
@@ -71,8 +66,6 @@ class EmployeesProvider extends ChangeNotifier
   bool get hasBulkUploadPermission =>
       hasPermission(PermissionAction.bulkUploadExcel);
 
-  bool get hasAnalysisPermission =>
-      isGranted(PermissionFeature.employeeList, PermissionAction.analysis);
   bool get hasAttendanceReportsPermission =>
       isGranted(PermissionFeature.employeeList, PermissionAction.view);
 

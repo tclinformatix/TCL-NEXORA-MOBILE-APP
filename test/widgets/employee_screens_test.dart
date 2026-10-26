@@ -344,7 +344,7 @@ void main() {
         expect(find.byTooltip('Bulk Upload History'), findsNothing);
       });
 
-      testWidgets('the app bar has analytics, a lone Export and a Bulk menu', (
+      testWidgets('the app bar has a lone Export and a Bulk menu', (
         tester,
       ) async {
         await openEmployees(tester, const EmployeeListScreen());
@@ -352,17 +352,13 @@ void main() {
         Finder inBar(Finder finder) =>
             find.descendant(of: bar, matching: finder);
 
-        final analytics = inBar(find.byTooltip('Analytics'));
         final export = inBar(find.byTooltip('Export Employee Report'));
         final bulk = inBar(find.byTooltip('Bulk'));
-        expect(analytics, findsOneWidget);
         expect(export, findsOneWidget);
         expect(bulk, findsOneWidget);
-        // Left to right: analytics, export, then the menu at the edge.
-        expect(
-          tester.getCenter(analytics).dx,
-          lessThan(tester.getCenter(export).dx),
-        );
+        // The newcomer / termination analytics is not part of this list.
+        expect(find.byTooltip('Analytics'), findsNothing);
+        // Left to right: export, then the menu at the edge.
         expect(
           tester.getCenter(export).dx,
           lessThan(tester.getCenter(bulk).dx),
@@ -441,22 +437,6 @@ void main() {
 
         expect(find.byType(FloatingActionButton), findsNothing);
         expect(find.text('Jane Doe'), findsOneWidget);
-      });
-
-      testWidgets('analytics is offered to those who may see it', (
-        tester,
-      ) async {
-        await openEmployees(tester, const EmployeeListScreen());
-        expect(find.byTooltip('Analytics'), findsOneWidget);
-      });
-
-      testWidgets('and hidden from those who may not', (tester) async {
-        await openEmployees(
-          tester,
-          const EmployeeListScreen(),
-          deniedPairs: const {'employee-list|analysis'},
-        );
-        expect(find.byTooltip('Analytics'), findsNothing);
       });
     });
 

@@ -64,12 +64,6 @@ class ApiEndpoints {
   // Employee endpoints
   static const String employeeBaseUrl = '/employee';
 
-  static const String employeeNewcomerBaseUrl =
-      '$employeeBaseUrl/employee-newcomer';
-
-  static const String employeeNewcomerTerminationCount =
-      '$employeeNewcomerBaseUrl/count/';
-
   // ── Employee List & Add Employee (HRM backend, `employee/` app) ────────────
   // One router, `employee`, mounted at `/api/employee/employee/…`. The list,
   // delete, history, export and bulk upload are guarded by the `employee`
