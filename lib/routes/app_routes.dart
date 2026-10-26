@@ -30,6 +30,18 @@ import '../screens/assetManagement/asset_subcategory_screen.dart';
 import '../screens/assetManagement/asset_screen.dart';
 import '../screens/attendance/attendance_reports_screen.dart';
 import '../screens/loan/loan_calculator_screen.dart';
+import '../models/offboarding/termination_models.dart'
+    show TerminationDetailsArgs;
+import '../screens/offboarding/employee_resignation_details_screen.dart';
+import '../screens/offboarding/employee_resignation_management_screen.dart';
+import '../screens/offboarding/employee_termination_details_screen.dart';
+import '../screens/offboarding/employee_termination_management_screen.dart';
+import '../screens/offboarding/my_resignation_request_details_screen.dart';
+import '../screens/offboarding/my_resignation_requests_screen.dart';
+import '../screens/offboarding/resignation_policy_details_screen.dart';
+import '../screens/offboarding/resignation_policy_screen.dart';
+import '../screens/offboarding/termination_policy_details_screen.dart';
+import '../screens/offboarding/termination_policy_screen.dart';
 import '../screens/messFooding/mess_fooding_config_screen.dart';
 import '../screens/messFooding/mess_fooding_management_details_screen.dart';
 import '../screens/messFooding/mess_fooding_management_screen.dart';
@@ -154,6 +166,27 @@ class AppRoutes {
   static const String salaryStructures = '/salary/salary-structures';
   static const String salaryStructureDetails =
       '/salary/salary-structures/details';
+  // Employee Offboarding Routes
+  static const String employeeResignationManagement =
+      '/offboarding/employee-resignation-management';
+  static const String employeeResignationDetails =
+      '/offboarding/employee-resignation-details';
+  static const String myResignationRequests =
+      '/offboarding/employee-resignation-request';
+  static const String myResignationRequestDetails =
+      '/offboarding/my-resignation-request-details';
+  static const String resignationPolicy =
+      '/offboarding/company-resignation-policy-settings';
+  static const String resignationPolicyDetails =
+      '/offboarding/resignation-policy-details';
+  static const String terminationPolicy =
+      '/offboarding/company-termination-policy-settings';
+  static const String terminationPolicyDetails =
+      '/offboarding/termination-policy-details';
+  static const String employeeTerminationManagement =
+      '/offboarding/employee-termination-management';
+  static const String employeeTerminationDetails =
+      '/offboarding/employee-termination-details';
   // Mess Fooding Routes
   static const String messFoodingConfig = '/mess-fooding/mess-fooding-config';
   static const String messFoodingManagement =
@@ -413,6 +446,18 @@ class AppRoutes {
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
       };
     }
+    if (groupKey == 'offboarding') {
+      return switch (featureName) {
+        'employee-resignation-management' =>
+          AppRoutes.employeeResignationManagement,
+        'employee-resignation-request' => AppRoutes.myResignationRequests,
+        'company-resignation-policy-settings' => AppRoutes.resignationPolicy,
+        'company-termination-policy-settings' => AppRoutes.terminationPolicy,
+        'employee-termination-management' =>
+          AppRoutes.employeeTerminationManagement,
+        _ => featureRoute(groupKey: groupKey, featureName: featureName),
+      };
+    }
     if (groupKey == 'mess-fooding') {
       return switch (featureName) {
         'mess-fooding-config' => AppRoutes.messFoodingConfig,
@@ -583,6 +628,37 @@ class AppRoutes {
     salaryStructureDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return SalaryStructureDetailsScreen(structureId: args);
+    },
+    employeeResignationManagement: (context) =>
+        const EmployeeResignationManagementScreen(),
+    employeeResignationDetails: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments as int;
+      return EmployeeResignationDetailsScreen(resignationId: args);
+    },
+    myResignationRequests: (context) => const MyResignationRequestsScreen(),
+    myResignationRequestDetails: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments as int;
+      return MyResignationRequestDetailsScreen(resignationId: args);
+    },
+    resignationPolicy: (context) => const ResignationPolicyScreen(),
+    resignationPolicyDetails: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments as int;
+      return ResignationPolicyDetailsScreen(policyId: args);
+    },
+    terminationPolicy: (context) => const TerminationPolicyScreen(),
+    terminationPolicyDetails: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments as int;
+      return TerminationPolicyDetailsScreen(policyId: args);
+    },
+    employeeTerminationManagement: (context) =>
+        const EmployeeTerminationManagementScreen(),
+    employeeTerminationDetails: (context) {
+      final args =
+          ModalRoute.of(context)?.settings.arguments as TerminationDetailsArgs;
+      return EmployeeTerminationDetailsScreen(
+        terminationId: args.terminationId,
+        companyId: args.companyId,
+      );
     },
     messFoodingConfig: (context) => const MessFoodingConfigScreen(),
     messFoodingManagement: (context) => const MessFoodingManagementScreen(),

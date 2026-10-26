@@ -2796,7 +2796,7 @@ Tests: `test/helpers/salary_appraisal_record_fixtures.dart` (a `FakeAppraisalApi
 
 Feature keys `mess-fooding-config` / `mess-fooding-management`, plus the two that live on a header's page,
 `mess-fooding-disbursement` and `mess-fooding-collection` (`PermissionFeature.messFoodingConfig` / `messFoodingManagement` /
-`messFoodingDisbursement` / `messFoodingCollection`); sidebar group `mess-fooding` (priority 13, the groups after it moved down one).
+`messFoodingDisbursement` / `messFoodingCollection`); sidebar group `mess-fooding` (priority 8 since Employee Offboarding took 7).
 Built from `mess_fooding/urls.py`, the four viewsets, `util/` and `serializer/`, and the web's `mess-fooding/` pages. The backend app
 mounts four routers under `/api/mess-fooding/` — `mess-fooding` (Config), `mess-fooding-header` (Management), `mess-fooding-credited`
 (Disbursements) and `mess-fooding-debited` (Collections) — and one `mess-fooding-util/` router with a utils route for each
@@ -2850,6 +2850,74 @@ tab providers over `MessFoodingEntryProviderBase<T>`, three form-owned option pr
   `ExpandableFab` by type hits the middle of its (expanded-size) box, so tap its `FloatingActionButton`; the third tab starts off-screen on a
   phone (`ensureVisible` before tapping it); a dropdown hint that the page behind repeats ("July 2026") needs `.last`.
 - Not exercised against a live backend: shapes are read from the serializers and the web pages.
+
+### Employee Offboarding (`lib/screens/offboarding/`)
+
+Five features, feature keys `employee-resignation-request` / `employee-resignation-management` / `company-resignation-policy-settings` /
+`company-termination-policy-settings` / `employee-termination-management` (`PermissionFeature.myResignationRequests` /
+`employeeResignationManagement` / `resignationPolicy` / `terminationPolicy` / `employeeTerminationManagement`); sidebar group `offboarding`
+("Employee Offboarding", priority 7 — every group after it moved down one, `permissions` is now 20), children in the web's order. Built from
+the web's `(admin)/offboarding/` pages and the backend. **The routes are not in `service_payroll/urls.py`**: they live in the `employee` app
+(`HRM-API/employee/urls.py`, a `DefaultRouter`), all under `/api/employee/employee/` — `employee-resignation-requests` (self),
+`employee-resignation-management` (HR), `company-resignation-policy-settings`, `company-termination-policy-settings` and
+`employee-termination-management` (HR only), each with `utils/`, `fetch/`, `{pk}/details/`, `create/`, `{pk}/update/` (PATCH) and, for the two
+requests, `cancel/` (PATCH) and `submit/` (POST). History (`{pk}/history/`, `model-history/`) exists on every router **except the self-service
+one**. The legacy `employees` sidebar group still lists `company-termination`, `employee-resignation`, `termination-approval` and
+`termination-signatory`; they have no route and are left alone (dead links, not part of this work).
+
+**Files:** `models/offboarding/offboarding_{common,policy}_models.dart`, `resignation_models.dart`, `termination_models.dart`;
+`repositories/offboardingRepositories/` (`offboarding_repository_base.dart` — JSON + multipart + history helpers and the two narrow source
+interfaces, `resignation_repository_base.dart` with `ResignationEndpoints.self` / `.management`, `offboarding_policy_repository_base.dart` with
+`OffboardingPolicyEndpoints.resignation` / `.termination`, the three leaf repositories and the standalone termination one);
+`providers/offboardingProviders/` (four mixins — permissions, history, pagination, messages — then `ResignationsProviderBase` /
+`ResignationDetailsProviderBase` and their self / HR subclasses, `EmployeeTerminationsProvider` / `EmployeeTerminationDetailsProvider`,
+`OffboardingPoliciesProviderBase` / `OffboardingPolicyDetailsProviderBase` and their resignation / termination subclasses, and the form-owned
+`OffboardingFormProvider`); screens `resignations_list_screen.dart` + `resignation_details_screen.dart` (shared), the two thin screens each
+side, `offboarding_policies_screen.dart` + `offboarding_policy_details_screen.dart` (shared) and four thin policy files,
+`employee_termination_management_screen.dart` + `employee_termination_details_screen.dart`, `modals/` (resignation, termination, policy forms)
+and `utils/`. Tests: `test/helpers/offboarding_{fixtures,app}.dart`, `test/models/offboarding_models_test.dart`,
+`test/providers/offboarding_providers_test.dart`, `test/widgets/offboarding_{resignation,policy,termination}_screens_test.dart`.
+
+- **Three shapes, built from what the data says.** The two resignation features are an Investment-style pair: same rows, details and form, so
+  one repository base, one list screen (`searchHint` null = no search field and the filter icon moves to the app bar), one details screen
+  (`forHr` picks `SignatoryDetailsSection.hrm` vs `.viewOnly`) and one form (HR passes an `employeeSource` and `forHr`). The two policies are
+  the same record under two names (only `resignation_count` / `termination_count` differs), so *everything* is shared and the thin files only
+  name the provider, titles, routes and history endpoint. Termination is HR-only and has no twin, so it stands alone and borrows the form
+  provider and the widgets.
+- **The self-service list can't search or filter beyond status** — that is all the endpoint reads — so it sends nothing else; HR gets
+  Company, Employee, Notice Period Type, Reason (resignation) / Type, Reason, Initiated By (termination) and Status. The Reason filter on HR
+  resignations and the Initiated By filter on terminations go beyond the web (the backend supports them).
+- **`company_id` is required on every HR utils / list call**, so the HR lists auto-select the first company and a company switch drops the
+  employee and policy picks (they are the company's). An account with no company still gets the self-service list (unscoped); the HR
+  termination list has nothing to ask for and shows the empty state.
+- **A termination's details answer carries no company**, and the edit form needs one to list the notice policies (the web's edit modal never
+  loads them for that reason). The route takes `TerminationDetailsArgs(terminationId, companyId)` from the list. Resignation details do carry
+  `company_id`. A self-service create files under the employee's first company, with no UI for it.
+- **Create, then open it** (a Draft is submitted from the details page), as in the encashment / early-payout features. A policy create instead
+  goes back to page 1 and stays on the list. Update / cancel / submit live on the details page only, each gated on its permission *and* the
+  response's `can_*` flag (`can_cancel` is draft *or* pending for a termination, draft only for a resignation). Every mutation re-reads the
+  record quietly afterwards, refusal included.
+- **Clearing a field must send `''`.** The update is a partial PATCH, so an omitted optional field is kept; DRF reads `''` as none. `toFields(
+  isUpdate: true)` therefore sends empty strings for reason details, comments, payment, settlement and (termination) actual days. The web
+  can't clear them. A notice length of `0` is a real answer (leaves at once), never "empty". The employee is only ever sent on create.
+- **Business rules the form mirrors** (so the API isn't the validator): notice 0–365 days; amounts ≤ 99999999.99; letters pdf / doc / docx /
+  jpg / jpeg / png up to 10MB; the self-service start date can't be in the past (an edit keeps the date it has), HR's can; a reason of
+  `other` needs details; a policy whose name contains "lieu" asks for the payment in lieu (the web's own test); the mutual termination types
+  (`mutual_agreement`, `early_retirement`, `voluntary_redundancy`) need a settlement and the acknowledged agreement. The backend also refuses a
+  second open resignation, a resignation while a termination is open (and the reverse), an inactive employee and a policy of another
+  company — all arrive as toasts. The last working day is `start + days`; a termination's effective date is the day after (same day with 0).
+- **Policies:** name ≤ 30 chars and unique per company, days 0–365, a policy's company can't change (edit shows it read-only), and delete is
+  refused while records use it (the card shows "N Resignations / Terminations"). Deleting the last row of a later page steps back a page.
+- **Web quirks not copied:** the web's details page tests `notice_period_type === 'payment_in_lieu'` against an integer id, so it never shows
+  Payment In Lieu; the app shows it whenever the amount is non-null. The web has the resignation policy as a modal and the termination
+  policy as a page; both get a list screen and a details page here.
+- **Forms that are lazy lists.** The create / edit forms are `SliverList`s in a bottom sheet, so anything below the fold is not built; a
+  widget test needs a tall view (`sizeForOffboarding` is 420×4000) or it cannot find the submit button.
+- **Test traps met here:** a harness that denies by `feature|action` (`OffboardingPermissions`) is what tells the five features apart;
+  `ExpandableFab` stays open after an action is tapped, so don't expand it twice; a confirm dialog whose title and button read the same
+  ("Cancel Termination") needs `.last`; a details page opened without its list loaded makes "refresh the list" a no-op (no company), so
+  assert the list refresh in the provider test; the policy cases are one `for` over a `_Kind` config so both features run every case.
+- Not exercised against a live backend: shapes are read from the serializers, `employee/urls.py` and the web pages. Nothing is committed.
 
 ### Attendance Records file split
 
@@ -2945,3 +3013,8 @@ configuration. See [Reports catalogue and report screens](#reports-catalogue-and
 | A list whose rows open a details page with a **permission-driven tab list** (a tab per related feature the user may view, a single-tab fallback with no `TabBar`), a summary fed by another feature's list, workflow actions (confirm → submit / finalize) in the app bar and a PDF export | `MessFoodingManagementDetailsScreen` + `MessFoodingHeaderDetailsProvider` — see the [Mess Fooding case study](#mess-fooding-config--management-libscreensmessfooding) |
 | A tab that is the same list for two features (search + date-range sheet, summary slot, add / edit / delete / history, extra FAB actions) over one provider base | `MessFoodingEntryTab<T, P>` + `MessFoodingEntryProviderBase<T>` (`lib/providers/messFoodingProviders/`), configured by `MessFoodingDisbursementsTab` / `MessFoodingCollectionsTab` |
 | Bulk upload of a header's rows where the backend refuses the whole file and names the bad rows in a stringified dict | `MessFoodingBulkUploadModal` + `MessFoodingCollectionProvider` + `parseMessFoodingBulkRowErrors` |
+| Two features that are the same record under two names (a company's named setting, list + details page + create/edit form), where one screen, two providers and one form are shared and the thin files only name the provider, titles, routes and endpoints | `OffboardingPoliciesScreen` + `OffboardingPolicyDetailsScreen` + `OffboardingPoliciesProviderBase` + `OffboardingPolicyFormModal`, configured by `ResignationPolicyScreen` / `TerminationPolicyScreen` — see the [Employee Offboarding case study](#employee-offboarding-libscreensoffboarding) |
+| A create/edit form whose option lists (a company's paged notice policies, optionally its employees) come from narrow source interfaces, so a self-service and an HR repository can both feed it | `OffboardingFormProvider` + `OffboardingNoticePolicySource` / `OffboardingEmployeeSource` (`offboarding_repository_base.dart`), used by `ResignationFormModal` and `TerminationFormModal` |
+| An update that must be able to **clear** optional fields on a partial PATCH (send `''`, keep `0` distinct from empty) with a multipart file | `ResignationFormData.toFields` / `TerminationFormData.toFields` + `OffboardingRepositoryBase.sendMultipart` |
+| A details route whose answer lacks a scope the edit form needs, so the list hands it over as a typed argument | `TerminationDetailsArgs` + `EmployeeTerminationDetailsScreen` |
+| One widget-test harness for several features (all providers and fakes wired, permissions denied by `feature\|action`, a stub route page that records what was opened) and a parameterised test over twin features | `test/helpers/offboarding_app.dart` + `test/widgets/offboarding_policy_screens_test.dart` |

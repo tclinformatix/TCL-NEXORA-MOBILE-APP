@@ -1845,4 +1845,110 @@ class ApiEndpoints {
       '$hrmSignatoryBaseUrl/override-approve/';
   static const String hrmSignatoryOverrideReject =
       '$hrmSignatoryBaseUrl/override-reject/';
+
+  // ── Employee Offboarding (HRM backend, `employee/` app) ────────────────────
+  // Five routers under `/api/employee/employee/…`:
+  //   employee-resignation-requests          → My Resignation Requests
+  //   employee-resignation-management        → Employee Resignation Management
+  //   company-resignation-policy-settings    → Resignation Policy
+  //   company-termination-policy-settings    → Termination Policy
+  //   employee-termination-management        → Employee Termination Management
+  // Every one has `utils/`, `fetch/`, `{pk}/details/`, `create/`, `{pk}/update/`;
+  // the requests add `cancel/` and `submit/`, the policies `delete/`. Only the
+  // four HR-side ones have audit history — the self-service router has none.
+
+  // My Resignation Requests (self-service)
+  static const String myResignationBaseUrl =
+      '$employeeBaseUrl/employee/employee-resignation-requests';
+  static const String myResignationUtils = '$myResignationBaseUrl/utils/';
+  static const String myResignationFetch = '$myResignationBaseUrl/fetch/';
+  static String myResignationDetail(String pk) =>
+      '$myResignationBaseUrl/$pk/details/';
+  static const String myResignationCreate = '$myResignationBaseUrl/create/';
+  static String myResignationUpdate(String pk) =>
+      '$myResignationBaseUrl/$pk/update/';
+  static String myResignationCancel(String pk) =>
+      '$myResignationBaseUrl/$pk/cancel/';
+  static String myResignationSubmit(String pk) =>
+      '$myResignationBaseUrl/$pk/submit/';
+
+  // Employee Resignation Management (HR)
+  static const String employeeResignationBaseUrl =
+      '$employeeBaseUrl/employee/employee-resignation-management';
+  static const String employeeResignationUtils =
+      '$employeeResignationBaseUrl/utils/';
+  static const String employeeResignationFetch =
+      '$employeeResignationBaseUrl/fetch/';
+  static String employeeResignationDetail(String pk) =>
+      '$employeeResignationBaseUrl/$pk/details/';
+  static const String employeeResignationCreate =
+      '$employeeResignationBaseUrl/create/';
+  static String employeeResignationUpdate(String pk) =>
+      '$employeeResignationBaseUrl/$pk/update/';
+  static String employeeResignationCancel(String pk) =>
+      '$employeeResignationBaseUrl/$pk/cancel/';
+  static String employeeResignationSubmit(String pk) =>
+      '$employeeResignationBaseUrl/$pk/submit/';
+  static const String employeeResignationModelHistory =
+      '$employeeResignationBaseUrl/model-history/';
+  static String employeeResignationHistoryById(String pk) =>
+      '$employeeResignationBaseUrl/$pk/history/';
+
+  // Resignation Policy
+  static const String resignationPolicyBaseUrl =
+      '$employeeBaseUrl/employee/company-resignation-policy-settings';
+  static const String resignationPolicyUtils = '$resignationPolicyBaseUrl/utils/';
+  static const String resignationPolicyFetch = '$resignationPolicyBaseUrl/fetch/';
+  static String resignationPolicyDetail(String pk) =>
+      '$resignationPolicyBaseUrl/$pk/details/';
+  static const String resignationPolicyCreate =
+      '$resignationPolicyBaseUrl/create/';
+  static String resignationPolicyUpdate(String pk) =>
+      '$resignationPolicyBaseUrl/$pk/update/';
+  static String resignationPolicyDelete(String pk) =>
+      '$resignationPolicyBaseUrl/$pk/delete/';
+  static const String resignationPolicyModelHistory =
+      '$resignationPolicyBaseUrl/model-history/';
+  static String resignationPolicyHistoryById(String pk) =>
+      '$resignationPolicyBaseUrl/$pk/history/';
+
+  // Termination Policy
+  static const String terminationPolicyBaseUrl =
+      '$employeeBaseUrl/employee/company-termination-policy-settings';
+  static const String terminationPolicyUtils = '$terminationPolicyBaseUrl/utils/';
+  static const String terminationPolicyFetch = '$terminationPolicyBaseUrl/fetch/';
+  static String terminationPolicyDetail(String pk) =>
+      '$terminationPolicyBaseUrl/$pk/details/';
+  static const String terminationPolicyCreate =
+      '$terminationPolicyBaseUrl/create/';
+  static String terminationPolicyUpdate(String pk) =>
+      '$terminationPolicyBaseUrl/$pk/update/';
+  static String terminationPolicyDelete(String pk) =>
+      '$terminationPolicyBaseUrl/$pk/delete/';
+  static const String terminationPolicyModelHistory =
+      '$terminationPolicyBaseUrl/model-history/';
+  static String terminationPolicyHistoryById(String pk) =>
+      '$terminationPolicyBaseUrl/$pk/history/';
+
+  // Employee Termination Management (HR)
+  static const String employeeTerminationBaseUrl =
+      '$employeeBaseUrl/employee/employee-termination-management';
+  static const String employeeTerminationUtils =
+      '$employeeTerminationBaseUrl/utils/';
+  static const String employeeTerminationFetch =
+      '$employeeTerminationBaseUrl/fetch/';
+  static String employeeTerminationDetail(String pk) =>
+      '$employeeTerminationBaseUrl/$pk/details/';
+  static const String employeeTerminationCreate =
+      '$employeeTerminationBaseUrl/create/';
+  static String employeeTerminationUpdate(String pk) =>
+      '$employeeTerminationBaseUrl/$pk/update/';
+  static String employeeTerminationCancel(String pk) =>
+      '$employeeTerminationBaseUrl/$pk/cancel/';
+  static String employeeTerminationSubmit(String pk) =>
+      '$employeeTerminationBaseUrl/$pk/submit/';
+  static const String employeeTerminationModelHistory =
+      '$employeeTerminationBaseUrl/model-history/';
+  static String employeeTerminationHistoryById(String pk) =>
+      '$employeeTerminationBaseUrl/$pk/history/';
 }

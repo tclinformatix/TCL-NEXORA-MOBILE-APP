@@ -65,6 +65,14 @@ import 'package:nexora/providers/salaryProviders/salary_allowance_type_details_p
 import 'package:nexora/providers/salaryProviders/salary_allowance_type_provider.dart';
 import 'package:nexora/providers/salaryProviders/salary_deduction_type_details_provider.dart';
 import 'package:nexora/providers/salaryProviders/salary_deduction_type_provider.dart';
+import 'package:nexora/providers/offboardingProviders/employee_resignation_details_provider.dart';
+import 'package:nexora/providers/offboardingProviders/employee_resignations_provider.dart';
+import 'package:nexora/providers/offboardingProviders/employee_termination_details_provider.dart';
+import 'package:nexora/providers/offboardingProviders/employee_terminations_provider.dart';
+import 'package:nexora/providers/offboardingProviders/my_resignation_details_provider.dart';
+import 'package:nexora/providers/offboardingProviders/my_resignations_provider.dart';
+import 'package:nexora/providers/offboardingProviders/offboarding_policies_provider.dart';
+import 'package:nexora/providers/offboardingProviders/offboarding_policy_details_provider.dart';
 import 'package:nexora/providers/messFoodingProviders/mess_fooding_collection_provider.dart';
 import 'package:nexora/providers/messFoodingProviders/mess_fooding_config_provider.dart';
 import 'package:nexora/providers/messFoodingProviders/mess_fooding_disbursement_provider.dart';
@@ -118,6 +126,10 @@ import 'package:nexora/repositories/salaryRepositories/bonus_record_repository.d
 import 'package:nexora/repositories/salaryRepositories/bonus_type_repository.dart';
 import 'package:nexora/repositories/salaryRepositories/salary_allowance_type_repository.dart';
 import 'package:nexora/repositories/salaryRepositories/salary_deduction_type_repository.dart';
+import 'package:nexora/repositories/offboardingRepositories/employee_resignation_repository.dart';
+import 'package:nexora/repositories/offboardingRepositories/employee_termination_repository.dart';
+import 'package:nexora/repositories/offboardingRepositories/my_resignation_repository.dart';
+import 'package:nexora/repositories/offboardingRepositories/offboarding_policy_repository_base.dart';
 import 'package:nexora/repositories/messFoodingRepositories/mess_fooding_collection_repository.dart';
 import 'package:nexora/repositories/messFoodingRepositories/mess_fooding_config_repository.dart';
 import 'package:nexora/repositories/messFoodingRepositories/mess_fooding_disbursement_repository.dart';
@@ -295,6 +307,30 @@ Future<void> main() async {
         Provider(
           create: (context) =>
               SalaryGradeRepository(apiService: context.read<ApiService>()),
+        ),
+        Provider(
+          create: (context) =>
+              MyResignationRepository(apiService: context.read<ApiService>()),
+        ),
+        Provider(
+          create: (context) => EmployeeResignationRepository(
+            apiService: context.read<ApiService>(),
+          ),
+        ),
+        Provider(
+          create: (context) => ResignationPolicyRepository(
+            apiService: context.read<ApiService>(),
+          ),
+        ),
+        Provider(
+          create: (context) => TerminationPolicyRepository(
+            apiService: context.read<ApiService>(),
+          ),
+        ),
+        Provider(
+          create: (context) => EmployeeTerminationRepository(
+            apiService: context.read<ApiService>(),
+          ),
         ),
         Provider(
           create: (context) => MessFoodingConfigRepository(
@@ -642,6 +678,56 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => SalaryGradeProvider(
             repository: context.read<SalaryGradeRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => MyResignationsProvider(
+            repository: context.read<MyResignationRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => MyResignationDetailsProvider(
+            repository: context.read<MyResignationRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => EmployeeResignationsProvider(
+            repository: context.read<EmployeeResignationRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => EmployeeResignationDetailsProvider(
+            repository: context.read<EmployeeResignationRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => ResignationPoliciesProvider(
+            repository: context.read<ResignationPolicyRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => ResignationPolicyDetailsProvider(
+            repository: context.read<ResignationPolicyRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => TerminationPoliciesProvider(
+            repository: context.read<TerminationPolicyRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => TerminationPolicyDetailsProvider(
+            repository: context.read<TerminationPolicyRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => EmployeeTerminationsProvider(
+            repository: context.read<EmployeeTerminationRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => EmployeeTerminationDetailsProvider(
+            repository: context.read<EmployeeTerminationRepository>(),
           ),
         ),
         ChangeNotifierProvider(

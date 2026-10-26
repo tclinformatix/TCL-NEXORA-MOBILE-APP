@@ -101,6 +101,14 @@ class PermissionFeature {
   static const employeeInvestmentManagement = "employee-investment-management";
   static const investmentSignatory = "investment-signatory";
   static const investmentApproval = "investment-approval";
+  static const offboarding = "offboarding";
+  static const myResignationRequests = "employee-resignation-request";
+  static const employeeResignationManagement =
+      "employee-resignation-management";
+  static const resignationPolicy = "company-resignation-policy-settings";
+  static const terminationPolicy = "company-termination-policy-settings";
+  static const employeeTerminationManagement =
+      "employee-termination-management";
   static const salaryAppraisal = "salary-appraisal";
   static const employeeSalaryIncrementRequest =
       "employee-salary-increment-request";
