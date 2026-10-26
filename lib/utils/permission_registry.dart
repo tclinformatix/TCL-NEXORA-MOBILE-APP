@@ -1,5 +1,7 @@
 class PermissionFeature {
   static const dashboards = "dashboards";
+  static const dashboardApprovalReports = "approval-reports";
+
   static const analytics = "analytics";
   static const businessCompany = "business-company";
   static const industry = "industry";
@@ -12,7 +14,15 @@ class PermissionFeature {
   static const employeeIdSettings = "employee-id-settings";
   static const companyRelationship = "company-relationship";
   static const employees = "employees";
+
+  /// The sidebar entry of Employee List. The list's own endpoints (list,
+  /// delete, history, export, bulk upload) are guarded by [employee] instead;
+  /// this key still guards its analytics and attendance reports.
   static const employeeList = "employee-list";
+
+  /// The permission feature behind the employee viewset — what Employee List
+  /// and (for its create) Add Employee actually call.
+  static const employee = "employee";
   static const addEmployee = "add-employee";
   static const employeeResignation = "employee-resignation";
   static const terminationApproval = "termination-approval";
@@ -22,6 +32,7 @@ class PermissionFeature {
   static const employeeLoans = "employee-loans";
   static const employeeSalaryManagement = "employee-salary-management";
   static const employeeSalaryStructures = "employee-salary-structures";
+  static const employeeReports = "employee-reports";
   static const attendance = "attendance";
   static const attendanceSettings = "attendance-settings";
   static const workshifts = "workshifts";
@@ -196,6 +207,10 @@ class PermissionAction {
   static const returnItem = "return-item";
   static const excelExport = "excel_export";
   static const bulkUpload = "bulk-upload";
+
+  /// The job-based bulk upload framework gates every route with one action
+  /// per format; employees only have the Excel one.
+  static const bulkUploadExcel = "bulk-upload-excel";
 
   /// Mess fooding's bulk upload is guarded by `bulk_upload` (underscore), a
   /// different action from `bulk-upload` as far as the backend is concerned.

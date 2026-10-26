@@ -148,8 +148,11 @@ import 'package:nexora/repositories/leaveManagementRepositories/my_leave_request
 import 'package:nexora/repositories/leaveManagementRepositories/signatory_layer_repository.dart';
 import 'package:nexora/repositories/applicationTemplateRepositories/application_template_repository.dart';
 import 'package:nexora/repositories/reportRepositories/report_catalogue_repository.dart';
-import 'package:nexora/providers/employeeProviders/employee_bulk_operations_provider.dart';
-import 'package:nexora/providers/employeeProviders/employee_export_data_provider.dart';
+import 'package:nexora/providers/employeeProviders/add_employee_provider.dart';
+import 'package:nexora/providers/employeeProviders/employees_provider.dart';
+import 'package:nexora/repositories/employeeRepositories/employee_bulk_repository.dart';
+import 'package:nexora/repositories/employeeRepositories/employee_form_repository.dart';
+import 'package:nexora/repositories/employeeRepositories/employee_repository.dart';
 import 'package:nexora/providers/accounting/accounting_configuration_provider.dart';
 import 'package:nexora/providers/projectManagementProviders/budget_items_from_header_provider.dart';
 import 'package:nexora/providers/projectManagementProviders/budget_items_provider.dart';
@@ -172,8 +175,7 @@ import 'package:toastification/toastification.dart';
 import 'repositories/auth_repository.dart';
 import 'repositories/accountingRepositories/acounting_configuration_repository.dart';
 import 'repositories/businessCompanyRepositories/business_company_repository.dart';
-import 'repositories/employeeRepositories/employee_list_repository.dart';
-import 'providers/employeeProviders/employee_provider.dart';
+import 'repositories/employeeRepositories/employee_analytics_repository.dart';
 import 'providers/employeeProviders/employee_newcomer_termination_analytics_provider.dart';
 import 'providers/businessCompanyProviders/business_company_provider.dart';
 import 'services/download_manager.dart';
@@ -244,8 +246,25 @@ Future<void> main() async {
               ProfileRepository(apiService: context.read<ApiService>()),
         ),
         Provider(
+          create: (context) => EmployeeAnalyticsRepository(
+            apiService: context.read<ApiService>(),
+          ),
+        ),
+        Provider(
+          create: (context) => EmployeeRepository(
+            apiService: context.read<ApiService>(),
+            downloadManager: context.read<DownloadManager>(),
+          ),
+        ),
+        Provider(
           create: (context) =>
-              EmployeeListRepository(apiService: context.read<ApiService>()),
+              EmployeeFormRepository(apiService: context.read<ApiService>()),
+        ),
+        Provider(
+          create: (context) => EmployeeBulkRepository(
+            apiService: context.read<ApiService>(),
+            downloadManager: context.read<DownloadManager>(),
+          ),
         ),
         Provider(
           create: (context) =>
@@ -571,25 +590,19 @@ Future<void> main() async {
           ),
         ),
         ChangeNotifierProvider(
-          create: (context) => EmployeeProvider(
-            employeeRepository: context.read<EmployeeListRepository>(),
+          create: (context) => EmployeesProvider(
+            repository: context.read<EmployeeRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => AddEmployeeProvider(
+            formRepository: context.read<EmployeeFormRepository>(),
+            employeeRepository: context.read<EmployeeRepository>(),
           ),
         ),
         ChangeNotifierProvider(
           create: (context) => EmployeeNewcomerTerminationAnalyticsProvider(
-            employeeRepository: context.read<EmployeeListRepository>(),
-          ),
-        ),
-        ChangeNotifierProvider(
-          create: (context) => EmployeeExportDataProvider(
-            employeeRepository: context.read<EmployeeListRepository>(),
-            downloadManager: context.read<DownloadManager>(),
-          ),
-        ),
-        ChangeNotifierProvider(
-          create: (context) => EmployeeBulkOperationsProvider(
-            employeeRepository: context.read<EmployeeListRepository>(),
-            downloadManager: context.read<DownloadManager>(),
+            employeeRepository: context.read<EmployeeAnalyticsRepository>(),
           ),
         ),
         ChangeNotifierProvider(

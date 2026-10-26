@@ -1,12 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
-import '../../repositories/employeeRepositories/employee_list_repository.dart';
+import '../../repositories/employeeRepositories/employee_analytics_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 
 class EmployeeNewcomerTerminationAnalyticsProvider extends ChangeNotifier {
-  final EmployeeListRepository _employeeRepository;
+  final EmployeeAnalyticsRepository _employeeRepository;
 
   DataUiStatus _analyticsStatus = DataUiStatus.initial;
   DateTime? _analyticsStartDate = DateTime.now().toLocal();
@@ -35,7 +35,7 @@ class EmployeeNewcomerTerminationAnalyticsProvider extends ChangeNotifier {
   String _analyticsNewcomersSearchQuery = '';
   String _analyticsSeparationsSearchQuery = '';
 
-  EmployeeNewcomerTerminationAnalyticsProvider({required EmployeeListRepository employeeRepository})
+  EmployeeNewcomerTerminationAnalyticsProvider({required EmployeeAnalyticsRepository employeeRepository})
       : _employeeRepository = employeeRepository;
 
   DataUiStatus get analyticsStatus => _analyticsStatus;

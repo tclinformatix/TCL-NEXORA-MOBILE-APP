@@ -1,31 +1,44 @@
+import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:nexora/modals/employees/employeeList/bulk_add_bank_information_modal.dart';
-import 'package:nexora/modals/employees/employeeList/bulk_add_contact_information_modal.dart';
-import 'package:nexora/modals/employees/employeeList/bulk_add_employees_modal.dart';
-import 'package:nexora/modals/employees/employeeList/employee_list_analytics_modal.dart';
-import 'package:nexora/providers/permissions_provider.dart';
-import 'package:nexora/utils/filter_util_methods.dart';
-import 'package:nexora/widgets/general/custom_sliver_app_bar.dart';
-import 'package:nexora/widgets/loaders/skeleton/employee_list_skeleton_loader.dart';
 import 'package:provider/provider.dart';
-import '../../modals/employees/employeeList/bulk_add_personal_information_modal.dart';
-import '../../modals/employees/employeeList/employee_export_data_modal.dart';
-import '../../models/employee_model.dart';
+
+import '../../modals/audit_history_by_id_modal.dart';
+import '../../modals/audit_history_modal.dart';
+import '../../modals/employees/employeeList/employee_list_analytics_modal.dart';
+import '../../models/employee/employee_common_models.dart';
+import '../../models/employee/employee_list_models.dart';
 import '../../models/permission_models.dart';
-import '../../providers/authProviders/auth_provider.dart';
 import '../../providers/businessCompanyProviders/business_company_provider.dart';
-import '../../providers/employeeProviders/employee_provider.dart';
+import '../../providers/employeeProviders/employees_provider.dart';
 import '../../routes/app_routes.dart';
+import '../../services/api_service.dart';
+import '../../theme/app_theme.dart';
+import '../../utils/api_endpoints.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
-import '../../widgets/cards/employee_card.dart';
-import '../../widgets/cards/outlined_cards.dart';
-import '../../widgets/filters/searchable_dropdown.dart';
+import '../../widgets/dialogs/employee_attendance_reports_dialog.dart';
+import '../../widgets/filters/company_filter_dropdown.dart';
+import '../../widgets/filters/entity_filter_dropdown.dart';
+import '../../widgets/filters/feature_filter_drawer.dart';
 import '../../widgets/forms/custom_text_form_field.dart';
-import '../../widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
+import '../../widgets/general/custom_sliver_app_bar.dart';
+import '../../widgets/general/expandable_fab.dart';
+import '../../widgets/general/no_permission.dart';
+import '../../widgets/general/pagination_navigation_widget.dart';
+import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
+import 'modals/employee_bulk_modals.dart';
+import 'modals/employee_export_modal.dart';
+import 'modals/employee_profile_sheet.dart';
+import 'utils/employee_widgets.dart';
 
+/// Employee List: the company's employees a page at a time, narrowed by the
+/// Company → Location → Department / Designation filters and the status
+/// (Active until changed), searched by name or ID. A tap opens the employee's
+/// profile; the card menu holds attendance reports, history and delete; the
+/// button at the bottom adds an employee, exports the report, bulk uploads and
+/// shows the audit history. The analytics sheet is in the app bar.
 class EmployeeListScreen extends StatefulWidget {
   const EmployeeListScreen({super.key});
 
@@ -34,712 +47,683 @@ class EmployeeListScreen extends StatefulWidget {
 }
 
 class _EmployeeListScreenState extends State<EmployeeListScreen> {
-  final TextEditingController _searchController = TextEditingController();
+  final _jumpController = TextEditingController();
+  final _searchController = TextEditingController();
 
-  int? _selectedCompanyId;
-  int? _selectedLocationId;
-  int? _selectedDepartmentId;
-  int? _selectedDesignationId;
-  String? _selectedStatus;
+  // Owned here rather than in the filter drawer, so EntityFilterDropdown keeps
+  // showing a server-searched pick when the drawer is reopened.
+  final _companySearchController = TextEditingController();
+  final _locationSearchController = TextEditingController();
+  final _departmentSearchController = TextEditingController();
+  final _designationSearchController = TextEditingController();
 
-  // List<String> employeeStatus = [
-  //   "Active",
-  //   "Inactive",
-  //   "Terminated",
-  //   "Resigned"
-  // ];
+  Timer? _searchDebounce;
+  Timer? _locationDebounce;
+  Timer? _departmentDebounce;
+  Timer? _designationDebounce;
 
   @override
   void initState() {
     super.initState();
-    _searchController.addListener(() {
+    _locationSearchController.addListener(
+      () => _debounceLookup(
+        _locationDebounce,
+        (timer) => _locationDebounce = timer,
+        (provider) => provider.searchLocations(_locationSearchController.text),
+      ),
+    );
+    _departmentSearchController.addListener(
+      () => _debounceLookup(
+        _departmentDebounce,
+        (timer) => _departmentDebounce = timer,
+        (provider) =>
+            provider.searchDepartments(_departmentSearchController.text),
+      ),
+    );
+    _designationSearchController.addListener(
+      () => _debounceLookup(
+        _designationDebounce,
+        (timer) => _designationDebounce = timer,
+        (provider) =>
+            provider.searchDesignations(_designationSearchController.text),
+      ),
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
-      setState(() {});
-    });
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _checkActionPermissions();
-      context.read<EmployeeProvider>().fetchAllEmployees();
-      context.read<BusinessCompanyProvider>().fetchAllFilterData(force: true);
+      final provider = context.read<EmployeesProvider>();
+      provider.resetDataAndState();
+      await provider.checkActionPermissions(
+        context: context,
+        forceRefresh: true,
+      );
+      if (!mounted || !provider.hasViewPermission) return;
+      await provider.fetchUtils();
     });
   }
 
   @override
   void dispose() {
+    _jumpController.dispose();
     _searchController.dispose();
+    _companySearchController.dispose();
+    _locationSearchController.dispose();
+    _departmentSearchController.dispose();
+    _designationSearchController.dispose();
+    _searchDebounce?.cancel();
+    _locationDebounce?.cancel();
+    _departmentDebounce?.cancel();
+    _designationDebounce?.cancel();
     super.dispose();
   }
 
-  Future<void> _checkActionPermissions({bool? forceRefresh}) async {
-    final permissionProvider = context.read<PermissionsProvider>();
-    final employeeProvider = context.read<EmployeeProvider>();
-
-    final permissionResult = await permissionProvider.bulkCheckPermissions(
-      requests: [
-        PermissionCheckRequest(PermissionFeature.employeeList, PermissionAction.view),
-        PermissionCheckRequest(PermissionFeature.employeeList, PermissionAction.create),
-        PermissionCheckRequest(PermissionFeature.employeeList, PermissionAction.update),
-        PermissionCheckRequest(PermissionFeature.employeeList, PermissionAction.delete),
-        PermissionCheckRequest(PermissionFeature.employeeList, PermissionAction.analysis),
-        PermissionCheckRequest(PermissionFeature.employeeList, PermissionAction.export),
-        PermissionCheckRequest(PermissionFeature.employeeList, PermissionAction.excelExport),
-        PermissionCheckRequest(PermissionFeature.employeeList, PermissionAction.createHRMUser),
-      ],
-      userId: permissionProvider.loadedUserId ?? context.select((AuthProvider auth) => auth.currentUser!.username),
-      forceRefresh: forceRefresh ?? false,
-    );
-
-    bool viewPermission = false;
-    bool editPermission = false;
-    bool deletePermission = false;
-    bool createPermission = false;
-    bool exportPermission = false;
-    bool excelExportPermission = false;
-    bool analysisPermission = false;
-    bool createHrmUsePermission = false;
-
-    for (var result in permissionResult) {
-      switch (result.action) {
-        case PermissionAction.view:
-          viewPermission = result.allowed;
-          break;
-        case PermissionAction.create:
-          createPermission = result.allowed;
-          break;
-        case PermissionAction.update:
-          editPermission = result.allowed;
-          break;
-        case PermissionAction.delete:
-          deletePermission = result.allowed;
-          break;
-        case PermissionAction.export:
-          exportPermission = result.allowed;
-          break;
-        case PermissionAction.excelExport:
-          excelExportPermission = result.allowed;
-          break;
-        case PermissionAction.analysis:
-          analysisPermission = result.allowed;
-          break;
-        case PermissionAction.createHRMUser:
-          createHrmUsePermission = result.allowed;
-          break;
-      }
-    }
-
-    employeeProvider.setPermissions(
-      viewPermission: viewPermission,
-      editPermission: editPermission,
-      deletePermission: deletePermission,
-      createPermission: createPermission,
-      exportPermission: exportPermission,
-      excelExportPermission: excelExportPermission,
-      analysisPermission: analysisPermission,
-      createHrmUsePermission: createHrmUsePermission,
+  /// Runs [search] 500 ms after the last keystroke in a filter's search box.
+  void _debounceLookup(
+    Timer? current,
+    void Function(Timer timer) keep,
+    void Function(EmployeesProvider provider) search,
+  ) {
+    current?.cancel();
+    keep(
+      Timer(const Duration(milliseconds: 500), () {
+        if (!mounted) return;
+        search(context.read<EmployeesProvider>());
+      }),
     );
   }
 
-  List<EmployeeModel> _filtered(List<EmployeeModel> employees) {
-    final q = _searchController.text.trim().toLowerCase();
-
-    return employees.where((e) {
-      if (_selectedCompanyId != null && e.company != _selectedCompanyId) return false;
-      if (_selectedLocationId != null && e.workingLocation != _selectedLocationId) return false;
-      if (_selectedDepartmentId != null && e.department != _selectedDepartmentId) return false;
-      if (_selectedDesignationId != null && e.designation != _selectedDesignationId) return false;
-      if (_selectedStatus != null && (e.status ?? '').toLowerCase() != _selectedStatus!.toLowerCase()) return false;
-
-      if (q.isEmpty) return true;
-      return e.employeeId.toLowerCase().contains(q) ||
-          (e.fullName != null && e.fullName!.toLowerCase().contains(q)) ||
-          ([e.firstName, e.middleName, e.lastName].where((e) => e != null && e.isNotEmpty).join(' ').toLowerCase().contains(q)) ||
-          ([e.firstName, e.lastName].where((e) => e != null && e.isNotEmpty).join(' ').toLowerCase().contains(q));
-    }).toList();
+  Future<void> _refresh() async {
+    final provider = context.read<EmployeesProvider>();
+    await provider.checkActionPermissions(context: context, forceRefresh: true);
+    if (!mounted || !provider.hasViewPermission) return;
+    await provider.fetchUtils(force: true);
   }
+
+  void _onSearchChanged(String value) {
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 800), () {
+      if (!mounted) return;
+      context.read<EmployeesProvider>().handleSearch(value);
+    });
+    setState(() {});
+  }
+
+  void _clearSearch() {
+    _searchController.clear();
+    _searchDebounce?.cancel();
+    setState(() {});
+    context.read<EmployeesProvider>().clearSearch();
+  }
+
+  void _clearFilterSearches() {
+    _companySearchController.clear();
+    _locationSearchController.clear();
+    _departmentSearchController.clear();
+    _designationSearchController.clear();
+  }
+
+  // ── Actions ───────────────────────────────────────────────────────────────
+
+  Future<void> _openAddEmployee() async {
+    await AppRoutes.navigatorKey.currentState?.pushNamed(
+      AppRoutes.employeesAddEmployee,
+    );
+    if (!mounted) return;
+    // Back from the form: pick up whoever was added.
+    final provider = context.read<EmployeesProvider>();
+    if (provider.hasViewPermission) await provider.refreshCurrentPage();
+  }
+
+  void _openProfile(EmployeeListItem employee, EmployeesProvider provider) {
+    showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      requestFocus: false,
+      builder: (_) => EmployeeProfileSheet(
+        employee: employee,
+        statusLabels: provider.statuses,
+      ),
+    );
+  }
+
+  void _openAnalytics() {
+    context.read<BusinessCompanyProvider>().fetchAllFilterData();
+    showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      requestFocus: false,
+      builder: (_) => const EmployeeListAnalyticsModal(),
+    );
+  }
+
+  void _openAttendanceReports(
+    EmployeeListItem employee,
+    EmployeesProvider provider,
+  ) {
+    showDialog<void>(
+      context: context,
+      useSafeArea: true,
+      builder: (_) => EmployeeAttendanceReportsDialog(
+        employee: AttendanceReportTarget(
+          employeeId: employee.employeeId,
+          fullName: employee.displayName,
+          companyId: provider.selectedCompanyId,
+        ),
+      ),
+    );
+  }
+
+  void _openExport(EmployeesProvider provider) {
+    final company = provider.selectedCompany;
+    if (company == null) return;
+    final selectedStatus = provider.selectedStatus;
+    showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      requestFocus: false,
+      builder: (_) => EmployeeExportModal(
+        companyId: company.id,
+        companyName: company.name,
+        statusLabels: provider.statuses,
+        canExportPdf: provider.hasPdfExportPermission,
+        canExportExcel: provider.hasExcelExportPermission,
+        initialLocations: [
+          for (final location in provider.locations)
+            if (location.id == provider.selectedLocationId) location,
+        ],
+        initialDepartments: [
+          for (final department in provider.departments)
+            if (department.id == provider.selectedDepartmentId) department,
+        ],
+        initialStatuses: selectedStatus == null ? const [] : [selectedStatus],
+      ),
+    );
+  }
+
+  void _openBulkUpload(EmployeesProvider provider) {
+    final company = provider.selectedCompany;
+    if (company == null) return;
+    showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      requestFocus: false,
+      builder: (_) => EmployeeBulkUploadModal(
+        companyId: company.id,
+        companyName: company.name,
+        onCompleted: (_) {
+          if (mounted) provider.refreshCurrentPage();
+        },
+      ),
+    );
+  }
+
+  void _openBulkHistory(EmployeesProvider provider) {
+    final company = provider.selectedCompany;
+    if (company == null) return;
+    showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      requestFocus: false,
+      builder: (_) => EmployeeBulkHistoryModal(
+        companyId: company.id,
+        onCompleted: (_) {
+          if (mounted) provider.refreshCurrentPage();
+        },
+      ),
+    );
+  }
+
+  void _openModelHistory() {
+    showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      requestFocus: false,
+      builder: (_) => const AuditHistoryModal(
+        baseEndpoint: ApiEndpoints.employeeModelHistory,
+        fallbackModelName: 'Employee',
+        backend: BackendSource.hrm,
+      ),
+    );
+  }
+
+  void _openHistoryById(EmployeeListItem employee) {
+    showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      requestFocus: false,
+      builder: (_) => Consumer<EmployeesProvider>(
+        builder: (context, provider, _) => AuditHistoryByIdModal(
+          fetchAuditHistory: () =>
+              provider.fetchHistoryById(employee.employeeId, force: true),
+          title: 'Employee History',
+          moduleHeaderWidget: Text(
+            employee.label,
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+          ),
+          data: provider.historyById,
+          status: provider.historyStatus,
+          error: provider.historyError,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _confirmDelete(
+    EmployeeListItem employee,
+    EmployeesProvider provider,
+  ) {
+    return confirmEmployeeDelete(
+      context,
+      title: 'Delete Employee',
+      message:
+          'Delete ${employee.label}? Their record and everything filed under '
+          'it will be removed.',
+      onDelete: () => provider.deleteEmployee(employee),
+    );
+  }
+
+  // ── Build ─────────────────────────────────────────────────────────────────
 
   @override
   Widget build(BuildContext context) {
+    final provider = context.watch<EmployeesProvider>();
+    final canSearch =
+        provider.permissionStatus == DataUiStatus.loaded &&
+        provider.hasViewPermission;
     return AppShell(
       currentRoute: AppRoutes.employeesEmployeeList,
-      endDrawer: context.select<EmployeeProvider, bool>((p) => p.hasViewPermission) ? _buildFilters() : null,
-      child: Consumer<PermissionsProvider>(
-        builder: (context, permissionsProvider, _) {
+      endDrawer: canSearch ? _buildFilters() : null,
+      bottomNavBar: provider.items.isEmpty
+          ? null
+          : PaginationNavigationWidget(
+              currentPage: provider.currentPage ?? 1,
+              totalPages: provider.totalPages ?? 1,
+              pageSize: provider.pageSize,
+              onPageSizeChanged: provider.changePageSize,
+              canGoPrevious: provider.canGoPrevious,
+              canGoNext: provider.canGoNext,
+              onPrevious: provider.goToPreviousPage,
+              onNext: provider.goToNextPage,
+              onFirst: provider.goToFirstPage,
+              onLast: provider.goToLastPage,
+              jumpToPage: provider.jumpToPage,
+              isLoading: provider.listStatus == DataUiStatus.loading,
+              jumpController: _jumpController,
+            ),
+      floatingActionButton: _buildFab(provider),
+      child: Builder(
+        builder: (context) {
           return RefreshIndicator(
-            onRefresh: () async {
-              await _checkActionPermissions(forceRefresh: true);
-              if(!context.mounted) return;
-              return context.read<EmployeeProvider>().fetchAllEmployees(force: true);
-            },
+            onRefresh: _refresh,
             child: CustomScrollView(
+              key: const PageStorageKey(AppRoutes.employeesEmployeeList),
               slivers: [
-                Consumer<EmployeeProvider>(
-                  builder: (context, employeeProvider, _) {
-                    return CustomSliverAppBar(
-                      title: 'Employee List',
-                      actions: [
-                        if (employeeProvider.hasAnalysisPermission)...[
-                          IconButton(
-                            onPressed: () {
-                              showModalBottomSheet(
-                                isScrollControlled: true,
-                                useSafeArea: true,
-                                context: context,
-                                requestFocus: false,
-                                builder: (context) {
-                                  return const EmployeeListAnalyticsModal();
-                                },
-                              );
-                            },
-                            icon: const Icon(Icons.analytics_rounded),
-                            tooltip: 'Analytics',
+                CustomSliverAppBar(
+                  floating: true,
+                  pinned: true,
+                  title: 'Employee List',
+                  subtitle: provider.selectedCompany?.name,
+                  actions: [
+                    if (provider.hasAnalysisPermission)
+                      IconButton(
+                        tooltip: 'Analytics',
+                        onPressed: _openAnalytics,
+                        icon: const Icon(Icons.analytics_rounded),
+                      ),
+                  ],
+                  appBarBottomWidget: !canSearch
+                      ? null
+                      : PreferredSize(
+                          preferredSize: const Size.fromHeight(
+                            kToolbarHeight + 6,
                           ),
-                        ],
-
-
-                        if (employeeProvider.hasCreatePermission)...[
-                          IconButton(
-                            onPressed: () {
-                              Navigator.pushNamed(context, AppRoutes.employeesAddEmployee);
-                            },
-                            icon: const Icon(Icons.person_add_alt_rounded),
-                            tooltip: 'Add Employee',
-                          ),
-                        ],
-
-                        if (employeeProvider.hasCreatePermission || employeeProvider.hasExportPermission)...[
-                          PopupMenuButton(
-                            position: PopupMenuPosition.under,
-                            offset: const Offset(0, 6),
-                            tooltip: 'More',
-                            itemBuilder: (context) {
-                              return [
-                                if (employeeProvider.hasExportPermission)...[
-                                  PopupMenuItem(
-                                    onTap: () {
-                                      showModalBottomSheet(
-                                        isScrollControlled: true,
-                                        useSafeArea: true,
-                                        context: context,
-                                        requestFocus: false,
-                                        builder: (context) {
-                                          return const EmployeeExportDataModal();
-                                        },
-                                      );
-                                    },
-                                    child: const ListTile(
-                                      leading: Icon(Icons.file_upload_outlined),
-                                      title: Text('Export'),
-                                    ),
-                                  ),
-                                ],
-
-                                if (employeeProvider.hasCreatePermission)...[
-                                  PopupMenuItem(
-                                    onTap: () {},
-                                    child: ExpansionTile(
-                                      leading: const Icon(Icons.grid_view_rounded),
-                                      title: const Text('Bulk Operations'),
-                                      children: [
-                                        ListTile(
-                                          onTap: () {
-                                            showModalBottomSheet(
-                                              isScrollControlled: true,
-                                              useSafeArea: true,
-                                              context: context,
-                                              requestFocus: false,
-                                              builder: (context) {
-                                                return const BulkAddEmployeesModal();
-                                              },
-                                            );
-                                          },
-                                          contentPadding: const EdgeInsets.only(left: 12),
-                                          leading: const Icon(Icons.person_add_alt_rounded),
-                                          title: const Text("Bulk Add Employees"),
-                                        ),
-                                        ListTile(
-                                          onTap: () {
-                                            showModalBottomSheet(
-                                              isScrollControlled: true,
-                                              useSafeArea: true,
-                                              context: context,
-                                              requestFocus: false,
-                                              builder: (context) {
-                                                return const BulkAddPersonalInformationModal();
-                                              },
-                                            );
-                                          },
-                                          contentPadding: const EdgeInsets.only(left: 12),
-                                          leading: const Icon(Icons.contact_emergency_rounded),
-                                          title: const Text("Bulk Add Personal Info"),
-                                        ),
-                                        ListTile(
-                                          onTap: () {
-                                            showModalBottomSheet(
-                                              isScrollControlled: true,
-                                              useSafeArea: true,
-                                              context: context,
-                                              requestFocus: false,
-                                              builder: (context) {
-                                                return const BulkAddContactInformationModal();
-                                              },
-                                            );
-                                          },
-                                          contentPadding: const EdgeInsets.only(left: 12),
-                                          leading: const Icon(Icons.phone),
-                                          title: const Text("Bulk Add Contact Info"),
-                                        ),
-                                        ListTile(
-                                          onTap: () {
-                                            showModalBottomSheet(
-                                              isScrollControlled: true,
-                                              useSafeArea: true,
-                                              context: context,
-                                              requestFocus: false,
-                                              builder: (context) {
-                                                return const BulkAddBankInformationModal();
-                                              },
-                                            );
-                                          },
-                                          contentPadding: const EdgeInsets.only(left: 12),
-                                          leading: const Icon(Icons.attach_money_rounded),
-                                          title: const Text("Bulk Add Bank Info"),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-
-                              ];
-                            },
-                          ),
-                        ],
-                      ],
-                      appBarBottomWidget: employeeProvider.hasViewPermission ?
-                      PreferredSize(
-                        preferredSize: const Size.fromHeight(kToolbarHeight),
-                        child: Padding(
-                          padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8),
-                          child: CustomTextFormField(
-                            hint: "Search Employees...",
-                            prefixIcon: const Icon(Icons.search),
-                            controller: _searchController,
-                            suffix: _searchController.text.isNotEmpty ? IconButton(
-                              onPressed: _searchController.clear,
-                              icon: const Icon(Icons.clear),
-                              tooltip: 'Clear search',
-                            ) : null,
-                            suffixIcon: IconButton(
-                              onPressed: () {
-                                Scaffold.of(context).openEndDrawer();
-                              },
-                              color: _selectedCompanyId != null ||
-                                  _selectedLocationId != null ||
-                                  _selectedDepartmentId != null ||
-                                  _selectedDesignationId != null ||
-                                  _selectedStatus != null ? Colors.red : null,
-                              icon: const Icon(Icons.filter_alt_rounded),
-                              tooltip: 'Search Filters',
-                            ),
-                          ),
-                        ),
-                      ) : null,
-                    );
-                  }
-                ),
-
-                Consumer<EmployeeProvider>(
-                  builder: (context, provider, _) {
-                    if (!provider.hasViewPermission) {
-                      return SliverFillRemaining(
-                        hasScrollBody: false,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  Icons.lock_outline_rounded,
-                                  size: 100,
-                                  color: Colors.grey.withAlpha(120),
-                                ),
-                                const SizedBox(height: 12),
-
-                                const Text(
-                                  'You do not have permission to view this page',
-                                ),
-                              ],
-                          ),
-                        ),
-                      );
-                    }
-                    if (provider.status == DataUiStatus.loading || provider.status == DataUiStatus.initial) {
-                      return const SliverFillRemaining(
-                          hasScrollBody: false,
-                          child: Center(child: EmployeeListSkeletonLoader())
-                      );
-                    }
-
-                    if (provider.status == DataUiStatus.error) {
-                      return SliverFillRemaining(
-                        hasScrollBody: false,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              Text(provider.errorMessage ?? 'Failed to load employees'),
-                              const SizedBox(height: 12),
-                              ElevatedButton(
-                                onPressed: () => context.read<EmployeeProvider>().fetchAllEmployees(force: true),
-                                child: const Text('Retry'),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    }
-
-                    final employees = _filtered(provider.employees);
-
-                    if (employees.isEmpty) {
-                      return SliverFillRemaining(
-                          hasScrollBody: false,
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  Icons.search_off_rounded,
-                                  size: 100,
-                                  color: Colors.grey.withAlpha(120),
-                                ),
-                                const SizedBox(height: 12),
-                                Text(
-                                  'No employees found',
-                                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                    color: Colors.grey,
-                                  ),
-                                ),
-                              ],
+                            padding: const EdgeInsets.only(
+                              left: 16,
+                              right: 16,
+                              bottom: 8,
+                              top: 6,
                             ),
-                          )
-                      );
-                    }
-
-                    return SliverList.separated(
-                      itemCount: employees.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 5),
-                      itemBuilder: (context, index) {
-                        return LayoutBuilder(
-                            builder: (context, constraints) {
-                              int? actionButtonCount;
-                              if (constraints.maxWidth < 300) {
-                                actionButtonCount = 2;
-                              }
-                              if (constraints.maxWidth > 300 && constraints.maxWidth <= 400) {
-                                actionButtonCount = 3;
-                              }
-                              else if (constraints.maxWidth > 400 && constraints.maxWidth <= 600) {
-                                actionButtonCount = 4;
-                              }
-                              return EmployeeCard(
-                                context: context,
-                                employee: employees[index],
-                                actionButtonCount: actionButtonCount,
-                              );
-                            }
-                        );
-                      },
-                    );
-                  },
+                            child: CustomTextFormField(
+                              controller: _searchController,
+                              hint: 'Search by name or employee ID...',
+                              prefixIcon: const Icon(Icons.search_rounded),
+                              suffix: _searchController.text.isNotEmpty
+                                  ? IconButton(
+                                      onPressed: _clearSearch,
+                                      tooltip: 'Clear search',
+                                      icon: const Icon(Icons.close_rounded),
+                                    )
+                                  : null,
+                              suffixIcon: IconButton(
+                                tooltip: 'Employee Filters',
+                                color: provider.hasActiveFilters
+                                    ? AppTheme.dangerColor
+                                    : null,
+                                onPressed: () =>
+                                    Scaffold.of(context).openEndDrawer(),
+                                icon: const Icon(Icons.filter_alt_rounded),
+                              ),
+                              onChanged: (value) =>
+                                  _onSearchChanged(value ?? ''),
+                              maxLines: 1,
+                            ),
+                          ),
+                        ),
                 ),
-
+                ..._buildBody(provider),
               ],
             ),
           );
-        }
+        },
       ),
     );
+  }
+
+  Widget? _buildFab(EmployeesProvider provider) {
+    if (provider.permissionStatus != DataUiStatus.loaded ||
+        !provider.hasViewPermission) {
+      return null;
+    }
+    final hasCompany = provider.selectedCompany != null;
+    final canCreate = provider.hasCreatePermission;
+    final actions = <ActionButton>[
+      if (provider.hasAuditViewModelPermission)
+        ActionButton(
+          onPressed: _openModelHistory,
+          icon: Icons.history_rounded,
+          color: AppTheme.secondaryColor,
+          tooltip: 'View Employee Audit History',
+        ),
+      if (provider.hasBulkUploadPermission && hasCompany) ...[
+        ActionButton(
+          onPressed: () => _openBulkHistory(provider),
+          icon: Icons.manage_history_rounded,
+          color: Colors.indigo,
+          tooltip: 'Bulk Upload History',
+        ),
+        ActionButton(
+          onPressed: () => _openBulkUpload(provider),
+          icon: Icons.upload_file_rounded,
+          color: Colors.teal,
+          tooltip: 'Bulk Upload Employees',
+        ),
+      ],
+      if (provider.hasExportPermission && hasCompany)
+        ActionButton(
+          onPressed: () => _openExport(provider),
+          icon: Icons.file_download_outlined,
+          color: Colors.cyan.shade700,
+          tooltip: 'Export Employee Report',
+        ),
+      if (canCreate)
+        ActionButton(
+          onPressed: _openAddEmployee,
+          icon: Icons.person_add_alt_rounded,
+          color: AppTheme.primaryColor,
+          tooltip: 'Add Employee',
+        ),
+    ];
+    if (actions.isEmpty) return null;
+    if (actions.length == 1) {
+      final action = actions.first;
+      return FloatingActionButton(
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        // A lone add button keeps the theme's own FAB colour.
+        backgroundColor: canCreate ? null : action.color,
+        onPressed: action.onPressed,
+        tooltip: action.tooltip,
+        child: Icon(action.icon),
+      );
+    }
+    return ExpandableFab(
+      distance: actions.length > 3 ? 150 : 112,
+      children: actions,
+    );
+  }
+
+  List<Widget> _buildBody(EmployeesProvider provider) {
+    const skeleton = [
+      SliverFillRemaining(
+        child: GenericSkeletonLoader(itemCount: 6, itemHeight: 150),
+      ),
+    ];
+    if (provider.permissionStatus == DataUiStatus.initial ||
+        provider.permissionStatus == DataUiStatus.loading) {
+      return skeleton;
+    }
+    if (!provider.hasViewPermission) {
+      return [
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: NoPermissionDialog(
+            requiredPermission: PermissionCheckRequest(
+              PermissionFeature.employee,
+              PermissionAction.view,
+            ),
+          ),
+        ),
+      ];
+    }
+    if (provider.utilsStatus == DataUiStatus.initial ||
+        provider.utilsStatus == DataUiStatus.loading) {
+      return skeleton;
+    }
+    if (provider.utilsStatus == DataUiStatus.error) {
+      return [
+        EmployeeMessageSliver(
+          message: provider.utilsError ?? 'Failed to load the employee filters',
+          onRetry: () => provider.fetchUtils(force: true),
+        ),
+      ];
+    }
+    if (provider.companies.isEmpty) {
+      return const [
+        EmployeeMessageSliver(
+          message:
+              'No company is available for your account, so there are no '
+              'employees to list.',
+        ),
+      ];
+    }
+    return _buildList(provider);
+  }
+
+  List<Widget> _buildList(EmployeesProvider provider) {
+    switch (provider.listStatus) {
+      case DataUiStatus.initial:
+        return const [];
+      case DataUiStatus.loading:
+        return [
+          SliverList.list(
+            children: const [
+              SkeletonLoaderCard(height: 150),
+              SkeletonLoaderCard(height: 150),
+              SkeletonLoaderCard(height: 150),
+            ],
+          ),
+        ];
+      case DataUiStatus.error:
+        return [
+          EmployeeMessageSliver(
+            message: provider.listError ?? 'Failed to load employees',
+            onRetry: () => provider.fetchEmployees(page: provider.currentPage),
+          ),
+        ];
+      case DataUiStatus.empty:
+        return [
+          EmployeeEmptySliver(
+            filtered: provider.hasActiveFilters || provider.isSearching,
+            title: 'No Employees',
+            emptyMessage: provider.selectedStatus == null
+                ? 'This company has no employees yet.'
+                : 'This company has no ${provider.statuses[provider.selectedStatus] ?? provider.selectedStatus} employees.',
+            action: provider.hasCreatePermission
+                ? ElevatedButton.icon(
+                    onPressed: _openAddEmployee,
+                    icon: const Icon(Icons.person_add_alt_rounded),
+                    label: const Text('Add Employee'),
+                  )
+                : null,
+          ),
+        ];
+      case DataUiStatus.loaded:
+        return [
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(0, 4, 0, 88),
+            sliver: SliverList.builder(
+              itemCount: provider.items.length,
+              itemBuilder: (context, index) {
+                final employee = provider.items[index];
+                return EmployeeListCard(
+                  employee: employee,
+                  statusLabels: provider.statuses,
+                  onTap: () => _openProfile(employee, provider),
+                  onAttendanceReports: provider.hasAttendanceReportsPermission
+                      ? () => _openAttendanceReports(employee, provider)
+                      : null,
+                  onViewHistory: provider.hasAuditViewPermission
+                      ? () => _openHistoryById(employee)
+                      : null,
+                  onDelete: provider.hasDeletePermission
+                      ? () => _confirmDelete(employee, provider)
+                      : null,
+                );
+              },
+            ),
+          ),
+        ];
+    }
   }
 
   Widget _buildFilters() {
     return LayoutBuilder(
       builder: (context, constraints) {
-        double filterWidth = constraints.maxWidth > 600 ? 300 : constraints.maxWidth;
-        return Consumer<BusinessCompanyProvider>(
-          builder: (context, businessProvider, _) {
-            final allCompanies = businessProvider.companies;
-            final allLocations = businessProvider.locations;
-            final allDepartments = businessProvider.departments;
-            final allDesignations = businessProvider.designations;
-
-            final companyValues = allCompanies
-                .map((e) => e.name)
-                .where((e) => e.isNotEmpty)
-                .toSet()
-                .toList()
-              ..sort();
-
-            final filteredLocations = _selectedCompanyId == null
-                ? allLocations
-                : allLocations.where((l) => l.companyId == _selectedCompanyId).toList();
-
-            final locationValues = filteredLocations
-                .map((e) => e.name)
-                .where((e) => e.isNotEmpty)
-                .toSet()
-                .toList()
-              ..sort();
-
-            final filteredDepartments = allDepartments.where((d) {
-              if (_selectedCompanyId != null && d.companyId != _selectedCompanyId) return false;
-              if (_selectedLocationId != null && d.locationId != _selectedLocationId) return false;
-              return true;
-            }).toList();
-
-            final departmentValues = filteredDepartments
-                .map((e) => e.name)
-                .where((e) => e.isNotEmpty)
-                .toSet()
-                .toList()
-              ..sort();
-
-            final filteredDesignations = allDesignations.where((d) {
-              if (_selectedCompanyId != null && d.companyId != _selectedCompanyId) return false;
-              if (_selectedDepartmentId != null && d.departmentId != _selectedDepartmentId) return false;
-              return true;
-            }).toList();
-
-            final designationValues = filteredDesignations
-                .map((e) => e.title)
-                .where((e) => e.isNotEmpty)
-                .toSet()
-                .toList()
-              ..sort();
-
-            return ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight: constraints.maxHeight,
-                maxWidth: filterWidth,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  DrawerHeader(
-                    padding: const EdgeInsetsGeometry.only(top: 30),
-                    child: Column(
-                      children: [
-                        Expanded(
-                          child: Row(
-                            children: [
-                              const Expanded(child: Text("Search Filters")),
-
-                              IconButton(
-                                onPressed: () {
-                                  Scaffold.of(context).closeEndDrawer();
-                                },
-                                icon: const Icon(Icons.close),
-                              ),
-                            ],
-                          ),
-                        ),
-
-                      ],
-                    ),
-                  ),
-                  if (businessProvider.status == DataUiStatus.loading) ...[
-                    const FiltersListSkeletonLoader(itemCount: 4),
-                  ],
-                  if (businessProvider.status == DataUiStatus.error) ...[
-                    OutlinedErrorCard(
-                      title: 'Filter Data Error',
-                      message: businessProvider.errorMessage ?? 'Failed to load filter data',
-                      isExpanded: true,
-                    ),
-                  ],
-                  Wrap(
-                    spacing: 10,
-                    runSpacing: 10,
-                    alignment: WrapAlignment.start,
-                    crossAxisAlignment: WrapCrossAlignment.start,
-                    children: [
-                      if (!(businessProvider.status == DataUiStatus.loading))...[
-                        SearchableDropdown(
-                          label: 'Company',
-                          icon: Icons.apartment_rounded,
-                          width: filterWidth,
-                          defaultValue: 'All Companies',
-                          selectedValue: _selectedCompanyId == null
-                              ? null
-                              : FilterUtilityMethods.companyNameById(allCompanies, _selectedCompanyId),
-                          values: companyValues,
-                          onChanged: (value) {
-                            setState(() {
-                              if (value == null || value == 'All Companies') {
-                                _selectedCompanyId = null;
-                                _selectedLocationId = null;
-                                _selectedDepartmentId = null;
-                                _selectedDesignationId = null;
-                                return;
-                              }
-                              final matches = allCompanies.where((c) => c.name == value).toList();
-                              _selectedCompanyId = matches.isEmpty ? null : matches.first.id;
-                              _selectedLocationId = null;
-                              _selectedDepartmentId = null;
-                              _selectedDesignationId = null;
-                            });
-                          },
-                        ),
-                        SearchableDropdown(
-                          label: 'Location',
-                          icon: Icons.location_on_rounded,
-                          width: filterWidth,
-                          defaultValue: 'All Locations',
-                          enabled: _selectedCompanyId != null,
-                          selectedValue: _selectedLocationId == null
-                              ? null
-                              : FilterUtilityMethods.locationNameById(allLocations, _selectedLocationId),
-                          values: locationValues,
-                          onChanged: (value) {
-                            setState(() {
-                              if (_selectedCompanyId == null) {
-                                _selectedLocationId = null;
-                                _selectedDepartmentId = null;
-                                _selectedDesignationId = null;
-                                return;
-                              }
-                              if (value == null || value == 'All Locations') {
-                                _selectedLocationId = null;
-                                _selectedDepartmentId = null;
-                                _selectedDesignationId = null;
-                                return;
-                              }
-                              final matches = filteredLocations.where((l) => l.name == value).toList();
-                              _selectedLocationId = matches.isEmpty ? null : matches.first.id;
-                              _selectedDepartmentId = null;
-                              _selectedDesignationId = null;
-                            });
-                          },
-                        ),
-                        SearchableDropdown(
-                          label: 'Department',
-                          icon: Icons.account_tree_rounded,
-                          width: filterWidth,
-                          defaultValue: 'All Departments',
-                          enabled: _selectedCompanyId != null,
-                          selectedValue: _selectedDepartmentId == null
-                              ? null
-                              : FilterUtilityMethods.departmentNameById(allDepartments, _selectedDepartmentId),
-                          values: departmentValues,
-                          onChanged: (value) {
-                            setState(() {
-                              if (_selectedCompanyId == null) {
-                                _selectedDepartmentId = null;
-                                _selectedDesignationId = null;
-                                return;
-                              }
-                              if (value == null || value == 'All Departments') {
-                                _selectedDepartmentId = null;
-                                _selectedDesignationId = null;
-                                return;
-                              }
-                              final matches = filteredDepartments.where((d) => d.name == value).toList();
-                              _selectedDepartmentId = matches.isEmpty ? null : matches.first.id;
-                              _selectedDesignationId = null;
-                            });
-                          },
-                        ),
-                        SearchableDropdown(
-                          label: 'Designation',
-                          icon: Icons.badge_rounded,
-                          width: filterWidth,
-                          defaultValue: 'All Designations',
-                          enabled: _selectedCompanyId != null,
-                          selectedValue: _selectedDesignationId == null
-                              ? null
-                              : FilterUtilityMethods.designationTitleById(allDesignations, _selectedDesignationId),
-                          values: designationValues,
-                          onChanged: (value) {
-                            setState(() {
-                              if (_selectedCompanyId == null) {
-                                _selectedDesignationId = null;
-                                return;
-                              }
-                              if (value == null || value == 'All Designations') {
-                                _selectedDesignationId = null;
-                                return;
-                              }
-                              final matches = filteredDesignations.where((d) => d.title == value).toList();
-                              _selectedDesignationId = matches.isEmpty ? null : matches.first.id;
-                            });
-                          },
-                        ),
-                      ],
-
-                      SearchableDropdown(
-                        label: 'Status',
-                        icon: Icons.tune_rounded,
-                        width: filterWidth,
-                        defaultValue: 'Status',
-                        selectedValue: _selectedStatus,
-                        values: context.select<EmployeeProvider, List<String>>((p) => p.employeeStatuses),
-                        onChanged: (value) {
-                          setState(() {
-                            if (value == null || value == 'Status') {
-                              _selectedStatus = null;
-                              return;
-                            }
-                            _selectedStatus = value;
-                          });
-                        },
-                      ),
-
-                      // Align(
-                      //   alignment: Alignment.centerRight,
-                      //   child: IconButton(
-                      //     visualDensity: VisualDensity.compact,
-                      //     onPressed: () {
-                      //       filtersMenuController.collapse();
-                      //     },
-                      //     icon: const Icon(Icons.keyboard_arrow_up_rounded),
-                      //     tooltip: 'Close Search Filters',
-                      //   ),
-                      // ),
-                    ],
-                  ),
-                  const Divider(height: 40,),
-
-                  if(_selectedCompanyId != null || _selectedLocationId != null ||
-                      _selectedDepartmentId != null || _selectedDesignationId != null ||
-                      _selectedStatus != null)...[
-                    Align(
-                      alignment: AlignmentDirectional.centerEnd,
-                      child: ElevatedButton(
-                        onPressed: () {
-                          setState(() {
-                            _selectedCompanyId =
-                                _selectedLocationId =
-                                _selectedDepartmentId =
-                                _selectedDesignationId =
-                                _selectedStatus = null;
-                          });
-                        },
-                        child: const Text('Clear All'),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
+        final width = constraints.maxWidth > 600 ? 300.0 : constraints.maxWidth;
+        final provider = context.read<EmployeesProvider>();
+        return ListenableBuilder(
+          listenable: provider,
+          builder: (context, _) {
+            final hasCompany = provider.selectedCompanyId != null;
+            return FeatureFilterDrawer(
+              width: width,
+              maxHeight: constraints.maxHeight,
+              utilsStatus: provider.utilsStatus,
+              utilsError: provider.utilsError,
+              skeletonItemCount: 5,
+              onReset: () {
+                _searchDebounce?.cancel();
+                provider.resetFilters();
+                setState(_searchController.clear);
+                _clearFilterSearches();
+              },
+              children: [
+                CompanyFilterDropdown<EmployeeCompanyOption>(
+                  isDense: true,
+                  isRequired: true,
+                  width: width,
+                  items: provider.companies,
+                  displayText: (company) => company.name,
+                  idOf: (company) => company.id,
+                  selectedId: provider.selectedCompanyId,
+                  searchController: _companySearchController,
+                  filterLocally: true,
+                  onChanged: (id) {
+                    provider.selectCompany(id as int?);
+                    _clearFilterSearches();
+                  },
+                ),
+                EntityFilterDropdown<EmployeeLocationOption>(
+                  isDense: true,
+                  label: 'Working Location',
+                  icon: Icons.location_on_outlined,
+                  width: width,
+                  defaultValue: 'All Locations',
+                  enabled: hasCompany,
+                  disabledHint: 'Select a company first',
+                  items: provider.locations,
+                  displayText: (location) => location.label,
+                  idOf: (location) => location.id,
+                  selectedId: provider.selectedLocationId,
+                  searchController: _locationSearchController,
+                  hasMore: provider.locationsHasMore,
+                  isLoadingMore: provider.locationsLoadingMore,
+                  onLoadMore: provider.loadMoreLocations,
+                  onChanged: (id) {
+                    provider.selectLocation(id as int?);
+                    _locationSearchController.clear();
+                    _departmentSearchController.clear();
+                  },
+                ),
+                EntityFilterDropdown<EmployeeDepartmentOption>(
+                  isDense: true,
+                  label: 'Department',
+                  icon: Icons.account_tree_outlined,
+                  width: width,
+                  defaultValue: 'All Departments',
+                  enabled: hasCompany,
+                  disabledHint: 'Select a company first',
+                  items: provider.departments,
+                  displayText: (department) => department.label,
+                  idOf: (department) => department.id,
+                  selectedId: provider.selectedDepartmentId,
+                  searchController: _departmentSearchController,
+                  hasMore: provider.departmentsHasMore,
+                  isLoadingMore: provider.departmentsLoadingMore,
+                  onLoadMore: provider.loadMoreDepartments,
+                  onChanged: (id) {
+                    provider.selectDepartment(id as int?);
+                    _departmentSearchController.clear();
+                  },
+                ),
+                EntityFilterDropdown<EmployeeDesignationOption>(
+                  isDense: true,
+                  label: 'Designation',
+                  icon: Icons.work_outline_rounded,
+                  width: width,
+                  defaultValue: 'All Designations',
+                  enabled: hasCompany,
+                  disabledHint: 'Select a company first',
+                  items: provider.designations,
+                  displayText: (designation) => designation.label,
+                  idOf: (designation) => designation.id,
+                  selectedId: provider.selectedDesignationId,
+                  searchController: _designationSearchController,
+                  hasMore: provider.designationsHasMore,
+                  isLoadingMore: provider.designationsLoadingMore,
+                  onLoadMore: provider.loadMoreDesignations,
+                  onChanged: (id) {
+                    provider.selectDesignation(id as int?);
+                    _designationSearchController.clear();
+                  },
+                ),
+                EntityFilterDropdown<MapEntry<String, String>>(
+                  isDense: true,
+                  label: 'Status',
+                  icon: Icons.flag_outlined,
+                  width: width,
+                  defaultValue: 'All Statuses',
+                  items: provider.statuses.entries.toList(),
+                  displayText: (entry) => entry.value,
+                  idOf: (entry) => entry.key,
+                  selectedId: provider.selectedStatus,
+                  onChanged: (id) => provider.selectStatus(id as String?),
+                ),
+              ],
             );
-          }
+          },
         );
-      }
+      },
     );
   }
 }
-

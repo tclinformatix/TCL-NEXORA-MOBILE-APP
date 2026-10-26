@@ -46,11 +46,23 @@ class ApiEndpoints {
   static const String checkBulkPermissions =
       '$permissionCheckBaseUrl/bulk-check/';
 
+  // Dashboard endpoints
+
+  // Approval Reports
+  static const String dashboardApprovalReportsBaseUrl = '/dashboard/reports';
+  static const String dashboardApprovalReportsCatalogue =
+      '$dashboardApprovalReportsBaseUrl/catalogue/list/';
+  static const String dashboardApprovalReportsUtils =
+      '$dashboardApprovalReportsBaseUrl/catalogue/utils/';
+  static String dashboardApprovalReportPreview(String slug) =>
+      '$dashboardApprovalReportsBaseUrl/$slug/preview/';
+  static String dashboardApprovalReportPdf(String slug) =>
+      '$dashboardApprovalReportsBaseUrl/$slug/pdf/';
+  static String dashboardApprovalReportExcel(String slug) =>
+      '$dashboardApprovalReportsBaseUrl/$slug/excel/';
+
   // Employee endpoints
   static const String employeeBaseUrl = '/employee';
-
-  static const String fetchAllEmployees =
-      '$employeeBaseUrl/employees/fetch-all/';
 
   static const String employeeNewcomerBaseUrl =
       '$employeeBaseUrl/employee-newcomer';
@@ -58,47 +70,74 @@ class ApiEndpoints {
   static const String employeeNewcomerTerminationCount =
       '$employeeNewcomerBaseUrl/count/';
 
-  static const String employeeExportDataBaseUrl =
-      '$employeeBaseUrl/employee-export-data';
+  // ── Employee List & Add Employee (HRM backend, `employee/` app) ────────────
+  // One router, `employee`, mounted at `/api/employee/employee/…`. The list,
+  // delete, history, export and bulk upload are guarded by the `employee`
+  // permission feature; the lookups an add-employee form needs are small
+  // `utils/` routes of the same router (one per section of an employee).
+  static const String employeesBaseUrl = '$employeeBaseUrl/employee';
 
-  static const String employeeExportCsv =
-      '$employeeExportDataBaseUrl/export-csv/';
-  static const String employeeExportExcel =
-      '$employeeExportDataBaseUrl/export-excel/';
-  static const String employeeExportPdf =
-      '$employeeExportDataBaseUrl/export-pdf/';
-  static const String employeeExportFormats =
-      '$employeeExportDataBaseUrl/export-formats/';
-  static const String employeeExportPreview =
-      '$employeeExportDataBaseUrl/export-preview/';
+  static const String employeesUtils = '$employeesBaseUrl/employee-basic-utils/';
+  static const String employeesFetch = '$employeesBaseUrl/fetch-employees/';
+  static String employeeDetail(String pk) => '$employeesBaseUrl/$pk/detail/';
+  static String employeeDelete(String pk) => '$employeesBaseUrl/$pk/delete/';
+  static String employeeHistoryById(String pk) =>
+      '$employeesBaseUrl/$pk/history/';
+  static const String employeeModelHistory =
+      '$employeesBaseUrl/model-history/';
+  static const String employeeExportReport =
+      '$employeesBaseUrl/export-report/';
 
-  static const String employeeBulkOperationsBaseUrl =
-      '$employeeBaseUrl/employee-bulk-operations';
-  static const String employeeBulkAddEmployeesTemplateDownload =
-      '$employeeBulkOperationsBaseUrl/download-bulk-employee-add-template/';
-  static const String employeeBulkAddEmployeesUpload =
-      '$employeeBulkOperationsBaseUrl/bulk-add-employee/';
+  static const String employeeAutoGenerateId =
+      '$employeesBaseUrl/auto-generate-id/';
+  static const String employeeCreate = '$employeesBaseUrl/create-employee/';
+  static const String employeeEmergencyContactCreate =
+      '$employeesBaseUrl/emergency-contact-information/create/';
 
-  static const String employeePersonalInfoBaseUrl =
-      '$employeeBaseUrl/employee-personal-info';
-  static const String employeePersonalInfoBulkTemplateDownload =
-      '$employeePersonalInfoBaseUrl/personal-information-bulk-template-download/';
-  static const String employeePersonalInfoBulkUpload =
-      '$employeePersonalInfoBaseUrl/personal-information-bulk-upload/';
+  static const String employeePersonalUtils =
+      '$employeesBaseUrl/personal-information/utils/';
+  static const String employeeEducationalUtils =
+      '$employeesBaseUrl/educational-information/utils/';
+  static const String employeeNationalityUtils =
+      '$employeesBaseUrl/nationality-information/utils/';
+  static const String employeeBankUtils =
+      '$employeesBaseUrl/bank-information/utils/';
+  static const String employeeEmergencyContactUtils =
+      '$employeesBaseUrl/emergency-contact-information/utils/';
+  static const String employeeSalaryStructureUtils =
+      '$employeesBaseUrl/salary-structure/utils/';
 
-  static const String employeeContactInfoBaseUrl =
-      '$employeeBaseUrl/employee-contact-info';
-  static const String employeeContactInfoBulkTemplateDownload =
-      '$employeeContactInfoBaseUrl/contact-information-bulk-template-download/';
-  static const String employeeContactInfoBulkUpload =
-      '$employeeContactInfoBaseUrl/contact-information-bulk-upload/';
+  // Bulk upload — the job-based framework (`bulk_operations`): upload returns a
+  // job, which is polled, reviewed, then committed. Excel only for employees.
+  static const String employeeBulkBaseUrl = '$employeesBaseUrl/bulk';
+  static const String employeeBulkOptions = '$employeeBulkBaseUrl/options/';
+  static const String employeeBulkTemplate =
+      '$employeeBulkBaseUrl/template/excel/';
+  static const String employeeBulkUpload = '$employeeBulkBaseUrl/upload/excel/';
+  static const String employeeBulkHistory = '$employeeBulkBaseUrl/history/';
+  static String employeeBulkStatus(String jobId) =>
+      '$employeeBulkBaseUrl/$jobId/status/';
+  static String employeeBulkRows(String jobId) =>
+      '$employeeBulkBaseUrl/$jobId/rows/';
+  static String employeeBulkCommit(String jobId) =>
+      '$employeeBulkBaseUrl/$jobId/commit/';
+  static String employeeBulkCancel(String jobId) =>
+      '$employeeBulkBaseUrl/$jobId/cancel/';
+  static String employeeBulkErrorReport(String jobId) =>
+      '$employeeBulkBaseUrl/$jobId/error-report/';
 
-  static const String employeeBankInfoBaseUrl =
-      '$employeeBaseUrl/employee-bank-info';
-  static const String employeeBankInfoBulkTemplateDownload =
-      '$employeeBankInfoBaseUrl/bank-bulk-template-download/';
-  static const String employeeBankInfoBulkUpload =
-      '$employeeBankInfoBaseUrl/bank-bulk-upload/';
+  // Employee Reports
+  static const String employeeReportsBaseUrl = '$employeeBaseUrl/reports';
+  static const String employeeReportsCatalogue =
+      '$employeeReportsBaseUrl/catalogue/list/';
+  static const String employeeReportsUtils =
+      '$employeeReportsBaseUrl/catalogue/utils/';
+  static String employeeReportPreview(String slug) =>
+      '$employeeReportsBaseUrl/$slug/preview/';
+  static String employeeReportPdf(String slug) =>
+      '$employeeReportsBaseUrl/$slug/pdf/';
+  static String employeeReportExcel(String slug) =>
+      '$employeeReportsBaseUrl/$slug/excel/';
 
   // Business & Company endpoints
   static const String businessCompanyBaseUrl = '/business_company';
@@ -138,6 +177,12 @@ class ApiEndpoints {
       '$attendanceWorkshiftsBaseUrl/utils/';
   static const String attendanceWorkshiftsFetch =
       '$attendanceWorkshiftsBaseUrl/fetch-all/';
+
+  /// Every work shift of the user's companies, unpaginated. The only shift
+  /// list an Add Employee user may read (it is guarded by `workshifts`,
+  /// `employee-list` *or* `add-employee`); the backend marks it "remove later".
+  static const String attendanceWorkshiftsForAssignment =
+      '$attendanceWorkshiftsBaseUrl/get-workshifts/';
   static String attendanceWorkshiftsDetails(String pk) =>
       '$attendanceWorkshiftsBaseUrl/$pk/details/';
   static String attendanceWorkshiftsEmployees(String pk) =>

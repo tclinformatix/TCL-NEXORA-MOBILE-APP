@@ -2919,6 +2919,66 @@ and `utils/`. Tests: `test/helpers/offboarding_{fixtures,app}.dart`, `test/model
   assert the list refresh in the provider test; the policy cases are one `for` over a `_Kind` config so both features run every case.
 - Not exercised against a live backend: shapes are read from the serializers, `employee/urls.py` and the web pages. Nothing is committed.
 
+### Employee List & Add Employee (`lib/screens/employees/`)
+
+Two screens (`employees` sidebar group, routes `employeesEmployeeList` / `employeesAddEmployee`), rebuilt from the web's
+`(admin)/employees/employee-list` and `add-employee` pages and the `employee` app (`HRM-API/employee/urls.py`, `DefaultRouter` `employee`,
+viewset `EmployeeBasicInformationViewSet_`, `permission_name = "employee"`), all under `/api/employee/employee/`: `employee-basic-utils/`
+(`?static=true` → companies + statuses; `?company_id=&location|department|designation=true` → paged lookups; `?export_type=true`),
+`fetch-employees/` (needs `company_id`; `status`, `location_id`, `department_id`, `designation_id`, `search`, `page`, `page_size`),
+`{id}/detail/`, `{id}/delete/`, `{id}/history/`, `model-history/`, `export-report/`, `auto-generate-id/`, `create-employee/` (multipart, one
+transaction), `emergency-contact-information/create/`, the per-section `…/utils/?static=true` routes and the job-based `bulk/` routes
+(`options`, `template/excel`, `upload/excel`, `{id}/status|rows|error-report|commit|cancel`, `history`).
+
+**Permissions.** The list and its actions use the `employee` feature (`PermissionFeature.employee`: view / create / delete / audit-view /
+audit-view-model / export / excel_export / `bulk-upload-excel`). Analytics and attendance reports are still guarded by the sidebar's own
+`employee-list` key (`analysis`, `view`). Add Employee gates on `add-employee` view / create, as the web does. One
+`EmployeePermissionsMixin` keeps grants as `feature|action` pairs because the list spans two features.
+
+**Files:** `models/employee/employee_{common,list,export,bulk}_models.dart`, `add_employee_models.dart` (the `AddEmployeeDraft`, every step's
+validation, the payload and `parseEmployeeCreateFailure`); `repositories/employeeRepositories/` (`employee_repository_base.dart` with the
+JSON / multipart / history / download helpers, then `employee_repository.dart`, `employee_form_repository.dart`,
+`employee_bulk_repository.dart`, `employee_analytics_repository.dart`); `providers/employeeProviders/` (`employee_provider_mixins.dart`,
+`employees_provider.dart`, `employee_profile_provider.dart`, `employee_export_provider.dart`, `employee_bulk_providers.dart`,
+`add_employee_provider.dart`); screens `employee_list_screen.dart`, `add_employee_screen.dart`, `modals/` (profile sheet, export report,
+bulk upload + history in `employee_bulk_modals.dart`) and `utils/` (`employee_widgets.dart` for the card, avatar and slivers;
+`add_employee_fields.dart` for the draft-backed fields; `add_employee_{required,optional}_steps.dart` for the eleven step bodies).
+Tests: `test/helpers/employee_{fixtures,app}.dart`, `test/models/employee_models_test.dart`,
+`test/providers/employee_providers_test.dart`, `test/widgets/employee_screens_test.dart`.
+
+- **Replaced, not adapted:** the old list loaded everything and filtered on the device; the old bulk-add (employees / personal / contact /
+  bank) and export-data endpoints no longer exist, so `EmployeeProvider`, `EmployeeExportDataProvider`, `EmployeeBulkOperationsProvider`,
+  `EmployeeListRepository`, `EmployeeCard`, `EmployeeModel` and the four `BulkAdd…` modals are gone. Analytics
+  (`EmployeeListAnalyticsModal`, which needs `BusinessCompanyProvider.fetchAllFilterData()` first) and the attendance reports dialog
+  (`AttendanceReportTarget`) were kept and re-pointed.
+- **List:** per company (no company → nothing to list), status defaults to Active as the web's, "All Statuses" clears it. A tap opens a
+  read-only profile sheet from `{id}/detail/` (no salary); there is no edit or full details page. Departments are scoped on the picked
+  location. Filter lookups are `PagedOptionList`s searched on the server.
+- **Export report:** report type, a custom-column picker (ordered chips, `max_columns`, fixed columns), location / department /
+  status / hiring-date scope, PDF and Excel each behind its own permission. Starts on the list's current filters.
+- **Bulk upload:** job-based and Excel only (all the employee spec offers). Upload → poll `status/` (fast, then backing off) → review
+  invalid rows → import valid ones (or all, in strict mode) → poll again. `EmployeeBulkUploadProvider` derives its stage from the job, never
+  from its own flag. The history sheet re-reads a page while a job on it is running and can import a checked job. No "fix rows" panel: the
+  employee spec has no `fix` routes.
+- **Add Employee:** eleven steps, seven required. The employee ID is generated (company + appointment-or-working location + department) and
+  read-only. Each step validates the way the serializers do, so the API is not the validator. Create unlocks once every required step is in
+  order, from any step; a refusal jumps to the step the backend names. Optional steps are all-or-nothing once started; Skip empties them.
+- **Web / backend mismatches found (and how they are handled):**
+  - `create-employee/` reads **one** emergency contact (the flat `employee_emergency_contact_*` fields) and ignores the web's
+    `emergency_contacts` array. The first contact travels with the create; the rest are filed afterwards through
+    `emergency-contact-information/create/`, and a failure is reported in the success dialog without undoing the employee.
+  - Salary structure and work schedule both read the same `effective_from` / `effective_to`. The web sends `schedule_effective_from`,
+    `schedule_is_current`, `employee_workshift` and `salary_remarks`, none of which the backend reads. The app sends `workshift`,
+    `is_current` and `remarks`, and the schedule step shows the shared period instead of asking for its own dates.
+  - A failed create arrives flattened as `message: … | section: … | errors.field: …`; the app turns it into words and a step.
+  - Blood group has no default here (the web defaults to `A+`); religion defaults to Islam.
+- **Test traps met here:** the labels of `CustomTextFormField`, `EntityFilterDropdown` and `EmployeeFileField` are rich text (a " *" suffix
+  when required), so find them by `widget.label` or `find.textContaining(…, findRichText: true)`; a toast cannot be asserted after
+  `pumpAndSettle` (pump 100 ms × 6, assert, then expire it); a polling provider under `testWidgets` runs on the fake clock, so
+  `pump(duration)` — not `runAsync` — fires its timer; `PlatformFile` in file_picker 13 is an abstract base class, so tests subclass it
+  (`TestEmployeeFile`); a long hint next to a label overflowed the file field on a phone — stack them.
+- Not exercised against a live backend: shapes are read from the serializers, `employee/urls.py` and the web pages. Nothing is committed.
+
 ### Attendance Records file split
 
 `lib/screens/attendance/` — reference example of the
@@ -2964,7 +3024,7 @@ configuration. See [Reports catalogue and report screens](#reports-catalogue-and
 | Paginated utils sub-lists + cascading filters | `lib/providers/attendanceProviders/workshifts_provider.dart` |
 | Several dependent filters fetched in **one** utils call | `_fetchScopedFilterOptions` in `lib/providers/attendanceProviders/manual_attendance_provider.dart` or `attendance_record_provider.dart` |
 | A list where each row may or may not have a sub-record (one modal = create *or* update) | `lib/screens/attendance/manual_attendance_screen.dart` + `modals/manual_attendance_form_modal.dart` |
-| Bulk spreadsheet upload (template download + multipart upload + row-error report) | `ManualAttendanceBulkUploadModal`, or `EmployeeBulkOperationsModalShell` + `employee_bulk_operations_provider.dart` |
+| Bulk spreadsheet upload (template download + multipart upload + row-error report) | `ManualAttendanceBulkUploadModal`, or (job-based: upload → poll → review → commit) `employee_bulk_modals.dart` + `employee_bulk_providers.dart` |
 | Reusable stacked/bar/donut/trend charts | `lib/widgets/charts/app_charts.dart`; see all four together in `attendance_analytics_modal.dart` |
 | An inline multi-select dropdown (chips + search + select-all + paginated, custom row design) | `MultiSelectSearchableDropdown` / `MultiSelectOptionTile` — used in `ManualAttendanceBulkUpdateModal` |
 | A bulk mutation over an entity set × date range | `ManualAttendanceBulkUpdateModal` + `submitBulkUpdate` in `manual_attendance_provider.dart` |

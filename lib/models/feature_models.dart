@@ -102,6 +102,10 @@ const Map<String, dynamic> featurePriorities = {
         'priority': 3,
         'label': 'HR Dashboard',
       },
+      'approval-reports': {
+        'priority': 4,
+        'label': 'Approval Reports',
+      },
     },
   },
   'business-company': {
@@ -230,6 +234,10 @@ const Map<String, dynamic> featurePriorities = {
       'employee-working-location-transfer-signatory': {
         'priority': 17,
         'label': 'Location Transfer Signatory',
+      },
+      'employee-reports': {
+        'priority': 18,
+        'label': 'Employee Reports',
       },
     },
   },

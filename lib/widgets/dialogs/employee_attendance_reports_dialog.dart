@@ -1,16 +1,29 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:nexora/models/employee_model.dart';
 import 'package:nexora/providers/attendanceProviders/attendance_record_provider.dart';
-import 'package:nexora/providers/employeeProviders/employee_provider.dart';
+import 'package:nexora/providers/employeeProviders/employees_provider.dart';
 import 'package:nexora/theme/app_theme.dart';
 import 'package:provider/provider.dart';
 
 import '../../repositories/attendanceRepositories/attendance_record_repository.dart';
 import '../../utils/common_primitives.dart';
 
+/// Whose attendance report is built: the employee and the company they are
+/// listed under (the report endpoints are scoped on both).
+class AttendanceReportTarget {
+  final String employeeId;
+  final String fullName;
+  final int? companyId;
+
+  const AttendanceReportTarget({
+    required this.employeeId,
+    required this.fullName,
+    required this.companyId,
+  });
+}
+
 class EmployeeAttendanceReportsDialog extends StatelessWidget {
-  final EmployeeModel employee;
+  final AttendanceReportTarget employee;
   const EmployeeAttendanceReportsDialog({super.key, required this.employee});
 
   @override
@@ -68,19 +81,19 @@ class EmployeeAttendanceReportsDialog extends StatelessWidget {
                       icon: Icons.insert_drive_file_rounded,
                       label: "Today's PDF",
                       onPressed: () {
-                        attendanceRecordProvider.setAttendanceReportCompanyId(employee.company);
+                        attendanceRecordProvider.setAttendanceReportCompanyId(employee.companyId);
                         attendanceRecordProvider.setAttendanceReportEmployeeId(employee.employeeId);
                         attendanceRecordProvider.setAttendanceReportDate(DateTime.now().toLocal());
                         attendanceRecordProvider.downloadAttendanceReport(AttendanceRecordType.dailyPdf);
                       },
                     )),
-                    if (context.select<EmployeeProvider, bool>((p) => p.hasExcelExportPermission))...[
+                    if (context.select<EmployeesProvider, bool>((p) => p.hasExcelExportPermission))...[
                       const SizedBox(width: 16,),
                       Expanded(child: _SquareButton(
                         icon: Icons.table_chart,
                         label: "Monthly Excel",
                         onPressed: () {
-                          attendanceRecordProvider.setAttendanceReportCompanyId(employee.company);
+                          attendanceRecordProvider.setAttendanceReportCompanyId(employee.companyId);
                           attendanceRecordProvider.setAttendanceReportEmployeeId(employee.employeeId);
                           attendanceRecordProvider.setAttendanceReportDate(DateTime.now().toLocal());
                           attendanceRecordProvider.downloadAttendanceReport(AttendanceRecordType.monthlyExcel);
@@ -99,7 +112,7 @@ class EmployeeAttendanceReportsDialog extends StatelessWidget {
 }
 
 class AttendanceTypeMenu extends StatelessWidget {
-  final EmployeeModel employee;
+  final AttendanceReportTarget employee;
   const AttendanceTypeMenu({super.key, required this.employee});
 
   @override

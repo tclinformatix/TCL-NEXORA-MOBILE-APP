@@ -29,6 +29,8 @@ import '../screens/assetManagement/asset_maintenance_plan_screen.dart';
 import '../screens/assetManagement/asset_subcategory_screen.dart';
 import '../screens/assetManagement/asset_screen.dart';
 import '../screens/attendance/attendance_reports_screen.dart';
+import '../screens/dashboards/approval_reports_screen.dart';
+import '../screens/employees/employee_reports_screen.dart';
 import '../screens/loan/loan_calculator_screen.dart';
 import '../models/offboarding/termination_models.dart'
     show TerminationDetailsArgs;
@@ -152,10 +154,14 @@ class AppRoutes {
 
   // Dashboards Routes
   static const String dashboardsAnalytics = '/dashboards/analytics';
+  static const String dashboardApprovalReports = '/dashboards/approval-reports';
+  static const String dashboardApprovalReport = '/dashboards/approval-report';
 
   // Employees Routes
   static const String employeesEmployeeList = '/employees/employee-list';
   static const String employeesAddEmployee = '/employees/add-employee';
+  static const String employeeReports = '/employees/employee-reports';
+  static const String employeeReport = '/employees/employee-report';
 
   // Payroll Routes
   static const String payrollReports = '/payroll/reports';
@@ -418,6 +424,8 @@ class AppRoutes {
     if (groupKey == 'dashboards') {
       return switch (featureName) {
         'analytics' => AppRoutes.dashboardsAnalytics,
+        'approval-reports' => AppRoutes.dashboardApprovalReports,
+        'approval-report' => AppRoutes.dashboardApprovalReport,
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
       };
     }
@@ -425,6 +433,8 @@ class AppRoutes {
       return switch (featureName) {
         'employee-list' => AppRoutes.employeesEmployeeList,
         'add-employee' => AppRoutes.employeesAddEmployee,
+        'employee-reports' => AppRoutes.employeeReports,
+        'employee-report' => AppRoutes.employeeReport,
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
       };
     }
@@ -616,9 +626,13 @@ class AppRoutes {
 
     home: (context) => const DashboardAnalyticsScreen(),
     dashboardsAnalytics: (context) => const DashboardAnalyticsScreen(),
+    dashboardApprovalReports: (context) => const DashboardApprovalReportsScreen(),
+    dashboardApprovalReport: (context) => const DashboardApprovalReportScreen(),
 
     employeesEmployeeList: (context) => const EmployeeListScreen(),
     employeesAddEmployee: (context) => const AddEmployeeScreen(),
+    employeeReports: (context) => const EmployeeReportsScreen(),
+    employeeReport: (context) => const EmployeeReportScreen(),
 
     payrollReports: (context) => const PayrollReportsScreen(),
     payrollReport: (context) => const PayrollReportScreen(),
