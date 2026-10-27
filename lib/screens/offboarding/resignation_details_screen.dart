@@ -230,14 +230,17 @@ class _ResignationDetailsScreenState extends State<ResignationDetailsScreen> {
             ),
           ),
         ],
-        body: _DetailsBody(
-          provider: provider,
-          resignationId: widget.resignationId,
-          forHr: widget.forHr,
-          onEdit: _openEditModal,
-          onSubmit: _confirmSubmit,
-          onCancel: _confirmCancel,
-          extraFabActions: widget.extraFabActions,
+        body: SafeArea(
+          top: false,
+          child: _DetailsBody(
+            provider: provider,
+            resignationId: widget.resignationId,
+            forHr: widget.forHr,
+            onEdit: _openEditModal,
+            onSubmit: _confirmSubmit,
+            onCancel: _confirmCancel,
+            extraFabActions: widget.extraFabActions,
+          ),
         ),
       ),
     );

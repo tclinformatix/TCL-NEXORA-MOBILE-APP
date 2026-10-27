@@ -7,10 +7,12 @@ import 'package:nexora/models/audit_history_models.dart';
 import 'package:nexora/models/employee/add_employee_models.dart';
 import 'package:nexora/models/employee/employee_bulk_models.dart';
 import 'package:nexora/models/employee/employee_common_models.dart';
+import 'package:nexora/models/employee/employee_details_models.dart';
 import 'package:nexora/models/employee/employee_export_models.dart';
 import 'package:nexora/models/employee/employee_list_models.dart';
 import 'package:nexora/models/utils_paginated_list_model.dart';
 import 'package:nexora/repositories/employeeRepositories/employee_bulk_repository.dart';
+import 'package:nexora/repositories/employeeRepositories/employee_details_repository.dart';
 import 'package:nexora/repositories/employeeRepositories/employee_form_repository.dart';
 import 'package:nexora/repositories/employeeRepositories/employee_repository.dart';
 import 'package:nexora/services/download_manager.dart';
@@ -122,7 +124,15 @@ Map<String, dynamic> employeeDetailJson({
 }) => {
   'employee_id': id,
   'employee_full_name': name,
+  'employee_first_name': name.split(' ').first,
+  'employee_last_name': name.split(' ').last,
   'employee_status': status,
+  'employee_company': 7,
+  'employee_department': 1,
+  'employee_designation': 1,
+  'employee_appointment_location': 1,
+  'employee_working_location': 2,
+  'employee_salary_location': 1,
   'employee_company_name': 'Acme Ltd',
   'employee_department_name': 'Kitchen',
   'employee_designation_name': 'Cook',
@@ -788,4 +798,291 @@ void fillValidEmployee(AddEmployeeDraft d) {
     ..name = 'Karim Uddin'
     ..relationship = 'Father'
     ..number = '01898765432';
+}
+
+// ── Employee details ─────────────────────────────────────────────────────────
+
+/// The records the details fake answers with, by subsection. Experience, bank,
+/// medical history and the police case are left out: the employee has none.
+Map<EmployeeSubsection, Map<String, dynamic>?> defaultEmployeeRecords() => {
+  EmployeeSubsection.personal: {
+    'employee_gender': 'female',
+    'employee_gender_display': 'Female',
+    'employee_fathers_name': 'Rahim Doe',
+    'employee_mothers_name': 'Amina Doe',
+    'employee_marital_status': 'Single',
+    'employee_marital_status_display': 'Single',
+    'employee_blood_group': 'A+',
+    'employee_religion': 'Islam',
+    'employee_date_of_birth': '1995-05-20',
+    'employee_age': 31,
+  },
+  EmployeeSubsection.contact: {
+    'employee_personal_contact_no': '01711111111',
+    'employee_personal_email': 'jane@home.test',
+    'employee_present_address': 'House 1, Dhaka',
+    'employee_permanent_address': 'Village, Comilla',
+  },
+  EmployeeSubsection.education: {
+    'employee_highest_achieved_degree': 'Bachelor',
+    'employee_highest_achieving_institution_name': 'Dhaka University',
+    'employee_ssc_certificate_url': 'https://files.test/ssc.pdf',
+  },
+  EmployeeSubsection.nationality: {
+    'employee_nationality': 'Bangladeshi',
+    'employee_national_id': '1234567890',
+    'employee_national_id_scanned_copy_url': 'https://files.test/nid.pdf',
+  },
+  EmployeeSubsection.salary: {
+    'id': 5,
+    'salary_structure': 11,
+    'salary_structure_details': {
+      'structure_name': 'Grade A',
+      'company_name': 'Acme Ltd',
+      'salary_grade': 'G1',
+      'base_salary': '25000.00',
+    },
+    'salary_type': 'MONTHLY_SALARY',
+    'base_salary': '25000.00',
+    'effective_from': '2026-02-01',
+    'is_active': true,
+  },
+  EmployeeSubsection.schedule: {
+    'id': 9,
+    'workshift': 21,
+    'workshift_details': {
+      'name': 'Day Shift',
+      'start_time': '09:00:00',
+      'end_time': '17:00:00',
+      'break_duration_minutes': 60,
+      'grace_period_minutes': 10,
+    },
+    'effective_from': '2026-02-01',
+    'is_current': true,
+  },
+};
+
+Map<String, dynamic> emergencyContactJson({
+  int id = 1,
+  String name = 'Rahim Doe',
+  String relationship = 'Father',
+  String number = '01822222222',
+  String? address,
+}) => {
+  'id': id,
+  'employee_emergency_contact_name': name,
+  'employee_emergency_contact_relationship': relationship,
+  'employee_emergency_contact_no': number,
+  'employee_emergency_contact_address': address,
+};
+
+Map<String, dynamic> statusChangeJson({
+  int id = 1,
+  String? oldStatus = 'Active',
+  String newStatus = 'Resigned',
+  String effective = '2026-09-30',
+}) => {
+  'id': id,
+  'old_status': oldStatus,
+  'new_status': newStatus,
+  'new_status_date': effective,
+  'changed_by_display': 'Admin User',
+  'changed_at': '2026-09-29T10:00:00Z',
+};
+
+/// What a write to [EmployeeDetailsRepository] was handed.
+class EmployeeWrite {
+  final String kind;
+  final EmployeeSubsection? subsection;
+  final String? id;
+  final Map<String, Object?> fields;
+  final Map<String, PlatformFile> files;
+
+  const EmployeeWrite(
+    this.kind,
+    this.subsection,
+    this.id,
+    this.fields,
+    this.files,
+  );
+}
+
+class FakeEmployeeDetailsRepository extends Fake
+    implements EmployeeDetailsRepository {
+  Map<String, dynamic> detailJson = employeeDetailJson();
+  Map<EmployeeSubsection, Map<String, dynamic>?> records =
+      defaultEmployeeRecords();
+  List<Map<String, dynamic>> emergency = [emergencyContactJson()];
+  List<Map<String, dynamic>> statusChanges = [statusChangeJson()];
+
+  ApiException? detailError;
+  ApiException? deleteError;
+  ApiException? writeError;
+  ApiException? exportError;
+
+  /// Reads of a subsection that are refused (not as a missing record).
+  final Map<EmployeeSubsection, ApiException> recordErrors = {};
+
+  final List<String> detailRequests = [];
+  final List<String> recordRequests = [];
+  final List<String> historyRequests = [];
+  final List<String> deleted = [];
+  final List<EmployeeWrite> writes = [];
+  final List<({int companyId, String employeeId, Map<String, String> query})>
+  exports = [];
+
+  @override
+  Future<EmployeeDetail> fetchEmployee(String employeeId) async {
+    detailRequests.add(employeeId);
+    if (detailError != null) throw detailError!;
+    return EmployeeDetail.fromJson(detailJson);
+  }
+
+  @override
+  Future<Map<String, dynamic>?> fetchRecord(
+    EmployeeSubsection subsection,
+    String employeeId,
+  ) async {
+    recordRequests.add('${subsection.name}:$employeeId');
+    final failure = recordErrors[subsection];
+    if (failure != null) throw failure;
+    return records[subsection];
+  }
+
+  @override
+  Future<List<EmployeeEmergencyContact>> fetchEmergencyContacts(
+    String employeeId,
+  ) async {
+    recordRequests.add('emergency:$employeeId');
+    final failure = recordErrors[EmployeeSubsection.emergency];
+    if (failure != null) throw failure;
+    return emergency.map(EmployeeEmergencyContact.fromJson).toList();
+  }
+
+  @override
+  Future<EmployeePage<EmployeeStatusChange>> fetchStatusChanges(
+    String employeeId, {
+    int? page,
+    int pageSize = 10,
+  }) async {
+    final totalPages = math.max(1, (statusChanges.length / pageSize).ceil());
+    final current = (page ?? 1).clamp(1, totalPages);
+    return EmployeePage(
+      results: statusChanges
+          .skip((current - 1) * pageSize)
+          .take(pageSize)
+          .map(EmployeeStatusChange.fromJson)
+          .toList(),
+      page: EmployeePageInfo(
+        count: statusChanges.length,
+        totalPages: totalPages,
+        currentPage: current,
+        pageSize: pageSize,
+      ),
+    );
+  }
+
+  @override
+  Future<AuditHistoryByIdResponse<EmployeeHistoryByIdData>> fetchHistory(
+    EmployeeSubsection subsection,
+    String recordId,
+  ) async {
+    historyRequests.add('${subsection.name}:$recordId');
+    return _emptyHistory(recordId);
+  }
+
+  @override
+  Future<void> deleteEmployee(String employeeId) async {
+    if (deleteError != null) throw deleteError!;
+    deleted.add(employeeId);
+  }
+
+  @override
+  Future<void> updateEmployee(
+    String employeeId,
+    Map<String, Object?> fields, {
+    Map<String, PlatformFile> files = const {},
+  }) async {
+    if (writeError != null) throw writeError!;
+    writes.add(EmployeeWrite('update', null, employeeId, fields, files));
+    detailJson = {...detailJson, ..._present(fields)};
+    detailJson['employee_full_name'] = [
+      detailJson['employee_first_name'],
+      detailJson['employee_middle_name'],
+      detailJson['employee_last_name'],
+    ].where((part) => part != null && '$part'.isNotEmpty).join(' ');
+  }
+
+  @override
+  Future<void> updateRecord(
+    EmployeeSubsection subsection,
+    String id,
+    Map<String, Object?> fields, {
+    Map<String, PlatformFile> files = const {},
+  }) async {
+    if (writeError != null) throw writeError!;
+    writes.add(EmployeeWrite('update', subsection, id, fields, files));
+    if (subsection == EmployeeSubsection.emergency) {
+      emergency = [
+        for (final contact in emergency)
+          '${contact['id']}' == id
+              ? {...contact, ..._present(fields)}
+              : contact,
+      ];
+    } else {
+      records[subsection] = {...?records[subsection], ..._present(fields)};
+    }
+  }
+
+  @override
+  Future<void> createRecord(
+    EmployeeSubsection subsection,
+    Map<String, Object?> fields, {
+    Map<String, PlatformFile> files = const {},
+  }) async {
+    if (writeError != null) throw writeError!;
+    writes.add(EmployeeWrite('create', subsection, null, fields, files));
+    if (subsection == EmployeeSubsection.emergency) {
+      emergency = [
+        ...emergency,
+        {'id': 100 + emergency.length, ..._present(fields)},
+      ];
+    } else {
+      records[subsection] = {'id': 50, ..._present(fields)};
+    }
+  }
+
+  @override
+  Future<void> deleteSection(EmployeeSubsection subsection, String id) async {
+    if (writeError != null) throw writeError!;
+    writes.add(EmployeeWrite('delete', subsection, id, const {}, const {}));
+    if (subsection == EmployeeSubsection.emergency) {
+      emergency = emergency.where((c) => '${c['id']}' != id).toList();
+    } else {
+      records[subsection] = null;
+    }
+  }
+
+  @override
+  Future<DownloadResult> exportPayroll({
+    required String employeeId,
+    required int companyId,
+    required EmployeePayrollExportRequest request,
+  }) async {
+    if (exportError != null) throw exportError!;
+    exports.add((
+      companyId: companyId,
+      employeeId: employeeId,
+      query: request.toQuery(companyId: companyId, employeeId: employeeId),
+    ));
+    return DownloadResult(
+      fileName: request.fileName(employeeId),
+      savedPath: null,
+    );
+  }
+
+  Map<String, Object?> _present(Map<String, Object?> fields) => {
+    for (final entry in fields.entries)
+      if (entry.value != null) entry.key: entry.value,
+  };
 }

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/widgets/general/text_item_display_widgets.dart';
 
 import '../../../models/offboarding/offboarding_policy_models.dart';
 import '../../../theme/app_theme.dart';
@@ -43,29 +44,55 @@ class OffboardingPolicyCard extends StatelessWidget {
         margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 16),
         clipBehavior: Clip.antiAlias,
         child: Padding(
-          padding: EdgeInsets.fromLTRB(10, hasMenu ? 0 : 10, 10, 10),
+          padding: EdgeInsets.fromLTRB(10, hasMenu ? 0 : 10, hasMenu ? 0 : 10, 10),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 6,
+            spacing: 4,
             children: [
               Row(
                 children: [
                   Expanded(
                     child: Padding(
-                      padding: EdgeInsets.only(top: hasMenu ? 10 : 0),
-                      child: Text(
-                        policy.name.isEmpty
-                            ? 'Policy #${policy.id}'
-                            : policy.name,
-                        style: textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
+                      padding: EdgeInsets.only(top: hasMenu ? 10 : 0, right: hasMenu ? 10 : 0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: 2,
+                        children: [
+                          Text(
+                            policy.name.isEmpty
+                                ? 'Policy #${policy.id}'
+                                : policy.name,
+                            style: textTheme.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 4,
+                            children: [
+                              GenericChip(
+                                label: policy.daysLabel,
+                                color: AppTheme.primaryColor,
+                              ),
+                              GenericChip(
+                                label: offboardingPolicyUsage(
+                                  policy.linkedCount,
+                                  recordName,
+                                ),
+                                color: policy.linkedCount > 0
+                                    ? Colors.teal
+                                    : Colors.blueGrey,
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
                     ),
                   ),
-                  if (hasMenu)
+
+                  if (hasMenu)...[
                     PopupMenuButton<void>(
                       padding: EdgeInsets.zero,
                       itemBuilder: (context) => [
@@ -86,34 +113,21 @@ class OffboardingPolicyCard extends StatelessWidget {
                           ),
                       ],
                     ),
+                  ],
                 ],
               ),
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                children: [
-                  GenericChip(
-                    label: policy.daysLabel,
-                    color: AppTheme.primaryColor,
+
+              if (description != null)...[
+                Padding(
+                  padding: EdgeInsets.only(right: hasMenu ? 10 : 0),
+                  child: TitleValueText(
+                    title: 'Description',
+                    value: description,
+                    style: textTheme.labelLarge,
+                    maxLines: 3,
                   ),
-                  GenericChip(
-                    label: offboardingPolicyUsage(
-                      policy.linkedCount,
-                      recordName,
-                    ),
-                    color: policy.linkedCount > 0
-                        ? Colors.teal
-                        : Colors.blueGrey,
-                  ),
-                ],
-              ),
-              if (description != null)
-                Text(
-                  description,
-                  style: textTheme.labelLarge,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                 ),
+              ],
             ],
           ),
         ),

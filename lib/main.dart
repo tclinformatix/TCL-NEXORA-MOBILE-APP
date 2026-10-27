@@ -149,6 +149,10 @@ import 'package:nexora/repositories/leaveManagementRepositories/signatory_layer_
 import 'package:nexora/repositories/applicationTemplateRepositories/application_template_repository.dart';
 import 'package:nexora/repositories/reportRepositories/report_catalogue_repository.dart';
 import 'package:nexora/providers/employeeProviders/add_employee_provider.dart';
+import 'package:nexora/providers/employeeProviders/edit_employee_provider.dart';
+import 'package:nexora/providers/employeeProviders/employee_details_provider.dart';
+import 'package:nexora/repositories/employeeRepositories/employee_details_repository.dart';
+import 'package:nexora/repositories/employeeRepositories/employee_reports_repository.dart';
 import 'package:nexora/providers/employeeProviders/employees_provider.dart';
 import 'package:nexora/repositories/employeeRepositories/employee_bulk_repository.dart';
 import 'package:nexora/repositories/employeeRepositories/employee_form_repository.dart';
@@ -252,6 +256,18 @@ Future<void> main() async {
         Provider(
           create: (context) =>
               EmployeeFormRepository(apiService: context.read<ApiService>()),
+        ),
+        Provider(
+          create: (context) => EmployeeDetailsRepository(
+            apiService: context.read<ApiService>(),
+            downloadManager: context.read<DownloadManager>(),
+          ),
+        ),
+        Provider(
+          create: (context) => EmployeeReportsRepository(
+            apiService: context.read<ApiService>(),
+            downloadManager: context.read<DownloadManager>(),
+          ),
         ),
         Provider(
           create: (context) => EmployeeBulkRepository(
@@ -591,6 +607,18 @@ Future<void> main() async {
           create: (context) => AddEmployeeProvider(
             formRepository: context.read<EmployeeFormRepository>(),
             employeeRepository: context.read<EmployeeRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => EditEmployeeProvider(
+            detailsRepository: context.read<EmployeeDetailsRepository>(),
+            formRepository: context.read<EmployeeFormRepository>(),
+            employeeRepository: context.read<EmployeeRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => EmployeeDetailsProvider(
+            repository: context.read<EmployeeDetailsRepository>(),
           ),
         ),
         ChangeNotifierProvider(

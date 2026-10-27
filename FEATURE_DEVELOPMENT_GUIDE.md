@@ -2919,9 +2919,10 @@ and `utils/`. Tests: `test/helpers/offboarding_{fixtures,app}.dart`, `test/model
   assert the list refresh in the provider test; the policy cases are one `for` over a `_Kind` config so both features run every case.
 - Not exercised against a live backend: shapes are read from the serializers, `employee/urls.py` and the web pages. Nothing is committed.
 
-### Employee List & Add Employee (`lib/screens/employees/`)
+### Employee List, Add Employee, Details & Edit (`lib/screens/employees/`)
 
-Two screens (`employees` sidebar group, routes `employeesEmployeeList` / `employeesAddEmployee`), rebuilt from the web's
+Four screens (`employees` sidebar group, routes `employeesEmployeeList` / `employeesAddEmployee` / `employeesEmployeeDetails` /
+`employeesEditEmployee`; the last two are reached from the list and take arguments, so they are not in the sidebar), rebuilt from the web's
 `(admin)/employees/employee-list` and `add-employee` pages and the `employee` app (`HRM-API/employee/urls.py`, `DefaultRouter` `employee`,
 viewset `EmployeeBasicInformationViewSet_`, `permission_name = "employee"`), all under `/api/employee/employee/`: `employee-basic-utils/`
 (`?static=true` → companies + statuses; `?company_id=&location|department|designation=true` → paged lookups; `?export_type=true`),
@@ -2931,16 +2932,16 @@ transaction), `emergency-contact-information/create/`, the per-section `…/util
 (`options`, `template/excel`, `upload/excel`, `{id}/status|rows|error-report|commit|cancel`, `history`).
 
 **Permissions.** The list and its actions use the `employee` feature (`PermissionFeature.employee`: view / create / delete / audit-view /
-audit-view-model / export / excel_export / `bulk-upload-excel`). The attendance reports are still guarded by the sidebar's own
-`employee-list` key (`view`). Add Employee gates on `add-employee` view / create, as the web does. One
+audit-view-model / export / excel_export / `bulk-upload-excel`). The list card's attendance reports now go through the employee router
+(`employee` `view`), like the details page's. Add Employee gates on `add-employee` view / create, as the web does. One
 `EmployeePermissionsMixin` keeps grants as `feature|action` pairs because the list spans two features.
 
 **Files:** `models/employee/employee_{common,list,export,bulk}_models.dart`, `add_employee_models.dart` (the `AddEmployeeDraft`, every step's
 validation, the payload and `parseEmployeeCreateFailure`); `repositories/employeeRepositories/` (`employee_repository_base.dart` with the
 JSON / multipart / history / download helpers, then `employee_repository.dart`, `employee_form_repository.dart`,
 `employee_bulk_repository.dart`); `providers/employeeProviders/` (`employee_provider_mixins.dart`,
-`employees_provider.dart`, `employee_profile_provider.dart`, `employee_export_provider.dart`, `employee_bulk_providers.dart`,
-`add_employee_provider.dart`); screens `employee_list_screen.dart`, `add_employee_screen.dart`, `modals/` (profile sheet, export report,
+`employees_provider.dart`, `employee_export_provider.dart`, `employee_bulk_providers.dart`,
+`add_employee_provider.dart`); screens `employee_list_screen.dart`, `add_employee_screen.dart`, `modals/` (export report,
 bulk upload + history in `employee_bulk_modals.dart`) and `utils/` (`employee_widgets.dart` for the card, avatar and slivers;
 `add_employee_fields.dart` for the draft-backed fields; `add_employee_{required,optional}_steps.dart` for the eleven step bodies).
 Tests: `test/helpers/employee_{fixtures,app}.dart`, `test/models/employee_models_test.dart`,
@@ -2948,12 +2949,13 @@ Tests: `test/helpers/employee_{fixtures,app}.dart`, `test/models/employee_models
 
 - **Replaced, not adapted:** the old list loaded everything and filtered on the device; the old bulk-add (employees / personal / contact /
   bank) and export-data endpoints no longer exist, so `EmployeeProvider`, `EmployeeExportDataProvider`, `EmployeeBulkOperationsProvider`,
-  `EmployeeListRepository`, `EmployeeCard`, `EmployeeModel` and the four `BulkAdd…` modals are gone. The attendance reports dialog
-  (`AttendanceReportTarget`) was kept and re-pointed. The newcomer / termination analytics (`employee-newcomer/count/`) was dropped from
+  `EmployeeListRepository`, `EmployeeCard`, `EmployeeModel` and the four `BulkAdd…` modals are gone. The old attendance reports dialog
+  (`AttendanceReportTarget`) and the profile sheet / `EmployeeProfileProvider` were later replaced by the details page (below). The
+  newcomer / termination analytics (`employee-newcomer/count/`) was dropped from
   the list: the web's rewrite dropped it too, and it is meant for a separate dashboard (the backend route still exists).
-- **List:** per company (no company → nothing to list), status defaults to Active as the web's, "All Statuses" clears it. A tap opens a
-  read-only profile sheet from `{id}/detail/` (no salary); there is no edit or full details page. Departments are scoped on the picked
-  location. Filter lookups are `PagedOptionList`s searched on the server.
+- **List:** per company (no company → nothing to list), status defaults to Active as the web's, "All Statuses" clears it. A tap opens the
+  details page and the list reloads its page on return (the page may have edited or deleted the employee). Departments are scoped on the
+  picked location. Filter lookups are `PagedOptionList`s searched on the server.
 - **Card and app bar:** the card's header column (between photo and menu) is ID + status chips in a `spaceBetween` wrap, the name, then
   `designation · department · location` (`employeePlacement`); phone and joining date follow as `TitleValueText`s (wrap, spacing 24) on the
   blueGrey panel. The app bar's `actions` hold Export (its own icon button) and a **Bulk** `PopupMenuButton` shown as the
@@ -2985,6 +2987,53 @@ Tests: `test/helpers/employee_{fixtures,app}.dart`, `test/models/employee_models
   `pump(duration)` — not `runAsync` — fires its timer; `PlatformFile` in file_picker 13 is an abstract base class, so tests subclass it
   (`TestEmployeeFile`); a long hint next to a label overflowed the file field on a phone — stack them.
 - Not exercised against a live backend: shapes are read from the serializers, `employee/urls.py` and the web pages. Nothing is committed.
+
+#### Employee Details & Edit Employee
+
+`EmployeeDetailsScreen(employeeId)` (route arg: the employee ID string) is a `NestedScrollView` with a scrollable `TabBar` of the web's tabs
+(`EmployeeSection`: Basic Info, Nationality & ID, Contact & Address, Education & Career, Bank Details, Salary Structure, Work Schedule,
+Compliance & Health). A section reads its records the first time it is opened (`EmployeeDetailsProvider.openSection`); pull-to-refresh
+re-reads the employee and every section opened so far. The web's **Reporting** tab (hierarchy / org chart, `employee-hierarchy`
+permission) is deliberately not built.
+
+- **Records.** The employee is twelve `EmployeeSubsection`s, each behind `…/{slug}/{id}/detail|update|delete|history/`, `{slug}/create/`
+  and `{slug}/model-history/` (`ApiEndpoints.employeeSection*`). One repository (`EmployeeDetailsRepository`) serves all of them.
+  Quirks: the emergency contacts list by *employee* id but read / change / delete / history by *contact* id; the work schedule reads by
+  employee id but updates / deletes / histories by *schedule* id; salary structure has no delete route; an optional record the employee
+  lacks answers 400/404 "No … matches the given query", which `employeeRecordIsMissing` turns into "not on file" (not an error).
+- **History menu.** Every record's `EmployeeSectionHeading` carries `EmployeeHistoryMenu` in `trailing` (a history-icon `PopupMenuButton`):
+  **History** (`{id}/history/`, `audit-view`, via `AuditHistoryByIdModal` and `provider.fetchSectionHistory`) and **Audit History**
+  (`model-history/`, `audit-view-model`, via `AuditHistoryModal`). Each entry shows only if permitted; no entry, no button. Each
+  emergency contact has its own menu (Edit / History / Remove). `showEmployeeRecordHistory` / `showEmployeeModelHistory` are the
+  reusable entry points.
+- **Action button** (`ExpandableFab`, a plain FAB when one action remains): Edit (`update`), Delete (`delete`, asks first, pops the page),
+  Export Payroll (`export` / `excel_export`, `EmployeePayrollExportModal`: month, year, PDF/Excel → `export-payroll-doc/`), Attendance
+  Reports (`view`; the web gates it on export, but the backend only needs `view` and the exports are gated inside the sheet).
+- **Attendance reports are shared with Attendance Records.** The sheets in `attendance/modals/employee_report_modals.dart` now take an
+  `EmployeeReportSubject` and an `EmployeeReportSource` (`providers/attendanceProviders/employee_report_source.dart`) instead of the
+  attendance provider. `AttendanceRecordProvider` implements the source for Attendance Records; `EmployeeAttendanceReportController` implements
+  it for the details page and the list card, through `EmployeeReportsRepository` (an `AttendanceRecordRepository` whose
+  `employeeReportsBaseUrl` swaps `/attendance/…` for `/employee/employee/` — the employee router mounts the same
+  `employee-daily|weekly|monthly-report/`, `…-pdf/`, `…-excel/` and `…-custom-range-…/` routes). `showEmployeeAttendanceReports` opens it;
+  `allowDateChange: true` adds a date field to the first sheet, because the details page has no attendance day to start from.
+- **Edit Employee** reuses the Add Employee form rather than adding a second one: `EditEmployeeProvider extends AddEmployeeProvider`
+  (`isEditing`, `loadEmployee`), `AddEmployeeDraftEdit` (`employee_edit_models.dart`: `apply…` from a record, `editFields`, `editFiles`,
+  `editSignature`) and the same step widgets, which adapt through `provider.isEditing` / the draft's `separateSchedulePeriod`,
+  `validatesEmergencyContacts` and `existingDocuments`. Each step is saved on its own (`saveStep`: `PATCH` its record, or `POST` when the
+  employee lacks it); a step whose fields are all emptied offers **removal** (`wantsRemoval` → confirm → `removeStep`) instead of saving
+  blank; `isModified` compares the draft with the loaded baseline, and Discard / leaving with unsaved steps are confirmed.
+  The step strip, chip and header are shared (`employee_step_widgets.dart`). A card's edit button, and "Add …" on a record the employee
+  lacks, open the form on that step (`EmployeeEditArgs`).
+- **Judgment calls:** the company and the employee ID are read-only when editing (the web lets the company change, but the generated ID
+  would no longer match); emergency contacts are kept one by one on the details page, not in the stepper (the update serializer takes one
+  contact per call); the salary structure has no remove (no route); files travel multipart only when one was picked, and a cleared value
+  is `null` in JSON / `''` in multipart.
+- **Tests:** `test/models/employee_details_models_test.dart`, `test/providers/employee_details_providers_test.dart` (details + edit
+  providers), `test/widgets/employee_details_screen_test.dart`, `test/widgets/edit_employee_screen_test.dart`,
+  `test/repositories/employee_reports_repository_test.dart`; `FakeEmployeeDetailsRepository` / `FakeEmployeeReportsRepository` in
+  `test/helpers`. A scrollable `TabBar` under the wide test font puts later tabs off-screen — `ensureVisible` the tab before tapping; the
+  report tiles (`ExportTypeButton`) are fixed-ratio cells that overflow at phone width in the test font, so that test widens the view.
+- Not exercised against a live backend.
 
 ### Attendance Records file split
 

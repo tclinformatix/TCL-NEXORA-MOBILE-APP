@@ -10,6 +10,7 @@ import '../../models/permission_models.dart';
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../modals/audit_history_modal.dart';
 import '../../providers/attendanceProviders/attendance_record_provider.dart';
+import '../../providers/attendanceProviders/employee_report_source.dart';
 import '../../routes/app_routes.dart';
 import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
@@ -249,8 +250,10 @@ class _AttendanceRecordsScreenState extends State<AttendanceRecordsScreen> {
       useSafeArea: true,
       isScrollControlled: true,
       requestFocus: false,
-      builder: (context) =>
-          EmployeeReportTypeModal(attendanceEmployee: attendanceEmployee),
+      builder: (context) => EmployeeReportTypeModal(
+        subject: EmployeeReportSubject.fromRecord(attendanceEmployee),
+        source: context.read<AttendanceRecordProvider>(),
+      ),
     );
   }
 

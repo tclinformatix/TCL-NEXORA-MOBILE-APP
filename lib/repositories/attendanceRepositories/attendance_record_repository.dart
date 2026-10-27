@@ -40,12 +40,25 @@ class AttendanceRecordRepository {
   final DownloadManager _downloadManager;
   final BackendSource backend;
 
+  /// Where the employee report routes (`employee-daily-report/`…) are mounted
+  /// when it is not the attendance records router: the employee router has the
+  /// same routes, guarded by its own permission feature.
+  final String? employeeReportsBaseUrl;
+
   AttendanceRecordRepository({
     required ApiService apiService,
     required DownloadManager downloadManager,
     this.backend = BackendSource.hrm,
+    this.employeeReportsBaseUrl,
   }) : _apiService = apiService,
        _downloadManager = downloadManager;
+
+  String _reportPath(String path) => employeeReportsBaseUrl == null
+      ? path
+      : path.replaceFirst(
+          ApiEndpoints.attendanceRecordsBaseUrl,
+          employeeReportsBaseUrl!,
+        );
 
   String buildAttendanceReportUrl({
     required AttendanceRecordType type,
@@ -130,7 +143,7 @@ class AttendanceRecordRepository {
     }
 
     final endpoint = Uri(
-      path: basePath,
+      path: _reportPath(basePath),
       queryParameters: queryParameters,
     ).toString();
     return _apiService.absoluteUrl(backend: backend, endpoint: endpoint);

@@ -303,7 +303,7 @@ class _MessFoodingConfigScreenState extends State<MessFoodingConfigScreen> {
                 if (provider.permissionStatus == DataUiStatus.initial ||
                     provider.permissionStatus == DataUiStatus.loading) ...[
                   const SliverFillRemaining(
-                    child: GenericSkeletonLoader(itemCount: 7, itemHeight: 90),
+                    child: GenericSkeletonLoader(itemCount: 7, itemHeight: 70),
                   ),
                 ] else if (!provider.hasViewPermission) ...[
                   SliverFillRemaining(
@@ -318,7 +318,7 @@ class _MessFoodingConfigScreenState extends State<MessFoodingConfigScreen> {
                 ] else if (provider.utilsStatus == DataUiStatus.loading ||
                     provider.listStatus == DataUiStatus.loading) ...[
                   const SliverFillRemaining(
-                    child: GenericSkeletonLoader(itemCount: 7, itemHeight: 90),
+                    child: GenericSkeletonLoader(itemCount: 7, itemHeight: 70),
                   ),
                 ] else if (provider.utilsStatus == DataUiStatus.error) ...[
                   _messageView(
@@ -603,61 +603,56 @@ class MessFoodingConfigListCard extends StatelessWidget {
       onTap: onTap,
       child: Card(
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            12,
-            hasMenu ? 0 : 12,
-            hasMenu ? 0 : 12,
-            12,
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              const Icon(Icons.restaurant_rounded),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Padding(
-                  padding: EdgeInsets.only(top: hasMenu ? 12 : 0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: 2,
-                    children: [
-                      Text(
-                        config.locationName,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      Text(
-                        config.companyName,
-                        style: theme.textTheme.labelLarge,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  12,
+                  12,
+                  hasMenu ? 0 : 12,
+                  12,
                 ),
-              ),
-              if (hasMenu)
-                PopupMenuButton(
-                  itemBuilder: (context) => [
-                    if (canDelete)
-                      PopupMenuItem(
-                        onTap: onDelete,
-                        child: const Text('Delete'),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 2,
+                  children: [
+                    Text(
+                      config.locationName,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
                       ),
-                    if (canViewHistory)
-                      PopupMenuItem(
-                        onTap: onViewHistory,
-                        child: const Text('View History'),
-                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Text(
+                      config.companyName,
+                      style: theme.textTheme.labelLarge,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ],
                 ),
-            ],
-          ),
+              ),
+            ),
+            if (hasMenu)
+              PopupMenuButton(
+                itemBuilder: (context) => [
+                  if (canDelete)
+                    PopupMenuItem(
+                      onTap: onDelete,
+                      child: const Text('Delete'),
+                    ),
+                  if (canViewHistory)
+                    PopupMenuItem(
+                      onTap: onViewHistory,
+                      child: const Text('View History'),
+                    ),
+                ],
+              ),
+          ],
         ),
       ),
     );

@@ -8,7 +8,6 @@ import 'package:nexora/models/employee/employee_list_models.dart';
 import 'package:nexora/providers/employeeProviders/add_employee_provider.dart';
 import 'package:nexora/providers/employeeProviders/employee_bulk_providers.dart';
 import 'package:nexora/providers/employeeProviders/employee_export_provider.dart';
-import 'package:nexora/providers/employeeProviders/employee_profile_provider.dart';
 import 'package:nexora/providers/employeeProviders/employee_provider_mixins.dart';
 import 'package:nexora/providers/employeeProviders/employees_provider.dart';
 import 'package:nexora/utils/common_primitives.dart';
@@ -483,44 +482,6 @@ void main() {
       expect(provider.currentPage, isNull);
       expect(provider.permissionStatus, DataUiStatus.initial);
       expect(provider.locations, isEmpty);
-    });
-  });
-
-  group('employee profile', () {
-    test('loads one employee\'s detail', () async {
-      final repo = FakeEmployeeRepository();
-      final provider = EmployeeProfileProvider(repository: repo);
-
-      await provider.load('EMP-001');
-
-      expect(provider.status, DataUiStatus.loaded);
-      expect(provider.detail?.employeeId, 'EMP-001');
-      expect(repo.detailRequests, ['EMP-001']);
-    });
-
-    test('a failure keeps the backend\'s message', () async {
-      final repo = FakeEmployeeRepository()
-        ..detailError = employeeError('Employee not found', statusCode: 404);
-      final provider = EmployeeProfileProvider(repository: repo);
-
-      await provider.load('EMP-404');
-
-      expect(provider.status, DataUiStatus.error);
-      expect(provider.error, 'Employee not found');
-      expect(provider.detail, isNull);
-    });
-
-    test('a retry after a failure loads it', () async {
-      final repo = FakeEmployeeRepository()
-        ..detailError = employeeError('Server error', statusCode: 500);
-      final provider = EmployeeProfileProvider(repository: repo);
-      await provider.load('EMP-001');
-
-      repo.detailError = null;
-      await provider.load('EMP-001');
-
-      expect(provider.status, DataUiStatus.loaded);
-      expect(provider.error, isNull);
     });
   });
 

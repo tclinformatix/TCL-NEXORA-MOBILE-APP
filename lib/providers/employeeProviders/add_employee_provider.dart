@@ -47,6 +47,10 @@ class AddEmployeeProvider extends ChangeNotifier with EmployeePermissionsMixin {
   }) : _form = formRepository,
        _employees = employeeRepository;
 
+  /// The form edits an employee that exists (Edit Employee builds on this
+  /// provider): their id is fixed, not generated, and their company stays.
+  bool get isEditing => false;
+
   // ── Permissions ───────────────────────────────────────────────────────────
 
   @override
@@ -442,6 +446,33 @@ class AddEmployeeProvider extends ChangeNotifier with EmployeePermissionsMixin {
     }
   }
 
+  // ── Hooks for Edit Employee ───────────────────────────────────────────────
+
+  /// Starts a form on [draft] (the records of an employee that exists).
+  @protected
+  void startFrom(AddEmployeeDraft draft) {
+    _draft = draft;
+    _step = AddEmployeeStep.basic;
+    _submitStatus = DataUiStatus.initial;
+    _idSerial++;
+    _idStatus = DataUiStatus.initial;
+    _idError = null;
+  }
+
+  /// Makes a lookup option known, so it shows its label before (or without) the
+  /// lookup's page that holds it being loaded.
+  @protected
+  void rememberSalaryStructure(EmployeeSalaryStructureOption option) =>
+      _knownStructures[option.id] = option;
+
+  /// Ends the load as failed.
+  @protected
+  void failLoad(String message) {
+    _loadStatus = DataUiStatus.error;
+    _loadError = message;
+    notifyListeners();
+  }
+
   // ── Editing the draft ─────────────────────────────────────────────────────
 
   /// Applies [change] to the draft and tells the screen. Most fields go through
@@ -519,7 +550,8 @@ class AddEmployeeProvider extends ChangeNotifier with EmployeePermissionsMixin {
   Future<void> _placementChanged() async {
     _pruneWorkShift();
     notifyListeners();
-    await _refreshEmployeeId();
+    // An employee that exists keeps the id they have.
+    if (!isEditing) await _refreshEmployeeId();
   }
 
   /// A shift that no longer fits the employee's placement is dropped.

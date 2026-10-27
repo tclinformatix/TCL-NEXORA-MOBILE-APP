@@ -16,8 +16,10 @@ import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import 'employee_report_source.dart';
 
-class AttendanceRecordProvider extends ChangeNotifier {
+class AttendanceRecordProvider extends ChangeNotifier
+    implements EmployeeReportSource {
   final AttendanceRecordRepository _attendanceRecordRepository;
 
   AttendanceRecordProvider({
@@ -161,6 +163,69 @@ class AttendanceRecordProvider extends ChangeNotifier {
       );
       return null;
     }
+  }
+
+  // ── EmployeeReportSource: the report sheets read the page's own date, company
+  // and export rights.
+
+  @override
+  DateTime get reportDate => selectedDate;
+
+  @override
+  int? get reportCompanyId => selectedCompany?.id;
+
+  @override
+  String? get reportCompanyName => selectedCompany?.name;
+
+  @override
+  bool get canExportPdf => hasExportPermission;
+
+  @override
+  bool get canExportExcel => hasExcelExportPermission;
+
+  @override
+  bool get isDownloadingReport =>
+      _attendanceReportStatus == DataUiStatus.loading;
+
+  @override
+  Future<EmployeeDailyReportModel> fetchDailyReport({
+    required int companyId,
+    required String employeeId,
+    required DateTime date,
+  }) => fetchEmployeeDailyReport(
+    companyId: companyId,
+    employeeId: employeeId,
+    date: date,
+  );
+
+  @override
+  Future<EmployeePeriodReportModel> fetchPeriodReport({
+    required int companyId,
+    required String employeeId,
+    required DateTime date,
+    required bool monthly,
+  }) => fetchEmployeePeriodReport(
+    companyId: companyId,
+    employeeId: employeeId,
+    date: date,
+    monthly: monthly,
+  );
+
+  @override
+  Future<void> downloadReport({
+    required AttendanceRecordType type,
+    required int companyId,
+    required String employeeId,
+    DateTime? date,
+    DateTime? from,
+    DateTime? to,
+  }) async {
+    setAttendanceReportCompanyId(companyId);
+    setAttendanceReportEmployeeId(employeeId);
+    setAttendanceReportDate(date);
+    setAttendanceReportDateFrom(from);
+    setAttendanceReportDateTo(to);
+    await downloadAttendanceReport(type);
   }
 
   Future<EmployeeDailyReportModel> fetchEmployeeDailyReport({

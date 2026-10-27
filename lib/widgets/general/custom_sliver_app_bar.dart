@@ -25,15 +25,25 @@ class CustomSliverAppBar extends StatelessWidget {
     this.backgroundColor,
   });
 
+  bool isTextMultiLine(BuildContext context, {required String text, required TextStyle textStyle, required double maxWidth}) {
+    final textPainter = TextPainter(
+      text: TextSpan(text: text, style: textStyle),
+      textDirection: Directionality.of(context),
+      maxLines: 1,
+    )..layout(maxWidth: maxWidth);
+
+    return textPainter.didExceedMaxLines;
+  }
+
   @override
   Widget build(BuildContext context) {
-    // TextStyle? titleStyle = title.length > 18
-    //     ? Theme.of(context).textTheme.titleSmall
-    //     : title.length > 12 && title.length <= 18
-    //     ? Theme.of(context).textTheme.titleMedium
-    //     : Theme.of(context).textTheme.titleLarge;
+    TextStyle? titleStyle = title.length > 18
+        ? Theme.of(context).textTheme.titleSmall
+        : title.length > 12 && title.length <= 18
+        ? Theme.of(context).textTheme.titleMedium
+        : Theme.of(context).textTheme.titleLarge;
 
-    TextStyle? titleStyle = Theme.of(context).textTheme.titleLarge;
+    // TextStyle? titleStyle = Theme.of(context).textTheme.titleLarge;
 
     // if (actions != null) {
     //   switch (actions!.length) {
@@ -55,51 +65,69 @@ class CustomSliverAppBar extends StatelessWidget {
         fontSize: titleStyle.fontSize?.clamp(12, 22),
       );
     }
-    return SliverAppBar(
-      elevation: 8,
-      shadowColor: Colors.black54,
-      floating: floating ?? true,
-      pinned: pinned ?? false,
-      snap: snap ?? true,
-      leading: leading,
-      title: Container(
-        padding: actions != null && actions!.isNotEmpty
-            ? EdgeInsets.zero
-            : const EdgeInsets.only(right: 20,),
-        margin: const EdgeInsets.only(bottom: 2),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            FittedBox(
-              child: Text(
-                title,
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-            ),
 
-            // FittedBox(
-            //   child:
-              AnimatedOpacity(
-                duration: const Duration(milliseconds: 300),
-                curve: Curves.easeInOut,
-                opacity: subtitle != null ? 1 : 0,
-                child: subtitle != null ? AutoSizeText(
-                  subtitle!,
-                  style: Theme.of(context).textTheme.labelLarge,
-                  maxLines: 2,
-                ) : null,
-              ),
-            // ),
-          ],
-        ),
-      ),
-      titleSpacing: 0,
-      actionsIconTheme: Theme.of(context).iconTheme.copyWith(size: 24),
-      actions: actions,
-      bottom: appBarBottomWidget,
-      automaticallyImplyActions: false,
-      backgroundColor: backgroundColor,
+    bool isTitleMultiline = false;
+    bool isSubtitleMultiline = false;
+
+    return SliverLayoutBuilder(
+      builder: (context, constraints) {
+        isTitleMultiline = isTextMultiLine(context, text: title, textStyle: titleStyle ?? Theme.of(context).textTheme.titleLarge!, maxWidth: constraints.crossAxisExtent);
+        isSubtitleMultiline = subtitle != null && isTextMultiLine(context, text: subtitle!, textStyle: Theme.of(context).textTheme.labelLarge!, maxWidth: constraints.crossAxisExtent);
+
+        return SliverAppBar(
+          elevation: 8,
+          toolbarHeight: kToolbarHeight + (isTitleMultiline || isSubtitleMultiline ? 16 : 0),
+          shadowColor: Colors.black54,
+          floating: floating ?? true,
+          pinned: pinned ?? false,
+          snap: snap ?? true,
+          leading: leading,
+          title: Container(
+            padding: actions != null && actions!.isNotEmpty
+                ? EdgeInsets.zero
+                : const EdgeInsets.only(right: 20,),
+            margin: const EdgeInsets.only(bottom: 2),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AutoSizeText(
+                  title,
+                  style: Theme.of(context).textTheme.titleLarge,
+                  maxLines: isTitleMultiline ? 2 : 1,
+                ),
+                // FittedBox(
+                //   child: Text(
+                //     title,
+                //     style: Theme.of(context).textTheme.titleLarge,
+                //   ),
+                // ),
+
+                // FittedBox(
+                //   child:
+
+                  AnimatedOpacity(
+                    duration: const Duration(milliseconds: 300),
+                    curve: Curves.easeInOut,
+                    opacity: subtitle != null ? 1 : 0,
+                    child: subtitle != null ? AutoSizeText(
+                      subtitle!,
+                      style: Theme.of(context).textTheme.labelLarge,
+                      maxLines: isTitleMultiline ? 1 : 2,
+                    ) : null,
+                  ),
+                // ),
+              ],
+            ),
+          ),
+          titleSpacing: 0,
+          actionsIconTheme: Theme.of(context).iconTheme.copyWith(size: 24),
+          actions: actions,
+          bottom: appBarBottomWidget,
+          automaticallyImplyActions: false,
+          backgroundColor: backgroundColor,
+        );
+      }
     );
   }
 }

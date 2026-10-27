@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../models/employee/add_employee_models.dart';
 import '../../../models/employee/employee_common_models.dart';
+import '../../../models/employee/employee_details_models.dart';
 import '../../../models/employee/employee_list_models.dart';
 import '../../../providers/employeeProviders/add_employee_provider.dart';
 import '../../../theme/app_theme.dart';
@@ -60,29 +61,44 @@ class _BasicStepState extends State<BasicStep> {
           value: d.photo,
           extensions: employeePhotoExtensions,
           maxBytes: employeePhotoMaxBytes,
+          existing: EmployeeDocument.fromUrl(d.existingPhotoUrl),
           onChanged: (file) => provider.edit((d) => d.photo = file),
         ),
 
-        const EmployeeSectionHeading(
+        EmployeeSectionHeading(
           title: 'Placement',
           icon: Icons.apartment_rounded,
-          caption:
-              'The employee ID is generated from the company, location and '
-              'department.',
+          caption: provider.isEditing
+              ? 'The company and the employee ID stay as they are.'
+              : 'The employee ID is generated from the company, location and '
+                    'department.',
         ),
-        CompanyFilterDropdown<EmployeeCompanyOption>(
-          isRequired: true,
-          items: provider.companies,
-          displayText: (company) => company.name,
-          idOf: (company) => company.id,
-          selectedId: d.companyId,
-          searchController: _companySearchController,
-          filterLocally: true,
-          onChanged: (id) {
-            provider.setCompany(id as int?);
-            _companySearchController.clear();
-          },
-        ),
+        if (provider.isEditing)
+          EmployeeTextField(
+            label: 'Company',
+            isReadOnly: true,
+            value:
+                provider.companies
+                    .where((company) => company.id == d.companyId)
+                    .map((company) => company.name)
+                    .firstOrNull ??
+                '',
+            onChanged: (_) {},
+          )
+        else
+          CompanyFilterDropdown<EmployeeCompanyOption>(
+            isRequired: true,
+            items: provider.companies,
+            displayText: (company) => company.name,
+            idOf: (company) => company.id,
+            selectedId: d.companyId,
+            searchController: _companySearchController,
+            filterLocally: true,
+            onChanged: (id) {
+              provider.setCompany(id as int?);
+              _companySearchController.clear();
+            },
+          ),
         EmployeeLookupField<EmployeeLocationOption>(
           label: 'Appointment Location',
           icon: Icons.assignment_outlined,
@@ -177,13 +193,17 @@ class _BasicStepState extends State<BasicStep> {
           isRequired: true,
           isReadOnly: true,
           value: d.employeeId,
-          hint: provider.isGeneratingId
+          hint: provider.isEditing
+              ? null
+              : provider.isGeneratingId
               ? 'Generating…'
               : provider.canGenerateId
               ? 'No ID generated yet'
               : 'Select a company and a location',
           errorText: provider.idError,
-          suffixIcon: provider.isGeneratingId
+          suffixIcon: provider.isEditing
+              ? null
+              : provider.isGeneratingId
               ? const Padding(
                   padding: EdgeInsets.all(12),
                   child: SizedBox(
@@ -342,23 +362,21 @@ class PersonalStep extends StatelessWidget {
             value: d.spouseName,
             onChanged: (value) => provider.edit((d) => d.spouseName = value),
           ),
-        EmployeeFieldPair(
-          first: EmployeeChoiceField(
-            label: 'Blood Group (optional)',
-            icon: Icons.bloodtype_outlined,
-            placeholder: 'Not specified',
-            options: choices.bloodGroups,
-            value: d.bloodGroup,
-            onChanged: (value) => provider.edit((d) => d.bloodGroup = value),
-          ),
-          second: EmployeeChoiceField(
-            label: 'Religion (optional)',
-            icon: Icons.volunteer_activism_outlined,
-            placeholder: 'Not specified',
-            options: choices.religions,
-            value: d.religion,
-            onChanged: (value) => provider.edit((d) => d.religion = value),
-          ),
+        EmployeeChoiceField(
+          label: 'Blood Group (optional)',
+          icon: Icons.bloodtype_outlined,
+          placeholder: 'Not specified',
+          options: choices.bloodGroups,
+          value: d.bloodGroup,
+          onChanged: (value) => provider.edit((d) => d.bloodGroup = value),
+        ),
+        EmployeeChoiceField(
+          label: 'Religion (optional)',
+          icon: Icons.volunteer_activism_outlined,
+          placeholder: 'Not specified',
+          options: choices.religions,
+          value: d.religion,
+          onChanged: (value) => provider.edit((d) => d.religion = value),
         ),
       ],
     );
@@ -460,26 +478,35 @@ class ContactStep extends StatelessWidget {
               provider.edit((d) => d.permanentAddress = value),
         ),
 
-        EmployeeSectionHeading(
-          title:
-              'Emergency Contacts (${contacts.length}/$employeeMaxEmergencyContacts)',
-          icon: Icons.emergency_outlined,
-          caption: 'Who to call first. At least one is required.',
-          trailing: contacts.length >= employeeMaxEmergencyContacts
-              ? null
-              : TextButton.icon(
-                  onPressed: provider.addEmergencyContact,
-                  icon: const Icon(Icons.add_rounded, size: 18),
-                  label: const Text('Add'),
-                ),
-        ),
-        for (var i = 0; i < contacts.length; i++)
-          _EmergencyContactCard(
-            key: ValueKey(contacts[i].key),
-            provider: provider,
-            contact: contacts[i],
-            number: i + 1,
+        if (!d.validatesEmergencyContacts)
+          const EmployeeNote(
+            icon: Icons.info_outline_rounded,
+            text:
+                'Emergency contacts are added, changed and removed one by one '
+                "from the Emergency Contacts section of the employee's page.",
+          )
+        else ...[
+          EmployeeSectionHeading(
+            title:
+                'Emergency Contacts (${contacts.length}/$employeeMaxEmergencyContacts)',
+            icon: Icons.emergency_outlined,
+            caption: 'Who to call first. At least one is required.',
+            trailing: contacts.length >= employeeMaxEmergencyContacts
+                ? null
+                : TextButton.icon(
+                    onPressed: provider.addEmergencyContact,
+                    icon: const Icon(Icons.add_rounded, size: 18),
+                    label: const Text('Add'),
+                  ),
           ),
+          for (var i = 0; i < contacts.length; i++)
+            _EmergencyContactCard(
+              key: ValueKey(contacts[i].key),
+              provider: provider,
+              contact: contacts[i],
+              number: i + 1,
+            ),
+        ],
       ],
     );
   }
@@ -629,6 +656,7 @@ class EducationStep extends StatelessWidget {
             key: ValueKey(slot.field),
             label: slot.label,
             value: d.certificates[slot.field],
+            existing: d.existingDocuments[slot.field],
             onChanged: (file) => provider.edit((d) {
               if (file == null) {
                 d.certificates.remove(slot.field);
@@ -689,6 +717,7 @@ class NationalityStep extends StatelessWidget {
           label: 'National ID Scanned Copy',
           extensions: employeeIdentityScanExtensions,
           value: d.nationalIdCopy,
+          existing: d.existingDocuments[employeeNationalIdCopyField],
           onChanged: (file) => provider.edit((d) => d.nationalIdCopy = file),
         ),
         EmployeeTextField(
@@ -705,6 +734,7 @@ class NationalityStep extends StatelessWidget {
           label: 'Passport Scanned Copy',
           extensions: employeeIdentityScanExtensions,
           value: d.passportCopy,
+          existing: d.existingDocuments[employeePassportCopyField],
           onChanged: (file) => provider.edit((d) => d.passportCopy = file),
         ),
         EmployeeTextField(
@@ -715,6 +745,7 @@ class NationalityStep extends StatelessWidget {
         EmployeeFileField(
           label: 'Other Nationality Document',
           value: d.otherDocument,
+          existing: d.existingDocuments[employeeOtherDocumentField],
           onChanged: (file) => provider.edit((d) => d.otherDocument = file),
         ),
       ],
@@ -775,12 +806,13 @@ class SalaryStep extends StatelessWidget {
                       'empty to use it.',
           ),
 
-        const EmployeeSectionHeading(
+        EmployeeSectionHeading(
           title: 'Effective Period',
           icon: Icons.date_range_rounded,
-          caption:
-              'The work schedule runs for the same period as the salary '
-              'structure.',
+          caption: d.separateSchedulePeriod
+              ? null
+              : 'The work schedule runs for the same period as the salary '
+                    'structure.',
         ),
         EmployeeFieldPair(
           first: EmployeeDateField(
@@ -909,28 +941,59 @@ class ScheduleStep extends StatelessWidget {
           ),
         EmployeeSwitchTile(
           title: 'Current schedule',
-          subtitle: 'The employee works this shift from the first day.',
+          subtitle: d.separateSchedulePeriod
+              ? 'Only one schedule is current; making this one current '
+                    'replaces the other.'
+              : 'The employee works this shift from the first day.',
           value: d.scheduleIsCurrent,
           onChanged: (value) =>
               provider.edit((d) => d.scheduleIsCurrent = value),
         ),
-        EmployeeNote(
-          icon: Icons.date_range_rounded,
-          text: d.effectiveFrom == null
-              ? 'The schedule starts on the salary Effective From date, which '
-                    'is not set yet.'
-              : 'Runs from ${formatEmployeeDate(d.effectiveFrom)} '
-                    '${d.effectiveTo == null ? 'with no end date' : 'to ${formatEmployeeDate(d.effectiveTo)}'}'
-                    ' — the period of the salary structure.',
-        ),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            onPressed: () => provider.goToStep(AddEmployeeStep.salary),
-            icon: const Icon(Icons.edit_calendar_outlined, size: 18),
-            label: const Text('Change the period in Salary Structure'),
+        if (d.separateSchedulePeriod) ...[
+          const EmployeeSectionHeading(
+            title: 'Effective Period',
+            icon: Icons.date_range_rounded,
           ),
-        ),
+          EmployeeFieldPair(
+            first: EmployeeDateField(
+              label: 'Effective From',
+              isRequired: true,
+              value: d.scheduleEffectiveFrom,
+              initialDate: d.joiningDate,
+              firstDate: _earliest,
+              lastDate: _latest,
+              onChanged: (date) =>
+                  provider.edit((d) => d.scheduleEffectiveFrom = date),
+            ),
+            second: EmployeeDateField(
+              label: 'Effective To',
+              value: d.scheduleEffectiveTo,
+              initialDate: d.scheduleEffectiveFrom,
+              firstDate: _earliest,
+              lastDate: _latest,
+              onChanged: (date) =>
+                  provider.edit((d) => d.scheduleEffectiveTo = date),
+            ),
+          ),
+        ] else ...[
+          EmployeeNote(
+            icon: Icons.date_range_rounded,
+            text: d.effectiveFrom == null
+                ? 'The schedule starts on the salary Effective From date, which '
+                      'is not set yet.'
+                : 'Runs from ${formatEmployeeDate(d.effectiveFrom)} '
+                      '${d.effectiveTo == null ? 'with no end date' : 'to ${formatEmployeeDate(d.effectiveTo)}'}'
+                      ' — the period of the salary structure.',
+          ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => provider.goToStep(AddEmployeeStep.salary),
+              icon: const Icon(Icons.edit_calendar_outlined, size: 18),
+              label: const Text('Change the period in Salary Structure'),
+            ),
+          ),
+        ],
       ],
     );
   }

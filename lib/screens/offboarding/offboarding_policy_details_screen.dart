@@ -186,48 +186,51 @@ class _OffboardingPolicyDetailsScreenState
             subtitle: details?.companyName,
           ),
         ],
-        body: Scaffold(
-          resizeToAvoidBottomInset: false,
-          floatingActionButton: _buildFab(details),
-          body: RefreshIndicator(
-            onRefresh: () =>
-                provider.fetchDetails(widget.policyId, force: true),
-            child: CustomScrollView(
-              slivers: [
-                if (provider.detailsStatus == DataUiStatus.initial ||
-                    provider.detailsStatus == DataUiStatus.loading)
-                  const SliverFillRemaining(
-                    child: GenericSkeletonLoader(itemCount: 2, itemHeight: 170),
-                  )
-                else if (provider.detailsStatus == DataUiStatus.error)
-                  OffboardingMessageSliver(
-                    message:
-                        provider.detailsError ??
-                        'Failed to load ${widget.title} details',
-                  )
-                else if (details == null)
-                  const OffboardingMessageSliver(
-                    message: 'No details available',
-                  )
-                else
-                  SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
-                    sliver: SliverList.list(
-                      children: [
-                        _policyCard(context, details),
-                        const SizedBox(height: 12),
-                        offboardingTextCard(
-                          context,
-                          icon: Icons.notes_rounded,
-                          color: Colors.teal,
-                          title: 'Description',
-                          text: details.description,
-                          emptyText: 'No description provided.',
-                        ),
-                      ],
+        body: SafeArea(
+          top: false,
+          child: Scaffold(
+            resizeToAvoidBottomInset: false,
+            floatingActionButton: _buildFab(details),
+            body: RefreshIndicator(
+              onRefresh: () =>
+                  provider.fetchDetails(widget.policyId, force: true),
+              child: CustomScrollView(
+                slivers: [
+                  if (provider.detailsStatus == DataUiStatus.initial ||
+                      provider.detailsStatus == DataUiStatus.loading)
+                    const SliverFillRemaining(
+                      child: GenericSkeletonLoader(itemCount: 2, itemHeight: 170),
+                    )
+                  else if (provider.detailsStatus == DataUiStatus.error)
+                    OffboardingMessageSliver(
+                      message:
+                          provider.detailsError ??
+                          'Failed to load ${widget.title} details',
+                    )
+                  else if (details == null)
+                    const OffboardingMessageSliver(
+                      message: 'No details available',
+                    )
+                  else
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
+                      sliver: SliverList.list(
+                        children: [
+                          _policyCard(context, details),
+                          const SizedBox(height: 12),
+                          offboardingTextCard(
+                            context,
+                            icon: Icons.notes_rounded,
+                            color: Colors.teal,
+                            title: 'Description',
+                            text: details.description,
+                            emptyText: 'No description provided.',
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

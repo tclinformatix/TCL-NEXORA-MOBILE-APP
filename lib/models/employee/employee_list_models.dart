@@ -181,8 +181,19 @@ class EmployeeEmergencyContactSummary {
 class EmployeeDetail {
   final String employeeId;
   final String fullName;
+  final String firstName;
+  final String middleName;
+  final String lastName;
   final String? photoUrl;
   final String status;
+
+  /// The ids behind the names, which the edit form fills its dropdowns from.
+  final int? companyId;
+  final int? departmentId;
+  final int? designationId;
+  final int? appointmentLocationId;
+  final int? workingLocationId;
+  final int? salaryLocationId;
   final String companyName;
   final String departmentName;
   final String designationName;
@@ -202,8 +213,17 @@ class EmployeeDetail {
   const EmployeeDetail({
     required this.employeeId,
     required this.fullName,
+    this.firstName = '',
+    this.middleName = '',
+    this.lastName = '',
     this.photoUrl,
     this.status = '',
+    this.companyId,
+    this.departmentId,
+    this.designationId,
+    this.appointmentLocationId,
+    this.workingLocationId,
+    this.salaryLocationId,
     this.companyName = '',
     this.departmentName = '',
     this.designationName = '',
@@ -223,11 +243,21 @@ class EmployeeDetail {
 
   factory EmployeeDetail.fromJson(Map<String, dynamic> json) {
     final contacts = json['employee_emergency_contacts'];
+    int? id(String key) => json[key] == null ? null : employeeInt(json[key]);
     return EmployeeDetail(
       employeeId: employeeString(json['employee_id']),
       fullName: employeeString(json['employee_full_name']),
+      firstName: employeeString(json['employee_first_name']),
+      middleName: employeeString(json['employee_middle_name']),
+      lastName: employeeString(json['employee_last_name']),
       photoUrl: employeeNullableString(json['employee_photo_url']),
       status: employeeString(json['employee_status']),
+      companyId: id('employee_company'),
+      departmentId: id('employee_department'),
+      designationId: id('employee_designation'),
+      appointmentLocationId: id('employee_appointment_location'),
+      workingLocationId: id('employee_working_location'),
+      salaryLocationId: id('employee_salary_location'),
       companyName: employeeString(json['employee_company_name']),
       departmentName: employeeString(json['employee_department_name']),
       designationName: employeeString(json['employee_designation_name']),

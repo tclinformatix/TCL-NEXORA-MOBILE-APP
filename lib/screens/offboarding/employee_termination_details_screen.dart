@@ -244,63 +244,66 @@ class _EmployeeTerminationDetailsScreenState
             ),
           ),
         ],
-        body: Scaffold(
-          resizeToAvoidBottomInset: false,
-          floatingActionButton: _buildFab(provider, details),
-          body: RefreshIndicator(
-            onRefresh: () =>
-                provider.fetchDetails(widget.terminationId, force: true),
-            child: CustomScrollView(
-              slivers: [
-                if (provider.detailsStatus == DataUiStatus.initial ||
-                    provider.detailsStatus == DataUiStatus.loading)
-                  const SliverFillRemaining(
-                    child: GenericSkeletonLoader(itemCount: 3, itemHeight: 170),
-                  )
-                else if (provider.detailsStatus == DataUiStatus.error)
-                  OffboardingMessageSliver(
-                    message:
-                        provider.detailsError ??
-                        'Failed to load termination details',
-                  )
-                else if (details == null)
-                  const OffboardingMessageSliver(
-                    message: 'No details available',
-                  )
-                else
-                  SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
-                    sliver: SliverList.list(
-                      children: [
-                        _terminationCard(context, details),
-                        const SizedBox(height: 12),
-                        offboardingEmployeeCard(details.employee),
-                        const SizedBox(height: 12),
-                        _financialCard(context, details),
-                        const SizedBox(height: 12),
-                        offboardingTextCard(
-                          context,
-                          icon: Icons.notes_rounded,
-                          color: Colors.teal,
-                          title: 'Reason Details',
-                          text: details.reasonDetails,
-                          emptyText: 'No detailed statement provided.',
-                        ),
-                        const SizedBox(height: 12),
-                        offboardingTextCard(
-                          context,
-                          icon: Icons.chat_bubble_outline_rounded,
-                          color: Colors.indigo,
-                          title: 'Employee Comments',
-                          text: details.employeeComments,
-                          emptyText: 'No employee remarks provided.',
-                        ),
-                        const SizedBox(height: 12),
-                        _documentsCard(context, details),
-                      ],
+        body: SafeArea(
+          top: false,
+          child: Scaffold(
+            resizeToAvoidBottomInset: false,
+            floatingActionButton: _buildFab(provider, details),
+            body: RefreshIndicator(
+              onRefresh: () =>
+                  provider.fetchDetails(widget.terminationId, force: true),
+              child: CustomScrollView(
+                slivers: [
+                  if (provider.detailsStatus == DataUiStatus.initial ||
+                      provider.detailsStatus == DataUiStatus.loading)
+                    const SliverFillRemaining(
+                      child: GenericSkeletonLoader(itemCount: 3, itemHeight: 170),
+                    )
+                  else if (provider.detailsStatus == DataUiStatus.error)
+                    OffboardingMessageSliver(
+                      message:
+                          provider.detailsError ??
+                          'Failed to load termination details',
+                    )
+                  else if (details == null)
+                    const OffboardingMessageSliver(
+                      message: 'No details available',
+                    )
+                  else
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
+                      sliver: SliverList.list(
+                        children: [
+                          _terminationCard(context, details),
+                          const SizedBox(height: 12),
+                          offboardingEmployeeCard(details.employee),
+                          const SizedBox(height: 12),
+                          _financialCard(context, details),
+                          const SizedBox(height: 12),
+                          offboardingTextCard(
+                            context,
+                            icon: Icons.notes_rounded,
+                            color: Colors.teal,
+                            title: 'Reason Details',
+                            text: details.reasonDetails,
+                            emptyText: 'No detailed statement provided.',
+                          ),
+                          const SizedBox(height: 12),
+                          offboardingTextCard(
+                            context,
+                            icon: Icons.chat_bubble_outline_rounded,
+                            color: Colors.indigo,
+                            title: 'Employee Comments',
+                            text: details.employeeComments,
+                            emptyText: 'No employee remarks provided.',
+                          ),
+                          const SizedBox(height: 12),
+                          _documentsCard(context, details),
+                        ],
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

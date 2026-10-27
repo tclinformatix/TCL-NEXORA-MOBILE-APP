@@ -5,16 +5,15 @@ import '../../models/employee/add_employee_models.dart';
 import '../../models/permission_models.dart';
 import '../../providers/employeeProviders/add_employee_provider.dart';
 import '../../routes/app_routes.dart';
-import '../../theme/app_theme.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
-import '../../widgets/general/chips.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/no_permission.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import 'utils/add_employee_optional_steps.dart';
 import 'utils/add_employee_required_steps.dart';
+import 'utils/employee_step_widgets.dart';
 import 'utils/employee_widgets.dart';
 
 /// Add Employee: the web's eleven-step form. Seven steps are required (basic
@@ -130,7 +129,16 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen> {
             appBarBottomWidget: ready
                 ? PreferredSize(
                     preferredSize: const Size.fromHeight(kToolbarHeight + 4),
-                    child: _StepStrip(provider: provider, keys: _chipKeys),
+                    child: EmployeeStepStrip(
+                      selected: provider.step,
+                      stateOf: provider.stateOf,
+                      onSelect: provider.goToStep,
+                      keys: _chipKeys,
+                      progress: provider.requiredStepCount == 0
+                          ? 0
+                          : provider.completedRequiredSteps /
+                                provider.requiredStepCount,
+                    ),
                   )
                 : null,
           ),
@@ -199,7 +207,10 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: 20,
                 children: [
-                  _StepHeader(step: provider.step, index: provider.stepIndex),
+                  EmployeeStepHeader(
+                    step: provider.step,
+                    index: provider.stepIndex,
+                  ),
                   KeyedSubtree(
                     key: ValueKey(provider.step),
                     child: _stepBody(provider),
@@ -226,171 +237,6 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen> {
     AddEmployeeStep.medical => MedicalStep(provider: provider),
     AddEmployeeStep.police => PoliceStep(provider: provider),
   };
-}
-
-// ── Step strip ──────────────────────────────────────────────────────────────
-
-/// The steps as chips, each showing how it stands, with the overall progress
-/// under them.
-class _StepStrip extends StatelessWidget {
-  final AddEmployeeProvider provider;
-  final Map<AddEmployeeStep, GlobalKey> keys;
-
-  const _StepStrip({required this.provider, required this.keys});
-
-  @override
-  Widget build(BuildContext context) {
-    final progress = provider.requiredStepCount == 0
-        ? 0.0
-        : provider.completedRequiredSteps / provider.requiredStepCount;
-    return Column(
-      children: [
-        SizedBox(
-          height: kToolbarHeight,
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            child: Row(
-              spacing: 8,
-              children: [
-                for (final step in AddEmployeeStep.values)
-                  _StepChip(
-                    key: keys[step],
-                    step: step,
-                    index: AddEmployeeStep.values.indexOf(step),
-                    state: provider.stateOf(step),
-                    selected: provider.step == step,
-                    onTap: () => provider.goToStep(step),
-                  ),
-              ],
-            ),
-          ),
-        ),
-        LinearProgressIndicator(value: progress, minHeight: 4),
-      ],
-    );
-  }
-}
-
-class _StepChip extends StatelessWidget {
-  final AddEmployeeStep step;
-  final int index;
-  final AddEmployeeStepState state;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _StepChip({
-    super.key,
-    required this.step,
-    required this.index,
-    required this.state,
-    required this.selected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final (IconData icon, Color color) = switch (state) {
-      AddEmployeeStepState.complete => (
-        Icons.check_circle_rounded,
-        Colors.green.shade600,
-      ),
-      AddEmployeeStepState.incomplete => (
-        step.isRequired
-            ? Icons.radio_button_unchecked_rounded
-            : Icons.error_outline_rounded,
-        step.isRequired ? Colors.orange : AppTheme.dangerColor,
-      ),
-      AddEmployeeStepState.empty => (
-        Icons.remove_circle_outline_rounded,
-        theme.hintColor,
-      ),
-    };
-    final primary = theme.colorScheme.primary;
-    return Tooltip(
-      message: step.description,
-      child: Material(
-        color: selected ? primary.withAlpha(35) : Colors.transparent,
-        shape: StadiumBorder(
-          side: BorderSide(
-            color: selected ? primary : theme.dividerColor,
-            width: selected ? 1.5 : 1,
-          ),
-        ),
-        child: InkWell(
-          customBorder: const StadiumBorder(),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: 6,
-              children: [
-                Icon(icon, size: 16, color: color),
-                Text(
-                  '${index + 1}. ${step.label}',
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    fontWeight: selected ? FontWeight.bold : null,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The title of the step on show.
-class _StepHeader extends StatelessWidget {
-  final AddEmployeeStep step;
-  final int index;
-
-  const _StepHeader({required this.step, required this.index});
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    return Row(
-      spacing: 12,
-      children: [
-        CircleAvatar(
-          radius: 18,
-          backgroundColor: AppTheme.primaryColor,
-          child: Text(
-            '${index + 1}',
-            style: textTheme.bodySmall?.copyWith(
-              color: Colors.white,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 2,
-            children: [
-              Text(
-                step.label,
-                style: textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              Text(step.description, style: textTheme.labelLarge),
-            ],
-          ),
-        ),
-        if (!step.isRequired)
-          GenericChip(
-            label: 'Optional',
-            color: Colors.blueGrey,
-            fontSize: textTheme.labelLarge?.fontSize,
-          ),
-      ],
-    );
-  }
 }
 
 // ── Bottom bar ──────────────────────────────────────────────────────────────

@@ -76,6 +76,7 @@ class ExperienceStep extends StatelessWidget {
         EmployeeFileField(
           label: 'Experience Certificate',
           value: d.experienceCertificate,
+          existing: d.existingDocuments[employeeExperienceCertificateField],
           onChanged: (file) =>
               provider.edit((d) => d.experienceCertificate = file),
         ),

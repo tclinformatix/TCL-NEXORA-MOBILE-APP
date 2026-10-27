@@ -2,12 +2,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/models/permission_models.dart';
 import 'package:nexora/providers/authProviders/auth_provider.dart';
+import 'package:nexora/repositories/attendanceRepositories/attendance_record_repository.dart'
+    show AttendanceRecordType;
 import 'package:nexora/providers/employeeProviders/add_employee_provider.dart';
+import 'package:nexora/providers/employeeProviders/edit_employee_provider.dart';
+import 'package:nexora/providers/employeeProviders/employee_details_provider.dart';
 import 'package:nexora/providers/employeeProviders/employees_provider.dart';
 import 'package:nexora/providers/permissions_provider.dart';
 import 'package:nexora/repositories/employeeRepositories/employee_bulk_repository.dart';
+import 'package:nexora/repositories/employeeRepositories/employee_details_repository.dart';
 import 'package:nexora/repositories/employeeRepositories/employee_form_repository.dart';
 import 'package:nexora/repositories/employeeRepositories/employee_repository.dart';
+import 'package:nexora/repositories/employeeRepositories/employee_reports_repository.dart';
+import 'package:nexora/services/download_manager.dart';
 import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:nexora/widgets/general/expandable_fab.dart';
@@ -49,15 +56,42 @@ class EmployeeFakes {
   final FakeEmployeeRepository employees;
   final FakeEmployeeFormRepository form;
   final FakeEmployeeBulkRepository bulk;
+  final FakeEmployeeDetailsRepository details;
+  final FakeEmployeeReportsRepository reports;
   final List<RouteSettings> pushed = [];
 
   EmployeeFakes({
     FakeEmployeeRepository? employees,
     FakeEmployeeFormRepository? form,
     FakeEmployeeBulkRepository? bulk,
+    FakeEmployeeDetailsRepository? details,
+    FakeEmployeeReportsRepository? reports,
   }) : employees = employees ?? FakeEmployeeRepository(),
        form = form ?? FakeEmployeeFormRepository(),
-       bulk = bulk ?? FakeEmployeeBulkRepository();
+       bulk = bulk ?? FakeEmployeeBulkRepository(),
+       details = details ?? FakeEmployeeDetailsRepository(),
+       reports = reports ?? FakeEmployeeReportsRepository();
+}
+
+/// The attendance reports as the employee router serves them: it records what
+/// was asked and answers every download with a file.
+class FakeEmployeeReportsRepository extends Fake
+    implements EmployeeReportsRepository {
+  final List<({AttendanceRecordType type, int companyId, String employeeId})>
+  downloads = [];
+
+  @override
+  Future<DownloadResult?> downloadAttendanceReport({
+    required AttendanceRecordType type,
+    required int companyId,
+    required String employeeId,
+    DateTime? attendanceReportDate,
+    DateTime? attendanceReportDateFrom,
+    DateTime? attendanceReportDateTo,
+  }) async {
+    downloads.add((type: type, companyId: companyId, employeeId: employeeId));
+    return const DownloadResult(fileName: 'report.pdf', savedPath: null);
+  }
 }
 
 Widget employeeApp(
@@ -76,6 +110,8 @@ Widget employeeApp(
       Provider<EmployeeRepository>.value(value: fakes.employees),
       Provider<EmployeeFormRepository>.value(value: fakes.form),
       Provider<EmployeeBulkRepository>.value(value: fakes.bulk),
+      Provider<EmployeeDetailsRepository>.value(value: fakes.details),
+      Provider<EmployeeReportsRepository>.value(value: fakes.reports),
       ChangeNotifierProvider(
         create: (_) => EmployeesProvider(repository: fakes.employees),
       ),
@@ -84,6 +120,16 @@ Widget employeeApp(
           formRepository: fakes.form,
           employeeRepository: fakes.employees,
         ),
+      ),
+      ChangeNotifierProvider(
+        create: (_) => EditEmployeeProvider(
+          detailsRepository: fakes.details,
+          formRepository: fakes.form,
+          employeeRepository: fakes.employees,
+        ),
+      ),
+      ChangeNotifierProvider(
+        create: (_) => EmployeeDetailsProvider(repository: fakes.details),
       ),
     ],
     child: ToastificationWrapper(

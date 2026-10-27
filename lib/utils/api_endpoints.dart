@@ -82,6 +82,27 @@ class ApiEndpoints {
   static const String employeeExportReport =
       '$employeesBaseUrl/export-report/';
 
+  static String employeeUpdate(String pk) => '$employeesBaseUrl/$pk/update/';
+  static String employeeStatusChangeHistory(String pk) =>
+      '$employeesBaseUrl/$pk/status-change-history/';
+  static const String employeeExportPayroll =
+      '$employeesBaseUrl/export-payroll-doc/';
+
+  // The record behind each section of an employee (`personal-information`,
+  // `bank-information`…): `{slug}/{employee id}/detail|update|delete|history/`,
+  // `{slug}/create/` and `{slug}/model-history/`. Emergency contacts and the
+  // work schedule are keyed by their own id after the first read.
+  static String employeeSectionDetail(String slug, String id) =>
+      '$employeesBaseUrl/$slug/$id/detail/';
+  static String employeeSectionUpdate(String slug, String id) =>
+      '$employeesBaseUrl/$slug/$id/update/';
+  static String employeeSectionDelete(String slug, String id) =>
+      '$employeesBaseUrl/$slug/$id/delete/';
+  static String employeeSectionCreate(String slug) =>
+      '$employeesBaseUrl/$slug/create/';
+  static String employeeEmergencyContactList(String employeeId) =>
+      '$employeesBaseUrl/emergency-contact-information/$employeeId/list/';
+
   static const String employeeAutoGenerateId =
       '$employeesBaseUrl/auto-generate-id/';
   static const String employeeCreate = '$employeesBaseUrl/create-employee/';

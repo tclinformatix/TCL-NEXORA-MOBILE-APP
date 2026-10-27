@@ -8,6 +8,8 @@ import 'package:nexora/screens/auth/reset_password_screen.dart';
 import 'package:nexora/screens/auth/signup_screen.dart';
 import 'package:nexora/screens/auth/verify_email_screen.dart';
 import 'package:nexora/screens/employees/add_employee_screen.dart';
+import 'package:nexora/screens/employees/edit_employee_screen.dart';
+import 'package:nexora/screens/employees/employee_details_screen.dart';
 import 'package:nexora/screens/projectManagement/budget_items_screen.dart';
 import 'package:nexora/screens/projectManagement/budget_management_screen.dart';
 import 'package:nexora/screens/projectManagement/project_types_screen.dart';
@@ -160,6 +162,8 @@ class AppRoutes {
   // Employees Routes
   static const String employeesEmployeeList = '/employees/employee-list';
   static const String employeesAddEmployee = '/employees/add-employee';
+  static const String employeesEmployeeDetails = '/employees/employee-details';
+  static const String employeesEditEmployee = '/employees/edit-employee';
   static const String employeeReports = '/employees/employee-reports';
   static const String employeeReport = '/employees/employee-report';
 
@@ -631,6 +635,14 @@ class AppRoutes {
 
     employeesEmployeeList: (context) => const EmployeeListScreen(),
     employeesAddEmployee: (context) => const AddEmployeeScreen(),
+    employeesEmployeeDetails: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments as String;
+      return EmployeeDetailsScreen(employeeId: args);
+    },
+    employeesEditEmployee: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments as EmployeeEditArgs;
+      return EditEmployeeScreen(args: args);
+    },
     employeeReports: (context) => const EmployeeReportsScreen(),
     employeeReport: (context) => const EmployeeReportScreen(),
 

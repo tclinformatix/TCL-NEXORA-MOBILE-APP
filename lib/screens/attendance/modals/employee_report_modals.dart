@@ -1,14 +1,12 @@
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
-import 'package:provider/provider.dart';
 
 import '../../../models/attendance/attendance_records_models.dart';
-import '../../../providers/attendanceProviders/attendance_record_provider.dart';
+import '../../../providers/attendanceProviders/employee_report_source.dart';
 import '../../../repositories/attendanceRepositories/attendance_record_repository.dart';
 import '../../../theme/app_theme.dart';
 import '../../../utils/color_resolver.dart';
-import '../../../utils/common_primitives.dart';
 import '../../../widgets/charts/app_charts.dart';
 import '../../../widgets/general/chips.dart';
 import '../../../widgets/general/modal_header_sliver_app_bar.dart';
@@ -17,20 +15,69 @@ import '../../../widgets/general/text_item_display_widgets.dart';
 import '../widgets/analytics_kpi_tile.dart';
 import 'export_report_modals.dart';
 
-class EmployeeReportTypeModal extends StatelessWidget {
-  final AttendanceRecordListItemModel attendanceEmployee;
-  const EmployeeReportTypeModal({super.key, required this.attendanceEmployee});
+/// The sheet that asks which report of an employee to open: daily, weekly,
+/// monthly or a custom range export. [source] says where the reports come from
+/// (Attendance Records, or the Employee Details page); [allowDateChange] lets
+/// the user pick the day, for a page that has no date of its own.
+class EmployeeReportTypeModal extends StatefulWidget {
+  final EmployeeReportSubject subject;
+  final EmployeeReportSource source;
+  final bool allowDateChange;
+
+  const EmployeeReportTypeModal({
+    super.key,
+    required this.subject,
+    required this.source,
+    this.allowDateChange = false,
+  });
+
+  @override
+  State<EmployeeReportTypeModal> createState() =>
+      _EmployeeReportTypeModalState();
+}
+
+class _EmployeeReportTypeModalState extends State<EmployeeReportTypeModal> {
+  late DateTime _date = widget.source.reportDate;
+
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _date.isAfter(now) ? now : _date,
+      firstDate: DateTime(2000),
+      lastDate: now,
+    );
+    if (picked != null) setState(() => _date = picked);
+  }
+
+  Future<void> _open(Widget Function(int companyId) builder) async {
+    final companyId = widget.source.reportCompanyId;
+    if (companyId == null) {
+      CustomToast.showToast(
+        'No company is selected for the report.',
+        type: ToastType.warning,
+      );
+      return;
+    }
+    await showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (_) => builder(companyId),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.watch<AttendanceRecordProvider>();
+    final subject = widget.subject;
+    final source = widget.source;
     return ExportMainModal(
       icon: Icons.person_rounded,
       modalTitle: 'Select Report Type',
       exportModalHeader: IconTitleSubtitleObject(
         icon: Icons.person_rounded,
         color: Colors.blue,
-        title: attendanceEmployee.employeeName,
+        title: subject.name,
         widgetSubtitle: RichText(
           text: TextSpan(
             style: Theme.of(context).textTheme.labelLarge,
@@ -38,15 +85,15 @@ class EmployeeReportTypeModal extends StatelessWidget {
               WidgetSpan(
                 alignment: PlaceholderAlignment.middle,
                 child: GenericChip(
-                  label: 'ID: ${attendanceEmployee.employee}',
+                  label: 'ID: ${subject.employeeId}',
                   color: Colors.grey,
                 ),
               ),
-              if (attendanceEmployee.designation != null) ...[
-                TextSpan(text: ' • ${attendanceEmployee.designation}'),
+              if (subject.designation != null) ...[
+                TextSpan(text: ' • ${subject.designation}'),
               ],
-              if (attendanceEmployee.employeeDepartment != null) ...[
-                TextSpan(text: ' • ${attendanceEmployee.employeeDepartment}'),
+              if (subject.department != null) ...[
+                TextSpan(text: ' • ${subject.department}'),
               ],
             ],
           ),
@@ -54,6 +101,13 @@ class EmployeeReportTypeModal extends StatelessWidget {
       ),
       description:
           'Choose the type of attendance report you want to view for this employee',
+      extra: widget.allowDateChange
+          ? DateSelectionField(
+              label: 'Report Date',
+              value: _date,
+              onTap: _pickDate,
+            )
+          : null,
       exportButtons: [
         ExportTypeButton(
           uiData: IconTitleSubtitleObject(
@@ -61,20 +115,16 @@ class EmployeeReportTypeModal extends StatelessWidget {
             color: Colors.blue,
             title: 'Daily Report',
             subtitle:
-                'View details for ${DateFormat('EEEE, MMM dd, yyyy').format(provider.selectedDate)}',
+                'View details for ${DateFormat('EEEE, MMM dd, yyyy').format(_date)}',
           ),
-          onTap: () async {
-            await showModalBottomSheet<void>(
-              context: context,
-              useSafeArea: true,
-              isScrollControlled: true,
-              builder: (_) => EmployeeDailyReportModal(
-                attendanceEmployee: attendanceEmployee,
-                companyId: provider.selectedCompany!.id,
-                reportDate: provider.selectedDate,
-              ),
-            );
-          },
+          onTap: () => _open(
+            (companyId) => EmployeeDailyReportModal(
+              subject: subject,
+              source: source,
+              companyId: companyId,
+              reportDate: _date,
+            ),
+          ),
         ),
         ExportTypeButton(
           uiData: IconTitleSubtitleObject(
@@ -82,21 +132,17 @@ class EmployeeReportTypeModal extends StatelessWidget {
             color: Colors.green,
             title: 'Weekly Report',
             subtitle:
-                'Weekly summary containing ${DateFormat('MMM dd').format(provider.selectedDate)}',
+                'Weekly summary containing ${DateFormat('MMM dd').format(_date)}',
           ),
-          onTap: () async {
-            await showModalBottomSheet<void>(
-              context: context,
-              useSafeArea: true,
-              isScrollControlled: true,
-              builder: (_) => EmployeePeriodReportModal(
-                attendanceEmployee: attendanceEmployee,
-                companyId: provider.selectedCompany!.id,
-                reportDate: provider.selectedDate,
-                monthly: false,
-              ),
-            );
-          },
+          onTap: () => _open(
+            (companyId) => EmployeePeriodReportModal(
+              subject: subject,
+              source: source,
+              companyId: companyId,
+              reportDate: _date,
+              monthly: false,
+            ),
+          ),
         ),
         ExportTypeButton(
           uiData: IconTitleSubtitleObject(
@@ -104,21 +150,17 @@ class EmployeeReportTypeModal extends StatelessWidget {
             color: Colors.amber,
             title: 'Monthly Report',
             subtitle:
-                'Monthly report for ${DateFormat('MMMM yyyy').format(provider.selectedDate)}',
+                'Monthly report for ${DateFormat('MMMM yyyy').format(_date)}',
           ),
-          onTap: () async {
-            await showModalBottomSheet<void>(
-              context: context,
-              useSafeArea: true,
-              isScrollControlled: true,
-              builder: (_) => EmployeePeriodReportModal(
-                attendanceEmployee: attendanceEmployee,
-                companyId: provider.selectedCompany!.id,
-                reportDate: provider.selectedDate,
-                monthly: true,
-              ),
-            );
-          },
+          onTap: () => _open(
+            (companyId) => EmployeePeriodReportModal(
+              subject: subject,
+              source: source,
+              companyId: companyId,
+              reportDate: _date,
+              monthly: true,
+            ),
+          ),
         ),
         ExportTypeButton(
           uiData: IconTitleSubtitleObject(
@@ -127,19 +169,15 @@ class EmployeeReportTypeModal extends StatelessWidget {
             title: 'Custom Range',
             subtitle: 'Export custom range with PDF/Excel options',
           ),
-          onTap: () async {
-            await showModalBottomSheet<void>(
-              context: context,
-              useSafeArea: true,
-              isScrollControlled: true,
-              builder: (_) => EmployeeCustomRangeExportModal(
-                attendanceEmployee: attendanceEmployee,
-                companyId: provider.selectedCompany!.id,
-                companyName: provider.selectedCompany!.name,
-                initialDate: provider.selectedDate,
-              ),
-            );
-          },
+          onTap: () => _open(
+            (companyId) => EmployeeCustomRangeExportModal(
+              subject: subject,
+              source: source,
+              companyId: companyId,
+              companyName: source.reportCompanyName ?? '',
+              initialDate: _date,
+            ),
+          ),
         ),
       ],
     );
@@ -147,13 +185,15 @@ class EmployeeReportTypeModal extends StatelessWidget {
 }
 
 class EmployeeDailyReportModal extends StatefulWidget {
-  final AttendanceRecordListItemModel attendanceEmployee;
+  final EmployeeReportSubject subject;
+  final EmployeeReportSource source;
   final int companyId;
   final DateTime reportDate;
 
   const EmployeeDailyReportModal({
     super.key,
-    required this.attendanceEmployee,
+    required this.subject,
+    required this.source,
     required this.companyId,
     required this.reportDate,
   });
@@ -173,9 +213,9 @@ class _EmployeeDailyReportModalState extends State<EmployeeDailyReportModal> {
   }
 
   void _load() {
-    _report = context.read<AttendanceRecordProvider>().fetchEmployeeDailyReport(
+    _report = widget.source.fetchDailyReport(
       companyId: widget.companyId,
-      employeeId: widget.attendanceEmployee.employee,
+      employeeId: widget.subject.employeeId,
       date: widget.reportDate,
     );
   }
@@ -185,9 +225,10 @@ class _EmployeeDailyReportModalState extends State<EmployeeDailyReportModal> {
     return _EmployeeReportSheet(
       title: 'Employee Daily Report',
       icon: Icons.calendar_month_rounded,
+      source: widget.source,
       onExport: (excel) => _downloadEmployeeReport(
-        context,
-        employee: widget.attendanceEmployee.employee,
+        widget.source,
+        employee: widget.subject.employeeId,
         companyId: widget.companyId,
         date: widget.reportDate,
         type: excel
@@ -275,14 +316,16 @@ class _EmployeeDailyReportModalState extends State<EmployeeDailyReportModal> {
 }
 
 class EmployeePeriodReportModal extends StatefulWidget {
-  final AttendanceRecordListItemModel attendanceEmployee;
+  final EmployeeReportSubject subject;
+  final EmployeeReportSource source;
   final int companyId;
   final DateTime reportDate;
   final bool monthly;
 
   const EmployeePeriodReportModal({
     super.key,
-    required this.attendanceEmployee,
+    required this.subject,
+    required this.source,
     required this.companyId,
     required this.reportDate,
     required this.monthly,
@@ -297,14 +340,12 @@ class _EmployeePeriodReportModalState extends State<EmployeePeriodReportModal> {
   late Future<EmployeePeriodReportModel> _report;
 
   void _load() {
-    _report = context
-        .read<AttendanceRecordProvider>()
-        .fetchEmployeePeriodReport(
-          companyId: widget.companyId,
-          employeeId: widget.attendanceEmployee.employee,
-          date: widget.reportDate,
-          monthly: widget.monthly,
-        );
+    _report = widget.source.fetchPeriodReport(
+      companyId: widget.companyId,
+      employeeId: widget.subject.employeeId,
+      date: widget.reportDate,
+      monthly: widget.monthly,
+    );
   }
 
   @override
@@ -319,9 +360,10 @@ class _EmployeePeriodReportModalState extends State<EmployeePeriodReportModal> {
     return _EmployeeReportSheet(
       title: 'Employee $label Report',
       icon: Icons.event_note_rounded,
+      source: widget.source,
       onExport: (excel) => _downloadEmployeeReport(
-        context,
-        employee: widget.attendanceEmployee.employee,
+        widget.source,
+        employee: widget.subject.employeeId,
         companyId: widget.companyId,
         date: widget.reportDate,
         type: widget.monthly
@@ -562,14 +604,16 @@ class _PeriodReportBody extends StatelessWidget {
 }
 
 class EmployeeCustomRangeExportModal extends StatefulWidget {
-  final AttendanceRecordListItemModel attendanceEmployee;
+  final EmployeeReportSubject subject;
+  final EmployeeReportSource source;
   final int companyId;
   final String companyName;
   final DateTime initialDate;
 
   const EmployeeCustomRangeExportModal({
     super.key,
-    required this.attendanceEmployee,
+    required this.subject,
+    required this.source,
     required this.companyId,
     required this.companyName,
     required this.initialDate,
@@ -623,21 +667,21 @@ class _EmployeeCustomRangeExportModalState
       );
       return;
     }
-    final provider = context.read<AttendanceRecordProvider>();
-    provider.setAttendanceReportCompanyId(widget.companyId);
-    provider.setAttendanceReportEmployeeId(widget.attendanceEmployee.employee);
-    provider.setAttendanceReportDateFrom(_startDate);
-    provider.setAttendanceReportDateTo(_endDate);
-    await provider.downloadAttendanceReport(
-      excel
+    await widget.source.downloadReport(
+      type: excel
           ? AttendanceRecordType.customRangeExcel
           : AttendanceRecordType.customRangePdf,
+      companyId: widget.companyId,
+      employeeId: widget.subject.employeeId,
+      from: _startDate,
+      to: _endDate,
     );
   }
 
   @override
   Widget build(BuildContext context) {
     return _EmployeeReportSheet(
+      source: widget.source,
       title: 'Custom Range Export - Employee',
       icon: Icons.calendar_month_rounded,
       onExport: _export,
@@ -673,7 +717,7 @@ class _EmployeeCustomRangeExportModalState
                 const SizedBox(height: 12),
                 TitleValueEquitablySpaced(
                   title: 'Employee:',
-                  value: widget.attendanceEmployee.employee,
+                  value: widget.subject.employeeId,
                 ),
               ],
             ),
@@ -721,12 +765,14 @@ class _EmployeeCustomRangeExportModalState
 }
 
 class _EmployeeReportSheet extends StatelessWidget {
+  final EmployeeReportSource source;
   final String title;
   final IconData icon;
   final Widget child;
   final Future<void> Function(bool excel)? onExport;
 
   const _EmployeeReportSheet({
+    required this.source,
     required this.title,
     required this.icon,
     required this.child,
@@ -735,9 +781,18 @@ class _EmployeeReportSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.watch<AttendanceRecordProvider>();
-    final loading = provider.attendanceReportStatus == DataUiStatus.loading;
     final popupMenu = GlobalKey<PopupMenuButtonState>();
+    return ListenableBuilder(
+      listenable: source,
+      builder: (context, _) => _sheet(context, popupMenu),
+    );
+  }
+
+  Widget _sheet(
+    BuildContext context,
+    GlobalKey<PopupMenuButtonState> popupMenu,
+  ) {
+    final loading = source.isDownloadingReport;
     return SafeArea(
       child: Padding(
         padding: EdgeInsets.only(
@@ -797,7 +852,7 @@ class _EmployeeReportSheet extends StatelessWidget {
                               label: const Text('Export'),
                             ),
                             itemBuilder: (context) => [
-                              if (provider.hasExportPermission)
+                              if (source.canExportPdf)
                                 PopupMenuItem(
                                   onTap: () => onExport!(false),
                                   child: const ListTile(
@@ -808,7 +863,7 @@ class _EmployeeReportSheet extends StatelessWidget {
                                     title: Text('Export PDF'),
                                   ),
                                 ),
-                              if (provider.hasExcelExportPermission)
+                              if (source.canExportExcel)
                                 PopupMenuItem(
                                   onTap: () => onExport!(true),
                                   child: const ListTile(
@@ -835,18 +890,17 @@ class _EmployeeReportSheet extends StatelessWidget {
 }
 
 Future<void> _downloadEmployeeReport(
-  BuildContext context, {
+  EmployeeReportSource source, {
   required String employee,
   required int companyId,
   required DateTime date,
   required AttendanceRecordType type,
-}) async {
-  final provider = context.read<AttendanceRecordProvider>();
-  provider.setAttendanceReportCompanyId(companyId);
-  provider.setAttendanceReportEmployeeId(employee);
-  provider.setAttendanceReportDate(date);
-  await provider.downloadAttendanceReport(type);
-}
+}) => source.downloadReport(
+  type: type,
+  companyId: companyId,
+  employeeId: employee,
+  date: date,
+);
 
 class _EmployeeReportHeader extends StatelessWidget {
   final ReportEmployeeInfoModel employee;

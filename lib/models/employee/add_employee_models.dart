@@ -1,6 +1,7 @@
 import 'package:file_picker/file_picker.dart';
 
 import 'employee_common_models.dart';
+import 'employee_details_models.dart';
 
 /// Add Employee is one multipart `create-employee/` call that the backend runs as
 /// a single transaction (basic information, personal, contact, one emergency
@@ -34,7 +35,9 @@ enum AddEmployeeStep {
 /// How a step stands, for its chip: [complete] (done, or an optional step with
 /// something filled in), [incomplete] (a required step still to do, or any step
 /// with a problem) and [empty] (an optional step nothing was entered in).
-enum AddEmployeeStepState { complete, incomplete, empty }
+///
+/// [modified] is the Edit form's: the step has changes not saved yet.
+enum AddEmployeeStepState { complete, incomplete, empty, modified }
 
 // ── Choices ─────────────────────────────────────────────────────────────────
 
@@ -521,6 +524,16 @@ class AddEmployeeDraft {
   int? workShiftId;
   bool scheduleIsCurrent = true;
 
+  // Edit only: the form works on an employee that exists, so the schedule has
+  // a period of its own (Add shares the salary's), the emergency contacts are
+  // kept one by one outside the form, and documents already on file are shown.
+  bool separateSchedulePeriod = false;
+  DateTime? scheduleEffectiveFrom;
+  DateTime? scheduleEffectiveTo;
+  bool validatesEmergencyContacts = true;
+  String? existingPhotoUrl;
+  final Map<String, EmployeeDocument> existingDocuments = {};
+
   EmergencyContactDraft addEmergencyContact() {
     final contact = EmergencyContactDraft(key: _nextContactKey++);
     emergencyContacts.add(contact);
@@ -758,7 +771,7 @@ class AddEmployeeDraft {
     if (officeEmail.trim().isNotEmpty && !isValidEmployeeEmail(officeEmail)) {
       return 'Please enter a valid office email address';
     }
-    return _emergencyContactsProblem();
+    return validatesEmergencyContacts ? _emergencyContactsProblem() : null;
   }
 
   String? _emergencyContactsProblem() {
@@ -882,6 +895,18 @@ class AddEmployeeDraft {
 
   String? _scheduleProblem(DateTime today) {
     if (workShiftId == null) return _missing(['Work Shift']);
+    if (separateSchedulePeriod) {
+      final from = scheduleEffectiveFrom;
+      if (from == null) return _missing(['Effective From']);
+      final to = scheduleEffectiveTo;
+      if (to != null && to.isBefore(from)) {
+        return 'Effective to date cannot be earlier than the effective from date';
+      }
+      if (scheduleIsCurrent && to != null && to.isBefore(today)) {
+        return 'A schedule whose effective to date has passed cannot be the current one';
+      }
+      return null;
+    }
     // The create call carries one effective period, which both the salary
     // structure and the work schedule read.
     if (effectiveFrom == null) {

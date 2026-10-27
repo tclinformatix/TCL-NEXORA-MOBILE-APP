@@ -108,7 +108,7 @@ String employeePlacement(EmployeeListItem employee) {
 
 /// List card for one employee. Between the photo and the menu: the ID and
 /// status chips, the name, then `designation · department · location`; below,
-/// the phone and joining date on a tinted panel. A tap opens the profile; the
+/// the phone and joining date on a tinted panel. A tap opens the details page; the
 /// menu holds whatever the user may do (attendance reports, history, delete)
 /// and is absent when none is permitted.
 class EmployeeListCard extends StatelessWidget {
@@ -386,4 +386,32 @@ Future<bool> confirmEmployeeDelete(
     ),
   );
   return deleted == true;
+}
+
+/// Asks a yes/no question before something the user may regret (leaving a form
+/// with unsaved changes, removing a record). True only on "yes".
+Future<bool> confirmEmployeeAction(
+  BuildContext context, {
+  required String title,
+  required String message,
+  required String confirmLabel,
+  IconData icon = Icons.help_outline_rounded,
+  IconData confirmIcon = Icons.check_rounded,
+  Color color = AppTheme.dangerColor,
+  bool isIrreversible = false,
+}) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => ActionConfirmationDialog(
+      icon: icon,
+      primaryColor: color,
+      title: title,
+      subtitle: message,
+      isIrreversible: isIrreversible,
+      confirmLabel: confirmLabel,
+      confirmIcon: confirmIcon,
+      onConfirm: () => Navigator.pop(dialogContext, true),
+    ),
+  );
+  return confirmed == true;
 }

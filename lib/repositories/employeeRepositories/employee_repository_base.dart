@@ -117,6 +117,21 @@ abstract class EmployeeRepositoryBase {
     decodeOrThrow(response, failureMessage);
   }
 
+  @protected
+  Future<Map<String, dynamic>> patchJson(
+    String endpoint, {
+    required Map<String, dynamic> data,
+    required String failureMessage,
+  }) async {
+    final response = await apiService.patch(
+      endpoint,
+      data: data,
+      requiresAuth: true,
+      backend: backend,
+    );
+    return decodeOrThrow(response, failureMessage);
+  }
+
   /// `POST`s [fields] as `multipart/form-data` with each of [files] as a file
   /// part (field name → picked file). Built with `FormData()` by hand because
   /// `ApiService` has no multipart helper (the leave, investment and
@@ -127,6 +142,36 @@ abstract class EmployeeRepositoryBase {
     required Map<String, String> fields,
     Map<String, PlatformFile> files = const {},
     required String failureMessage,
+  }) => _sendMultipart(
+    'POST',
+    endpoint,
+    fields: fields,
+    files: files,
+    failureMessage: failureMessage,
+  );
+
+  /// `PATCH`es [fields] and [files] as `multipart/form-data`: the way a record
+  /// with documents is updated, since a file cannot travel in JSON.
+  @protected
+  Future<Map<String, dynamic>> patchMultipart(
+    String endpoint, {
+    required Map<String, String> fields,
+    Map<String, PlatformFile> files = const {},
+    required String failureMessage,
+  }) => _sendMultipart(
+    'PATCH',
+    endpoint,
+    fields: fields,
+    files: files,
+    failureMessage: failureMessage,
+  );
+
+  Future<Map<String, dynamic>> _sendMultipart(
+    String method,
+    String endpoint, {
+    required Map<String, String> fields,
+    required Map<String, PlatformFile> files,
+    required String failureMessage,
   }) async {
     final formData = FormData();
     formData.fields.addAll(fields.entries);
@@ -136,10 +181,11 @@ abstract class EmployeeRepositoryBase {
       );
     }
 
-    final response = await apiService.dio.post<dynamic>(
+    final response = await apiService.dio.request<dynamic>(
       apiService.absoluteUrl(backend: backend, endpoint: endpoint),
       data: formData,
       options: Options(
+        method: method,
         contentType: 'multipart/form-data',
         extra: {'requiresAuth': true, 'backend': backend},
       ),

@@ -8,6 +8,7 @@ import '../../modals/audit_history_modal.dart';
 import '../../models/employee/employee_common_models.dart';
 import '../../models/employee/employee_list_models.dart';
 import '../../models/permission_models.dart';
+import '../../providers/attendanceProviders/employee_report_source.dart';
 import '../../providers/employeeProviders/employees_provider.dart';
 import '../../routes/app_routes.dart';
 import '../../services/api_service.dart';
@@ -15,7 +16,6 @@ import '../../theme/app_theme.dart';
 import '../../utils/api_endpoints.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
-import '../../widgets/dialogs/employee_attendance_reports_dialog.dart';
 import '../../widgets/filters/company_filter_dropdown.dart';
 import '../../widgets/filters/entity_filter_dropdown.dart';
 import '../../widgets/filters/feature_filter_drawer.dart';
@@ -26,15 +26,15 @@ import '../../widgets/general/no_permission.dart';
 import '../../widgets/general/pagination_navigation_widget.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
+import 'modals/employee_attendance_reports_sheet.dart';
 import 'modals/employee_bulk_modals.dart';
 import 'modals/employee_export_modal.dart';
-import 'modals/employee_profile_sheet.dart';
 import 'utils/employee_widgets.dart';
 
 /// Employee List: the company's employees a page at a time, narrowed by the
 /// Company → Location → Department / Designation filters and the status
 /// (Active until changed), searched by name or ID. A tap opens the employee's
-/// profile; the card menu holds attendance reports, history and delete; the
+/// details page; the card menu holds attendance reports, history and delete; the
 /// app bar exports the report and bulk uploads; the button at the bottom adds
 /// an employee and shows the audit history.
 class EmployeeListScreen extends StatefulWidget {
@@ -171,33 +171,35 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
     if (provider.hasViewPermission) await provider.refreshCurrentPage();
   }
 
-  void _openProfile(EmployeeListItem employee, EmployeesProvider provider) {
-    showModalBottomSheet<void>(
-      context: context,
-      useSafeArea: true,
-      isScrollControlled: true,
-      requestFocus: false,
-      builder: (_) => EmployeeProfileSheet(
-        employee: employee,
-        statusLabels: provider.statuses,
-      ),
+  Future<void> _openDetails(EmployeeListItem employee) async {
+    await AppRoutes.navigatorKey.currentState?.pushNamed(
+      AppRoutes.employeesEmployeeDetails,
+      arguments: employee.employeeId,
     );
+    if (!mounted) return;
+    // Back from the page: it may have edited or deleted the employee.
+    final provider = context.read<EmployeesProvider>();
+    if (provider.hasViewPermission) await provider.refreshCurrentPage();
   }
 
   void _openAttendanceReports(
     EmployeeListItem employee,
     EmployeesProvider provider,
   ) {
-    showDialog<void>(
-      context: context,
-      useSafeArea: true,
-      builder: (_) => EmployeeAttendanceReportsDialog(
-        employee: AttendanceReportTarget(
-          employeeId: employee.employeeId,
-          fullName: employee.displayName,
-          companyId: provider.selectedCompanyId,
-        ),
+    final company = provider.selectedCompany;
+    if (company == null) return;
+    showEmployeeAttendanceReports(
+      context,
+      subject: EmployeeReportSubject(
+        employeeId: employee.employeeId,
+        name: employee.displayName,
+        designation: employee.designationName,
+        department: employee.departmentName,
       ),
+      companyId: company.id,
+      companyName: company.name,
+      canExportPdf: provider.hasPdfExportPermission,
+      canExportExcel: provider.hasExcelExportPermission,
     );
   }
 
@@ -583,7 +585,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                 return EmployeeListCard(
                   employee: employee,
                   statusLabels: provider.statuses,
-                  onTap: () => _openProfile(employee, provider),
+                  onTap: () => _openDetails(employee),
                   onAttendanceReports: provider.hasAttendanceReportsPermission
                       ? () => _openAttendanceReports(employee, provider)
                       : null,

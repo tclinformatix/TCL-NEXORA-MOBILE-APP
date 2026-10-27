@@ -248,6 +248,10 @@ class ExportMainModal extends StatelessWidget {
   final IconTitleSubtitleObject exportModalHeader;
   final String description;
   final List<ExportTypeButton> exportButtons;
+
+  /// A control shown under the description, above the report types (a date to
+  /// pick, say).
+  final Widget? extra;
   const ExportMainModal({
     super.key,
     required this.icon,
@@ -255,6 +259,7 @@ class ExportMainModal extends StatelessWidget {
     required this.exportModalHeader,
     required this.description,
     required this.exportButtons,
+    this.extra,
   });
 
   @override
@@ -293,6 +298,8 @@ class ExportMainModal extends StatelessWidget {
                   ),
 
                   const SizedBox(height: 20),
+
+                  if (extra != null) ...[extra!, const SizedBox(height: 16)],
 
                   GridView.count(
                     crossAxisCount: 2,

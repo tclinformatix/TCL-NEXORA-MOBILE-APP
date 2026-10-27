@@ -510,56 +510,16 @@ void main() {
         expect(find.text('Employee History'), findsOneWidget);
       });
 
-      testWidgets('a tap opens the profile', (tester) async {
+      testWidgets('a tap opens the details page of the employee', (
+        tester,
+      ) async {
         final fakes = await openEmployees(tester, const EmployeeListScreen());
 
         await tester.tap(find.text('Jane Doe'));
         await tester.pumpAndSettle();
 
-        expect(fakes.employees.detailRequests, ['EMP-001']);
-        expect(find.text('Employee Profile'), findsOneWidget);
-        expect(find.text('Employment'), findsOneWidget);
-        expect(find.text('Acme Ltd'), findsWidgets);
-        expect(find.text('Factory'), findsOneWidget);
-        expect(find.text('jane@acme.test'), findsOneWidget);
-        expect(find.text('Rahim Doe'), findsOneWidget);
-        expect(find.text('01822222222'), findsOneWidget);
-        expect(find.text('Father'), findsOneWidget);
-      });
-
-      testWidgets('a resigned employee\'s profile shows the date', (
-        tester,
-      ) async {
-        final fakes = EmployeeFakes();
-        fakes.employees.detail = employeeDetail(
-          status: 'Resigned',
-          resignedDate: '2026-09-30',
-        );
-        await openEmployees(tester, const EmployeeListScreen(), fakes: fakes);
-
-        await tester.tap(find.text('Jane Doe'));
-        await tester.pumpAndSettle();
-
-        expect(find.text('Resignation Date'), findsOneWidget);
-        expect(find.text('30 Sep 2026'), findsOneWidget);
-      });
-
-      testWidgets('a profile that fails to load says so and retries', (
-        tester,
-      ) async {
-        final fakes = EmployeeFakes();
-        fakes.employees.detailError = employeeError('Employee not found');
-        await openEmployees(tester, const EmployeeListScreen(), fakes: fakes);
-
-        await tester.tap(find.text('Jane Doe'));
-        await tester.pumpAndSettle();
-        expect(find.text('Employee not found'), findsOneWidget);
-
-        fakes.employees.detailError = null;
-        await tester.tap(find.text('Retry'));
-        await tester.pumpAndSettle();
-
-        expect(find.text('Rahim Doe'), findsOneWidget);
+        expect(fakes.pushed.last.name, AppRoutes.employeesEmployeeDetails);
+        expect(fakes.pushed.last.arguments, 'EMP-001');
       });
     });
 

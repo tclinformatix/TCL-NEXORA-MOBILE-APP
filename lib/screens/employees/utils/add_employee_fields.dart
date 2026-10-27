@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../../models/employee/employee_common_models.dart';
+import '../../../models/employee/employee_details_models.dart';
 import '../../../services/download_manager.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/filters/entity_filter_dropdown.dart';
@@ -412,6 +413,9 @@ class EmployeeFileField extends StatefulWidget {
   final int maxBytes;
   final bool isRequired;
 
+  /// The document already on file (Edit); it stays unless a new one is picked.
+  final EmployeeDocument? existing;
+
   const EmployeeFileField({
     super.key,
     required this.label,
@@ -420,6 +424,7 @@ class EmployeeFileField extends StatefulWidget {
     this.extensions = employeeDocumentExtensions,
     this.maxBytes = employeeDocumentMaxBytes,
     this.isRequired = false,
+    this.existing,
   });
 
   @override
@@ -428,6 +433,23 @@ class EmployeeFileField extends StatefulWidget {
 
 class _EmployeeFileFieldState extends State<EmployeeFileField> {
   bool _opening = false;
+  bool _openingExisting = false;
+
+  Future<void> _openExisting() async {
+    final document = widget.existing;
+    if (document == null) return;
+    setState(() => _openingExisting = true);
+    try {
+      await context.read<DownloadManager>().openRemoteFile(
+        url: document.url,
+        fileName: document.name,
+      );
+    } catch (_) {
+      CustomToast.showToast('Unable to open document', type: ToastType.error);
+    } finally {
+      if (mounted) setState(() => _openingExisting = false);
+    }
+  }
 
   Future<void> _pick() async {
     final file = await pickEmployeeFile(
@@ -483,6 +505,21 @@ class _EmployeeFileFieldState extends State<EmployeeFileField> {
           style: textTheme.labelMedium,
         ),
         const SizedBox(height: 8),
+        if (file == null && widget.existing != null)
+          EmployeeLeaveDocumentTile(
+            fileName: widget.existing!.name,
+            extension: widget.existing!.extension,
+            subtitle: 'Replaced when you choose another file',
+            trailingBadge: GenericChip(
+              label: 'On file',
+              color: Colors.blueGrey,
+              fontSize: textTheme.labelMedium?.fontSize,
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            ),
+            networkImageUrl: widget.existing!.url,
+            onView: _openExisting,
+            isOpening: _openingExisting,
+          ),
         if (file != null)
           EmployeeLeaveDocumentTile(
             fileName: file.name,
@@ -500,12 +537,16 @@ class _EmployeeFileFieldState extends State<EmployeeFileField> {
             isOpening: _opening,
           ),
         OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(
-            visualDensity: VisualDensity.compact
-          ),
+          style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact),
           onPressed: _pick,
           icon: const Icon(Icons.attach_file_rounded),
-          label: Text(file == null ? 'Choose File' : 'Choose Another File'),
+          label: Text(
+            file != null
+                ? 'Choose Another File'
+                : widget.existing != null
+                ? 'Replace File'
+                : 'Choose File',
+          ),
         ),
       ],
     );

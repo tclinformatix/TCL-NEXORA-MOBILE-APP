@@ -175,70 +175,82 @@ const Map<String, dynamic> featurePriorities = {
         'priority': 2,
         'label': 'Add Employee',
       },
-      'company-termination': {
-        'priority': 3,
-        'label': 'Company Termination',
-      },
-      'employee-resignation': {
-        'priority': 4,
-        'label': 'My Resignation Requests',
-      },
-      'termination-approval': {
-        'priority': 5,
-        'label': 'Termination Approval',
-      },
-      'termination-signatory': {
-        'priority': 6,
-        'label': 'Termination Signatory',
-      },
-      'employee-allowances': {
-        'priority': 7,
-        'label': 'Employee Allowances',
-      },
-      'employee-deductions': {
-        'priority': 8,
-        'label': 'Employee Deductions',
-      },
-      'employee-loans': {
-        'priority': 9,
-        'label': 'Employee Loans',
-      },
-      'my-loan-requests': {
-        'priority': 10,
-        'label': 'Employee Loan Requests',
-      },
-      'employee-salary-management': {
-        'priority': 11,
-        'label': 'Employee Salary Management',
-      },
       'employee-salary-structures': {
-        'priority': 12,
+        'priority': 3,
         'label': 'Employee Salary Structures',
       },
-      'employee-investment': {
-        'priority': 13,
-        'label': 'Employee Investment',
-      },
       'employee-hierarchy': {
-        'priority': 14,
+        'priority': 4,
         'label': 'Employee Hierarchy',
       },
-      'employee-working-location-transfer': {
-        'priority': 15,
-        'label': 'Location Transfer Request',
-      },
-      'employee-working-location-transfer-approval': {
-        'priority': 16,
-        'label': 'Location Transfer Approval',
-      },
-      'employee-working-location-transfer-signatory': {
-        'priority': 17,
-        'label': 'Location Transfer Signatory',
-      },
       'employee-reports': {
-        'priority': 18,
+        'priority': 5,
         'label': 'Employee Reports',
       },
+      'employee-working-location-transfer-management': {
+        'priority': 6,
+        'label': 'Employee Working Location Transfer Management',
+      },
+      'working-location-transfer-requests': {
+        'priority': 7,
+        'label': 'My Working Location Transfer Requests',
+      },
+      'employee-benefits': {
+        'priority': 8,
+        'label': 'Employee Benefits',
+      },
+      'employee-deductions': {
+        'priority': 9,
+        'label': 'Employee Deductions',
+      },
+      // 'company-termination': {
+      //   'priority': 3,
+      //   'label': 'Company Termination',
+      // },
+      // 'employee-resignation': {
+      //   'priority': 4,
+      //   'label': 'My Resignation Requests',
+      // },
+      // 'termination-approval': {
+      //   'priority': 5,
+      //   'label': 'Termination Approval',
+      // },
+      // 'termination-signatory': {
+      //   'priority': 6,
+      //   'label': 'Termination Signatory',
+      // },
+      // 'employee-allowances': {
+      //   'priority': 7,
+      //   'label': 'Employee Allowances',
+      // },
+      // 'employee-loans': {
+      //   'priority': 9,
+      //   'label': 'Employee Loans',
+      // },
+      // 'my-loan-requests': {
+      //   'priority': 10,
+      //   'label': 'Employee Loan Requests',
+      // },
+      // 'employee-salary-management': {
+      //   'priority': 11,
+      //   'label': 'Employee Salary Management',
+      // },
+      // 'employee-investment': {
+      //   'priority': 13,
+      //   'label': 'Employee Investment',
+      // },
+      // 'employee-working-location-transfer': {
+      //   'priority': 15,
+      //   'label': 'Location Transfer Request',
+      // },
+      // 'employee-working-location-transfer-approval': {
+      //   'priority': 16,
+      //   'label': 'Location Transfer Approval',
+      // },
+      // 'employee-working-location-transfer-signatory': {
+      //   'priority': 17,
+      //   'label': 'Location Transfer Signatory',
+      // },
     },
   },
   'attendance': {
@@ -368,7 +380,7 @@ const Map<String, dynamic> featurePriorities = {
   },
   'mess-fooding': {
     'priority': 8,
-    'icon': Icons.restaurant_rounded,
+    'icon': Icons.restaurant_menu_rounded,
     'label': 'Mess Fooding',
     'children': {
       'mess-fooding-config': {

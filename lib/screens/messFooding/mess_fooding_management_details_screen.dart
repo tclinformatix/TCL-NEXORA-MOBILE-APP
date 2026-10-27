@@ -286,49 +286,52 @@ class _MessFoodingManagementDetailsScreenState
                 : null,
           ),
         ],
-        body: loadedDetails == null
-            ? _StatusBody(provider: provider, headerId: _id)
-            : tabs.length == 1
-            ? _DetailsTab(
-                headerId: _id,
-                onEdit: _openEdit,
-                onDelete: _confirmDelete,
-                onHistory: _openHistory,
-              )
-            : TabBarView(
-                controller: tabController,
-                children: [
-                  for (final tab in tabs)
-                    switch (tab) {
-                      _HeaderTab.details => _DetailsTab(
-                        headerId: _id,
-                        onEdit: _openEdit,
-                        onDelete: _confirmDelete,
-                        onHistory: _openHistory,
-                      ),
-                      _HeaderTab.collections => _guardedTab(
-                        loadedDetails,
-                        (companyId) => MessFoodingCollectionsTab(
-                          header: loadedDetails,
-                          companyId: companyId,
-                          remainingBudget:
-                              provider.totalsStatus == DataUiStatus.loaded
-                              ? provider.totals.netBalance
-                              : null,
-                          onChanged: _onEntriesChanged,
+        body: SafeArea(
+          top: false,
+          child: loadedDetails == null
+              ? _StatusBody(provider: provider, headerId: _id)
+              : tabs.length == 1
+              ? _DetailsTab(
+                  headerId: _id,
+                  onEdit: _openEdit,
+                  onDelete: _confirmDelete,
+                  onHistory: _openHistory,
+                )
+              : TabBarView(
+                  controller: tabController,
+                  children: [
+                    for (final tab in tabs)
+                      switch (tab) {
+                        _HeaderTab.details => _DetailsTab(
+                          headerId: _id,
+                          onEdit: _openEdit,
+                          onDelete: _confirmDelete,
+                          onHistory: _openHistory,
                         ),
-                      ),
-                      _HeaderTab.disbursements => _guardedTab(
-                        loadedDetails,
-                        (companyId) => MessFoodingDisbursementsTab(
-                          header: loadedDetails,
-                          companyId: companyId,
-                          onChanged: _onEntriesChanged,
+                        _HeaderTab.collections => _guardedTab(
+                          loadedDetails,
+                          (companyId) => MessFoodingCollectionsTab(
+                            header: loadedDetails,
+                            companyId: companyId,
+                            remainingBudget:
+                                provider.totalsStatus == DataUiStatus.loaded
+                                ? provider.totals.netBalance
+                                : null,
+                            onChanged: _onEntriesChanged,
+                          ),
                         ),
-                      ),
-                    },
-                ],
-              ),
+                        _HeaderTab.disbursements => _guardedTab(
+                          loadedDetails,
+                          (companyId) => MessFoodingDisbursementsTab(
+                            header: loadedDetails,
+                            companyId: companyId,
+                            onChanged: _onEntriesChanged,
+                          ),
+                        ),
+                      },
+                  ],
+                ),
+        ),
       ),
     );
   }
@@ -452,32 +455,34 @@ class _StatusBody extends StatelessWidget {
     final loading =
         provider.detailsStatus == DataUiStatus.initial ||
         provider.detailsStatus == DataUiStatus.loading;
-    return RefreshIndicator(
-      onRefresh: () async {
-        await provider.fetchDetails(headerId, force: true);
-        await provider.fetchTotals(headerId);
-      },
-      child: CustomScrollView(
-        slivers: [
-          if (loading)
-            const SliverFillRemaining(
-              child: GenericSkeletonLoader(itemCount: 4, itemHeight: 145),
-            )
-          else
-            SliverFillRemaining(
-              hasScrollBody: false,
-              child: Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Text(
-                    provider.detailsError ??
-                        'No mess fooding header details found',
-                    textAlign: TextAlign.center,
+    return SafeArea(
+      child: RefreshIndicator(
+        onRefresh: () async {
+          await provider.fetchDetails(headerId, force: true);
+          await provider.fetchTotals(headerId);
+        },
+        child: CustomScrollView(
+          slivers: [
+            if (loading)
+              const SliverFillRemaining(
+                child: GenericSkeletonLoader(itemCount: 4, itemHeight: 145),
+              )
+            else
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(
+                      provider.detailsError ??
+                          'No mess fooding header details found',
+                      textAlign: TextAlign.center,
+                    ),
                   ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
