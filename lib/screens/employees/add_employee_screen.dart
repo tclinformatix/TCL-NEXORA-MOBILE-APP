@@ -437,18 +437,16 @@ class _BottomBar extends StatelessWidget {
               maxWidth: _AddEmployeeScreenState._formMaxWidth,
             ),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 spacing: 4,
                 children: [
-                  // Tall enough for Skip, so the bar does not change height
-                  // between a required step and an optional one.
-                  SizedBox(
-                    height: 32,
-                    child: Row(
-                      children: [
-                        Expanded(
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
                           child: Text(
                             progress,
                             style: theme.textTheme.labelLarge?.copyWith(
@@ -458,22 +456,20 @@ class _BottomBar extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        if (!step.isRequired)
-                          TextButton(
-                            style: TextButton.styleFrom(
-                              visualDensity: compact,
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              minimumSize: Size.zero,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 6,
-                              ),
+                      ),
+                      if (!step.isRequired)
+                        TextButton(
+                          style: TextButton.styleFrom(
+                            visualDensity: VisualDensity.comfortable,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 8,
                             ),
-                            onPressed: submitting ? null : provider.skipStep,
-                            child: const Text('Skip'),
                           ),
-                      ],
-                    ),
+                          onPressed: submitting ? null : provider.skipStep,
+                          child: const Text('Skip'),
+                        ),
+                    ],
                   ),
                   Row(
                     spacing: 8,
