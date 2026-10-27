@@ -240,19 +240,22 @@ class _EmployeeDetailsScreenState extends State<EmployeeDetailsScreen>
                 : null,
           ),
         ],
-        body: ready
-            ? TabBarView(
-                controller: _tabs,
-                children: [
-                  for (final section in _sections)
-                    _SectionPage(
-                      key: PageStorageKey(section),
-                      onRefresh: provider.refresh,
-                      children: _sectionCards(section, provider, employee),
-                    ),
-                ],
-              )
-            : _stateBody(provider),
+        body: SafeArea(
+          top: false,
+          child: ready
+              ? TabBarView(
+                  controller: _tabs,
+                  children: [
+                    for (final section in _sections)
+                      _SectionPage(
+                        key: PageStorageKey(section),
+                        onRefresh: provider.refresh,
+                        children: _sectionCards(section, provider, employee),
+                      ),
+                  ],
+                )
+              : _stateBody(provider),
+        ),
       ),
     );
   }

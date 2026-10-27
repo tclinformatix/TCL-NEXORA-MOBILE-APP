@@ -67,7 +67,7 @@ class EmployeeProfileHeader extends StatelessWidget {
     final exitLabel = employeeExitDateLabel(employee.status);
 
     return Card(
-      margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      margin: const EdgeInsets.fromLTRB(16, 6, 16, 4),
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
