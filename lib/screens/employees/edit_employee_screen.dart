@@ -353,11 +353,11 @@ class _EditBottomBar extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 spacing: 4,
                 children: [
-                  SizedBox(
-                    height: 32,
-                    child: Row(
-                      children: [
-                        Expanded(
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
                           child: Text(
                             status,
                             style: theme.textTheme.labelLarge?.copyWith(
@@ -367,29 +367,27 @@ class _EditBottomBar extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        if (modified)
-                          TextButton(
-                            style: TextButton.styleFrom(
-                              visualDensity: compact,
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              minimumSize: Size.zero,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 6,
-                              ),
+                      ),
+                      if (modified)
+                        TextButton(
+                          style: TextButton.styleFrom(
+                            visualDensity: VisualDensity.comfortable,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
                             ),
-                            onPressed: saving
-                                ? null
-                                : () => provider.discardStep(step),
-                            child: const Text('Discard'),
                           ),
-                      ],
-                    ),
+                          onPressed: saving
+                              ? null
+                              : () => provider.discardStep(step),
+                          child: const Text('Discard'),
+                        ),
+                    ],
                   ),
                   Row(
                     spacing: 8,
                     children: [
-                      OutlinedButton.icon(
+                      OutlinedButton(
                         style: OutlinedButton.styleFrom(
                           visualDensity: compact,
                           padding: sidePadding,
@@ -397,8 +395,7 @@ class _EditBottomBar extends StatelessWidget {
                         onPressed: provider.isFirstStep || saving
                             ? null
                             : provider.goBack,
-                        icon: const Icon(Icons.arrow_back_rounded, size: 18),
-                        label: const Text('Back'),
+                        child: const Text('Back'),
                       ),
                       Expanded(
                         child: ElevatedButton.icon(
@@ -430,18 +427,13 @@ class _EditBottomBar extends StatelessWidget {
                         ),
                       ),
                       if (!provider.isLastStep)
-                        OutlinedButton.icon(
+                        OutlinedButton(
                           style: OutlinedButton.styleFrom(
                             visualDensity: compact,
                             padding: sidePadding,
                           ),
                           onPressed: saving ? null : provider.goNext,
-                          icon: const Icon(
-                            Icons.arrow_forward_rounded,
-                            size: 18,
-                          ),
-                          iconAlignment: IconAlignment.end,
-                          label: const Text('Next'),
+                          child: const Text('Next'),
                         ),
                     ],
                   ),
