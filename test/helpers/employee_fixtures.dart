@@ -659,6 +659,8 @@ class FakeEmployeeBulkRepository extends Fake
   final List<String> rowRequests = [];
   final List<Map<String, int>> historyRequests = [];
   int templateDownloads = 0;
+  final List<EmployeeBulkFormat> templateFormats = [];
+  final List<EmployeeBulkFormat> uploadFormats = [];
   final List<String> errorReports = [];
   int statusCalls = 0;
 
@@ -673,8 +675,10 @@ class FakeEmployeeBulkRepository extends Fake
   Future<DownloadResult> downloadTemplate({
     required int companyId,
     String? specKey,
+    EmployeeBulkFormat format = EmployeeBulkFormat.xlsx,
   }) async {
     templateDownloads++;
+    templateFormats.add(format);
     return const DownloadResult(
       fileName: 'employee_bulk_upload_template.xlsx',
       savedPath: null,
@@ -687,9 +691,11 @@ class FakeEmployeeBulkRepository extends Fake
     required PlatformFile file,
     String? specKey,
     bool strictMode = false,
+    EmployeeBulkFormat format = EmployeeBulkFormat.xlsx,
   }) async {
     if (uploadError != null) throw uploadError!;
     uploads.add((specKey: specKey, strict: strictMode, fileName: file.name));
+    uploadFormats.add(format);
     return uploadResult;
   }
 

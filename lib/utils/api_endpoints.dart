@@ -899,6 +899,25 @@ class ApiEndpoints {
   static String employeeSalaryStructureAssignmentHistoryById(String pk) =>
       '$employeeSalaryStructureAssignmentBaseUrl/$pk/history/';
 
+  // Employee Benefits (`employee-allowances`) and Employee Deductions
+  // (`employee-deductions`, service_payroll): the allowances and deductions each
+  // employee carries. Both have the same routes (`utils/`, `fetch-all/`,
+  // `{pk}/details|update|delete|history/`, `create/`, `bulk-create/`,
+  // `model-history/` and the job-based `bulk/…`), so `EmployeePayItemEndpoints`
+  // builds them from these bases.
+  static const String employeeBenefitBaseUrl =
+      '/service_payroll/employee-allowances';
+  static const String employeeBenefitModelHistory =
+      '$employeeBenefitBaseUrl/model-history/';
+  static const String employeeBenefitBulkBaseUrl =
+      '$employeeBenefitBaseUrl/bulk';
+  static const String employeeDeductionBaseUrl =
+      '/service_payroll/employee-deductions';
+  static const String employeeDeductionModelHistory =
+      '$employeeDeductionBaseUrl/model-history/';
+  static const String employeeDeductionBulkBaseUrl =
+      '$employeeDeductionBaseUrl/bulk';
+
   // Company Salary Appraisal Settings (`company-salary-appraisal-settings`,
   // salary_appraisal). One row per company: the yearly policy %, the day and
   // month it runs, and the employees exempted from it.

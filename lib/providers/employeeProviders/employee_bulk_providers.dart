@@ -111,6 +111,10 @@ class EmployeeBulkUploadProvider extends ChangeNotifier {
   final EmployeeBulkRepository _repository;
   final int companyId;
 
+  /// The formats the user may upload in (the ones they hold the permission
+  /// for); employees only have Excel. Never empty.
+  final List<EmployeeBulkFormat> formats;
+
   /// Called once when a job finishes importing (completed or partial), so the
   /// list behind the dialog can reload.
   final void Function(EmployeeBulkJob job)? onCompleted;
@@ -122,6 +126,7 @@ class EmployeeBulkUploadProvider extends ChangeNotifier {
   EmployeeBulkUploadProvider({
     required EmployeeBulkRepository repository,
     required this.companyId,
+    this.formats = const [EmployeeBulkFormat.xlsx],
     this.onCompleted,
     Duration fastInterval = const Duration(milliseconds: 1500),
     Duration slowInterval = const Duration(seconds: 5),
@@ -129,7 +134,8 @@ class EmployeeBulkUploadProvider extends ChangeNotifier {
   }) : _repository = repository,
        _fastInterval = fastInterval,
        _slowInterval = slowInterval,
-       _backoffAfter = backoffAfter;
+       _backoffAfter = backoffAfter,
+       _format = formats.isEmpty ? EmployeeBulkFormat.xlsx : formats.first;
 
   // ── Options ───────────────────────────────────────────────────────────────
 
@@ -149,8 +155,13 @@ class EmployeeBulkUploadProvider extends ChangeNotifier {
   PlatformFile? _file;
   bool _strict = false;
   bool _downloadingTemplate = false;
+  EmployeeBulkFormat _format;
 
   PlatformFile? get file => _file;
+
+  /// The format being uploaded: it picks the template, the files the picker
+  /// offers and the route the upload goes to.
+  EmployeeBulkFormat get format => _format;
 
   /// Refuse to import anything until every row is valid.
   bool get strict => _strict;
@@ -211,6 +222,15 @@ class EmployeeBulkUploadProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Switches the format. A file picked for the other one no longer fits, so it
+  /// is dropped.
+  void setFormat(EmployeeBulkFormat value) {
+    if (_format == value || !formats.contains(value)) return;
+    _format = value;
+    _file = null;
+    notifyListeners();
+  }
+
   void setStrict(bool value) {
     if (_strict == value) return;
     _strict = value;
@@ -225,6 +245,7 @@ class EmployeeBulkUploadProvider extends ChangeNotifier {
       await _repository.downloadTemplate(
         companyId: companyId,
         specKey: spec?.key,
+        format: _format,
       );
       saved = true;
       CustomToast.showToast(
@@ -267,6 +288,7 @@ class EmployeeBulkUploadProvider extends ChangeNotifier {
         file: picked,
         specKey: spec?.key,
         strictMode: _strict,
+        format: _format,
       );
       _applyJob(created);
       if (created.id.isNotEmpty && created.isWorking) _startPolling(created.id);

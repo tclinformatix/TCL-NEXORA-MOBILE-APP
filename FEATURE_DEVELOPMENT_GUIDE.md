@@ -3135,6 +3135,76 @@ the offboarding ones. Tests: `test/helpers/working_location_transfer_fixtures.da
   `pumpAndSettle` (pump 6×100ms); pumping a second app into the same test reuses the first one's widget state (use one test per permission set).
 - Not exercised against a live backend: shapes are read from the serializers, `employee/urls.py` and the web pages. Not checked visually.
 
+### Employee Benefits & Employee Deductions (`lib/screens/employees/`)
+
+The allowances and deductions each employee carries. Feature keys `employee-allowances` (the web's page and the app's route are
+`employee-benefits`; `PermissionFeature.employeeAllowances`) and `employee-deductions` (`PermissionFeature.employeeDeductions`), both in the
+`employees` sidebar group (priorities 9 and 10, already in `featurePriorities`; `resolveRoute` got explicit cases because the fallback would compose
+`/employees/employee-allowances`). Routes `/employees/employee-benefits[/details]` and `/employees/employee-deductions[/details]` (args class
+`EmployeePayItemDetailsArgs(id, companyId)`). Built from `service_payroll/urls.py` (`employee-allowances/`, `employee-deductions/`),
+`views/employee_related/employee_{allowance,deduction}.py`, `utils/utils_employee_benefits_and_deductions/`, the serializers in `serializers.py`,
+`bulk_upload/specs/employee_{allowance,deduction}.py` and the web's `employees/employee-{benefits,deductions}/` pages.
+
+**Files.** The two features are the same record under two names, so — the [Salary Appraisal](#employee-salary-appraisal-management--automated-salary-appraisals-libscreenssalaryappraisal)
+shape — everything is shared and the thin per-feature files only name the provider, repository, words and routes:
+`models/employee/employee_pay_item_models.dart` (`EmployeePayItemKind.benefit|deduction` holds the JSON keys that differ — `allowance_type` /
+`deduction_type`, `…_name`, `…_code`, `…_type_details`, the bulk list key; list row, detail, type info, utils response);
+`repositories/employeeRepositories/employee_pay_item_repository.dart` (`EmployeePayItemEndpoints` built from two base URLs in `ApiEndpoints`,
+`EmployeePayItemRepository`, and the one-line `EmployeeBenefitRepository` / `EmployeeDeductionRepository`);
+providers `employee_pay_items_provider.dart` (list; `EmployeeBenefitsProvider` / `EmployeeDeductionsProvider`), `employee_pay_item_details_provider.dart`
+(app-wide, `…DetailsProvider`s) and `employee_pay_item_form_provider.dart` (owned by the two sheets); screens `employee_pay_items_screen.dart`
+(`EmployeePayItemsScreen<P>` + `EmployeePayItemListCard`), `employee_pay_item_details_screen.dart` (`<P, L>`: details provider, list provider),
+`modals/employee_pay_item_form_modal.dart` (create + edit), `modals/employee_pay_item_bulk_assign_modal.dart`, `utils/employee_pay_item_utils.dart`
+(`EmployeePayItemConfig` — words, icons, routes, feature key — plus formatting and the details args); hosts `employee_benefits_screen.dart` and
+`employee_deductions_screen.dart` own the two `const` configs. A modal takes the repository as a parameter (one widget, two repositories). Tests:
+`test/helpers/employee_pay_item_fixtures.dart` (a `FakePayItemApi` mixin behind both fakes), `test/models/employee_pay_item_models_test.dart`,
+`test/providers/employee_pay_item_providers_test.dart`, `test/widgets/employee_pay_item_screens_test.dart` (every group runs for both features).
+
+- **App bar: Bulk Assign + Bulk.** `Bulk Assign` is its own icon button (`create`, needs a company); `Bulk` is the `layers_outlined` `PopupMenuButton`
+  (Bulk Upload, Upload History) shown when the user holds *any* bulk permission, as in [Employee List](#employee-list-add-employee-details--edit-libscreensemployees).
+  The FAB keeps model history and Create; the card menu holds the record's history; edit and delete live on the details page.
+- **Bulk upload is the employee one, generalised.** `employee_bulk_modals.dart` / `employee_bulk_providers.dart` / `EmployeeBulkRepository` take what
+  differs as parameters instead of being copied: `EmployeeBulkEndpoints` (the `…/bulk/` route set, `employees` / `benefits` / `deductions`), an
+  `EmployeeBulkFormat` (`xlsx` / `csv` / `json`: route segment, picker extensions, template extension, permission action), and on the sheets `repository`,
+  `formats`, `title`, `intro`, `rowNoun`. `EmployeeBulkUploadModal(repository:)` re-provides the repository to its subtree, so the rows list needs no change.
+  Employees pass nothing and behave as before (Excel only). The benefit / deduction repositories are `EmployeeBenefitBulkRepository` /
+  `EmployeeDeductionBulkRepository` (subclasses, so both register next to the employee one). **Formats come from permissions, not from the server:** this
+  backend's `options/` has no per-format `allowed` list; the umbrella `bulk_upload` grants all three, otherwise `bulk-upload-excel|csv|json` each grant
+  their own, and the sheet shows a chooser only when more than one is held. The CSV template is a **zip** (a file per sheet; a lone `.csv` also uploads);
+  the error report is always asked for as `?format=xlsx` so its name is true.
+- **Bulk Assign has two modes, as on the web:** *Batch* (one type, date and amount for every employee ticked in a `MultiSelectSearchableDropdown`) and
+  *Line items* (a card per row, each with its own employee, type, date, amount; a new row starts from the previous one's). One all-or-nothing
+  `bulk-create/` call (`{allowances|deductions: […]}`): a refusal names the row (`details: [{index, errors}]`) and nothing is created. A half-filled row is
+  named instead of being skipped silently (the web drops it). Each row's employee dropdown searches on its own (`_RowEmployeePicker` keeps its results in
+  its own `PagedOptionList`), because the sheet's employee list is shared. The summary banner and the button count only complete rows.
+- **Edit fixes the employee and the type.** The web's edit form lets the type be picked, but both update serializers make `employee` and the type
+  read-only (a different one is a new record), so the app shows them as a read-only card and sends only `amount`, `effective_from`, `effective_to`,
+  `is_active`, `remarks`. Create sends `employee` (code), the type id, `amount`, the dates, `is_active`, `remarks`; the company is the list's, shown
+  disabled (`CompanyFilterDropdown(enabled: false)`), like the web's.
+- **Amount.** The model allows it blank (the type's default is used) but the web requires it, so the form requires an amount above zero. The detail
+  carries both the effective `amount` and the stored `override_amount` (zero / null = none): the page shows both, and a percentage type with no override
+  shows its default as a rate. The list card shows the effective figure as money, as the web's table does.
+- **Deductions only:** a category chip (`deduction_category`), the effective cap (`max_deduction_amount`) and on the details page the override cap. The
+  serializer refuses `amount > effective cap`; edit checks it before the round trip (the details response has the cap), create leaves it to the backend
+  (the type picker does not know the cap). The web never sends `max_deduction_amount`, so the form has no field for it. **Benefits only:** the
+  taxable chip and the type's `is_taxable` / `is_mandatory` on the details page.
+- **Filters:** Company → Type (paged, server-searched, one controller) and Status in the drawer; search in the field (matches the employee's name and
+  code and the type's name and code). The web has no employee filter, so the app has none. The type list is fetched with the company (`?company_id=…&<kind>_type=true`;
+  the utils flag and the list key are both `allowance_type` / `deduction_type`, its search `allowance_type_search`, its page `allowance_type_page`).
+  The form and the Bulk Assign sheet load employees and types in **one** utils call (`employee=true&<kind>_type=true`; `employees`, search `employee_search`,
+  page `employees_page`).
+- **Web / backend notes:** the backend's `fetch-all/` path is what `urls.py` maps (the viewset's own `url_path="fetch"` is not used); the web's
+  `getUtils` accepts `employeeId` / `allowanceTypeId` aliases the app has no use for; a deleted record answers `{success: …}`; the unique-together rule
+  does not exist for these models (an employee can hold the same type twice; only the bulk *upload* spec refuses a repeat of the same type and
+  start date).
+- **After create the list returns to page 1** instead of opening the new record (the web redirects), as in the other list + details features.
+- **Test traps met here:** `MultiSelectSearchableDropdown`'s label is rich text (find it with `findRichText: true`); `tester.widget<IconButton>` on a
+  tooltip finder fails (a `RawTooltip`) — use `find.widgetWithIcon`; a modal's `ChoiceChip` with an `avatar` draws its checkmark over it, so pass
+  `showCheckmark: false`; a fake that `implements` a feature repository needs a mixin on `Fake` *without* `@override` on its members (the lint
+  rejects it), and the benefit / deduction fakes are separate classes because the providers are typed on the subclasses.
+- Not exercised against a live backend: shapes are read from the serializers, `urls.py`, the bulk spec and the web pages. The upload formats other than
+  Excel have only been checked against the framework's `FORMAT_EXTENSIONS`. Looked at as rendered images (list, Bulk Assign, upload sheet, details).
+
 ### Attendance Records file split
 
 `lib/screens/attendance/` — reference example of the
@@ -3180,7 +3250,7 @@ configuration. See [Reports catalogue and report screens](#reports-catalogue-and
 | Paginated utils sub-lists + cascading filters | `lib/providers/attendanceProviders/workshifts_provider.dart` |
 | Several dependent filters fetched in **one** utils call | `_fetchScopedFilterOptions` in `lib/providers/attendanceProviders/manual_attendance_provider.dart` or `attendance_record_provider.dart` |
 | A list where each row may or may not have a sub-record (one modal = create *or* update) | `lib/screens/attendance/manual_attendance_screen.dart` + `modals/manual_attendance_form_modal.dart` |
-| Bulk spreadsheet upload (template download + multipart upload + row-error report) | `ManualAttendanceBulkUploadModal`, or (job-based: upload → poll → review → commit) `employee_bulk_modals.dart` + `employee_bulk_providers.dart` |
+| Bulk spreadsheet upload (template download + multipart upload + row-error report) | `ManualAttendanceBulkUploadModal`, or (job-based: upload → poll → review → commit) `employee_bulk_modals.dart` + `employee_bulk_providers.dart`; the same sheets for another feature (its own routes, several file formats chosen by permission) — `EmployeeBulkEndpoints` / `EmployeeBulkFormat`, see the [Employee Benefits & Deductions case study](#employee-benefits--employee-deductions-libscreensemployees) |
 | Reusable stacked/bar/donut/trend charts | `lib/widgets/charts/app_charts.dart`; see all four together in `attendance_analytics_modal.dart` |
 | An inline multi-select dropdown (chips + search + select-all + paginated, custom row design) | `MultiSelectSearchableDropdown` / `MultiSelectOptionTile` — used in `ManualAttendanceBulkUpdateModal` |
 | A bulk mutation over an entity set × date range | `ManualAttendanceBulkUpdateModal` + `submitBulkUpdate` in `manual_attendance_provider.dart` |
@@ -3234,3 +3304,4 @@ configuration. See [Reports catalogue and report screens](#reports-catalogue-and
 | An update that must be able to **clear** optional fields on a partial PATCH (send `''`, keep `0` distinct from empty) with a multipart file | `ResignationFormData.toFields` / `TerminationFormData.toFields` + `OffboardingRepositoryBase.sendMultipart` |
 | A details route whose answer lacks a scope the edit form needs, so the list hands it over as a typed argument | `TerminationDetailsArgs` + `EmployeeTerminationDetailsScreen` |
 | One widget-test harness for several features (all providers and fakes wired, permissions denied by `feature\|action`, a stub route page that records what was opened) and a parameterised test over twin features | `test/helpers/offboarding_app.dart` + `test/widgets/offboarding_policy_screens_test.dart` |
+| Two features that are the same record under two names (list + filters + details + create/edit form + **Bulk Assign** and **Bulk** app-bar actions), where one generic list screen `<P>`, one details screen `<P, L>`, one form and one bulk-assign sheet take a config object (words, routes, feature key) and a repository; the thin per-feature files only name the providers | `EmployeePayItemsScreen<P>` + `EmployeePayItemDetailsScreen<P, L>` + `EmployeePayItemConfig` + `EmployeePayItemFormModal` + `EmployeePayItemBulkAssignModal` (batch multi-select and line items, one all-or-nothing call), configured by `EmployeeBenefitsScreen` / `EmployeeDeductionsScreen` — see the [Employee Benefits & Deductions case study](#employee-benefits--employee-deductions-libscreensemployees) |

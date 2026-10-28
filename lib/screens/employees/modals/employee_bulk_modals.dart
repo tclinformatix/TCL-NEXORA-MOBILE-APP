@@ -13,13 +13,29 @@ import '../../../widgets/general/modal_header_sliver_app_bar.dart';
 import '../../../widgets/general/show_toast_message.dart';
 import '../../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 
-// The employee bulk upload: the dialog that takes a filled-in Excel template
-// through check → review → import, the history of past uploads, and the list of
-// rows that need attention both of them show.
+// The job-based bulk upload: the dialog that takes a filled-in template through
+// check → review → import, the history of past uploads, and the list of rows
+// that need attention both of them show. Written for the employee upload and
+// shared by Employee Benefits and Employee Deductions, which differ only in the
+// repository (their routes), the formats the user may use and a few words.
 
 /// The largest file the server takes (25 MB).
 const int employeeBulkMaxBytes = 25 * 1024 * 1024;
-const List<String> employeeBulkExtensions = ['xlsx', 'xlsm'];
+
+/// Gives everything under [child] the feature's own repository, when it is not
+/// the employee one the app registers: the sheets and the rows list read it
+/// from the tree.
+Widget _withRepository(EmployeeBulkRepository? repository, Widget child) =>
+    repository == null
+    ? child
+    : Provider<EmployeeBulkRepository>.value(value: repository, child: child);
+
+/// What a row of the file creates, in "from an Excel sheet" form.
+String _sourceNoun(EmployeeBulkFormat format) => switch (format) {
+  EmployeeBulkFormat.xlsx => 'an Excel sheet',
+  EmployeeBulkFormat.csv => 'a CSV file',
+  EmployeeBulkFormat.json => 'a JSON file',
+};
 
 String _fileSize(int? bytes) {
   if (bytes == null) return 'Error reading size';
@@ -41,35 +57,69 @@ Color _jobColor(String status) => switch (status) {
 
 /// The bulk upload sheet for one company. [onCompleted] runs once when an import
 /// finishes, so the list behind it can reload.
+///
+/// For employees nothing but the company is needed. Another feature passes its
+/// own [repository], the [formats] the user holds the permission for (a chooser
+/// shows when there is more than one), the [title] and what the file does
+/// ([intro], then the company, then the format and [rowNoun]).
 class EmployeeBulkUploadModal extends StatelessWidget {
   final int companyId;
   final String companyName;
   final void Function(EmployeeBulkJob job)? onCompleted;
+  final EmployeeBulkRepository? repository;
+  final List<EmployeeBulkFormat> formats;
+  final String title;
+  final String intro;
+  final String rowNoun;
 
   const EmployeeBulkUploadModal({
     super.key,
     required this.companyId,
     required this.companyName,
     this.onCompleted,
+    this.repository,
+    this.formats = const [EmployeeBulkFormat.xlsx],
+    this.title = 'Bulk Upload Employees',
+    this.intro = 'Create or update employees of ',
+    this.rowNoun = 'employee',
   });
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (_) => EmployeeBulkUploadProvider(
-        repository: context.read<EmployeeBulkRepository>(),
-        companyId: companyId,
-        onCompleted: onCompleted,
-      )..loadOptions(),
-      child: _UploadBody(companyName: companyName),
+    return _withRepository(
+      repository,
+      Builder(
+        builder: (context) => ChangeNotifierProvider(
+          create: (_) => EmployeeBulkUploadProvider(
+            repository: context.read<EmployeeBulkRepository>(),
+            companyId: companyId,
+            formats: formats,
+            onCompleted: onCompleted,
+          )..loadOptions(),
+          child: _UploadBody(
+            companyName: companyName,
+            title: title,
+            intro: intro,
+            rowNoun: rowNoun,
+          ),
+        ),
+      ),
     );
   }
 }
 
 class _UploadBody extends StatelessWidget {
   final String companyName;
+  final String title;
+  final String intro;
+  final String rowNoun;
 
-  const _UploadBody({required this.companyName});
+  const _UploadBody({
+    required this.companyName,
+    required this.title,
+    required this.intro,
+    required this.rowNoun,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -86,7 +136,7 @@ class _UploadBody extends StatelessWidget {
           slivers: [
             ModalHeaderSliverAppBar(
               icon: Icons.upload_file_rounded,
-              title: 'Bulk Upload Employees',
+              title: title,
               onClose: () => Navigator.pop(context),
             ),
             SliverPadding(
@@ -149,22 +199,41 @@ class _UploadBody extends StatelessWidget {
 
     final spec = provider.spec;
     final file = provider.file;
+    final format = provider.format;
     return [
       Text.rich(
         TextSpan(
-          text: 'Create or update employees of ',
+          text: intro,
           children: [
             TextSpan(
               text: companyName,
               style: const TextStyle(fontWeight: FontWeight.bold),
             ),
-            const TextSpan(
-              text: ' from an Excel sheet — one row per employee.',
+            TextSpan(
+              text: ' from ${_sourceNoun(format)} — one row per $rowNoun.',
             ),
           ],
         ),
         style: theme.textTheme.labelLarge,
       ),
+      if (provider.formats.length > 1) ...[
+        const SizedBox(height: 16),
+        const _SectionLabel('File format'),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final option in provider.formats)
+              ChoiceChip(
+                label: Text(option.label),
+                selected: option == format,
+                onSelected: provider.isBusy
+                    ? null
+                    : (_) => provider.setFormat(option),
+              ),
+          ],
+        ),
+      ],
       const SizedBox(height: 16),
       const _SectionLabel('Step 1 — Download the template'),
       const SizedBox(height: 8),
@@ -179,7 +248,7 @@ class _UploadBody extends StatelessWidget {
                 child: CircularProgressIndicator(strokeWidth: 2),
               )
             : const Icon(Icons.download_rounded),
-        label: const Text('Download Excel Template'),
+        label: Text('Download ${format.label} Template'),
       ),
       if (spec != null && spec.prepopulates)
         Padding(
@@ -206,7 +275,7 @@ class _UploadBody extends StatelessWidget {
       Padding(
         padding: const EdgeInsets.only(top: 6),
         child: Text(
-          'Excel (.xlsx) up to 25 MB. Nothing is created yet — your file is '
+          '${format.hint} up to 25 MB. Nothing is created yet — your file is '
           'checked first and you get to review the result.',
           style: theme.textTheme.labelMedium,
         ),
@@ -229,7 +298,7 @@ class _UploadBody extends StatelessWidget {
   Future<void> _pick(EmployeeBulkUploadProvider provider) async {
     final file = await FilePicker.pickFile(
       type: FileType.custom,
-      allowedExtensions: employeeBulkExtensions,
+      allowedExtensions: provider.format.uploadExtensions,
     );
     if (file == null) return;
     final size = await file.length();
@@ -794,30 +863,42 @@ class EmployeeBulkHistoryModal extends StatelessWidget {
   final bool canImport;
   final void Function(EmployeeBulkJob job)? onCompleted;
 
+  /// The feature's own repository and sheet title, as for the upload sheet.
+  final EmployeeBulkRepository? repository;
+  final String title;
+
   const EmployeeBulkHistoryModal({
     super.key,
     required this.companyId,
     this.canImport = true,
     this.onCompleted,
+    this.repository,
+    this.title = 'Employee Bulk Upload History',
   });
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (_) => EmployeeBulkHistoryProvider(
-        repository: context.read<EmployeeBulkRepository>(),
-        companyId: companyId,
-        onCompleted: onCompleted,
-      )..load(),
-      child: _HistoryBody(canImport: canImport),
+    return _withRepository(
+      repository,
+      Builder(
+        builder: (context) => ChangeNotifierProvider(
+          create: (_) => EmployeeBulkHistoryProvider(
+            repository: context.read<EmployeeBulkRepository>(),
+            companyId: companyId,
+            onCompleted: onCompleted,
+          )..load(),
+          child: _HistoryBody(canImport: canImport, title: title),
+        ),
+      ),
     );
   }
 }
 
 class _HistoryBody extends StatefulWidget {
   final bool canImport;
+  final String title;
 
-  const _HistoryBody({required this.canImport});
+  const _HistoryBody({required this.canImport, required this.title});
 
   @override
   State<_HistoryBody> createState() => _HistoryBodyState();
@@ -836,7 +917,7 @@ class _HistoryBodyState extends State<_HistoryBody> {
           slivers: [
             ModalHeaderSliverAppBar(
               icon: Icons.history_rounded,
-              title: 'Employee Bulk Upload History',
+              title: widget.title,
               onClose: () => Navigator.pop(context),
             ),
             SliverPadding(

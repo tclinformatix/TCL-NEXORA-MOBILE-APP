@@ -9,6 +9,59 @@ import 'employee_common_models.dart';
 /// server.
 enum EmployeeBulkStage { choose, working, review, done, failed }
 
+/// A file format the bulk framework takes. Each has its own route segment
+/// (`template/{segment}/`, `upload/{segment}/`) and its own permission action,
+/// and the legacy umbrella `bulk_upload` action grants all three. Employees
+/// take Excel only; benefits and deductions take all of them.
+enum EmployeeBulkFormat {
+  xlsx(
+    segment: 'excel',
+    label: 'Excel',
+    hint: 'Excel (.xlsx)',
+    templateExtension: 'xlsx',
+    uploadExtensions: ['xlsx', 'xlsm'],
+    permissionAction: 'bulk-upload-excel',
+  ),
+
+  /// The CSV template is a zip of one CSV per sheet; a single `.csv` uploads
+  /// too.
+  csv(
+    segment: 'csv',
+    label: 'CSV',
+    hint: 'CSV (.csv or .zip)',
+    templateExtension: 'zip',
+    uploadExtensions: ['csv', 'zip'],
+    permissionAction: 'bulk-upload-csv',
+  ),
+  json(
+    segment: 'json',
+    label: 'JSON',
+    hint: 'JSON (.json)',
+    templateExtension: 'json',
+    uploadExtensions: ['json'],
+    permissionAction: 'bulk-upload-json',
+  );
+
+  final String segment;
+  final String label;
+
+  /// What the format is called next to its allowed extensions, in the hint
+  /// under the file picker.
+  final String hint;
+  final String templateExtension;
+  final List<String> uploadExtensions;
+  final String permissionAction;
+
+  const EmployeeBulkFormat({
+    required this.segment,
+    required this.label,
+    required this.hint,
+    required this.templateExtension,
+    required this.uploadExtensions,
+    required this.permissionAction,
+  });
+}
+
 /// What the server is doing with a job (`BulkJobStatus`).
 class EmployeeBulkStatus {
   EmployeeBulkStatus._();

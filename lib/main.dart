@@ -151,9 +151,12 @@ import 'package:nexora/repositories/reportRepositories/report_catalogue_reposito
 import 'package:nexora/providers/employeeProviders/add_employee_provider.dart';
 import 'package:nexora/providers/employeeProviders/edit_employee_provider.dart';
 import 'package:nexora/providers/employeeProviders/employee_details_provider.dart';
+import 'package:nexora/providers/employeeProviders/employee_pay_item_details_provider.dart';
+import 'package:nexora/providers/employeeProviders/employee_pay_items_provider.dart';
 import 'package:nexora/providers/employeeProviders/employee_salary_structure_details_provider.dart';
 import 'package:nexora/providers/employeeProviders/employee_salary_structures_provider.dart';
 import 'package:nexora/repositories/employeeRepositories/employee_details_repository.dart';
+import 'package:nexora/repositories/employeeRepositories/employee_pay_item_repository.dart';
 import 'package:nexora/repositories/employeeRepositories/employee_salary_structure_repository.dart';
 import 'package:nexora/repositories/employeeRepositories/employee_reports_repository.dart';
 import 'package:nexora/providers/employeeProviders/employees_provider.dart';
@@ -295,6 +298,27 @@ Future<void> main() async {
           create: (context) => EmployeeBulkRepository(
             apiService: context.read<ApiService>(),
             downloadManager: context.read<DownloadManager>(),
+          ),
+        ),
+        Provider(
+          create: (context) => EmployeeBenefitBulkRepository(
+            apiService: context.read<ApiService>(),
+            downloadManager: context.read<DownloadManager>(),
+          ),
+        ),
+        Provider(
+          create: (context) => EmployeeDeductionBulkRepository(
+            apiService: context.read<ApiService>(),
+            downloadManager: context.read<DownloadManager>(),
+          ),
+        ),
+        Provider(
+          create: (context) =>
+              EmployeeBenefitRepository(apiService: context.read<ApiService>()),
+        ),
+        Provider(
+          create: (context) => EmployeeDeductionRepository(
+            apiService: context.read<ApiService>(),
           ),
         ),
         Provider(
@@ -651,6 +675,26 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => EmployeeSalaryStructureDetailsProvider(
             repository: context.read<EmployeeSalaryStructureRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => EmployeeBenefitsProvider(
+            repository: context.read<EmployeeBenefitRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => EmployeeBenefitDetailsProvider(
+            repository: context.read<EmployeeBenefitRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => EmployeeDeductionsProvider(
+            repository: context.read<EmployeeDeductionRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => EmployeeDeductionDetailsProvider(
+            repository: context.read<EmployeeDeductionRepository>(),
           ),
         ),
         ChangeNotifierProvider(

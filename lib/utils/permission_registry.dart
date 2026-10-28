@@ -215,6 +215,8 @@ class PermissionAction {
   /// The job-based bulk upload framework gates every route with one action
   /// per format; employees only have the Excel one.
   static const bulkUploadExcel = "bulk-upload-excel";
+  static const bulkUploadCsv = "bulk-upload-csv";
+  static const bulkUploadJson = "bulk-upload-json";
 
   /// Mess fooding's bulk upload is guarded by `bulk_upload` (underscore), a
   /// different action from `bulk-upload` as far as the backend is concerned.
