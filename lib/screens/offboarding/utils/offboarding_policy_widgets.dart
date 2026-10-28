@@ -121,7 +121,7 @@ class OffboardingPolicyCard extends StatelessWidget {
                 Padding(
                   padding: EdgeInsets.only(right: hasMenu ? 10 : 0),
                   child: TitleValueText(
-                    title: 'Description',
+                    title: 'Description:',
                     value: description,
                     style: textTheme.labelLarge,
                     maxLines: 3,

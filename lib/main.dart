@@ -151,7 +151,10 @@ import 'package:nexora/repositories/reportRepositories/report_catalogue_reposito
 import 'package:nexora/providers/employeeProviders/add_employee_provider.dart';
 import 'package:nexora/providers/employeeProviders/edit_employee_provider.dart';
 import 'package:nexora/providers/employeeProviders/employee_details_provider.dart';
+import 'package:nexora/providers/employeeProviders/employee_salary_structure_details_provider.dart';
+import 'package:nexora/providers/employeeProviders/employee_salary_structures_provider.dart';
 import 'package:nexora/repositories/employeeRepositories/employee_details_repository.dart';
+import 'package:nexora/repositories/employeeRepositories/employee_salary_structure_repository.dart';
 import 'package:nexora/repositories/employeeRepositories/employee_reports_repository.dart';
 import 'package:nexora/providers/employeeProviders/employees_provider.dart';
 import 'package:nexora/repositories/employeeRepositories/employee_bulk_repository.dart';
@@ -261,6 +264,11 @@ Future<void> main() async {
           create: (context) => EmployeeDetailsRepository(
             apiService: context.read<ApiService>(),
             downloadManager: context.read<DownloadManager>(),
+          ),
+        ),
+        Provider(
+          create: (context) => EmployeeSalaryStructureRepository(
+            apiService: context.read<ApiService>(),
           ),
         ),
         Provider(
@@ -619,6 +627,16 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => EmployeeDetailsProvider(
             repository: context.read<EmployeeDetailsRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => EmployeeSalaryStructuresProvider(
+            repository: context.read<EmployeeSalaryStructureRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => EmployeeSalaryStructureDetailsProvider(
+            repository: context.read<EmployeeSalaryStructureRepository>(),
           ),
         ),
         ChangeNotifierProvider(

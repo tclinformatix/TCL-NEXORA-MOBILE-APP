@@ -10,6 +10,8 @@ import 'package:nexora/screens/auth/verify_email_screen.dart';
 import 'package:nexora/screens/employees/add_employee_screen.dart';
 import 'package:nexora/screens/employees/edit_employee_screen.dart';
 import 'package:nexora/screens/employees/employee_details_screen.dart';
+import 'package:nexora/screens/employees/employee_salary_structure_details_screen.dart';
+import 'package:nexora/screens/employees/employee_salary_structures_screen.dart';
 import 'package:nexora/screens/projectManagement/budget_items_screen.dart';
 import 'package:nexora/screens/projectManagement/budget_management_screen.dart';
 import 'package:nexora/screens/projectManagement/project_types_screen.dart';
@@ -164,6 +166,10 @@ class AppRoutes {
   static const String employeesAddEmployee = '/employees/add-employee';
   static const String employeesEmployeeDetails = '/employees/employee-details';
   static const String employeesEditEmployee = '/employees/edit-employee';
+  static const String employeeSalaryStructures =
+      '/employees/employee-salary-structures';
+  static const String employeeSalaryStructureDetails =
+      '/employees/employee-salary-structures/details';
   static const String employeeReports = '/employees/employee-reports';
   static const String employeeReport = '/employees/employee-report';
 
@@ -437,6 +443,7 @@ class AppRoutes {
       return switch (featureName) {
         'employee-list' => AppRoutes.employeesEmployeeList,
         'add-employee' => AppRoutes.employeesAddEmployee,
+        'employee-salary-structures' => AppRoutes.employeeSalaryStructures,
         'employee-reports' => AppRoutes.employeeReports,
         'employee-report' => AppRoutes.employeeReport,
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
@@ -642,6 +649,14 @@ class AppRoutes {
     employeesEditEmployee: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as EmployeeEditArgs;
       return EditEmployeeScreen(args: args);
+    },
+    employeeSalaryStructures: (context) =>
+        const EmployeeSalaryStructuresScreen(),
+    employeeSalaryStructureDetails: (context) {
+      final args =
+          ModalRoute.of(context)?.settings.arguments
+              as EmployeeSalaryStructureDetailsArgs;
+      return EmployeeSalaryStructureDetailsScreen(args: args);
     },
     employeeReports: (context) => const EmployeeReportsScreen(),
     employeeReport: (context) => const EmployeeReportScreen(),

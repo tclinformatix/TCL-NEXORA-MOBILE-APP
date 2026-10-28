@@ -3035,6 +3035,48 @@ permission) is deliberately not built.
   report tiles (`ExportTypeButton`) are fixed-ratio cells that overflow at phone width in the test font, so that test widens the view.
 - Not exercised against a live backend.
 
+### Employee Salary Structures (`lib/screens/employees/`)
+
+Feature key `employee-salary-structures` = `PermissionFeature.employeeSalaryStructures`, group `employees` (sidebar entry already
+existed). Routes `/employees/employee-salary-structures` and `/employees/employee-salary-structures/details` (args class
+`EmployeeSalaryStructureDetailsArgs(id, companyId, companyName)` — the details response has no company id and the edit form needs one).
+List + details built from the web's `employees/employee-salary-structures/page.jsx`, `[id]/page.jsx` and modals.
+
+**Which backend.** `HRM-API/employee/urls.py` registers `employee/salary-structure` (`EmployeeSalaryStructureViewSet_`): the *profile block*
+keyed by employee id (utils, detail, create, update, history; no list, no delete) that Add/Edit Employee uses
+(`ApiEndpoints.employeeSalaryStructureUtils`). The list/details/delete the web page calls are in **`service_payroll/urls.py`**
+(`employee-salary-structures/`: `utils/`, `fetch-all/`, `{pk}/details/`, `create/`, `{pk}/update/` PATCH, `{pk}/delete/`, `{pk}/history/`,
+`model-history/`) — endpoints are `ApiEndpoints.employeeSalaryStructureAssignment*`. The README in `_README_DOCS/service_payroll/…/
+employee_salary_structure.md` is stale (old route names, deactivate, assignment-history); read `urls.py` and `utils_employee_salary_structure.py`.
+
+**Files:** `models/employee/employee_salary_structure_models.dart`; `repositories/employeeRepositories/employee_salary_structure_repository.dart`
+(extends `EmployeeRepositoryBase`); providers `EmployeeSalaryStructuresProvider` (list), `EmployeeSalaryStructureDetailsProvider` (app-wide),
+`EmployeeSalaryStructureFormProvider` (owned by the sheet) — all built on the employee mixins (`EmployeePermissionsMixin` etc.); screens
+`employee_salary_structures_screen.dart` (+ `EmployeeSalaryStructureListCard`), `employee_salary_structure_details_screen.dart`,
+`modals/employee_salary_structure_form_modal.dart`, `utils/employee_salary_structure_utils.dart`. Tests: `test/helpers/employee_salary_structure_fixtures.dart`,
+`test/models/…_models_test.dart`, `test/providers/…_providers_test.dart`, `test/widgets/…_screens_test.dart`.
+
+- **Permissions are the feature's own key**, not `employee`: the mixin's `hasPermission` is overridden to read `employee-salary-structures`.
+  List: view / create / audit-view / audit-view-model; details: view / update / delete / audit-view.
+- **One assignment per employee** (backend refuses a second, and utils lists every active employee, so the picker can't hide those who
+  have one — the refusal is toasted). Create sends `employee` (code), `salary_structure`, `effective_from/to`, `custom_base_salary`,
+  `custom_hourly_rate`, `is_active`, `remarks` (no company key). Assign has a `CompanyFilterDropdown` that starts on the list's company;
+  changing it drops the employee/structure picks and `EmployeeSalaryStructureFormProvider.selectCompany` reloads both lists (stale answers
+  for the old company are discarded). Edit has no company field — the employee is fixed.
+- **Pay is effective, not raw:** top-level `salary_type` / `base_salary` / `hourly_rate` already fold in the override (a custom base salary
+  > 0 wins over a custom hourly rate > 0, either wins over the structure's own). A zero custom value is "no override". The backend refuses
+  both customs set, so the form does too before the round trip.
+- **Edit leaves an unchanged `salary_structure` out of the PATCH:** the serializer rejects an *inactive* structure whenever the key is
+  sent, which would otherwise block editing dates or remarks of an assignment whose structure was since switched off. The structure
+  picker still resolves the current structure when it isn't on the first utils page.
+- **`InfoRow.valueWidget` goes straight into a `Row`** with no `Expanded`: a `Wrap` of chips there overflowed the card on a phone. Wrap it
+  in `Expanded` + `Align(centerRight)` (the breakdown lines do).
+- The details page shows the breakdown for today (`?date=` exists but neither the web UI nor the app exposes it); employee-specific lines
+  are marked "Employee" / "Employee · Custom".
+- Judgment calls: after create the list returns to page 1 rather than navigating to the new record (the web redirects); the card menu holds
+  history only (edit/delete live on the details page, as the web's table).
+- Not exercised against a live backend: shapes are read from the serializers and the web pages.
+
 ### Attendance Records file split
 
 `lib/screens/attendance/` — reference example of the

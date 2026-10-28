@@ -876,6 +876,29 @@ class ApiEndpoints {
   static String salaryStructureHistoryById(String pk) =>
       '$salaryStructureBaseUrl/$pk/history/';
 
+  // Employee Salary Structures (`employee-salary-structures`, service_payroll):
+  // which structure each employee is paid on. This is not the `employee/
+  // salary-structure/` profile block above (keyed by employee, no list, no
+  // delete) — the list / details / delete routes live here.
+  static const String employeeSalaryStructureAssignmentBaseUrl =
+      '/service_payroll/employee-salary-structures';
+  static const String employeeSalaryStructureAssignmentUtils =
+      '$employeeSalaryStructureAssignmentBaseUrl/utils/';
+  static const String employeeSalaryStructureAssignmentFetch =
+      '$employeeSalaryStructureAssignmentBaseUrl/fetch-all/';
+  static String employeeSalaryStructureAssignmentDetails(String pk) =>
+      '$employeeSalaryStructureAssignmentBaseUrl/$pk/details/';
+  static const String employeeSalaryStructureAssignmentCreate =
+      '$employeeSalaryStructureAssignmentBaseUrl/create/';
+  static String employeeSalaryStructureAssignmentUpdate(String pk) =>
+      '$employeeSalaryStructureAssignmentBaseUrl/$pk/update/';
+  static String employeeSalaryStructureAssignmentDelete(String pk) =>
+      '$employeeSalaryStructureAssignmentBaseUrl/$pk/delete/';
+  static const String employeeSalaryStructureAssignmentModelHistory =
+      '$employeeSalaryStructureAssignmentBaseUrl/model-history/';
+  static String employeeSalaryStructureAssignmentHistoryById(String pk) =>
+      '$employeeSalaryStructureAssignmentBaseUrl/$pk/history/';
+
   // Company Salary Appraisal Settings (`company-salary-appraisal-settings`,
   // salary_appraisal). One row per company: the yearly policy %, the day and
   // month it runs, and the employees exempted from it.
