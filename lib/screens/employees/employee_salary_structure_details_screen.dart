@@ -481,7 +481,7 @@ class _EmployeeSalaryStructureDetailsScreenState
             // InfoRow drops a value widget straight into its Row, so it must
             // bring its own bounds or the chips push past the card.
             valueWidget: Expanded(
-              flex: 2,
+              flex: 1,
               child: Align(
                 alignment: Alignment.centerRight,
                 child: Wrap(

@@ -918,46 +918,50 @@ class _AppDrawerState extends State<AppDrawer> {
   Widget _buildAccountMenuContent(BuildContext context) {
     return Material(
       elevation: 12,
-      color: Theme.of(context).cardColor,
+      color: Theme.of(context).cardTheme.color,
       borderRadius: BorderRadius.circular(12),
       surfaceTintColor: Colors.transparent,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(12),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _buildAccountAction(
-              context: context,
-              icon: Icons.person_outline_rounded,
-              label: 'My Profile',
-              onTap: () => _runAccountAction(
-                () => _navigate(context, AppRoutes.myProfile),
+        child: Material(
+          elevation: 0,
+          color: Colors.transparent,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildAccountAction(
+                context: context,
+                icon: Icons.person_outline_rounded,
+                label: 'My Profile',
+                onTap: () => _runAccountAction(
+                  () => _navigate(context, AppRoutes.myProfile),
+                ),
               ),
-            ),
-            _buildAccountAction(
-              context: context,
-              icon: Icons.settings_outlined,
-              label: 'Settings',
-              onTap: () => _runAccountAction(
-                () => _navigate(context, AppRoutes.settings),
+              _buildAccountAction(
+                context: context,
+                icon: Icons.settings_outlined,
+                label: 'Settings',
+                onTap: () => _runAccountAction(
+                  () => _navigate(context, AppRoutes.settings),
+                ),
               ),
-            ),
-            _buildAccountAction(
-              context: context,
-              icon: Icons.password_rounded,
-              label: 'Change Password',
-              onTap: () => _runAccountAction(
-                () => _navigate(context, AppRoutes.changePassword),
+              _buildAccountAction(
+                context: context,
+                icon: Icons.password_rounded,
+                label: 'Change Password',
+                onTap: () => _runAccountAction(
+                  () => _navigate(context, AppRoutes.changePassword),
+                ),
               ),
-            ),
-            _buildAccountAction(
-              context: context,
-              icon: Icons.logout_rounded,
-              label: 'Logout',
-              color: AppTheme.dangerColor,
-              onTap: () => _runAccountAction(() => _confirmLogout(context)),
-            ),
-          ],
+              _buildAccountAction(
+                context: context,
+                icon: Icons.logout_rounded,
+                label: 'Logout',
+                color: AppTheme.dangerColor,
+                onTap: () => _runAccountAction(() => _confirmLogout(context)),
+              ),
+            ],
+          ),
         ),
       ),
     );

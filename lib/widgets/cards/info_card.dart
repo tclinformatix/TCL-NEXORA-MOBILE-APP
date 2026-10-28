@@ -125,7 +125,7 @@ class InfoRow extends StatelessWidget {
         children: [
           Icon(
             icon,
-            size: 16,
+            size: Theme.of(context).textTheme.bodyMedium?.fontSize,
             color: iconColor ?? Theme.of(context).textTheme.bodySmall?.color,
           ),
           const SizedBox(width: 8),

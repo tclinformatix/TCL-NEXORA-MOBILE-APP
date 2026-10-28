@@ -597,7 +597,6 @@ class EmployeeSalaryStructureListCard extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
-                        spacing: 2,
                         children: [
                           SizedBox(
                             width: double.infinity,
@@ -661,8 +660,8 @@ class EmployeeSalaryStructureListCard extends StatelessWidget {
 
               Container(
                 width: double.infinity,
-                margin: const EdgeInsets.only(right: 8),
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                margin: const EdgeInsets.only(right: 8, top: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: ShapeDecoration(
                   color: Colors.blueGrey.withAlpha(40),
                   shape: RoundedSuperellipseBorder(
@@ -671,7 +670,6 @@ class EmployeeSalaryStructureListCard extends StatelessWidget {
                 ),
                 child: Wrap(
                   spacing: 30,
-                  runSpacing: 2,
                   children: [
                     TitleValueText(
                       title: assignment.isHourly ? 'Rate:' : 'Salary:',

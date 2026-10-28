@@ -191,16 +191,20 @@ const Map<String, dynamic> featurePriorities = {
         'priority': 6,
         'label': 'Employee Working Location Transfer Management',
       },
-      'working-location-transfer-requests': {
+      'employee-working-location-transfer-request': {
         'priority': 7,
         'label': 'My Working Location Transfer Requests',
       },
-      'employee-benefits': {
-        'priority': 8,
+      // 'employee-benefits': {
+      //   'priority': 8,
+      //   'label': 'Employee Benefits',
+      // },
+      'employee-allowances': {
+        'priority': 9,
         'label': 'Employee Benefits',
       },
       'employee-deductions': {
-        'priority': 9,
+        'priority': 10,
         'label': 'Employee Deductions',
       },
       // 'company-termination': {
@@ -218,10 +222,6 @@ const Map<String, dynamic> featurePriorities = {
       // 'termination-signatory': {
       //   'priority': 6,
       //   'label': 'Termination Signatory',
-      // },
-      // 'employee-allowances': {
-      //   'priority': 7,
-      //   'label': 'Employee Allowances',
       // },
       // 'employee-loans': {
       //   'priority': 9,
