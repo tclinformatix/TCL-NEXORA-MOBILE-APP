@@ -710,7 +710,7 @@ class EmployeePayItemListCard extends StatelessWidget {
                                   children: [
                                     if (config.isDeduction &&
                                         item.category != null)
-                                      SolidColorChip(
+                                      OutlinedChip(
                                         label: employeePayItemCategoryLabel(
                                           item.category,
                                         ),
