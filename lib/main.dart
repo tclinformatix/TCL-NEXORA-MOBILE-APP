@@ -160,6 +160,10 @@ import 'package:nexora/providers/employeeProviders/employees_provider.dart';
 import 'package:nexora/repositories/employeeRepositories/employee_bulk_repository.dart';
 import 'package:nexora/repositories/employeeRepositories/employee_form_repository.dart';
 import 'package:nexora/repositories/employeeRepositories/employee_repository.dart';
+import 'package:nexora/repositories/employeeRepositories/working_location_transfer_repository.dart';
+import 'package:nexora/providers/employeeProviders/employee_working_location_transfers_provider.dart';
+import 'package:nexora/providers/employeeProviders/my_working_location_transfers_provider.dart';
+import 'package:nexora/providers/employeeProviders/working_location_transfer_details_providers.dart';
 import 'package:nexora/providers/accounting/accounting_configuration_provider.dart';
 import 'package:nexora/providers/projectManagementProviders/budget_items_from_header_provider.dart';
 import 'package:nexora/providers/projectManagementProviders/budget_items_provider.dart';
@@ -268,6 +272,16 @@ Future<void> main() async {
         ),
         Provider(
           create: (context) => EmployeeSalaryStructureRepository(
+            apiService: context.read<ApiService>(),
+          ),
+        ),
+        Provider(
+          create: (context) => MyWorkingLocationTransferRepository(
+            apiService: context.read<ApiService>(),
+          ),
+        ),
+        Provider(
+          create: (context) => EmployeeWorkingLocationTransferRepository(
             apiService: context.read<ApiService>(),
           ),
         ),
@@ -637,6 +651,26 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => EmployeeSalaryStructureDetailsProvider(
             repository: context.read<EmployeeSalaryStructureRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => MyWorkingLocationTransfersProvider(
+            repository: context.read<MyWorkingLocationTransferRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => MyWorkingLocationTransferDetailsProvider(
+            repository: context.read<MyWorkingLocationTransferRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => EmployeeWorkingLocationTransfersProvider(
+            repository: context.read<EmployeeWorkingLocationTransferRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => EmployeeWorkingLocationTransferDetailsProvider(
+            repository: context.read<EmployeeWorkingLocationTransferRepository>(),
           ),
         ),
         ChangeNotifierProvider(

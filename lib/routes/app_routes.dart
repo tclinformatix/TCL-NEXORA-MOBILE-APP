@@ -10,7 +10,11 @@ import 'package:nexora/screens/auth/verify_email_screen.dart';
 import 'package:nexora/screens/employees/add_employee_screen.dart';
 import 'package:nexora/screens/employees/edit_employee_screen.dart';
 import 'package:nexora/screens/employees/employee_details_screen.dart';
+import 'package:nexora/screens/employees/employee_benefits_screen.dart';
+import 'package:nexora/screens/employees/employee_deductions_screen.dart';
 import 'package:nexora/screens/employees/employee_salary_structure_details_screen.dart';
+import 'package:nexora/screens/employees/utils/employee_pay_item_utils.dart'
+    show EmployeePayItemDetailsArgs;
 import 'package:nexora/screens/employees/employee_salary_structures_screen.dart';
 import 'package:nexora/screens/projectManagement/budget_items_screen.dart';
 import 'package:nexora/screens/projectManagement/budget_management_screen.dart';
@@ -35,6 +39,12 @@ import '../screens/assetManagement/asset_screen.dart';
 import '../screens/attendance/attendance_reports_screen.dart';
 import '../screens/dashboards/approval_reports_screen.dart';
 import '../screens/employees/employee_reports_screen.dart';
+import '../screens/employees/employee_working_location_transfer_details_screen.dart';
+import '../screens/employees/employee_working_location_transfer_management_screen.dart';
+import '../screens/employees/my_working_location_transfer_request_details_screen.dart';
+import '../screens/employees/my_working_location_transfer_requests_screen.dart';
+import '../screens/employees/working_location_transfer_details_screen.dart'
+    show WorkingLocationTransferDetailsArgs;
 import '../screens/loan/loan_calculator_screen.dart';
 import '../models/offboarding/termination_models.dart'
     show TerminationDetailsArgs;
@@ -170,8 +180,22 @@ class AppRoutes {
       '/employees/employee-salary-structures';
   static const String employeeSalaryStructureDetails =
       '/employees/employee-salary-structures/details';
+  static const String employeeBenefits = '/employees/employee-benefits';
+  static const String employeeBenefitDetails =
+      '/employees/employee-benefits/details';
+  static const String employeeDeductions = '/employees/employee-deductions';
+  static const String employeeDeductionDetails =
+      '/employees/employee-deductions/details';
   static const String employeeReports = '/employees/employee-reports';
   static const String employeeReport = '/employees/employee-report';
+  static const String employeeWorkingLocationTransferManagement =
+      '/employees/employee-working-location-transfer-management';
+  static const String employeeWorkingLocationTransferDetails =
+      '/employees/employee-working-location-transfer-details';
+  static const String myWorkingLocationTransferRequests =
+      '/employees/employee-working-location-transfer-request';
+  static const String myWorkingLocationTransferRequestDetails =
+      '/employees/my-working-location-transfer-request-details';
 
   // Payroll Routes
   static const String payrollReports = '/payroll/reports';
@@ -444,8 +468,16 @@ class AppRoutes {
         'employee-list' => AppRoutes.employeesEmployeeList,
         'add-employee' => AppRoutes.employeesAddEmployee,
         'employee-salary-structures' => AppRoutes.employeeSalaryStructures,
+        // The backend's feature key is `employee-allowances`; the web's page
+        // (and so the route) is `employee-benefits`.
+        'employee-allowances' => AppRoutes.employeeBenefits,
+        'employee-deductions' => AppRoutes.employeeDeductions,
         'employee-reports' => AppRoutes.employeeReports,
         'employee-report' => AppRoutes.employeeReport,
+        'employee-working-location-transfer-management' =>
+          AppRoutes.employeeWorkingLocationTransferManagement,
+        'employee-working-location-transfer-request' =>
+          AppRoutes.myWorkingLocationTransferRequests,
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
       };
     }
@@ -658,8 +690,36 @@ class AppRoutes {
               as EmployeeSalaryStructureDetailsArgs;
       return EmployeeSalaryStructureDetailsScreen(args: args);
     },
+    employeeBenefits: (context) => const EmployeeBenefitsScreen(),
+    employeeBenefitDetails: (context) {
+      final args =
+          ModalRoute.of(context)?.settings.arguments
+              as EmployeePayItemDetailsArgs;
+      return EmployeeBenefitDetailsScreen(args: args);
+    },
+    employeeDeductions: (context) => const EmployeeDeductionsScreen(),
+    employeeDeductionDetails: (context) {
+      final args =
+          ModalRoute.of(context)?.settings.arguments
+              as EmployeePayItemDetailsArgs;
+      return EmployeeDeductionDetailsScreen(args: args);
+    },
     employeeReports: (context) => const EmployeeReportsScreen(),
     employeeReport: (context) => const EmployeeReportScreen(),
+    employeeWorkingLocationTransferManagement: (context) =>
+        const EmployeeWorkingLocationTransferManagementScreen(),
+    employeeWorkingLocationTransferDetails: (context) {
+      final args =
+          ModalRoute.of(context)?.settings.arguments
+              as WorkingLocationTransferDetailsArgs;
+      return EmployeeWorkingLocationTransferDetailsScreen(args: args);
+    },
+    myWorkingLocationTransferRequests: (context) =>
+        const MyWorkingLocationTransferRequestsScreen(),
+    myWorkingLocationTransferRequestDetails: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments as int;
+      return MyWorkingLocationTransferRequestDetailsScreen(transferId: args);
+    },
 
     payrollReports: (context) => const PayrollReportsScreen(),
     payrollReport: (context) => const PayrollReportScreen(),

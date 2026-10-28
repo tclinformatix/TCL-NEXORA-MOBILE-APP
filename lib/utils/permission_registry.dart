@@ -145,6 +145,10 @@ class PermissionFeature {
       "employee-working-location-transfer-approval";
   static const employeeWorkingLocationTransferSignatory =
       "employee-working-location-transfer-signatory";
+  static const employeeWorkingLocationTransferManagement =
+      "employee-working-location-transfer-management";
+  static const myWorkingLocationTransferRequests =
+      "employee-working-location-transfer-request";
   static const accounting = "accounting";
   static const accountingConfiguration = "accounting-configuration";
   static const chartOfAccounts = "chart-of-accounts";

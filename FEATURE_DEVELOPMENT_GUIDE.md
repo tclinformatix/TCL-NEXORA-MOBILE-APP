@@ -3077,6 +3077,64 @@ employee_salary_structure.md` is stale (old route names, deactivate, assignment-
   history only (edit/delete live on the details page, as the web's table).
 - Not exercised against a live backend: shapes are read from the serializers and the web pages.
 
+### Employee Working Location Transfer Management & My Working Location Transfer Requests (`lib/screens/employees/`)
+
+HR moving **other employees'** working location (`employee/employee-working-location-transfer-management/`, permission feature
+`employee-working-location-transfer-management` = `PermissionFeature.employeeWorkingLocationTransferManagement`) and the employee's own request
+(`employee/employee-working-location-transfer-requests/` — note the plural — feature `employee-working-location-transfer-request` =
+`PermissionFeature.myWorkingLocationTransferRequests`). Both sit in the sidebar's `employees` group (priorities 6 and 7, already in
+`featurePriorities`); the routes are in the `employee` app (`HRM-API/employee/urls.py`, `DefaultRouter`), not `service_payroll`. The same
+Investment/Resignation-style pair: same rows, details and form, so everything below the permission key is shared. Built from the two viewsets,
+`utils_employee_working_location_transfer/`, the serializers and the web's `employee-working-location-transfer-management/` and
+`working-location-transfer-requests/` pages.
+
+**Files:** `models/employee/working_location_transfer_models.dart`; `repositories/employeeRepositories/working_location_transfer_repository.dart`
+(`WorkingLocationTransferRepositoryBase` + `WorkingLocationTransferEndpoints.self` / `.management`, `MyWorkingLocationTransferRepository`,
+`EmployeeWorkingLocationTransferRepository`, and the two narrow `…LocationSource` / `…EmployeeSource` interfaces a form takes); providers
+(`providers/employeeProviders/`) `working_location_transfers_provider_base.dart` → `MyWorkingLocationTransfersProvider` /
+`EmployeeWorkingLocationTransfersProvider` (lists), `working_location_transfer_details_providers.dart` (base + `My…DetailsProvider` /
+`Employee…DetailsProvider`), `working_location_transfer_form_provider.dart` (owned by the form); screens `working_location_transfers_list_screen.dart`
+and `working_location_transfer_details_screen.dart` (shared) with four thin hosts, `modals/working_location_transfer_form_modal.dart`,
+`utils/working_location_transfer_widgets.dart`. They build on the employees domain's own `EmployeeRepositoryBase`, `EmployeePermissionsMixin`
+(grants are `feature|action` pairs — read them with `isGranted(feature, action)`), `EmployeePaginationMixin` and `EmployeeHistoryMixin`, not
+the offboarding ones. Tests: `test/helpers/working_location_transfer_fixtures.dart` (a `FakeTransferApi` mixin behind both fake repositories, a
+`TransferPermissions` that denies by `feature|action`), `test/models/…_models_test.dart`, `test/providers/…_providers_test.dart`,
+`test/widgets/working_location_transfer_screens_test.dart`.
+
+- **Statuses are capitalised** (`Draft`, `Pending`, `Approved`, `Rejected`, `Cancelled`), unlike the offboarding requests' lowercase keys — so
+  the `status` filter value, the colours (`transferStatusColor`) and the comparisons are all capitalised; the offboarding status helpers
+  cannot be reused.
+- **A create only produces a Draft** and opens its details page; update, submit and cancel live there, each gated on its permission *and* the
+  response's `can_edit` / `can_submit` / `can_cancel` (`can_cancel` is Draft *or* Pending for HR, Draft only for the employee). Every mutation
+  re-reads the record quietly afterwards, refusal included. A past Draft the employee made stays private to them: the HR list never shows it.
+- **There is no delete.** The web's API wrapper calls `{id}/delete/` (with a fallback), but neither viewset has the route and the list's
+  `can_delete` is only a flag — so neither feature offers delete.
+- **Only HR has audit routes** (`{pk}/history/`, `model-history/`); the self-service router has none. Model history is a FAB action (so HR's
+  create sits behind an `ExpandableFab` when `audit-view-model` is granted — widget tests must expand it); per-record history is the card menu
+  and a details FAB action.
+- **The company travels in the route arguments** (`WorkingLocationTransferDetailsArgs(transferId, companyId)`) for HR: no details response
+  carries one and the edit form needs it to list locations. The employee's route takes the bare id; the details page falls back to the first
+  company of `utils/?static=true` (`loadFallbackCompanyId`, fetched once) when their list was never loaded. The self-service form has no
+  company field (the web shows one only for several companies; a transfer must stay in the employee's own company anyway).
+- **Locations come from `utils/?company_id=…&location=true`** (`locations_page`, search `location_search`) for both. The self-service one
+  excludes the employee's current location and is not narrowed to their location access; HR's `add_location` is narrowed to HR's own
+  locations, so a destination outside them is not offered. HR's employee lookup (`employee=true`, `employee_search`) lists active employees
+  only. `company_id` is required on every HR utils / list call, so the HR list auto-selects the first company and a company switch drops the
+  employee and both location picks.
+- **Validation mirrors the serializer:** a destination is required, must not be the employee's current location (an edit checks the record's
+  `current_location`; a create leaves it to the server, since HR's picker doesn't know the employee's location), the reason is required and
+  ≤ 2000 characters, and the employee's date can't be in the past **unless an edit leaves the saved date untouched** (HR's can: the
+  backend passes `allow_previous_dates`). One open (Draft/Pending) transfer per employee — the refusal arrives as a toast.
+- **Filters:** HR — Company → Employee, Current Location, Transferred Location (each paged and server-searched, one controller each) and
+  Status in the drawer, search in the field (`search` matches name or code); self — Status only, so the filter icon is in the app bar. The
+  backend's `transfer_applied` filter is not in the web UI and not offered.
+- **Details are one page, no tabs:** the transfer (status, applied, effective date, both locations, initiated by, requested / updated), the
+  employee (HR only) and the reason. Signatories open from an app-bar icon as an HRM modal — `SignatoryDetailsSection.hrm` for HR,
+  `.viewOnly` on the employee's page; decisions refetch the details **silently** and then the list.
+- **Test traps met here:** HR create is behind the FAB (expand it first); a toast raised by a client-side check can't be asserted after
+  `pumpAndSettle` (pump 6×100ms); pumping a second app into the same test reuses the first one's widget state (use one test per permission set).
+- Not exercised against a live backend: shapes are read from the serializers, `employee/urls.py` and the web pages. Not checked visually.
+
 ### Attendance Records file split
 
 `lib/screens/attendance/` — reference example of the

@@ -1929,6 +1929,56 @@ class ApiEndpoints {
   static const String hrmSignatoryOverrideReject =
       '$hrmSignatoryBaseUrl/override-reject/';
 
+  // ── Employee Working Location Transfers (HRM backend, `employee/` app) ────
+  // Two routers under `/api/employee/employee/…`:
+  //   employee-working-location-transfer-requests    → My Working Location
+  //                                                    Transfer Requests
+  //   employee-working-location-transfer-management  → Employee Working Location
+  //                                                    Transfer Management
+  // Both have `utils/`, `fetch/`, `{pk}/details/`, `create/`, `{pk}/update/`
+  // (PATCH), `{pk}/cancel/` (PATCH) and `{pk}/submit/` (POST). There is no
+  // delete. Only the management router has audit history.
+
+  // My Working Location Transfer Requests (self-service)
+  static const String myWorkingLocationTransferBaseUrl =
+      '$employeeBaseUrl/employee/employee-working-location-transfer-requests';
+  static const String myWorkingLocationTransferUtils =
+      '$myWorkingLocationTransferBaseUrl/utils/';
+  static const String myWorkingLocationTransferFetch =
+      '$myWorkingLocationTransferBaseUrl/fetch/';
+  static String myWorkingLocationTransferDetail(String pk) =>
+      '$myWorkingLocationTransferBaseUrl/$pk/details/';
+  static const String myWorkingLocationTransferCreate =
+      '$myWorkingLocationTransferBaseUrl/create/';
+  static String myWorkingLocationTransferUpdate(String pk) =>
+      '$myWorkingLocationTransferBaseUrl/$pk/update/';
+  static String myWorkingLocationTransferCancel(String pk) =>
+      '$myWorkingLocationTransferBaseUrl/$pk/cancel/';
+  static String myWorkingLocationTransferSubmit(String pk) =>
+      '$myWorkingLocationTransferBaseUrl/$pk/submit/';
+
+  // Employee Working Location Transfer Management (HR)
+  static const String employeeWorkingLocationTransferBaseUrl =
+      '$employeeBaseUrl/employee/employee-working-location-transfer-management';
+  static const String employeeWorkingLocationTransferUtils =
+      '$employeeWorkingLocationTransferBaseUrl/utils/';
+  static const String employeeWorkingLocationTransferFetch =
+      '$employeeWorkingLocationTransferBaseUrl/fetch/';
+  static String employeeWorkingLocationTransferDetail(String pk) =>
+      '$employeeWorkingLocationTransferBaseUrl/$pk/details/';
+  static const String employeeWorkingLocationTransferCreate =
+      '$employeeWorkingLocationTransferBaseUrl/create/';
+  static String employeeWorkingLocationTransferUpdate(String pk) =>
+      '$employeeWorkingLocationTransferBaseUrl/$pk/update/';
+  static String employeeWorkingLocationTransferCancel(String pk) =>
+      '$employeeWorkingLocationTransferBaseUrl/$pk/cancel/';
+  static String employeeWorkingLocationTransferSubmit(String pk) =>
+      '$employeeWorkingLocationTransferBaseUrl/$pk/submit/';
+  static const String employeeWorkingLocationTransferModelHistory =
+      '$employeeWorkingLocationTransferBaseUrl/model-history/';
+  static String employeeWorkingLocationTransferHistoryById(String pk) =>
+      '$employeeWorkingLocationTransferBaseUrl/$pk/history/';
+
   // ── Employee Offboarding (HRM backend, `employee/` app) ────────────────────
   // Five routers under `/api/employee/employee/…`:
   //   employee-resignation-requests          → My Resignation Requests

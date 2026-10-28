@@ -8,6 +8,7 @@ class LabelValueText extends StatelessWidget {
   final TextStyle? valueStyle;
   final double? fontSize;
   final double? labelFontSize;
+  final double? spacing;
 
   const LabelValueText({
     super.key,
@@ -18,6 +19,7 @@ class LabelValueText extends StatelessWidget {
     this.valueStyle,
     this.fontSize,
     this.labelFontSize,
+    this.spacing,
   });
 
   @override
@@ -26,7 +28,7 @@ class LabelValueText extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
-      spacing: widgetValue == null ? 4 : 0,
+      spacing: spacing ?? (widgetValue == null ? 4 : 0),
       children: [
         Text(
           label,

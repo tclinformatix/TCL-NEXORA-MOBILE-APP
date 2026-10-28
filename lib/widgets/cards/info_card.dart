@@ -114,8 +114,8 @@ class InfoRow extends StatelessWidget {
     int valueFlex = 1;
     if (valueWidget == null && value != null) {
       int totalLength = label.length + value!.length;
-      labelFlex = (1 / (value!.length / totalLength).clamp(0.3, 0.7)).floor();
-      valueFlex = (1 / (label.length / totalLength).clamp(0.3, 0.7)).floor();
+      labelFlex = ((1 / (value!.length / totalLength).clamp(0.3, 0.7))*10).floor();
+      valueFlex = ((1 / (label.length / totalLength).clamp(0.3, 0.7))*10).floor();
     }
 
     return Padding(
