@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
@@ -97,15 +98,64 @@ class _AuditHistoryTimelineTile extends StatelessWidget {
   String getPrettyJson(String unformattedText) {
     try {
       final decodedJson = jsonDecode(unformattedText);
-      return const JsonEncoder.withIndent(" ").convert(decodedJson);
+      return const JsonEncoder.withIndent("    ").convert(decodedJson);
     } catch (e) {
       return unformattedText;
     }
   }
 
+  Widget getValueDisplay({
+    required String label,
+    required String unformattedValue,
+    required TextStyle labelStyle,
+    required TextStyle valueStyle,
+  }) {
+    try {
+      final decodedJson = jsonDecode(unformattedValue);
+      if (decodedJson is String) throw Exception();
+      final formattedValue = const JsonEncoder.withIndent("   ").convert(decodedJson);
+
+      return LabelValueText(
+        label: '$label: ',
+        textStyle: labelStyle.copyWith(
+          color: labelStyle.color?.withAlpha(180),
+        ),
+        labelFontSize: labelStyle.fontSize,
+        widgetValue: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+          decoration: ShapeDecoration(
+            shape: RoundedSuperellipseBorder(
+              borderRadius: BorderRadius.circular(8),
+            ),
+            color: Colors.blue.withAlpha(30)
+          ),
+          child: Text(
+            formattedValue,
+            style: GoogleFonts.jetBrainsMono(
+              fontSize: valueStyle.fontSize! - 1,
+              color: valueStyle.color,
+              fontWeight: FontWeight.w600
+            ),
+          ),
+        ),
+      );
+
+    } catch (e) {
+      return TitleValueText(
+        title: '$label: ',
+        value: unformattedValue,
+        style: labelStyle,
+        valueStyle: valueStyle,
+      );
+    }
+  }
+
   Widget _changeItem(BuildContext context, AuditHistoryChange c) {
-    final labelStyle = Theme.of(context).textTheme.labelLarge;
-    final valueStyle = Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.bold);
+    final theme = Theme.of(context);
+    final textTheme = theme.textTheme;
+    final labelStyle = textTheme.bodyMedium?.copyWith(fontSize: textTheme.labelLarge?.fontSize);
+    final valueStyle = textTheme.labelLarge?.copyWith(fontWeight: FontWeight.bold);
     final fieldName = c.fieldName ?? c.field ?? 'N/A';
     final oldValue = c.oldValue != null && c.oldValue?.isNotEmpty == true ? c.oldValue! : 'N/A';
     final newValue = c.newValue != null && c.newValue?.isNotEmpty == true ? c.newValue! : 'N/A';
@@ -122,18 +172,22 @@ class _AuditHistoryTimelineTile extends StatelessWidget {
             valueStyle: valueStyle,
           ),
           const SizedBox(width: 10),
-          TitleValueText(
-            title: 'Old Value: ',
-            value: getPrettyJson(oldValue),
-            style: labelStyle,
-            valueStyle: valueStyle?.copyWith(color: AppTheme.dangerColor),
+          getValueDisplay(
+            label: 'Old Value',
+            unformattedValue: oldValue,
+            labelStyle: labelStyle!,
+            valueStyle: valueStyle!.copyWith(color: AppTheme.dangerColor),
           ),
           const SizedBox(width: 10),
-          TitleValueText(
-            title: 'New Value: ',
-            value: getPrettyJson(newValue),
-            style: labelStyle,
-            valueStyle: valueStyle?.copyWith(color: Colors.green),
+          getValueDisplay(
+            label: 'New Value',
+            unformattedValue: newValue,
+            labelStyle: labelStyle,
+            valueStyle: valueStyle.copyWith(
+              color: theme.brightness == Brightness.dark
+                  ? Colors.green
+                  : Colors.green.shade700
+            ),
           ),
         ],
       ),
@@ -167,6 +221,7 @@ class _AuditHistoryTimelineTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = resolveActionColor(item.actionType);
+    final textTheme = Theme.of(context).textTheme;
     return TimelineEntry(
       nodeSize: 18,
       connectorThickness: 2,
@@ -180,7 +235,7 @@ class _AuditHistoryTimelineTile extends StatelessWidget {
           ActionBadge(type: item.actionType),
           if (item.timeLabel != null) ...[
             const SizedBox(width: 6),
-            Text(item.timeLabel!, style: Theme.of(context).textTheme.labelLarge),
+            Text(item.timeLabel!, style: textTheme.labelLarge),
           ],
         ],
       ),
@@ -192,22 +247,22 @@ class _AuditHistoryTimelineTile extends StatelessWidget {
                 if (item.performedBy != null) ...[
                   IconLeadingRow(
                     icon: Icons.person,
-                    iconSize: Theme.of(context).textTheme.bodySmall?.fontSize,
+                    iconSize: textTheme.bodySmall?.fontSize,
                     child: TitleValueText(
                       title: 'Performed by: ',
                       value: item.performedBy,
-                      style: Theme.of(context).textTheme.labelLarge,
+                      style: textTheme.labelLarge,
                     ),
                   ),
                 ],
                 if (item.ipAddress != null) ...[
                   IconLeadingRow(
                     icon: Icons.language,
-                    iconSize: Theme.of(context).textTheme.bodySmall?.fontSize,
+                    iconSize: textTheme.bodySmall?.fontSize,
                     child: TitleValueText(
                       title: 'IP Address: ',
                       value: item.ipAddress,
-                      style: Theme.of(context).textTheme.labelLarge,
+                      style: textTheme.labelLarge,
                     ),
                   ),
                 ],
@@ -221,7 +276,7 @@ class _AuditHistoryTimelineTile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if ((item.summary ?? '').isNotEmpty) ...[
-              Text(item.summary!, style: Theme.of(context).textTheme.labelLarge),
+              Text(item.summary!, style: textTheme.labelLarge),
               const SizedBox(height: 6),
             ],
             _changesTable(context, item.changesMade),
