@@ -258,7 +258,7 @@ class _LoanTypeDetailsScreenState extends State<LoanTypeDetailsScreen> {
                 )
               : GenericChip(
                   label: details.loanCode,
-                  color: AppTheme.primaryColor,
+                  color: AppTheme.secondaryColor,
                   fontSize: chipTextStyle?.fontSize,
                 ),
         ),

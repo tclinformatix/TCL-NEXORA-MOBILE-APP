@@ -652,7 +652,7 @@ class LoanTypeListCard extends StatelessWidget {
               Container(
                 width: double.infinity,
                 margin: const EdgeInsets.only(right: 8),
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: ShapeDecoration(
                   color: Colors.blueGrey.withAlpha(40),
                   shape: RoundedSuperellipseBorder(
@@ -661,7 +661,6 @@ class LoanTypeListCard extends StatelessWidget {
                 ),
                 child: Wrap(
                   spacing: 30,
-                  runSpacing: 2,
                   children: [
                     TitleValueText(
                       title: 'Max Limit:',

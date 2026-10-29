@@ -24,7 +24,7 @@ String loanTypeMaxLimitLabel(LoanTypeModel type) {
 
 /// "5% per year": the rate is annual whatever the method.
 String loanTypeInterestLabel(LoanTypeModel type) =>
-    '${formatSalaryTypePercentage(type.interestRate)} / year';
+    '${formatSalaryTypePercentage(type.interestRate)} per year';
 
 /// "12 months" / "1 month".
 String loanTypePeriodLabel(int months) =>

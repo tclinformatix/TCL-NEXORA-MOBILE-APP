@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
@@ -92,6 +94,15 @@ class _AuditHistoryTimelineTile extends StatelessWidget {
 
   const _AuditHistoryTimelineTile({required this.item, required this.isLast});
 
+  String getPrettyJson(String unformattedText) {
+    try {
+      final decodedJson = jsonDecode(unformattedText);
+      return const JsonEncoder.withIndent(" ").convert(decodedJson);
+    } catch (e) {
+      return unformattedText;
+    }
+  }
+
   Widget _changeItem(BuildContext context, AuditHistoryChange c) {
     final labelStyle = Theme.of(context).textTheme.labelLarge;
     final valueStyle = Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.bold);
@@ -113,14 +124,14 @@ class _AuditHistoryTimelineTile extends StatelessWidget {
           const SizedBox(width: 10),
           TitleValueText(
             title: 'Old Value: ',
-            value: oldValue,
+            value: getPrettyJson(oldValue),
             style: labelStyle,
             valueStyle: valueStyle?.copyWith(color: AppTheme.dangerColor),
           ),
           const SizedBox(width: 10),
           TitleValueText(
             title: 'New Value: ',
-            value: newValue,
+            value: getPrettyJson(newValue),
             style: labelStyle,
             valueStyle: valueStyle?.copyWith(color: Colors.green),
           ),
