@@ -71,16 +71,15 @@ class ApiEndpoints {
   // `utils/` routes of the same router (one per section of an employee).
   static const String employeesBaseUrl = '$employeeBaseUrl/employee';
 
-  static const String employeesUtils = '$employeesBaseUrl/employee-basic-utils/';
+  static const String employeesUtils =
+      '$employeesBaseUrl/employee-basic-utils/';
   static const String employeesFetch = '$employeesBaseUrl/fetch-employees/';
   static String employeeDetail(String pk) => '$employeesBaseUrl/$pk/detail/';
   static String employeeDelete(String pk) => '$employeesBaseUrl/$pk/delete/';
   static String employeeHistoryById(String pk) =>
       '$employeesBaseUrl/$pk/history/';
-  static const String employeeModelHistory =
-      '$employeesBaseUrl/model-history/';
-  static const String employeeExportReport =
-      '$employeesBaseUrl/export-report/';
+  static const String employeeModelHistory = '$employeesBaseUrl/model-history/';
+  static const String employeeExportReport = '$employeesBaseUrl/export-report/';
 
   static String employeeUpdate(String pk) => '$employeesBaseUrl/$pk/update/';
   static String employeeStatusChangeHistory(String pk) =>
@@ -598,11 +597,11 @@ class ApiEndpoints {
   static const String leaveSignatoryLayerModelHistory =
       '$leaveSignatoryLayerBaseUrl/model-history/';
 
-
   // Payroll
 
   // Payroll Reports
-  static const String payrollReportsBaseUrl = '/service_payroll/payroll/reports';
+  static const String payrollReportsBaseUrl =
+      '/service_payroll/payroll/reports';
   static const String payrollReportsCatalogue =
       '$payrollReportsBaseUrl/catalogue/list/';
   static const String payrollReportsUtils =
@@ -711,6 +710,11 @@ class ApiEndpoints {
       '$messFoodingHeaderBaseUrl/$pk/submit/';
   static String messFoodingHeaderFinalize(String pk) =>
       '$messFoodingHeaderBaseUrl/$pk/finalize/';
+  // `{company_id, ids}`; each header is moved on its own and reported.
+  static const String messFoodingHeaderBulkSubmit =
+      '$messFoodingHeaderBaseUrl/bulk-submit/';
+  static const String messFoodingHeaderBulkFinalize =
+      '$messFoodingHeaderBaseUrl/bulk-finalize/';
   static const String messFoodingHeaderExportPdf =
       '$messFoodingHeaderBaseUrl/export-pdf/';
   static const String messFoodingHeaderModelHistory =
@@ -747,10 +751,12 @@ class ApiEndpoints {
       '$messFoodingCollectionBaseUrl/$pk/update/';
   static String messFoodingCollectionDelete(String pk) =>
       '$messFoodingCollectionBaseUrl/$pk/delete/';
-  static const String messFoodingCollectionBulkUpload =
-      '$messFoodingCollectionBaseUrl/bulk-upload/';
-  static const String messFoodingCollectionBulkTemplate =
-      '$messFoodingCollectionBaseUrl/bulk-download-template/';
+  // The job-based bulk upload (`bulk/options|template|upload|history|{job}/…`),
+  // which replaced `bulk-upload/` and `bulk-download-template/`. Excel, CSV and
+  // JSON, each under its own action; the header comes in as
+  // `mess_fooding_header_id` (template query / upload `params`).
+  static const String messFoodingCollectionBulkBaseUrl =
+      '$messFoodingCollectionBaseUrl/bulk';
   static const String messFoodingCollectionModelHistory =
       '$messFoodingCollectionBaseUrl/model-history/';
   static String messFoodingCollectionHistoryById(String pk) =>
@@ -1295,8 +1301,10 @@ class ApiEndpoints {
 
   // Loan Calculator (`loan-calculator → calculate`). Four POSTs; nothing is
   // saved. It sits beside `loan/`, not under it. Its lookups (companies,
-  // employees, loan types, active loans) are the Loan Management routes above.
+  // employees, loan types, settleable loans) are its own flag-based `utils/`
+  // (`loan-calculator → view`), no longer Loan Management's.
   static const String loanCalculatorBaseUrl = '/service_payroll/calculator';
+  static const String loanCalculatorUtils = '$loanCalculatorBaseUrl/utils/';
   static const String loanCalculatorInstallment =
       '$loanCalculatorBaseUrl/calculate-installment/';
   static const String loanCalculatorSchedule =
@@ -1305,6 +1313,20 @@ class ApiEndpoints {
       '$loanCalculatorBaseUrl/check-eligibility/';
   static String loanCalculatorEarlySettlement(String loanId) =>
       '$loanCalculatorBaseUrl/$loanId/early-settlement/';
+
+  // Loan Types (`loan-types`, a sibling of `loan/`). The old `fetch-loan-type/`
+  // and `fetch-by-company/` routes are gone; `fetch-all/` is also readable with
+  // `loan-calculator` or `loan-reports → view`.
+  static const String loanTypeBaseUrl = '/service_payroll/loan-types';
+  static const String loanTypeUtils = '$loanTypeBaseUrl/utils/';
+  static const String loanTypeFetch = '$loanTypeBaseUrl/fetch-all/';
+  static String loanTypeDetails(String pk) => '$loanTypeBaseUrl/$pk/details/';
+  static const String loanTypeCreate = '$loanTypeBaseUrl/create/';
+  static String loanTypeUpdate(String pk) => '$loanTypeBaseUrl/$pk/update/';
+  static String loanTypeDelete(String pk) => '$loanTypeBaseUrl/$pk/delete/';
+  static const String loanTypeModelHistory = '$loanTypeBaseUrl/model-history/';
+  static String loanTypeHistoryById(String pk) =>
+      '$loanTypeBaseUrl/$pk/history/';
 
   // My Loans (the signed-in employee's own loans). The `employee/` routes
   // answer to `my-loans` (or `employee-loan-request`); the management routes
@@ -2049,8 +2071,10 @@ class ApiEndpoints {
   // Resignation Policy
   static const String resignationPolicyBaseUrl =
       '$employeeBaseUrl/employee/company-resignation-policy-settings';
-  static const String resignationPolicyUtils = '$resignationPolicyBaseUrl/utils/';
-  static const String resignationPolicyFetch = '$resignationPolicyBaseUrl/fetch/';
+  static const String resignationPolicyUtils =
+      '$resignationPolicyBaseUrl/utils/';
+  static const String resignationPolicyFetch =
+      '$resignationPolicyBaseUrl/fetch/';
   static String resignationPolicyDetail(String pk) =>
       '$resignationPolicyBaseUrl/$pk/details/';
   static const String resignationPolicyCreate =
@@ -2067,8 +2091,10 @@ class ApiEndpoints {
   // Termination Policy
   static const String terminationPolicyBaseUrl =
       '$employeeBaseUrl/employee/company-termination-policy-settings';
-  static const String terminationPolicyUtils = '$terminationPolicyBaseUrl/utils/';
-  static const String terminationPolicyFetch = '$terminationPolicyBaseUrl/fetch/';
+  static const String terminationPolicyUtils =
+      '$terminationPolicyBaseUrl/utils/';
+  static const String terminationPolicyFetch =
+      '$terminationPolicyBaseUrl/fetch/';
   static String terminationPolicyDetail(String pk) =>
       '$terminationPolicyBaseUrl/$pk/details/';
   static const String terminationPolicyCreate =

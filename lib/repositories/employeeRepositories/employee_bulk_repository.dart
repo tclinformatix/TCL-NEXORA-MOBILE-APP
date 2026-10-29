@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:file_saver/file_saver.dart';
 
@@ -27,6 +29,12 @@ class EmployeeBulkEndpoints {
   /// Employee Deductions (`employee-deductions/bulk/…`).
   static const deductions = EmployeeBulkEndpoints(
     ApiEndpoints.employeeDeductionBulkBaseUrl,
+  );
+
+  /// Mess Fooding collection records (`mess-fooding-debited/bulk/…`). An upload
+  /// belongs to one header, which travels as `mess_fooding_header_id`.
+  static const messFoodingCollections = EmployeeBulkEndpoints(
+    ApiEndpoints.messFoodingCollectionBulkBaseUrl,
   );
 
   String get options => '$baseUrl/options/';
@@ -68,14 +76,19 @@ class EmployeeBulkRepository extends EmployeeDownloadingRepositoryBase {
     return employeeBulkSpecs(json['data']);
   }
 
-  /// `template/{format}/` — saves the template to the Downloads folder.
+  /// `template/{format}/` — saves the template to the Downloads folder. A
+  /// feature whose upload is scoped to a record (a mess fooding header) names it
+  /// in [params]; the server reads every query key but `spec`, `format` and
+  /// `company_id` as one.
   Future<DownloadResult> downloadTemplate({
     required int companyId,
     String? specKey,
     EmployeeBulkFormat format = EmployeeBulkFormat.xlsx,
+    Map<String, String> params = const {},
   }) => download(
     endpoint: endpoints.template(format),
     queryParams: {
+      ...params,
       'company_id': '$companyId',
       if (specKey != null && specKey.isNotEmpty) 'spec': specKey,
     },
@@ -89,13 +102,16 @@ class EmployeeBulkRepository extends EmployeeDownloadingRepositoryBase {
   );
 
   /// `upload/{format}/` — stores the file and starts checking it in the
-  /// background; the answer is the new job (status `QUEUED`).
+  /// background; the answer is the new job (status `QUEUED`). [params] is the
+  /// record the upload is scoped to, sent as the JSON `params` field the job
+  /// keeps (the template was built from the same values).
   Future<EmployeeBulkJob> upload({
     required int companyId,
     required PlatformFile file,
     String? specKey,
     bool strictMode = false,
     EmployeeBulkFormat format = EmployeeBulkFormat.xlsx,
+    Map<String, String> params = const {},
   }) async {
     final json = await postMultipart(
       endpoints.upload(format),
@@ -103,6 +119,7 @@ class EmployeeBulkRepository extends EmployeeDownloadingRepositoryBase {
         'company_id': '$companyId',
         if (specKey != null && specKey.isNotEmpty) 'spec': specKey,
         if (strictMode) 'strict_mode': 'true',
+        if (params.isNotEmpty) 'params': jsonEncode(params),
       },
       files: {'file': file},
       failureMessage: 'Upload failed',
@@ -218,4 +235,16 @@ class EmployeeDeductionBulkRepository extends EmployeeBulkRepository {
     required super.downloadManager,
     super.backend,
   }) : super(endpoints: EmployeeBulkEndpoints.deductions);
+}
+
+/// Mess Fooding collection records' bulk upload. It replaced the one-off
+/// `bulk-upload/` + `bulk-download-template/` pair, so it is the same framework
+/// as the employee features'; only the header it is opened from differs
+/// (`mess_fooding_header_id`, passed as `params`).
+class MessFoodingCollectionBulkRepository extends EmployeeBulkRepository {
+  MessFoodingCollectionBulkRepository({
+    required super.apiService,
+    required super.downloadManager,
+    super.backend,
+  }) : super(endpoints: EmployeeBulkEndpoints.messFoodingCollections);
 }

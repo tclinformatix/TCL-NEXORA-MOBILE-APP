@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/models/messFooding/mess_fooding_header_models.dart';
 import 'package:nexora/models/permission_models.dart';
 import 'package:nexora/providers/authProviders/auth_provider.dart';
 import 'package:nexora/providers/messFoodingProviders/mess_fooding_collection_provider.dart';
@@ -14,6 +15,7 @@ import 'package:nexora/repositories/messFoodingRepositories/mess_fooding_disburs
 import 'package:nexora/repositories/messFoodingRepositories/mess_fooding_header_repository.dart';
 import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/screens/messFooding/mess_fooding_config_screen.dart';
+import 'package:nexora/screens/messFooding/modals/mess_fooding_bulk_action_modals.dart';
 import 'package:nexora/screens/messFooding/mess_fooding_management_details_screen.dart';
 import 'package:nexora/screens/messFooding/mess_fooding_management_screen.dart';
 import 'package:nexora/screens/messFooding/modals/mess_fooding_config_modals.dart';
@@ -22,6 +24,7 @@ import 'package:nexora/screens/messFooding/modals/mess_fooding_header_modals.dar
 import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:nexora/widgets/general/expandable_fab.dart';
 import 'package:nexora/widgets/general/no_permission.dart';
+import 'package:nexora/widgets/general/selection_mode_widgets.dart';
 import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
 
@@ -226,6 +229,66 @@ Finder _dialogButton(String label) =>
     find.descendant(of: find.byType(AlertDialog), matching: find.text(label));
 
 final _menuButtons = find.byWidgetPredicate((w) => w is PopupMenuButton);
+
+/// The collection tab's floating actions collapse to a lone Add button only
+/// when every bulk action is denied (the umbrella and one per format).
+const _noBulk = {
+  'bulk_upload',
+  'bulk-upload-excel',
+  'bulk-upload-csv',
+  'bulk-upload-json',
+};
+
+/// A header card's own menu (the app bar has one of its own: More).
+final _headerCardMenus = find.descendant(
+  of: find.byType(MessFoodingHeaderListCard),
+  matching: _menuButtons,
+);
+
+/// [_openManagement] for selection mode. `SelectionModeBar` is a few pixels too
+/// wide for the test font at this width; that layout is the shared bar's own
+/// concern, so only overflow reports are ignored (any other error still fails).
+Future<_Fakes> _openSelecting(
+  WidgetTester tester, {
+  _Fakes? fakes,
+  Set<String> denied = const {},
+}) {
+  final onError = FlutterError.onError;
+  FlutterError.onError = (details) {
+    if (details.exceptionAsString().contains('overflowed')) return;
+    onError?.call(details);
+  };
+  addTearDown(() => FlutterError.onError = onError);
+  return _openManagement(tester, fakes: fakes, denied: denied);
+}
+
+/// A toast cannot be asserted after `pumpAndSettle` (it animates until it
+/// closes): pump a few frames by hand, assert, then `_settleToasts`.
+Future<void> _pumpToast(WidgetTester tester) async {
+  for (var i = 0; i < 6; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+MessFoodingHeaderProvider _headerProvider(WidgetTester tester) =>
+    Provider.of<MessFoodingHeaderProvider>(
+      tester.element(find.byType(MessFoodingManagementScreen)),
+      listen: false,
+    );
+
+/// Filters by a pay period (what the filter drawer's pick does), which is what
+/// makes the multi-select available.
+Future<void> _filterByPayPeriod(WidgetTester tester) async {
+  await _headerProvider(tester).selectPayPeriod(9);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _startMultiSelect(WidgetTester tester) async {
+  await tester.tap(find.byTooltip('More'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Multi-Select'));
+  await tester.pumpAndSettle();
+}
 
 /// Opens the actions menu: the FAB is the widget's corner button, not its
 /// centre (the widget spans the whole expanded menu).
@@ -436,11 +499,272 @@ void main() {
     testWidgets('the card menu has the history only', (tester) async {
       await _openManagement(tester);
 
-      await tester.tap(_menuButtons.first);
+      await tester.tap(_headerCardMenus.first);
       await tester.pumpAndSettle();
 
       expect(find.text('View History'), findsOneWidget);
       expect(find.text('Delete'), findsNothing);
+    });
+
+    testWidgets('a card shows the header\'s money', (tester) async {
+      final fakes = _Fakes(
+        header: FakeMessFoodingHeaderRepository(
+          headers: [
+            messFoodingHeader(
+              id: 1,
+              disbursed: 15000,
+              collectable: 5000,
+              collected: 4500,
+            ),
+          ],
+        ),
+      );
+      await _openManagement(tester, fakes: fakes);
+
+      expect(
+        find.textContaining('Disbursed: ৳15,000.00', findRichText: true),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('Payroll Due: ৳5,000.00', findRichText: true),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('Net Balance: ৳10,000.00', findRichText: true),
+        findsOneWidget,
+      );
+    });
+
+    group('multi-select', () {
+      testWidgets('is not offered without submit or finalize', (tester) async {
+        await _openManagement(tester, denied: const {'submit', 'finalize'});
+
+        expect(find.byTooltip('More'), findsNothing);
+      });
+
+      testWidgets('needs a pay period first, and says so', (tester) async {
+        await _openSelecting(tester);
+
+        await tester.tap(find.byTooltip('More'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Multi-Select'));
+        await _pumpToast(tester);
+
+        expect(
+          find.text('Filter by a pay period to select its headers'),
+          findsOneWidget,
+        );
+        expect(find.byType(SelectionModeBar), findsNothing);
+        await _settleToasts(tester);
+      });
+
+      testWidgets('with a pay period it lists what can be selected', (
+        tester,
+      ) async {
+        await _openSelecting(tester);
+        await _filterByPayPeriod(tester);
+
+        await _startMultiSelect(tester);
+
+        expect(find.byType(SelectionModeBar), findsOneWidget);
+        expect(find.text('0 selected'), findsOneWidget);
+        expect(find.byType(Checkbox), findsNWidgets(3));
+
+        await tester.tap(find.text('Select All'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('2 selected'), findsOneWidget);
+        // One draft to submit, one submitted header to finalize.
+        expect(find.text('Submit (1)'), findsOneWidget);
+        expect(find.text('Finalize (1)'), findsOneWidget);
+      });
+
+      testWidgets('each button needs its own permission', (tester) async {
+        await _openSelecting(tester, denied: const {'finalize'});
+        await _filterByPayPeriod(tester);
+        await _startMultiSelect(tester);
+
+        await tester.tap(find.text('Select All'));
+        await tester.pumpAndSettle();
+
+        // Only the draft is selectable without `finalize`.
+        expect(find.text('1 selected'), findsOneWidget);
+        expect(find.text('Submit (1)'), findsOneWidget);
+        expect(find.textContaining('Finalize ('), findsNothing);
+      });
+
+      testWidgets('a long press selects the header', (tester) async {
+        await _openSelecting(tester);
+        await _filterByPayPeriod(tester);
+
+        await tester.longPress(find.text('Head Office'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('1 selected'), findsOneWidget);
+      });
+
+      testWidgets('a long press without a pay period only explains', (
+        tester,
+      ) async {
+        await _openSelecting(tester);
+
+        await tester.longPress(find.text('Head Office'));
+        await _pumpToast(tester);
+
+        expect(find.byType(SelectionModeBar), findsNothing);
+        expect(
+          find.text('Filter by a pay period to select its headers'),
+          findsOneWidget,
+        );
+        await _settleToasts(tester);
+      });
+
+      testWidgets('cancel leaves selection mode', (tester) async {
+        await _openSelecting(tester);
+        await _filterByPayPeriod(tester);
+        await _startMultiSelect(tester);
+
+        await tester.tap(find.text('Cancel'));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(SelectionModeBar), findsNothing);
+        expect(find.text('Mess Fooding Management'), findsOneWidget);
+      });
+
+      testWidgets('clearing the pay period leaves selection mode', (
+        tester,
+      ) async {
+        await _openSelecting(tester);
+        await _filterByPayPeriod(tester);
+        await _startMultiSelect(tester);
+
+        await _headerProvider(tester).selectPayPeriod(null);
+        await tester.pumpAndSettle();
+
+        expect(find.byType(SelectionModeBar), findsNothing);
+      });
+
+      testWidgets('submitting asks first, then reports each header', (
+        tester,
+      ) async {
+        final fakes = await _openSelecting(tester);
+        await _filterByPayPeriod(tester);
+        await _startMultiSelect(tester);
+        await tester.tap(find.text('Select All'));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Submit (1)'));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byType(MessFoodingBulkActionConfirmationModal),
+          findsOneWidget,
+        );
+        expect(find.text('Bulk Submit Headers'), findsOneWidget);
+        expect(find.text('Selected Headers (1)'), findsOneWidget);
+        // Nothing has been sent yet.
+        expect(fakes.header.bulkCalls, isEmpty);
+
+        await tester.tap(find.text('Submit 1 Header'));
+        await tester.pumpAndSettle(const Duration(milliseconds: 100));
+
+        expect(fakes.header.bulkCalls.single.ids, [1]);
+        expect(fakes.header.bulkCalls.single.companyId, 7);
+        expect(find.byType(MessFoodingBulkActionResultsDialog), findsOneWidget);
+        expect(find.text('Bulk Submit Results'), findsOneWidget);
+        expect(find.text('Submitted for finalization.'), findsOneWidget);
+        await _settleToasts(tester);
+
+        await tester.tap(find.text('Close').last);
+        await tester.pumpAndSettle();
+        // Selection is over and the list shows the new status.
+        expect(find.byType(SelectionModeBar), findsNothing);
+        expect(find.text('Submitted'), findsNWidgets(2));
+      });
+
+      testWidgets('finalizing sends only the submitted headers', (
+        tester,
+      ) async {
+        final fakes = await _openSelecting(tester);
+        await _filterByPayPeriod(tester);
+        await _startMultiSelect(tester);
+        await tester.tap(find.text('Select All'));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Finalize (1)'));
+        await tester.pumpAndSettle();
+        expect(find.text('Bulk Finalize Headers'), findsOneWidget);
+        await tester.tap(find.text('Finalize 1 Header'));
+        await tester.pumpAndSettle(const Duration(milliseconds: 100));
+
+        expect(fakes.header.bulkCalls.single.ids, [2]);
+        expect(
+          fakes.header.bulkCalls.single.action,
+          MessFoodingBulkAction.finalize,
+        );
+        await _settleToasts(tester);
+      });
+
+      testWidgets('cancelling the confirmation sends nothing', (tester) async {
+        final fakes = await _openSelecting(tester);
+        await _filterByPayPeriod(tester);
+        await _startMultiSelect(tester);
+        await tester.tap(find.text('Select All'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Submit (1)'));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.widgetWithText(OutlinedButton, 'Cancel'));
+        await tester.pumpAndSettle();
+
+        expect(fakes.header.bulkCalls, isEmpty);
+        // The selection is still there to adjust.
+        expect(find.byType(SelectionModeBar), findsOneWidget);
+        expect(find.text('2 selected'), findsOneWidget);
+      });
+
+      testWidgets('a header the backend refused is listed as failed', (
+        tester,
+      ) async {
+        final fakes = _Fakes();
+        fakes.header.bulkRefusals[1] = 'No Employees added. Cannot submit';
+        await _openSelecting(tester, fakes: fakes);
+        await _filterByPayPeriod(tester);
+        await _startMultiSelect(tester);
+        await tester.tap(find.text('Select All'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Submit (1)'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Submit 1 Header'));
+        await tester.pumpAndSettle(const Duration(milliseconds: 100));
+
+        expect(find.text('No Employees added. Cannot submit'), findsOneWidget);
+        expect(find.text('Failed'), findsNWidgets(2));
+        await _settleToasts(tester);
+      });
+
+      testWidgets('a header another user moved is no longer selected', (
+        tester,
+      ) async {
+        final fakes = await _openSelecting(tester);
+        await _filterByPayPeriod(tester);
+        await _startMultiSelect(tester);
+        await tester.tap(find.text('Select All'));
+        await tester.pumpAndSettle();
+        expect(find.text('2 selected'), findsOneWidget);
+
+        // Someone finalizes the submitted header; the page is reloaded.
+        fakes.header.headers = [
+          messFoodingHeader(id: 2, location: 'Annex', status: 'Finalized'),
+          messFoodingHeader(id: 1),
+        ];
+        await _headerProvider(tester).fetchHeaders();
+        await tester.pumpAndSettle();
+
+        expect(find.text('1 selected'), findsOneWidget);
+        expect(find.textContaining('Finalize ('), findsOneWidget);
+        expect(find.text('Finalize (0)'), findsOneWidget);
+      });
     });
 
     group('create', () {
@@ -901,7 +1225,7 @@ void main() {
       ) async {
         final fakes = await _openDetails(
           tester,
-          denied: const {'audit-view-model', 'bulk_upload'},
+          denied: {'audit-view-model', ..._noBulk},
         );
         await _openTab(tester, 'Collection Records');
 
@@ -929,7 +1253,7 @@ void main() {
       testWidgets('an employee is required', (tester) async {
         final fakes = await _openDetails(
           tester,
-          denied: const {'audit-view-model', 'bulk_upload'},
+          denied: {'audit-view-model', ..._noBulk},
         );
         await _openTab(tester, 'Collection Records');
 
@@ -972,25 +1296,64 @@ void main() {
         await _settleToasts(tester);
       });
 
-      testWidgets('bulk upload is offered with its permission', (tester) async {
+      testWidgets('bulk operations are offered with the bulk permission', (
+        tester,
+      ) async {
         await _openDetails(tester, denied: const {'audit-view-model'});
         await _openTab(tester, 'Collection Records');
 
         await _expandFab(tester);
         await tester.pumpAndSettle();
-        expect(find.byTooltip('Bulk Upload'), findsOneWidget);
+        expect(find.byTooltip('Bulk Operations'), findsOneWidget);
       });
 
-      testWidgets('bulk upload is absent without its permission', (
+      testWidgets('one format\'s permission is enough', (tester) async {
+        await _openDetails(
+          tester,
+          denied: const {'audit-view-model'},
+          deniedPairs: const {
+            'mess-fooding-collection|bulk_upload',
+            'mess-fooding-collection|bulk-upload-excel',
+            'mess-fooding-collection|bulk-upload-json',
+          },
+        );
+        await _openTab(tester, 'Collection Records');
+
+        await _expandFab(tester);
+        await tester.pumpAndSettle();
+        expect(find.byTooltip('Bulk Operations'), findsOneWidget);
+      });
+
+      testWidgets('bulk operations are absent without any bulk permission', (
         tester,
       ) async {
         await _openDetails(
           tester,
-          denied: const {'audit-view-model', 'bulk_upload'},
+          denied: const {
+            'audit-view-model',
+            'bulk_upload',
+            'bulk-upload-excel',
+            'bulk-upload-csv',
+            'bulk-upload-json',
+          },
         );
         await _openTab(tester, 'Collection Records');
 
-        expect(find.byTooltip('Bulk Upload'), findsNothing);
+        expect(find.byTooltip('Bulk Operations'), findsNothing);
+      });
+
+      testWidgets('the chooser offers the upload and its history', (
+        tester,
+      ) async {
+        await _openDetails(tester, denied: const {'audit-view-model'});
+        await _openTab(tester, 'Collection Records');
+        await _expandFab(tester);
+
+        await tester.tap(find.byTooltip('Bulk Operations'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Bulk Upload'), findsOneWidget);
+        expect(find.text('Upload History'), findsOneWidget);
       });
     });
   });

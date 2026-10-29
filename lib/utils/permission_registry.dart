@@ -56,7 +56,6 @@ class PermissionFeature {
   static const leaveBalance = "leave-balance";
   static const leaveReports = "leave-reports";
   static const signatoryLayers = "signatory-layers";
-  static const hrLeaveRequests = "hr-leave-requests";
   static const employeeLeave = "employee-leave";
   static const payroll = "payroll";
   static const payrollSettings = "payroll-settings";

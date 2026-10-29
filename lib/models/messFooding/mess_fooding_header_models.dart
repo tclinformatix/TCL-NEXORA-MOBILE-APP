@@ -171,7 +171,8 @@ List<MessFoodingPayrollCollectionModel> _parseCollections(dynamic raw) {
 
 // ── Header ──────────────────────────────────────────────────────────────────
 
-/// A header as `list/` sends it.
+/// A header as `list/` sends it: the header plus its money (one annotated query
+/// for the page on the backend) and what its status still allows.
 class MessFoodingHeaderModel {
   final int id;
   final String companyName;
@@ -182,6 +183,25 @@ class MessFoodingHeaderModel {
   final String status;
   final List<MessFoodingPayrollCollectionModel> payrollCollections;
 
+  /// What the mess was disbursed (`total_disbursed`).
+  final double totalDisbursed;
+
+  /// What the collection records charge employees (`total_collectable`) — the
+  /// payroll deduction due.
+  final double totalCollectable;
+
+  /// What payroll has actually withheld (`total_collected`).
+  final double totalCollected;
+
+  /// Disbursed less collectable, the figure the header's own summary calls Net
+  /// Balance (`net_balance`).
+  final double netBalance;
+
+  /// A draft can be submitted, a submitted header finalized — whoever asks; the
+  /// caller's permission is a separate question.
+  final bool canSubmit;
+  final bool canFinalize;
+
   const MessFoodingHeaderModel({
     required this.id,
     required this.companyName,
@@ -189,6 +209,12 @@ class MessFoodingHeaderModel {
     required this.payPeriodName,
     required this.status,
     required this.payrollCollections,
+    this.totalDisbursed = 0,
+    this.totalCollectable = 0,
+    this.totalCollected = 0,
+    this.netBalance = 0,
+    this.canSubmit = false,
+    this.canFinalize = false,
   });
 
   factory MessFoodingHeaderModel.fromJson(Map<String, dynamic> json) {
@@ -199,6 +225,12 @@ class MessFoodingHeaderModel {
       payPeriodName: json['pay_period_name'] as String? ?? '',
       status: json['status'] as String? ?? '',
       payrollCollections: _parseCollections(json['payroll_collections']),
+      totalDisbursed: messFoodingDouble(json['total_disbursed']),
+      totalCollectable: messFoodingDouble(json['total_collectable']),
+      totalCollected: messFoodingDouble(json['total_collected']),
+      netBalance: messFoodingDouble(json['net_balance']),
+      canSubmit: json['can_submit'] as bool? ?? false,
+      canFinalize: json['can_finalize'] as bool? ?? false,
     );
   }
 
@@ -294,4 +326,105 @@ class MessFoodingHeaderDetailModel {
 
   double get shortfall =>
       payrollCollections.fold(0, (sum, c) => sum + c.shortfall);
+}
+
+// ── Bulk submit / finalize ──────────────────────────────────────────────────
+
+/// The two moves a selection of headers can be given in one request.
+enum MessFoodingBulkAction {
+  submit(
+    title: 'Bulk Submit',
+    verb: 'submit',
+    pastTense: 'submitted',
+    note:
+        'Submitted headers can no longer be edited, and everyone who can '
+        'finalize them is notified. A header with no collection entries '
+        'cannot be submitted.',
+  ),
+  finalize(
+    title: 'Bulk Finalize',
+    verb: 'finalize',
+    pastTense: 'finalized',
+    note:
+        'Finalized headers are locked, and their collection amounts are '
+        'charged in the next payroll run for the pay period. This cannot be '
+        'undone from here.',
+  );
+
+  final String title;
+  final String verb;
+  final String pastTense;
+  final String note;
+
+  const MessFoodingBulkAction({
+    required this.title,
+    required this.verb,
+    required this.pastTense,
+    required this.note,
+  });
+}
+
+/// What happened to one header of a bulk submit / finalize.
+class MessFoodingBulkActionItem {
+  final int id;
+  final String location;
+  final String payPeriod;
+  final bool success;
+
+  /// The header's status after a success (`"Submitted"`); empty on a failure.
+  final String status;
+  final String message;
+
+  const MessFoodingBulkActionItem({
+    required this.id,
+    required this.location,
+    required this.payPeriod,
+    required this.success,
+    required this.status,
+    required this.message,
+  });
+
+  factory MessFoodingBulkActionItem.fromJson(Map<String, dynamic> json) {
+    return MessFoodingBulkActionItem(
+      id: messFoodingInt(json['id']),
+      location: json['location']?.toString() ?? '',
+      payPeriod: json['pay_period']?.toString() ?? '',
+      success: json['success'] as bool? ?? false,
+      status: json['status']?.toString() ?? '',
+      message: json['message']?.toString() ?? '',
+    );
+  }
+}
+
+/// The answer of `bulk-submit/` and `bulk-finalize/`: a report per header, never
+/// all-or-nothing, so a 200 can hold failures.
+class MessFoodingBulkActionResult {
+  final List<MessFoodingBulkActionItem> results;
+  final int successCount;
+  final int failedCount;
+  final String message;
+
+  const MessFoodingBulkActionResult({
+    required this.results,
+    required this.successCount,
+    required this.failedCount,
+    required this.message,
+  });
+
+  factory MessFoodingBulkActionResult.fromJson(Map<String, dynamic> json) {
+    final raw = json['results'];
+    return MessFoodingBulkActionResult(
+      results: raw is List
+          ? raw
+                .whereType<Map<String, dynamic>>()
+                .map(MessFoodingBulkActionItem.fromJson)
+                .toList(growable: false)
+          : const [],
+      successCount: messFoodingInt(json['success_count']),
+      failedCount: messFoodingInt(json['failed_count']),
+      message: json['message']?.toString() ?? '',
+    );
+  }
+
+  bool get hasFailures => failedCount > 0;
 }

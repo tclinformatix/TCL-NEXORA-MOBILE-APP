@@ -131,8 +131,7 @@ abstract class MessFoodingRepositoryBase {
   }
 }
 
-/// A repository that also downloads files (the header's PDF, the collection
-/// template).
+/// A repository that also downloads files (the header's PDF).
 abstract class MessFoodingDownloadingRepositoryBase
     extends MessFoodingRepositoryBase {
   @protected

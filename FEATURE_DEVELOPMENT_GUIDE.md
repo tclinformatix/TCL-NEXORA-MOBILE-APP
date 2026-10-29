@@ -1796,7 +1796,7 @@ maps it). The API is in `loan_calculator_api_doc.txt`. It is the first screen he
 page**: a tab bar of four independent forms, each with its result under it.
 
 **Files:** `lib/models/loan/loan_calculator_models.dart` (`LoanCalculationMethod`, one result model per tool),
-`lib/repositories/loanRepositories/loan_calculator_repository.dart` (the four POSTs),
+`lib/repositories/loanRepositories/loan_calculator_repository.dart` (the four POSTs + `fetchUtils` over `calculator/utils/`),
 `lib/providers/loanProviders/loan_calculator_provider.dart`, `lib/screens/loan/loan_calculator_screen.dart` (shell,
 permission gate, `TabBar`), `utils/loan_calculator_tabs.dart` (Installment, Schedule),
 `utils/loan_calculator_lookup_tabs.dart` (Eligibility, Early Settlement), `utils/loan_calculator_widgets.dart`
@@ -1813,14 +1813,20 @@ permission gate, `TabBar`), `utils/loan_calculator_tabs.dart` (Installment, Sche
   tab or be cleared by something else — the results, and the picked employee / loan type / loan, which belong to the
   company and are cleared with it. Test consequence: kept-alive tabs stay in the tree, so a label alone (`Loan Amount`)
   is ambiguous — scope finders `find.descendant(of: find.byType(LoanScheduleTab), …)`.
-- **Lookups are another feature's, and say so.** Companies, employees, loan types and the loans to settle are
-  *Loan Management's* routes (`loan-management → view`) — exactly the web's choice — so the calculator provider takes
-  `LoanManagementRepository` as a second dependency (`lookups`) instead of duplicating five calls, and a user holding
-  only `loan-calculator` still runs the first two tabs; the other two show the 403 message with a Retry. The company
-  picker therefore sits in those two tabs, not above the tab bar as on the web.
-- **Early settlement lists ACTIVE *and* DISBURSED loans** (two `fetch/` calls, merged newest first). The web lists
-  ACTIVE only, which leaves out a loan that has been paid out but not yet had its first deduction; payroll recovers
-  from both and the route does not check status.
+- **Lookups are the calculator's own, flag-based and paged.** `calculator/utils/` (permission `loan-calculator → view`,
+  so a calculator-only user never meets a 403) follows the new utils convention: `static=true` → companies (and the
+  calculation methods); `employee=true` → paged `employees` (+ `employee_search`, `employees_page`); `loan_type=true` →
+  `loan_types` (active only, up to 200, with `max_loan_calculation_type`, `max_loan_percentage`, `interest_method`;
+  `loan_type_search`); `loan=true` → `loans` (DISBURSED / ACTIVE only; `loan_search`, `loans_page`). The provider fetches
+  the companies, then **one batched call** (`fetchLookups`) for employee + loan type + loan; the settlement dropdown is a
+  server-searched, paged `LoanSettlementOption` list (`searchLoans` / `loadMoreLoans`), and the picked loan is kept apart
+  from the list so a new search doesn't lose it. The repository drops the other lists' flags from a carried `next` page
+  query. `LoanManagementRepository` is now only the second dependency (`loanRepository`) used to post **Apply for This
+  Loan**. The old design borrowed Loan Management's routes (`loan-management → view`) and so 403'd calculator-only users.
+- **Early settlement lists what payroll can recover.** The backend's `loan=true` flag returns DISBURSED *and* ACTIVE loans
+  in one list (a loan paid out but not yet deducted from is still settleable), so there is no longer a two-call merge.
+- **A PERCENTAGE loan type has no fixed ceiling.** `LoanTypeOptionModel.maxLoanAmount` is forced to null for those types
+  (the web ignores it too); the eligibility check validates against `maxLoanPercentage` of salary on the server.
 - **Eligibility validates against the type's ceilings before asking**, through the same `checkLoanTerms` and
   `LoanTypeReferenceCard` as the loan form — the check route itself ignores the repayment-period ceiling, and the
   web's calculator mirrors the form so it "cannot propose a tenure the application would reject". The tenure is always
@@ -1843,6 +1849,36 @@ permission gate, `TabBar`), `utils/loan_calculator_tabs.dart` (Installment, Sche
   (12% over 6 installments = 6% of the principal); loan creation and the form's preview charge the rate once over the
   whole loan and round the installment to whole units. They agree at 12 installments and differ otherwise.
 - Not exercised against a live backend: shapes are read from the serializers and the web.
+
+### Loan Types (`lib/screens/loan/loan_types_screen.dart`)
+
+The catalogue Loan Management and the calculator read their types from. Feature `loan-types` (`PermissionFeature.loanTypes`, route
+`AppRoutes.loanTypes` = `/loan/loan-types`; the sidebar entry already existed). It was left out while the backend was the old
+`fetch-loan-type` / `fetch-by-company` style; the viewset now follows the new conventions (`/api/service_payroll/loan-types/`: `utils`,
+`fetch-all`, `{pk}/details|update|delete|history`, `create`, `model-history`). A copy of [Bonus Types](#bonus-types--bonus-records-libscreenssalary)
+in shape: company-scoped list with filters → details page → one create / edit modal, with audit history.
+
+**Files:** `models/loan/loan_type_models.dart` (`LoanTypeModel`, `LoanTypeDetailModel`, `LoanTypesListResponseModel`, `LoanTypeUtilsResponse`, the built-in
+choice lists), `repositories/loanRepositories/loan_type_repository.dart`, `providers/loanProviders/loan_type_provider.dart` (app-wide list) and
+`loan_type_details_provider.dart` (route-scoped), `screens/loan/loan_types_screen.dart` (+ `LoanTypeListCard`), `loan_type_details_screen.dart`,
+`modals/loan_type_modals.dart` (`LoanTypeFormModal`), `utils/loan_type_utils.dart` (labels, limits, `validateLoanTypeForm`). Company, history and choice
+models are the salary types' (`SalaryTypeCompanyModel`, `SalaryTypeChoice`, `SalaryTypeHistoryByIdData`). Tests: `test/helpers/loan_type_fixtures.dart`,
+`test/models/loan_type_models_test.dart`, `test/providers/loan_type_providers_test.dart`, `test/widgets/loan_type_screens_test.dart`.
+
+- **Choices come from `utils/?static=true`** — companies plus `repayment_types`, `max_loan_calculation_types`, `interest_methods` as `{VALUE: label}` maps.
+  The app has built-in lists (`defaultLoanRepaymentTypes` …) that a missing key leaves in place, so the details page's edit form, which loads utils
+  best-effort, still has its dropdowns when that call fails.
+- **The code is the server's.** `loan_code` is generated on create (sending one is refused), and neither it nor the company can change afterwards, so the
+  edit payload carries neither; the company dropdown exists on create only.
+- **Fixed vs percentage.** A FIXED type sends `max_loan_amount` and a null percentage; a PERCENTAGE type sends `max_loan_percentage` and a null amount (the
+  form clears whichever the type does not use). The percentage is capped at **999.99** in the form: the serializer's message says 1000 but the column is
+  `max_digits=5, decimal_places=2`. Name ≤ 100 chars, repayment period ≥ 1 month, interest rate 0–100 (annual). The same limit-type / interest-method
+  fields now also reach `LoanTypeOptionModel` for the loan forms and the calculator.
+- **Delete is refused once a loan exists** ("Deactivate it instead"); the page shows the backend's message and stays. Filters: `is_active`, `allow_multiple`,
+  `repayment_type`, `max_loan_calculation_type` (sent as the app's `limitType`), `interest_method`, `search`. Reading the list also works with
+  `loan-calculator` / `loan-reports` view, but the screen itself is gated on `loan-types → view`.
+- **The details route takes an `int` argument** (`AppRoutes.loanTypeDetails` = `/loan/loan-types/details`).
+- Not exercised against a live backend: shapes are read from the serializers and the web page.
 
 ### Employee Leave Management (`lib/screens/leaveManagement/`)
 
@@ -2803,7 +2839,8 @@ mounts four routers under `/api/mess-fooding/` — `mess-fooding` (Config), `mes
 (`util/`, `mess-fooding-header-util/`, `mess-fooding-credited-util/`, `mess-fooding-debited-util/`).
 
 **Files:** `models/messFooding/mess_fooding_{common,config,header,entry}_models.dart`; `repositories/messFoodingRepositories/`
-(`mess_fooding_repository_base.dart` — JSON helpers + history, and a downloading subclass — then one repository per router);
+(`mess_fooding_repository_base.dart` — JSON helpers + history — then one repository per router; collection bulk upload goes through
+`EmployeeBulkRepository`'s `MessFoodingCollectionBulkRepository`);
 `providers/messFoodingProviders/` (`MessFoodingConfigProvider`, `MessFoodingHeaderProvider`, `MessFoodingHeaderDetailsProvider`, the two
 tab providers over `MessFoodingEntryProviderBase<T>`, three form-owned option providers, and the `MessFoodingPermissionsMixin` /
 `MessFoodingHistoryMixin`); screens `mess_fooding_config_screen.dart`, `mess_fooding_management_screen.dart`,
@@ -2832,11 +2869,23 @@ tab providers over `MessFoodingEntryProviderBase<T>`, three form-owned option pr
   arrive with every page of `mess-fooding-debited/list/`, so the details provider asks for a page of one (`fetchTotals`) and a tab calls it
   again after any change. "Collectable" (charged) and "collected" (withheld by payroll, what the accrual voucher credits) are different
   numbers; the collected line turns to a warning while there is a gap.
-- **Bulk upload uses the underscored action.** The collection viewset guards it with `bulk_upload`, not the `bulk-upload` the rest of the app
-  uses (`PermissionAction.bulkUpload`), so there is a second constant, `bulkUploadSnakeCase`. The workbook is read with openpyxl, so the picker
-  allows `.xlsx` only. The upload is all-or-nothing and a refusal comes back as `400 {"error": "<python repr of {'row_errors': [...]}>"}` — a
-  stringified dict, because the util raises `ValueError(dict)` — which `parseMessFoodingBulkRowErrors` pulls the rows back out of (Python's repr
-  double-quotes a message that holds a single quote).
+- **Collection bulk upload is the shared, job-based bulk framework.** The old `bulk-upload/` / `bulk-download-template/` routes are gone (they
+  404); the collections router now mounts `mess-fooding-debited/bulk/…` (`options`, `template/{excel,csv,json}`, `upload/{excel,csv,json}`,
+  `history`, `{uuid}/status|rows|error-report|commit|cancel`), the same engine Employee Benefits & Deductions use, so the tab reuses
+  `EmployeeBulkUploadModal` / `EmployeeBulkHistoryModal` with `MessFoodingCollectionBulkRepository` (`EmployeeBulkEndpoints.messFoodingCollections`).
+  Excel, CSV and JSON are all supported for template and upload; which ones are offered comes from the user's permissions (umbrella `bulk_upload`
+  grants all three, or `bulk-upload-excel|csv|json` one each — `MessFoodingCollectionProvider.bulkFormats`). The header scope travels as `params`:
+  the template takes `mess_fooding_header_id` as a query param, the upload sends `params` as a JSON-string multipart field
+  (`EmployeeBulkUploadModal(params: …)` → `EmployeeBulkUploadProvider.params`). The tab has one FAB entry, "Bulk Operations", that opens a chooser
+  (Bulk Upload / Upload History); a finished job refreshes the list and the header's totals.
+- **The header list carries totals and per-row flags.** `mess-fooding-header/list/` returns `total_disbursed`, `total_collectable`,
+  `total_collected`, `net_balance`, `can_submit` (DRAFT) and `can_finalize` (SUBMITTED); the card shows the figures and has no tap target of its own
+  (the card menu / selection mode drive it).
+- **Multi-select and bulk submit / finalize** (`MessFoodingHeaderProvider` mixes in `SelectionModeMixin<int>`): app-bar "More" → Multi-Select,
+  long press also starts it. As on the web it needs a **pay period filter** (else a toast asks for one) and works per page; only headers whose
+  `can_submit` / `can_finalize` allows the action are selectable. `POST bulk-submit/` / `bulk-finalize/` (`{company_id, ids}`, max 500) is never
+  all-or-nothing: the answer lists each header's outcome, shown in `MessFoodingBulkActionResultsDialog`. Selection mode exits and the page reloads
+  after any answer (headers move state); a failed call keeps the selection. Permissions are `submit` / `finalize` on `mess-fooding-management`.
 - **Forms don't let the API be the validator for a closed pay period.** Entries can only be written to an `OPEN` period, so the entry forms show
   a warning and disable the button when the header's pay period isn't open; dates are picked inside the period. The collection form shows the
   remaining disbursement budget (`credited - debited`, plus the record's own amount when editing) because the backend refuses a collection that
@@ -2844,8 +2893,6 @@ tab providers over `MessFoodingEntryProviderBase<T>`, three form-owned option pr
 - **Utils keys to remember:** the header utils list is `payperiods` (one word) and its `mess_fooding` rows are `{id, company__name,
   location__name}`; the web's header modal reads `pay_periods` and `pk` / `location_name`, which never match, so read the backend.
   `CompanyLocationListSerializer` has no `location_code`, so the web's "Location Code" row never shows; the app doesn't offer one.
-- **Backend loose end (not the app's):** `submit` looks up the users to notify with `Permission.objects.filter(feature__name='mess-fooding-header',
-  action__name__in=['finalize'])`, but the viewset's feature was renamed to `mess-fooding-management` (commit 6e83dd72), so no one is notified.
 - **Test traps met here:** `TitleValueText` is rich text, so assert it with `find.textContaining(…, findRichText: true)`; tapping an
   `ExpandableFab` by type hits the middle of its (expanded-size) box, so tap its `FloatingActionButton`; the third tab starts off-screen on a
   phone (`ensureVisible` before tapping it); a dropdown hint that the page behind repeats ("July 2026") needs `.last`.
@@ -3168,7 +3215,9 @@ providers `employee_pay_items_provider.dart` (list; `EmployeeBenefitsProvider` /
   `EmployeeBulkFormat` (`xlsx` / `csv` / `json`: route segment, picker extensions, template extension, permission action), and on the sheets `repository`,
   `formats`, `title`, `intro`, `rowNoun`. `EmployeeBulkUploadModal(repository:)` re-provides the repository to its subtree, so the rows list needs no change.
   Employees pass nothing and behave as before (Excel only). The benefit / deduction repositories are `EmployeeBenefitBulkRepository` /
-  `EmployeeDeductionBulkRepository` (subclasses, so both register next to the employee one). **Formats come from permissions, not from the server:** this
+  `EmployeeDeductionBulkRepository` (subclasses, so both register next to the employee one); Mess Fooding collections add
+  `MessFoodingCollectionBulkRepository` and the sheets' `params` (a feature scoped to a parent record: query params on the template download, a JSON
+  `params` field on the upload). **Formats come from permissions, not from the server:** this
   backend's `options/` has no per-format `allowed` list; the umbrella `bulk_upload` grants all three, otherwise `bulk-upload-excel|csv|json` each grant
   their own, and the sheet shows a chooser only when more than one is held. The CSV template is a **zip** (a file per sheet; a lone `.csv` also uploads);
   the error report is always asked for as `?format=xlsx` so its name is true.
@@ -3271,7 +3320,7 @@ configuration. See [Reports catalogue and report screens](#reports-catalogue-and
 | State shared by two providers (a mixin over `ChangeNotifier`) | `SalaryAdvanceErpPickersMixin` (`lib/providers/salaryAdvanceProviders/salary_advance_erp_pickers_mixin.dart`) |
 | A create/edit form whose limit comes from the server (a card + meters, a limit-aware amount field with slider and quick picks, per-item choices that re-project, option lists judged per selected employee, a blocking warning) | `SalaryAdvanceFormModal` + `utils/salary_advance_headroom_widgets.dart` — see [Pass 4](#pass-4-single-period-advances-and-the-advance-headroom) |
 | Sending the user to another feature's create form with it already filled in (a typed route argument the target list screen opens its form from, once) | `EarlyPayoutPrefill` + `openEarlyPayoutRequest` (`utils/early_payout_prefill.dart`), consumed by `EarlyPayoutsListScreen` — see [Early payout prefill](#early-payout-prefill-the-hook-for-other-screens) |
-| A screen of independent what-if tools (tab bar of forms, result under each, nothing saved), with lookups borrowed from another feature and a hand-off into that feature's create form | `lib/screens/loan/loan_calculator_screen.dart` — see the [Loan Calculator case study](#loan-calculator-libscreensloanloan_calculator_screendart) |
+| A screen of independent what-if tools (tab bar of forms, result under each, nothing saved), with its own flag-based, paged `calculator/utils/` lookups and a hand-off into that feature's create form | `lib/screens/loan/loan_calculator_screen.dart` — see the [Loan Calculator case study](#loan-calculator-libscreensloanloan_calculator_screendart) |
 | A lending-shaped feature (terms form with per-type ceilings, schedule, disbursement) built mostly from another's parts: a shared repository base, ERP-picker interface, generic overview modal and public tab chrome | `lib/screens/loan/` — see the [Loan Management & My Loans case study](#loan-management--my-loans-libscreensloan) |
 | A fake repository + fake `PermissionsProvider` rendering a whole details screen in a widget test | `test/widgets/salary_advance_details_screen_test.dart` |
 | A multi-series (2+ named lines) trend chart | `AppMultiTrendChart` + `ChartSeries` in `lib/widgets/charts/app_charts.dart`, used by `modals/salary_advance_overview_modal.dart`'s "Disbursed vs Recovered" panel |
@@ -3298,7 +3347,8 @@ configuration. See [Reports catalogue and report screens](#reports-catalogue-and
 | A full-screen editor with a live preview that stays on screen: zoomable page above, draggable multi-snap tool sheet below, re-orderable expandable block list | `ApplicationTemplateEditorScreen` + `utils/template_editor_sheet.dart` + `utils/template_preview_viewport.dart` + `utils/template_block_tile.dart` — see [§7](#split-view-editor-live-preview-above-draggable-tool-sheet-below) |
 | A list whose rows open a details page with a **permission-driven tab list** (a tab per related feature the user may view, a single-tab fallback with no `TabBar`), a summary fed by another feature's list, workflow actions (confirm → submit / finalize) in the app bar and a PDF export | `MessFoodingManagementDetailsScreen` + `MessFoodingHeaderDetailsProvider` — see the [Mess Fooding case study](#mess-fooding-config--management-libscreensmessfooding) |
 | A tab that is the same list for two features (search + date-range sheet, summary slot, add / edit / delete / history, extra FAB actions) over one provider base | `MessFoodingEntryTab<T, P>` + `MessFoodingEntryProviderBase<T>` (`lib/providers/messFoodingProviders/`), configured by `MessFoodingDisbursementsTab` / `MessFoodingCollectionsTab` |
-| Bulk upload of a header's rows where the backend refuses the whole file and names the bad rows in a stringified dict | `MessFoodingBulkUploadModal` + `MessFoodingCollectionProvider` + `parseMessFoodingBulkRowErrors` |
+| Job-based bulk upload scoped to a parent record (template query param + `params` field), offered from a FAB chooser with upload history | `MessFoodingCollectionsTab` + `EmployeeBulkUploadModal(params:)` + `MessFoodingCollectionBulkRepository` |
+| Multi-select on a list with per-row eligibility flags, a confirm step and a per-record results dialog | `MessFoodingManagementScreen` + `MessFoodingHeaderProvider` (`SelectionModeMixin`) + `mess_fooding_bulk_action_modals.dart` |
 | Two features that are the same record under two names (a company's named setting, list + details page + create/edit form), where one screen, two providers and one form are shared and the thin files only name the provider, titles, routes and endpoints | `OffboardingPoliciesScreen` + `OffboardingPolicyDetailsScreen` + `OffboardingPoliciesProviderBase` + `OffboardingPolicyFormModal`, configured by `ResignationPolicyScreen` / `TerminationPolicyScreen` — see the [Employee Offboarding case study](#employee-offboarding-libscreensoffboarding) |
 | A create/edit form whose option lists (a company's paged notice policies, optionally its employees) come from narrow source interfaces, so a self-service and an HR repository can both feed it | `OffboardingFormProvider` + `OffboardingNoticePolicySource` / `OffboardingEmployeeSource` (`offboarding_repository_base.dart`), used by `ResignationFormModal` and `TerminationFormModal` |
 | An update that must be able to **clear** optional fields on a partial PATCH (send `''`, keep `0` distinct from empty) with a multipart file | `ResignationFormData.toFields` / `TerminationFormData.toFields` + `OffboardingRepositoryBase.sendMultipart` |

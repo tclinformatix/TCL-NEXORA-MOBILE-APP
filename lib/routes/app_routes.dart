@@ -87,6 +87,8 @@ import '../screens/salary/salary_structure_details_screen.dart';
 import '../screens/salary/salary_structures_screen.dart';
 import '../screens/loan/loan_details_screen.dart';
 import '../screens/loan/loan_management_screen.dart';
+import '../screens/loan/loan_type_details_screen.dart';
+import '../screens/loan/loan_types_screen.dart';
 import '../screens/loan/loan_reports_screen.dart';
 import '../screens/loan/my_loan_details_screen.dart';
 import '../screens/loan/my_loans_screen.dart';
@@ -302,6 +304,8 @@ class AppRoutes {
   static const String loanSettings = '/loan/loan-settings';
   static const String loanReports = '/loan/loan-reports';
   static const String loanCalculator = '/loan/loan-calculator';
+  static const String loanTypes = '/loan/loan-types';
+  static const String loanTypeDetails = '/loan/loan-types/details';
   static const String loanManagement = '/loan/loan-management';
   static const String loanManagementDetails = '/loan/loan-management-details';
   static const String myLoans = '/loan/my-loans';
@@ -550,6 +554,7 @@ class AppRoutes {
         'loan-settings' => AppRoutes.loanSettings,
         'loan-reports' => AppRoutes.loanReports,
         'loan-calculator' => AppRoutes.loanCalculator,
+        'loan-types' => AppRoutes.loanTypes,
         'loan-management' => AppRoutes.loanManagement,
         'my-loans' => AppRoutes.myLoans,
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
@@ -669,7 +674,8 @@ class AppRoutes {
 
     home: (context) => const DashboardAnalyticsScreen(),
     dashboardsAnalytics: (context) => const DashboardAnalyticsScreen(),
-    dashboardApprovalReports: (context) => const DashboardApprovalReportsScreen(),
+    dashboardApprovalReports: (context) =>
+        const DashboardApprovalReportsScreen(),
     dashboardApprovalReport: (context) => const DashboardApprovalReportScreen(),
 
     employeesEmployeeList: (context) => const EmployeeListScreen(),
@@ -679,7 +685,8 @@ class AppRoutes {
       return EmployeeDetailsScreen(employeeId: args);
     },
     employeesEditEmployee: (context) {
-      final args = ModalRoute.of(context)?.settings.arguments as EmployeeEditArgs;
+      final args =
+          ModalRoute.of(context)?.settings.arguments as EmployeeEditArgs;
       return EditEmployeeScreen(args: args);
     },
     employeeSalaryStructures: (context) =>
@@ -825,6 +832,11 @@ class AppRoutes {
     loanSettings: (context) => const LoanSettingsScreen(),
     loanReports: (context) => const LoanReportsScreen(),
     loanCalculator: (context) => const LoanCalculatorScreen(),
+    loanTypes: (context) => const LoanTypesScreen(),
+    loanTypeDetails: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments as int;
+      return LoanTypeDetailsScreen(loanTypeId: args);
+    },
     loanManagement: (context) => const LoanManagementScreen(),
     loanManagementDetails: (context) {
       final args =

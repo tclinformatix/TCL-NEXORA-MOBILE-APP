@@ -661,6 +661,8 @@ class FakeEmployeeBulkRepository extends Fake
   int templateDownloads = 0;
   final List<EmployeeBulkFormat> templateFormats = [];
   final List<EmployeeBulkFormat> uploadFormats = [];
+  final List<Map<String, String>> templateParams = [];
+  final List<Map<String, String>> uploadParams = [];
   final List<String> errorReports = [];
   int statusCalls = 0;
 
@@ -676,9 +678,11 @@ class FakeEmployeeBulkRepository extends Fake
     required int companyId,
     String? specKey,
     EmployeeBulkFormat format = EmployeeBulkFormat.xlsx,
+    Map<String, String> params = const {},
   }) async {
     templateDownloads++;
     templateFormats.add(format);
+    templateParams.add(params);
     return const DownloadResult(
       fileName: 'employee_bulk_upload_template.xlsx',
       savedPath: null,
@@ -692,8 +696,10 @@ class FakeEmployeeBulkRepository extends Fake
     String? specKey,
     bool strictMode = false,
     EmployeeBulkFormat format = EmployeeBulkFormat.xlsx,
+    Map<String, String> params = const {},
   }) async {
     if (uploadError != null) throw uploadError!;
+    uploadParams.add(params);
     uploads.add((specKey: specKey, strict: strictMode, fileName: file.name));
     uploadFormats.add(format);
     return uploadResult;

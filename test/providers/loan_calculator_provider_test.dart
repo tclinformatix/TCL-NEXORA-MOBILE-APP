@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/models/loan/loan_calculator_models.dart';
-import 'package:nexora/models/loan/loan_management_models.dart';
 import 'package:nexora/providers/loanProviders/loan_calculator_provider.dart';
 import 'package:nexora/utils/api_exception.dart';
 import 'package:nexora/utils/common_primitives.dart';
@@ -33,7 +32,10 @@ _make() {
   final calculator = FakeLoanCalculatorRepository();
   final lookups = FakeLoanManagementRepository();
   return (
-    provider: LoanCalculatorProvider(repository: calculator, lookups: lookups),
+    provider: LoanCalculatorProvider(
+      repository: calculator,
+      loanRepository: lookups,
+    ),
     calculator: calculator,
     lookups: lookups,
   );
@@ -41,54 +43,165 @@ _make() {
 
 void main() {
   group('lookups', () {
-    test(
-      'picks the first company, then loads its employees and types',
-      () async {
-        final (:provider, :calculator, :lookups) = _make();
-
-        await provider.fetchUtils();
-
-        expect(provider.utilsStatus, DataUiStatus.loaded);
-        expect(provider.selectedCompanyId, 7);
-        expect(provider.employees.single.employeeId, 'TCL10125');
-        expect(provider.loanTypes.map((t) => t.name), [
-          'Car Loan',
-          'Salary Loan',
-        ]);
-      },
-    );
-
-    test('offers ACTIVE and DISBURSED loans, newest first', () async {
+    test('picks the first company, then loads its lists in one call', () async {
       final (:provider, :calculator, :lookups) = _make();
-      lookups.listByStatus['ACTIVE'] = loanListJson([
-        loanListItemJson(id: 10, status: 'ACTIVE'),
-        loanListItemJson(id: 30, status: 'ACTIVE'),
-      ]);
-      lookups.listByStatus['DISBURSED'] = loanListJson([
-        loanListItemJson(id: 20, status: 'DISBURSED'),
-      ]);
 
       await provider.fetchUtils();
 
-      expect(provider.loansStatus, DataUiStatus.loaded);
-      expect(provider.settleableLoans.map((l) => l.id), [30, 20, 10]);
-      expect(
-        lookups.listQueries.map((q) => q['status']),
-        containsAll(['ACTIVE', 'DISBURSED']),
-      );
+      expect(provider.utilsStatus, DataUiStatus.loaded);
+      expect(provider.lookupsStatus, DataUiStatus.loaded);
+      expect(provider.selectedCompanyId, 7);
+      expect(provider.employees.single.employeeId, 'TCL10125');
+      expect(provider.loanTypes.map((t) => t.name), [
+        'Car Loan',
+        'Salary Loan',
+      ]);
+      expect(provider.loans.single.id, 41);
+
+      // `static` for the companies, then one call for the three lists.
+      expect(calculator.utilsCalls, hasLength(2));
+      expect(calculator.utilsCalls.first['static'], isTrue);
+      final scoped = calculator.utilsCalls.last;
+      expect(scoped['company_id'], 7);
+      expect(scoped['employee'], isTrue);
+      expect(scoped['loan_type'], isTrue);
+      expect(scoped['loan'], isTrue);
+      expect(scoped['static'], isFalse);
     });
 
-    test('a failed utils call is an error, with the reason', () async {
+    test('never asks Loan Management for a lookup', () async {
       final (:provider, :calculator, :lookups) = _make();
-      final failing = LoanCalculatorProvider(
-        repository: calculator,
-        lookups: _FailingLookups(),
+
+      await provider.fetchUtils();
+
+      expect(lookups.listQueries, isEmpty);
+    });
+
+    test(
+      'a loan type reads its limit type and a percentage has no cap',
+      () async {
+        final (:provider, :calculator, :lookups) = _make();
+        await provider.fetchUtils();
+
+        final car = provider.loanTypes.firstWhere((t) => t.name == 'Car Loan');
+        final salary = provider.loanTypes.firstWhere(
+          (t) => t.name == 'Salary Loan',
+        );
+
+        expect(car.isPercentage, isFalse);
+        expect(car.maxLoanAmount, 100000);
+        expect(salary.isPercentage, isTrue);
+        expect(salary.maxLoanPercentage, 200);
+        expect(salary.maxLoanAmount, isNull);
+        expect(salary.interestMethod, 'REDUCING_BALANCE');
+      },
+    );
+
+    test('a loan is named by its employee, type and balance', () async {
+      final (:provider, :calculator, :lookups) = _make();
+      calculator.loans = [
+        settleableLoanJson(
+          id: 30,
+          first: 'Jane',
+          last: 'Doe',
+          employeeId: 'EMP-002',
+          status: 'DISBURSED',
+          remaining: '12500.50',
+        ),
+      ];
+
+      await provider.fetchUtils();
+
+      final loan = provider.loans.single;
+      expect(loan.employeeName, 'Jane Doe');
+      expect(loan.employeeId, 'EMP-002');
+      expect(loan.loanTypeName, 'Car Loan');
+      expect(loan.remainingBalance, 12500.5);
+      expect(loan.status, 'DISBURSED');
+    });
+
+    test('a failed companies call is an error, with the reason', () async {
+      final (:provider, :calculator, :lookups) = _make();
+      calculator.error = ApiException(
+        statusCode: 403,
+        message: 'No permission',
       );
 
-      await failing.fetchUtils();
+      await provider.fetchUtils();
 
-      expect(failing.utilsStatus, DataUiStatus.error);
-      expect(failing.utilsError, 'No permission');
+      expect(provider.utilsStatus, DataUiStatus.error);
+      expect(provider.utilsError, 'No permission');
+      expect(calculator.utilsCalls, hasLength(1));
+    });
+
+    test(
+      'a failed company call is a lookups error that can be retried',
+      () async {
+        final (:provider, :calculator, :lookups) = _make();
+        calculator.scopedUtilsError = ApiException(
+          statusCode: 400,
+          message: 'Company ID is required.',
+        );
+
+        await provider.fetchUtils();
+
+        // The companies loaded; it is the company's lists that did not.
+        expect(provider.utilsStatus, DataUiStatus.loaded);
+        expect(provider.lookupsStatus, DataUiStatus.error);
+        expect(provider.lookupsError, 'Company ID is required.');
+        expect(provider.employees, isEmpty);
+
+        calculator.scopedUtilsError = null;
+        await provider.fetchLookups();
+
+        expect(provider.lookupsStatus, DataUiStatus.loaded);
+        expect(provider.employees, isNotEmpty);
+      },
+    );
+
+    test('searching employees asks the server for just that list', () async {
+      final (:provider, :calculator, :lookups) = _make();
+      await provider.fetchUtils();
+
+      await provider.searchEmployees('shanto');
+
+      final call = calculator.utilsCalls.last;
+      expect(call['employee'], isTrue);
+      expect(call['employee_search'], 'shanto');
+      expect(call['loan'], isFalse);
+      expect(call['loan_type'], isFalse);
+    });
+
+    test('searching loans asks the server for just that list', () async {
+      final (:provider, :calculator, :lookups) = _make();
+      await provider.fetchUtils();
+
+      await provider.searchLoans('car');
+
+      final call = calculator.utilsCalls.last;
+      expect(call['loan'], isTrue);
+      expect(call['loan_search'], 'car');
+      expect(call['employee'], isFalse);
+    });
+
+    test('more loans are fetched with the page the server named', () async {
+      final (:provider, :calculator, :lookups) = _make();
+      calculator.loansNext =
+          'http://x/utils/?company_id=7&loan=true&loans_page=2';
+      await provider.fetchUtils();
+      expect(provider.loansHasMore, isTrue);
+
+      calculator.loansNext = null;
+      calculator.loans = [settleableLoanJson(id: 52)];
+      await provider.loadMoreLoans();
+
+      expect(calculator.utilsCalls.last['loan_page_params'], {
+        'company_id': '7',
+        'loan': 'true',
+        'loans_page': '2',
+      });
+      expect(provider.loans.map((l) => l.id), [41, 52]);
+      expect(provider.loansHasMore, isFalse);
     });
 
     test('changing the company drops what was picked in the old one', () async {
@@ -97,6 +210,7 @@ void main() {
       provider.selectEmployee('TCL10125');
       provider.selectLoanType(3);
       provider.selectLoan(41);
+      expect(provider.selectedLoan?.loanTypeName, 'Car Loan');
 
       await provider.selectCompany(9);
 
@@ -105,6 +219,9 @@ void main() {
       expect(provider.selectedEmployee, isNull);
       expect(provider.selectedLoanTypeId, isNull);
       expect(provider.selectedLoanId, isNull);
+      expect(provider.selectedLoan, isNull);
+      // The new company's lists were asked for, not the old one's kept.
+      expect(calculator.utilsCalls.last['company_id'], 9);
     });
 
     test('remembers the picked employee apart from the option list', () async {
@@ -117,6 +234,20 @@ void main() {
       expect(provider.selectedLoanType, isNull);
       provider.selectLoanType(3);
       expect(provider.selectedLoanType?.name, 'Car Loan');
+    });
+
+    test('remembers the picked loan apart from the option list', () async {
+      final (:provider, :calculator, :lookups) = _make();
+      await provider.fetchUtils();
+      provider.selectLoan(41);
+
+      // A later search replaces the list; the pick must survive it.
+      calculator.loans = [settleableLoanJson(id: 99)];
+      await provider.searchLoans('x');
+
+      expect(provider.loans.map((l) => l.id), [99]);
+      expect(provider.selectedLoanId, 41);
+      expect(provider.selectedLoan?.id, 41);
     });
   });
 
@@ -168,7 +299,7 @@ void main() {
       final calculator = _SlowCalculator(gate.future);
       final provider = LoanCalculatorProvider(
         repository: calculator,
-        lookups: FakeLoanManagementRepository(),
+        loanRepository: FakeLoanManagementRepository(),
       );
 
       final run = provider.calculateInstallment(
@@ -278,23 +409,6 @@ void main() {
       await _settleToasts(tester);
     });
   });
-}
-
-/// A lookups repository whose every call is refused.
-class _FailingLookups extends FakeLoanManagementRepository {
-  @override
-  Future<LoanUtilsResponse> fetchUtils({
-    bool static_ = false,
-    int? companyId,
-    bool employee = false,
-    String? employeeSearch,
-    Map<String, dynamic>? employeePageParams,
-    bool payPeriod = false,
-    String? payPeriodSearch,
-    Map<String, dynamic>? payPeriodPageParams,
-    bool loanType = false,
-    String? loanTypeSearch,
-  }) async => throw ApiException(statusCode: 403, message: 'No permission');
 }
 
 /// Answers an installment calculation only once [gate] opens.

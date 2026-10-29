@@ -47,6 +47,8 @@ import 'package:nexora/providers/investmentManagementProviders/employee_investme
 import 'package:nexora/providers/investmentManagementProviders/my_investment_details_provider.dart';
 import 'package:nexora/providers/investmentManagementProviders/my_investments_provider.dart';
 import 'package:nexora/providers/loanProviders/loan_calculator_provider.dart';
+import 'package:nexora/providers/loanProviders/loan_type_details_provider.dart';
+import 'package:nexora/providers/loanProviders/loan_type_provider.dart';
 import 'package:nexora/providers/loanProviders/loan_management_provider.dart';
 import 'package:nexora/providers/loanProviders/my_loans_provider.dart';
 import 'package:nexora/providers/salaryAdvanceProviders/emergency_advance_payout_details_provider.dart';
@@ -116,6 +118,7 @@ import 'package:nexora/repositories/investmentManagementRepositories/employee_in
 import 'package:nexora/repositories/investmentManagementRepositories/my_investment_repository.dart';
 import 'package:nexora/repositories/loanRepositories/loan_calculator_repository.dart';
 import 'package:nexora/repositories/loanRepositories/loan_management_repository.dart';
+import 'package:nexora/repositories/loanRepositories/loan_type_repository.dart';
 import 'package:nexora/repositories/loanRepositories/my_loan_repository.dart';
 import 'package:nexora/repositories/salaryAdvanceRepositories/emergency_advance_payout_repository.dart';
 import 'package:nexora/repositories/salaryAdvanceRepositories/employee_early_payout_repository.dart';
@@ -313,6 +316,12 @@ Future<void> main() async {
           ),
         ),
         Provider(
+          create: (context) => MessFoodingCollectionBulkRepository(
+            apiService: context.read<ApiService>(),
+            downloadManager: context.read<DownloadManager>(),
+          ),
+        ),
+        Provider(
           create: (context) =>
               EmployeeBenefitRepository(apiService: context.read<ApiService>()),
         ),
@@ -425,7 +434,6 @@ Future<void> main() async {
         Provider(
           create: (context) => MessFoodingCollectionRepository(
             apiService: context.read<ApiService>(),
-            downloadManager: context.read<DownloadManager>(),
           ),
         ),
         Provider(
@@ -443,8 +451,9 @@ Future<void> main() async {
           ),
         ),
         Provider(
-          create: (context) =>
-              MySalaryIncrementRepository(apiService: context.read<ApiService>()),
+          create: (context) => MySalaryIncrementRepository(
+            apiService: context.read<ApiService>(),
+          ),
         ),
         Provider(
           create: (context) => HrSalaryAppraisalRepository(
@@ -498,6 +507,10 @@ Future<void> main() async {
             apiService: context.read<ApiService>(),
             downloadManager: context.read<DownloadManager>(),
           ),
+        ),
+        Provider(
+          create: (context) =>
+              LoanTypeRepository(apiService: context.read<ApiService>()),
         ),
         Provider(
           create: (context) => MyLoanRepository(
@@ -645,9 +658,8 @@ Future<void> main() async {
           ),
         ),
         ChangeNotifierProvider(
-          create: (context) => EmployeesProvider(
-            repository: context.read<EmployeeRepository>(),
-          ),
+          create: (context) =>
+              EmployeesProvider(repository: context.read<EmployeeRepository>()),
         ),
         ChangeNotifierProvider(
           create: (context) => AddEmployeeProvider(
@@ -709,12 +721,14 @@ Future<void> main() async {
         ),
         ChangeNotifierProvider(
           create: (context) => EmployeeWorkingLocationTransfersProvider(
-            repository: context.read<EmployeeWorkingLocationTransferRepository>(),
+            repository: context
+                .read<EmployeeWorkingLocationTransferRepository>(),
           ),
         ),
         ChangeNotifierProvider(
           create: (context) => EmployeeWorkingLocationTransferDetailsProvider(
-            repository: context.read<EmployeeWorkingLocationTransferRepository>(),
+            repository: context
+                .read<EmployeeWorkingLocationTransferRepository>(),
           ),
         ),
         ChangeNotifierProvider(
@@ -963,8 +977,9 @@ Future<void> main() async {
           ),
         ),
         ChangeNotifierProvider(
-          create: (context) =>
-              BonusTypeProvider(repository: context.read<BonusTypeRepository>()),
+          create: (context) => BonusTypeProvider(
+            repository: context.read<BonusTypeRepository>(),
+          ),
         ),
         ChangeNotifierProvider(
           create: (context) => BonusTypeDetailsProvider(
@@ -999,7 +1014,16 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => LoanCalculatorProvider(
             repository: context.read<LoanCalculatorRepository>(),
-            lookups: context.read<LoanManagementRepository>(),
+            loanRepository: context.read<LoanManagementRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) =>
+              LoanTypeProvider(repository: context.read<LoanTypeRepository>()),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => LoanTypeDetailsProvider(
+            repository: context.read<LoanTypeRepository>(),
           ),
         ),
         ChangeNotifierProvider(

@@ -303,39 +303,105 @@ void main() {
       });
       expect(utils.employees?.results.single.designationName, 'Cook');
     });
+  });
 
-    test('a bulk upload result is read', () {
-      final result = MessFoodingBulkUploadResult.fromJson({
-        'created': 4,
-        'updated': 2,
-        'message': '4 records created, 2 records updated successfully',
+  group('header list row', () {
+    test('reads the totals and what the status still allows', () {
+      final header = MessFoodingHeaderModel.fromJson(
+        messFoodingHeaderJson(
+          id: 4,
+          status: 'Submitted',
+          disbursed: 15000,
+          collectable: 5000,
+          collected: 4500,
+        ),
+      );
+
+      expect(header.totalDisbursed, 15000);
+      expect(header.totalCollectable, 5000);
+      expect(header.totalCollected, 4500);
+      expect(header.netBalance, 10000);
+      expect(header.canSubmit, isFalse);
+      expect(header.canFinalize, isTrue);
+    });
+
+    test('a draft can be submitted, not finalized', () {
+      final header = MessFoodingHeaderModel.fromJson(
+        messFoodingHeaderJson(id: 4),
+      );
+
+      expect(header.canSubmit, isTrue);
+      expect(header.canFinalize, isFalse);
+    });
+
+    test('a row without the table fields reads as nothing to move', () {
+      final header = MessFoodingHeaderModel.fromJson({
+        'pk': 4,
+        'mess_fooding_company': 'Tanvir Constructions',
+        'mess_fooding_location': 'Head Office',
+        'pay_period_name': 'July 2026',
+        'status': 'Draft',
       });
-      expect(result.created, 4);
-      expect(result.updated, 2);
+
+      expect(header.totalDisbursed, 0);
+      expect(header.netBalance, 0);
+      expect(header.canSubmit, isFalse);
+      expect(header.canFinalize, isFalse);
     });
   });
 
-  group('bulk upload refusals', () {
-    test('rows are pulled out of the stringified dict', () {
-      const message =
-          "{'row_errors': [{'row': 'Row 6', 'error': 'Date is required'}, "
-          "{'row': 'Row 9', 'error': \"Employee 'EMP-9' not found in this "
-          "company\"}]}";
-      final errors = parseMessFoodingBulkRowErrors(message);
-      expect(errors, hasLength(2));
-      expect(errors[0].row, 'Row 6');
-      expect(errors[0].error, 'Date is required');
-      expect(errors[1].row, 'Row 9');
-      expect(errors[1].error, "Employee 'EMP-9' not found in this company");
+  group('header bulk submit / finalize', () {
+    test('a report per header is read', () {
+      final result = MessFoodingBulkActionResult.fromJson({
+        'results': [
+          {
+            'id': 1,
+            'location': 'Head Office',
+            'pay_period': 'July 2026',
+            'success': true,
+            'status': 'Submitted',
+            'message': 'Submitted for finalization.',
+          },
+          {
+            'id': 2,
+            'location': 'Annex',
+            'pay_period': 'July 2026',
+            'success': false,
+            'message': 'No Employees added. Cannot submit',
+          },
+        ],
+        'success_count': 1,
+        'failed_count': 1,
+        'message': '1 of 2 header(s) submitted.',
+      });
+
+      expect(result.successCount, 1);
+      expect(result.failedCount, 1);
+      expect(result.hasFailures, isTrue);
+      expect(result.message, '1 of 2 header(s) submitted.');
+      expect(result.results.first.status, 'Submitted');
+      expect(result.results.last.success, isFalse);
+      expect(result.results.last.status, isEmpty);
+      expect(result.results.last.message, 'No Employees added. Cannot submit');
     });
 
-    test('anything else is not row errors', () {
-      expect(
-        parseMessFoodingBulkRowErrors('No data rows found in the file'),
-        isEmpty,
-      );
-      expect(parseMessFoodingBulkRowErrors(null), isEmpty);
-      expect(parseMessFoodingBulkRowErrors(''), isEmpty);
+    test('a clean run has no failures and an empty body is empty', () {
+      final clean = MessFoodingBulkActionResult.fromJson({
+        'results': <dynamic>[],
+        'success_count': 3,
+        'failed_count': 0,
+      });
+      expect(clean.hasFailures, isFalse);
+      expect(clean.results, isEmpty);
+
+      expect(MessFoodingBulkActionResult.fromJson({}).results, isEmpty);
+    });
+
+    test('each action words itself', () {
+      expect(MessFoodingBulkAction.submit.verb, 'submit');
+      expect(MessFoodingBulkAction.submit.pastTense, 'submitted');
+      expect(MessFoodingBulkAction.finalize.verb, 'finalize');
+      expect(MessFoodingBulkAction.finalize.pastTense, 'finalized');
     });
   });
 }

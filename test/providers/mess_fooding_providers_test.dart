@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/models/messFooding/mess_fooding_entry_models.dart';
+import 'package:nexora/models/messFooding/mess_fooding_header_models.dart';
 import 'package:nexora/providers/messFoodingProviders/mess_fooding_collection_provider.dart';
 import 'package:nexora/providers/messFoodingProviders/mess_fooding_config_provider.dart';
 import 'package:nexora/providers/messFoodingProviders/mess_fooding_disbursement_provider.dart';
@@ -293,6 +294,118 @@ void main() {
         isNull,
       );
       await _settleToasts(tester);
+    });
+
+    group('bulk submit / finalize', () {
+      Future<(FakeMessFoodingHeaderRepository, MessFoodingHeaderProvider)>
+      loaded({FakeMessFoodingHeaderRepository? repo}) async {
+        final fake = repo ?? FakeMessFoodingHeaderRepository();
+        final provider = MessFoodingHeaderProvider(repository: fake);
+        await provider.fetchUtils();
+        return (fake, provider);
+      }
+
+      testWidgets('submits the headers and reloads the page they were on', (
+        tester,
+      ) async {
+        await _withToasts(tester);
+        final (repo, provider) = await loaded();
+        final draft = provider.headers.firstWhere((h) => h.id == 1);
+        provider.enterSelectionMode(draft.id);
+        final asked = repo.listQueries.length;
+
+        final result = await provider.performBulkAction(
+          action: MessFoodingBulkAction.submit,
+          headers: [draft],
+        );
+
+        expect(repo.bulkCalls.single.action, MessFoodingBulkAction.submit);
+        expect(repo.bulkCalls.single.companyId, 7);
+        expect(repo.bulkCalls.single.ids, [1]);
+        expect(result?.successCount, 1);
+        // Done with the selection; the moved header shows its new status.
+        expect(provider.isSelectionMode, isFalse);
+        expect(provider.selectedIds, isEmpty);
+        expect(repo.listQueries, hasLength(asked + 1));
+        expect(
+          provider.headers.firstWhere((h) => h.id == 1).status,
+          'Submitted',
+        );
+        expect(provider.isBulkRunning, isFalse);
+        await _settleToasts(tester);
+      });
+
+      testWidgets('a partial result still comes back whole', (tester) async {
+        await _withToasts(tester);
+        final (repo, provider) = await loaded();
+        repo.bulkRefusals[1] = 'No Employees added. Cannot submit';
+        provider.enterSelectionMode(1);
+
+        final result = await provider.performBulkAction(
+          action: MessFoodingBulkAction.submit,
+          headers: [provider.headers.firstWhere((h) => h.id == 1)],
+        );
+
+        expect(result?.hasFailures, isTrue);
+        expect(result?.results.single.message, contains('No Employees'));
+        // The call itself worked, so the selection is over either way.
+        expect(provider.isSelectionMode, isFalse);
+        await _settleToasts(tester);
+      });
+
+      testWidgets('a refused request keeps the selection to retry', (
+        tester,
+      ) async {
+        await _withToasts(tester);
+        final (repo, provider) = await loaded();
+        repo.bulkError = messFoodingError('Select at least one header.');
+        provider.enterSelectionMode(1);
+        final asked = repo.listQueries.length;
+
+        final result = await provider.performBulkAction(
+          action: MessFoodingBulkAction.finalize,
+          headers: [provider.headers.first],
+        );
+
+        expect(result, isNull);
+        expect(provider.isSelectionMode, isTrue);
+        expect(provider.selectedIds, {1});
+        expect(repo.listQueries, hasLength(asked));
+        expect(provider.isBulkRunning, isFalse);
+        await _settleToasts(tester);
+      });
+
+      test('asks for nothing with no headers', () async {
+        final (repo, provider) = await loaded();
+
+        final result = await provider.performBulkAction(
+          action: MessFoodingBulkAction.submit,
+          headers: const [],
+        );
+
+        expect(result, isNull);
+        expect(repo.bulkCalls, isEmpty);
+      });
+
+      test('leaving the pay period leaves selection mode', () async {
+        final (_, provider) = await loaded();
+        await provider.selectPayPeriod(8);
+        provider.enterSelectionMode(1);
+
+        await provider.selectPayPeriod(null);
+
+        expect(provider.isSelectionMode, isFalse);
+        expect(provider.selectedIds, isEmpty);
+      });
+
+      test('a company change leaves selection mode', () async {
+        final (_, provider) = await loaded();
+        provider.enterSelectionMode(1);
+
+        await provider.selectCompany(8);
+
+        expect(provider.isSelectionMode, isFalse);
+      });
     });
 
     test('refreshing keeps the page, and steps back after a delete', () async {
@@ -666,40 +779,26 @@ void main() {
     });
 
     test(
-      'uploading with no file chosen says so and asks for nothing',
-      () async {
-        final repo = FakeMessFoodingCollectionRepository();
-        final provider = build(repo);
-
-        final result = await provider.uploadBulkFile(payPeriodId: 9);
-
-        expect(result, isNull);
-        expect(provider.bulkError, 'Choose a file first');
-        expect(repo.uploads, isEmpty);
+      'bulk upload is guarded by the umbrella and one action per format',
+      () {
+        final provider = MessFoodingCollectionProvider(
+          repository: FakeMessFoodingCollectionRepository(),
+        );
+        expect(provider.extraPermissionActions, [
+          'bulk_upload',
+          'bulk-upload-excel',
+          'bulk-upload-csv',
+          'bulk-upload-json',
+        ]);
       },
     );
 
-    test(
-      'the template is asked for with the company, period and header',
-      () async {
-        final repo = FakeMessFoodingCollectionRepository();
-        final provider = build(repo);
-
-        final result = await provider.downloadBulkTemplate(payPeriodId: 9);
-
-        expect(result?.fileName, 'template.xlsx');
-        expect(repo.templates.single.companyId, 7);
-        expect(repo.templates.single.payPeriodId, 9);
-        expect(repo.templates.single.headerId, 1);
-        expect(provider.isTemplateDownloading, isFalse);
-      },
-    );
-
-    test('bulk upload permission is the underscored action', () {
+    test('nothing is offered for upload until permissions are loaded', () {
       final provider = MessFoodingCollectionProvider(
         repository: FakeMessFoodingCollectionRepository(),
       );
-      expect(provider.extraPermissionActions, ['bulk_upload']);
+      expect(provider.bulkFormats, isEmpty);
+      expect(provider.hasBulkUploadPermission, isFalse);
     });
   });
 }

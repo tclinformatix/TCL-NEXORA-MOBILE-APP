@@ -72,6 +72,10 @@ class EmployeeBulkUploadModal extends StatelessWidget {
   final String intro;
   final String rowNoun;
 
+  /// The record the upload is scoped to (see
+  /// [EmployeeBulkUploadProvider.params]).
+  final Map<String, String> params;
+
   const EmployeeBulkUploadModal({
     super.key,
     required this.companyId,
@@ -82,6 +86,7 @@ class EmployeeBulkUploadModal extends StatelessWidget {
     this.title = 'Bulk Upload Employees',
     this.intro = 'Create or update employees of ',
     this.rowNoun = 'employee',
+    this.params = const {},
   });
 
   @override
@@ -94,6 +99,7 @@ class EmployeeBulkUploadModal extends StatelessWidget {
             repository: context.read<EmployeeBulkRepository>(),
             companyId: companyId,
             formats: formats,
+            params: params,
             onCompleted: onCompleted,
           )..loadOptions(),
           child: _UploadBody(

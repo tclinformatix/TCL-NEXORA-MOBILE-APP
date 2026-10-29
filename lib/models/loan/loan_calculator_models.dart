@@ -1,11 +1,16 @@
 // Loan Calculator (`service_payroll/calculator/…`). Four read-only
 // calculations; nothing here is saved. The lookups behind the forms (companies,
-// employees, loan types, active loans) are Loan Management's, so they come back
-// as that feature's models.
+// employees, loan types, the loans that can be settled) come from the
+// calculator's own flag-based `utils/`; the employee and loan-type rows are the
+// same shapes Loan Management's utils sends, so they are that feature's models.
 //
 // The calculator returns raw `Decimal`s, which the JSON encoder writes as
 // *strings* ("8333.33"), unlike the serializer-backed loan routes that agree on
 // numbers — every figure is therefore read through [_asDouble].
+
+import '../salaryAdvance/salary_advance_management_models.dart';
+import '../utils_paginated_list_model.dart';
+import 'loan_management_models.dart';
 
 int _asInt(dynamic v, [int fallback = 0]) {
   if (v is int) return v;
@@ -291,6 +296,97 @@ class LoanSettlementResult {
       totalSettlementAmount: _asDouble(json['total_settlement_amount']),
       settlementDate: _asDate(json['settlement_date']),
       daysSinceLastPayment: _asInt(json['days_since_last_payment']),
+    );
+  }
+}
+
+// ── Lookups (`calculator/utils/`) ──────────────────────────────────────────
+
+/// A loan the Early Settlement tab can quote, as `utils/?loan=true` sends it:
+/// only a disbursed or active loan still has a balance to settle. A trimmed row
+/// (no dates, no amounts but the balance) because the picker only names it.
+class LoanSettlementOption {
+  final int id;
+  final String employeeId;
+  final String firstName;
+  final String middleName;
+  final String lastName;
+  final String loanTypeName;
+  final double remainingBalance;
+
+  /// `DISBURSED` or `ACTIVE`.
+  final String status;
+
+  const LoanSettlementOption({
+    required this.id,
+    required this.employeeId,
+    required this.firstName,
+    required this.middleName,
+    required this.lastName,
+    required this.loanTypeName,
+    required this.remainingBalance,
+    required this.status,
+  });
+
+  factory LoanSettlementOption.fromJson(Map<String, dynamic> json) {
+    return LoanSettlementOption(
+      id: _asInt(json['id']),
+      employeeId: json['employee__employee_id']?.toString() ?? '',
+      firstName: json['employee__employee_first_name']?.toString() ?? '',
+      middleName: json['employee__employee_middle_name']?.toString() ?? '',
+      lastName: json['employee__employee_last_name']?.toString() ?? '',
+      loanTypeName: json['loan_type__loan_name']?.toString() ?? '',
+      remainingBalance: _asDouble(json['remaining_balance']),
+      status: json['status']?.toString() ?? '',
+    );
+  }
+
+  String get employeeName => [
+    firstName,
+    middleName,
+    lastName,
+  ].where((part) => part.trim().isNotEmpty).join(' ');
+}
+
+/// Response of `GET calculator/utils/`. Each part is only present when its flag
+/// was asked for: `static` gives the companies, `employee` / `loan_type` / `loan`
+/// (with a `company_id`) their paged lists.
+class LoanCalculatorUtilsResponse {
+  final List<SalaryAdvanceCompanyModel> companies;
+  final UtilsPaginatedList<SalaryAdvanceEmployeeOptionModel>? employees;
+  final UtilsPaginatedList<LoanTypeOptionModel>? loanTypes;
+  final UtilsPaginatedList<LoanSettlementOption>? loans;
+
+  const LoanCalculatorUtilsResponse({
+    this.companies = const [],
+    this.employees,
+    this.loanTypes,
+    this.loans,
+  });
+
+  factory LoanCalculatorUtilsResponse.fromJson(Map<String, dynamic> json) {
+    return LoanCalculatorUtilsResponse(
+      companies: _maps(
+        json['companies'],
+      ).map(SalaryAdvanceCompanyModel.fromJson).toList(growable: false),
+      employees: json['employees'] == null
+          ? null
+          : UtilsPaginatedList.fromJson(
+              json['employees'],
+              SalaryAdvanceEmployeeOptionModel.fromJson,
+            ),
+      loanTypes: json['loan_types'] == null
+          ? null
+          : UtilsPaginatedList.fromJson(
+              json['loan_types'],
+              LoanTypeOptionModel.fromJson,
+            ),
+      loans: json['loans'] == null
+          ? null
+          : UtilsPaginatedList.fromJson(
+              json['loans'],
+              LoanSettlementOption.fromJson,
+            ),
     );
   }
 }

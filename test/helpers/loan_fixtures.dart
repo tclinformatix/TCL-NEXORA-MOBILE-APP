@@ -22,8 +22,11 @@ Map<String, dynamic> loanTypesJson() => {
       'id': 3,
       'loan_code': 'CAR',
       'loan_name': 'Car Loan',
+      'max_loan_calculation_type': 'FIXED',
       'max_loan_amount': '100000.00',
+      'max_loan_percentage': null,
       'interest_rate': '5.00',
+      'interest_method': 'FLAT',
       'max_repayment_period_months': 24,
       'repayment_type': 'EQUAL_INSTALLMENT',
     },
@@ -31,8 +34,11 @@ Map<String, dynamic> loanTypesJson() => {
       'id': 4,
       'loan_code': 'SAL',
       'loan_name': 'Salary Loan',
+      'max_loan_calculation_type': 'PERCENTAGE',
       'max_loan_amount': null,
+      'max_loan_percentage': '200.00',
       'interest_rate': '0.00',
+      'interest_method': 'REDUCING_BALANCE',
       'max_repayment_period_months': 6,
       'repayment_type': 'EQUAL_INSTALLMENT',
     },
@@ -501,6 +507,7 @@ class FakeLoanManagementRepository implements LoanManagementRepository {
     ),
     loanListItemJson(id: 43, status: 'PENDING', name: 'Nadia Karim'),
   ]);
+
   /// A list served for one status filter instead of [list] (the calculator asks
   /// for ACTIVE and DISBURSED separately).
   final Map<String, Map<String, dynamic>> listByStatus = {};

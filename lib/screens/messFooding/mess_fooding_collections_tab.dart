@@ -1,14 +1,16 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../../models/messFooding/mess_fooding_entry_models.dart';
 import '../../models/messFooding/mess_fooding_header_models.dart';
 import '../../providers/messFoodingProviders/mess_fooding_collection_provider.dart';
+import '../../repositories/employeeRepositories/employee_bulk_repository.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/api_endpoints.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/general/text_item_display_widgets.dart';
+import '../employees/modals/employee_bulk_modals.dart';
 import 'mess_fooding_entry_tab.dart';
-import 'modals/mess_fooding_bulk_upload_modal.dart';
 import 'modals/mess_fooding_entry_modals.dart';
 import 'utils/mess_fooding_utils.dart';
 
@@ -70,26 +72,13 @@ class MessFoodingCollectionsTab extends StatelessWidget {
             ),
           ),
       extraActionsBuilder: (context, provider) {
-        final payPeriodId = header.payPeriod?.id;
-        if (!provider.hasBulkUploadPermission || payPeriodId == null) {
-          return const [];
-        }
+        if (!provider.hasBulkUploadPermission) return const [];
         return [
           MessFoodingTabAction(
-            icon: Icons.upload_file_rounded,
+            icon: Icons.layers_outlined,
             color: Colors.teal,
-            tooltip: 'Bulk Upload',
-            onPressed: () => showModalBottomSheet<void>(
-              context: context,
-              useSafeArea: true,
-              isScrollControlled: true,
-              requestFocus: false,
-              builder: (_) => MessFoodingBulkUploadModal(
-                payPeriodId: payPeriodId,
-                headerTitle: header.title,
-                onUploaded: onChanged,
-              ),
-            ),
+            tooltip: 'Bulk Operations',
+            onPressed: () => _openBulkChooser(context, provider),
           ),
         ];
       },
@@ -97,7 +86,85 @@ class MessFoodingCollectionsTab extends StatelessWidget {
           MessFoodingCollectionCard(item: item, actions: actions),
     );
   }
+
+  /// The tab has one floating entry for both bulk flows (upload, and the
+  /// history of past uploads), which this chooser splits.
+  Future<void> _openBulkChooser(
+    BuildContext context,
+    MessFoodingCollectionProvider provider,
+  ) async {
+    final choice = await showDialog<_BulkChoice>(
+      context: context,
+      builder: (dialogContext) => SimpleDialog(
+        title: const Text('Bulk Operations'),
+        children: [
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(dialogContext, _BulkChoice.upload),
+            child: const ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.upload_file_rounded),
+              title: Text('Bulk Upload'),
+              subtitle: Text('Add or update records from a file'),
+            ),
+          ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(dialogContext, _BulkChoice.history),
+            child: const ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.history_rounded),
+              title: Text('Upload History'),
+              subtitle: Text('Past uploads and their results'),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (choice == null || !context.mounted) return;
+
+    final repository = context.read<MessFoodingCollectionBulkRepository>();
+    // An import changes the list and the header's totals behind the sheet.
+    Future<void> refresh() async {
+      await provider.fetchItems(page: 1);
+      await onChanged();
+    }
+
+    switch (choice) {
+      case _BulkChoice.upload:
+        await showModalBottomSheet<void>(
+          context: context,
+          useSafeArea: true,
+          isScrollControlled: true,
+          requestFocus: false,
+          builder: (_) => EmployeeBulkUploadModal(
+            companyId: companyId,
+            companyName: header.title,
+            repository: repository,
+            formats: provider.bulkFormats,
+            params: {'mess_fooding_header_id': '${header.id}'},
+            title: 'Bulk Upload Collection Records',
+            intro: 'Record meal collections for ',
+            rowNoun: 'employee per date',
+            onCompleted: (_) => refresh(),
+          ),
+        );
+      case _BulkChoice.history:
+        await showModalBottomSheet<void>(
+          context: context,
+          useSafeArea: true,
+          isScrollControlled: true,
+          requestFocus: false,
+          builder: (_) => EmployeeBulkHistoryModal(
+            companyId: companyId,
+            repository: repository,
+            title: 'Collection Records Bulk Upload History',
+            onCompleted: (_) => refresh(),
+          ),
+        );
+    }
+  }
 }
+
+enum _BulkChoice { upload, history }
 
 /// One collection record: the employee, the date and the amount, with the
 /// row's menu.

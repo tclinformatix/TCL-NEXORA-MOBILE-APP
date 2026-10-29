@@ -152,6 +152,28 @@ class MessFoodingHeaderRepository extends MessFoodingDownloadingRepositoryBase {
     );
   }
 
+  /// `POST …/bulk-submit/` or `…/bulk-finalize/` with `{company_id, ids}` (at
+  /// most 500). Each header is moved in its own transaction and reported, so a
+  /// 200 can still hold failures — they are in the result, not thrown.
+  Future<MessFoodingBulkActionResult> bulkAction({
+    required MessFoodingBulkAction action,
+    required int companyId,
+    required List<int> ids,
+  }) async {
+    final endpoint = switch (action) {
+      MessFoodingBulkAction.submit => ApiEndpoints.messFoodingHeaderBulkSubmit,
+      MessFoodingBulkAction.finalize =>
+        ApiEndpoints.messFoodingHeaderBulkFinalize,
+    };
+    return MessFoodingBulkActionResult.fromJson(
+      await postJson(
+        endpoint,
+        data: {'company_id': companyId, 'ids': ids},
+        failureMessage: 'Failed to ${action.verb} the selected headers',
+      ),
+    );
+  }
+
   /// `GET …/export-pdf/?pay_period_id=…&mess_fooding_header_id=…` — the header's
   /// adjustment sheet. `pay_period_id` is mandatory; without a header id the
   /// whole pay period (every location the user can reach) is exported.

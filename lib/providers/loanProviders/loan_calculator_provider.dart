@@ -36,23 +36,24 @@ class CalculationState<T> {
 /// Eligibility and Settlement tabs pick from, and the result of each of the
 /// four calculations.
 ///
-/// The Installment and Schedule tabs need no lookups at all. The lookups are
-/// Loan Management's routes (`loan-management → view`), exactly as in the web —
-/// so a user holding only `loan-calculator` still calculates, and the two
-/// lookup tabs say plainly why they cannot offer their pickers.
+/// The Installment and Schedule tabs need no lookups at all. The lookups are the
+/// calculator's own flag-based `utils/` (`loan-calculator → view`), as on the
+/// web, so a user holding only `loan-calculator` gets every picker. Loan
+/// Management's repository is only here to raise the application an eligible
+/// result leads to.
 ///
 /// The form values live in the tabs; what lives here is what must survive a
 /// tab switch or a company change: the picked employee / loan type / loan
 /// (cleared with the company, since they belong to it) and the results.
 class LoanCalculatorProvider extends ChangeNotifier {
   final LoanCalculatorRepository _repository;
-  final LoanManagementRepository _lookups;
+  final LoanManagementRepository _loanRepository;
 
   LoanCalculatorProvider({
     required LoanCalculatorRepository repository,
-    required LoanManagementRepository lookups,
+    required LoanManagementRepository loanRepository,
   }) : _repository = repository,
-       _lookups = lookups;
+       _loanRepository = loanRepository;
 
   // ── Permissions ───────────────────────────────────────────────────────────
 
@@ -122,27 +123,40 @@ class LoanCalculatorProvider extends ChangeNotifier {
       PagedOptionList<SalaryAdvanceEmployeeOptionModel>();
   final PagedOptionList<LoanTypeOptionModel> _loanTypes =
       PagedOptionList<LoanTypeOptionModel>();
+  final PagedOptionList<LoanSettlementOption> _loans =
+      PagedOptionList<LoanSettlementOption>();
 
-  DataUiStatus _loansStatus = DataUiStatus.initial;
-  String? _loansError;
-  List<LoanListItemModel> _settleableLoans = const [];
+  // The company's three lists arrive in one call; this is that call's state.
+  DataUiStatus _lookupsStatus = DataUiStatus.initial;
+  String? _lookupsError;
+
+  /// Bumped per company-scoped load (and on company change / reset): a slow
+  /// answer for the company that was must not fill the new one's lists.
+  int _lookupsToken = 0;
 
   DataUiStatus get utilsStatus => _utilsStatus;
   String? get utilsError => _utilsError;
   List<SalaryAdvanceCompanyModel> get companies => _companies;
   int? get selectedCompanyId => _selectedCompanyId;
 
+  /// Whether the company's employees, loan types and loans have been fetched.
+  DataUiStatus get lookupsStatus => _lookupsStatus;
+  String? get lookupsError => _lookupsError;
+
   List<SalaryAdvanceEmployeeOptionModel> get employees => _employees.items;
   bool get employeesHasMore => _employees.hasMore;
   bool get employeesLoadingMore => _employees.isLoadingMore;
+
+  /// The company's active loan types, all of them (the server sends up to 200).
   List<LoanTypeOptionModel> get loanTypes => _loanTypes.items;
 
-  DataUiStatus get loansStatus => _loansStatus;
-  String? get loansError => _loansError;
+  /// The company's loans that still have a balance to settle: DISBURSED and
+  /// ACTIVE, newest first (the server's order).
+  List<LoanSettlementOption> get loans => _loans.items;
+  bool get loansHasMore => _loans.hasMore;
+  bool get loansLoadingMore => _loans.isLoadingMore;
 
-  /// The company's loans an early settlement can be quoted for.
-  List<LoanListItemModel> get settleableLoans => _settleableLoans;
-
+  /// Companies first (`static`), then the first one's lists.
   Future<void> fetchUtils({bool force = false}) async {
     if (!force &&
         (_utilsStatus == DataUiStatus.loading ||
@@ -155,7 +169,7 @@ class LoanCalculatorProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final staticUtils = await _lookups.fetchUtils(static_: true);
+      final staticUtils = await _repository.fetchUtils(static_: true);
       _companies = staticUtils.companies;
       if (_selectedCompanyId == null && _companies.isNotEmpty) {
         _selectedCompanyId = _companies.first.id;
@@ -163,7 +177,7 @@ class LoanCalculatorProvider extends ChangeNotifier {
       _utilsStatus = DataUiStatus.loaded;
       notifyListeners();
 
-      if (_selectedCompanyId != null) await _loadCompanyScopedData();
+      if (_selectedCompanyId != null) await fetchLookups();
     } on ApiException catch (e) {
       _utilsStatus = DataUiStatus.error;
       _utilsError = e.message ?? 'Failed to load companies';
@@ -182,36 +196,53 @@ class LoanCalculatorProvider extends ChangeNotifier {
     // Everything picked belongs to the company that was.
     clearEligibilityPicks();
     _selectedLoanId = null;
+    _selectedLoan = null;
+    _settlement = const CalculationState.idle();
     _employees.reset();
     _loanTypes.reset();
-    _settleableLoans = const [];
-    _loansStatus = DataUiStatus.initial;
+    _loans.reset();
+    _lookupsToken++;
+    _lookupsStatus = DataUiStatus.initial;
+    _lookupsError = null;
     notifyListeners();
-    if (id != null) await _loadCompanyScopedData();
+    if (id != null) await fetchLookups();
   }
 
-  Future<void> _loadCompanyScopedData() async {
-    await Future.wait([_fetchEligibilityOptions(), fetchSettleableLoans()]);
-  }
-
-  /// Employees and loan types share the company scope: one utils call.
-  Future<void> _fetchEligibilityOptions() async {
+  /// The company's employees, loan types and loans, **in one call** — the three
+  /// share the company scope, so the utils endpoint answers them together.
+  /// Also the retry of a failed load.
+  Future<void> fetchLookups() async {
     final companyId = _selectedCompanyId;
     if (companyId == null) return;
+
+    final token = ++_lookupsToken;
+    _lookupsStatus = DataUiStatus.loading;
+    _lookupsError = null;
+    notifyListeners();
+
     try {
-      final result = await _lookups.fetchUtils(
+      final result = await _repository.fetchUtils(
         companyId: companyId,
         employee: true,
         loanType: true,
+        loan: true,
       );
-      if (companyId != _selectedCompanyId) return;
+      if (token != _lookupsToken) return;
       _employees.setPage(result.employees);
       _loanTypes.setPage(result.loanTypes);
+      _loans.setPage(result.loans);
+      _lookupsStatus = DataUiStatus.loaded;
+    } on ApiException catch (e) {
+      if (token != _lookupsToken) return;
+      _lookupsStatus = DataUiStatus.error;
+      _lookupsError = e.message ?? 'Failed to load the employees and loans';
     } catch (_) {
-      // Non-fatal: the pickers just show no options.
-    } finally {
-      notifyListeners();
+      if (token != _lookupsToken) return;
+      _lookupsStatus = DataUiStatus.error;
+      _lookupsError =
+          'Network error. Please check your connection and try again.';
     }
+    notifyListeners();
   }
 
   Future<UtilsPaginatedList<SalaryAdvanceEmployeeOptionModel>?> _employeePage(
@@ -220,13 +251,31 @@ class LoanCalculatorProvider extends ChangeNotifier {
     Map<String, dynamic>? pageParams,
   ) async {
     try {
-      final result = await _lookups.fetchUtils(
+      final result = await _repository.fetchUtils(
         companyId: companyId,
         employee: true,
         employeeSearch: search,
         employeePageParams: pageParams,
       );
       return result.employees ?? UtilsPaginatedList.initial();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<UtilsPaginatedList<LoanSettlementOption>?> _loanPage(
+    int companyId,
+    String? search,
+    Map<String, dynamic>? pageParams,
+  ) async {
+    try {
+      final result = await _repository.fetchUtils(
+        companyId: companyId,
+        loan: true,
+        loanSearch: search,
+        loanPageParams: pageParams,
+      );
+      return result.loans ?? UtilsPaginatedList.initial();
     } catch (_) {
       return null;
     }
@@ -251,40 +300,23 @@ class LoanCalculatorProvider extends ChangeNotifier {
     );
   }
 
-  /// ACTIVE and DISBURSED loans — the two states payroll recovers from. The
-  /// web asks for ACTIVE only, which leaves out a loan that has been paid out
-  /// but not yet had its first deduction; its balance is just as settleable.
-  Future<void> fetchSettleableLoans() async {
+  Future<void> searchLoans(String query) {
     final companyId = _selectedCompanyId;
-    if (companyId == null) return;
-    _loansStatus = DataUiStatus.loading;
-    _loansError = null;
-    notifyListeners();
+    if (companyId == null) return Future.value();
+    return _loans.search(
+      query,
+      (s, p) => _loanPage(companyId, s, p),
+      notifyListeners,
+    );
+  }
 
-    try {
-      final pages = await Future.wait([
-        for (final status in const ['ACTIVE', 'DISBURSED'])
-          _lookups.fetchLoans(
-            companyId: companyId,
-            status: status,
-            pageSize: 200,
-          ),
-      ]);
-      if (companyId != _selectedCompanyId) return;
-      _settleableLoans = [for (final page in pages) ...page.results]
-        ..sort((a, b) => b.id.compareTo(a.id));
-      _loansStatus = DataUiStatus.loaded;
-    } on ApiException catch (e) {
-      if (companyId != _selectedCompanyId) return;
-      _loansStatus = DataUiStatus.error;
-      _loansError = e.message ?? 'Failed to load the active loans';
-    } catch (_) {
-      if (companyId != _selectedCompanyId) return;
-      _loansStatus = DataUiStatus.error;
-      _loansError =
-          'Network error. Please check your connection and try again.';
-    }
-    notifyListeners();
+  Future<void> loadMoreLoans() {
+    final companyId = _selectedCompanyId;
+    if (companyId == null) return Future.value();
+    return _loans.loadMore(
+      (s, p) => _loanPage(companyId, s, p),
+      notifyListeners,
+    );
   }
 
   // ── What is picked ────────────────────────────────────────────────────────
@@ -294,6 +326,8 @@ class LoanCalculatorProvider extends ChangeNotifier {
   // the name the Apply form shows for it, survive that list changing.
   SalaryAdvanceEmployeeOptionModel? _selectedEmployee;
   int? _selectedLoanTypeId;
+  // Kept apart from the (searchable, pageable) loan list for the same reason.
+  LoanSettlementOption? _selectedLoan;
   int? _selectedLoanId;
 
   String? get selectedEmployeeId => _selectedEmployeeId;
@@ -307,11 +341,7 @@ class LoanCalculatorProvider extends ChangeNotifier {
     return loanTypes.where((t) => t.id == id).firstOrNull;
   }
 
-  LoanListItemModel? get selectedLoan {
-    final id = _selectedLoanId;
-    if (id == null) return null;
-    return _settleableLoans.where((l) => l.id == id).firstOrNull;
-  }
+  LoanSettlementOption? get selectedLoan => _selectedLoan;
 
   void selectEmployee(String? id) {
     if (id == _selectedEmployeeId) return;
@@ -335,6 +365,9 @@ class LoanCalculatorProvider extends ChangeNotifier {
   void selectLoan(int? id) {
     if (id == _selectedLoanId) return;
     _selectedLoanId = id;
+    _selectedLoan = id == null
+        ? null
+        : loans.where((l) => l.id == id).firstOrNull ?? _selectedLoan;
     _settlement = const CalculationState.idle();
     notifyListeners();
   }
@@ -486,6 +519,7 @@ class LoanCalculatorProvider extends ChangeNotifier {
       case 'settlement':
         _settlement = const CalculationState.idle();
         _selectedLoanId = null;
+        _selectedLoan = null;
     }
     notifyListeners();
   }
@@ -497,7 +531,7 @@ class LoanCalculatorProvider extends ChangeNotifier {
   /// invalid. Toasts either way; returns whether it was created.
   Future<bool> createLoan(Map<String, dynamic> data) async {
     try {
-      await _lookups.createLoan(data);
+      await _loanRepository.createLoan(data);
       CustomToast.showToast(
         'Loan application created successfully',
         type: ToastType.success,
@@ -526,13 +560,15 @@ class LoanCalculatorProvider extends ChangeNotifier {
     _selectedCompanyId = null;
     _employees.reset();
     _loanTypes.reset();
-    _loansStatus = DataUiStatus.initial;
-    _loansError = null;
-    _settleableLoans = const [];
+    _loans.reset();
+    _lookupsToken++;
+    _lookupsStatus = DataUiStatus.initial;
+    _lookupsError = null;
     _selectedEmployeeId = null;
     _selectedEmployee = null;
     _selectedLoanTypeId = null;
     _selectedLoanId = null;
+    _selectedLoan = null;
     _installment = const CalculationState.idle();
     _schedule = const CalculationState.idle();
     _eligibility = const CalculationState.idle();

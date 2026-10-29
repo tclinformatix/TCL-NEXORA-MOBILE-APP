@@ -115,6 +115,10 @@ class EmployeeBulkUploadProvider extends ChangeNotifier {
   /// for); employees only have Excel. Never empty.
   final List<EmployeeBulkFormat> formats;
 
+  /// The record the upload is scoped to, when it has one (a mess fooding
+  /// header): sent with the template request and with the upload.
+  final Map<String, String> params;
+
   /// Called once when a job finishes importing (completed or partial), so the
   /// list behind the dialog can reload.
   final void Function(EmployeeBulkJob job)? onCompleted;
@@ -127,6 +131,7 @@ class EmployeeBulkUploadProvider extends ChangeNotifier {
     required EmployeeBulkRepository repository,
     required this.companyId,
     this.formats = const [EmployeeBulkFormat.xlsx],
+    this.params = const {},
     this.onCompleted,
     Duration fastInterval = const Duration(milliseconds: 1500),
     Duration slowInterval = const Duration(seconds: 5),
@@ -246,6 +251,7 @@ class EmployeeBulkUploadProvider extends ChangeNotifier {
         companyId: companyId,
         specKey: spec?.key,
         format: _format,
+        params: params,
       );
       saved = true;
       CustomToast.showToast(
@@ -289,6 +295,7 @@ class EmployeeBulkUploadProvider extends ChangeNotifier {
         specKey: spec?.key,
         strictMode: _strict,
         format: _format,
+        params: params,
       );
       _applyJob(created);
       if (created.id.isNotEmpty && created.isWorking) _startPolling(created.id);

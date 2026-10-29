@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:nexora/models/loan/loan_management_models.dart';
 import 'package:nexora/providers/authProviders/auth_provider.dart';
 import 'package:nexora/providers/loanProviders/loan_calculator_provider.dart';
 import 'package:nexora/providers/loanProviders/loan_management_provider.dart';
@@ -50,10 +49,6 @@ Future<_Harness> _open(
 
   final calc = calculator ?? FakeLoanCalculatorRepository();
   final lookup = lookups ?? FakeLoanManagementRepository();
-  lookup.listByStatus['ACTIVE'] = loanListJson([
-    loanListItemJson(id: 41, status: 'ACTIVE', remaining: '40000.00'),
-  ]);
-  lookup.listByStatus['DISBURSED'] = loanListJson(const []);
 
   await tester.pumpWidget(
     MultiProvider(
@@ -68,7 +63,7 @@ Future<_Harness> _open(
         ),
         ChangeNotifierProvider(
           create: (_) =>
-              LoanCalculatorProvider(repository: calc, lookups: lookup),
+              LoanCalculatorProvider(repository: calc, loanRepository: lookup),
         ),
       ],
       child: ToastificationWrapper(
@@ -517,8 +512,8 @@ void main() {
       await _pick(
         tester,
         LoanSettlementTab,
-        'Select an active loan',
-        'Ahsanul Amin Shanto — Car Loan',
+        'Select a loan to settle',
+        'Ahsanul Amin Shanto (TCL10125) — Car Loan (৳40,000.00 remaining)',
       );
       await tester.enterText(
         _field(LoanSettlementTab, 'Penalty Rate (%)'),
@@ -549,32 +544,72 @@ void main() {
       expect(h.calculator.settlementCalls, isEmpty);
     });
 
-    testWidgets('says why when the loans cannot be listed', (tester) async {
-      final lookups = _NoLoansLookups();
-      await _open(tester, lookups: lookups);
+    testWidgets('lists the loans from the calculator\'s own lookups', (
+      tester,
+    ) async {
+      final h = await _open(tester);
+
+      // One call for the company's three lists, none of them Loan Management's.
+      expect(h.calculator.utilsCalls.last['loan'], isTrue);
+      expect(h.lookups.listQueries, isEmpty);
+    });
+
+    testWidgets(
+      'a user with only the calculator\'s permissions gets the loans',
+      (tester) async {
+        final h = await _open(
+          tester,
+          denied: {'create', 'update', 'delete', 'submit'},
+        );
+        await _goToTab(tester, 'Early Settlement');
+
+        await _pick(
+          tester,
+          LoanSettlementTab,
+          'Select a loan to settle',
+          'Car Loan',
+        );
+
+        expect(h.calculator.utilsCalls.last['loan'], isTrue);
+        expect(find.textContaining('40,000.00 remaining'), findsWidgets);
+      },
+    );
+
+    testWidgets('says why when the lookups cannot be loaded, and retries', (
+      tester,
+    ) async {
+      final calc = FakeLoanCalculatorRepository()
+        ..scopedUtilsError = ApiException(
+          statusCode: 400,
+          message: 'Company ID is required.',
+        );
+      await _open(tester, calculator: calc);
       await _goToTab(tester, 'Early Settlement');
 
-      expect(find.text('No permission to list loans'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(LoanSettlementTab),
+          matching: find.text('Company ID is required.'),
+        ),
+        findsOneWidget,
+      );
+
+      calc.scopedUtilsError = null;
+      await tester.tap(
+        find.descendant(
+          of: find.byType(LoanSettlementTab),
+          matching: find.text('Retry'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(
+          of: find.byType(LoanSettlementTab),
+          matching: find.text('Company ID is required.'),
+        ),
+        findsNothing,
+      );
     });
   });
-}
-
-/// Lets the company and employee lookups through but refuses the loan list.
-class _NoLoansLookups extends FakeLoanManagementRepository {
-  @override
-  Future<LoanListResponseModel> fetchLoans({
-    int? companyId,
-    String? employeeId,
-    String? status,
-    int? loanTypeId,
-    int? payPeriodId,
-    String? startDate,
-    String? endDate,
-    String? search,
-    int? page,
-    int pageSize = 20,
-  }) async => throw ApiException(
-    statusCode: 403,
-    message: 'No permission to list loans',
-  );
 }

@@ -23,9 +23,12 @@ import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
 import '../../widgets/general/pagination_navigation_widget.dart';
+import '../../widgets/general/selection_mode_widgets.dart';
+import '../../widgets/general/show_toast_message.dart';
 import '../../widgets/general/text_item_display_widgets.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
+import 'modals/mess_fooding_bulk_action_modals.dart';
 import 'modals/mess_fooding_header_modals.dart';
 import 'utils/mess_fooding_utils.dart';
 import 'utils/mess_fooding_widgets.dart';
@@ -34,7 +37,9 @@ import 'utils/mess_fooding_widgets.dart';
 /// mess fooding and pay period — of a company, filtered by mess fooding, pay
 /// period and status. A card opens the header's details page, where its
 /// disbursements and collections are kept; the card's menu has the audit
-/// history. Creating a header opens it.
+/// history. Creating a header opens it. With a pay period filtered, the app
+/// bar's Multi-Select (or a long press) ticks headers for a bulk submit or
+/// finalize.
 class MessFoodingManagementScreen extends StatefulWidget {
   const MessFoodingManagementScreen({super.key});
 
@@ -216,11 +221,92 @@ class _MessFoodingManagementScreenState
     );
   }
 
+  // ── Bulk submit / finalize ────────────────────────────────────────────────
+
+  /// Confirm, then report per header. The headers are captured when the sheet
+  /// opens: acting clears the selection and reloads the list under it.
+  Future<void> _confirmBulkAction(
+    MessFoodingBulkAction action,
+    MessFoodingHeaderProvider provider,
+  ) async {
+    final headers = action == MessFoodingBulkAction.submit
+        ? provider.submitRows
+        : provider.finalizeRows;
+    if (headers.isEmpty) {
+      CustomToast.showToast(
+        'Select at least one header to ${action.verb}',
+        type: ToastType.warning,
+      );
+      return;
+    }
+    final confirmed = await showModalBottomSheet<bool>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      requestFocus: false,
+      builder: (_) => MessFoodingBulkActionConfirmationModal(
+        action: action,
+        headers: headers,
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    final result = await provider.performBulkAction(
+      action: action,
+      headers: headers,
+    );
+    if (result == null || !mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (_) =>
+          MessFoodingBulkActionResultsDialog(action: action, result: result),
+    );
+  }
+
+  Widget _buildBulkActionBar(MessFoodingHeaderProvider provider) {
+    final busy = provider.isBulkRunning;
+    final submitCount = provider.submitRows.length;
+    final finalizeCount = provider.finalizeRows.length;
+    return BulkActionBar(
+      actions: [
+        if (provider.hasSubmitPermission)
+          ElevatedButton.icon(
+            onPressed: submitCount > 0 && !busy
+                ? () =>
+                      _confirmBulkAction(MessFoodingBulkAction.submit, provider)
+                : null,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.primaryColor,
+              foregroundColor: Colors.white,
+            ),
+            icon: const Icon(Icons.upload_rounded),
+            label: Text('Submit ($submitCount)'),
+          ),
+        if (provider.hasFinalizePermission)
+          ElevatedButton.icon(
+            onPressed: finalizeCount > 0 && !busy
+                ? () => _confirmBulkAction(
+                    MessFoodingBulkAction.finalize,
+                    provider,
+                  )
+                : null,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.green.shade700,
+              foregroundColor: Colors.white,
+            ),
+            icon: const Icon(Icons.verified_rounded),
+            label: Text('Finalize ($finalizeCount)'),
+          ),
+      ],
+    );
+  }
+
   // ── Build ─────────────────────────────────────────────────────────────────
 
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<MessFoodingHeaderProvider>();
+    final isSelecting = provider.isSelectionMode;
 
     return AppShell(
       currentRoute: AppRoutes.messFoodingManagement,
@@ -242,7 +328,9 @@ class _MessFoodingManagementScreenState
               jumpController: _jumpController,
             )
           : null,
-      floatingActionButton: _buildFab(context, provider),
+      floatingActionButton: isSelecting
+          ? _buildBulkActionBar(provider)
+          : _buildFab(context, provider),
       child: Builder(
         builder: (context) {
           return RefreshIndicator(
@@ -255,37 +343,70 @@ class _MessFoodingManagementScreenState
                 CustomSliverAppBar(
                   floating: true,
                   pinned: true,
-                  title: 'Mess Fooding Management',
-                  subtitle: provider.selectedCompany?.name,
+                  title: isSelecting
+                      ? '${provider.selectedCount} Selected'
+                      : 'Mess Fooding Management',
+                  subtitle: isSelecting ? null : provider.selectedCompany?.name,
                   appBarBottomWidget: PreferredSize(
-                    preferredSize: const Size.fromHeight(kToolbarHeight + 6),
-                    child: Padding(
-                      padding: const EdgeInsets.only(
-                        left: 16,
-                        right: 16,
-                        bottom: 8,
-                        top: 6,
-                      ),
-                      child: CustomTextFormField(
-                        controller: _searchController,
-                        hint: 'Search company, location or period...',
-                        prefixIcon: const Icon(Icons.search_rounded),
-                        suffix: _searchController.text.isNotEmpty
-                            ? IconButton(
-                                onPressed: _clearSearch,
-                                icon: const Icon(Icons.close_rounded),
-                              )
-                            : null,
-                        suffixIcon: IconButton(
-                          tooltip: 'Mess Fooding Management Filters',
-                          onPressed: () => Scaffold.of(context).openEndDrawer(),
-                          icon: const Icon(Icons.filter_alt_rounded),
+                    preferredSize: Size.fromHeight(
+                      kToolbarHeight + 6 + (isSelecting ? 28 : 0),
+                    ),
+                    child: Column(
+                      children: [
+                        Padding(
+                          padding: EdgeInsets.only(
+                            left: 16,
+                            right: 16,
+                            bottom: isSelecting ? 4 : 8,
+                            top: 6,
+                          ),
+                          child: CustomTextFormField(
+                            controller: _searchController,
+                            hint: 'Search company, location or period...',
+                            prefixIcon: const Icon(Icons.search_rounded),
+                            suffix: _searchController.text.isNotEmpty
+                                ? IconButton(
+                                    onPressed: _clearSearch,
+                                    icon: const Icon(Icons.close_rounded),
+                                  )
+                                : null,
+                            suffixIcon: IconButton(
+                              tooltip: 'Mess Fooding Management Filters',
+                              onPressed: () =>
+                                  Scaffold.of(context).openEndDrawer(),
+                              icon: const Icon(Icons.filter_alt_rounded),
+                            ),
+                            onChanged: (v) => _onSearchChanged(v ?? ''),
+                            maxLines: 1,
+                          ),
                         ),
-                        onChanged: (v) => _onSearchChanged(v ?? ''),
-                        maxLines: 1,
-                      ),
+                        if (isSelecting)
+                          SelectionModeBar(
+                            selectedCount: provider.selectedCount,
+                            selectableCount: provider.selectableIds.length,
+                            onToggleSelectAll: provider.toggleSelectAll,
+                            onCancel: provider.exitSelectionMode,
+                          ),
+                      ],
                     ),
                   ),
+                  actions: isSelecting || !provider.hasBulkActionPermission
+                      ? const []
+                      : [
+                          PopupMenuButton<void>(
+                            tooltip: 'More',
+                            itemBuilder: (context) => [
+                              PopupMenuItem(
+                                onTap: provider.startMultiSelect,
+                                child: const ListTile(
+                                  leading: Icon(Icons.checklist_rounded),
+                                  title: Text('Multi-Select'),
+                                  contentPadding: EdgeInsets.zero,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                 ),
 
                 if (provider.permissionStatus == DataUiStatus.initial ||
@@ -395,11 +516,19 @@ class _MessFoodingManagementScreenState
         itemCount: headers.length,
         itemBuilder: (context, index) {
           final header = headers[index];
-          return MessFoodingHeaderListCard(
-            header: header,
-            hasAuditViewPermission: provider.hasAuditViewPermission,
+          return SelectableListItem(
+            isSelectionMode: provider.isSelectionMode,
+            isSelected: provider.isSelected(header.id),
+            isSelectable: provider.isItemSelectable(header),
             onTap: () => _openDetails(header),
-            onViewHistory: () => _openHistoryByIdModal(context, header),
+            onLongPress: () => provider.startSelectionMode(header),
+            onToggleSelected: () => provider.toggleItemSelection(header),
+            child: MessFoodingHeaderListCard(
+              header: header,
+              hasAuditViewPermission:
+                  provider.hasAuditViewPermission && !provider.isSelectionMode,
+              onViewHistory: () => _openHistoryByIdModal(context, header),
+            ),
           );
         },
       ),
@@ -592,20 +721,20 @@ class _MessFoodingManagementScreenState
 
 // ── Mess Fooding Header List Card ─────────────────────────────────────────────
 
-/// One header: its location, pay period and status, and what payroll has
-/// collected against it. The card opens the details page; the menu holds the
-/// audit history (and is absent without that permission).
+/// One header: its location, pay period and status, its money (disbursed, due
+/// from payroll, net) and what payroll has collected against it. The list wraps
+/// it in a `SelectableListItem`, which owns the tap, the long press and the side
+/// padding; the menu holds the audit history (and is absent without that
+/// permission).
 class MessFoodingHeaderListCard extends StatelessWidget {
   final MessFoodingHeaderModel header;
   final bool hasAuditViewPermission;
-  final VoidCallback? onTap;
   final VoidCallback? onViewHistory;
 
   const MessFoodingHeaderListCard({
     super.key,
     required this.header,
     required this.hasAuditViewPermission,
-    this.onTap,
     this.onViewHistory,
   });
 
@@ -615,92 +744,116 @@ class MessFoodingHeaderListCard extends StatelessWidget {
     final hasMenu = hasAuditViewPermission && onViewHistory != null;
     final chipFontSize = theme.textTheme.labelLarge?.fontSize;
 
-    return InkWell(
-      onTap: onTap,
-      child: Card(
-        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(8, hasMenu ? 0 : 8, hasMenu ? 0 : 8, 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            spacing: 2,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 8, right: 8),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        spacing: 2,
-                        children: [
-                          SizedBox(
-                            width: double.infinity,
-                            child: Wrap(
-                              spacing: 8,
-                              runSpacing: 2,
-                              alignment: WrapAlignment.spaceBetween,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                Text(
-                                  header.payPeriodName,
-                                  style: theme.textTheme.labelLarge,
-                                ),
-                                MessFoodingStatusChip(
-                                  status: header.status,
-                                  fontSize: chipFontSize,
-                                ),
-                              ],
-                            ),
+    return Card(
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(8, hasMenu ? 0 : 8, hasMenu ? 0 : 8, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          spacing: 2,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 8, right: 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 2,
+                      children: [
+                        SizedBox(
+                          width: double.infinity,
+                          child: Wrap(
+                            spacing: 8,
+                            runSpacing: 2,
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text(
+                                header.payPeriodName,
+                                style: theme.textTheme.labelLarge,
+                              ),
+                              MessFoodingStatusChip(
+                                status: header.status,
+                                fontSize: chipFontSize,
+                              ),
+                            ],
                           ),
-                          Text(
-                            header.locationName,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
+                        ),
+                        Text(
+                          header.locationName,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
                           ),
-                          Text(
-                            header.companyName,
-                            style: theme.textTheme.labelLarge,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-
-                  if (hasMenu)
-                    PopupMenuButton(
-                      itemBuilder: (context) => [
-                        PopupMenuItem(
-                          onTap: onViewHistory,
-                          child: const Text('View History'),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        Text(
+                          header.companyName,
+                          style: theme.textTheme.labelLarge,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ],
                     ),
-                ],
-              ),
-
-              Container(
-                width: double.infinity,
-                margin: const EdgeInsets.only(right: 8),
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                decoration: ShapeDecoration(
-                  color: Colors.blueGrey.withAlpha(40),
-                  shape: RoundedSuperellipseBorder(
-                    borderRadius: BorderRadius.circular(8),
                   ),
                 ),
-                child: _collectedSummary(context),
+
+                if (hasMenu)
+                  PopupMenuButton(
+                    itemBuilder: (context) => [
+                      PopupMenuItem(
+                        onTap: onViewHistory,
+                        child: const Text('View History'),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(right: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              decoration: ShapeDecoration(
+                color: Colors.blueGrey.withAlpha(40),
+                shape: RoundedSuperellipseBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
               ),
-            ],
-          ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 2,
+                children: [
+                  Wrap(
+                    spacing: 24,
+                    runSpacing: 2,
+                    children: [
+                      TitleValueText(
+                        title: 'Disbursed:',
+                        value: formatMessFoodingAmount(header.totalDisbursed),
+                        style: theme.textTheme.labelLarge,
+                      ),
+                      TitleValueText(
+                        title: 'Payroll Due:',
+                        value: formatMessFoodingAmount(header.totalCollectable),
+                        style: theme.textTheme.labelLarge,
+                      ),
+                      TitleValueText(
+                        title: 'Net Balance:',
+                        value: formatMessFoodingAmount(header.netBalance),
+                        style: theme.textTheme.labelLarge,
+                      ),
+                    ],
+                  ),
+                  _collectedSummary(context),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

@@ -44,6 +44,16 @@ class LoanTypeOptionModel {
   final int maxRepaymentPeriodMonths;
   final String repaymentType;
 
+  /// `FIXED` or `PERCENTAGE` (of salary). Utils sends it since the loan type
+  /// rework; a missing key reads as `FIXED`, the old behaviour.
+  final String maxLoanCalculationType;
+
+  /// The share of salary of a `PERCENTAGE` type (`200` = twice the salary).
+  final double? maxLoanPercentage;
+
+  /// `FLAT` or `REDUCING_BALANCE`.
+  final String interestMethod;
+
   const LoanTypeOptionModel({
     required this.id,
     required this.code,
@@ -52,21 +62,36 @@ class LoanTypeOptionModel {
     required this.interestRate,
     required this.maxRepaymentPeriodMonths,
     required this.repaymentType,
+    this.maxLoanCalculationType = 'FIXED',
+    this.maxLoanPercentage,
+    this.interestMethod = 'FLAT',
   });
+
+  bool get isPercentage => maxLoanCalculationType == 'PERCENTAGE';
 
   /// "Car Loan (CAR)" — the label the web uses for the picker.
   String get displayName => code.isEmpty ? name : '$name ($code)';
 
   factory LoanTypeOptionModel.fromJson(Map<String, dynamic> json) {
     final max = json['max_loan_amount'];
+    final percentage = json['max_loan_percentage'];
+    final calculationType =
+        json['max_loan_calculation_type']?.toString() ?? 'FIXED';
     return LoanTypeOptionModel(
       id: _asInt(json['id']),
       code: json['loan_code']?.toString() ?? '',
       name: json['loan_name']?.toString() ?? '',
-      maxLoanAmount: max == null ? null : _asDouble(max),
+      // A percentage type has no fixed ceiling, whatever amount a type that
+      // used to be fixed may still carry.
+      maxLoanAmount: max == null || calculationType == 'PERCENTAGE'
+          ? null
+          : _asDouble(max),
       interestRate: _asDouble(json['interest_rate']),
       maxRepaymentPeriodMonths: _asInt(json['max_repayment_period_months']),
       repaymentType: json['repayment_type']?.toString() ?? '',
+      maxLoanCalculationType: calculationType,
+      maxLoanPercentage: percentage == null ? null : _asDouble(percentage),
+      interestMethod: json['interest_method']?.toString() ?? 'FLAT',
     );
   }
 }

@@ -341,10 +341,6 @@ const Map<String, dynamic> featurePriorities = {
       //   'priority': 2,
       //   'label': 'Employee Leave',
       // },
-      // 'hr-leave-requests': {
-      //   'priority': 6,
-      //   'label': 'HR Leave Requests',
-      // },
       // 'leave-approval': {
       //   'priority': 7,
       //   'label': 'Leave Approval',

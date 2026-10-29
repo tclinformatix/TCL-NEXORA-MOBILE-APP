@@ -15,8 +15,7 @@ import '../../../widgets/filters/company_filter_dropdown.dart';
 import '../../../widgets/filters/entity_filter_dropdown.dart';
 import '../../../widgets/forms/custom_text_form_field.dart';
 import '../../../widgets/general/show_toast_message.dart';
-import '../../salaryAdvance/utils/salary_advance_utils.dart'
-    show formatAmount, formatDate;
+import '../../salaryAdvance/utils/salary_advance_utils.dart' show formatDate;
 import '../modals/loan_form_modal.dart';
 import 'loan_calculator_widgets.dart';
 import 'loan_form_widgets.dart';
@@ -24,8 +23,8 @@ import 'loan_utils.dart';
 
 // The two tabs that pick from a company's own records: whether an employee
 // qualifies for a loan type, and what it would cost to settle a running loan
-// today. Both read Loan Management's lookups, scoped to a company chosen in the
-// tab (the Installment and Schedule tabs need none).
+// today. Both read the calculator's own lookups (`calculator/utils/`), scoped to
+// a company chosen in the tab (the Installment and Schedule tabs need none).
 
 String _dateParam(DateTime d) => DateFormat('yyyy-MM-dd').format(d);
 
@@ -191,7 +190,9 @@ class _LoanEligibilityTabState extends State<LoanEligibilityTab>
     final state = provider.eligibility;
     final type = provider.selectedLoanType;
     final problems = _problems(provider);
-    final lookupsLoading = provider.utilsStatus == DataUiStatus.loading;
+    final lookupsLoading =
+        provider.utilsStatus == DataUiStatus.loading ||
+        provider.lookupsStatus == DataUiStatus.loading;
     final needsCompany = provider.selectedCompanyId == null;
 
     return ListView(
@@ -206,6 +207,13 @@ class _LoanEligibilityTabState extends State<LoanEligibilityTab>
                     provider.utilsError ??
                     'The employee and loan type lists could not be loaded.',
                 onRetry: () => provider.fetchUtils(force: true),
+              )
+            else if (provider.lookupsStatus == DataUiStatus.error)
+              CalculatorNote(
+                message:
+                    provider.lookupsError ??
+                    'The employee and loan type lists could not be loaded.',
+                onRetry: provider.fetchLookups,
               ),
             _CompanyField(provider: provider, searchController: _companySearch),
             EntityFilterDropdown<SalaryAdvanceEmployeeOptionModel>(
@@ -489,6 +497,7 @@ class _LoanSettlementTabState extends State<LoanSettlementTab>
   final _dateController = TextEditingController();
   final _companySearch = TextEditingController();
   final _loanSearch = TextEditingController();
+  Timer? _loanSearchDebounce;
   late DateTime _date;
 
   @override
@@ -500,14 +509,26 @@ class _LoanSettlementTabState extends State<LoanSettlementTab>
     _date = DateUtils.dateOnly(DateTime.now());
     _dateController.text = _dateParam(_date);
     _penalty.addListener(_rebuild);
+    _loanSearch.addListener(_onLoanSearchChanged);
   }
 
   void _rebuild() {
     if (mounted) setState(() {});
   }
 
+  /// The loans are searched on the server (employee, code or loan type), so a
+  /// company with more than a page of them is still reachable.
+  void _onLoanSearchChanged() {
+    _loanSearchDebounce?.cancel();
+    _loanSearchDebounce = Timer(const Duration(milliseconds: 500), () {
+      if (!mounted) return;
+      context.read<LoanCalculatorProvider>().searchLoans(_loanSearch.text);
+    });
+  }
+
   @override
   void dispose() {
+    _loanSearchDebounce?.cancel();
     _penalty.dispose();
     _dateController.dispose();
     _companySearch.dispose();
@@ -559,10 +580,10 @@ class _LoanSettlementTabState extends State<LoanSettlementTab>
     provider.clearResult('settlement');
   }
 
-  String _loanLabel(LoanListItemModel loan) =>
-      '${loan.employeeName.isEmpty ? loan.employeeId : loan.employeeName}'
+  String _loanLabel(LoanSettlementOption loan) =>
+      '${loan.employeeName.isEmpty ? loan.employeeId : '${loan.employeeName} (${loan.employeeId})'}'
       ' — ${loan.loanTypeName} '
-      '(${formatAmount(loan.remainingBalance)} remaining)';
+      '(${calculatorMoney(loan.remainingBalance)} remaining)';
 
   @override
   Widget build(BuildContext context) {
@@ -584,26 +605,30 @@ class _LoanSettlementTabState extends State<LoanSettlementTab>
                     provider.utilsError ?? 'The companies could not be loaded.',
                 onRetry: () => provider.fetchUtils(force: true),
               )
-            else if (provider.loansStatus == DataUiStatus.error)
+            else if (provider.lookupsStatus == DataUiStatus.error)
               CalculatorNote(
                 message:
-                    provider.loansError ?? 'The loans could not be loaded.',
-                onRetry: provider.fetchSettleableLoans,
+                    provider.lookupsError ?? 'The loans could not be loaded.',
+                onRetry: provider.fetchLookups,
               ),
             _CompanyField(provider: provider, searchController: _companySearch),
-            EntityFilterDropdown<LoanListItemModel>(
+            EntityFilterDropdown<LoanSettlementOption>(
               isRequired: true,
-              label: 'Active Loan',
+              label: 'Loan',
               icon: Icons.request_quote_outlined,
-              defaultValue: 'Select an active loan',
+              defaultValue: 'Select a loan to settle',
               enabled: provider.selectedCompanyId != null,
-              filterLocally: true,
-              items: provider.settleableLoans,
+              items: provider.loans,
               displayText: _loanLabel,
               idOf: (l) => l.id,
               selectedId: provider.selectedLoanId,
               searchController: _loanSearch,
-              isLoading: provider.loansStatus == DataUiStatus.loading,
+              isLoading:
+                  provider.utilsStatus == DataUiStatus.loading ||
+                  provider.lookupsStatus == DataUiStatus.loading,
+              hasMore: provider.loansHasMore,
+              isLoadingMore: provider.loansLoadingMore,
+              onLoadMore: provider.loadMoreLoans,
               onChanged: (id) {
                 provider.selectLoan(id as int?);
                 _loanSearch.clear();

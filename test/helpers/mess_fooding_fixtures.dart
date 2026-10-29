@@ -1,4 +1,3 @@
-import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexora/models/audit_history_models.dart';
 import 'package:nexora/models/messFooding/mess_fooding_common_models.dart';
@@ -62,12 +61,17 @@ Map<String, dynamic> payrollCollectionJson({
   'journal_entry_id': voucherNo == null ? null : 900 + id,
 };
 
+/// A row of `list/`: the header plus its annotated totals and what its status
+/// still allows (a draft can be submitted, a submitted header finalized).
 Map<String, dynamic> messFoodingHeaderJson({
   required int id,
   String location = 'Head Office',
   String period = 'July 2026',
   String status = 'Draft',
   List<Map<String, dynamic>> collections = const [],
+  double disbursed = 0,
+  double collectable = 0,
+  double collected = 0,
 }) => {
   'pk': id,
   'mess_fooding_company': 'Tanvir Constructions',
@@ -75,6 +79,12 @@ Map<String, dynamic> messFoodingHeaderJson({
   'pay_period_name': period,
   'status': status,
   'payroll_collections': collections,
+  'total_disbursed': disbursed.toStringAsFixed(2),
+  'total_collectable': collectable.toStringAsFixed(2),
+  'total_collected': collected.toStringAsFixed(2),
+  'net_balance': (disbursed - collectable).toStringAsFixed(2),
+  'can_submit': status == 'Draft',
+  'can_finalize': status == 'Submitted',
 };
 
 Map<String, dynamic> messFoodingHeaderDetailJson({
@@ -158,6 +168,9 @@ MessFoodingHeaderModel messFoodingHeader({
   String period = 'July 2026',
   String status = 'Draft',
   List<Map<String, dynamic>> collections = const [],
+  double disbursed = 0,
+  double collectable = 0,
+  double collected = 0,
 }) => MessFoodingHeaderModel.fromJson(
   messFoodingHeaderJson(
     id: id,
@@ -165,6 +178,9 @@ MessFoodingHeaderModel messFoodingHeader({
     period: period,
     status: status,
     collections: collections,
+    disbursed: disbursed,
+    collectable: collectable,
+    collected: collected,
   ),
 );
 
@@ -392,11 +408,19 @@ class FakeMessFoodingHeaderRepository extends Fake
   final List<int> finalized = [];
   final List<({int payPeriodId, int headerId})> exports = [];
   final List<int> historyRequests = [];
+  final List<({MessFoodingBulkAction action, int companyId, List<int> ids})>
+  bulkCalls = [];
 
   ApiException? mutationError;
   ApiException? listError;
   ApiException? detailsError;
   ApiException? exportError;
+
+  /// Refuses the whole bulk request, as a 400 on `company_id` / `ids` does.
+  ApiException? bulkError;
+
+  /// Headers the backend would report as failed (id -> its message).
+  final Map<int, String> bulkRefusals = {};
 
   @override
   Future<MessFoodingHeaderUtilsResponse> fetchStaticUtils() async {
@@ -489,6 +513,74 @@ class FakeMessFoodingHeaderRepository extends Fake
     if (error != null) throw error;
     deleted.add(pk);
     headers = headers.where((h) => h.id != pk).toList();
+  }
+
+  /// Moves each named header on and reports it, never all-or-nothing, as the
+  /// backend does; [bulkRefusals] are reported as failed and left alone.
+  @override
+  Future<MessFoodingBulkActionResult> bulkAction({
+    required MessFoodingBulkAction action,
+    required int companyId,
+    required List<int> ids,
+  }) async {
+    final error = bulkError;
+    if (error != null) throw error;
+    bulkCalls.add((action: action, companyId: companyId, ids: ids));
+
+    final nextStatus = action == MessFoodingBulkAction.submit
+        ? 'Submitted'
+        : 'Finalized';
+    final items = <MessFoodingBulkActionItem>[];
+    for (final id in ids) {
+      final header = headers.where((h) => h.id == id).firstOrNull;
+      final refusal = bulkRefusals[id];
+      if (header == null || refusal != null) {
+        items.add(
+          MessFoodingBulkActionItem(
+            id: id,
+            location: header?.locationName ?? '',
+            payPeriod: header?.payPeriodName ?? '',
+            success: false,
+            status: '',
+            message:
+                refusal ??
+                'Not found, or outside the locations you can manage.',
+          ),
+        );
+        continue;
+      }
+      headers = [
+        for (final h in headers)
+          if (h.id == id)
+            messFoodingHeader(
+              id: h.id,
+              location: h.locationName,
+              period: h.payPeriodName,
+              status: nextStatus,
+            )
+          else
+            h,
+      ];
+      items.add(
+        MessFoodingBulkActionItem(
+          id: id,
+          location: header.locationName,
+          payPeriod: header.payPeriodName,
+          success: true,
+          status: nextStatus,
+          message: action == MessFoodingBulkAction.submit
+              ? 'Submitted for finalization.'
+              : 'Finalized.',
+        ),
+      );
+    }
+    final succeeded = items.where((item) => item.success).length;
+    return MessFoodingBulkActionResult(
+      results: items,
+      successCount: succeeded,
+      failedCount: items.length - succeeded,
+      message: '$succeeded of ${items.length} header(s) ${action.pastTense}.',
+    );
   }
 
   /// A successful submit / finalize moves the record on, as the backend does.
@@ -671,12 +763,9 @@ class FakeMessFoodingCollectionRepository extends Fake
   final List<Map<String, dynamic>> created = [];
   final List<({int id, Map<String, dynamic> data})> updated = [];
   final List<int> deleted = [];
-  final List<({int companyId, int payPeriodId, int headerId})> templates = [];
-  final List<({int companyId, int payPeriodId, int headerId})> uploads = [];
 
   ApiException? mutationError;
   ApiException? listError;
-  ApiException? uploadError;
 
   @override
   Future<MessFoodingCollectionUtilsResponse> fetchEmployees({
@@ -761,35 +850,4 @@ class FakeMessFoodingCollectionRepository extends Fake
   Future<AuditHistoryByIdResponse<MessFoodingHistoryByIdData>> fetchHistoryById(
     int pk,
   ) async => _emptyHistory('MessFoodingDebited', pk);
-
-  @override
-  Future<DownloadResult> downloadTemplate({
-    required int companyId,
-    required int payPeriodId,
-    required int headerId,
-  }) async {
-    templates.add((
-      companyId: companyId,
-      payPeriodId: payPeriodId,
-      headerId: headerId,
-    ));
-    return const DownloadResult(fileName: 'template.xlsx', savedPath: null);
-  }
-
-  @override
-  Future<MessFoodingBulkUploadResult> bulkUpload({
-    required int companyId,
-    required int payPeriodId,
-    required int headerId,
-    required MultipartFile file,
-  }) async {
-    final error = uploadError;
-    if (error != null) throw error;
-    uploads.add((
-      companyId: companyId,
-      payPeriodId: payPeriodId,
-      headerId: headerId,
-    ));
-    return const MessFoodingBulkUploadResult(created: 2, updated: 1);
-  }
 }
