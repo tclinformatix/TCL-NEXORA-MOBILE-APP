@@ -22,12 +22,14 @@ import '../../widgets/general/no_permission.dart';
 import '../../widgets/general/text_item_display_widgets.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'edit_employee_screen.dart';
+import 'employee_reporting_tab.dart';
 import 'modals/employee_attendance_reports_sheet.dart';
 import 'modals/employee_emergency_contact_modal.dart';
 import 'modals/employee_payroll_export_modal.dart';
 import 'utils/add_employee_fields.dart';
 import 'utils/employee_details_widgets.dart';
 import 'utils/employee_widgets.dart';
+import 'utils/hierarchy_navigation.dart';
 
 /// Employee Details: one employee on a page of their own, in the sections the
 /// web has (Basic Info, Nationality & ID, Contact & Address, Education &
@@ -40,20 +42,56 @@ import 'utils/employee_widgets.dart';
 class EmployeeDetailsScreen extends StatefulWidget {
   final String employeeId;
 
-  const EmployeeDetailsScreen({super.key, required this.employeeId});
+  /// The section the page opens on, when it should not be the first.
+  final EmployeeSection initialSection;
+
+  const EmployeeDetailsScreen({
+    super.key,
+    required this.employeeId,
+    this.initialSection = EmployeeSection.basic,
+  });
 
   @override
   State<EmployeeDetailsScreen> createState() => _EmployeeDetailsScreenState();
 }
 
 class _EmployeeDetailsScreenState extends State<EmployeeDetailsScreen>
-    with SingleTickerProviderStateMixin {
-  static const _sections = EmployeeSection.values;
+    with TickerProviderStateMixin {
+  /// Every section but Reporting, which needs the `employee-hierarchy`
+  /// permission and so is added once the check has answered.
+  static final _baseSections = [
+    for (final section in EmployeeSection.values)
+      if (section != EmployeeSection.reporting) section,
+  ];
 
-  late final TabController _tabs = TabController(
+  List<EmployeeSection> _sections = _baseSections;
+  late TabController _tabs = _newTabs(initialIndex: 0);
+
+  TabController _newTabs({required int initialIndex}) => TabController(
     length: _sections.length,
     vsync: this,
+    initialIndex: initialIndex,
   )..addListener(_onTabChanged);
+
+  /// Offers (or withdraws) the Reporting tab to match the permission, opening on
+  /// [EmployeeDetailsScreen.initialSection] when it is there. Called while the
+  /// page is still a skeleton, so no tab bar is built on the old controller.
+  void _syncTabs(bool withReporting) {
+    final sections = [
+      ..._baseSections,
+      if (withReporting) EmployeeSection.reporting,
+    ];
+    final wanted = sections.indexOf(widget.initialSection);
+    if (sections.length == _sections.length && _tabs.index == 0 && wanted <= 0) {
+      return;
+    }
+    final old = _tabs..removeListener(_onTabChanged);
+    old.dispose();
+    setState(() {
+      _sections = sections;
+      _tabs = _newTabs(initialIndex: wanted < 0 ? 0 : wanted);
+    });
+  }
 
   @override
   void initState() {
@@ -73,6 +111,7 @@ class _EmployeeDetailsScreenState extends State<EmployeeDetailsScreen>
     provider.resetDataAndState();
     await provider.checkActionPermissions(context: context, forceRefresh: true);
     if (!mounted || !provider.hasViewPermission) return;
+    _syncTabs(provider.hasReportingPermission);
     await provider.load(widget.employeeId);
     if (!mounted || provider.detailStatus != DataUiStatus.loaded) return;
     await provider.openSection(_sections[_tabs.index]);
@@ -97,6 +136,13 @@ class _EmployeeDetailsScreenState extends State<EmployeeDetailsScreen>
     );
     if (!mounted) return;
     await context.read<EmployeeDetailsProvider>().refresh();
+  }
+
+  /// Opens another employee's page (from the org chart). The page shares its
+  /// provider with this one, so this one reads its own employee again on return.
+  Future<void> _openEmployee(String employeeId) async {
+    await openEmployeeReporting(employeeId);
+    if (mounted) await _load();
   }
 
   Future<void> _delete(EmployeeDetail employee) async {
@@ -247,11 +293,20 @@ class _EmployeeDetailsScreenState extends State<EmployeeDetailsScreen>
                   controller: _tabs,
                   children: [
                     for (final section in _sections)
-                      _SectionPage(
-                        key: PageStorageKey(section),
-                        onRefresh: provider.refresh,
-                        children: _sectionCards(section, provider, employee),
-                      ),
+                      if (section == EmployeeSection.reporting)
+                        EmployeeReportingTab(
+                          key: PageStorageKey(section),
+                          employeeId: employee.employeeId,
+                          employeeName: employee.displayName,
+                          companyId: employee.companyId,
+                          onOpenEmployee: _openEmployee,
+                        )
+                      else
+                        _SectionPage(
+                          key: PageStorageKey(section),
+                          onRefresh: provider.refresh,
+                          children: _sectionCards(section, provider, employee),
+                        ),
                   ],
                 )
               : _stateBody(provider),
@@ -382,6 +437,8 @@ class _EmployeeDetailsScreenState extends State<EmployeeDetailsScreen>
         _medicalCard(provider, employee),
         _policeCard(provider, employee),
       ],
+      // Drawn by its own tab, not by cards.
+      EmployeeSection.reporting => const [],
     };
   }
 

@@ -10,7 +10,13 @@ import 'package:nexora/screens/auth/verify_email_screen.dart';
 import 'package:nexora/screens/employees/add_employee_screen.dart';
 import 'package:nexora/screens/employees/edit_employee_screen.dart';
 import 'package:nexora/screens/employees/employee_details_screen.dart';
+import 'package:nexora/models/employee/employee_details_models.dart'
+    show EmployeeDetailsArgs;
 import 'package:nexora/screens/employees/employee_benefits_screen.dart';
+import 'package:nexora/screens/employees/employee_hierarchy_screen.dart';
+import 'package:nexora/screens/employees/hierarchy_insights_screen.dart';
+import 'package:nexora/screens/employees/hierarchy_lines_screen.dart';
+import 'package:nexora/screens/employees/hierarchy_org_chart_screen.dart';
 import 'package:nexora/screens/employees/employee_deductions_screen.dart';
 import 'package:nexora/screens/employees/employee_salary_structure_details_screen.dart';
 import 'package:nexora/screens/employees/utils/employee_pay_item_utils.dart'
@@ -188,6 +194,13 @@ class AppRoutes {
   static const String employeeDeductions = '/employees/employee-deductions';
   static const String employeeDeductionDetails =
       '/employees/employee-deductions/details';
+  static const String employeeHierarchy = '/employees/employee-hierarchy';
+  static const String employeeHierarchyOrgChart =
+      '/employees/employee-hierarchy/org-chart';
+  static const String employeeHierarchyLines =
+      '/employees/employee-hierarchy/reporting-lines';
+  static const String employeeHierarchyInsights =
+      '/employees/employee-hierarchy/analytics-integrity';
   static const String employeeReports = '/employees/employee-reports';
   static const String employeeReport = '/employees/employee-report';
   static const String employeeWorkingLocationTransferManagement =
@@ -476,6 +489,7 @@ class AppRoutes {
         // (and so the route) is `employee-benefits`.
         'employee-allowances' => AppRoutes.employeeBenefits,
         'employee-deductions' => AppRoutes.employeeDeductions,
+        'employee-hierarchy' => AppRoutes.employeeHierarchy,
         'employee-reports' => AppRoutes.employeeReports,
         'employee-report' => AppRoutes.employeeReport,
         'employee-working-location-transfer-management' =>
@@ -681,8 +695,15 @@ class AppRoutes {
     employeesEmployeeList: (context) => const EmployeeListScreen(),
     employeesAddEmployee: (context) => const AddEmployeeScreen(),
     employeesEmployeeDetails: (context) {
-      final args = ModalRoute.of(context)?.settings.arguments as String;
-      return EmployeeDetailsScreen(employeeId: args);
+      final args = ModalRoute.of(context)?.settings.arguments;
+      // A bare employee ID opens on the first section; the args name another.
+      if (args is EmployeeDetailsArgs) {
+        return EmployeeDetailsScreen(
+          employeeId: args.employeeId,
+          initialSection: args.section,
+        );
+      }
+      return EmployeeDetailsScreen(employeeId: args as String);
     },
     employeesEditEmployee: (context) {
       final args =
@@ -711,6 +732,10 @@ class AppRoutes {
               as EmployeePayItemDetailsArgs;
       return EmployeeDeductionDetailsScreen(args: args);
     },
+    employeeHierarchy: (context) => const EmployeeHierarchyScreen(),
+    employeeHierarchyOrgChart: (context) => const HierarchyOrgChartScreen(),
+    employeeHierarchyLines: (context) => const HierarchyLinesScreen(),
+    employeeHierarchyInsights: (context) => const HierarchyInsightsScreen(),
     employeeReports: (context) => const EmployeeReportsScreen(),
     employeeReport: (context) => const EmployeeReportScreen(),
     employeeWorkingLocationTransferManagement: (context) =>

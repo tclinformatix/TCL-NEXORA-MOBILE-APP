@@ -3040,8 +3040,8 @@ Tests: `test/helpers/employee_{fixtures,app}.dart`, `test/models/employee_models
 `EmployeeDetailsScreen(employeeId)` (route arg: the employee ID string) is a `NestedScrollView` with a scrollable `TabBar` of the web's tabs
 (`EmployeeSection`: Basic Info, Nationality & ID, Contact & Address, Education & Career, Bank Details, Salary Structure, Work Schedule,
 Compliance & Health). A section reads its records the first time it is opened (`EmployeeDetailsProvider.openSection`); pull-to-refresh
-re-reads the employee and every section opened so far. The web's **Reporting** tab (hierarchy / org chart, `employee-hierarchy`
-permission) is deliberately not built.
+re-reads the employee and every section opened so far. The **Reporting** tab (the employee's org chart, `employee-hierarchy` `view`) is
+offered only to those who hold that grant — see [Employee Hierarchy](#employee-hierarchy-libscreensemployees).
 
 - **Records.** The employee is twelve `EmployeeSubsection`s, each behind `…/{slug}/{id}/detail|update|delete|history/`, `{slug}/create/`
   and `{slug}/model-history/` (`ApiEndpoints.employeeSection*`). One repository (`EmployeeDetailsRepository`) serves all of them.
@@ -3081,6 +3081,52 @@ permission) is deliberately not built.
   `test/helpers`. A scrollable `TabBar` under the wide test font puts later tabs off-screen — `ensureVisible` the tab before tapping; the
   report tiles (`ExportTypeButton`) are fixed-ratio cells that overflow at phone width in the test font, so that test widens the view.
 - Not exercised against a live backend.
+
+### Employee Hierarchy (`lib/screens/employees/`)
+
+Feature key `employee-hierarchy` = `PermissionFeature.employeeHierarchy` (view / create / update / delete / `analysis` / audit-view /
+audit-view-model); sidebar entry existed. Backend: `HRM-API/employee/` (`employee-hierarchy/` routes, `views/employee_hierarchy_viewset.py`,
+`utils/utils_employee_hierarchy/`), web `(admin)/employees/employee-hierarchy` and the `[employeeId]` **ReportingTab**. Routes
+`employeeHierarchy` (landing, in the sidebar), `employeeHierarchyOrgChart`, `employeeHierarchyLines`, `employeeHierarchyInsights`.
+
+- **Not one tabbed page.** The web's three tabs would put the actions in a FAB / app bar that changes per tab, and Analytics & Integrity are
+  several paginated tables that cannot be stacked. The landing (`EmployeeHierarchyScreen`) is three tiles; each opens an
+  `AppShell(canPop: true)` screen with a back arrow (the reports catalogue's shape) and a provider of its own
+  (`HierarchyLinesProvider`, `HierarchyOrgChartProvider`, `HierarchyInsightsProvider`; the landing's only checks permissions). The
+  Analytics tile needs `analysis`.
+- **Reporting Lines** is a plain paginated list (`HierarchyLineCard`): filter icon in the search bar, **Bulk Assign** and **Reassign
+  Manager** in the app bar (`update`), FAB = Add + model history. A tap opens the employee on their Reporting tab
+  (`EmployeeDetailsArgs(id, section: reporting)`); the card menu has View Chart (full-screen chart of that employee), Edit, Deactivate,
+  Delete, History. `utils/` has **no per-list flag**: it answers locations, departments, designations and employees together, each
+  searched by its own `<list>_search`, so one `fetchScopedUtils` call fills the drawer. A department's label carries its location.
+- **Org Chart** does not scroll: `NestedScrollView` with a non-scrollable body, because an `InteractiveViewer` inside a scroll view loses
+  the drag to the scroll. Filter icon in the app bar (location → department, the focused employee, direction / depth, people who have
+  left); a focused chart ignores location and department (the managers above someone are not in their department). The canvas has Fit and
+  **Full screen** (`OrgChartFullScreenPage`: zoom in / out, fit, orientation, expand all). The page, the Reporting tab and the full screen
+  all draw from `HierarchyGraphMixin` (graph, focus, direction, depth, orientation, collapsed branches).
+- **Analytics & Integrity**: the only thing either depends on is the company, so the app-bar filter is company only.
+  `CupertinoSlidingSegmentedControl` in `appBarBottomWidget` (Analytics / Integrity); with Integrity a `TabBar` is added under it and the
+  body is a `TabBarView` of one paginated list per problem (each tab its own `Scaffold` + `PaginationNavigationWidget`) plus Loops. The
+  endpoint answers **every** section in each response, each at its own `<key>_page` and all `issue_page_size` long, so paging one section
+  re-asks with every section's current page and a page size change puts all back on page 1.
+- **The chart's layout** (`utils/org_chart_layout.dart`, pure Dart, no package): longest-path layering, dummy cards for lines that skip a
+  row, barycentre ordering, least-squares placement with minimum gaps. The web's lines overlap because each is a "smooth step" whose
+  horizontal run is half way between the rows, so lines of different managers lie on one another. Here the lines of one manager share a
+  trunk (a *bus*; primary and secondary are separate buses, secondary dashed); every other pair of stretches in a gap gets its own lane
+  (interval colouring, lanes ordered to cross least); a card with several managers gets one entry point per line; and a repair pass
+  moves a stem aside when two lie within a stroke's width whatever the lane order. `test/utils/org_chart_layout_test.dart` checks 150
+  random graphs in both orientations for: no line through a card, no two lines of different buses running along each other, every line
+  from the manager's border to the report's. `OrgChartEdgePainter` draws one path per bus on a halo of the page colour (a gap where a
+  line crosses an earlier one).
+- **Reporting tab** (`EmployeeReportingTab`, `EmployeeReportingProvider` created by the tab, kept alive): chart + Reports To (nearest
+  first, the order approvals run in) + Direct Reports. It is inside a `ListView`, so a finger on the chart reports `onTouchChanged` and the
+  list stops scrolling meanwhile. `EmployeeDetailsProvider` also checks `employee-hierarchy|view`; the screen adds the tab only then
+  (`_syncTabs` replaces the `TabController` while the page is still a skeleton) and opens on `initialSection`. Opening another employee
+  from a card pushes a second details page that shares the app-wide `EmployeeDetailsProvider`, so the page beneath reloads on return.
+- **Judgment calls:** the filter of Reporting Lines is in the search bar (the guide's top-level list shape), of the other two in the app
+  bar (no search field). Cards are fixed-size and ignore the phone's text scale. A test that renders `AnalyticsKpiTile`s needs
+  `devicePixelRatio` 2.875 and tolerates the overflow the test font causes.
+- Not exercised against a live backend: shapes read from the viewset, serializers and web.
 
 ### Employee Salary Structures (`lib/screens/employees/`)
 
@@ -3328,6 +3374,7 @@ configuration. See [Reports catalogue and report screens](#reports-catalogue-and
 | A second feature that shares another feature's list/detail/form UI (self-service vs. HR view of the same record) | My Leave Requests: `MyLeaveRequestFormModal` + `LeaveRequestDetailsSections` + `leave_request_form_widgets.dart` — see the [My Leave Requests case study](#my-leave-requests-libscreensleavemanagementmy_leave_requests_screendart-my_leave_requests_list_tabdart-my_leave_request_details_screendart) |
 | A list headed by a year summary card, with a create flow that produces a Draft submitted from the details page (+ read-only signatories modal) | `MyEncashmentRequestsProvider` + `my_encashment_requests_screen.dart` + `my_encashment_request_details_screen.dart` — see the [My Encashment Requests case study](#my-encashment-requests-libscreensleavemanagementmy_encashment_requests_screendart-my_encashment_request_details_screendart) |
 | An HR twin of a self-service feature (same rows / details / form, plus Company + Employee scope, search and audit) built by sharing a repository base, a details-provider base, a details view and form fields | `EmployeeEncashmentManagementProvider` + `employee_encashment_management_screen.dart` + `employee_encashment_details_screen.dart` over `EncashmentRequestRepositoryBase` / `EncashmentRequestDetailsProviderBase` / `EncashmentRequestDetailsView` — see the [Employee Encashment Management case study](#employee-encashment-management-libscreensleavemanagementemployee_encashment_management_screendart-employee_encashment_details_screendart) |
+| A landing page of tiles that each open a screen (no tab bar), a pannable / zoomable canvas with routed edges and a full-screen mode, and an app-bar segmented control over a `TabBarView` of paginated lists | `EmployeeHierarchyScreen`, `HierarchyOrgChartScreen` + `utils/org_chart_layout.dart` / `org_chart_canvas.dart` / `org_chart_panel.dart`, `HierarchyInsightsScreen` — see the [Employee Hierarchy case study](#employee-hierarchy-libscreensemployees) |
 | A list that needs several mandatory scope params → a chain of paginated step lists with a breadcrumb | `SignatoryLayersProvider` + `signatory_layers_screen.dart` + `utils/signatory_layer_step_breadcrumb.dart` — see [§7](#step-by-step-list-screen-a-chain-of-dependent-selections) and the [Signatory Layers case study](#signatory-layers-libscreensleavemanagementsignatory_layers_screendart-signatory_layer_details_screendart) |
 | A paginated utils dropdown with server-side search + Load More (several per provider) | `PagedOptionList` (`lib/providers/leaveManagementProviders/paged_option_list.dart`) — see [§9](#9-provider-patterns) |
 | Several independent multi-select pickers (one per row/layer) with their own search/pagination | `SignatoryEmployeePicker` (`lib/screens/leaveManagement/utils/signatory_employee_picker.dart`) used by `SignatoryLayerBulkCreateModal` |

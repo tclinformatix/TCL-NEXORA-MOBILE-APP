@@ -139,13 +139,30 @@ enum EmployeeSection {
   compliance('Compliance & Health', Icons.health_and_safety_rounded, [
     EmployeeSubsection.medical,
     EmployeeSubsection.police,
-  ]);
+  ]),
+
+  /// Who manages the employee and who they manage. It reads no record of the
+  /// employee's own: the org chart has its own endpoint and permission
+  /// (`employee-hierarchy`), so the tab is only offered to those who may see it.
+  reporting('Reporting', Icons.account_tree_rounded, []);
 
   final String label;
   final IconData icon;
   final List<EmployeeSubsection> subsections;
 
   const EmployeeSection(this.label, this.icon, this.subsections);
+}
+
+/// The route argument of Employee Details when it should open on a section other
+/// than the first (a bare employee ID opens on Basic Info).
+class EmployeeDetailsArgs {
+  final String employeeId;
+  final EmployeeSection section;
+
+  const EmployeeDetailsArgs(
+    this.employeeId, {
+    this.section = EmployeeSection.basic,
+  });
 }
 
 // ── Documents ───────────────────────────────────────────────────────────────

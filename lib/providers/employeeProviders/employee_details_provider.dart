@@ -58,6 +58,11 @@ class EmployeeDetailsProvider extends ChangeNotifier
       PermissionAction.auditViewModel,
     ])
       PermissionCheckRequest(PermissionFeature.employee, action),
+    // The Reporting tab is the org chart, which has a permission of its own.
+    PermissionCheckRequest(
+      PermissionFeature.employeeHierarchy,
+      PermissionAction.view,
+    ),
   ];
 
   bool get hasViewPermission => hasPermission(PermissionAction.view);
@@ -72,6 +77,10 @@ class EmployeeDetailsProvider extends ChangeNotifier
   bool get hasAuditViewPermission => hasPermission(PermissionAction.auditView);
   bool get hasAuditViewModelPermission =>
       hasPermission(PermissionAction.auditViewModel);
+
+  /// Whether the Reporting tab (the employee's org chart) is offered.
+  bool get hasReportingPermission =>
+      isGranted(PermissionFeature.employeeHierarchy, PermissionAction.view);
 
   Future<void> checkActionPermissions({
     required BuildContext context,

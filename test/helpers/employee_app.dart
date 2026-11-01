@@ -7,11 +7,16 @@ import 'package:nexora/repositories/attendanceRepositories/attendance_record_rep
 import 'package:nexora/providers/employeeProviders/add_employee_provider.dart';
 import 'package:nexora/providers/employeeProviders/edit_employee_provider.dart';
 import 'package:nexora/providers/employeeProviders/employee_details_provider.dart';
+import 'package:nexora/providers/employeeProviders/employee_hierarchy_home_provider.dart';
 import 'package:nexora/providers/employeeProviders/employees_provider.dart';
+import 'package:nexora/providers/employeeProviders/hierarchy_insights_provider.dart';
+import 'package:nexora/providers/employeeProviders/hierarchy_lines_provider.dart';
+import 'package:nexora/providers/employeeProviders/hierarchy_org_chart_provider.dart';
 import 'package:nexora/providers/permissions_provider.dart';
 import 'package:nexora/repositories/employeeRepositories/employee_bulk_repository.dart';
 import 'package:nexora/repositories/employeeRepositories/employee_details_repository.dart';
 import 'package:nexora/repositories/employeeRepositories/employee_form_repository.dart';
+import 'package:nexora/repositories/employeeRepositories/employee_hierarchy_repository.dart';
 import 'package:nexora/repositories/employeeRepositories/employee_repository.dart';
 import 'package:nexora/repositories/employeeRepositories/employee_reports_repository.dart';
 import 'package:nexora/services/download_manager.dart';
@@ -22,6 +27,7 @@ import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
 
 import 'employee_fixtures.dart';
+import 'hierarchy_fixtures.dart';
 import 'my_advance_fixtures.dart'
     show FakeAuthProvider, FakePermissionsProvider;
 
@@ -58,6 +64,7 @@ class EmployeeFakes {
   final FakeEmployeeBulkRepository bulk;
   final FakeEmployeeDetailsRepository details;
   final FakeEmployeeReportsRepository reports;
+  final FakeEmployeeHierarchyRepository hierarchy;
   final List<RouteSettings> pushed = [];
 
   EmployeeFakes({
@@ -66,11 +73,13 @@ class EmployeeFakes {
     FakeEmployeeBulkRepository? bulk,
     FakeEmployeeDetailsRepository? details,
     FakeEmployeeReportsRepository? reports,
+    FakeEmployeeHierarchyRepository? hierarchy,
   }) : employees = employees ?? FakeEmployeeRepository(),
        form = form ?? FakeEmployeeFormRepository(),
        bulk = bulk ?? FakeEmployeeBulkRepository(),
        details = details ?? FakeEmployeeDetailsRepository(),
-       reports = reports ?? FakeEmployeeReportsRepository();
+       reports = reports ?? FakeEmployeeReportsRepository(),
+       hierarchy = hierarchy ?? FakeEmployeeHierarchyRepository();
 }
 
 /// The attendance reports as the employee router serves them: it records what
@@ -112,6 +121,17 @@ Widget employeeApp(
       Provider<EmployeeBulkRepository>.value(value: fakes.bulk),
       Provider<EmployeeDetailsRepository>.value(value: fakes.details),
       Provider<EmployeeReportsRepository>.value(value: fakes.reports),
+      Provider<EmployeeHierarchyRepository>.value(value: fakes.hierarchy),
+      ChangeNotifierProvider(create: (_) => EmployeeHierarchyHomeProvider()),
+      ChangeNotifierProvider(
+        create: (_) => HierarchyLinesProvider(repository: fakes.hierarchy),
+      ),
+      ChangeNotifierProvider(
+        create: (_) => HierarchyOrgChartProvider(repository: fakes.hierarchy),
+      ),
+      ChangeNotifierProvider(
+        create: (_) => HierarchyInsightsProvider(repository: fakes.hierarchy),
+      ),
       ChangeNotifierProvider(
         create: (_) => EmployeesProvider(repository: fakes.employees),
       ),

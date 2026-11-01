@@ -154,11 +154,16 @@ import 'package:nexora/repositories/reportRepositories/report_catalogue_reposito
 import 'package:nexora/providers/employeeProviders/add_employee_provider.dart';
 import 'package:nexora/providers/employeeProviders/edit_employee_provider.dart';
 import 'package:nexora/providers/employeeProviders/employee_details_provider.dart';
+import 'package:nexora/providers/employeeProviders/employee_hierarchy_home_provider.dart';
+import 'package:nexora/providers/employeeProviders/hierarchy_insights_provider.dart';
+import 'package:nexora/providers/employeeProviders/hierarchy_lines_provider.dart';
+import 'package:nexora/providers/employeeProviders/hierarchy_org_chart_provider.dart';
 import 'package:nexora/providers/employeeProviders/employee_pay_item_details_provider.dart';
 import 'package:nexora/providers/employeeProviders/employee_pay_items_provider.dart';
 import 'package:nexora/providers/employeeProviders/employee_salary_structure_details_provider.dart';
 import 'package:nexora/providers/employeeProviders/employee_salary_structures_provider.dart';
 import 'package:nexora/repositories/employeeRepositories/employee_details_repository.dart';
+import 'package:nexora/repositories/employeeRepositories/employee_hierarchy_repository.dart';
 import 'package:nexora/repositories/employeeRepositories/employee_pay_item_repository.dart';
 import 'package:nexora/repositories/employeeRepositories/employee_salary_structure_repository.dart';
 import 'package:nexora/repositories/employeeRepositories/employee_reports_repository.dart';
@@ -327,6 +332,11 @@ Future<void> main() async {
         ),
         Provider(
           create: (context) => EmployeeDeductionRepository(
+            apiService: context.read<ApiService>(),
+          ),
+        ),
+        Provider(
+          create: (context) => EmployeeHierarchyRepository(
             apiService: context.read<ApiService>(),
           ),
         ),
@@ -707,6 +717,22 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => EmployeeDeductionDetailsProvider(
             repository: context.read<EmployeeDeductionRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(create: (_) => EmployeeHierarchyHomeProvider()),
+        ChangeNotifierProvider(
+          create: (context) => HierarchyLinesProvider(
+            repository: context.read<EmployeeHierarchyRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => HierarchyOrgChartProvider(
+            repository: context.read<EmployeeHierarchyRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => HierarchyInsightsProvider(
+            repository: context.read<EmployeeHierarchyRepository>(),
           ),
         ),
         ChangeNotifierProvider(

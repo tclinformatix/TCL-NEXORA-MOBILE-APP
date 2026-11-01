@@ -924,6 +924,37 @@ class ApiEndpoints {
   static const String employeeDeductionBulkBaseUrl =
       '$employeeDeductionBaseUrl/bulk';
 
+  // Employee Hierarchy (`employee-hierarchy`, employee app): who reports to
+  // whom. `utils/` always answers the company's locations, departments,
+  // designations and employees together (it takes no per-list flag).
+  static const String employeeHierarchyBaseUrl =
+      '$employeeBaseUrl/employee-hierarchy';
+  static const String employeeHierarchyUtils = '$employeeHierarchyBaseUrl/utils/';
+  static const String employeeHierarchyFetch =
+      '$employeeHierarchyBaseUrl/fetch-all/';
+  static const String employeeHierarchyCreate =
+      '$employeeHierarchyBaseUrl/create/';
+  static String employeeHierarchyUpdate(String pk) =>
+      '$employeeHierarchyBaseUrl/$pk/update/';
+  static String employeeHierarchyDelete(String pk) =>
+      '$employeeHierarchyBaseUrl/$pk/delete/';
+  static String employeeHierarchyDeactivate(String pk) =>
+      '$employeeHierarchyBaseUrl/$pk/deactivate/';
+  static const String employeeHierarchyBulkAssign =
+      '$employeeHierarchyBaseUrl/bulk-assign/';
+  static const String employeeHierarchyReassignManager =
+      '$employeeHierarchyBaseUrl/reassign-manager/';
+  static const String employeeHierarchyGraph =
+      '$employeeHierarchyBaseUrl/graph/';
+  static const String employeeHierarchyAnalytics =
+      '$employeeHierarchyBaseUrl/analytics/';
+  static const String employeeHierarchyIntegrity =
+      '$employeeHierarchyBaseUrl/integrity/';
+  static const String employeeHierarchyModelHistory =
+      '$employeeHierarchyBaseUrl/model-history/';
+  static String employeeHierarchyHistoryById(String pk) =>
+      '$employeeHierarchyBaseUrl/$pk/history/';
+
   // Company Salary Appraisal Settings (`company-salary-appraisal-settings`,
   // salary_appraisal). One row per company: the yearly policy %, the day and
   // month it runs, and the employees exempted from it.
