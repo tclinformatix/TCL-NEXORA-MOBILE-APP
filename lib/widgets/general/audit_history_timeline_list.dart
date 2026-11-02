@@ -112,7 +112,7 @@ class _AuditHistoryTimelineTile extends StatelessWidget {
   }) {
     try {
       final decodedJson = jsonDecode(unformattedValue);
-      if (decodedJson is String) throw Exception();
+      if (decodedJson is String || decodedJson is num) throw Exception();
       final formattedValue = const JsonEncoder.withIndent("   ").convert(decodedJson);
 
       return LabelValueText(

@@ -165,6 +165,18 @@ class ApiEndpoints {
   static const String fetchAllDesignations =
       '$businessCompanyBaseUrl/company-designation/fetch-all/';
 
+  // Industry (`industry`, business_company). The doc's two history entries are
+  // swapped: `{pk}/history/` is one record's trail, `model-history/` the model's.
+  static const String industryBaseUrl = '$businessCompanyBaseUrl/industry';
+  static const String industryUtils = '$industryBaseUrl/utils/';
+  static const String industryFetch = '$industryBaseUrl/fetch-all/';
+  static const String industryCreate = '$industryBaseUrl/create/';
+  static String industryUpdate(String pk) => '$industryBaseUrl/$pk/update/';
+  static String industryDelete(String pk) => '$industryBaseUrl/$pk/delete/';
+  static const String industryModelHistory = '$industryBaseUrl/model-history/';
+  static String industryHistoryById(String pk) =>
+      '$industryBaseUrl/$pk/history/';
+
   // Attendance endpoints
   static const String attendanceBaseUrl = '/service_attendance';
 

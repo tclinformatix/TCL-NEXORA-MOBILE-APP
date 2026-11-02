@@ -3311,6 +3311,39 @@ providers `employee_pay_items_provider.dart` (list; `EmployeeBenefitsProvider` /
 - Not exercised against a live backend: shapes are read from the serializers, `urls.py`, the bulk spec and the web pages. The upload formats other than
   Excel have only been checked against the framework's `FORMAT_EXTENSIONS`. Looked at as rendered images (list, Bulk Assign, upload sheet, details).
 
+### Industry (`lib/screens/businessAndCompany/`)
+
+Feature key `industry` = `PermissionFeature.industry`, group `business-company` (the sidebar entry and permission
+constant already existed). The smallest list shape: search, one filter (industry type), pagination, create, and
+per-card edit / delete / history. **No company scope and no details page** — a row is `id`, `name`, `industry_type`,
+`description`. Like [Salary Grades](#salary-grades-libscreenssalary), tapping a card opens a read-only sheet
+(`IndustryDetailsModal`) because the description can be long: the card clips it to 3 lines (`maxLines: 3`, ellipsis) and
+the sheet shows it in full ("No description provided." when empty). Built from `business_company/views/industry_viewset.py` and
+`utils/utils_industry.py`.
+
+**Files:** `models/businessCompany/industry_models.dart`, `repositories/businessCompanyRepositories/industry_repository.dart`
+(a new repository — the existing `BusinessCompanyRepository` is a read-only "fetch all companies/locations/…" client for
+other screens' pickers), `providers/businessCompanyProviders/industry_provider.dart`,
+`screens/businessAndCompany/industry_screen.dart` (screen + `IndustryListCard`), `modals/industry_modals.dart`
+(`IndustryFormModal`). Tests: `test/helpers/industry_fixtures.dart`, `test/models/industry_models_test.dart`,
+`test/providers/industry_provider_test.dart`, `test/widgets/industry_screen_test.dart`.
+
+- **The API doc had its two history entries swapped.** It labels `{id}/history/` "model history" and `model-history/`
+  "history by id"; the viewset (and the app-wide convention) is the reverse — `{pk}/history/` is one record's trail
+  (`get_instance_history`, `audit-view`), `model-history/` the whole model's (`audit-view-model`).
+- **Utils is `?static=true` → `{"industry_type": {VALUE: "Label"}}`** (a choices map, not a list), parsed into
+  `IndustryTypeOption`. The stored value ("IT") is what the filter and the form send; the label ("Information
+  Technology") is what the card chip, the filter and the form show — `IndustryProvider.industryTypeLabel` falls back to
+  the raw value when utils hasn't answered.
+- **The list does not wait for utils.** Nothing in the list is scoped by a utils value (no company step), so the screen
+  loads utils and the first page together (`Future.wait`). A failed utils call costs the filter and the form's type
+  picker (Create is hidden until types exist), not the list.
+- **`search` matches the name *or* the type** (`name__icontains` / `industry_type__icontains`), which the search hint says.
+- **Name is unique and at most 100 characters** (the form caps it; a duplicate comes back as a 400 whose message is toasted).
+  `industry_type` is required in the form even though the model defaults to `Other`; the description is optional.
+- **Delete is refused (400, `error` text) while companies use the industry**; the provider toasts the backend's message and
+  keeps the row. A successful delete answers an empty body, so the success toast is a fixed string.
+
 ### Attendance Records file split
 
 `lib/screens/attendance/` — reference example of the

@@ -198,6 +198,8 @@ import 'repositories/auth_repository.dart';
 import 'repositories/accountingRepositories/acounting_configuration_repository.dart';
 import 'repositories/businessCompanyRepositories/business_company_repository.dart';
 import 'providers/businessCompanyProviders/business_company_provider.dart';
+import 'providers/businessCompanyProviders/industry_provider.dart';
+import 'repositories/businessCompanyRepositories/industry_repository.dart';
 import 'services/download_manager.dart';
 import 'services/api_service.dart';
 import 'services/auth_storage.dart';
@@ -400,6 +402,10 @@ Future<void> main() async {
         Provider(
           create: (context) =>
               SalaryGradeRepository(apiService: context.read<ApiService>()),
+        ),
+        Provider(
+          create: (context) =>
+              IndustryRepository(apiService: context.read<ApiService>()),
         ),
         Provider(
           create: (context) =>
@@ -844,6 +850,10 @@ Future<void> main() async {
           create: (context) => SalaryGradeProvider(
             repository: context.read<SalaryGradeRepository>(),
           ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) =>
+              IndustryProvider(repository: context.read<IndustryRepository>()),
         ),
         ChangeNotifierProvider(
           create: (context) => MyResignationsProvider(

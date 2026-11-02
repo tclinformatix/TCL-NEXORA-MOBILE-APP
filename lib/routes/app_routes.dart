@@ -88,6 +88,7 @@ import '../screens/salary/salary_allowance_type_details_screen.dart';
 import '../screens/salary/salary_allowance_types_screen.dart';
 import '../screens/salary/salary_deduction_type_details_screen.dart';
 import '../screens/salary/salary_deduction_types_screen.dart';
+import '../screens/businessAndCompany/industry_screen.dart';
 import '../screens/salary/salary_grades_screen.dart';
 import '../screens/salary/salary_structure_details_screen.dart';
 import '../screens/salary/salary_structures_screen.dart';
@@ -178,6 +179,9 @@ class AppRoutes {
   static const String dashboardsAnalytics = '/dashboards/analytics';
   static const String dashboardApprovalReports = '/dashboards/approval-reports';
   static const String dashboardApprovalReport = '/dashboards/approval-report';
+
+  // Business & Company Routes
+  static const String industry = '/business-company/industry';
 
   // Employees Routes
   static const String employeesEmployeeList = '/employees/employee-list';
@@ -480,6 +484,12 @@ class AppRoutes {
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
       };
     }
+    if (groupKey == 'business-company') {
+      return switch (featureName) {
+        'industry' => AppRoutes.industry,
+        _ => featureRoute(groupKey: groupKey, featureName: featureName),
+      };
+    }
     if (groupKey == 'employees') {
       return switch (featureName) {
         'employee-list' => AppRoutes.employeesEmployeeList,
@@ -688,6 +698,7 @@ class AppRoutes {
 
     home: (context) => const DashboardAnalyticsScreen(),
     dashboardsAnalytics: (context) => const DashboardAnalyticsScreen(),
+    industry: (context) => const IndustryScreen(),
     dashboardApprovalReports: (context) =>
         const DashboardApprovalReportsScreen(),
     dashboardApprovalReport: (context) => const DashboardApprovalReportScreen(),
