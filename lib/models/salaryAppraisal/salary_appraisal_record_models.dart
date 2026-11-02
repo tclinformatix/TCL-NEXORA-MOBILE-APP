@@ -39,8 +39,8 @@ List<Map<String, dynamic>> _maps(dynamic raw) =>
 const String salaryAppraisalIncrement = 'increment';
 const String salaryAppraisalDecrement = 'decrement';
 
-/// An appraisal raised by a user is limited to this percentage (the web's
-/// input `max`).
+/// The percentage an approval may set (the web's input `max`). HR's create /
+/// edit form no longer takes a percentage: it sends the final salary.
 const double salaryAppraisalMaxPercentage = 1000;
 
 /// A decrement above this takes more than the whole salary.
@@ -369,11 +369,37 @@ class SalaryAppraisalPreview {
   final double finalSalary;
   final bool decrement;
 
+  /// The change as a percentage of the salary, to two decimals (what the
+  /// server stores as `change_by`).
+  final double percentage;
+
   const SalaryAppraisalPreview(
     this.changeAmount,
     this.finalSalary, {
     required this.decrement,
+    this.percentage = 0,
   });
+
+  /// The change a typed [finalSalary] makes to [salary]: its direction, amount
+  /// and percentage (the server derives `change_by` and the type from the final
+  /// salary the same way). Null without a usable salary, or when the final
+  /// salary is missing, negative or the same as the salary.
+  static SalaryAppraisalPreview? toward({
+    required double? salary,
+    required double? finalSalary,
+  }) {
+    if (salary == null || salary <= 0) return null;
+    if (finalSalary == null || finalSalary < 0 || finalSalary == salary) {
+      return null;
+    }
+    final amount = (finalSalary - salary).abs();
+    return SalaryAppraisalPreview(
+      amount,
+      finalSalary,
+      decrement: finalSalary < salary,
+      percentage: double.parse((amount / salary * 100).toStringAsFixed(2)),
+    );
+  }
 
   static SalaryAppraisalPreview? of({
     required double? salary,
@@ -388,6 +414,7 @@ class SalaryAppraisalPreview {
       amount,
       result < 0 ? 0 : result,
       decrement: decrement,
+      percentage: percentage,
     );
   }
 }

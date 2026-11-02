@@ -2805,12 +2805,22 @@ Tests: `test/helpers/salary_appraisal_record_fixtures.dart` (a `FakeAppraisalApi
   the salary on the record instead. The utils keys are the increment ones (`designations`, `salary_structure`, `locations`, `departments`,
   `employees`).
 - **Two forms, one placement block** (`_PlacementState` mixin: the four final dropdowns, their debounced searches, the payload and the
-  "all four required" check). HR **create** picks company → employee (salary is then loaded, with a live ± preview that never goes below
-  zero); **edit** fixes both and shows the salary the appraisal was raised on. **Approve** starts from the record's final values (else the
-  current ones), so approving untouched accepts the policy's proposal. The four finals are required in the forms as on the web, although the
-  backend defaults a missing one to the current value.
-- **Validation mirrors the serializer, not the web:** `change_by` **> 0** (the web's approve form allows 0; the backend refuses it) and ≤ 1000
-  (the web's `max`); a decrement ≤ 100; effective-to not before effective-from. Unlike increments, **a past effective date is allowed**.
+  "all four required" check). HR **create** picks company → employee (salary is then loaded, with a live ± preview); **edit** fixes both and
+  shows the salary the appraisal was raised on. **Approve** starts from the record's final values (else the current ones), so approving
+  untouched accepts the policy's proposal. The four finals are required in the forms as on the web, although the backend defaults a missing
+  one to the current value.
+- **HR's create / edit form takes a *Final Salary*, not a percentage** (web change of 2026-11-01, backend `final_salary` on
+  `SalaryAppraisalWriteSerializer`, write-only). The form is `Final Salary (৳)` (enabled once a salary > 0 is known, starts from the record's
+  `final_salary` on edit) and `SalaryAppraisalPreview.toward(salary, finalSalary)` derives direction, amount and `percentage` (2 dp, as the
+  server rounds). Typing a final salary **sets the Appraisal Type dropdown** to the direction (it stays editable; a contradicting pick is
+  refused with an inline error, as on the web). The payload sends `appraisal_type`, `change_by` (the derived percentage) **and**
+  `final_salary` like the web; the server then ignores the first two, derives them again, and keeps `final_salary` **exactly** (a percentage
+  would be re-rounded). An edit that sends none of them keeps the stored final salary; create with neither `change_by` nor `final_salary` is a
+  400. The **approve** form is unchanged: it still sends `change_by` (`Adjustment Rate (%)`).
+- **Validation mirrors the serializer, not the web:** create / edit — final salary ≥ 0 (a 0 is a 100% decrement), **different from the current
+  salary**, change ≥ 0.01% (the server's "too small" refusal), current salary > 0; there is no percentage cap and no separate decrement-≤-100
+  check (a final salary ≥ 0 implies it). Approve — `change_by` **> 0** (the web's approve form allows 0; the backend refuses it) and ≤ 1000
+  (the web's `max`), a decrement ≤ 100. Always: effective-to not before effective-from. Unlike increments, **a past effective date is allowed**.
 - **`exclude` is the company's skip list**, not an eligibility check (the web's helper text says otherwise): `true` adds the employee to
   `CompanySalaryAppraisalSettings.skip_employees` (a 400 if the company has no settings), `false` removes them. Create and update both send it;
   edit starts from the detail's `is_skipped_from_policy`.
@@ -2821,8 +2831,9 @@ Tests: `test/helpers/salary_appraisal_record_fixtures.dart` (a `FakeAppraisalApi
   `auto-created-appraisals`, but the endpoint checks `hr-salary-appraisal`, so the app leaves it off there.
 - **Audit:** both have `history/` and `model-history/` (the automated one's web client spells it `model-histroy` in a comment only; the
   route is `model-history/`). Per-record history is the card menu and the details FAB; model history is the list FAB.
-- **Test traps met here:** the create form's "Increment" type text is ambiguous once a preview shows (its label is also "Increment") — pick
-  the type before typing the percentage; an untyped `find.byType(PopupMenuButton)` counts only the card menus (the export menu is a
+- **Test traps met here:** the create form's "Increment" type text is ambiguous once a preview shows (its label is also "Increment") — scope
+  the finder to `EntityFilterDropdown<SalaryTypeChoice>` (`_pickDecrement`); the final-salary field is found by its label
+  `Final Salary (৳)` (the fixtures' salary is 40,000, so 44,000 is the 10 % increment); an untyped `find.byType(PopupMenuButton)` counts only the card menus (the export menu is a
   `PopupMenuButton<bool>`); `DeleteDialog` is confirmed by its `Delete` text, `ActionConfirmationDialog` by its only `ElevatedButton`;
   asserting a toast's text in a provider test finds nothing — assert the outcome instead; a `showModalBottomSheet` survives
   `pumpWidget` of a new home, so close it before rendering the next screen in a visual check.

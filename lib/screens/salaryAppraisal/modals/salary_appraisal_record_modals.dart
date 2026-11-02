@@ -25,8 +25,9 @@ import '../../salary/utils/salary_type_utils.dart';
 import '../utils/salary_increment_utils.dart';
 
 // The two forms of the salary appraisal records: HR's create / edit form and
-// the approval form of an automated appraisal. Both choose the percentage and
-// the designation, salary structure, working location and department the
+// the approval form of an automated appraisal. HR's form takes the final
+// salary (the server derives the percentage and the type from it), the approval
+// form a percentage; both choose the designation, salary structure, working location and department the
 // employee holds once the appraisal is applied, from a company's paged,
 // server-searched lists that live in a provider each form owns
 // ([SalaryIncrementFormProvider], shared with the salary increment form).
@@ -283,7 +284,7 @@ mixin _PlacementState<T extends StatefulWidget> on State<T> {
 /// the details provider's `updateRecord`).
 ///
 /// Create picks the company and the employee (whose salary is then loaded and
-/// shown with the live effect of the percentage); edit ([initial]) fixes both
+/// shown with the live effect of the final salary); edit ([initial]) fixes both
 /// and shows the salary the appraisal was raised on. The PATCH body carries
 /// neither `employee` nor `company`. [exclude] adds the employee to the
 /// company's skip list for the yearly automatic appraisal.
@@ -344,7 +345,7 @@ class _AppraisalForm extends StatefulWidget {
 
 class _AppraisalFormState extends State<_AppraisalForm>
     with _PlacementState<_AppraisalForm> {
-  final _percentageController = TextEditingController();
+  final _finalSalaryController = TextEditingController();
   final _fromController = TextEditingController();
   final _toController = TextEditingController();
   final _companySearchController = TextEditingController();
@@ -362,7 +363,7 @@ class _AppraisalFormState extends State<_AppraisalForm>
   @override
   void initState() {
     super.initState();
-    _percentageController.addListener(() => setState(() {}));
+    _finalSalaryController.addListener(() => setState(() {}));
     initPlacement();
     searches.bind(
       _employeeSearchController,
@@ -375,7 +376,7 @@ class _AppraisalFormState extends State<_AppraisalForm>
     } else {
       _companyId = record.companyId;
       _appraisalType = record.appraisalType;
-      _percentageController.text = record.changeBy.toStringAsFixed(2);
+      _finalSalaryController.text = record.finalSalary.toStringAsFixed(2);
       takePlacementFrom(record);
       _setFrom(record.effectiveFrom);
       _setTo(record.effectiveTo);
@@ -391,7 +392,7 @@ class _AppraisalFormState extends State<_AppraisalForm>
   @override
   void dispose() {
     disposePlacement();
-    _percentageController.dispose();
+    _finalSalaryController.dispose();
     _fromController.dispose();
     _toController.dispose();
     _companySearchController.dispose();
@@ -467,8 +468,56 @@ class _AppraisalFormState extends State<_AppraisalForm>
 
   bool get _isDecrement => _appraisalType == salaryAppraisalDecrement;
 
+  /// What the employee is paid now: the salary the appraisal was raised on
+  /// (edit), else the one loaded for the picked employee.
+  double? _currentSalary(SalaryIncrementFormProvider provider) =>
+      widget.initial?.currentSalary ?? provider.currentSalary?.amount;
+
+  SalaryAppraisalPreview? _preview(SalaryIncrementFormProvider provider) =>
+      SalaryAppraisalPreview.toward(
+        salary: _currentSalary(provider),
+        finalSalary: double.tryParse(_finalSalaryController.text.trim()),
+      );
+
+  /// A final salary above or below the current one decides the type, as on the
+  /// web; the dropdown stays editable but a contradicting pick is refused.
+  void _syncTypeToFinalSalary() {
+    final preview = _preview(context.read<SalaryIncrementFormProvider>());
+    if (preview == null) return;
+    setState(
+      () => _appraisalType = preview.decrement
+          ? salaryAppraisalDecrement
+          : salaryAppraisalIncrement,
+    );
+  }
+
+  /// Why the typed final salary can't be saved, or null when it can.
+  String? _finalSalaryProblem(SalaryIncrementFormProvider provider) {
+    final text = _finalSalaryController.text.trim();
+    if (text.isEmpty) return null;
+    final finalSalary = double.tryParse(text);
+    final current = _currentSalary(provider);
+    if (finalSalary == null || finalSalary < 0) {
+      return 'Enter a final salary of 0 or more';
+    }
+    if (current == null || current <= 0) return null;
+    final preview = _preview(provider);
+    if (preview == null) {
+      return 'Final salary must differ from the current salary';
+    }
+    if (preview.decrement != _isDecrement) {
+      return 'Final salary is ${preview.decrement ? 'lower' : 'higher'} than '
+          'the current salary; the appraisal type must be '
+          '${preview.decrement ? 'decrement' : 'increment'}';
+    }
+    return null;
+  }
+
   void _submit() {
-    final percentage = double.tryParse(_percentageController.text.trim());
+    final provider = context.read<SalaryIncrementFormProvider>();
+    final finalSalary = double.tryParse(_finalSalaryController.text.trim());
+    final current = _currentSalary(provider);
+    final preview = _preview(provider);
     final from = _effectiveFrom;
     final to = _effectiveTo;
 
@@ -477,14 +526,12 @@ class _AppraisalFormState extends State<_AppraisalForm>
       problem = 'Please select a company';
     } else if (!_isEdit && _employee == null) {
       problem = 'Please select an employee';
-    } else if (percentage == null ||
-        percentage <= 0 ||
-        percentage > salaryAppraisalMaxPercentage) {
-      problem =
-          'Please enter a change above 0% and up to '
-          '${salaryAppraisalMaxPercentage.toStringAsFixed(0)}%';
-    } else if (_isDecrement && percentage > salaryAppraisalMaxDecrement) {
-      problem = 'A decrement cannot exceed 100%';
+    } else if (current == null || current <= 0) {
+      problem = "The employee's current salary is not available";
+    } else if (finalSalary == null) {
+      problem = 'Please enter the final salary';
+    } else if (_finalSalaryProblem(provider) != null) {
+      problem = _finalSalaryProblem(provider);
     } else if (placementProblem() != null) {
       problem = placementProblem();
     } else if (from == null) {
@@ -497,10 +544,13 @@ class _AppraisalFormState extends State<_AppraisalForm>
       return;
     }
 
+    // The server keeps the final salary exactly and derives the percentage and
+    // the type from it; both are sent as the web does.
     Navigator.pop(context, <String, dynamic>{
       if (!_isEdit) 'employee': _employee!.employeeId,
       'appraisal_type': _appraisalType,
-      'change_by': percentage!.toStringAsFixed(2),
+      'change_by': preview!.percentage.toStringAsFixed(2),
+      'final_salary': finalSalary!.toStringAsFixed(2),
       ...placementPayload(),
       'effective_from': _dateParam(from!),
       'effective_to': to == null ? null : _dateParam(to),
@@ -601,11 +651,17 @@ class _AppraisalFormState extends State<_AppraisalForm>
 
           CustomTextFormField(
             isRequired: true,
-            controller: _percentageController,
-            label: 'Change By (%)',
-            hint: 'e.g. 10.00',
+            controller: _finalSalaryController,
+            label: 'Final Salary (৳)',
+            hint: _currentSalary(provider) == null
+                ? 'e.g. 55000.00'
+                : 'Current: ${_currentSalary(provider)!.toStringAsFixed(2)}',
+            // Nothing to compare with until the salary is known.
+            enabled: (_currentSalary(provider) ?? 0) > 0,
+            errorText: _finalSalaryProblem(provider),
             textInputType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: [InputFormatting.toDecimalPlaces()],
+            onChanged: (_) => _syncTypeToFinalSalary(),
           ),
           const SizedBox(height: 16),
 
@@ -671,14 +727,14 @@ class _AppraisalFormState extends State<_AppraisalForm>
   }
 
   /// Who the appraisal is for and what they are paid now, with the live effect
-  /// of the percentage. A new appraisal shows the salary loaded for the
+  /// of the final salary. A new appraisal shows the salary loaded for the
   /// employee; an edit shows the salary the appraisal was raised on.
   Widget _salaryCard(
     BuildContext context,
     SalaryIncrementFormProvider provider,
   ) {
     final theme = Theme.of(context);
-    final percentage = double.tryParse(_percentageController.text.trim());
+    final preview = _preview(provider);
     final record = widget.initial;
 
     if (record != null) {
@@ -692,11 +748,7 @@ class _AppraisalFormState extends State<_AppraisalForm>
         structure: record.currentSalaryStructure?.label,
         salary: record.currentSalary,
         hourly: false,
-        preview: SalaryAppraisalPreview.of(
-          salary: record.currentSalary,
-          percentage: percentage,
-          decrement: _isDecrement,
-        ),
+        preview: preview,
         note: 'The salary is read again when the appraisal is saved.',
       );
     }
@@ -731,11 +783,7 @@ class _AppraisalFormState extends State<_AppraisalForm>
           salary: salary.amount,
           hourly: salary.isHourly,
           since: salary.effectiveFrom,
-          preview: SalaryAppraisalPreview.of(
-            salary: salary.amount,
-            percentage: percentage,
-            decrement: _isDecrement,
-          ),
+          preview: preview,
         );
     }
   }

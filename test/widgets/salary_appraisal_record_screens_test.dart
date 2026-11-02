@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/models/salary/salary_type_common_models.dart';
 import 'package:nexora/providers/authProviders/auth_provider.dart';
 import 'package:nexora/providers/permissions_provider.dart';
 import 'package:nexora/providers/salaryAppraisalProviders/salary_appraisal_details_providers.dart';
@@ -12,6 +13,7 @@ import 'package:nexora/screens/salaryAppraisal/auto_salary_appraisal_screen.dart
 import 'package:nexora/screens/salaryAppraisal/hr_salary_appraisal_details_screen.dart';
 import 'package:nexora/screens/salaryAppraisal/hr_salary_appraisal_screen.dart';
 import 'package:nexora/screens/salaryAppraisal/modals/salary_appraisal_record_modals.dart';
+import 'package:nexora/widgets/filters/entity_filter_dropdown.dart';
 import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:nexora/widgets/general/expandable_fab.dart';
 import 'package:nexora/widgets/general/no_permission.dart';
@@ -169,12 +171,12 @@ Future<void> _openCreateForm(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// Switches the open create form's type to Decrement. Do it before typing a
-/// change: once a preview shows, "Increment" is also one of its labels.
+/// Switches the open form's type to Decrement (the type dropdown's own
+/// "Increment", not the preview's label).
 Future<void> _pickDecrement(WidgetTester tester) async {
   await tester.tap(
     find.descendant(
-      of: find.byType(SalaryAppraisalFormModal),
+      of: find.byType(EntityFilterDropdown<SalaryTypeChoice>),
       matching: find.text('Increment'),
     ),
   );
@@ -191,8 +193,11 @@ Future<void> _pickEffectiveDate(WidgetTester tester) async {
 }
 
 /// Fills everything the create form needs below the employee/salary part.
-Future<void> _fillRest(WidgetTester tester, {String change = '10'}) async {
-  await tester.enterText(_field('Change By (%)'), change);
+Future<void> _fillRest(
+  WidgetTester tester, {
+  String finalSalary = '44000',
+}) async {
+  await tester.enterText(_field('Final Salary (৳)'), finalSalary);
   await _pick(tester, 'Select Designation', 'Senior Engineer');
   await _pick(tester, 'Select Salary Structure', 'Senior');
   await _pick(tester, 'Select Working Location', 'Chattogram');
@@ -345,7 +350,7 @@ void main() {
       await _openCreateForm(tester);
       await _pick(tester, 'Select Employee', 'TCL001 - Amina Rahman');
 
-      await tester.enterText(_field('Change By (%)'), '10');
+      await tester.enterText(_field('Final Salary (৳)'), '44000');
       await tester.pumpAndSettle();
 
       expect(find.text('+৳4,000.00'), findsOneWidget);
@@ -357,23 +362,53 @@ void main() {
       await _open(tester, const HrSalaryAppraisalScreen());
       await _openCreateForm(tester);
       await _pick(tester, 'Select Employee', 'TCL001 - Amina Rahman');
-      await _pickDecrement(tester);
 
-      await tester.enterText(_field('Change By (%)'), '25');
+      // A lower final salary turns the type to Decrement by itself.
+      await tester.enterText(_field('Final Salary (৳)'), '30000');
       await tester.pumpAndSettle();
 
       expect(find.text('-৳10,000.00'), findsOneWidget);
       expect(find.text('৳30,000.00'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(EntityFilterDropdown<SalaryTypeChoice>),
+          matching: find.text('Decrement'),
+        ),
+        findsOneWidget,
+      );
     });
 
-    testWidgets('a decrement above 100% is refused', (tester) async {
+    testWidgets('a final salary equal to the current one is refused', (
+      tester,
+    ) async {
       _ignoreRenderOverflow();
       final repos = await _open(tester, const HrSalaryAppraisalScreen());
       await _openCreateForm(tester);
       await _pick(tester, 'Select Employee', 'TCL001 - Amina Rahman');
-      await _pickDecrement(tester);
-      await _fillRest(tester, change: '150');
+      await _fillRest(tester, finalSalary: '40000');
 
+      expect(
+        find.text('Final salary must differ from the current salary'),
+        findsOneWidget,
+      );
+      await tester.tap(_hrFormSubmit());
+      await tester.pumpAndSettle();
+
+      expect(repos.hr.created, isEmpty);
+      await _settleToasts(tester);
+    });
+
+    testWidgets('a type that contradicts the final salary is refused', (
+      tester,
+    ) async {
+      _ignoreRenderOverflow();
+      final repos = await _open(tester, const HrSalaryAppraisalScreen());
+      await _openCreateForm(tester);
+      await _pick(tester, 'Select Employee', 'TCL001 - Amina Rahman');
+      await _fillRest(tester);
+      await _pickDecrement(tester);
+
+      expect(find.textContaining('must be increment'), findsOneWidget);
       await tester.tap(_hrFormSubmit());
       await tester.pumpAndSettle();
 
@@ -398,6 +433,7 @@ void main() {
         'employee': 'TCL001',
         'appraisal_type': 'increment',
         'change_by': '10.00',
+        'final_salary': '44000.00',
         'final_designation': 2,
         'final_salary_structure': 6,
         'final_working_location': 8,
@@ -599,11 +635,11 @@ void main() {
       // The salary it was raised on, and its own values.
       expect(find.text('Edit Salary Appraisal'), findsOneWidget);
       expect(
-        tester.widget<TextField>(_field('Change By (%)')).controller!.text,
-        '10.00',
+        tester.widget<TextField>(_field('Final Salary (৳)')).controller!.text,
+        '44000.00',
       );
 
-      await tester.enterText(_field('Change By (%)'), '12');
+      await tester.enterText(_field('Final Salary (৳)'), '44800');
       await tester.pumpAndSettle();
       await tester.tap(_hrFormSubmit());
       await tester.pumpAndSettle();
@@ -612,6 +648,7 @@ void main() {
       expect(repos.hr.updated.single.data, {
         'appraisal_type': 'increment',
         'change_by': '12.00',
+        'final_salary': '44800.00',
         'final_designation': 2,
         'final_salary_structure': 5,
         'final_working_location': 8,

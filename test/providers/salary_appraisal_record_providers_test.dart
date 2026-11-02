@@ -110,6 +110,53 @@ void main() {
     });
 
     test(
+      'the preview from a final salary derives direction and percentage',
+      () {
+        final up = SalaryAppraisalPreview.toward(
+          salary: 23000,
+          finalSalary: 40000,
+        )!;
+        expect(up.decrement, isFalse);
+        expect(up.changeAmount, 17000);
+        expect(up.finalSalary, 40000);
+        expect(up.percentage, 73.91);
+
+        final down = SalaryAppraisalPreview.toward(
+          salary: 10000,
+          finalSalary: 9000,
+        )!;
+        expect(down.decrement, isTrue);
+        expect(down.changeAmount, 1000);
+        expect(down.percentage, 10);
+
+        // Zero is a real final salary (a 100% decrement).
+        expect(
+          SalaryAppraisalPreview.toward(
+            salary: 10000,
+            finalSalary: 0,
+          )!.decrement,
+          isTrue,
+        );
+        expect(
+          SalaryAppraisalPreview.toward(salary: 10000, finalSalary: 10000),
+          isNull,
+        );
+        expect(
+          SalaryAppraisalPreview.toward(salary: 10000, finalSalary: -1),
+          isNull,
+        );
+        expect(
+          SalaryAppraisalPreview.toward(salary: 0, finalSalary: 500),
+          isNull,
+        );
+        expect(
+          SalaryAppraisalPreview.toward(salary: 10000, finalSalary: null),
+          isNull,
+        );
+      },
+    );
+
+    test(
       'static utils capitalise the labels and lowercase the type values',
       () {
         final utils = SalaryAppraisalStaticUtils.fromJson({
