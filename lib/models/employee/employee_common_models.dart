@@ -54,9 +54,9 @@ String? employeeFileName(String? url) {
 /// The `yyyy-MM-dd` every employee endpoint takes and answers.
 String employeeApiDate(DateTime date) => DateFormat('yyyy-MM-dd').format(date);
 
-/// `12 Mar 2025` for a date shown to the user; an em dash for none.
+/// `12 Mar 2025` for a date shown to the user; 'N/A' for none.
 String formatEmployeeDate(DateTime? date) =>
-    date == null ? '—' : DateFormat('dd MMM yyyy').format(date);
+    date == null ? 'N/A' : DateFormat('dd MMM yyyy').format(date);
 
 /// A date held without a time of day.
 DateTime employeeDateOnly(DateTime date) =>

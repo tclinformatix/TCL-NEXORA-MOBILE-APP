@@ -254,7 +254,8 @@ class _PeopleCard extends StatelessWidget {
                 Icon(icon, size: 19, color: color),
                 Text(
                   title,
-                  style: theme.textTheme.bodyMedium?.copyWith(
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.textTheme.bodyMedium?.color,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -288,7 +289,8 @@ class _PeopleCard extends StatelessWidget {
                             children: [
                               Text(
                                 person.displayName,
-                                style: theme.textTheme.bodyMedium?.copyWith(
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.textTheme.bodyMedium?.color,
                                   fontWeight: FontWeight.bold,
                                 ),
                                 maxLines: 1,

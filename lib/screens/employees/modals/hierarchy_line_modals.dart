@@ -123,7 +123,6 @@ class _HierarchyEmployeePickerState extends State<HierarchyEmployeePicker> {
         : [pinned, ...base];
     return EntityFilterDropdown<HierarchyEmployeeOption>(
       isRequired: widget.isRequired,
-      isDense: true,
       enabled: widget.enabled,
       label: widget.label,
       icon: widget.icon,
@@ -427,14 +426,17 @@ class _LineFormState extends State<_LineForm> {
           suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
           onTap: _pickDate,
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 16),
         SwitchListTile(
+          dense: true,
           contentPadding: EdgeInsets.zero,
           title: const Text('Primary line manager'),
           value: _isPrimary,
           onChanged: (value) => setState(() => _isPrimary = value),
         ),
+        const SizedBox(height: 8),
         SwitchListTile(
+          dense: true,
           contentPadding: EdgeInsets.zero,
           title: const Text('Active'),
           value: _isActive,
@@ -597,13 +599,15 @@ class _BulkAssignFormState extends State<_BulkAssignForm> {
           textInputType: TextInputType.number,
           inputFormatters: [InputFormatting.digitsOnly],
         ),
+        const SizedBox(height: 16),
         SwitchListTile(
+          dense: true,
           contentPadding: EdgeInsets.zero,
           title: const Text('Primary line'),
           value: _isPrimary,
           onChanged: (value) => setState(() => _isPrimary = value),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 16),
         MultiSelectSearchableDropdown<HierarchyEmployeeOption>(
           label: 'Select Employees',
           icon: Icons.groups_2_outlined,
@@ -813,19 +817,25 @@ class _ReassignFormState extends State<_ReassignForm> {
           selectedId: _toId,
           onChanged: (id) => setState(() => _toId = id),
         ),
+        const SizedBox(height: 16),
         SwitchListTile(
+          dense: true,
           contentPadding: EdgeInsets.zero,
           title: const Text('Leave the reports with no manager for now'),
           value: _leaveUnassigned,
           onChanged: (value) => setState(() => _leaveUnassigned = value),
         ),
-        if (_leaveUnassigned)
+
+        if (_leaveUnassigned)...[
+          const SizedBox(height: 8),
           Text(
             'Their leave and loan requests will have no line-manager approver '
-            'until a new manager is assigned.',
+                'until a new manager is assigned.',
             style: theme.textTheme.labelLarge?.copyWith(color: Colors.orange),
           ),
-        if (provider.error != null)
+        ],
+
+        if (provider.error != null)...[
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text(
@@ -835,6 +845,8 @@ class _ReassignFormState extends State<_ReassignForm> {
               ),
             ),
           ),
+        ],
+
         const SizedBox(height: 24),
         ElevatedButton.icon(
           onPressed: _submit,

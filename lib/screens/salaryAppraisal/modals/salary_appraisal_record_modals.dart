@@ -643,6 +643,7 @@ class _AppraisalFormState extends State<_AppraisalForm>
           const SizedBox(height: 8),
 
           CheckboxListTile(
+            dense: true,
             contentPadding: EdgeInsets.zero,
             controlAffinity: ListTileControlAffinity.leading,
             value: _exclude,

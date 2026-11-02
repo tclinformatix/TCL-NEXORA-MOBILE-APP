@@ -574,10 +574,10 @@ class HierarchyIssueCard extends StatelessWidget {
         side: BorderSide(color: color.withAlpha(120)),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(10),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 6,
+          spacing: 2,
           children: [
             Row(
               spacing: 8,
@@ -642,7 +642,7 @@ class HierarchyLoopCard extends StatelessWidget {
         side: BorderSide(color: AppTheme.dangerColor.withAlpha(120)),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(10),
         child: Row(
           spacing: 10,
           children: [

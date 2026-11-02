@@ -440,6 +440,7 @@ class _HierarchyOrgChartScreenState extends State<HierarchyOrgChartScreen> {
                   ),
                 ],
                 SwitchListTile(
+                  dense: true,
                   contentPadding: EdgeInsets.zero,
                   title: const Text('Include people who have left'),
                   subtitle: provider.isFocused
