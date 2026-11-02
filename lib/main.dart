@@ -198,7 +198,10 @@ import 'repositories/auth_repository.dart';
 import 'repositories/accountingRepositories/acounting_configuration_repository.dart';
 import 'repositories/businessCompanyRepositories/business_company_repository.dart';
 import 'providers/businessCompanyProviders/business_company_provider.dart';
+import 'providers/businessCompanyProviders/company_group_details_provider.dart';
+import 'providers/businessCompanyProviders/company_group_provider.dart';
 import 'providers/businessCompanyProviders/industry_provider.dart';
+import 'repositories/businessCompanyRepositories/company_group_repository.dart';
 import 'repositories/businessCompanyRepositories/industry_repository.dart';
 import 'services/download_manager.dart';
 import 'services/api_service.dart';
@@ -211,11 +214,15 @@ import 'providers/projectManagementProviders/projects_provider.dart';
 import 'repositories/projectManagementRepositories/boq_management_and_items_repository.dart';
 import 'repositories/projectManagementRepositories/project_types_and_works_repository.dart';
 import 'services/notification_service.dart';
+import 'utils/geo_data_licenses.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await BackendConfig.initialize();
+
+  // The bundled country / city data (ODbL) must show its credits and licence.
+  registerGeoDataLicenses();
 
   final notificationService = NotificationService();
   await notificationService.initialize();
@@ -406,6 +413,10 @@ Future<void> main() async {
         Provider(
           create: (context) =>
               IndustryRepository(apiService: context.read<ApiService>()),
+        ),
+        Provider(
+          create: (context) =>
+              CompanyGroupRepository(apiService: context.read<ApiService>()),
         ),
         Provider(
           create: (context) =>
@@ -854,6 +865,16 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) =>
               IndustryProvider(repository: context.read<IndustryRepository>()),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => CompanyGroupProvider(
+            repository: context.read<CompanyGroupRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => CompanyGroupDetailsProvider(
+            repository: context.read<CompanyGroupRepository>(),
+          ),
         ),
         ChangeNotifierProvider(
           create: (context) => MyResignationsProvider(

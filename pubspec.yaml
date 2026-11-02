@@ -74,6 +74,9 @@ flutter:
   uses-material-design: true
   assets:
     - assets/data/
+    - assets/geo/
+    - assets/geo/regions/
+    - assets/geo/licenses/
     - assets/icons/
     - assets/images/
     - assets/logos/

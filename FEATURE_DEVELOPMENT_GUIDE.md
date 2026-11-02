@@ -3344,6 +3344,70 @@ other screens' pickers), `providers/businessCompanyProviders/industry_provider.d
 - **Delete is refused (400, `error` text) while companies use the industry**; the provider toasts the backend's message and
   keeps the row. A successful delete answers an empty body, so the success toast is a fixed string.
 
+### Company Group (`lib/screens/businessAndCompany/`)
+
+Feature key `company-group` = `PermissionFeature.companyGroup`, group `business-company` (permission constant and sidebar
+entry already existed). A list + details pair like [Salary Allowance Types](#salary-allowance-types--salary-deduction-types-libscreenssalary),
+but with **no filters and no utils endpoint** (the viewset has none; the web's `getUtils` swallows its own 404), a
+**multipart** create / update (four optional images) and **offline country / city pickers**. Built from
+`business_company/views/company_group_viewset.py`, `utils/utils_company_group.py` and `serializer/company_group_serializer.py`.
+
+**Files:** `models/businessCompany/company_group_models.dart` (list row, a richer detail model, `CompanyGroupAsset` enum,
+`CompanyGroupFormData`), `repositories/businessCompanyRepositories/company_group_repository.dart`, two providers
+(`CompanyGroupProvider` list / create / delete / history; `CompanyGroupDetailsProvider` record / update / delete / history),
+`screens/businessAndCompany/company_group_screen.dart` (+ `CompanyGroupListCard`), `company_group_details_screen.dart`,
+`modals/company_group_modals.dart` (`CompanyGroupFormModal`), `utils/company_group_utils.dart` (website helpers,
+`CompanyGroupLogo`), and the reusable **`lib/utils/geo_data.dart`**. Tests: `test/helpers/company_group_fixtures.dart`,
+`test/utils/geo_data_test.dart`, `test/models/company_group_models_test.dart`,
+`test/providers/company_group_provider_test.dart`, `test/widgets/company_group_screens_test.dart`.
+
+- **Country / state / city: `GeoData` (`lib/utils/geo_data.dart`), use it for any future selector.** The backend has no lists
+  for these: `headquarters_country` is an ISO-2 code (django-countries), `headquarters_city` free text. The web ships the
+  `country-state-city` npm package (built from the Countries States Cities Database); the app ships that database as assets, so
+  the ISO-2 codes match what the web stores (city lists are a newer snapshot than the web's, which is harmless: the city is
+  free text, and a stored city the list lacks is kept).
+  `GeoData.instance.countries()`, `.statesOf(iso)`, `.citiesOf(iso, stateCode:)` / `.cityNamesOf(...)`, and the synchronous
+  `.countryName(code)` for cards (the code itself until `countries()` has loaded, so a stored value is never hidden). Countries
+  load once; states + cities load **per country** from `assets/geo/regions/<ISO>.json` on first use and are cached; a failed
+  load is not cached; a cached answer comes back as a `SynchronousFuture` (no loading flash on a second open, and it keeps
+  widget tests off the fake clock). Country-wide city lists are de-duplicated by name (the same name exists in several
+  states); with a `stateCode` they are that state's. Inject a `GeoData(bundle: …)` in tests, and hand the **provider's**
+  instance to the form (`provider.geo`) rather than letting the form reach for the singleton.
+- **Regenerating the data:** `node tool/generate_geo_data.mjs [commit-sha]` fetches the pinned commit of
+  `dr5hn/countries-states-cities-database` (the data is **ODbL 1.0**; the generator does not use the GPL-3.0 npm package) and
+  rewrites `assets/geo/` (declared in `pubspec.yaml`, three folders). ~3.7 MB, one file per country (empty ones included, so a
+  missing file is a real failure, never "no cities"). Bump `PINNED_COMMIT` deliberately and re-run `test/utils/`.
+- **Licence obligations (ODbL), and where each is met:** *attribution + licence text + third-party credits* — written by the
+  generator to `assets/geo/licenses/` and registered with Flutter's `LicenseRegistry` by `registerGeoDataLicenses()`
+  (`lib/utils/geo_data_licenses.dart`, called in `main()`), so they show on the standard licence page, opened by the **Licences**
+  button in the About dialog (`app_shell.dart`). *Offer the alterations* (ODbL 4.6, because the assets are an adapted database) —
+  the generator copies itself into `assets/geo/licenses/`, so the script that makes the alterations ships inside the app.
+  `test/utils/geo_data_licenses_test.dart` fails if a notice goes missing, the bundled script drifts from `tool/`, or the notice
+  names a different commit. **If you change what the generator keeps or drops, update its NOTICE text (CHANGES).** Not legal advice.
+- **Flag emoji are not shown** (Windows renders them as two letters); `GeoCountry.flag` is there if a platform check is added.
+- **The form's city field mirrors the web:** a searchable picker over the chosen country's cities, with "Type manually" /
+  "Select from list" to switch; a country with no cities (Antarctica) or a failed load falls back to typing. Changing the
+  country clears the city. A stored city the list lacks, and a stored country the dataset lacks, are inserted into the picker
+  instead of being dropped. Country codes are normalised to upper case.
+- **Search matches name or website only** (`name__icontains` / `website__icontains`) — the web's placeholder also says "city",
+  which is wrong; the app's hint does not.
+- **`website` is a Django `URLField`**, which refuses an address without a scheme, while the web form accepts `example.com` and
+  sends it as typed (a 400). The app validates (`isValidWebsite`) and prefixes `https://` (`normalizeWebsite`).
+- **Images:** `ImageField` is read by Pillow, which cannot decode SVG, so the picker offers png / jpg / jpeg / webp (+ ico for the
+  favicon) although the web lists `image/svg+xml`. **The API can replace but not remove a stored image**, so edit sends an image
+  only when a new one was picked, and the tile's close button only drops a *new* pick. No size limit exists server-side, so none
+  is enforced.
+- **Create sends only non-empty fields; update sends every text field** (an empty `''` clears it — `founded_date` and
+  `headquarters_country` come back as `null`). `CompanyGroupFormData.toFields(forUpdate:)`. `ApiService` has no multipart helper, so
+  the repository builds `FormData` itself and reuses `toMultipartFile` from `leave_multipart_request.dart`.
+- **Delete is refused (400) while the group has companies**; the provider toasts the backend's message and keeps the row.
+- **The new record is not opened after create** (the web does): app convention — toast, list back to page 1. Details has two route
+  constants: `/business-company/company-group` and `…/details` (bare `int` argument). `refreshList(afterDelete:)` steps back a
+  page when the deleted row was alone on it.
+- **Affiliated companies** are shown as names only: the app has no Company screen yet to link to.
+- Not exercised against a live backend: shapes come from the serializers and the web pages (checkout verified identical to
+  `origin/production` for these files).
+
 ### Attendance Records file split
 
 `lib/screens/attendance/` — reference example of the
@@ -3398,6 +3462,7 @@ configuration. See [Reports catalogue and report screens](#reports-catalogue-and
 | A top-level screen whose tabs are each independent standalone lists (own permissions/filters/CRUD) | `lib/screens/attendance/overtime_screen.dart` + `overtime_record_tab.dart` — see the [Overtime case study](#overtime) |
 | A plain paginated list with **no details endpoint**: tap opens a read-only sheet, every action (edit / clone / delete / history) is in the card menu, filters include a debounced numeric range, and the provider keeps only the latest list answer | `SalaryGradesScreen` + `SalaryGradeListCard` + `modals/salary_grade_modals.dart` + `SalaryGradeProvider` — see the [Salary Grades case study](#salary-grades-libscreenssalary) |
 | A plain paginated list **with** a details endpoint: a card opens a single-page details screen (FAB: edit / delete / history), the list card's menu only has history, two providers (list, details), one create/edit form, and a utils-driven choice list | `SalaryAllowanceTypesScreen` + `SalaryAllowanceTypeDetailsScreen` + `modals/salary_allowance_type_modals.dart` + `SalaryAllowanceTypeProvider` / `SalaryAllowanceTypeDetailsProvider` (the deduction pair adds a category and an optional cap) — see the [Salary Allowance & Deduction Types case study](#salary-allowance-types--salary-deduction-types-libscreenssalary) |
+| A list + details feature with **no filters / utils**, a multipart form with optional images, and **country / state / city pickers** from bundled offline data | `CompanyGroupScreen` + `CompanyGroupDetailsScreen` + `modals/company_group_modals.dart` + `lib/utils/geo_data.dart` (`GeoData`) — see the [Company Group case study](#company-group-libscreensbusinessandcompany) |
 | A selection-mode list with **two** bulk decisions (approve / reject) over only the pending rows, a sheet that confirms with remarks and then lists the records the server skipped, and a details page whose workflow buttons come from the record's `can_*` flags | `BonusRecordsScreen` + `BonusRecordProvider` + `modals/bonus_record_decision_modals.dart` + `BonusRecordDetailsScreen` — see the [Bonus Types & Bonus Records case study](#bonus-types--bonus-records-libscreenssalary) |
 | A details page with three tabs (record, an editable sub-collection, a paginated related list whose filter is an `Expansible` body under the search field with an `ExpandableFab`), plus analysis sheets that each own their provider (breakdown / validate / compare / analytics in a `KpiGrid`) | `SalaryStructureDetailsScreen` + `salary_structure_components_tab.dart` + `salary_structure_employees_tab.dart` + `modals/salary_structure_*` — see the [Salary Structures case study](#salary-structures-libscreenssalary) |
 | A details page whose exempted/related list arrives whole with the record (no pagination): local search, selection-mode removal over the whole list that rewrites the parent through a partial PATCH, and a picker that filters out what is already in | `SalaryAppraisalSettingDetailsScreen` + `salary_appraisal_setting_exempted_tab.dart` + `SalaryAppraisalSettingDetailsProvider` + `modals/salary_appraisal_setting_modals.dart` — see the [Company Salary Appraisal Settings case study](#company-salary-appraisal-settings-libscreenssalaryappraisal) |

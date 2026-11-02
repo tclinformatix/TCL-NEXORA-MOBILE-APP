@@ -1253,6 +1253,18 @@ class _AboutAppDialogState extends State<AboutAppDialog> {
       actions: [
         TextButton(
           onPressed: () {
+            // The standard licence page: lists the app's packages and the
+            // bundled data's (registered by `registerGeoDataLicenses`).
+            showLicensePage(
+              context: context,
+              applicationName: appName,
+              applicationVersion: version,
+            );
+          },
+          child: const Text('Licences'),
+        ),
+        TextButton(
+          onPressed: () {
             Navigator.of(context).pop();
           },
           child: const Text('Close'),

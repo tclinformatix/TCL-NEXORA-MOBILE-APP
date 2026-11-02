@@ -177,6 +177,23 @@ class ApiEndpoints {
   static String industryHistoryById(String pk) =>
       '$industryBaseUrl/$pk/history/';
 
+  // Company Group (`company-group`, business_company). No utils endpoint: the
+  // country / city pickers are offline (`lib/utils/geo_data.dart`).
+  static const String companyGroupBaseUrl =
+      '$businessCompanyBaseUrl/company-group';
+  static const String companyGroupFetch = '$companyGroupBaseUrl/fetch-all/';
+  static const String companyGroupCreate = '$companyGroupBaseUrl/create/';
+  static String companyGroupDetails(String pk) =>
+      '$companyGroupBaseUrl/$pk/detail/';
+  static String companyGroupUpdate(String pk) =>
+      '$companyGroupBaseUrl/$pk/update/';
+  static String companyGroupDelete(String pk) =>
+      '$companyGroupBaseUrl/$pk/delete/';
+  static const String companyGroupModelHistory =
+      '$companyGroupBaseUrl/model-history/';
+  static String companyGroupHistoryById(String pk) =>
+      '$companyGroupBaseUrl/$pk/history/';
+
   // Attendance endpoints
   static const String attendanceBaseUrl = '/service_attendance';
 
