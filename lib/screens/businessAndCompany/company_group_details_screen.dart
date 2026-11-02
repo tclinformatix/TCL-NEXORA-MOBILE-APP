@@ -134,6 +134,15 @@ class _CompanyGroupDetailsScreenState extends State<CompanyGroupDetailsScreen> {
     );
   }
 
+  /// Opens the company's own details page (which checks the Company
+  /// permission itself).
+  void _openCompany(CompanyGroupCompany company) {
+    AppRoutes.navigatorKey.currentState?.pushNamed(
+      AppRoutes.companyDetails,
+      arguments: company.id,
+    );
+  }
+
   Future<void> _openWebsite(String url) async {
     final uri = Uri.tryParse(normalizeWebsite(url));
     if (uri == null) return;
@@ -417,26 +426,31 @@ class _CompanyGroupDetailsScreenState extends State<CompanyGroupDetailsScreen> {
           )
         else
           for (final company in details.companies)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 8,
-                children: [
-                  Icon(
-                    Icons.apartment_rounded,
-                    size: theme.textTheme.bodyMedium?.fontSize,
-                    color: theme.textTheme.bodySmall?.color,
-                  ),
-                  Expanded(
-                    child: Text(
-                      company.name,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        fontWeight: FontWeight.bold,
+            InkWell(
+              key: ValueKey('company-group-company-${company.id}'),
+              onTap: () => _openCompany(company),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 8,
+                  children: [
+                    Icon(
+                      Icons.apartment_rounded,
+                      size: theme.textTheme.bodyMedium?.fontSize,
+                      color: theme.textTheme.bodySmall?.color,
+                    ),
+                    Expanded(
+                      child: Text(
+                        company.name,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                    const Icon(Icons.chevron_right_rounded, size: 18),
+                  ],
+                ),
               ),
             ),
       ],

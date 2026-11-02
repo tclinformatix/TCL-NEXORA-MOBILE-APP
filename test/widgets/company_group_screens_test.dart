@@ -112,10 +112,17 @@ Future<FakeCompanyGroupRepository> _openDetails(
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
 
+  _opened.clear();
   final repo = repository ?? FakeCompanyGroupRepository();
   final geo = await _geo(tester);
   await tester.pumpWidget(
-    _app(repo: repo, geo: geo, denied: denied, home: const SizedBox()),
+    _app(
+      repo: repo,
+      geo: geo,
+      denied: denied,
+      home: const SizedBox(),
+      onGenerateRoute: _recordRoute,
+    ),
   );
   AppRoutes.navigatorKey.currentState!.push(
     MaterialPageRoute<void>(
@@ -897,6 +904,18 @@ void main() {
       expect(find.text('Tanvir Textiles'), findsOneWidget);
       expect(find.text('Mar 14, 2025  10:30 AM'), findsOneWidget);
       expect(find.text('Apr 02, 2025  09:05 AM'), findsOneWidget);
+    });
+
+    testWidgets('an affiliated company opens its own page by id', (
+      tester,
+    ) async {
+      await _openDetails(tester);
+
+      await tester.tap(find.byKey(const ValueKey('company-group-company-11')));
+      await tester.pumpAndSettle();
+
+      expect(_opened.single.name, AppRoutes.companyDetails);
+      expect(_opened.single.arguments, 11);
     });
 
     testWidgets('lists the four brand assets, none set', (tester) async {

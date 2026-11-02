@@ -3404,9 +3404,85 @@ but with **no filters and no utils endpoint** (the viewset has none; the web's `
 - **The new record is not opened after create** (the web does): app convention — toast, list back to page 1. Details has two route
   constants: `/business-company/company-group` and `…/details` (bare `int` argument). `refreshList(afterDelete:)` steps back a
   page when the deleted row was alone on it.
-- **Affiliated companies** are shown as names only: the app has no Company screen yet to link to.
+- **Affiliated companies** each open that company's page (`AppRoutes.companyDetails`, bare company id; the Company page
+  checks its own permission).
 - Not exercised against a live backend: shapes come from the serializers and the web pages (checkout verified identical to
   `origin/production` for these files).
+
+### Company (`lib/screens/businessAndCompany/`)
+
+Feature key `company` = `PermissionFeature.company`, group `business-company` (permission constant and `featurePriorities`
+entry already existed; the route did not). A list + details pair like Company Group, with Industry's two filters and utils
+(`company_type`, `status`), and **no delete** (the viewset's route is commented out; the web passes `canDelete={false}`).
+Built from `business_company/views/company_viewset.py`, `utils/utils_company.py` and `serializer/company_serializer.py`, and the
+web's `business-company/company/` pages (`origin/production` verified identical for the backend files).
+
+**Files:** `models/businessCompany/company_models.dart` (list row, detail model, `CompanyAsset` enum of five images,
+`CompanyFormData`, utils types), `repositories/businessCompanyRepositories/company_repository.dart` (`CompanyRepository`; the
+older `BusinessCompanyRepository` is a different, read-only picker client), three providers (`CompanyProvider` list / filters /
+create / history, `CompanyDetailsProvider`, `CompanyFormProvider`), `screens/businessAndCompany/company_screen.dart`
+(+ `CompanyListCard`), `company_details_screen.dart`, `modals/company_modals.dart` (`CompanyFormModal`),
+`utils/company_utils.dart`, and the shared **`lib/widgets/forms/country_city_fields.dart`**. Tests:
+`test/helpers/company_fixtures.dart`, `test/models/company_models_test.dart`, `test/providers/company_provider_test.dart`,
+`test/widgets/company_screens_test.dart`.
+
+- **`CountryCityFields` is the one country + city picker (use it for any new form).** It was extracted from the Company Group
+  form (which now uses it too, labels passed in: "Headquarters Country / City" vs "Country / City"); the Company Group widget
+  tests prove the behaviour is unchanged. The widget owns the pickers' state (offline `GeoData`, "Type manually" / "Select from
+  list", city cleared on a country change, stored values the lists lack are kept); the host owns the value through
+  `onChanged(countryCode, city)` and seeds it through `initialCountry` / `initialCity` (read once). State/province stays a plain
+  text field, as on the web.
+- **The details provider is route-scoped, not in `main.dart`.** A company's sister companies open as further details pages, so
+  `CompanyDetailsScreen` is a thin shell creating its own `CompanyDetailsProvider` (reference: `SalaryAdvanceDetailsScreen`);
+  back restores the previous company with no refetch (tested). Consequence: the history sheet is built above the page, so it
+  gets the provider passed in (`ListenableBuilder`), not `Consumer`. The list provider *is* app-wide, and the page refreshes it
+  after an edit only if the list was ever opened.
+- **The form owns its option lists** (`CompanyFormProvider`, created by the sheet from the app-wide `CompanyRepository`, so it
+  opens from the list *and* from the details page). One utils call loads `static` + `company_group` + `industry`
+  (`?static=true&company_group=true&industry=true`). The group and industry lists are **paged and server-searched**
+  (`{count,next,results}`, 20 a page; `company_group_search` / `industry_search`) — the web only ever shows the first 20 with
+  no search, the app pages (`PagedOptionList`). `CompanyRepository.fetchUtils` forwards only the `company_group*` /
+  `industry*` keys of `nextPageQueryParams`, so "Load More" on one list never re-requests the other or the static data.
+  Group = `EntityFilterDropdown` with a debounced listener on its own search controller; industries =
+  `MultiSelectSearchableDropdown`. The edited company's own group is inserted into the picker's items (it may not be on page
+  one), and its industries are seeded as full objects.
+- **Industries cannot be emptied by an update — verified in DRF's source.** A multipart PATCH without an `industries` key means
+  "unchanged" (`ManyRelatedField.get_value` returns `empty` when partial), and an empty value is a 400 (the child field
+  rejects `''`). So the web can never remove the last industry either. The form refuses that case with a message instead of
+  sending a request that silently does nothing. (JSON would allow `[]`, but images force multipart; not tried.)
+- **`industries` and `industries_names` are two reads of one relation** with no ordering, so the app pairs them by index only
+  when the lengths match (`details/` prefetches once) and otherwise names the ids "Industry #n" rather than guessing.
+- **Create sends only non-empty text fields; update sends all of them** (`CompanyFormData.toFields`, a list of entries because
+  each industry is its own `industries` part). `is_parent_company` is always sent. An empty `company_group` / `founded_date` /
+  `country` clears to `null`. Images: replace-only, as on Company Group.
+- **Validation mirrors the serializer:** name + type required; a parent company needs a group (the backend's own rule, so the
+  user hears it in the form, not as a 400); `website` normalised to `https://` and capped at 200 (`URLField`), email at 254;
+  per-field `maxLength`s are the model's.
+- **The form is four tabs** (General, Contact, Statements, Brand Assets), as the web's: `ModalHeaderSliverAppBar` (a sliver) in a
+  one-toolbar-high `CustomScrollView`, a scrollable `TabBar` of `TabHeader`s, a `TabBarView` whose pages are each a scrolling
+  `ListView` wrapped in `AutomaticKeepAliveClientMixin` (`_TabPage`), and the submit button **below** the tabs so every tab has
+  it. Keep-alive is what lets a tab keep its state (the country/city pickers, typed searches) when another tab is in front —
+  without it leaving Contact disposes `CountryCityFields` (the test `what a tab holds survives leaving it` fails). A failed
+  validation calls `_warn(message, tab:)`, which animates to the tab holding the problem. Tests: a tab's page is built only
+  when first shown, so a field on another tab needs `_goToTab` (tap the title inside the `TabBar`, after `ensureVisible`)
+  first; the tall test view is no longer needed for the form.
+- **List card** (`CompanyListCard`, same shape as the Employee Benefits / Deductions card): a header row of the logo, then
+  name + a `SolidColorChip` status at the top right (name `bodySmall` in `bodyMedium`'s colour, bold), a `Wrap` of short name +
+  company type under it, and the history menu; the rest (group, location, role "Parent company", created) sits in a
+  translucent `blueGrey` panel of `TitleValueText` pairs, everything `labelLarge`. The panel's right margin is the menu's
+  width only when there is a menu, so it lines up with the chip without one. (The details page keeps `CompanyStatusChip`.)
+- **Search matches** `name`, `short_name`, `city`, and the *stored codes* for type / country / status
+  (`company_type__icontains`, `country__icontains`, `status__icontains`) — so "Bangladesh" finds nothing but "BD" does; the hint
+  says "name, short name, city, type or status".
+- **`InfoRow.valueWidget` goes straight into a `Row` with no `Expanded`**: a wide chip or link squeezes the label to nothing
+  (and overflows under the test font). Give it a flexible slot (`_valueSlot` in `company_details_screen.dart`). The Company
+  Group website link is not wrapped and could overflow with a long address.
+- **Test notes:** the 21-character label "Associated Industries" next to the multi-select's "Selected: N" badge overflowed in the
+  test font, so the form's label is "Industries" (the details card keeps the long one). With part of the options selected the
+  multi-select panel shows "SELECT ALL" and "DESELECT ALL", which overflow 0.3px in the test font: that test ignores
+  `overflowed` errors only. A validation toast cannot be asserted after `pumpAndSettle` (it waits the toast out), so
+  `_expectWarning` taps submit and steps frames by hand.
+- Not exercised against a live backend (shapes from serializers and the web).
 
 ### Attendance Records file split
 
@@ -3463,6 +3539,8 @@ configuration. See [Reports catalogue and report screens](#reports-catalogue-and
 | A plain paginated list with **no details endpoint**: tap opens a read-only sheet, every action (edit / clone / delete / history) is in the card menu, filters include a debounced numeric range, and the provider keeps only the latest list answer | `SalaryGradesScreen` + `SalaryGradeListCard` + `modals/salary_grade_modals.dart` + `SalaryGradeProvider` — see the [Salary Grades case study](#salary-grades-libscreenssalary) |
 | A plain paginated list **with** a details endpoint: a card opens a single-page details screen (FAB: edit / delete / history), the list card's menu only has history, two providers (list, details), one create/edit form, and a utils-driven choice list | `SalaryAllowanceTypesScreen` + `SalaryAllowanceTypeDetailsScreen` + `modals/salary_allowance_type_modals.dart` + `SalaryAllowanceTypeProvider` / `SalaryAllowanceTypeDetailsProvider` (the deduction pair adds a category and an optional cap) — see the [Salary Allowance & Deduction Types case study](#salary-allowance-types--salary-deduction-types-libscreenssalary) |
 | A list + details feature with **no filters / utils**, a multipart form with optional images, and **country / state / city pickers** from bundled offline data | `CompanyGroupScreen` + `CompanyGroupDetailsScreen` + `modals/company_group_modals.dart` + `lib/utils/geo_data.dart` (`GeoData`) — see the [Company Group case study](#company-group-libscreensbusinessandcompany) |
+| A **country + city** form field pair (offline lists, type-manually fallback, stored values kept) | `CountryCityFields` (`lib/widgets/forms/country_city_fields.dart`), used by `CompanyGroupFormModal` and `CompanyFormModal` |
+| A list + details feature with two filters from utils, a big multipart form (four sections) whose **option lists are paged and server-searched** (a single-select group, a multi-select of industries) and are owned by the sheet, and a **route-scoped details provider** because the page links to other records of its own kind | `CompanyScreen` + `CompanyDetailsScreen` + `modals/company_modals.dart` + `CompanyFormProvider` / `CompanyDetailsProvider` — see the [Company case study](#company-libscreensbusinessandcompany) |
 | A selection-mode list with **two** bulk decisions (approve / reject) over only the pending rows, a sheet that confirms with remarks and then lists the records the server skipped, and a details page whose workflow buttons come from the record's `can_*` flags | `BonusRecordsScreen` + `BonusRecordProvider` + `modals/bonus_record_decision_modals.dart` + `BonusRecordDetailsScreen` — see the [Bonus Types & Bonus Records case study](#bonus-types--bonus-records-libscreenssalary) |
 | A details page with three tabs (record, an editable sub-collection, a paginated related list whose filter is an `Expansible` body under the search field with an `ExpandableFab`), plus analysis sheets that each own their provider (breakdown / validate / compare / analytics in a `KpiGrid`) | `SalaryStructureDetailsScreen` + `salary_structure_components_tab.dart` + `salary_structure_employees_tab.dart` + `modals/salary_structure_*` — see the [Salary Structures case study](#salary-structures-libscreenssalary) |
 | A details page whose exempted/related list arrives whole with the record (no pagination): local search, selection-mode removal over the whole list that rewrites the parent through a partial PATCH, and a picker that filters out what is already in | `SalaryAppraisalSettingDetailsScreen` + `salary_appraisal_setting_exempted_tab.dart` + `SalaryAppraisalSettingDetailsProvider` + `modals/salary_appraisal_setting_modals.dart` — see the [Company Salary Appraisal Settings case study](#company-salary-appraisal-settings-libscreenssalaryappraisal) |

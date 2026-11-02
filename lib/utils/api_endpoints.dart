@@ -194,6 +194,17 @@ class ApiEndpoints {
   static String companyGroupHistoryById(String pk) =>
       '$companyGroupBaseUrl/$pk/history/';
 
+  // Company (`company`, business_company). The viewset has no delete route
+  // (it is commented out server-side), so none is declared here.
+  static const String companyBaseUrl = '$businessCompanyBaseUrl/company';
+  static const String companyUtils = '$companyBaseUrl/utils/';
+  static const String companyFetch = '$companyBaseUrl/fetch-all/';
+  static const String companyCreate = '$companyBaseUrl/create/';
+  static String companyDetails(String pk) => '$companyBaseUrl/$pk/details/';
+  static String companyUpdate(String pk) => '$companyBaseUrl/$pk/update/';
+  static const String companyModelHistory = '$companyBaseUrl/model-history/';
+  static String companyHistoryById(String pk) => '$companyBaseUrl/$pk/history/';
+
   // Attendance endpoints
   static const String attendanceBaseUrl = '/service_attendance';
 
