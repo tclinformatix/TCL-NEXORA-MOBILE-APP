@@ -131,6 +131,11 @@ class _HierarchyInsightsScreenState extends State<HierarchyInsightsScreen>
   Widget build(BuildContext context) {
     final provider = context.watch<HierarchyInsightsProvider>();
     final integrity = _mode == _Mode.integrity;
+    final displaySizeRatio = 2.875 / MediaQuery.of(context).devicePixelRatio;
+    final fontSizeRatio = 16 / MediaQuery.of(context).textScaler.scale(
+      Theme.of(context).textTheme.bodyMedium!.fontSize!,
+    );
+    final spacingMultiplier = 1 / (displaySizeRatio * fontSizeRatio);
 
     return AppShell(
       canPop: true,
@@ -167,7 +172,7 @@ class _HierarchyInsightsScreenState extends State<HierarchyInsightsScreen>
               appBarBottomWidget: _ready(provider)
                   ? PreferredSize(
                       preferredSize: Size.fromHeight(
-                        integrity ? kToolbarHeight + 42 : kToolbarHeight,
+                        integrity ? kToolbarHeight + (29*spacingMultiplier) : (kToolbarHeight*spacingMultiplier)-9,
                       ),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
@@ -195,7 +200,7 @@ class _HierarchyInsightsScreenState extends State<HierarchyInsightsScreen>
 
   Widget _buildSwitch(HierarchyInsightsProvider provider) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 9, 16, 4),
+      padding: EdgeInsets.fromLTRB(16, 4, 16, _mode == _Mode.integrity ? 4 : 8),
       child: SizedBox(
         width: double.infinity,
         child: CupertinoSlidingSegmentedControl<_Mode>(
@@ -495,7 +500,7 @@ class _SegmentLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Text(
         label,
         style: Theme.of(
