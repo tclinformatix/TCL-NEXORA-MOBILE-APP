@@ -3650,6 +3650,35 @@ Tests: `test/helpers/company_department_fixtures.dart` (a fake repository that p
   menu, not a card's. Looked at as rendered images (list, details, employees tab and selection mode, forms, bulk create, assign sheet).
 - Not exercised against a live backend: shapes come from the serializers, `MetadataBuilder` and the web pages.
 
+### Company Designation (`lib/screens/businessAndCompany/`)
+
+Feature key `designation` = `PermissionFeature.designation` (actions beyond the standard six: **`assign`**, and `bulk-upload` +
+`bulk-upload-excel|csv|json`). The same shape as Company Department (company-scoped list + two-tab details, one **Bulk** menu, selection-mode
+removal), built from `business_company/views/company_designation_viewset.py`, `utils/utils_company_designation.py`,
+`serializer/company_designation_serializer.py` and the web's `designation/` pages. Differences worth knowing:
+
+- **No bulk removal route.** `remove-employee-designation/` takes one employee, so `CompanyDesignationRepository.removeEmployees` sends one
+  request per employee, in order. A refusal is reported per employee and the rest carry on; a lost connection stops the run and lists whoever was
+  not reached. The provider always ends selection mode afterwards and refreshes only when someone was removed. The route does not check the
+  employee still holds *this* designation, so it clears whatever they hold; the list comes from the details response, so the window is small.
+- **`bulk-assign/` answers `updated_employees` + `skipped_employees` and no count**, so `DesignationEmployeeActionResult.fromAssignJson` takes
+  `totalRequested` from what was sent. It reads only `designation_id` and `employee_ids`: the web's optional "department" in the assign modal is
+  ignored by the backend, so it is not offered.
+- **`utils` has no designation flag** (only `department` → `departments` and `employee` → `employees`). The Bulk Assign picker of designations
+  therefore pages `fetch-all/` through `CompanyDesignationOptions.designations`, with the page number carried in a synthetic `next`
+  (`?page=2`) so the shared `PagedOptionList` works unchanged. `load(..., withDesignations: true)` fetches it beside the one `utils` call.
+- **`department_id` on `fetch-all/` keeps designations that employees of that department hold**; `is_management` / `is_executive` are tri-state
+  filters (`EntityFilterDropdown<bool>`, null = all).
+- **`employee_count` counts employees of any status, the details `employees` list only the active ones**, and delete is refused while any exist.
+- Form fields are only title (max 100), hierarchy weight (digits), two switches and a description; `designation_code` is generated server-side.
+- A `SwitchListTile` is a `ListTile`: inside the bulk-create row's coloured box it needs its own `Material(type: transparency)` (done in
+  `DesignationFieldsEditor`), or debug builds assert "ListTile background color or ink splashes may be invisible".
+
+**Files:** `models/businessCompany/company_designation_models.dart`, `repositories/businessCompanyRepositories/company_designation_repository.dart`
+(+ `CompanyDesignationBulkRepository` in `employee_bulk_repository.dart`), `providers/businessCompanyProviders/company_designation_{provider,
+details_provider,options}.dart`, `screens/businessAndCompany/company_designation_{screen,details_screen,employees_tab}.dart`,
+`modals/company_designation_{modals,assign_modals}.dart`, `utils/company_designation_utils.dart`. Tests: `test/{models,repositories,providers,widgets}/company_designation_*`.
+
 ### Attendance Records file split
 
 `lib/screens/attendance/` — reference example of the
@@ -3710,6 +3739,7 @@ configuration. See [Reports catalogue and report screens](#reports-catalogue-and
 | A list + details feature **scoped to one company** (company dropdown with no "all", type filter that Reset leaves the company alone on), JSON create / edit / **delete**, a two-tab form whose option lists come from its host, and `CountryCityFields` | `CompanyLocationScreen` + `CompanyLocationDetailsScreen` + `modals/company_location_modals.dart` + `CompanyLocationProvider` / `CompanyLocationDetailsProvider` — see the [Company Location case study](#company-location-libscreensbusinessandcompany) |
 | A company-scoped list with **no details page** (tap = read-only sheet, edit / delete / history in the card menu, company dropdown as the only drawer filter) | `CompanyDepartmentTypeScreen` + `modals/company_department_type_modals.dart` + `CompanyDepartmentTypeProvider` — see the [Company Department Type case study](#company-department-type-libscreensbusinessandcompany) |
 | A list + details feature whose app bar has **one Bulk menu** (create several, assign, upload, upload history), a two-tab details page with a **selection-mode removal tab** over a whole (unpaginated) related list, and company-scoped paged, server-searched option lists loaded in one `utils` call | `CompanyDepartmentScreen` + `CompanyDepartmentDetailsScreen` + `company_department_employees_tab.dart` + `CompanyDepartmentOptions` + `DepartmentFieldsEditor` — see the [Company Department case study](#company-department-libscreensbusinessandcompany) |
+| A Bulk-menu list + details feature whose related list can only be changed **one record per request** (selection-mode removal that loops, reports per record, and stops on a lost connection), and whose picker needs a list `utils` does not offer | `CompanyDesignationRepository.removeEmployees` + `CompanyDesignationOptions` — see the [Company Designation case study](#company-designation-libscreensbusinessandcompany) |
 | Job-based bulk upload for a feature whose routes sit directly under its base URL (no `bulk/` segment) | `EmployeeBulkEndpoints.companyDepartments` + `CompanyDepartmentBulkRepository` |
 | A selection-mode list with **two** bulk decisions (approve / reject) over only the pending rows, a sheet that confirms with remarks and then lists the records the server skipped, and a details page whose workflow buttons come from the record's `can_*` flags | `BonusRecordsScreen` + `BonusRecordProvider` + `modals/bonus_record_decision_modals.dart` + `BonusRecordDetailsScreen` — see the [Bonus Types & Bonus Records case study](#bonus-types--bonus-records-libscreenssalary) |
 | A details page with three tabs (record, an editable sub-collection, a paginated related list whose filter is an `Expansible` body under the search field with an `ExpandableFab`), plus analysis sheets that each own their provider (breakdown / validate / compare / analytics in a `KpiGrid`) | `SalaryStructureDetailsScreen` + `salary_structure_components_tab.dart` + `salary_structure_employees_tab.dart` + `modals/salary_structure_*` — see the [Salary Structures case study](#salary-structures-libscreenssalary) |

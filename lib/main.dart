@@ -203,6 +203,8 @@ import 'providers/businessCompanyProviders/company_group_provider.dart';
 import 'providers/businessCompanyProviders/company_department_details_provider.dart';
 import 'providers/businessCompanyProviders/company_department_provider.dart';
 import 'providers/businessCompanyProviders/company_department_type_provider.dart';
+import 'providers/businessCompanyProviders/company_designation_details_provider.dart';
+import 'providers/businessCompanyProviders/company_designation_provider.dart';
 import 'providers/businessCompanyProviders/company_location_details_provider.dart';
 import 'providers/businessCompanyProviders/company_location_provider.dart';
 import 'providers/businessCompanyProviders/company_provider.dart';
@@ -210,6 +212,7 @@ import 'providers/businessCompanyProviders/industry_provider.dart';
 import 'repositories/businessCompanyRepositories/company_group_repository.dart';
 import 'repositories/businessCompanyRepositories/company_department_repository.dart';
 import 'repositories/businessCompanyRepositories/company_department_type_repository.dart';
+import 'repositories/businessCompanyRepositories/company_designation_repository.dart';
 import 'repositories/businessCompanyRepositories/company_location_repository.dart';
 import 'repositories/businessCompanyRepositories/company_repository.dart';
 import 'repositories/businessCompanyRepositories/industry_repository.dart';
@@ -449,6 +452,17 @@ Future<void> main() async {
         ),
         Provider(
           create: (context) => CompanyDepartmentBulkRepository(
+            apiService: context.read<ApiService>(),
+            downloadManager: context.read<DownloadManager>(),
+          ),
+        ),
+        Provider(
+          create: (context) => CompanyDesignationRepository(
+            apiService: context.read<ApiService>(),
+          ),
+        ),
+        Provider(
+          create: (context) => CompanyDesignationBulkRepository(
             apiService: context.read<ApiService>(),
             downloadManager: context.read<DownloadManager>(),
           ),
@@ -940,6 +954,16 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => CompanyDepartmentDetailsProvider(
             repository: context.read<CompanyDepartmentRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => CompanyDesignationProvider(
+            repository: context.read<CompanyDesignationRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => CompanyDesignationDetailsProvider(
+            repository: context.read<CompanyDesignationRepository>(),
           ),
         ),
         ChangeNotifierProvider(

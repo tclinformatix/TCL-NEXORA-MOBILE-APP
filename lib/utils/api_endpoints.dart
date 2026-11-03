@@ -275,6 +275,37 @@ class ApiEndpoints {
   static String companyDepartmentHistoryById(String pk) =>
       '$companyDepartmentBaseUrl/$pk/history/';
 
+  // Company Designation (`company-designation`, business_company). Like the
+  // departments, its bulk upload routes hang straight off the base URL, and
+  // `history/` there is the upload history while `{pk}/history/` is one
+  // designation's audit trail. (`fetchAllDesignations` above is the same
+  // `fetch-all/` route, used by the pickers elsewhere.) Employees leave a
+  // designation one at a time: there is no bulk removal route.
+  static const String companyDesignationBaseUrl =
+      '$businessCompanyBaseUrl/company-designation';
+  static const String companyDesignationUtils =
+      '$companyDesignationBaseUrl/utils/';
+  static const String companyDesignationFetch =
+      '$companyDesignationBaseUrl/fetch-all/';
+  static const String companyDesignationCreate =
+      '$companyDesignationBaseUrl/create/';
+  static const String companyDesignationBulkCreate =
+      '$companyDesignationBaseUrl/bulk-create/';
+  static const String companyDesignationBulkAssign =
+      '$companyDesignationBaseUrl/bulk-assign/';
+  static const String companyDesignationRemoveEmployee =
+      '$companyDesignationBaseUrl/remove-employee-designation/';
+  static String companyDesignationDetails(String pk) =>
+      '$companyDesignationBaseUrl/$pk/details/';
+  static String companyDesignationUpdate(String pk) =>
+      '$companyDesignationBaseUrl/$pk/update/';
+  static String companyDesignationDelete(String pk) =>
+      '$companyDesignationBaseUrl/$pk/delete/';
+  static const String companyDesignationModelHistory =
+      '$companyDesignationBaseUrl/model-history/';
+  static String companyDesignationHistoryById(String pk) =>
+      '$companyDesignationBaseUrl/$pk/history/';
+
   // Attendance endpoints
   static const String attendanceBaseUrl = '/service_attendance';
 

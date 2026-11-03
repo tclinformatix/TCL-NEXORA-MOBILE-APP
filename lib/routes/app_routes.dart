@@ -95,6 +95,8 @@ import '../screens/businessAndCompany/company_screen.dart';
 import '../screens/businessAndCompany/company_department_details_screen.dart';
 import '../screens/businessAndCompany/company_department_screen.dart';
 import '../screens/businessAndCompany/company_department_type_screen.dart';
+import '../screens/businessAndCompany/company_designation_details_screen.dart';
+import '../screens/businessAndCompany/company_designation_screen.dart';
 import '../screens/businessAndCompany/company_location_details_screen.dart';
 import '../screens/businessAndCompany/company_location_screen.dart';
 import '../screens/businessAndCompany/industry_screen.dart';
@@ -205,6 +207,9 @@ class AppRoutes {
       '/business-company/company-department';
   static const String companyDepartmentDetails =
       '/business-company/company-department/details';
+  static const String companyDesignation = '/business-company/designation';
+  static const String companyDesignationDetails =
+      '/business-company/designation/details';
 
   // Employees Routes
   static const String employeesEmployeeList = '/employees/employee-list';
@@ -515,6 +520,7 @@ class AppRoutes {
         'company-location' => AppRoutes.companyLocation,
         'company-department-type' => AppRoutes.companyDepartmentType,
         'company-department' => AppRoutes.companyDepartment,
+        'designation' => AppRoutes.companyDesignation,
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
       };
     }
@@ -747,6 +753,11 @@ class AppRoutes {
     companyDepartmentDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return CompanyDepartmentDetailsScreen(departmentId: args);
+    },
+    companyDesignation: (context) => const CompanyDesignationScreen(),
+    companyDesignationDetails: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments as int;
+      return CompanyDesignationDetailsScreen(designationId: args);
     },
     dashboardApprovalReports: (context) =>
         const DashboardApprovalReportsScreen(),
