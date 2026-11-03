@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/services/api_service.dart';
 import 'package:nexora/widgets/general/chips.dart';
@@ -140,6 +141,60 @@ class _AttendanceSettingsScreenState extends State<AttendanceSettingsScreen> {
         isIrreversible: true,
         onDelete: () async {
           await context.read<AttendanceSettingsProvider>().deleteSettings();
+          if (!context.mounted) return;
+          Navigator.pop(context);
+        },
+      ),
+    );
+  }
+
+  Future<void> _openLocationModal(
+    BuildContext context,
+    AttendanceSettingsProvider provider,
+    LocationPunchWindowRow row,
+  ) async {
+    final settings = provider.settings;
+    if (settings == null) return;
+
+    final result = await showModalBottomSheet<_LocationPunchWindowResult>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      requestFocus: false,
+      builder: (context) =>
+          LocationPunchWindowFormModal(row: row, companySettings: settings),
+    );
+
+    if (result == null || !context.mounted) return;
+    await context.read<AttendanceSettingsProvider>().saveLocationPunchWindow(
+      row,
+      before: result.before,
+      after: result.after,
+      dayStartTime: result.dayStartTime,
+    );
+  }
+
+  void _confirmRemoveLocationOverride(
+    BuildContext context,
+    LocationPunchWindowRow row,
+  ) {
+    showDialog(
+      context: context,
+      builder: (context) => DeleteDialog(
+        title: 'Remove Location Override',
+        subtitle:
+            'This location will use the company punch window again, and its attendance will be recalculated.',
+        content: Text(
+          row.locationName,
+          style: Theme.of(
+            context,
+          ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+        ),
+        isIrreversible: false,
+        onDelete: () async {
+          await context
+              .read<AttendanceSettingsProvider>()
+              .removeLocationPunchWindow(row);
           if (!context.mounted) return;
           Navigator.pop(context);
         },
@@ -593,28 +648,260 @@ class _AttendanceSettingsScreenState extends State<AttendanceSettingsScreen> {
       ],
     );
 
+    final punchCard = InfoCardDetailed(
+      icon: Icons.fingerprint_rounded,
+      color: Colors.orange,
+      title: 'Punch Window',
+      rows: [
+        InfoRow(
+          icon: Icons.login_rounded,
+          iconColor: Colors.orange,
+          label: 'Before Shift Start',
+          value: formatPunchLimit(
+            settings.punchBeforeShiftMinutes,
+            before: true,
+          ),
+        ),
+        InfoRow(
+          icon: Icons.logout_rounded,
+          iconColor: Colors.orange,
+          label: 'After Shift End',
+          value: formatPunchLimit(
+            settings.punchAfterShiftMinutes,
+            before: false,
+          ),
+        ),
+        InfoRow(
+          icon: Icons.wb_sunny_outlined,
+          iconColor: Colors.orange,
+          label: 'Day Starts At',
+          value: settings.dayStartTime,
+        ),
+      ],
+    );
+
+    final locationsCard = _buildLocationsCard(context, provider);
+
     return SliverPadding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 80),
       sliver: SliverToBoxAdapter(
         child: LayoutBuilder(
           builder: (context, constraints) {
             if (constraints.maxWidth > 700) {
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              return Column(
                 spacing: 12,
                 children: [
-                  Expanded(child: generalCard),
-                  Expanded(child: trackingCard),
-                  Expanded(child: rulesCard),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 12,
+                    children: [
+                      Expanded(child: generalCard),
+                      Expanded(child: trackingCard),
+                      Expanded(child: rulesCard),
+                    ],
+                  ),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 12,
+                    children: [
+                      Expanded(child: punchCard),
+                      Expanded(flex: 2, child: locationsCard),
+                    ],
+                  ),
                 ],
               );
             }
             return Column(
               spacing: 12,
-              children: [generalCard, trackingCard, rulesCard],
+              children: [
+                generalCard,
+                trackingCard,
+                rulesCard,
+                punchCard,
+                locationsCard,
+              ],
             );
           },
         ),
+      ),
+    );
+  }
+
+  /// Per-location punch windows: a location without an override uses the
+  /// company's window above.
+  Widget _buildLocationsCard(
+    BuildContext context,
+    AttendanceSettingsProvider provider,
+  ) {
+    final settings = provider.settings!;
+    final textTheme = Theme.of(context).textTheme;
+
+    Widget placeholder(Widget child) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Center(child: child),
+    );
+
+    final List<Widget> rows;
+    switch (provider.locationsStatus) {
+      case DataUiStatus.loading || DataUiStatus.initial:
+        rows = [placeholder(const CircularProgressIndicator.adaptive())];
+      case DataUiStatus.error:
+        rows = [
+          placeholder(
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  provider.locationsError ??
+                      'Failed to load location punch windows',
+                  style: textTheme.bodySmall,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: provider.fetchLocationPunchWindows,
+                  icon: const Icon(Icons.refresh_rounded),
+                  label: const Text('Retry'),
+                ),
+              ],
+            ),
+          ),
+        ];
+      case DataUiStatus.empty:
+        rows = [
+          placeholder(
+            Text('No locations for this company.', style: textTheme.bodySmall),
+          ),
+        ];
+      default:
+        rows = [
+          for (final (index, row) in provider.locationRows.indexed) ...[
+            if (index > 0) const Divider(height: 1),
+            _LocationPunchWindowTile(
+              row: row,
+              companySettings: settings,
+              canEdit: row.override != null
+                  ? provider.hasUpdatePermission
+                  : provider.hasCreatePermission,
+              canRemove: row.override != null && provider.hasDeletePermission,
+              busy: provider.locationSaving,
+              onEdit: () => _openLocationModal(context, provider, row),
+              onRemove: () => _confirmRemoveLocationOverride(context, row),
+            ),
+          ],
+        ];
+    }
+
+    return InfoCardDetailed(
+      icon: Icons.pin_drop_outlined,
+      color: AppTheme.secondaryColor,
+      title: 'Punch Window by Location',
+      rows: rows,
+    );
+  }
+}
+
+class _LocationPunchWindowTile extends StatelessWidget {
+  final LocationPunchWindowRow row;
+  final AttendanceSettingsModel companySettings;
+  final bool canEdit;
+  final bool canRemove;
+  final bool busy;
+  final VoidCallback onEdit;
+  final VoidCallback onRemove;
+
+  const _LocationPunchWindowTile({
+    required this.row,
+    required this.companySettings,
+    required this.canEdit,
+    required this.canRemove,
+    required this.busy,
+    required this.onEdit,
+    required this.onRemove,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final override = row.override;
+    final before = override != null
+        ? override.punchBeforeShiftMinutes
+        : companySettings.punchBeforeShiftMinutes;
+    final after = override != null
+        ? override.punchAfterShiftMinutes
+        : companySettings.punchAfterShiftMinutes;
+    final dayStart = override != null
+        ? override.dayStartTime
+        : companySettings.dayStartTime;
+
+    final compactStyle = OutlinedButton.styleFrom(
+      visualDensity: VisualDensity.compact,
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      minimumSize: Size.zero,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      textStyle: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
+      shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(8)),
+    );
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  row.locationName,
+                  style: textTheme.bodySmall?.copyWith(
+                    color: textTheme.bodyMedium?.color,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              GenericChip(
+                label: override != null
+                    ? 'Location override'
+                    : 'Company default',
+                color: override != null ? Colors.teal : Colors.grey,
+              ),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text(
+            '${formatPunchLimit(before, before: true)} · '
+            '${formatPunchLimit(after, before: false)} · '
+            'Day starts $dayStart',
+            style: textTheme.labelLarge,
+          ),
+          if (canEdit || canRemove) ...[
+            const SizedBox(height: 2),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Wrap(
+                spacing: 8,
+                children: [
+                  if (canEdit)
+                    OutlinedButton(
+                      onPressed: busy ? null : onEdit,
+                      style: compactStyle,
+                      child: Text(override != null ? 'Edit' : 'Override'),
+                    ),
+                  if (canRemove)
+                    OutlinedButton(
+                      onPressed: busy ? null : onRemove,
+                      style: compactStyle.copyWith(
+                        foregroundColor: const WidgetStatePropertyAll(
+                          AppTheme.dangerColor,
+                        ),
+                      ),
+                      child: const Text('Remove'),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -678,6 +965,10 @@ class _AttendanceSettingsFormModalState
   bool _strictAttendance = false;
   bool _autoLockEnabled = true;
 
+  int? _punchBefore;
+  int? _punchAfter;
+  String _dayStartTime = defaultDayStartTime;
+
   @override
   void initState() {
     super.initState();
@@ -696,6 +987,9 @@ class _AttendanceSettingsFormModalState
       _geolocationRequired = initial.geolocationRequired;
       _strictAttendance = initial.strictAttendance;
       _autoLockEnabled = initial.autoLockEnabled;
+      _punchBefore = initial.punchBeforeShiftMinutes;
+      _punchAfter = initial.punchAfterShiftMinutes;
+      _dayStartTime = initial.dayStartTime;
 
       _selectedWorkingDayKeys.addAll(initial.workingDays);
       _selectedTrackingMethodKeys.addAll(initial.trackingMethods);
@@ -728,6 +1022,9 @@ class _AttendanceSettingsFormModalState
       autoLockEnabled: _autoLockEnabled,
       lockDayOfMonth: lockDay,
       weekStartDate: _weekStartDate,
+      punchBeforeShiftMinutes: _punchBefore,
+      punchAfterShiftMinutes: _punchAfter,
+      dayStartTime: _dayStartTime,
       createdAt: widget.initialSettings?.createdAt,
       updatedAt: widget.initialSettings?.updatedAt,
     );
@@ -863,6 +1160,23 @@ class _AttendanceSettingsFormModalState
                             ),
                             const SizedBox(height: 16),
                             _validationLockingSection(),
+
+                            const Divider(height: 40),
+                            _sectionHeader(
+                              icon: Icons.fingerprint_rounded,
+                              title: 'Punch Window',
+                            ),
+                            const SizedBox(height: 16),
+                            _PunchWindowFields(
+                              initialBefore: _punchBefore,
+                              initialAfter: _punchAfter,
+                              initialDayStartTime: _dayStartTime,
+                              onChanged: (before, after, dayStart) {
+                                _punchBefore = before;
+                                _punchAfter = after;
+                                _dayStartTime = dayStart;
+                              },
+                            ),
                           ],
                         ),
                       ),
@@ -1115,6 +1429,357 @@ class _AttendanceSettingsFormModalState
           ],
         );
       },
+    );
+  }
+}
+
+// ── Punch Window Fields ───────────────────────────────────────────────────────
+
+/// The three punch-window values, shared by the company form and the
+/// per-location override form. Every change is reported through [onChanged];
+/// the range check on the limits runs with the surrounding [Form].
+class _PunchWindowFields extends StatefulWidget {
+  final int? initialBefore;
+  final int? initialAfter;
+  final String initialDayStartTime;
+  final void Function(int? before, int? after, String dayStartTime) onChanged;
+
+  const _PunchWindowFields({
+    required this.initialBefore,
+    required this.initialAfter,
+    required this.initialDayStartTime,
+    required this.onChanged,
+  });
+
+  @override
+  State<_PunchWindowFields> createState() => _PunchWindowFieldsState();
+}
+
+class _PunchWindowFieldsState extends State<_PunchWindowFields> {
+  late int? _before = widget.initialBefore;
+  late int? _after = widget.initialAfter;
+  late String _dayStartTime = widget.initialDayStartTime;
+  late final TextEditingController _dayStartController = TextEditingController(
+    text: widget.initialDayStartTime,
+  );
+
+  @override
+  void dispose() {
+    _dayStartController.dispose();
+    super.dispose();
+  }
+
+  void _emit() => widget.onChanged(_before, _after, _dayStartTime);
+
+  Future<void> _pickDayStart() async {
+    final parts = _dayStartTime.split(':');
+    final initial = TimeOfDay(
+      hour: int.tryParse(parts.first) ?? 0,
+      minute: parts.length > 1 ? int.tryParse(parts[1]) ?? 0 : 0,
+    );
+    final picked = await showTimePicker(context: context, initialTime: initial);
+    if (picked == null) return;
+    final text =
+        '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
+    setState(() {
+      _dayStartTime = text;
+      _dayStartController.text = text;
+    });
+    _emit();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _PunchLimitField(
+          label: 'Accept punches before shift start',
+          help: 'Punches earlier than this are ignored.',
+          initialMinutes: _before,
+          onChanged: (value) {
+            _before = value;
+            _emit();
+          },
+        ),
+        const SizedBox(height: 16),
+        _PunchLimitField(
+          label: 'Accept punches after shift end',
+          help: 'Punches later than this are ignored.',
+          initialMinutes: _after,
+          onChanged: (value) {
+            _after = value;
+            _emit();
+          },
+        ),
+        const SizedBox(height: 16),
+        CustomTextFormField(
+          isRequired: true,
+          label: 'Day starts at',
+          hint: 'Select time',
+          controller: _dayStartController,
+          isReadOnly: true,
+          suffixIcon: const Icon(Icons.access_time_rounded, size: 18),
+          onTap: _pickDayStart,
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'A punch before this time counts for the previous day. '
+          'Night shifts keep their morning check-out either way.',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ],
+    );
+  }
+}
+
+/// One punch limit: an "Any time" switch, or a number of minutes (0-1440).
+class _PunchLimitField extends StatefulWidget {
+  /// Shown when the switch is turned off after being "Any time".
+  static const int defaultMinutes = 60;
+
+  final String label;
+  final String help;
+  final int? initialMinutes;
+  final ValueChanged<int?> onChanged;
+
+  const _PunchLimitField({
+    required this.label,
+    required this.help,
+    required this.initialMinutes,
+    required this.onChanged,
+  });
+
+  @override
+  State<_PunchLimitField> createState() => _PunchLimitFieldState();
+}
+
+class _PunchLimitFieldState extends State<_PunchLimitField> {
+  late bool _anyTime = widget.initialMinutes == null;
+  late final TextEditingController _controller = TextEditingController(
+    text: (widget.initialMinutes ?? _PunchLimitField.defaultMinutes).toString(),
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  String? _validate(String? value) {
+    final minutes = int.tryParse((value ?? '').trim());
+    if (minutes == null || minutes < 0 || minutes > maxPunchLimitMinutes) {
+      return 'Enter 0 to $maxPunchLimitMinutes minutes';
+    }
+    return null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(widget.label, style: Theme.of(context).textTheme.labelLarge),
+        SwitchListTile(
+          dense: true,
+          contentPadding: EdgeInsets.zero,
+          value: _anyTime,
+          title: const Text('Any time'),
+          onChanged: (value) {
+            setState(() {
+              _anyTime = value;
+              if (!value && _validate(_controller.text) != null) {
+                _controller.text = _PunchLimitField.defaultMinutes.toString();
+              }
+            });
+            widget.onChanged(
+              value ? null : int.tryParse(_controller.text.trim()),
+            );
+          },
+        ),
+        if (!_anyTime)...[
+          const SizedBox(height: 8),
+          CustomTextFormField(
+            isRequired: true,
+            hint: 'Minutes',
+            controller: _controller,
+            textInputType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            // `suffix` lands in InputDecoration.suffixIcon, which neither
+            // centers a bare Text vertically nor pads it from the edge.
+            suffix: Padding(
+              padding: const EdgeInsetsDirectional.only(end: 12),
+              child: Center(
+                widthFactor: 1,
+                child: Text(
+                  'minutes',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
+            ),
+            validator: _validate,
+            onChanged: (value) =>
+                widget.onChanged(int.tryParse((value ?? '').trim())),
+          ),
+        ],
+
+        const SizedBox(height: 4),
+        Text(widget.help, style: Theme.of(context).textTheme.labelLarge),
+      ],
+    );
+  }
+}
+
+// ── Location Punch Window Form Modal ──────────────────────────────────────────
+
+class _LocationPunchWindowResult {
+  final int? before;
+  final int? after;
+  final String dayStartTime;
+
+  const _LocationPunchWindowResult({
+    required this.before,
+    required this.after,
+    required this.dayStartTime,
+  });
+}
+
+/// Sets one location's punch window. Starts from the location's override, or
+/// from the company's values when it has none yet.
+class LocationPunchWindowFormModal extends StatefulWidget {
+  final LocationPunchWindowRow row;
+  final AttendanceSettingsModel companySettings;
+
+  const LocationPunchWindowFormModal({
+    super.key,
+    required this.row,
+    required this.companySettings,
+  });
+
+  @override
+  State<LocationPunchWindowFormModal> createState() =>
+      _LocationPunchWindowFormModalState();
+}
+
+class _LocationPunchWindowFormModalState
+    extends State<LocationPunchWindowFormModal> {
+  final _formKey = GlobalKey<FormState>();
+
+  late int? _before;
+  late int? _after;
+  late String _dayStartTime;
+
+  bool get _isEdit => widget.row.override != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final override = widget.row.override;
+    final company = widget.companySettings;
+    _before = override != null
+        ? override.punchBeforeShiftMinutes
+        : company.punchBeforeShiftMinutes;
+    _after = override != null
+        ? override.punchAfterShiftMinutes
+        : company.punchAfterShiftMinutes;
+    _dayStartTime = override != null
+        ? override.dayStartTime
+        : company.dayStartTime;
+  }
+
+  void _submit() {
+    if (_formKey.currentState != null && !_formKey.currentState!.validate()) {
+      return;
+    }
+    Navigator.pop(
+      context,
+      _LocationPunchWindowResult(
+        before: _before,
+        after: _after,
+        dayStartTime: _dayStartTime,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.only(
+          left: 16,
+          right: 16,
+          top: 8,
+          bottom: MediaQuery.of(context).viewInsets.bottom + 8,
+        ),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            children: [
+              Expanded(
+                child: CustomScrollView(
+                  slivers: [
+                    ModalHeaderSliverAppBar(
+                      icon: Icons.pin_drop_outlined,
+                      title: 'Punch Window — ${widget.row.locationName}',
+                      onClose: () => Navigator.pop(context),
+                    ),
+                    SliverPadding(
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      sliver: SliverToBoxAdapter(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'These values replace the company\'s punch window for everyone working at this location.',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                            const SizedBox(height: 16),
+                            _PunchWindowFields(
+                              initialBefore: _before,
+                              initialAfter: _after,
+                              initialDayStartTime: _dayStartTime,
+                              onChanged: (before, after, dayStart) {
+                                _before = before;
+                                _after = after;
+                                _dayStartTime = dayStart;
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(height: 16),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  OutlinedButton(
+                    onPressed: () => Navigator.pop(context),
+                    style: OutlinedButton.styleFrom(
+                      shape: RoundedSuperellipseBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: const Text('Cancel'),
+                  ),
+                  const SizedBox(width: 12),
+                  ElevatedButton.icon(
+                    onPressed: _submit,
+                    icon: Icon(
+                      _isEdit
+                          ? Icons.check_circle_outline_rounded
+                          : Icons.save_rounded,
+                    ),
+                    label: Text(_isEdit ? 'Update Override' : 'Save Override'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

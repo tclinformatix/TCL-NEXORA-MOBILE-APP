@@ -29,6 +29,7 @@ class SolidColorChip extends StatelessWidget {
         ))?.copyWith(
           fontSize: fontSize,
         ),
+        textAlign: TextAlign.center,
       ),
     );
   }
@@ -69,6 +70,7 @@ class GenericChip extends StatelessWidget {
         ))?.copyWith(
           fontSize: fontSize,
         ),
+        textAlign: TextAlign.center,
       ),
     );
   }
@@ -105,6 +107,7 @@ class GenericChipWithAction extends StatelessWidget {
               ))?.copyWith(
                 fontSize: fontSize,
               ),
+              textAlign: TextAlign.center,
             ),
           ),
 
@@ -164,6 +167,7 @@ class OutlinedChip extends StatelessWidget {
         ))?.copyWith(
           fontSize: fontSize,
         ),
+        textAlign: TextAlign.center,
       ),
     );
   }

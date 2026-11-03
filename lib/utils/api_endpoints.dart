@@ -245,6 +245,18 @@ class ApiEndpoints {
   static String attendanceSettingsHistoryById(String pk) =>
       '$attendanceSettingsBaseUrl/$pk/history/';
 
+  // Per-location punch window overrides (same `attendance-settings` permission).
+  static const String attendanceLocationSettingsBaseUrl =
+      '$attendanceBaseUrl/attendance-location-settings';
+  static const String attendanceLocationSettingsList =
+      '$attendanceLocationSettingsBaseUrl/list/';
+  static const String attendanceLocationSettingsCreate =
+      '$attendanceLocationSettingsBaseUrl/create/';
+  static String attendanceLocationSettingsUpdate(String pk) =>
+      '$attendanceLocationSettingsBaseUrl/$pk/update/';
+  static String attendanceLocationSettingsDelete(String pk) =>
+      '$attendanceLocationSettingsBaseUrl/$pk/delete/';
+
   static const String attendanceWorkshiftsBaseUrl =
       '$attendanceBaseUrl/workshifts';
   static const String attendanceWorkshiftsUtils =

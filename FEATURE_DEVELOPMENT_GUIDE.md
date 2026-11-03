@@ -1117,7 +1117,32 @@ features again — not required reading for unrelated feature work.
   configured yet for this company" (shows a "Configure" prompt/FAB) rather than "no search results".
   The repository treats three different backend response shapes (404, 200 with only an `error`
   message, non-2xx with the same message) as equally meaning "no settings configured" — see
-  `AttendanceSettingsRepository.fetchSettings`'s doc comment.
+  `AttendanceSettingsRepository.fetchSettings`'s doc comment. The backend now answers a plain 404
+  (since 2026-10-07); the other two shapes are kept as harmless leniency for older deployments.
+- **Update sends the whole record, not a diff.** `update_attendance_settings` builds its serializer
+  without `partial=True` despite the route being a PATCH, so a diff body fails on the fields it leaves
+  out (`company`, `tracking_methods`, `working_days`). `updateSettings` still diffs old vs new, but only
+  to skip a no-op save; the body is `updated.toJson()`.
+- **`working_days` comes back as labels** ("Monday"), in the backend's own order, while the form and
+  the write side use keys ("monday"). `AttendanceSettingsModel.fromJson` lowercases them (as the web
+  does); without that the edit form pre-selects nothing and every save looks like a change.
+- **Punch window** (backend `0061_punch_window_settings`, 2026-11-02): three fields on the settings
+  record — `punch_before_shift_minutes`, `punch_after_shift_minutes` (int 0–1440, **`null` = any time**,
+  so `toJson` always sends them, null included) and `day_start_time` (`HH:mm`, the response is
+  `HH:mm:ss`, trimmed on read). They decide which day owns a punch; the old hardcoded ±3 hours is gone.
+  Shown as a "Punch Window" `InfoCardDetailed` and a "Punch Window" section of
+  `AttendanceSettingsFormModal`, built from the private `_PunchWindowFields` / `_PunchLimitField`
+  (an "Any time" switch or a minutes field, validated by the surrounding `Form`).
+- **Per-location overrides** — a second endpoint set, `attendance-location-settings/`
+  (`list/?company_id=`, `create/`, `{id}/update/`, `{id}/delete/`), under the **same
+  `attendance-settings` permission** (create / update / delete gate the Override / Edit / Remove
+  buttons). `list/` returns *every* location the user can see as `{location, location_name, override}`
+  with `override: null` when the location follows the company — so "create vs update" is decided by
+  `row.override`, and Remove (a delete) is what reverts to the company window. A location override
+  replaces **all three** values together: a `null` limit there means "any time", not "inherit". The
+  rows live on `AttendanceSettingsProvider` (`locationRows` / `locationsStatus`), are fetched after the
+  company's settings load (never when they are `empty`), and are refetched after each save/remove.
+  Saving or removing makes the backend recalculate that location's attendance.
 - `tracking_methods` and `day_choices` are label maps from the utils response
   (`Map<String, String>`), used to render both the multi-select checkboxes in the form and the
   human-readable values in the Details view — a good model for any feature with a small fixed set of

@@ -15,7 +15,8 @@ import '../permissions_provider.dart';
 class AttendanceSettingsProvider extends ChangeNotifier {
   final AttendanceSettingsRepository _repository;
 
-  AttendanceSettingsProvider({required AttendanceSettingsRepository repository}) : _repository = repository;
+  AttendanceSettingsProvider({required AttendanceSettingsRepository repository})
+    : _repository = repository;
 
   DataUiStatus _utilsStatus = DataUiStatus.initial;
   DataUiStatus _settingsStatus = DataUiStatus.initial;
@@ -34,6 +35,12 @@ class AttendanceSettingsProvider extends ChangeNotifier {
 
   AuditHistoryByIdResponse<AttendanceSettingsHistoryByIdData>? _historyById;
   String? _lastHistoryById;
+
+  // Per-location punch window overrides of the selected company.
+  DataUiStatus _locationsStatus = DataUiStatus.initial;
+  String? _locationsError;
+  List<LocationPunchWindowRow> _locationRows = const [];
+  bool _locationSaving = false;
 
   bool _hasViewPermission = false;
   bool _hasCreatePermission = false;
@@ -66,7 +73,13 @@ class AttendanceSettingsProvider extends ChangeNotifier {
   }
 
   AttendanceSettingsModel? get settings => _settings;
-  AuditHistoryByIdResponse<AttendanceSettingsHistoryByIdData>? get historyById => _historyById;
+  AuditHistoryByIdResponse<AttendanceSettingsHistoryByIdData>?
+  get historyById => _historyById;
+
+  DataUiStatus get locationsStatus => _locationsStatus;
+  String? get locationsError => _locationsError;
+  List<LocationPunchWindowRow> get locationRows => _locationRows;
+  bool get locationSaving => _locationSaving;
 
   bool get hasViewPermission => _hasViewPermission;
   bool get hasCreatePermission => _hasCreatePermission;
@@ -89,6 +102,7 @@ class AttendanceSettingsProvider extends ChangeNotifier {
     _settings = null;
     _historyById = null;
     _lastHistoryById = null;
+    _clearLocations();
     _hasViewPermission = false;
     _hasCreatePermission = false;
     _hasUpdatePermission = false;
@@ -98,19 +112,42 @@ class AttendanceSettingsProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> checkActionPermissions({required BuildContext context, bool forceRefresh = false}) async {
+  Future<void> checkActionPermissions({
+    required BuildContext context,
+    bool forceRefresh = false,
+  }) async {
     final permissionProvider = context.read<PermissionsProvider>();
 
     final results = await permissionProvider.bulkCheckPermissions(
       requests: [
-        PermissionCheckRequest(PermissionFeature.attendanceSettings, PermissionAction.view),
-        PermissionCheckRequest(PermissionFeature.attendanceSettings, PermissionAction.create),
-        PermissionCheckRequest(PermissionFeature.attendanceSettings, PermissionAction.update),
-        PermissionCheckRequest(PermissionFeature.attendanceSettings, PermissionAction.delete),
-        PermissionCheckRequest(PermissionFeature.attendanceSettings, PermissionAction.auditView),
-        PermissionCheckRequest(PermissionFeature.attendanceSettings, PermissionAction.auditViewModel),
+        PermissionCheckRequest(
+          PermissionFeature.attendanceSettings,
+          PermissionAction.view,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.attendanceSettings,
+          PermissionAction.create,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.attendanceSettings,
+          PermissionAction.update,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.attendanceSettings,
+          PermissionAction.delete,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.attendanceSettings,
+          PermissionAction.auditView,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.attendanceSettings,
+          PermissionAction.auditViewModel,
+        ),
       ],
-      userId: permissionProvider.loadedUserId ?? context.read<AuthProvider>().currentUser!.username,
+      userId:
+          permissionProvider.loadedUserId ??
+          context.read<AuthProvider>().currentUser!.username,
       forceRefresh: forceRefresh,
     );
 
@@ -140,7 +177,9 @@ class AttendanceSettingsProvider extends ChangeNotifier {
   }
 
   Future<void> fetchUtils({bool force = false}) async {
-    if (!force && (_utilsStatus == DataUiStatus.loading || _utilsStatus == DataUiStatus.loaded)) {
+    if (!force &&
+        (_utilsStatus == DataUiStatus.loading ||
+            _utilsStatus == DataUiStatus.loaded)) {
       return;
     }
 
@@ -170,7 +209,8 @@ class AttendanceSettingsProvider extends ChangeNotifier {
       notifyListeners();
     } catch (_) {
       _utilsStatus = DataUiStatus.error;
-      _utilsError = 'Network error. Please check your connection and try again.';
+      _utilsError =
+          'Network error. Please check your connection and try again.';
       notifyListeners();
     }
   }
@@ -183,11 +223,19 @@ class AttendanceSettingsProvider extends ChangeNotifier {
     _settingsStatus = DataUiStatus.initial;
     _settingsError = null;
     clearHistoryById();
+    _clearLocations();
     notifyListeners();
 
     if (companyId != null) {
       await fetchSettings(force: true);
     }
+  }
+
+  void _clearLocations() {
+    _locationsStatus = DataUiStatus.initial;
+    _locationsError = null;
+    _locationRows = const [];
+    _locationSaving = false;
   }
 
   Future<void> fetchSettings({bool force = false}) async {
@@ -208,8 +256,13 @@ class AttendanceSettingsProvider extends ChangeNotifier {
     try {
       final settings = await _repository.fetchSettings(companyId: companyId);
       _settings = settings;
-      _settingsStatus = settings == null ? DataUiStatus.empty : DataUiStatus.loaded;
+      _settingsStatus = settings == null
+          ? DataUiStatus.empty
+          : DataUiStatus.loaded;
+      if (settings == null) _clearLocations();
       notifyListeners();
+      // The per-location rows only make sense once the company has settings.
+      if (settings != null) await fetchLocationPunchWindows();
     } on ApiException catch (e) {
       _settings = null;
       _settingsStatus = DataUiStatus.error;
@@ -218,7 +271,8 @@ class AttendanceSettingsProvider extends ChangeNotifier {
     } catch (_) {
       _settings = null;
       _settingsStatus = DataUiStatus.error;
-      _settingsError = 'Network error. Please check your connection and try again.';
+      _settingsError =
+          'Network error. Please check your connection and try again.';
       notifyListeners();
     }
   }
@@ -233,12 +287,21 @@ class AttendanceSettingsProvider extends ChangeNotifier {
     bool success = false;
     try {
       await _repository.createSettings(settings);
-      CustomToast.showToast('Attendance settings created successfully', type: ToastType.success);
+      CustomToast.showToast(
+        'Attendance settings created successfully',
+        type: ToastType.success,
+      );
       success = true;
     } on ApiException catch (e) {
-      CustomToast.showToast(e.message ?? 'Failed to create attendance settings', type: ToastType.error);
+      CustomToast.showToast(
+        e.message ?? 'Failed to create attendance settings',
+        type: ToastType.error,
+      );
     } catch (_) {
-      CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
+      CustomToast.showToast(
+        'Network error. Please check your connection and try again.',
+        type: ToastType.error,
+      );
     }
 
     await fetchSettings(force: true);
@@ -250,7 +313,10 @@ class AttendanceSettingsProvider extends ChangeNotifier {
   Future<bool> updateSettings(AttendanceSettingsModel updated) async {
     final existing = _settings;
     if (existing == null) {
-      CustomToast.showToast('No existing attendance settings to update', type: ToastType.warning);
+      CustomToast.showToast(
+        'No existing attendance settings to update',
+        type: ToastType.warning,
+      );
       return false;
     }
 
@@ -266,13 +332,24 @@ class AttendanceSettingsProvider extends ChangeNotifier {
 
     bool success = false;
     try {
-      await _repository.updateSettings(existing.id, diff);
-      CustomToast.showToast('Attendance settings updated successfully', type: ToastType.success);
+      // The backend validates the whole record even though the route is a
+      // PATCH, so a diff alone fails on the fields it leaves out.
+      await _repository.updateSettings(existing.id, updated.toJson());
+      CustomToast.showToast(
+        'Attendance settings updated successfully',
+        type: ToastType.success,
+      );
       success = true;
     } on ApiException catch (e) {
-      CustomToast.showToast(e.message ?? 'Failed to update attendance settings', type: ToastType.error);
+      CustomToast.showToast(
+        e.message ?? 'Failed to update attendance settings',
+        type: ToastType.error,
+      );
     } catch (_) {
-      CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
+      CustomToast.showToast(
+        'Network error. Please check your connection and try again.',
+        type: ToastType.error,
+      );
     }
 
     await fetchSettings(force: true);
@@ -293,12 +370,21 @@ class AttendanceSettingsProvider extends ChangeNotifier {
     bool success = false;
     try {
       final message = await _repository.deleteSettings(existing.id);
-      CustomToast.showToast(message ?? 'Attendance settings deleted successfully', type: ToastType.success);
+      CustomToast.showToast(
+        message ?? 'Attendance settings deleted successfully',
+        type: ToastType.success,
+      );
       success = true;
     } on ApiException catch (e) {
-      CustomToast.showToast(e.message ?? 'Failed to delete attendance settings', type: ToastType.error);
+      CustomToast.showToast(
+        e.message ?? 'Failed to delete attendance settings',
+        type: ToastType.error,
+      );
     } catch (_) {
-      CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
+      CustomToast.showToast(
+        'Network error. Please check your connection and try again.',
+        type: ToastType.error,
+      );
     }
 
     await fetchSettings(force: true);
@@ -311,7 +397,8 @@ class AttendanceSettingsProvider extends ChangeNotifier {
 
     if (!force &&
         (_historyByIdStatus == DataUiStatus.loading ||
-            (_historyByIdStatus == DataUiStatus.loaded && _lastHistoryById == id))) {
+            (_historyByIdStatus == DataUiStatus.loaded &&
+                _lastHistoryById == id))) {
       return;
     }
 
@@ -323,7 +410,9 @@ class AttendanceSettingsProvider extends ChangeNotifier {
     try {
       final result = await _repository.fetchHistoryById(id);
       _historyById = result;
-      _historyByIdStatus = result.history.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
+      _historyByIdStatus = result.history.isEmpty
+          ? DataUiStatus.empty
+          : DataUiStatus.loaded;
       notifyListeners();
     } on ApiException catch (e) {
       _historyById = null;
@@ -333,7 +422,8 @@ class AttendanceSettingsProvider extends ChangeNotifier {
     } catch (_) {
       _historyById = null;
       _historyByIdStatus = DataUiStatus.error;
-      _historyByIdError = 'Network error. Please check your connection and try again.';
+      _historyByIdError =
+          'Network error. Please check your connection and try again.';
       notifyListeners();
     }
   }
@@ -345,7 +435,10 @@ class AttendanceSettingsProvider extends ChangeNotifier {
     _lastHistoryById = null;
   }
 
-  Map<String, dynamic> _diffSettings(AttendanceSettingsModel oldSettings, AttendanceSettingsModel newSettings) {
+  Map<String, dynamic> _diffSettings(
+    AttendanceSettingsModel oldSettings,
+    AttendanceSettingsModel newSettings,
+  ) {
     final diff = <String, dynamic>{};
 
     bool sameStringList(List<String> a, List<String> b) {
@@ -355,7 +448,10 @@ class AttendanceSettingsProvider extends ChangeNotifier {
       return setA.length == setB.length && setA.containsAll(setB);
     }
 
-    if (!sameStringList(oldSettings.trackingMethods, newSettings.trackingMethods)) {
+    if (!sameStringList(
+      oldSettings.trackingMethods,
+      newSettings.trackingMethods,
+    )) {
       diff['tracking_methods'] = newSettings.trackingMethods;
     }
     if (!sameStringList(oldSettings.workingDays, newSettings.workingDays)) {
@@ -382,7 +478,142 @@ class AttendanceSettingsProvider extends ChangeNotifier {
     if (oldSettings.weekStartDate != newSettings.weekStartDate) {
       diff['week_start_date'] = newSettings.weekStartDate;
     }
+    if (oldSettings.punchBeforeShiftMinutes !=
+        newSettings.punchBeforeShiftMinutes) {
+      diff['punch_before_shift_minutes'] = newSettings.punchBeforeShiftMinutes;
+    }
+    if (oldSettings.punchAfterShiftMinutes !=
+        newSettings.punchAfterShiftMinutes) {
+      diff['punch_after_shift_minutes'] = newSettings.punchAfterShiftMinutes;
+    }
+    if (oldSettings.dayStartTime != newSettings.dayStartTime) {
+      diff['day_start_time'] = newSettings.dayStartTime;
+    }
 
     return diff;
+  }
+
+  // ── Per-location punch windows ──────────────────────────────────────────────
+
+  Future<void> fetchLocationPunchWindows() async {
+    final companyId = _selectedCompanyId;
+    if (companyId == null) {
+      _clearLocations();
+      notifyListeners();
+      return;
+    }
+
+    _locationsStatus = DataUiStatus.loading;
+    _locationsError = null;
+    notifyListeners();
+
+    try {
+      final rows = await _repository.fetchLocationPunchWindows(
+        companyId: companyId,
+      );
+      // The company may have been switched while this was in flight.
+      if (companyId != _selectedCompanyId) return;
+      _locationRows = rows;
+      _locationsStatus = rows.isEmpty
+          ? DataUiStatus.empty
+          : DataUiStatus.loaded;
+    } on ApiException catch (e) {
+      if (companyId != _selectedCompanyId) return;
+      _locationRows = const [];
+      _locationsStatus = DataUiStatus.error;
+      _locationsError = e.message ?? 'Failed to load location punch windows';
+    } catch (_) {
+      if (companyId != _selectedCompanyId) return;
+      _locationRows = const [];
+      _locationsStatus = DataUiStatus.error;
+      _locationsError =
+          'Network error. Please check your connection and try again.';
+    }
+    notifyListeners();
+  }
+
+  /// Creates the override for [row]'s location, or updates the one it has.
+  Future<bool> saveLocationPunchWindow(
+    LocationPunchWindowRow row, {
+    required int? before,
+    required int? after,
+    required String dayStartTime,
+  }) async {
+    final companyId = _selectedCompanyId;
+    if (companyId == null) return false;
+
+    final body = {
+      'punch_before_shift_minutes': before,
+      'punch_after_shift_minutes': after,
+      'day_start_time': dayStartTime,
+    };
+
+    _locationSaving = true;
+    notifyListeners();
+
+    bool success = false;
+    try {
+      final existing = row.override;
+      if (existing == null) {
+        await _repository.createLocationPunchWindow({
+          ...body,
+          'company': companyId,
+          'location': row.locationId,
+        });
+      } else {
+        await _repository.updateLocationPunchWindow(existing.id, body);
+      }
+      CustomToast.showToast(
+        'Location punch window saved. Attendance is being recalculated.',
+        type: ToastType.success,
+      );
+      success = true;
+    } on ApiException catch (e) {
+      CustomToast.showToast(
+        e.message ?? 'Failed to save the location punch window',
+        type: ToastType.error,
+      );
+    } catch (_) {
+      CustomToast.showToast(
+        'Network error. Please check your connection and try again.',
+        type: ToastType.error,
+      );
+    }
+
+    _locationSaving = false;
+    await fetchLocationPunchWindows();
+    return success;
+  }
+
+  Future<bool> removeLocationPunchWindow(LocationPunchWindowRow row) async {
+    final existing = row.override;
+    if (existing == null) return false;
+
+    _locationSaving = true;
+    notifyListeners();
+
+    bool success = false;
+    try {
+      await _repository.deleteLocationPunchWindow(existing.id);
+      CustomToast.showToast(
+        'Override removed. The location now uses the company punch window.',
+        type: ToastType.success,
+      );
+      success = true;
+    } on ApiException catch (e) {
+      CustomToast.showToast(
+        e.message ?? 'Failed to remove the override',
+        type: ToastType.error,
+      );
+    } catch (_) {
+      CustomToast.showToast(
+        'Network error. Please check your connection and try again.',
+        type: ToastType.error,
+      );
+    }
+
+    _locationSaving = false;
+    await fetchLocationPunchWindows();
+    return success;
   }
 }
