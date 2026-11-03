@@ -3566,6 +3566,90 @@ delete / history / form options), `screens/businessAndCompany/company_location_s
   from the parts with the offline country name.
 - Not exercised against a live backend (shapes from the serializers and the web).
 
+### Company Department Type (`lib/screens/businessAndCompany/`)
+
+Feature key `company-department-type` = `PermissionFeature.companyDepartmentType`, group `business-company` (permission constant and
+`featurePriorities` entry already existed; the route did not). The simplest company-scoped shape: **one list page, no details page**
+(the API has no details endpoint), with edit / delete / history in the card's own menu — [Industry](#industry-libscreensbusinessandcompany)
+plus the company scope of [Company Location](#company-location-libscreensbusinessandcompany). Built from
+`business_company/views/department_type_viewset.py`, `utils/utils_department_type.py` and the web's `company-department-type/page.jsx`
+(backend verified identical to `origin/production`).
+
+**Files:** `models/businessCompany/company_department_type_models.dart` (`DepartmentTypeModel`, `DepartmentTypeFormData`, utils),
+`repositories/businessCompanyRepositories/company_department_type_repository.dart`, `providers/businessCompanyProviders/company_department_type_provider.dart`
+(one provider), `screens/businessAndCompany/company_department_type_screen.dart` (+ `DepartmentTypeListCard`),
+`modals/company_department_type_modals.dart` (`DepartmentTypeFormModal`, `DepartmentTypeDetailsModal`). Tests:
+`test/helpers/company_department_type_fixtures.dart`, `test/models/company_department_type_models_test.dart`,
+`test/providers/company_department_type_provider_test.dart`, `test/widgets/company_department_type_screen_test.dart`.
+
+- **The company is the scope, not a filter** (utils is `?static=true` → `companies`; the list needs `company_id`). The drawer has only the
+  company dropdown; its Reset clears the search and keeps the company. A `_listToken` drops a slow answer for a company the user left.
+- **Tap opens a read-only sheet** (the description is a `TextField` and can be long; the card clips it to three lines), as Industry does.
+- **Edit sends only `department_type` + `description`** (a type never moves company; the form shows the company read-only). Name ≤ 50 (the
+  model's `max_length`), ≥ 2 as on the web. A duplicate name in the company is refused by the model's `clean()` as a 400 whose message is toasted.
+- **Delete** is allowed by the backend (the M2M link to departments is simply dropped); the confirmation says so. Not exercised against a live backend.
+
+### Company Department (`lib/screens/businessAndCompany/`)
+
+Feature key `company-department` = `PermissionFeature.companyDepartment` (actions beyond the standard six: **`assign`**, and
+`bulk-upload` + `bulk-upload-excel|csv|json`). A list + details pair scoped to one company like Company Location, with **a Bulk menu**, a
+details page of **two tabs** (Primary Details, Assigned Employees) and **removal as a selection mode**. Built from
+`business_company/views/company_department_viewset.py`, `utils/utils_company_department.py`, `serializer/company_department_serializer.py`,
+`bulk_upload/specs/company_department.py` and the web's `company-department/` pages (backend identical to `origin/production`).
+
+**Files:** `models/businessCompany/company_department_models.dart` (list row, detail model with its employees, `DepartmentOptionList`, the five
+option types, `CompanyDepartmentFormData`, `DepartmentEmployeeActionResult`), `repositories/businessCompanyRepositories/company_department_repository.dart`
+(+ `CompanyDepartmentBulkRepository` / `EmployeeBulkEndpoints.companyDepartments` in `employee_bulk_repository.dart`), providers
+`CompanyDepartmentProvider` (list, filters, create, bulk create, assign, bulk permissions), `CompanyDepartmentDetailsProvider` (record, update, delete,
+employees + `SelectionModeMixin<String>`), `company_department_options.dart` (`CompanyDepartmentOptions`); screens `company_department_screen.dart`
+(+ `CompanyDepartmentListCard`), `company_department_details_screen.dart`, `company_department_employees_tab.dart` (+ `DepartmentEmployeeCard`);
+`modals/company_department_modals.dart` (`DepartmentDraft`, `DepartmentFieldsEditor`, `CompanyDepartmentFormModal`, `CompanyDepartmentBulkCreateModal`),
+`modals/company_department_assign_modals.dart` (assign sheet, remove confirmation, skipped-employees dialog), `utils/company_department_utils.dart`.
+Tests: `test/helpers/company_department_fixtures.dart` (a fake repository that pages and searches the option lists like the server),
+`test/models/company_department_models_test.dart`, `test/providers/company_department_providers_test.dart`, `test/widgets/company_department_screens_test.dart`.
+
+- **One Bulk menu in the app bar** (`layers_outlined` `PopupMenuButton`, tooltip `Bulk`): Bulk Create (`create`), Bulk Assign Employees (`assign`),
+  Bulk Upload and Upload History (any bulk-upload action). Each entry only for who may use it; the whole button is absent when none is held and
+  while there is no company. The FAB keeps model history and Create.
+- **Bulk upload is the shared job framework**, not new code: `EmployeeBulkUploadModal` / `EmployeeBulkHistoryModal` over
+  `CompanyDepartmentBulkRepository`. The routes hang **directly under** `company-department/` (`options/`, `template/…`, `upload/…`, `history/`,
+  `{job}/status/`) — no `bulk/` segment — so the endpoints' base URL is `ApiEndpoints.companyDepartmentBaseUrl`. `history/` there is the upload history;
+  `{pk}/history/` is a department's audit trail. Formats come from permissions: the umbrella **`bulk-upload`** (hyphen — not the employee features'
+  `bulk_upload`) grants all three, else `bulk-upload-excel|csv|json` each.
+- **Company-scoped option lists come from `utils` (`?company_id=…&location=true&department=true&department_type=true&employee=true&designation=true`)**
+  and are paged (20) and server-searched. Response keys differ from flags: `department` → **`parent_departments`**, `location` → `locations`; page params
+  are `<key>_page`, searches `location_search` / `department_search` / `department_type_search` / `employee_search` / `designation_search`.
+  `CompanyDepartmentOptions` (not a notifier — its owner passes `notifyListeners`) holds one `PagedOptionList` per list, **loads the requested ones in one
+  request**, and a search / "Load More" asks for that one list and forwards only its own page param (a `next` URL repeats every flag). The list provider
+  owns one for its filters (locations, types); the form editor and the assign sheet own theirs in widget state, so they work from the list *and* the
+  details page.
+- **The department form is `DepartmentFieldsEditor` over a `DepartmentDraft`** (controllers + whole picked objects), shared by the create/edit form and
+  **each row of Bulk Create**. A row owns its own option lists (one request per row), so one row's search never changes another's choices. Changing the
+  company clears what was picked and reloads. Edit builds the picked location / parent / types from the record's ids and names (`department_type` and
+  `department_type_names` are two reads of one relation: paired by index only when the lengths match, else "Department type #id") and leaves the department
+  itself out of the parent choices. Bulk Create skips an untouched row, names a half-filled one ("Department #2: …") and is all-or-nothing on the server.
+- **Update sends everything but `company`**, so an emptied location / parent goes as `null` and clears; create sends all. `department_id_prefix` is text
+  but digits only (`0` is valid, the model default); name 2–100; at least one type (as the web).
+- **Details: `{pk}/details/` carries every assigned employee, unpaginated**, so the Assigned Employees tab searches **on the device** (code, name,
+  designation, working location) like the [Salary Appraisal exempted tab](#company-salary-appraisal-settings-libscreenssalaryappraisal). Both tab-level
+  actions need `assign`. **Assign** is `bulk-assign/` (the single `assign-employee/` is the same with one employee, so the app has no separate flow):
+  a sheet with the department fixed (from the details page) or chosen (from the Bulk menu), a multi-select of the company's active employees whose rows say
+  where each person is now, and an optional designation. **Remove** is `remove-employees/` through a selection mode: the FAB action starts it with **nobody**
+  ticked (removal is the destructive direction, unlike the exempted tab's all-ticked start), a long press starts it with that card ticked, Select All ticks
+  everyone including the ones a search hides, the bulk button reads "Remove All" / "Remove Selected (n)" and opens a confirmation, and a card's own menu
+  removes just that employee. A refusal keeps the mode and the selection.
+- **Both calls work employee by employee and can succeed while skipping some** (another company's employee; someone not in the department). The result is
+  handed back and `showDepartmentSkippedEmployees` lists them with the server's reason after the toast.
+- **Delete is on the details page only** and is refused (400, toasted) while employees are assigned; the confirmation says so and shows the head-count.
+  After a change the details screen refreshes the list provider only if the list was ever opened (no company otherwise).
+- **After create the list returns to page 1** (in the company the form was for, which the list follows if it differs) instead of opening the new record.
+- **Tapping an employee card opens their profile** (`AppRoutes.employeesEmployeeDetails`, the bare code); in selection mode a tap toggles instead.
+- **Test notes:** the shared `SelectionModeBar` overflows a few px in the test font — call `_ignoreRenderOverflow()` *inside* the test (a `setUp` is overridden by
+  the binding); a scrollable `TabBar`'s second label can sit off-screen in the test font, so drive the tab through its controller when a tap would miss; the
+  tab label "Assigned Employees" also appears as an `InfoRow` label, so find it inside the `TabBar`; the first `PopupMenuButton` on the list is the app bar's Bulk
+  menu, not a card's. Looked at as rendered images (list, details, employees tab and selection mode, forms, bulk create, assign sheet).
+- Not exercised against a live backend: shapes come from the serializers, `MetadataBuilder` and the web pages.
+
 ### Attendance Records file split
 
 `lib/screens/attendance/` — reference example of the
@@ -3624,6 +3708,9 @@ configuration. See [Reports catalogue and report screens](#reports-catalogue-and
 | A **country + city** form field pair (offline lists, type-manually fallback, stored values kept) | `CountryCityFields` (`lib/widgets/forms/country_city_fields.dart`), used by `CompanyGroupFormModal` and `CompanyFormModal` |
 | A list + details feature with two filters from utils, a big multipart form (four sections) whose **option lists are paged and server-searched** (a single-select group, a multi-select of industries) and are owned by the sheet, and a **route-scoped details provider** because the page links to other records of its own kind | `CompanyScreen` + `CompanyDetailsScreen` + `modals/company_modals.dart` + `CompanyFormProvider` / `CompanyDetailsProvider` — see the [Company case study](#company-libscreensbusinessandcompany) |
 | A list + details feature **scoped to one company** (company dropdown with no "all", type filter that Reset leaves the company alone on), JSON create / edit / **delete**, a two-tab form whose option lists come from its host, and `CountryCityFields` | `CompanyLocationScreen` + `CompanyLocationDetailsScreen` + `modals/company_location_modals.dart` + `CompanyLocationProvider` / `CompanyLocationDetailsProvider` — see the [Company Location case study](#company-location-libscreensbusinessandcompany) |
+| A company-scoped list with **no details page** (tap = read-only sheet, edit / delete / history in the card menu, company dropdown as the only drawer filter) | `CompanyDepartmentTypeScreen` + `modals/company_department_type_modals.dart` + `CompanyDepartmentTypeProvider` — see the [Company Department Type case study](#company-department-type-libscreensbusinessandcompany) |
+| A list + details feature whose app bar has **one Bulk menu** (create several, assign, upload, upload history), a two-tab details page with a **selection-mode removal tab** over a whole (unpaginated) related list, and company-scoped paged, server-searched option lists loaded in one `utils` call | `CompanyDepartmentScreen` + `CompanyDepartmentDetailsScreen` + `company_department_employees_tab.dart` + `CompanyDepartmentOptions` + `DepartmentFieldsEditor` — see the [Company Department case study](#company-department-libscreensbusinessandcompany) |
+| Job-based bulk upload for a feature whose routes sit directly under its base URL (no `bulk/` segment) | `EmployeeBulkEndpoints.companyDepartments` + `CompanyDepartmentBulkRepository` |
 | A selection-mode list with **two** bulk decisions (approve / reject) over only the pending rows, a sheet that confirms with remarks and then lists the records the server skipped, and a details page whose workflow buttons come from the record's `can_*` flags | `BonusRecordsScreen` + `BonusRecordProvider` + `modals/bonus_record_decision_modals.dart` + `BonusRecordDetailsScreen` — see the [Bonus Types & Bonus Records case study](#bonus-types--bonus-records-libscreenssalary) |
 | A details page with three tabs (record, an editable sub-collection, a paginated related list whose filter is an `Expansible` body under the search field with an `ExpandableFab`), plus analysis sheets that each own their provider (breakdown / validate / compare / analytics in a `KpiGrid`) | `SalaryStructureDetailsScreen` + `salary_structure_components_tab.dart` + `salary_structure_employees_tab.dart` + `modals/salary_structure_*` — see the [Salary Structures case study](#salary-structures-libscreenssalary) |
 | A details page whose exempted/related list arrives whole with the record (no pagination): local search, selection-mode removal over the whole list that rewrites the parent through a partial PATCH, and a picker that filters out what is already in | `SalaryAppraisalSettingDetailsScreen` + `salary_appraisal_setting_exempted_tab.dart` + `SalaryAppraisalSettingDetailsProvider` + `modals/salary_appraisal_setting_modals.dart` — see the [Company Salary Appraisal Settings case study](#company-salary-appraisal-settings-libscreenssalaryappraisal) |

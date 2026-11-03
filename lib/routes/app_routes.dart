@@ -92,6 +92,9 @@ import '../screens/businessAndCompany/company_group_details_screen.dart';
 import '../screens/businessAndCompany/company_group_screen.dart';
 import '../screens/businessAndCompany/company_details_screen.dart';
 import '../screens/businessAndCompany/company_screen.dart';
+import '../screens/businessAndCompany/company_department_details_screen.dart';
+import '../screens/businessAndCompany/company_department_screen.dart';
+import '../screens/businessAndCompany/company_department_type_screen.dart';
 import '../screens/businessAndCompany/company_location_details_screen.dart';
 import '../screens/businessAndCompany/company_location_screen.dart';
 import '../screens/businessAndCompany/industry_screen.dart';
@@ -196,6 +199,12 @@ class AppRoutes {
   static const String companyLocation = '/business-company/company-location';
   static const String companyLocationDetails =
       '/business-company/company-location/details';
+  static const String companyDepartmentType =
+      '/business-company/company-department-type';
+  static const String companyDepartment =
+      '/business-company/company-department';
+  static const String companyDepartmentDetails =
+      '/business-company/company-department/details';
 
   // Employees Routes
   static const String employeesEmployeeList = '/employees/employee-list';
@@ -504,6 +513,8 @@ class AppRoutes {
         'company-group' => AppRoutes.companyGroup,
         'company' => AppRoutes.company,
         'company-location' => AppRoutes.companyLocation,
+        'company-department-type' => AppRoutes.companyDepartmentType,
+        'company-department' => AppRoutes.companyDepartment,
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
       };
     }
@@ -730,6 +741,12 @@ class AppRoutes {
     companyLocationDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return CompanyLocationDetailsScreen(locationId: args);
+    },
+    companyDepartmentType: (context) => const CompanyDepartmentTypeScreen(),
+    companyDepartment: (context) => const CompanyDepartmentScreen(),
+    companyDepartmentDetails: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments as int;
+      return CompanyDepartmentDetailsScreen(departmentId: args);
     },
     dashboardApprovalReports: (context) =>
         const DashboardApprovalReportsScreen(),

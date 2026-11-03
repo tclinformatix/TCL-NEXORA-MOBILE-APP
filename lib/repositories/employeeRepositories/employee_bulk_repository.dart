@@ -37,6 +37,12 @@ class EmployeeBulkEndpoints {
     ApiEndpoints.messFoodingCollectionBulkBaseUrl,
   );
 
+  /// Company Departments (`company-department/…`): the routes sit directly
+  /// under the feature's base URL, with no `bulk/` segment.
+  static const companyDepartments = EmployeeBulkEndpoints(
+    ApiEndpoints.companyDepartmentBaseUrl,
+  );
+
   String get options => '$baseUrl/options/';
   String template(EmployeeBulkFormat format) =>
       '$baseUrl/template/${format.segment}/';
@@ -235,6 +241,16 @@ class EmployeeDeductionBulkRepository extends EmployeeBulkRepository {
     required super.downloadManager,
     super.backend,
   }) : super(endpoints: EmployeeBulkEndpoints.deductions);
+}
+
+/// Company Departments' bulk upload (Excel, CSV and JSON, each under its own
+/// `bulk-upload-<format>` action).
+class CompanyDepartmentBulkRepository extends EmployeeBulkRepository {
+  CompanyDepartmentBulkRepository({
+    required super.apiService,
+    required super.downloadManager,
+    super.backend,
+  }) : super(endpoints: EmployeeBulkEndpoints.companyDepartments);
 }
 
 /// Mess Fooding collection records' bulk upload. It replaced the one-off

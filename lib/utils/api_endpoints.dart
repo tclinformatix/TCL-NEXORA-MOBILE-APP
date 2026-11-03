@@ -225,6 +225,56 @@ class ApiEndpoints {
   static String companyLocationHistoryById(String pk) =>
       '$companyLocationBaseUrl/$pk/history/';
 
+  // Company Department Type (`company-department-type`, business_company).
+  // `fetch-all/` needs a `company_id`; `{pk}/history/` is one record's trail
+  // and `model-history/` the whole model's.
+  static const String companyDepartmentTypeBaseUrl =
+      '$businessCompanyBaseUrl/company-department-type';
+  static const String companyDepartmentTypeUtils =
+      '$companyDepartmentTypeBaseUrl/utils/';
+  static const String companyDepartmentTypeFetch =
+      '$companyDepartmentTypeBaseUrl/fetch-all/';
+  static const String companyDepartmentTypeCreate =
+      '$companyDepartmentTypeBaseUrl/create/';
+  static String companyDepartmentTypeUpdate(String pk) =>
+      '$companyDepartmentTypeBaseUrl/$pk/update/';
+  static String companyDepartmentTypeDelete(String pk) =>
+      '$companyDepartmentTypeBaseUrl/$pk/delete/';
+  static const String companyDepartmentTypeModelHistory =
+      '$companyDepartmentTypeBaseUrl/model-history/';
+  static String companyDepartmentTypeHistoryById(String pk) =>
+      '$companyDepartmentTypeBaseUrl/$pk/history/';
+
+  // Company Department (`company-department`, business_company). The bulk
+  // upload framework's routes (`options/`, `template/…`, `upload/…`,
+  // `history/`, `{job}/status/` …) hang straight off the base URL — not under a
+  // `bulk/` segment as the employee features' do. `history/` there is the
+  // upload history; `{pk}/history/` is one department's audit trail.
+  static const String companyDepartmentBaseUrl =
+      '$businessCompanyBaseUrl/company-department';
+  static const String companyDepartmentUtils =
+      '$companyDepartmentBaseUrl/utils/';
+  static const String companyDepartmentFetch =
+      '$companyDepartmentBaseUrl/fetch-all/';
+  static const String companyDepartmentCreate =
+      '$companyDepartmentBaseUrl/create/';
+  static const String companyDepartmentBulkCreate =
+      '$companyDepartmentBaseUrl/bulk-create/';
+  static const String companyDepartmentBulkAssign =
+      '$companyDepartmentBaseUrl/bulk-assign/';
+  static const String companyDepartmentRemoveEmployees =
+      '$companyDepartmentBaseUrl/remove-employees/';
+  static String companyDepartmentDetails(String pk) =>
+      '$companyDepartmentBaseUrl/$pk/details/';
+  static String companyDepartmentUpdate(String pk) =>
+      '$companyDepartmentBaseUrl/$pk/update/';
+  static String companyDepartmentDelete(String pk) =>
+      '$companyDepartmentBaseUrl/$pk/delete/';
+  static const String companyDepartmentModelHistory =
+      '$companyDepartmentBaseUrl/model-history/';
+  static String companyDepartmentHistoryById(String pk) =>
+      '$companyDepartmentBaseUrl/$pk/history/';
+
   // Attendance endpoints
   static const String attendanceBaseUrl = '/service_attendance';
 
