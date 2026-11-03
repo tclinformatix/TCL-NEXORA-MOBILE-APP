@@ -200,9 +200,12 @@ import 'repositories/businessCompanyRepositories/business_company_repository.dar
 import 'providers/businessCompanyProviders/business_company_provider.dart';
 import 'providers/businessCompanyProviders/company_group_details_provider.dart';
 import 'providers/businessCompanyProviders/company_group_provider.dart';
+import 'providers/businessCompanyProviders/company_location_details_provider.dart';
+import 'providers/businessCompanyProviders/company_location_provider.dart';
 import 'providers/businessCompanyProviders/company_provider.dart';
 import 'providers/businessCompanyProviders/industry_provider.dart';
 import 'repositories/businessCompanyRepositories/company_group_repository.dart';
+import 'repositories/businessCompanyRepositories/company_location_repository.dart';
 import 'repositories/businessCompanyRepositories/company_repository.dart';
 import 'repositories/businessCompanyRepositories/industry_repository.dart';
 import 'services/download_manager.dart';
@@ -423,6 +426,11 @@ Future<void> main() async {
         Provider(
           create: (context) =>
               CompanyRepository(apiService: context.read<ApiService>()),
+        ),
+        Provider(
+          create: (context) => CompanyLocationRepository(
+            apiService: context.read<ApiService>(),
+          ),
         ),
         Provider(
           create: (context) =>
@@ -887,6 +895,16 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) =>
               CompanyProvider(repository: context.read<CompanyRepository>()),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => CompanyLocationProvider(
+            repository: context.read<CompanyLocationRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => CompanyLocationDetailsProvider(
+            repository: context.read<CompanyLocationRepository>(),
+          ),
         ),
         ChangeNotifierProvider(
           create: (context) => MyResignationsProvider(

@@ -205,6 +205,26 @@ class ApiEndpoints {
   static const String companyModelHistory = '$companyBaseUrl/model-history/';
   static String companyHistoryById(String pk) => '$companyBaseUrl/$pk/history/';
 
+  // Company Location (`company-location`, business_company). `fetch-all/`
+  // needs a `company_id`; `{pk}/history/` is one record's trail and
+  // `model-history/` the whole model's.
+  static const String companyLocationBaseUrl =
+      '$businessCompanyBaseUrl/company-location';
+  static const String companyLocationUtils = '$companyLocationBaseUrl/utils/';
+  static const String companyLocationFetch =
+      '$companyLocationBaseUrl/fetch-all/';
+  static const String companyLocationCreate = '$companyLocationBaseUrl/create/';
+  static String companyLocationDetails(String pk) =>
+      '$companyLocationBaseUrl/$pk/details/';
+  static String companyLocationUpdate(String pk) =>
+      '$companyLocationBaseUrl/$pk/update/';
+  static String companyLocationDelete(String pk) =>
+      '$companyLocationBaseUrl/$pk/delete/';
+  static const String companyLocationModelHistory =
+      '$companyLocationBaseUrl/model-history/';
+  static String companyLocationHistoryById(String pk) =>
+      '$companyLocationBaseUrl/$pk/history/';
+
   // Attendance endpoints
   static const String attendanceBaseUrl = '/service_attendance';
 

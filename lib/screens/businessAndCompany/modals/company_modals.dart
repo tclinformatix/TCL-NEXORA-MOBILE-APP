@@ -419,15 +419,21 @@ class _CompanyFormViewState extends State<_CompanyFormView>
 
   static const Widget _gap = SizedBox(height: 16);
 
+  /// The sheet's side margin, applied to the header, the tab bar, the error row,
+  /// each tab page and the button separately.
+  static const EdgeInsets _sidePadding = EdgeInsets.symmetric(horizontal: 16);
+
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<CompanyFormProvider>();
 
     return SafeArea(
       child: Padding(
+        // No side padding here: the header, tab bar, error row and button each
+        // carry their own, and so does each tab page. A shared outer padding
+        // would leave a tab page clipped flush against its neighbour while the
+        // tabs slide.
         padding: EdgeInsets.only(
-          left: 16,
-          right: 16,
           top: 8,
           bottom: MediaQuery.of(context).viewInsets.bottom + 8,
         ),
@@ -435,38 +441,47 @@ class _CompanyFormViewState extends State<_CompanyFormView>
           children: [
             // `ModalHeaderSliverAppBar` is a sliver; this gives it its own
             // one-toolbar-high scroll view so it can sit above the tabs.
-            SizedBox(
-              height: kToolbarHeight,
-              child: CustomScrollView(
-                physics: const NeverScrollableScrollPhysics(),
-                slivers: [
-                  ModalHeaderSliverAppBar(
-                    icon: widget.isEdit
-                        ? Icons.edit_note_rounded
-                        : Icons.add_circle_outline_rounded,
-                    title: widget.isEdit ? 'Edit Company' : 'Create Company',
-                    onClose: () => Navigator.pop(context),
+            Padding(
+              padding: _sidePadding,
+              child: SizedBox(
+                height: kToolbarHeight,
+                child: CustomScrollView(
+                  physics: const NeverScrollableScrollPhysics(),
+                  slivers: [
+                    ModalHeaderSliverAppBar(
+                      icon: widget.isEdit
+                          ? Icons.edit_note_rounded
+                          : Icons.add_circle_outline_rounded,
+                      title: widget.isEdit ? 'Edit Company' : 'Create Company',
+                      onClose: () => Navigator.pop(context),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Padding(
+              padding: _sidePadding,
+              child: TabBar(
+                controller: _tabs,
+                isScrollable: true,
+                tabAlignment: TabAlignment.start,
+                tabs: const [
+                  TabHeader(title: 'General', icon: Icons.info_outline_rounded),
+                  TabHeader(
+                    title: 'Contact',
+                    icon: Icons.contact_mail_outlined,
+                  ),
+                  TabHeader(title: 'Statements', icon: Icons.notes_rounded),
+                  TabHeader(
+                    title: 'Brand Assets',
+                    icon: Icons.collections_outlined,
                   ),
                 ],
               ),
             ),
-            TabBar(
-              controller: _tabs,
-              isScrollable: true,
-              tabAlignment: TabAlignment.start,
-              tabs: const [
-                TabHeader(title: 'General', icon: Icons.info_outline_rounded),
-                TabHeader(title: 'Contact', icon: Icons.contact_mail_outlined),
-                TabHeader(title: 'Statements', icon: Icons.notes_rounded),
-                TabHeader(
-                  title: 'Brand Assets',
-                  icon: Icons.collections_outlined,
-                ),
-              ],
-            ),
             if (provider.status == DataUiStatus.error)
               Padding(
-                padding: const EdgeInsets.only(top: 12),
+                padding: _sidePadding.copyWith(top: 12),
                 child: _optionsError(provider),
               ),
             Expanded(
@@ -481,14 +496,19 @@ class _CompanyFormViewState extends State<_CompanyFormView>
               ),
             ),
             const SizedBox(height: 8),
-            ElevatedButton.icon(
-              onPressed: _submit,
-              icon: Icon(
-                widget.isEdit
-                    ? Icons.check_circle_outline_rounded
-                    : Icons.save_rounded,
+            Padding(
+              padding: _sidePadding,
+              child: ElevatedButton.icon(
+                onPressed: _submit,
+                icon: Icon(
+                  widget.isEdit
+                      ? Icons.check_circle_outline_rounded
+                      : Icons.save_rounded,
+                ),
+                label: Text(
+                  widget.isEdit ? 'Update Company' : 'Create Company',
+                ),
               ),
-              label: Text(widget.isEdit ? 'Update Company' : 'Create Company'),
             ),
           ],
         ),
@@ -923,7 +943,7 @@ class _TabPageState extends State<_TabPage> with AutomaticKeepAliveClientMixin {
   Widget build(BuildContext context) {
     super.build(context);
     return ListView(
-      padding: const EdgeInsets.symmetric(vertical: 16),
+      padding: const EdgeInsets.all(16),
       children: widget.children,
     );
   }

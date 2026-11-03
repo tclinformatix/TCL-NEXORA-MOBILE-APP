@@ -8,12 +8,13 @@ class SolidColorChip extends StatelessWidget {
   final Color color;
   final double? fontSize;
   final TextStyle? labelStyle;
-  const SolidColorChip({super.key, required this.label, required this.color, this.fontSize, this.labelStyle});
+  final EdgeInsets? padding;
+  const SolidColorChip({super.key, required this.label, required this.color, this.fontSize, this.labelStyle, this.padding});
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      padding: padding ?? const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: ShapeDecoration(
         shape: RoundedSuperellipseBorder(
           borderRadius: BorderRadius.circular(8),

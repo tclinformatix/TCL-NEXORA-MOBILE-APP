@@ -92,6 +92,8 @@ import '../screens/businessAndCompany/company_group_details_screen.dart';
 import '../screens/businessAndCompany/company_group_screen.dart';
 import '../screens/businessAndCompany/company_details_screen.dart';
 import '../screens/businessAndCompany/company_screen.dart';
+import '../screens/businessAndCompany/company_location_details_screen.dart';
+import '../screens/businessAndCompany/company_location_screen.dart';
 import '../screens/businessAndCompany/industry_screen.dart';
 import '../screens/salary/salary_grades_screen.dart';
 import '../screens/salary/salary_structure_details_screen.dart';
@@ -191,6 +193,9 @@ class AppRoutes {
       '/business-company/company-group/details';
   static const String company = '/business-company/company';
   static const String companyDetails = '/business-company/company/details';
+  static const String companyLocation = '/business-company/company-location';
+  static const String companyLocationDetails =
+      '/business-company/company-location/details';
 
   // Employees Routes
   static const String employeesEmployeeList = '/employees/employee-list';
@@ -498,6 +503,7 @@ class AppRoutes {
         'industry' => AppRoutes.industry,
         'company-group' => AppRoutes.companyGroup,
         'company' => AppRoutes.company,
+        'company-location' => AppRoutes.companyLocation,
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
       };
     }
@@ -719,6 +725,11 @@ class AppRoutes {
     companyDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return CompanyDetailsScreen(companyId: args);
+    },
+    companyLocation: (context) => const CompanyLocationScreen(),
+    companyLocationDetails: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments as int;
+      return CompanyLocationDetailsScreen(locationId: args);
     },
     dashboardApprovalReports: (context) =>
         const DashboardApprovalReportsScreen(),

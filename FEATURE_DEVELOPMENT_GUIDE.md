@@ -3484,6 +3484,63 @@ create / history, `CompanyDetailsProvider`, `CompanyFormProvider`), `screens/bus
   `_expectWarning` taps submit and steps frames by hand.
 - Not exercised against a live backend (shapes from serializers and the web).
 
+### Company Location (`lib/screens/businessAndCompany/`)
+
+Feature key `company-location` = `PermissionFeature.companyLocation`, group `business-company` (permission constant and
+`featurePriorities` entry already existed; the route did not). A list + details pair like Company, but **scoped to one
+company** (the list needs a `company_id`) and **with delete** (the viewset has it; the web shows it on the details page).
+Built from `business_company/views/company_location_viewset.py`, `utils/utils_company_location.py`,
+`serializer/company_location_serializer.py` and the web's `business-company/company-location/` pages.
+
+**Files:** `models/businessCompany/company_location_models.dart` (list row `CompanyLocationListItem`, detail model,
+`CompanyLocationFormData`, utils types), `repositories/businessCompanyRepositories/company_location_repository.dart`
+(`CompanyLocationRepository`; the older `BusinessCompanyRepository` is a different, read-only picker client), two providers
+(`CompanyLocationProvider` list / company / filter / create / history, `CompanyLocationDetailsProvider` record / update /
+delete / history / form options), `screens/businessAndCompany/company_location_screen.dart` (+ `CompanyLocationListCard`),
+`company_location_details_screen.dart`, `modals/company_location_modals.dart` (`CompanyLocationFormModal`),
+`utils/company_location_utils.dart`. Tests: `test/helpers/company_location_fixtures.dart`,
+`test/models/company_location_models_test.dart`, `test/providers/company_location_provider_test.dart`,
+`test/widgets/company_location_screens_test.dart`.
+
+- **Name clash:** `lib/models/company_location_model.dart` already holds a `CompanyLocationModel` (a different shape, for other
+  screens' pickers), so the list row here is `CompanyLocationListItem`.
+- **The company is the scope, not a filter.** Utils is `?static=true` → `companies` (a plain list of `{id, name, short_name}`)
+  + `location_type` (a choices map). The provider selects the first company after utils, the screen then fetches the list
+  (`fetchUtils` → `fetchLocations`; the list needs the company, so utils cannot run beside it). With no company the screen says
+  so and asks for nothing. The drawer has `CompanyFilterDropdown` (no "all") + a type filter; **Reset clears the type and the
+  search but keeps the company** (the web's Reset does the same). Changing the company starts at page 1; a `_listToken` drops
+  a slow answer for the company the user has left (tested). The API also takes several companies at once
+  (`company_id=1,2`); the app lists one, as the web does.
+- **Create / edit send JSON, every field** (`CompanyLocationFormData.toJson`), as the web does: no multipart, no images. An
+  emptied optional field is sent `''` and clears (`opening_date` → `null`). Create goes back to page 1 of the list's company
+  and does not open the new record (app convention; the web does).
+- **The form takes its option lists from its host** (`companies`, `locationTypes`, `preselectedCompanyId`) rather than owning a
+  provider: the list passes what it loaded, the details provider loads them with `fetchOptions()` — **only when the user may
+  update**. A failed options call costs nothing: the edit form inserts the record's own company and type, so it still opens
+  and saves. The type starts as `HQ` (the model's default) — the web starts on the first choice (`SITE`).
+- **Two tabs, as the web's** (General, Address & Contact), built like the Company form (keep-alive tab pages, submit below the
+  tabs, `_warn(message, tab:)` jumps to the tab holding the problem, `CountryCityFields` for country + city). The `TabBar` is
+  `isScrollable`: two fixed halves overflowed by 66px in the test font ("Address & Contact" + an icon).
+- **Validation mirrors the backend, not just the web.** Name 2–255, short name ≤ 10, **ID prefix a positive whole number**
+  (the API stores it as text, digits only; the web also refuses 0), country / city / address line 1 required, email shape.
+  **Phone needs its country code** (`+880 1700-000000`): `phone` is a `PhoneNumberField` and no `PHONENUMBER_DEFAULT_REGION`
+  is set in the backend, so a national number is a 400. The web's looser pattern lets one through to that 400; the app says it
+  in the form (`isValidLocationPhone`). Not exercised against a live backend — if a default region is ever configured,
+  relax that check.
+- **Search matches** name, location code, short name, city and the *stored codes* for type / country (so "Bangladesh" finds
+  nothing but "BD" does); the hint says "name, code, short name, city".
+- **Delete is on the details page only** (FAB: history, edit, delete), like Company Group; the list card's menu is history
+  only. The confirmation warns that dependent records may go with it: the model is a `CASCADE` target for some tables (holidays,
+  leave signatory layers), `PROTECT` for mess fooding and `DO_NOTHING` for others (employee transfers, salary appraisals), so
+  a refused delete comes back as a 400 whose message is toasted and the page stays. After a delete the list steps back a page when the row was alone on it
+  (`refreshList(afterDelete: true)`).
+- **Both providers are app-wide** (a location links to no other location, so no route-scoped provider is needed); the details
+  screen calls `resetState()` on open and refreshes the list after a change only if the list was ever opened (without a company
+  it has nothing to ask for).
+- **Country in `full_address` is the English name** from the server; the page prefers it and falls back to building the line
+  from the parts with the offline country name.
+- Not exercised against a live backend (shapes from the serializers and the web).
+
 ### Attendance Records file split
 
 `lib/screens/attendance/` — reference example of the
@@ -3541,6 +3598,7 @@ configuration. See [Reports catalogue and report screens](#reports-catalogue-and
 | A list + details feature with **no filters / utils**, a multipart form with optional images, and **country / state / city pickers** from bundled offline data | `CompanyGroupScreen` + `CompanyGroupDetailsScreen` + `modals/company_group_modals.dart` + `lib/utils/geo_data.dart` (`GeoData`) — see the [Company Group case study](#company-group-libscreensbusinessandcompany) |
 | A **country + city** form field pair (offline lists, type-manually fallback, stored values kept) | `CountryCityFields` (`lib/widgets/forms/country_city_fields.dart`), used by `CompanyGroupFormModal` and `CompanyFormModal` |
 | A list + details feature with two filters from utils, a big multipart form (four sections) whose **option lists are paged and server-searched** (a single-select group, a multi-select of industries) and are owned by the sheet, and a **route-scoped details provider** because the page links to other records of its own kind | `CompanyScreen` + `CompanyDetailsScreen` + `modals/company_modals.dart` + `CompanyFormProvider` / `CompanyDetailsProvider` — see the [Company case study](#company-libscreensbusinessandcompany) |
+| A list + details feature **scoped to one company** (company dropdown with no "all", type filter that Reset leaves the company alone on), JSON create / edit / **delete**, a two-tab form whose option lists come from its host, and `CountryCityFields` | `CompanyLocationScreen` + `CompanyLocationDetailsScreen` + `modals/company_location_modals.dart` + `CompanyLocationProvider` / `CompanyLocationDetailsProvider` — see the [Company Location case study](#company-location-libscreensbusinessandcompany) |
 | A selection-mode list with **two** bulk decisions (approve / reject) over only the pending rows, a sheet that confirms with remarks and then lists the records the server skipped, and a details page whose workflow buttons come from the record's `can_*` flags | `BonusRecordsScreen` + `BonusRecordProvider` + `modals/bonus_record_decision_modals.dart` + `BonusRecordDetailsScreen` — see the [Bonus Types & Bonus Records case study](#bonus-types--bonus-records-libscreenssalary) |
 | A details page with three tabs (record, an editable sub-collection, a paginated related list whose filter is an `Expansible` body under the search field with an `ExpandableFab`), plus analysis sheets that each own their provider (breakdown / validate / compare / analytics in a `KpiGrid`) | `SalaryStructureDetailsScreen` + `salary_structure_components_tab.dart` + `salary_structure_employees_tab.dart` + `modals/salary_structure_*` — see the [Salary Structures case study](#salary-structures-libscreenssalary) |
 | A details page whose exempted/related list arrives whole with the record (no pagination): local search, selection-mode removal over the whole list that rewrites the parent through a partial PATCH, and a picker that filters out what is already in | `SalaryAppraisalSettingDetailsScreen` + `salary_appraisal_setting_exempted_tab.dart` + `SalaryAppraisalSettingDetailsProvider` + `modals/salary_appraisal_setting_modals.dart` — see the [Company Salary Appraisal Settings case study](#company-salary-appraisal-settings-libscreenssalaryappraisal) |

@@ -120,35 +120,37 @@ class InfoRow extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-            icon,
-            size: Theme.of(context).textTheme.bodyMedium?.fontSize,
-            color: iconColor ?? Theme.of(context).textTheme.bodySmall?.color,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            flex: labelFlex,
-            child: Text(label, style: Theme.of(context).textTheme.labelLarge),
-          ),
-          const SizedBox(width: 12),
-          valueWidget ??
-              Expanded(
-                flex: valueFlex,
-                child: Align(
-                  alignment: AlignmentGeometry.centerRight,
-                  child: Text(
-                    value ?? '-',
-                    textAlign: TextAlign.end,
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
+      child: SelectionArea(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(
+              icon,
+              size: Theme.of(context).textTheme.bodyMedium?.fontSize,
+              color: iconColor ?? Theme.of(context).textTheme.bodySmall?.color,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              flex: labelFlex,
+              child: Text(label, style: Theme.of(context).textTheme.labelLarge),
+            ),
+            const SizedBox(width: 12),
+            valueWidget ??
+                Expanded(
+                  flex: valueFlex,
+                  child: Align(
+                    alignment: AlignmentGeometry.centerRight,
+                    child: Text(
+                      value ?? '-',
+                      textAlign: TextAlign.end,
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                 ),
-              ),
-        ],
+          ],
+        ),
       ),
     );
   }
