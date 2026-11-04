@@ -373,6 +373,7 @@ class _DetailsTab extends StatelessWidget {
                     alignment: Alignment.centerRight,
                     child: DepartmentTypeChips(
                       names: details.departmentTypeNames,
+                      isRightAlign: true,
                     ),
                   ),
                 ),

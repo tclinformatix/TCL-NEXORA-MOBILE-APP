@@ -344,7 +344,7 @@ class _EmployeeIdSettingsDetailsScreenState
           valueWidget: _valueSlot(
             Align(
               alignment: Alignment.centerRight,
-              child: EmployeePrefixChips(prefixes: details.enabledPrefixes),
+              child: EmployeePrefixChips(prefixes: details.enabledPrefixes, isRightAlign: true,),
             ),
           ),
         ),

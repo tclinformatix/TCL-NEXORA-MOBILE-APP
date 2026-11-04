@@ -29,8 +29,9 @@ class DepartmentCodeChip extends StatelessWidget {
 /// there are none.
 class DepartmentTypeChips extends StatelessWidget {
   final List<String> names;
+  final bool? isRightAlign;
 
-  const DepartmentTypeChips({super.key, required this.names});
+  const DepartmentTypeChips({super.key, required this.names, this.isRightAlign});
 
   @override
   Widget build(BuildContext context) {
@@ -39,6 +40,7 @@ class DepartmentTypeChips extends StatelessWidget {
     return Wrap(
       spacing: 6,
       runSpacing: 4,
+      alignment: isRightAlign == true ? WrapAlignment.end : WrapAlignment.start,
       children: [
         for (final name in names)
           OutlinedChip(

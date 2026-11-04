@@ -53,8 +53,9 @@ class EmployeeIdCaseChip extends StatelessWidget {
 /// "Location"); a single "None" chip for a number-only ID.
 class EmployeePrefixChips extends StatelessWidget {
   final List<String> prefixes;
+  final bool? isRightAlign;
 
-  const EmployeePrefixChips({super.key, required this.prefixes});
+  const EmployeePrefixChips({super.key, required this.prefixes, this.isRightAlign});
 
   @override
   Widget build(BuildContext context) {
@@ -62,6 +63,7 @@ class EmployeePrefixChips extends StatelessWidget {
     return Wrap(
       spacing: 6,
       runSpacing: 4,
+      alignment: isRightAlign == true ? WrapAlignment.end : WrapAlignment.start,
       children: [
         for (final prefix in prefixes.isEmpty ? const ['None'] : prefixes)
           OutlinedChip(
