@@ -294,11 +294,14 @@ void main() {
       await _openList(tester);
 
       expect(find.text('Company'), findsOneWidget);
-      expect(find.text('Tanvir Constructions'), findsOneWidget);
-      expect(find.text('Apex Textiles'), findsOneWidget);
-      expect(find.text('Bare Co'), findsOneWidget);
-      // The short name leads the type line when there is one.
-      expect(find.text('TCL'), findsOneWidget);
+      // The name is rich text: the short name follows it inline, in brackets,
+      // when there is one.
+      expect(
+        find.text('Tanvir Constructions [TCL]', findRichText: true),
+        findsOneWidget,
+      );
+      expect(find.text('Apex Textiles', findRichText: true), findsOneWidget);
+      expect(find.text('Bare Co', findRichText: true), findsOneWidget);
       expect(find.text('Private Limited Company'), findsOneWidget);
       expect(find.text('Limited Liability Company'), findsOneWidget);
       // The panel under the header is "Title: value" rich text.
@@ -375,7 +378,7 @@ void main() {
     testWidgets('tapping a card opens its details page by id', (tester) async {
       await _openList(tester);
 
-      await tester.tap(find.text('Apex Textiles'));
+      await tester.tap(find.text('Apex Textiles', findRichText: true));
       await tester.pumpAndSettle();
 
       expect(_opened.single.name, AppRoutes.companyDetails);
@@ -512,6 +515,8 @@ void main() {
       expect(find.text('TCL Group'), findsWidgets);
       expect(find.text('Parent / Holding Company'), findsOneWidget);
       expect(find.text('Active'), findsOneWidget);
+      // The industries are an overview row: a label, with a chip each.
+      expect(find.text('Associated Industries'), findsOneWidget);
       expect(find.text('Information Technology'), findsOneWidget);
       expect(find.text('Finance'), findsOneWidget);
       // The country as a name, not as its code.

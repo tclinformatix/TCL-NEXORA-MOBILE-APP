@@ -97,6 +97,8 @@ import '../screens/businessAndCompany/company_department_screen.dart';
 import '../screens/businessAndCompany/company_department_type_screen.dart';
 import '../screens/businessAndCompany/company_designation_details_screen.dart';
 import '../screens/businessAndCompany/company_designation_screen.dart';
+import '../screens/businessAndCompany/employee_id_settings_details_screen.dart';
+import '../screens/businessAndCompany/employee_id_settings_screen.dart';
 import '../screens/businessAndCompany/company_location_details_screen.dart';
 import '../screens/businessAndCompany/company_location_screen.dart';
 import '../screens/businessAndCompany/industry_screen.dart';
@@ -210,6 +212,10 @@ class AppRoutes {
   static const String companyDesignation = '/business-company/designation';
   static const String companyDesignationDetails =
       '/business-company/designation/details';
+  static const String employeeIdSettings =
+      '/business-company/employee-id-settings';
+  static const String employeeIdSettingsDetails =
+      '/business-company/employee-id-settings/details';
 
   // Employees Routes
   static const String employeesEmployeeList = '/employees/employee-list';
@@ -521,6 +527,7 @@ class AppRoutes {
         'company-department-type' => AppRoutes.companyDepartmentType,
         'company-department' => AppRoutes.companyDepartment,
         'designation' => AppRoutes.companyDesignation,
+        'employee-id-settings' => AppRoutes.employeeIdSettings,
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
       };
     }
@@ -758,6 +765,11 @@ class AppRoutes {
     companyDesignationDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return CompanyDesignationDetailsScreen(designationId: args);
+    },
+    employeeIdSettings: (context) => const EmployeeIdSettingsScreen(),
+    employeeIdSettingsDetails: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments as int;
+      return EmployeeIdSettingsDetailsScreen(settingsId: args);
     },
     dashboardApprovalReports: (context) =>
         const DashboardApprovalReportsScreen(),

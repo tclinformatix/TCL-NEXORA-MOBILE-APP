@@ -3679,6 +3679,64 @@ removal), built from `business_company/views/company_designation_viewset.py`, `u
 details_provider,options}.dart`, `screens/businessAndCompany/company_designation_{screen,details_screen,employees_tab}.dart`,
 `modals/company_designation_{modals,assign_modals}.dart`, `utils/company_designation_utils.dart`. Tests: `test/{models,repositories,providers,widgets}/company_designation_*`.
 
+### Employee ID Settings (`lib/screens/businessAndCompany/`)
+
+Feature key `employee-id-settings` = `PermissionFeature.employeeIdSettings`, group `business-company` (permission constant and
+`featurePriorities` entry already existed; the route did not). A list + details pair **scoped to one company** like Company Location,
+but the company has **one record** (`OneToOneField`), so the list shows at most one card. Built from
+`business_company/views/employee_id_settings_viewset.py`, `utils/utils_employee_id_settings.py`,
+`serializer/employee_id_settings_serializer.py`, the model's `EmployeeIDCreationSettings`, and the web's
+`business-company/employee-id-settings/` pages. The router mounts it as `company-employee-id-settings`.
+
+**Files:** `models/businessCompany/employee_id_settings_models.dart` (list row, detail model *extending* the row, form data, utils,
+picker options, six tool results), `repositories/businessCompanyRepositories/employee_id_settings_repository.dart`, three providers
+(`EmployeeIdSettingsProvider` list, `EmployeeIdSettingsDetailsProvider` record / validate / sync, and `EmployeeIdToolsProvider`, which is
+**not** in `main.dart`), `employee_id_settings_screen.dart` (+ `EmployeeIdSettingsListCard`), `employee_id_settings_details_screen.dart`,
+`modals/employee_id_settings_modals.dart` (form), `modals/employee_id_settings_tool_modals.dart` (preview / generate sheet and the
+analysis sheet), `utils/employee_id_settings_utils.dart` (chips, `simulateEmployeeId`, `idFormatProblems`),
+`utils/employee_id_tools_widgets.dart` (`EmployeeIdScopePickers`, `EmployeeIdSandboxPanel`, `EmployeeIdBanner`). Tests:
+`test/helpers/employee_id_settings_fixtures.dart`, `test/models/…`, `test/providers/…`, `test/widgets/employee_id_settings_screens_test.dart`.
+
+- **List card:** per the user's brief, *few* chips: the case style (`GenericChip`) and the status (`SolidColorChip`, top right) in the
+  header, and under the name a `Prefixes:` `TitleValueText` whose `widgetValue` is a wrap of one outlined chip per prefix in use
+  (`EmployeePrefixChips`; a single "None" chip for a number-only ID; the details page uses the same wrap). The company name carries
+  its short name inline via the shared **`NameWithShortName`** (`text_item_display_widgets.dart`: `Name [SHORT]`, the bracket smaller and muted). The
+  Company list card uses it too now (it used to print the short name on its own line); the Company Location card still has its own
+  copy of the same markup. `fetch-all/` sends no company short name (only `company_name` and `company_prefix`), so the screen looks it
+  up in the `utils` `companies` (`CompanyListSerializer`: `id`, `name`, `short_name`) by `company`; it is the real short name, not the
+  prefix. The buttons of the details page, the sandbox and the analysis sheet use `employeeIdDenseButtonStyle` (smaller padding and
+  label); the analysis list shows the location in bold with the department muted, and the expected prefix as a chip in a
+  `TitleValueText` under it.
+  The translucent panel: format, sample ID (monospace), company prefix, "4 digits, Zero Padding, from #1", created.
+- **The ID tools** (preview, generate, analyze) are reachable from the card's menu *and* the details page, so they live in widgets
+  that own their state: `EmployeeIdToolsProvider` is created by whatever shows it (`EmployeeIdSandboxModal`,
+  `EmployeeIdAnalysisModal`, the details page's `_SandboxCard`) from the app-wide repository, like `CompanyFormProvider`. It owns the
+  location + department `PagedOptionList`s (one utils call loads both, then each pages and server-searches on its own through
+  `location_search` / `department_search`; only the `locations_page` / `departments_page` cursor is forwarded), the selection (first
+  location auto-selected, as the web does) and the results. A selection change drops the results. The details card is keyed on the
+  record's `updated_at`, so an edit gives it a fresh provider.
+- **Permissions as the server enforces them** (`require_permission` takes a *list* and passes if the user holds **any** feature ×
+  action pair): preview, generate, analyze and validate all accept `view`, sync accepts `update` or `analysis`. The web still hides
+  Generate behind `generate` and validate/sync behind `update`, and the app does the same; Preview and Analyze need only `view`.
+- **The web's "custom format template" is not offered.** `id_format` is a model field with `choices`, so the serializer would refuse
+  any template outside the twelve; the form lists the server's own (`utils?static=true`) and picking one switches the three prefix
+  switches to match it (the web does too). A template whose prefix is switched off is the serializer's other 400, so the form shows
+  a warning card and **disables submit** instead of letting the API say it. The record's own format / padding / case stay
+  selectable if the options failed to load; the company is read-only on edit.
+- **Live sample ID** (`simulateEmployeeId`) copies the server's *generate* rule, not the web's: a `separator` that the template does
+  not already contain **replaces** the template and joins the non-empty parts (`generate_employee_id`), whereas `preview_format`
+  ignores the separator — so "Test Preview" and "Generate" can disagree on a record with a separator. Server bug, not the app's.
+  "Title Case" is Python's `str.title()`. The sample's company prefix is the name's first three letters (utils companies lack
+  `employee_id_prefix`); the location and department prefixes are `LOC` / `DEP`.
+- **Web bugs not copied:** the preview modal reads `company_prefix` / `location_prefix` off the top level, but the API nests them in
+  `prefixes`; the deep-dive "next sequence" falls back to `1` because `analyze-specific-combination/` sends no next number — the
+  app derives it (`EmployeeIdSpecificAnalysis.nextNumber`: the higher of highest + 1 and the starting number).
+- **Create** goes back to page 1 of the company the settings were made *for* (the form may pick another company than the list's), and
+  does not open the record (the web does). Update / delete / history and the list refresh follow Company Location. Generating
+  reserves nothing, so nothing refreshes afterwards; sync reloads the record so its sample IDs show the numbers found.
+- `usage-statistics/` and `validate-employee-id/` exist on the viewset but the web page uses neither, so neither is wired.
+- Not exercised against a live backend (shapes from the serializers, model and the web).
+
 ### Attendance Records file split
 
 `lib/screens/attendance/` — reference example of the

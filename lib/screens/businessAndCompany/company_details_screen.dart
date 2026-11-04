@@ -387,30 +387,28 @@ class _CompanyDetailsViewState extends State<_CompanyDetailsView> {
           label: 'Founded Date',
           value: formatCompanyGroupDate(details.foundedDate),
         ),
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 6,
-            children: [
-              Text('Associated Industries', style: theme.textTheme.bodySmall),
-              if (details.industries.isEmpty)
-                Text('—', style: theme.textTheme.bodySmall)
-              else
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  children: [
-                    for (final industry in details.industries)
-                      GenericChip(
-                        label: industry.name,
-                        color: AppTheme.primaryColor,
-                        fontSize: theme.textTheme.labelLarge?.fontSize,
-                      ),
-                  ],
+        // The industries are chips in a wrap, right-aligned in the value slot.
+        InfoRow(
+          icon: Icons.category_outlined,
+          label: 'Associated Industries',
+          value: details.industries.isEmpty ? '—' : null,
+          valueWidget: details.industries.isEmpty
+              ? null
+              : _valueSlot(
+                  Wrap(
+                    alignment: WrapAlignment.end,
+                    spacing: 6,
+                    runSpacing: 4,
+                    children: [
+                      for (final industry in details.industries)
+                        GenericChip(
+                          label: industry.name,
+                          color: AppTheme.primaryColor,
+                          fontSize: theme.textTheme.labelLarge?.fontSize,
+                        ),
+                    ],
+                  ),
                 ),
-            ],
-          ),
         ),
       ],
     );

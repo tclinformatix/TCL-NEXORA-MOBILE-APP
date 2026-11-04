@@ -484,10 +484,10 @@ class _CompanyScreenState extends State<CompanyScreen> {
 /// One company. Tapping opens the details page; the menu holds the record's
 /// history, only when the user may view it (and is absent otherwise).
 ///
-/// Header: the logo, then the name with the status chip at the right, the short
-/// name and company type under it, and the menu. The translucent panel under
-/// the header: the company group, where it is, its role in the group (a parent
-/// only) and when it was created.
+/// Header: the logo, then the company type chip with the status chip at the
+/// right, the name with its short name inline after it (`Name [SHORT]`), and the
+/// menu. The translucent panel under the header: the company group, where it is,
+/// its role in the group (a parent only) and when it was created.
 class CompanyListCard extends StatelessWidget {
   final CompanyModel company;
 
@@ -568,24 +568,16 @@ class CompanyListCard extends StatelessWidget {
                             ),
                           ),
 
-                          Text(
-                            company.name,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: theme.textTheme.bodyMedium?.color,
+                          // The short name follows the name inline, in
+                          // brackets, smaller and muted (as on the company
+                          // location card).
+                          NameWithShortName(
+                            name: company.name,
+                            shortName: company.shortName,
+                            nameStyle: theme.textTheme.bodyMedium?.copyWith(
                               fontWeight: FontWeight.bold,
                             ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
                           ),
-
-                          if (company.shortName.isNotEmpty)...[
-                            Text(
-                              company.shortName,
-                              style: labelStyle?.copyWith(
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ],
                         ],
                       ),
                     ),

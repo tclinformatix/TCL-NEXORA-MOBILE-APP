@@ -225,6 +225,44 @@ class ApiEndpoints {
   static String companyLocationHistoryById(String pk) =>
       '$companyLocationBaseUrl/$pk/history/';
 
+  // Employee ID Settings (`employee-id-settings`, business_company). The router
+  // registers the viewset under `company-employee-id-settings` (and a
+  // `company-employeeID-settings` alias). `fetch-all/` needs a `company_id` and
+  // there is one record per company. `utils/` carries the choices (`static`)
+  // and the company's `location` / `department` pickers; the tool routes
+  // (`preview/`, `generate-employee-id/`, `analyze-*`, `validate-settings/`,
+  // `sync-with-existing-data/`) are POST except `analyze-existing-ids/`.
+  static const String employeeIdSettingsBaseUrl =
+      '$businessCompanyBaseUrl/company-employee-id-settings';
+  static const String employeeIdSettingsUtils =
+      '$employeeIdSettingsBaseUrl/utils/';
+  static const String employeeIdSettingsFetch =
+      '$employeeIdSettingsBaseUrl/fetch-all/';
+  static const String employeeIdSettingsCreate =
+      '$employeeIdSettingsBaseUrl/create/';
+  static String employeeIdSettingsDetails(String pk) =>
+      '$employeeIdSettingsBaseUrl/$pk/details/';
+  static String employeeIdSettingsUpdate(String pk) =>
+      '$employeeIdSettingsBaseUrl/$pk/update/';
+  static String employeeIdSettingsDelete(String pk) =>
+      '$employeeIdSettingsBaseUrl/$pk/delete/';
+  static const String employeeIdSettingsPreview =
+      '$employeeIdSettingsBaseUrl/preview/';
+  static const String employeeIdSettingsGenerate =
+      '$employeeIdSettingsBaseUrl/generate-employee-id/';
+  static String employeeIdSettingsAnalyze(String pk) =>
+      '$employeeIdSettingsBaseUrl/$pk/analyze-existing-ids/';
+  static const String employeeIdSettingsAnalyzeSpecific =
+      '$employeeIdSettingsBaseUrl/analyze-specific-combination/';
+  static String employeeIdSettingsValidate(String pk) =>
+      '$employeeIdSettingsBaseUrl/$pk/validate-settings/';
+  static String employeeIdSettingsSync(String pk) =>
+      '$employeeIdSettingsBaseUrl/$pk/sync-with-existing-data/';
+  static const String employeeIdSettingsModelHistory =
+      '$employeeIdSettingsBaseUrl/model-history/';
+  static String employeeIdSettingsHistoryById(String pk) =>
+      '$employeeIdSettingsBaseUrl/$pk/history/';
+
   // Company Department Type (`company-department-type`, business_company).
   // `fetch-all/` needs a `company_id`; `{pk}/history/` is one record's trail
   // and `model-history/` the whole model's.

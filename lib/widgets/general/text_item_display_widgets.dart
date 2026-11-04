@@ -216,6 +216,57 @@ class TitleValueEquitablySpaced extends StatelessWidget {
   }
 }
 
+/// A record's name with its short name after it, inline, in brackets, smaller
+/// and muted ("Head Office [HQ]"). The list cards of the business & company
+/// features share it; the short name is left out when empty.
+class NameWithShortName extends StatelessWidget {
+  final String name;
+  final String shortName;
+
+  /// The name's style; defaults to `bodySmall` in `bodyMedium`'s colour, bold.
+  final TextStyle? nameStyle;
+  final int maxLines;
+
+  const NameWithShortName({
+    super.key,
+    required this.name,
+    this.shortName = '',
+    this.nameStyle,
+    this.maxLines = 2,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final shortNameColor = theme.textTheme.bodyMedium?.color?.withValues(
+      alpha: 0.65,
+    );
+    return Text.rich(
+      TextSpan(
+        text: name,
+        style:
+            nameStyle ??
+            theme.textTheme.bodySmall?.copyWith(
+              color: theme.textTheme.bodyMedium?.color,
+              fontWeight: FontWeight.bold,
+            ),
+        children: [
+          if (shortName.isNotEmpty)
+            TextSpan(
+              text: ' [$shortName]',
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: shortNameColor,
+                fontWeight: FontWeight.normal,
+              ),
+            ),
+        ],
+      ),
+      maxLines: maxLines,
+      overflow: TextOverflow.ellipsis,
+    );
+  }
+}
+
 class TabHeader extends StatelessWidget {
   final String title;
   final IconData icon;
