@@ -222,6 +222,12 @@ import 'repositories/businessCompanyRepositories/company_relationship_repository
 import 'repositories/businessCompanyRepositories/company_repository.dart';
 import 'repositories/businessCompanyRepositories/employee_id_settings_repository.dart';
 import 'repositories/businessCompanyRepositories/industry_repository.dart';
+import 'providers/payrollProviders/attendance_pay_rule_provider.dart';
+import 'providers/payrollProviders/payroll_disbursement_settings_provider.dart';
+import 'providers/payrollProviders/payroll_settings_provider.dart';
+import 'repositories/payrollRepositories/attendance_pay_rule_repository.dart';
+import 'repositories/payrollRepositories/payroll_disbursement_settings_repository.dart';
+import 'repositories/payrollRepositories/payroll_settings_repository.dart';
 import 'services/download_manager.dart';
 import 'services/api_service.dart';
 import 'services/auth_storage.dart';
@@ -453,6 +459,20 @@ Future<void> main() async {
         ),
         Provider(
           create: (context) => CompanyRelationshipRepository(
+            apiService: context.read<ApiService>(),
+          ),
+        ),
+        Provider(
+          create: (context) =>
+              PayrollSettingsRepository(apiService: context.read<ApiService>()),
+        ),
+        Provider(
+          create: (context) => PayrollDisbursementSettingsRepository(
+            apiService: context.read<ApiService>(),
+          ),
+        ),
+        Provider(
+          create: (context) => AttendancePayRuleRepository(
             apiService: context.read<ApiService>(),
           ),
         ),
@@ -975,6 +995,21 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => CompanyRelationshipDetailsProvider(
             repository: context.read<CompanyRelationshipRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => PayrollSettingsProvider(
+            repository: context.read<PayrollSettingsRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => PayrollDisbursementSettingsProvider(
+            repository: context.read<PayrollDisbursementSettingsRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => AttendancePayRuleProvider(
+            repository: context.read<AttendancePayRuleRepository>(),
           ),
         ),
         ChangeNotifierProvider(

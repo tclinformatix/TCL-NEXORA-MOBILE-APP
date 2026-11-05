@@ -3832,6 +3832,82 @@ record / network / update / delete / history), `company_relationship_screen.dart
 - Not exercised against a live backend (shapes from the serializers and the web). The splash destination was switched to this route, as
   the previous features' commits did.
 
+### Payroll Settings, Attendance Pay Rules & Disbursement Defaults (`lib/screens/payroll/`)
+
+Feature key `payroll-settings` = `PermissionFeature.payrollSettings`, group `payroll` (sidebar priority 1; the registry and
+`featurePriorities` entries existed, the route did not — `resolveRoute` gained a `payroll-settings` case). Built from
+`service_payroll/views/payroll/payroll_settings.py`, `attendance_payroll_rule.py`, `module_settings_viewset.py` (disbursement),
+`serializers.py` and the web's `payroll/payroll-settings/` (two tabs + a disbursement card). **One permission feature gates all
+three**: the rules (`payroll-settings/attendance-rules/`) and the disbursement defaults (`payroll/disbursement-settings/`) are nested
+under it on purpose, so there is no new menu entry or permission.
+
+**Layout (the user's brief, not the web's):** no tabs. The General tab is the screen — four `InfoCardDetailed` cards like Attendance
+Settings (General & Pay Period, Overtime, Tax & Statutory, Rules & Late Penalty; rows that do not apply are left out). Above them a
+`PayrollSettingsNavTile` opens **Attendance Pay Rules** as a routed list page (`AppRoutes.attendancePayRules`, company passed as the
+route argument, as the web's `?company=`); below them a tile opens **Disbursement Defaults** as a bottom-sheet form. Both tiles also
+show for a company whose settings were never initialised (the web does too — disbursement has defaults in effect). The rules page's
+web banner became an **info icon in the app bar** that opens a sheet (`AttendancePayRulesInfoSheet`).
+
+**Files:** `models/payroll/{payroll_settings,payroll_disbursement_settings,attendance_pay_rule}_models.dart`;
+`repositories/payrollRepositories/` (3); providers `PayrollSettingsProvider`, `PayrollDisbursementSettingsProvider`,
+`AttendancePayRuleProvider` (app-wide) and `AttendancePayPreviewProvider` (**not** in `main.dart`, created by its sheet);
+`screens/payroll/payroll_settings_screen.dart`, `attendance_pay_rules_screen.dart` (+ `AttendancePayRuleListCard`),
+`modals/{payroll_settings,payroll_disbursement,attendance_pay_rule,attendance_pay_preview}_modals.dart`, `utils/payroll_settings_utils.dart`.
+Tests: `test/helpers/payroll_settings_fixtures.dart` (three fake repositories), `test/{models,repositories,providers,widgets}/payroll_settings_*`.
+
+- **Unconfigured company = a 500 from the backend.** `fetch_company_payroll_settings` does a bare `PayrollSettings.objects.get(...)`
+  with no `DoesNotExist` handler (and no project exception handler), so the answer is an HTML 500, not a 404; the web treats every
+  failure as "not configured". `PayrollSettingsRepository.fetchSettings` maps a 404, and a 5xx **without** a JSON `error`, to `null`
+  (empty state); a failure that carries a message is thrown. Worth fixing server-side (return 404) — the mapping can then go.
+- **Update sends the whole record** (the view's serializer is not `partial=True`, as Attendance Settings), always with `company`.
+  Conditional fields follow the web: tax details (`fiscal_*`, `exemption_*`, `company_tax_percentage`, `rebate_percentage`) only go
+  while tax **and** auto tax are on, the late penalty's three numbers only while it is on, so switching a toggle off never overwrites
+  what was configured. `round_tax` is sent explicitly as `false` when auto tax is off — the serializer refuses "round tax without auto
+  tax" and checks an omitted field against the stored value (the web omits it and can hit that on edit). Create / update 400s are the
+  serializer's own `{field: [msg]}` map, which `extractMessage` does not read, so the repository flattens it.
+- **Client checks mirror serializer + `clean()`:** days 1–31, start ≤ end, hours 0–24, multiplier > 0, percentage exemption 1–99
+  (`exemption_amount` is a `BigIntegerField`), tax % in (0, 100], late days ≥ 1 (the model's `MinValueValidator(1)`), threshold ≥ 1.
+  Defaults are the web's (BDT, pay day 5, round tax on, July–June fiscal year from today) except the late penalty: the web seeds
+  `late_days_amount` with `500`, but the column is **days of wage** (the web's card even prints it as money); the app uses the model
+  default `1` and labels it "No. of days' salary to deduct".
+- **The late rule and `PayrollSettings.late_*` are one thing, written from two places** (`_mirror_to_payroll_settings` and the
+  `payroll_settings_saved` signal keep them in step both ways). Both forms say so; only the company-wide late rule mirrors.
+- **Disbursement defaults:** the read never 404s — an unconfigured company returns the model defaults with `configured: false` and
+  **no `id`**, so create-vs-update is `settings.id == null`. `PER_EMPLOYEE` is not a payment method but the absence of a batch-wide one.
+  Save needs `create` for an unconfigured company and `update` for a configured one (two backend routes), so the sheet takes both flags.
+  Save stays disabled until something changes (as the web). A blank bank/cash account is **not** "unset" (ERP's payroll config decides).
+- **The bank / cash lists are gated on a different permission** than the settings: the app uses the payroll run's proxies
+  (`payroll-runs/erp-bank-accounts/`, like the web) which need `mark-as-pay`, so a settings-only user gets a 403 — shown under the field
+  with a Retry, and the form stays usable. A saved account / layout the list did not return is inserted as a "Saved account" item,
+  because an unresolved `EntityFilterDropdown` selection would show an empty field while the form kept re-posting the id (§11).
+  Bank layouts come from `payroll/bank-advice-templates/?company_id=` (`payroll-settings`); the account models are the salary-advance
+  ones, reused.
+- **Rules are not paginated** (a company's whole set comes back, because a narrower rule only reads beside the one it overrides) and
+  have **no details endpoint**, so: no pagination widget, tapping a card opens a read-only sheet, actions are the card's menu. Search is
+  the server's `search=` (status, scope, rule type). Filters: company, status, location, department, active. Location and department are
+  independent (the department list is deliberately not narrowed by the location) and server-searched, 20 a page — the form and the
+  filter drawer share the provider's two `PagedOptionList`s but have separate search controllers; the form re-loads page one when it opens.
+- **Rule form:** both modes' numbers are always sent (switching mode later must not read a blank); edit omits `company`; the form reads
+  the numbers back in plain English as they are typed and warns when an **Unrecorded** status goes below full pay (it can deduct a whole
+  month for a period with no attendance imported). Delete's dialog says a company-wide delete makes the status paid in full again.
+- **Rule card / sheet / form layout:** the card's header carries the scope as an `OutlinedChip` (where a status chip would be) and the
+  active chip at the right; under it the API's `summary` in bold, then `Attendance Status:` as a `TitleValueText` whose `widgetValue` is the
+  status chip — **outside** the translucent panel, which holds Rule Type, Paid / Penalty (the penalty in `dangerColor`) and Effective. The
+  tap-sheet lists the row's details as `InfoRow`s. The preview's three result tiles are two numbers side by side with the scope tile under
+  them (stacked and centred they took a third of the sheet). The settings form's four sections are **tabs** (General, Overtime, Tax, Late
+  Penalty) under a *dense* company field, like the Company form; pages are kept alive, so a validation message jumps to the offending tab
+  (`_warn(message, tab:)`) — and a test can't tell the shown tab by `find`, it reads the `TabBar`'s controller index.
+- **Preview Deductions** (the web tab's dry-run button) is the app bar's calculator icon: employee + pay period (both server-searched
+  pickers; `utils?employee=true`, `?pay_period=true` → `payperiods`) → daily wage, scope the rules resolved against, day counts, line
+  items with explanation and formula. A change of selection drops the old result; latest run wins.
+- **Test traps met here:** `SearchableDropdown` and `CustomTextFormField` labels are rich text (`find.text` misses them — use
+  `findRichText: true` or a `CustomTextFormField.label` predicate); `TitleValueText` is one rich string (`'Paid: 50%'`);
+  `ElevatedButton.icon` is a private subclass (`find.bySubtype<ElevatedButton>()`); the rules FAB is an `ExpandableFab` while history is
+  permitted, so the create action is behind it; a selected dropdown value can be found twice — open it with `.hitTestable().first`; a
+  form sheet's Cancel + submit row overflows 420px in the test font (excused in `_tallPhone`).
+- Not exercised against a live backend (shapes from the serializers, the model and the web). The splash destination was switched to
+  this route, as the previous features' commits did.
+
 ### Attendance Records file split
 
 `lib/screens/attendance/` — reference example of the

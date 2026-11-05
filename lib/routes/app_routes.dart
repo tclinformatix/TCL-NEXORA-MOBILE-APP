@@ -67,7 +67,9 @@ import '../screens/offboarding/termination_policy_screen.dart';
 import '../screens/messFooding/mess_fooding_config_screen.dart';
 import '../screens/messFooding/mess_fooding_management_details_screen.dart';
 import '../screens/messFooding/mess_fooding_management_screen.dart';
+import '../screens/payroll/attendance_pay_rules_screen.dart';
 import '../screens/payroll/payroll_reports_screen.dart';
+import '../screens/payroll/payroll_settings_screen.dart';
 import '../screens/salary/bonus_record_details_screen.dart';
 import '../screens/salary/bonus_records_screen.dart';
 import '../screens/salary/bonus_type_details_screen.dart';
@@ -257,6 +259,9 @@ class AppRoutes {
       '/employees/my-working-location-transfer-request-details';
 
   // Payroll Routes
+  static const String payrollSettings = '/payroll/payroll-settings';
+  static const String attendancePayRules =
+      '/payroll/payroll-settings/attendance-pay-rules';
   static const String payrollReports = '/payroll/reports';
   static const String payrollReport = '/payroll/report';
 
@@ -559,6 +564,7 @@ class AppRoutes {
     }
     if (groupKey == 'payroll') {
       return switch (featureName) {
+        'payroll-settings' => AppRoutes.payrollSettings,
         'payroll-reports' => AppRoutes.payrollReports,
         'payroll-report' => AppRoutes.payrollReport,
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
@@ -848,6 +854,14 @@ class AppRoutes {
       return MyWorkingLocationTransferRequestDetailsScreen(transferId: args);
     },
 
+    payrollSettings: (context) => const PayrollSettingsScreen(),
+    attendancePayRules: (context) {
+      // The company the settings screen was on (null when opened directly).
+      final args = ModalRoute.of(context)?.settings.arguments;
+      return AttendancePayRulesScreen(
+        initialCompanyId: args is int ? args : null,
+      );
+    },
     payrollReports: (context) => const PayrollReportsScreen(),
     payrollReport: (context) => const PayrollReportScreen(),
 

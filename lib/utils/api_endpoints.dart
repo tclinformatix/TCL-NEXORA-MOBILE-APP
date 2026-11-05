@@ -2377,4 +2377,62 @@ class ApiEndpoints {
       '$employeeTerminationBaseUrl/model-history/';
   static String employeeTerminationHistoryById(String pk) =>
       '$employeeTerminationBaseUrl/$pk/history/';
+
+  // Payroll Settings (`payroll-settings`, service_payroll). One row per
+  // company; `company-payroll-settings/` is the read (the others of the old
+  // read routes are slated for removal on the backend).
+  static const String payrollSettingsBaseUrl = '/service_payroll/payroll-settings';
+  static const String payrollSettingsUtils = '$payrollSettingsBaseUrl/utils/';
+  static const String payrollSettingsFetch =
+      '$payrollSettingsBaseUrl/company-payroll-settings/';
+  static const String payrollSettingsCreate = '$payrollSettingsBaseUrl/create/';
+  static String payrollSettingsUpdate(String pk) =>
+      '$payrollSettingsBaseUrl/$pk/update/';
+  static String payrollSettingsDelete(String pk) =>
+      '$payrollSettingsBaseUrl/$pk/delete/';
+  static const String payrollSettingsModelHistory =
+      '$payrollSettingsBaseUrl/model-history/';
+  static String payrollSettingsHistoryById(String pk) =>
+      '$payrollSettingsBaseUrl/$pk/history/';
+
+  // Attendance Pay Rules: nested under `payroll-settings/` and gated on the
+  // same `payroll-settings` permission feature.
+  static const String attendancePayRulesBaseUrl =
+      '$payrollSettingsBaseUrl/attendance-rules';
+  static const String attendancePayRulesUtils =
+      '$attendancePayRulesBaseUrl/utils/';
+  static const String attendancePayRulesFetch = '$attendancePayRulesBaseUrl/';
+  static const String attendancePayRulesPreview =
+      '$attendancePayRulesBaseUrl/preview/';
+  static const String attendancePayRulesCreate =
+      '$attendancePayRulesBaseUrl/create/';
+  static String attendancePayRulesUpdate(String pk) =>
+      '$attendancePayRulesBaseUrl/$pk/update/';
+  static String attendancePayRulesDelete(String pk) =>
+      '$attendancePayRulesBaseUrl/$pk/delete/';
+  static const String attendancePayRulesModelHistory =
+      '$attendancePayRulesBaseUrl/model-history/';
+  static String attendancePayRulesHistoryById(String pk) =>
+      '$attendancePayRulesBaseUrl/$pk/history/';
+
+  // Payroll Disbursement Defaults (`payroll/disbursement-settings/`, also
+  // gated on `payroll-settings`). The read always answers: an unconfigured
+  // company gets the model defaults with `configured: false` and no `id`.
+  static const String payrollDisbursementSettingsBaseUrl =
+      '/service_payroll/payroll/disbursement-settings';
+  static const String payrollDisbursementSettingsFetch =
+      '$payrollDisbursementSettingsBaseUrl/';
+  static const String payrollDisbursementSettingsCreate =
+      '$payrollDisbursementSettingsBaseUrl/create/';
+  static String payrollDisbursementSettingsUpdate(String pk) =>
+      '$payrollDisbursementSettingsBaseUrl/$pk/update/';
+  // The pickers behind the defaults. The bank / cash lists are the payroll
+  // run's ERP proxies (gated on `mark-as-pay`, not on `payroll-settings`); the
+  // layouts are the company's bank advice templates (`payroll-settings`).
+  static const String payrollRunErpBankAccounts =
+      '/service_payroll/payroll-runs/erp-bank-accounts/';
+  static const String payrollRunErpCashAccounts =
+      '/service_payroll/payroll-runs/erp-cash-accounts/';
+  static const String bankAdviceTemplates =
+      '/service_payroll/payroll/bank-advice-templates/';
 }
