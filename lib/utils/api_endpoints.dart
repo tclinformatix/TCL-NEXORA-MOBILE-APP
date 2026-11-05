@@ -260,6 +260,32 @@ class ApiEndpoints {
       '$employeeIdSettingsBaseUrl/$pk/sync-with-existing-data/';
   static const String employeeIdSettingsModelHistory =
       '$employeeIdSettingsBaseUrl/model-history/';
+
+  // Company Relationship (`company-relationship`, business_company). `fetch-all/`
+  // takes an optional `company_id` that matches a relationship on *either*
+  // side; `hierarchy/{company_id}/` is the parent / subsidiary / sister tree of
+  // one company. (The web also names `by-company/`, `subsidiaries/`, `sisters/`
+  // and `partners/` routes the viewset does not have.)
+  static const String companyRelationshipBaseUrl =
+      '$businessCompanyBaseUrl/company-relationship';
+  static const String companyRelationshipUtils =
+      '$companyRelationshipBaseUrl/utils/';
+  static const String companyRelationshipFetch =
+      '$companyRelationshipBaseUrl/fetch-all/';
+  static const String companyRelationshipCreate =
+      '$companyRelationshipBaseUrl/create/';
+  static String companyRelationshipDetails(String pk) =>
+      '$companyRelationshipBaseUrl/$pk/details/';
+  static String companyRelationshipUpdate(String pk) =>
+      '$companyRelationshipBaseUrl/$pk/update/';
+  static String companyRelationshipDelete(String pk) =>
+      '$companyRelationshipBaseUrl/$pk/delete/';
+  static String companyRelationshipHierarchy(String companyId) =>
+      '$companyRelationshipBaseUrl/hierarchy/$companyId/';
+  static const String companyRelationshipModelHistory =
+      '$companyRelationshipBaseUrl/model-history/';
+  static String companyRelationshipHistoryById(String pk) =>
+      '$companyRelationshipBaseUrl/$pk/history/';
   static String employeeIdSettingsHistoryById(String pk) =>
       '$employeeIdSettingsBaseUrl/$pk/history/';
 

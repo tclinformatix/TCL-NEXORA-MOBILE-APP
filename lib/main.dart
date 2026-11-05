@@ -206,6 +206,8 @@ import 'providers/businessCompanyProviders/company_department_type_provider.dart
 import 'providers/businessCompanyProviders/company_designation_details_provider.dart';
 import 'providers/businessCompanyProviders/company_designation_provider.dart';
 import 'providers/businessCompanyProviders/company_location_details_provider.dart';
+import 'providers/businessCompanyProviders/company_relationship_details_provider.dart';
+import 'providers/businessCompanyProviders/company_relationship_provider.dart';
 import 'providers/businessCompanyProviders/company_location_provider.dart';
 import 'providers/businessCompanyProviders/company_provider.dart';
 import 'providers/businessCompanyProviders/employee_id_settings_details_provider.dart';
@@ -216,6 +218,7 @@ import 'repositories/businessCompanyRepositories/company_department_repository.d
 import 'repositories/businessCompanyRepositories/company_department_type_repository.dart';
 import 'repositories/businessCompanyRepositories/company_designation_repository.dart';
 import 'repositories/businessCompanyRepositories/company_location_repository.dart';
+import 'repositories/businessCompanyRepositories/company_relationship_repository.dart';
 import 'repositories/businessCompanyRepositories/company_repository.dart';
 import 'repositories/businessCompanyRepositories/employee_id_settings_repository.dart';
 import 'repositories/businessCompanyRepositories/industry_repository.dart';
@@ -445,6 +448,11 @@ Future<void> main() async {
         ),
         Provider(
           create: (context) => EmployeeIdSettingsRepository(
+            apiService: context.read<ApiService>(),
+          ),
+        ),
+        Provider(
+          create: (context) => CompanyRelationshipRepository(
             apiService: context.read<ApiService>(),
           ),
         ),
@@ -957,6 +965,16 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => EmployeeIdSettingsDetailsProvider(
             repository: context.read<EmployeeIdSettingsRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => CompanyRelationshipProvider(
+            repository: context.read<CompanyRelationshipRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => CompanyRelationshipDetailsProvider(
+            repository: context.read<CompanyRelationshipRepository>(),
           ),
         ),
         ChangeNotifierProvider(

@@ -12,6 +12,12 @@ class CustomSliverAppBar extends StatelessWidget {
   final bool? snap;
   final Color? backgroundColor;
 
+  /// Whether scrolling can collapse the title row (leaving only [appBarBottomWidget]
+  /// when pinned and floating). When false the bar keeps its full height
+  /// (title row + bottom) and has nothing to scroll away, for screens whose body
+  /// must not move the app bar (a canvas, say).
+  final bool isTitleCollapsible;
+
   const CustomSliverAppBar({
     super.key,
     this.leading,
@@ -23,6 +29,7 @@ class CustomSliverAppBar extends StatelessWidget {
     this.pinned = false,
     this.snap = true,
     this.backgroundColor,
+    this.isTitleCollapsible = true,
   });
 
   bool isTextMultiLine(BuildContext context, {required String text, required TextStyle textStyle, required double maxWidth}) {
@@ -74,9 +81,15 @@ class CustomSliverAppBar extends StatelessWidget {
         isTitleMultiline = isTextMultiLine(context, text: title, textStyle: titleStyle ?? Theme.of(context).textTheme.titleLarge!, maxWidth: constraints.crossAxisExtent);
         isSubtitleMultiline = subtitle != null && isTextMultiLine(context, text: subtitle!, textStyle: Theme.of(context).textTheme.labelLarge!, maxWidth: constraints.crossAxisExtent);
 
+        final toolbarHeight = kToolbarHeight + (isTitleMultiline || isSubtitleMultiline ? 16 : 0);
+
         return SliverAppBar(
           elevation: 8,
-          toolbarHeight: kToolbarHeight + (isTitleMultiline || isSubtitleMultiline ? 16 : 0),
+          toolbarHeight: toolbarHeight,
+          // A pinned, floating bar with a bottom shrinks to just the bottom;
+          // asking it to stay as tall as the title row leaves it nothing to
+          // collapse (expandedHeight is already title row + bottom).
+          collapsedHeight: isTitleCollapsible ? null : toolbarHeight,
           shadowColor: Colors.black54,
           floating: floating ?? true,
           pinned: pinned ?? false,

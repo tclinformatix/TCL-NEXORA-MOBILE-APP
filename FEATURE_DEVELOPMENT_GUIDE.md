@@ -3737,6 +3737,101 @@ analysis sheet), `utils/employee_id_settings_utils.dart` (chips, `simulateEmploy
 - `usage-statistics/` and `validate-employee-id/` exist on the viewset but the web page uses neither, so neither is wired.
 - Not exercised against a live backend (shapes from the serializers, model and the web).
 
+### Company Relationship (`lib/screens/businessAndCompany/`)
+
+Feature key `company-relationship` = `PermissionFeature.companyRelationship`, group `business-company` (permission constant and
+`featurePriorities` entry already existed; the route did not). A list + details pair like Company Location, but each record joins
+**two** companies (`from_company` → `to_company`, a type, an optional stake and period), and the list has a second view, the
+corporate **hierarchy** tree. Built from `business_company/views/company_relationship_viewset.py`,
+`utils/utils_company_relationship.py`, `serializer/company_relationship_serializer.py` and the web's
+`business-company/company-relationship/` pages.
+
+**Files:** `models/businessCompany/company_relationship_models.dart` (list row, detail model *extending* the row, `CompanyHierarchy` +
+`CompanyHierarchyLink`, form data, utils), `repositories/businessCompanyRepositories/company_relationship_repository.dart`, two providers
+(`CompanyRelationshipProvider` list / company / filters / view mode / hierarchy / create / history, `CompanyRelationshipDetailsProvider`
+record / network / update / delete / history), `company_relationship_screen.dart` (+ `CompanyRelationshipListCard`),
+`company_relationship_details_screen.dart`, `modals/company_relationship_modals.dart` (form), `utils/company_relationship_utils.dart`
+(type style, chips, `CompanyRelationshipFlow`, stake rules), `utils/company_hierarchy_canvas.dart` (layout, canvas, panel, full-screen page), `utils/company_relationship_hierarchy_widgets.dart` (`CompanyNetworkPanel`). Tests: `test/helpers/company_relationship_fixtures.dart`, `test/{models,providers,widgets}/company_relationship_*`, `test/utils/company_hierarchy_layout_test.dart`.
+
+- **The company is the scope, not a filter** (as Company Location): utils `?static=true` → `companies` (**all** companies, the user's own
+  first; `user_companies` is the user's) + `relationship_types` (a choices map). The first company is selected; `company_id` matches a
+  relationship on **either** end. Drawer: company, type, validity (`is_active=true|false`, "Active" / "Expired"); Reset keeps the company.
+  The web's `by-company/`, `subsidiaries/`, `sisters/`, `partners/` routes do **not** exist on the viewset, so they are not used.
+- **Two tabs, search in the app bar.** `TabBar` in `appBarBottomWidget` over a `TabBarView` in a `NestedScrollView`: **Inter-Company
+  Relationships** (the cards) and **Corporate Hierarchy & Network**. The list tab's **search field sits in the app bar under the tab bar**
+  (an experiment: it stays put when the list scrolls, unlike the other tabbed screens where it is inside the tab); the hierarchy tab has
+  none, so the bottom's `PreferredSize` height is `tabBar + search * f`, where `f = 1 - _tabs.animation.value`: an `AnimatedBuilder` on the
+  tab animation rebuilds the `NestedScrollView` header every frame (the pages are built once, outside it) and the field sits in
+  `ClipRect(Align(heightFactor: f, Opacity(f)))`, so **the search field grows into view and shrinks away with the swipe** instead of
+  snapping (an `Expansible` would need a discrete trigger; the tab animation tracks the finger). The discrete `_tab` (the half-way point)
+  still drives the app bar action, the end drawer, pagination and `setViewMode`. The list tab's
+  filter is the search field's suffix icon (company / type / validity drawer); the hierarchy tab has a **filter icon button in the app bar**
+  whose end drawer holds only the **Root Company** dropdown. Pagination is the list tab's (`bottomNavBar` is null on the other).
+  The provider's `viewMode` is "the tab showing": only that tab's data is fetched, the other is marked stale (`_listStale` /
+  `_hierarchyStale`) and fetched when its tab opens. States before the feature can be used (permission, utils, no company) have no tabs.
+- **Refresh is one `RefreshIndicator` around the whole `NestedScrollView`** — *not* one per tab: a pull-down on a tab is taken by the header's
+  scroller first, so a tab's own indicator never hears it. The notifications of a tab body arrive at **depth 2** (the `TabBarView`'s
+  `PageView` is depth 1), hence `notificationPredicate: depth <= 2` (the indicator ignores sideways overscroll). The hierarchy tab has no
+  header or refresh button; its strip of counts above the canvas is where a pull starts (a finger on the canvas pans it).
+  **The predicate must also check the app bar was fully out when the drag began** (`_pullAllowed`): scrolling back up from a collapsed
+  bar leaves the list at its own top while the bar expands, and the indicator takes that for a pull. The indicator can start a pull from
+  an update/overscroll notification as well as from the drag's start, so the check is made once at `ScrollStartNotification` and held
+  for the whole drag.
+- **Freezing the header on the canvas tab (a drag on the app bar itself):** `NeverScrollableScrollPhysics` on the `NestedScrollView` does not
+  stop a drag on the bar (the outer position's `canDrag` comes from extents, not physics), and `expandedHeight` alone changes nothing
+  (it already defaults to title row + bottom). What works: `CustomSliverAppBar(isTitleCollapsible: false)` (passes
+  `collapsedHeight: toolbarHeight`, so a pinned + floating bar with a bottom has no collapse range; default `true` keeps every other
+  screen as it was) **and** the standard overlap recipe — the bar wrapped in `SliverOverlapAbsorber`, each tab's first sliver a
+  `SliverOverlapInjector` — because without the absorber the header's whole height counts as outer scroll extent and the body slides up
+  under the bar however small its collapse range is. The flag is switched on only after the header has animated back to offset 0 (changing
+  the bar's size while collapsed would jump it) and off as soon as the list tab is the shown one. The injector asserts without an absorber,
+  so both are always present.
+- **The hierarchy is a canvas** (`utils/company_hierarchy_canvas.dart`), after the Employee Hierarchy's: `layoutCompanyHierarchy` (pure
+  Dart, tested) puts holders in a row above the root, the root with its sister concerns on both sides (alternating, a dashed line behind
+  the row) and the held companies below, every row centred on the root; ownership lines are solid with arrowheads, in one path so a shared
+  trunk is one stroke. `CompanyHierarchyCanvas` is an `InteractiveViewer` (pan, pinch, double-tap zoom) with its own
+  `CompanyHierarchyViewportController` (zoom in / out, fit); it reuses `OrgChartGridPainter` and `OrgChartOverlayButtons`. A fit never goes
+  below 50 % (a wider drawing opens at 50 %, over the root; the fit button shows all of it). `CompanyHierarchyPanel` adds the zoom / fit /
+  full-screen buttons, the legend and the states (building, failed + Retry, "no associated relationships"); `CompanyHierarchyFullScreenPage`
+  shows the same panel from the app-wide provider (zoom readout, refresh, tapping a company re-roots it in place). Tapping a card makes
+  that company the root (and the list's company, as the web does) after the double-tap window (~300 ms). Cards ignore the text scale and
+  have a fixed size; the caption chip scales down to one line.
+- **A canvas tab must not scroll, and must not collapse the app bar** (a list's collapsing app bar is wanted; a canvas that grows and
+  pushes its strip under the bar is not). What did *not* work, in this order: locking the `NestedScrollView`'s `physics` (its "can drag"
+  answer is worked out only when a scroller attaches or the sizes change, so the header's drag recogniser outlived the change — and
+  `ScrollableState.setCanDrag` may only be called during layout), and putting the canvas in a scroll view with its own controller
+  (`primary: false`) — that kept *that* scroller from moving the header but left the canvas competing with it. What works:
+  (1) **the canvas is not inside any scroll view**: the tab is a `Column` of a shrink-wrapped, `primary: false` strip of counts (its own
+  controller, so it is not coordinated with the header; it is the pull-down handle the single `RefreshIndicator` hears) and the canvas
+  card; (2) **the viewer's pan recogniser claims a drag after 8 px instead of 36** — `InteractiveViewer` wrapped in a `MediaQuery` whose
+  `gestureSettings` is `DeviceGestureSettings(touchSlop: 4)` — so it wins before the header's vertical drag (18 px) or the tab swipe
+  (18 px) can, in either direction; (3) the `TabBarView`'s physics still go `NeverScrollableScrollPhysics` while a finger is on the canvas
+  (`onTouchChanged`, a `ValueNotifier`) as a second guard, and opening the tab animates the outer controller back to 0 so a header
+  collapsed by the list expands again (its filter button lives there). `hierarchy/{company_id}/` is `{company, parent_companies,
+  subsidiaries, sister_concerns}`; `selectCompany` ignores an id outside `companies`.
+- **List card:** header row (type chip, validity chip, history menu); then **the two companies in two translucent blue-grey boxes side by
+  side with an arrow between them** (`IntrinsicHeight` row of `_CompanyBox` + a type-coloured `arrow_forward_rounded`; keys
+  `card-from` / `card-to`); then the stake, period, notes and created date as plain wrapped `TitleValueText`s, no box.
+- **Test notes:** the scrollable `TabBar`'s second tab is off screen at phone width — drag the `TabBar`, don't `ensureVisible` it (that
+  scrolls the app bar away); a card on the canvas is tapped through the double-tap window (`pump(400ms)`); a pan needs several small
+  moves after a frame (the move that wins the gesture is lost); `tester.getSize` ignores the canvas transform (use corner differences); the
+  indicator needs a pull of a quarter of the page, so the tall test window needs ~160 steps of 12 px.
+- **Stake is a `DecimalField`** (`"51.00"`), read from a string or a number; typed with at most 3 digits + 2 decimals and 0–100
+  (`ownershipPercentageFormatter`), shown `51%` / `51.5%`. "Majority" is above 50.
+- **Edit does not move a relationship.** Create picks both companies (each dropdown leaves out the other's pick; the target starts on the
+  first other company, the type on Subsidiary, as the web does); edit shows them in the banner, read-only, and sends everything *but* the
+  companies (`toJson(includeCompanies: false)`), so an emptied stake / date / note clears. Rules mirror the server: from ≠ to, end ≥ start,
+  stake 0–100; a duplicate (same two companies and type) comes back as a 400 whose message is toasted.
+- **`CompanyRelationshipFlow`** (source box → type chip + stake → target box) is the details hero *and* the form's live preview. The two
+  company boxes / rows link to `AppRoutes.companyDetails` **only when the user may view companies** (`company` / `view`, checked by the
+  details provider with the others).
+- **Details** = flow card, specifications, the network of **both** companies (two `hierarchy/` calls after the record is on screen; a
+  failure only says "unavailable"), audit. Delete is on the details page only (the card's menu is history only); it removes just the link.
+- **Create** goes back to page 1; when the list's company is neither end of the new record the list moves to the `from` company. The create
+  action is hidden with fewer than two companies.
+- Not exercised against a live backend (shapes from the serializers and the web). The splash destination was switched to this route, as
+  the previous features' commits did.
+
 ### Attendance Records file split
 
 `lib/screens/attendance/` — reference example of the
