@@ -2435,4 +2435,44 @@ class ApiEndpoints {
       '/service_payroll/payroll-runs/erp-cash-accounts/';
   static const String bankAdviceTemplates =
       '/service_payroll/payroll/bank-advice-templates/';
+  static const String payrollRunErpChequeBooks =
+      '/service_payroll/payroll-runs/erp-cheque-books/';
+
+  // Payroll Disbursement (`payroll-disbursement` or `payroll-run-management`,
+  // service_payroll): the queue of approved runs with somebody left to pay, one
+  // run's records / payments / holds, and the writes that pay or hold a salary.
+  static const String payrollDisbursementBaseUrl =
+      '/service_payroll/payroll/disbursement';
+  static const String payrollDisbursementUtils =
+      '$payrollDisbursementBaseUrl/utils/';
+  static const String payrollDisbursementRuns =
+      '$payrollDisbursementBaseUrl/runs/';
+  static const String payrollDisbursementSummary =
+      '$payrollDisbursementBaseUrl/summary/';
+  static const String payrollDisbursementSettingsRead =
+      '$payrollDisbursementBaseUrl/settings/';
+  static const String payrollDisbursementHoldCategories =
+      '$payrollDisbursementBaseUrl/hold-categories/';
+  static const String payrollDisbursementHolds =
+      '$payrollDisbursementBaseUrl/holds/';
+  static const String payrollDisbursementReleaseHolds =
+      '$payrollDisbursementBaseUrl/holds/release/';
+  static String payrollDisbursementRun(String pk) =>
+      '$payrollDisbursementBaseUrl/$pk/';
+  static String payrollDisbursementRecords(String pk) =>
+      '$payrollDisbursementBaseUrl/$pk/records/';
+  static String payrollDisbursementPayments(String pk) =>
+      '$payrollDisbursementBaseUrl/$pk/payments/';
+  static String payrollDisbursementDisburse(String pk) =>
+      '$payrollDisbursementBaseUrl/$pk/disburse/';
+  static String payrollDisbursementHold(String pk) =>
+      '$payrollDisbursementBaseUrl/$pk/hold/';
+  // Whether ERP can take a posting for the company, and what is missing.
+  static const String payrollRunErpAccountingStatus =
+      '/service_payroll/payroll-runs/erp-accounting-status/';
+  // The salary advice letters raised against a run (`?payroll_run_id=`), and
+  // one letter with its lines.
+  static const String bankAdviceBaseUrl = '/service_payroll/payroll/bank-advice';
+  static const String bankAdviceList = '$bankAdviceBaseUrl/';
+  static String bankAdviceDetail(String pk) => '$bankAdviceBaseUrl/$pk/';
 }

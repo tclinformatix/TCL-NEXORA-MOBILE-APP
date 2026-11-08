@@ -593,6 +593,21 @@ than the screen as a whole. Instead:
   `builder`. That is what lets `EntityFilterDropdown` keep showing a server-searched selection when the sheet
   is reopened.
 
+**A paginated tab with a selection mode** (Payroll Disbursement's To Pay and On Hold tabs — see its case study) is
+the two patterns above combined, plus three rules the plain versions never needed:
+
+- **The selection outlives the page.** Page navigation, search and filters do not clear it, so the provider keeps
+  the ticked *rows* (not just ids: the bulk bar and the confirmation need their amounts) next to the
+  `SelectionModeMixin` set. `SelectionModeBar.selectableCount` is the **total matching** (`count`), and Select All
+  fetches everyone the current filter and search match (the endpoint answers the whole filtered list when `page` is
+  omitted) rather than ticking one page. Safe only if the server re-validates each ticked row on the write.
+- **The bar sits under the search field, not above it.** The tab's search field (with the filter icon as `suffix`)
+  stays first; `SelectionModeBar` and a one-line "n ticked · amount" follow it; the FAB slot becomes a
+  `BulkActionBar`. Outside selection mode the FAB offers the entry point ("Select Employees") next to the tab's
+  other action, as an `ExpandableFab` of two or a plain `FloatingActionButton` of one.
+- **Tabs keep their state.** Each tab mixes in `AutomaticKeepAliveClientMixin` so swiping away does not dispose its
+  list, filters and ticks; the list loads on first build (`status == initial`), not on every build.
+
 ### Step-by-step list screen (a chain of dependent selections)
 
 For a feature whose main list endpoint has **several mandatory scope params** (e.g. Signatory Layers needs
@@ -3907,6 +3922,83 @@ Tests: `test/helpers/payroll_settings_fixtures.dart` (three fake repositories), 
   form sheet's Cancel + submit row overflows 420px in the test font (excused in `_tallPhone`).
 - Not exercised against a live backend (shapes from the serializers, the model and the web). The splash destination was switched to
   this route, as the previous features' commits did.
+
+### Payroll Disbursement (`lib/screens/payroll/`)
+
+Feature key `payroll-disbursement` = `PermissionFeature.payrollDisbursement`, group `payroll` (sidebar priority 4; the registry and
+`featurePriorities` entries existed, the route did not — `resolveRoute` gained a case). Built from
+`service_payroll/views/payroll/payroll_disbursement.py`, `utils_payroll_disbursement_workspace.py`, `PayrollUtils.mark_as_paid` and the web's
+`payroll/payroll-disbursement/` (queue + run page) with `PayrollDisbursementModal`. **No API doc `.txt` existed** — the backend was the spec.
+
+**Permissions are an OR across two features.** View and `mark-as-pay` are accepted from `payroll-disbursement` *or* `payroll-run-management`
+(where paying lived before this page), so `PayrollDisbursementPermissions` (`payroll_disbursement_provider.dart`, shared by the queue and the
+run page) checks both in one `bulkCheckPermissions` call and ORs them. `hold` and `release-hold` are **new actions on `payroll-disbursement`
+only** (`PermissionAction.hold` / `.releaseHold`) — deliberately separate, so whoever stops a salary need not be who restarts it. The
+constructor takes the permission object so tests can grant without a `BuildContext`.
+
+**Layout (the user's brief, not the web's):**
+- **Queue** (`PayrollDisbursementScreen`): a plain paginated list (search + filter icon → end drawer: company, location, pay period; location
+  and pay period are server-searched `PagedOptionList`s batched into one utils call). The web's **KPI strip is a bottom sheet** behind an
+  app-bar icon (`PayrollDisbursementSummarySheet`, five `AnalyticsKpiTile`s + the stacked progress bar; the On Hold tile opens the register),
+  and the web's **Salary Holds** modal is a second app-bar icon (badge = held count) opening `PayrollHoldRegisterSheet`.
+- **Run page** (`PayrollDisbursementDetailsScreen`): seven tabs — **Overview** (everything the web shows *above* its tabs: run card, ERP /
+  not-approved notes, four KPI tiles that jump to To Pay / On Hold, progress bar), **To Pay**, **On Hold**, **Paid**, **Payments**, **Bank
+  Advices**, **Vouchers**. The Payroll Run feature is not built, so the web's "Payroll Run" button is an app-bar icon that toasts
+  `showPayrollNavigationPlaceholder('The payroll run')`, and opening a bank advice does the same; nothing else navigates there.
+- **Every paginated tab** follows the [List tab](#list-tab-a-paginated-list-hosted-inside-a-screens-tab) pattern: own nested `Scaffold`,
+  `PayrollSearchBar` (debounced search, filter icon with a count badge) → `FeatureFilterBottomSheet`, `PayrollPageBar`. **To Pay** and **On
+  Hold** add the selection mode described there (hold / disburse; release), **Paid** filters by payment-date range + location, **Payments**
+  is search-only (no filter icon: it has nothing to filter by).
+
+**Files:** `models/payroll/payroll_disbursement_models.dart`; `repositories/payrollRepositories/payroll_disbursement_repository.dart`
+(also `implements ErpDisbursementLookups` — the payroll run's own `erp-bank-accounts` / `erp-cash-accounts` / `erp-cheque-books` proxies, gated
+on `mark-as-pay`); providers `PayrollDisbursementProvider` (queue), `PayrollDisbursementDetailsProvider` (run; mixes in
+`SelectionModeMixin<String>` + `SalaryAdvanceErpPickersMixin`) — both app-wide — and `PayrollHoldsProvider` (`SelectionModeMixin<int>`, **not**
+app-wide) plus `payroll_paged_list.dart`; screens `payroll_disbursement_screen.dart`, `payroll_disbursement_details_screen.dart` and its tabs
+`payroll_disbursement_{overview,records,ledger}_tab.dart` + `payroll_holds_panel.dart`; `modals/payroll_disbursement_{summary_modal,
+hold_modals,pay_modal,pay_steps}.dart` (the existing `payroll_disbursement_modals.dart` is the *defaults* sheet from Payroll Settings);
+`utils/payroll_{disbursement_utils,disbursement_widgets,disbursement_cards,batch_controller}.dart`. Tests: `test/helpers/payroll_disbursement_fixtures.dart`
+(a fake repository holding a run of people that pages, filters and pays), `test/{models,providers,widgets}/payroll_disbursement_*` and
+`payroll_batch_controller_test.dart`.
+
+- **`PayrollPagedList<T>`** (`payroll_paged_list.dart`) is the state of one server-paginated list (rows, status, search, page, a stale-response
+  token) that a provider holds one of per list and drives with its own `notifyListeners` — the run page has four, the queue one. It is the
+  paged counterpart of `PagedOptionList` and the thing to reuse before hand-rolling `_page` / `_totalPages` / `_pageSize` again.
+- **One shared run-page provider, so guard it.** `PayrollDisbursementDetailsProvider` is app-wide, so what it holds belongs to the *previous* run
+  until the new page resets it. The screen calls `resetDataAndState()` then `startRun(id)` (which sets the id before the permission check, so a
+  tab built early already knows its run) and renders a spinner while `provider.runId != widget.runId`. It then loads the run, the advices and
+  **the first page of To Pay** together: that last one is what brings the whole-run `counts` per state for the Overview tile and the tab titles.
+- **The On Hold list is its own provider, owned by the run screen's `State`** (created in `initState`, provided with `.value`, disposed with
+  the screen), because holding from the To Pay tab — a details-provider action — must reload it (`onHoldsChanged`) and releasing must refresh the
+  run (`onChanged`). The company register creates the same provider in the sheet's state. `canRelease` is settable because the permission check
+  finishes after the provider exists.
+- **Holds and releases refuse nobody client-side beyond "can this row be ticked"**: only a still-active hold can be ticked to release; only a
+  payable (not paid, not held) record can be ticked to pay or hold. A refused hold / release / disbursement keeps the selection and the form.
+- **The pay form is a five-step sheet whose logic lives in `PayrollBatchController`** (a plain `ChangeNotifier`, unit-tested without widgets):
+  Employees (batch source: choose people or a bank advice; search, location, selected / not selected / everyone) → Amounts (all or part; % or
+  fixed bulk-apply) → Payment (date, advice reference, method, account, cheque book / mode / payee / post-dated) → Exceptions (people paid
+  differently, own method + account; cheque exceptions share one exception book) → Review (by method, by location, who, total, what blocks it).
+  Exceptions disappears when the company turned overrides off; Amounts when paying an advice (the letter's lines are the amounts). The body is
+  `buildPayload()`: `employee_ids`, `payment_date`, `amounts` **only for part-payments** (a full batch sends none, exactly as before), and
+  `disbursement{method, erp_bank_account_id, erp_cash_account_id, bank_advice_id, bank_advice_ref, cheque?, exception_cheque?, overrides[]}`.
+  Facts worth keeping: `PER_EMPLOYEE` (the shipped default) is not a method the picker shows, so the form opens on **Bank** (as the web); an
+  override only carries the account that belongs to its method; a cheque book decides the account it is drawn on; `bank_advice_id` is sent only
+  in advice mode; an advice line asking for more than is now owed blocks the batch (the server would refuse it). A refusal keeps the form open
+  (`disburse` answers `null`) because ERP's message names the account to set and nothing was changed.
+- **Reuse:** the form's pickers are `SalaryAdvanceErpPickersMixin` + the salary-advance `SalaryAdvancePaymentMethod` / models, loaded on open,
+  so a payment looks and behaves like a loan or advance disbursement. **Left out on purpose** (not in the brief, belong to features not built):
+  generating / issuing a bank advice, the cost-centre picker for a consolidated cheque (blank derives it from the first employee, as the web's
+  default), the emergency-request banner on records, and the voucher links into accounting.
+- **A trap that cost a test:** `SalaryAdvanceErpPickersMixin.clearErpChequeBooks()` *notifies*. Calling it from the pay sheet's `initState`
+  threw "setState() during build" — use `resetErpPickers()` (silent) there.
+- **Test traps met here:** `EntityFilterDropdown` / `CustomTextFormField` labels and `TitleValueText` values are rich text (`find.text(..,
+  findRichText: true)`, or the `_field(label)` helper); a scrollable `TabBar`'s later tabs sit off-screen in the test font — **swipe the bar**
+  rather than `ensureVisible` (which also scrolls the collapsing header and puts the page under it); `SelectionModeBar`'s Cancel is pushed off
+  a 420px screen by the test font, so assert via Select All / Deselect All instead.
+- The splash destination now opens this route, as the previous features' commits did for theirs.
+- Not exercised against a live backend (shapes from the serializers, `run_progress`, the workspace utils and the web page). Looked at as
+  rendered images (queue, overview sheet, hold register, run overview, To Pay and its selection mode, filter sheet, hold sheet, advices, every
+  pay-form step).
 
 ### Attendance Records file split
 

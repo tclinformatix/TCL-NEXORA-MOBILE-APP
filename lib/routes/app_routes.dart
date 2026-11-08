@@ -68,6 +68,8 @@ import '../screens/messFooding/mess_fooding_config_screen.dart';
 import '../screens/messFooding/mess_fooding_management_details_screen.dart';
 import '../screens/messFooding/mess_fooding_management_screen.dart';
 import '../screens/payroll/attendance_pay_rules_screen.dart';
+import '../screens/payroll/payroll_disbursement_details_screen.dart';
+import '../screens/payroll/payroll_disbursement_screen.dart';
 import '../screens/payroll/payroll_reports_screen.dart';
 import '../screens/payroll/payroll_settings_screen.dart';
 import '../screens/salary/bonus_record_details_screen.dart';
@@ -262,6 +264,9 @@ class AppRoutes {
   static const String payrollSettings = '/payroll/payroll-settings';
   static const String attendancePayRules =
       '/payroll/payroll-settings/attendance-pay-rules';
+  static const String payrollDisbursement = '/payroll/payroll-disbursement';
+  static const String payrollDisbursementDetails =
+      '/payroll/payroll-disbursement-details';
   static const String payrollReports = '/payroll/reports';
   static const String payrollReport = '/payroll/report';
 
@@ -565,6 +570,7 @@ class AppRoutes {
     if (groupKey == 'payroll') {
       return switch (featureName) {
         'payroll-settings' => AppRoutes.payrollSettings,
+        'payroll-disbursement' => AppRoutes.payrollDisbursement,
         'payroll-reports' => AppRoutes.payrollReports,
         'payroll-report' => AppRoutes.payrollReport,
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
@@ -861,6 +867,11 @@ class AppRoutes {
       return AttendancePayRulesScreen(
         initialCompanyId: args is int ? args : null,
       );
+    },
+    payrollDisbursement: (context) => const PayrollDisbursementScreen(),
+    payrollDisbursementDetails: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments as int;
+      return PayrollDisbursementDetailsScreen(runId: args);
     },
     payrollReports: (context) => const PayrollReportsScreen(),
     payrollReport: (context) => const PayrollReportScreen(),

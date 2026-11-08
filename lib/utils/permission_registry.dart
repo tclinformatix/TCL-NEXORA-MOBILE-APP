@@ -202,6 +202,11 @@ class PermissionAction {
   static const approve = "approve";
   static const finalize = "finalize";
   static const markAsPay = "mark-as-pay";
+
+  /// Payroll Disbursement only: stopping a salary, and (separately, so that
+  /// whoever stops one need not be who restarts it) releasing the stop.
+  static const hold = "hold";
+  static const releaseHold = "release-hold";
   static const reject = "reject";
   static const analysis = "analysis";
   static const generate = "generate";

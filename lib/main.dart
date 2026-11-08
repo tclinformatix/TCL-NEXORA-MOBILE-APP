@@ -223,9 +223,12 @@ import 'repositories/businessCompanyRepositories/company_repository.dart';
 import 'repositories/businessCompanyRepositories/employee_id_settings_repository.dart';
 import 'repositories/businessCompanyRepositories/industry_repository.dart';
 import 'providers/payrollProviders/attendance_pay_rule_provider.dart';
+import 'providers/payrollProviders/payroll_disbursement_details_provider.dart';
+import 'providers/payrollProviders/payroll_disbursement_provider.dart';
 import 'providers/payrollProviders/payroll_disbursement_settings_provider.dart';
 import 'providers/payrollProviders/payroll_settings_provider.dart';
 import 'repositories/payrollRepositories/attendance_pay_rule_repository.dart';
+import 'repositories/payrollRepositories/payroll_disbursement_repository.dart';
 import 'repositories/payrollRepositories/payroll_disbursement_settings_repository.dart';
 import 'repositories/payrollRepositories/payroll_settings_repository.dart';
 import 'services/download_manager.dart';
@@ -468,6 +471,11 @@ Future<void> main() async {
         ),
         Provider(
           create: (context) => PayrollDisbursementSettingsRepository(
+            apiService: context.read<ApiService>(),
+          ),
+        ),
+        Provider(
+          create: (context) => PayrollDisbursementRepository(
             apiService: context.read<ApiService>(),
           ),
         ),
@@ -1005,6 +1013,16 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => PayrollDisbursementSettingsProvider(
             repository: context.read<PayrollDisbursementSettingsRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => PayrollDisbursementProvider(
+            repository: context.read<PayrollDisbursementRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => PayrollDisbursementDetailsProvider(
+            repository: context.read<PayrollDisbursementRepository>(),
           ),
         ),
         ChangeNotifierProvider(

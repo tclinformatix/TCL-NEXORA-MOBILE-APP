@@ -284,14 +284,15 @@ class _EmptyChart extends StatelessWidget {
   }
 }
 
-class _ChartLegend extends StatelessWidget {
+class ChartLegend extends StatelessWidget {
   final List<ChartDataPoint> data;
   final Color fallbackColor;
   final TextStyle? labelStyle;
   final ChartValueFormatter valueFormatter;
   final bool showPercentages;
 
-  const _ChartLegend({
+  const ChartLegend({
+    super.key,
     required this.data,
     required this.fallbackColor,
     required this.valueFormatter,
@@ -589,6 +590,7 @@ class AppStackedBarChart extends StatefulWidget {
   final double borderRadius;
   final bool showLegend;
   final bool showLegendPercentages;
+  final bool forceEmpty;
   final TextStyle? legendLabelStyle;
   final TextStyle? tooltipTextStyle;
   final ChartValueFormatter valueFormatter;
@@ -606,6 +608,7 @@ class AppStackedBarChart extends StatefulWidget {
     this.borderRadius = 8,
     this.showLegend = false,
     this.showLegendPercentages = false,
+    this.forceEmpty = true,
     this.legendLabelStyle,
     this.tooltipTextStyle,
     this.valueFormatter = _defaultValueFormatter,
@@ -629,7 +632,7 @@ class _AppStackedBarChartState extends State<AppStackedBarChart> {
       order: widget.dataOrder,
       limit: widget.itemLimit,
     );
-    if (selected.isEmpty) {
+    if (widget.forceEmpty && selected.isEmpty) {
       return _EmptyChart(height: widget.height, label: widget.emptyLabel);
     }
 
@@ -711,7 +714,7 @@ class _AppStackedBarChartState extends State<AppStackedBarChart> {
       children: [
         chart,
         const SizedBox(height: 10),
-        _ChartLegend(
+        ChartLegend(
           data: selected,
           fallbackColor: widget.fallbackColor,
           valueFormatter: widget.valueFormatter,
@@ -908,7 +911,7 @@ class _AppDonutChartState extends State<AppDonutChart> {
       children: [
         chart,
         const SizedBox(height: 8),
-        _ChartLegend(
+        ChartLegend(
           data: selected,
           fallbackColor: widget.fallbackColor,
           valueFormatter: widget.valueFormatter,
