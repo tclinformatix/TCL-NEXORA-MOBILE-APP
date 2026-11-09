@@ -1,8 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../models/payroll/payroll_disbursement_models.dart';
 import '../../providers/payrollProviders/payroll_disbursement_details_provider.dart';
+import '../../theme/app_theme.dart';
 import '../../utils/common_primitives.dart';
+import '../../widgets/general/chips.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'payroll_disbursement_actions.dart';
 import 'utils/payroll_disbursement_cards.dart';
@@ -201,72 +204,507 @@ class _PayrollAdvicesTabState extends State<PayrollAdvicesTab>
   }
 }
 
-/// The **Vouchers** tab: the accounting trail of the run — the accrual that
-/// booked the month's payroll and one voucher per payment batch. A voucher is
-/// raised Submitted and moves no ledger balance until finance posts it.
+/// The **Vouchers** tab, as the web page lays it out: **Linked Documents** (the
+/// run → accrual → advice → payment batch → voucher chain) above **Ledger
+/// Vouchers** (every voucher in the order the money moved). Both cards are
+/// always there; an empty run says so inside them rather than replacing the
+/// page.
+///
+/// The accrual recognises the salary expense and is posted once, on approval;
+/// a disbursement voucher settles it and there is one per payment batch. A
+/// voucher is raised Submitted and moves no ledger balance until finance posts
+/// it. Retrying a failed posting, and opening a voucher in accounting, belong
+/// to screens the app does not have yet.
 class PayrollVouchersTab extends StatelessWidget {
   const PayrollVouchersTab({super.key});
 
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<PayrollDisbursementDetailsProvider>();
-    final vouchers = provider.run?.vouchers;
-    final theme = Theme.of(context);
+    final run = provider.run;
+    final vouchers = run?.vouchers ?? const PayrollRunVouchers();
 
     return RefreshIndicator(
       onRefresh: provider.refreshAfterChange,
-      child: CustomScrollView(
-        slivers: [
-          if (vouchers == null || vouchers.isEmpty)
-            const PayrollListMessage(
-              icon: Icons.description_outlined,
-              title: 'No Vouchers Yet',
-              message:
-                  'No accounting voucher has been raised for this run. One is '
-                  'posted for the payroll accrual, and one for each payment '
-                  'batch.',
-            )
-          else
-            SliverPadding(
-              padding: const EdgeInsets.only(top: 8, bottom: 24),
-              sliver: SliverList.list(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                    child: Wrap(
-                      spacing: 24,
-                      runSpacing: 4,
-                      children: [
-                        Text(
-                          'Raised ${payrollMoney(vouchers.totalPosted)}',
-                          style: theme.textTheme.labelLarge,
-                        ),
-                        if (vouchers.awaitingPostingCount > 0)
-                          Text(
-                            '${vouchers.awaitingPostingCount} awaiting posting '
-                            '(${payrollMoney(vouchers.totalAwaitingPosting)})',
-                            style: theme.textTheme.labelLarge,
-                          ),
-                      ],
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        children: [
+          _LinkedDocumentsCard(
+            runName: run?.runName ?? 'This run',
+            periodName: run?.payPeriodName ?? '',
+            vouchers: vouchers,
+            advices: provider.advices,
+          ),
+          const SizedBox(height: 12),
+          _LedgerVouchersCard(vouchers: vouchers),
+        ],
+      ),
+    );
+  }
+}
+
+/// A bordered section with an icon + title header, like the web's cards.
+class _VoucherSection extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String? trailing;
+  final List<Widget> children;
+
+  const _VoucherSection({
+    required this.icon,
+    required this.title,
+    required this.children,
+    this.trailing,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      decoration: ShapeDecoration(
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: theme.dividerColor),
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Row(
+              spacing: 8,
+              children: [
+                Icon(icon, size: 20, color: AppTheme.primaryColor),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
-                  if (vouchers.accrual != null)
-                    PayrollVoucherCard(
-                      title: 'Payroll accrual',
-                      voucher: vouchers.accrual!,
-                    ),
-                  for (final v in vouchers.disbursements)
-                    PayrollVoucherCard(
-                      title: v.batchSeq.isEmpty
-                          ? 'Payment batch'
-                          : 'Payment batch ${v.batchSeq}',
-                      voucher: v,
+                ),
+                if (trailing != null)
+                  Text(trailing!, style: theme.textTheme.labelLarge),
+              ],
+            ),
+          ),
+          Divider(height: 1, color: theme.dividerColor),
+          ...children,
+        ],
+      ),
+    );
+  }
+}
+
+/// One document in the chain: what it is, its number and a line under it.
+/// Muted when it does not exist (yet) or was reversed.
+class _TraceStep extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+  final String? sub;
+  final bool muted;
+
+  const _TraceStep({
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.sub,
+    this.muted = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Opacity(
+      opacity: muted ? 0.6 : 1,
+      child: Container(
+        constraints: const BoxConstraints(minWidth: 130, maxWidth: 190),
+        padding: const EdgeInsets.all(8),
+        decoration: ShapeDecoration(
+          color: theme.colorScheme.surfaceContainerHighest.withAlpha(110),
+          shape: RoundedSuperellipseBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          spacing: 2,
+          children: [
+            Row(
+              spacing: 4,
+              children: [
+                Icon(icon, size: 14, color: AppTheme.primaryColor),
+                Expanded(
+                  child: Text(
+                    label.toUpperCase(),
+                    style: theme.textTheme.labelSmall,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+            Text(
+              value,
+              style: theme.textTheme.bodySmall?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            if (sub != null && sub!.isNotEmpty)
+              Text(sub!, style: theme.textTheme.labelLarge),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TraceArrow extends StatelessWidget {
+  const _TraceArrow();
+
+  @override
+  Widget build(BuildContext context) =>
+      const Icon(Icons.arrow_forward_rounded, size: 16);
+}
+
+class _TraceRow extends StatelessWidget {
+  final List<Widget> steps;
+
+  const _TraceRow({required this.steps});
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: steps,
+    );
+  }
+}
+
+/// Run → accrual, then one row per payment batch (advice → batch → voucher). An
+/// advice raised but not yet paid has a row of its own, since "raised, not yet
+/// paid" is a state somebody needs to see.
+class _LinkedDocumentsCard extends StatelessWidget {
+  final String runName;
+  final String periodName;
+  final PayrollRunVouchers vouchers;
+  final List<PayrollBankAdvice> advices;
+
+  const _LinkedDocumentsCard({
+    required this.runName,
+    required this.periodName,
+    required this.vouchers,
+    required this.advices,
+  });
+
+  /// `(voucher, advice)` per batch: vouchers keyed by batch, advices attached
+  /// to theirs, the rest standing alone.
+  List<({PayrollVoucherLink? voucher, PayrollBankAdvice? advice})> _batches() {
+    final byBatch =
+        <String, ({PayrollVoucherLink? voucher, PayrollBankAdvice? advice})>{};
+    for (final (i, v) in vouchers.disbursements.indexed) {
+      byBatch[v.batchSeq.isEmpty ? 'voucher-$i' : v.batchSeq] = (
+        voucher: v,
+        advice: null,
+      );
+    }
+    for (final a in advices) {
+      final key = a.disbursementBatchSeq;
+      if (key.isNotEmpty && byBatch.containsKey(key)) {
+        byBatch[key] = (voucher: byBatch[key]!.voucher, advice: a);
+      } else {
+        byBatch['advice-${a.id}'] = (voucher: null, advice: a);
+      }
+    }
+    return byBatch.values.toList(growable: false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final accrual = vouchers.accrual;
+    final batches = _batches();
+
+    return _VoucherSection(
+      icon: Icons.link_rounded,
+      title: 'Linked Documents',
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 10,
+            children: [
+              _TraceRow(
+                steps: [
+                  _TraceStep(
+                    icon: Icons.event_note_outlined,
+                    label: 'Payroll Run',
+                    value: runName,
+                    sub: periodName,
+                  ),
+                  const _TraceArrow(),
+                  if (accrual != null)
+                    _TraceStep(
+                      icon: Icons.description_outlined,
+                      label: 'Salary Accrual',
+                      value: accrual.voucherNo.isEmpty
+                          ? 'Raised'
+                          : accrual.voucherNo,
+                      sub:
+                          '${accrual.status} · ${payrollMoney(accrual.amount)}',
+                      muted: accrual.status == 'REVERSED',
+                    )
+                  else
+                    const _TraceStep(
+                      icon: Icons.description_outlined,
+                      label: 'Salary Accrual',
+                      value: 'Not raised',
+                      sub: 'Posts when the run is approved',
+                      muted: true,
                     ),
                 ],
               ),
+              if (batches.isEmpty)
+                Text(
+                  'Nothing has been paid yet. Once a batch is disbursed, the '
+                  'advice it was paid against and the voucher that recorded it '
+                  'appear here together.',
+                  style: theme.textTheme.labelLarge,
+                )
+              else
+                for (final batch in batches) ...[
+                  Divider(height: 1, color: theme.dividerColor),
+                  _TraceRow(
+                    steps: [
+                      if (batch.advice != null)
+                        _TraceStep(
+                          icon: Icons.mail_outline_rounded,
+                          label: 'Bank Advice',
+                          value: batch.advice!.referenceNo,
+                          sub:
+                              '${batch.advice!.locationNames.isEmpty ? 'selected employees' : batch.advice!.locationNames}'
+                              ' · ${batch.advice!.statusDisplay.isEmpty ? batch.advice!.status : batch.advice!.statusDisplay}',
+                        )
+                      else
+                        const _TraceStep(
+                          icon: Icons.mail_outline_rounded,
+                          label: 'Bank Advice',
+                          value: 'None',
+                          sub: 'Paid without a letter',
+                          muted: true,
+                        ),
+                      const _TraceArrow(),
+                      if (batch.voucher != null) ...[
+                        _TraceStep(
+                          icon: Icons.payments_outlined,
+                          label: 'Payment Batch',
+                          value: batch.voucher!.batchSeq.isEmpty
+                              ? '—'
+                              : batch.voucher!.batchSeq,
+                          sub: batch.voucher!.postedAt == null
+                              ? 'not posted'
+                              : payrollDate(batch.voucher!.postedAt),
+                        ),
+                        const _TraceArrow(),
+                        _TraceStep(
+                          icon: Icons.receipt_outlined,
+                          label: 'Disbursement Voucher',
+                          value: batch.voucher!.voucherNo.isEmpty
+                              ? 'Raised'
+                              : batch.voucher!.voucherNo,
+                          sub:
+                              '${batch.voucher!.status} · ${payrollMoney(batch.voucher!.amount)}',
+                          muted: batch.voucher!.status == 'REVERSED',
+                        ),
+                      ] else
+                        _TraceStep(
+                          icon: Icons.payments_outlined,
+                          label: 'Payment',
+                          value: 'Awaiting disbursement',
+                          sub:
+                              '${payrollMoney(batch.advice?.totalAmount ?? 0)} advised',
+                          muted: true,
+                        ),
+                    ],
+                  ),
+                ],
+              if (vouchers.awaitingPostingCount > 0) ...[
+                Divider(height: 1, color: theme.dividerColor),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 8,
+                  children: [
+                    SolidColorChip(
+                      label:
+                          '${vouchers.awaitingPostingCount} awaiting posting',
+                      color: Colors.orange,
+                      labelStyle: theme.textTheme.labelLarge?.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    Expanded(
+                      child: Text(
+                        '${payrollMoney(vouchers.totalAwaitingPosting)} is '
+                        'raised in ERP but moves no balance until a finance '
+                        'user posts it.',
+                        style: theme.textTheme.labelLarge,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Every voucher the run produced, in the order the money moved. Empty, it
+/// says what posts when; a failure shows ERP's own message, which names the
+/// account to set or the employees still needing a cost centre.
+class _LedgerVouchersCard extends StatelessWidget {
+  final PayrollRunVouchers vouchers;
+
+  const _LedgerVouchersCard({required this.vouchers});
+
+  static String _label(PayrollVoucherLink v, int batchCount, int index) {
+    if (v.isAccrual) return 'Salary accrual';
+    if (v.paymentMethod.isNotEmpty) {
+      return 'Salary disbursement — ${v.paymentMethod.toLowerCase()}';
+    }
+    return batchCount > 1
+        ? 'Salary disbursement — batch ${index + 1}'
+        : 'Salary disbursement';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    if (vouchers.isEmpty) {
+      return _VoucherSection(
+        icon: Icons.description_outlined,
+        title: 'Ledger Vouchers',
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+            child: Text(
+              'Nothing has reached the ledger yet. The salary accrual posts '
+              'when the run is approved, and a disbursement voucher when it is '
+              'marked paid.',
+              style: theme.textTheme.labelLarge,
+              textAlign: TextAlign.center,
             ),
+          ),
         ],
-      ),
+      );
+    }
+
+    final rows = <(String, PayrollVoucherLink)>[
+      if (vouchers.accrual != null) ('Salary accrual', vouchers.accrual!),
+      for (final (i, v) in vouchers.disbursements.indexed)
+        (_label(v, vouchers.disbursements.length, i), v),
+    ];
+
+    return _VoucherSection(
+      icon: Icons.description_outlined,
+      title: 'Ledger Vouchers',
+      trailing: '${payrollMoney(vouchers.totalPosted)} posted',
+      children: [
+        if (vouchers.hasFailure)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            color: AppTheme.dangerColor.withAlpha(30),
+            child: Text(
+              "A voucher for this run could not be posted. The message below "
+              "is ERP's own — fix what it names, then retry.",
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: AppTheme.dangerColor,
+              ),
+            ),
+          ),
+        for (final (i, (label, v)) in rows.indexed) ...[
+          if (i > 0) Divider(height: 1, color: theme.dividerColor),
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 4,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('${i + 1}', style: theme.textTheme.labelLarge),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        label,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      v.amount > 0 ? payrollMoney(v.amount) : '—',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(left: 22),
+                  child: Wrap(
+                    spacing: 12,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        'Posted ${v.postedAt == null ? '—' : payrollDate(v.postedAt)}',
+                        style: theme.textTheme.labelLarge,
+                      ),
+                      Text(
+                        v.voucherNo.isEmpty ? '—' : v.voucherNo,
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      SolidColorChip(
+                        label: v.status.isEmpty ? 'Unknown' : v.status,
+                        color: payrollVoucherStatusColor(v.status),
+                        labelStyle: theme.textTheme.labelLarge?.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (v.lastError.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 22),
+                    child: Text(
+                      '${v.lastError}'
+                      '${v.attempts > 1 ? ' (${v.attempts} attempts)' : ''}',
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: AppTheme.dangerColor,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

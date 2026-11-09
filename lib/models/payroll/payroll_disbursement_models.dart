@@ -790,6 +790,9 @@ class PayrollBankAdvice {
   final int employeeCount;
   final String locationNames;
 
+  /// The payment batch this letter was paid against, once it has been.
+  final String disbursementBatchSeq;
+
   const PayrollBankAdvice({
     required this.id,
     required this.referenceNo,
@@ -801,6 +804,7 @@ class PayrollBankAdvice {
     this.totalAmount = 0,
     this.employeeCount = 0,
     this.locationNames = '',
+    this.disbursementBatchSeq = '',
   });
 
   factory PayrollBankAdvice.fromJson(Map<String, dynamic> json) {
@@ -818,6 +822,7 @@ class PayrollBankAdvice {
       locationNames: locations is List
           ? locations.map((e) => e.toString()).join(', ')
           : _asString(locations),
+      disbursementBatchSeq: _asString(json['disbursement_batch_seq']),
     );
   }
 

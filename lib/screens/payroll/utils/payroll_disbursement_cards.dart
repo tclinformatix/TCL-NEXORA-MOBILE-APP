@@ -30,13 +30,13 @@ class PayrollRunCard extends StatelessWidget {
     final locations = run.locationSummary;
 
     return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
       shape: _cardShape,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(10),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: 2,
@@ -600,93 +600,6 @@ class PayrollAdviceCard extends StatelessWidget {
                 ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// One accounting voucher raised for the run: the accrual, or a payment batch.
-class PayrollVoucherCard extends StatelessWidget {
-  final PayrollVoucherLink voucher;
-  final String title;
-
-  const PayrollVoucherCard({
-    super.key,
-    required this.voucher,
-    required this.title,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final labelStyle = theme.textTheme.labelLarge;
-
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      shape: _cardShape,
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 4,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    title,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                SolidColorChip(
-                  label: voucher.status.isEmpty ? 'Unknown' : voucher.status,
-                  color: payrollVoucherStatusColor(voucher.status),
-                  labelStyle: labelStyle?.copyWith(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-            Wrap(
-              spacing: 24,
-              runSpacing: 2,
-              children: [
-                TitleValueText(
-                  title: 'Voucher:',
-                  value: voucher.voucherNo.isEmpty ? '—' : voucher.voucherNo,
-                  style: labelStyle,
-                ),
-                TitleValueText(
-                  title: 'Amount:',
-                  value: payrollMoney(voucher.amount),
-                  style: labelStyle,
-                  valueStyle: _bold(context),
-                ),
-                if (voucher.paymentMethod.isNotEmpty)
-                  TitleValueText(
-                    title: 'Method:',
-                    value: payrollMethodLabel(voucher.paymentMethod),
-                    style: labelStyle,
-                  ),
-                if (voucher.postedAt != null)
-                  TitleValueText(
-                    title: 'Posted:',
-                    value: payrollDate(voucher.postedAt),
-                    style: labelStyle,
-                  ),
-              ],
-            ),
-            if (voucher.lastError.isNotEmpty)
-              Text(
-                '${voucher.lastError}'
-                '${voucher.attempts > 1 ? ' (${voucher.attempts} attempts)' : ''}',
-                style: labelStyle?.copyWith(color: AppTheme.dangerColor),
-              ),
-          ],
         ),
       ),
     );

@@ -409,9 +409,41 @@ void main() {
       await _openRunPage(tester, FakePayrollDisbursementRepository());
       await _openTab(tester, 'Vouchers');
 
-      expect(find.text('Payroll accrual'), findsOneWidget);
+      expect(find.text('Linked Documents'), findsOneWidget);
+      expect(find.text('Ledger Vouchers'), findsOneWidget);
+      expect(find.text('Salary accrual'), findsOneWidget);
+      // The number appears in the chain and again in the ledger list.
       expect(
         find.textContaining('JV-0001', findRichText: true),
+        findsNWidgets(2),
+      );
+      expect(
+        find.textContaining('Nothing has been paid yet', findRichText: true),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('Vouchers explains what posts when, for a run with none', (
+      tester,
+    ) async {
+      final repo = FakePayrollDisbursementRepository();
+      final json = <String, dynamic>{
+        ...disbursementRunJson(detail: true),
+        'vouchers': <String, dynamic>{
+          'accrual': null,
+          'disbursements': <Map<String, dynamic>>[],
+          'total_posted': '0.00',
+        },
+      };
+      repo.run = PayrollDisbursementRun.fromJson(json);
+      await _openRunPage(tester, repo);
+      await _openTab(tester, 'Vouchers');
+
+      expect(find.text('Linked Documents'), findsOneWidget);
+      expect(find.text('Not raised'), findsOneWidget);
+      expect(find.text('Ledger Vouchers'), findsOneWidget);
+      expect(
+        find.textContaining('Nothing has reached the ledger yet'),
         findsOneWidget,
       );
     });
