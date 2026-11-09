@@ -4077,6 +4077,63 @@ only deny by *action*, this one by *feature*), `test/models/bank_advice_models_t
 - Not exercised against a live backend (shapes from the serializers, the renderer and the web). Looked at as rendered images (register,
   letter, schedule, layouts, editor blocks / schedule form / Template tab).
 
+### Tax Management — Tax Summary, Tax Brackets & Manual Tax (`lib/screens/payroll/`)
+
+Feature keys `tax-management` (the hub; `PermissionFeature.taxManagement`, sidebar priority 8, both already registered — `resolveRoute` gained a
+`tax-management` case) plus one per list: `tax-summary` (`taxSummary`), `tax-brackets` (`taxBrackets`), `manual-tax` (`manualTax`) — the last two
+registry entries are new. Built from `service_payroll/urls.py` (`tax/`, `tax-brackets/`, `manual-tax/`), `views/tax/tax_viewset.py`,
+`views/tax_bracket/`, `views/tax_manual/`, `utils/_utils_tax/` and the web's `payroll/tax-management/` (three tabs). Spec written to
+`lib/screens/payroll/tax_management_api_doc.txt` (none existed).
+
+**Layout (the user's brief, not the web's):** no tabs. `TaxManagementScreen` is a hub of three `PayrollSettingsNavTile`s, each opening its own
+routed list (`/payroll/tax-management/tax-summary|tax-brackets|manual-tax`, back arrow returns to the hub, `AppShell(currentRoute:
+AppRoutes.taxManagement)` so the sidebar keeps the hub lit). The hub is gated on `tax-management`; **each tile on its own list's `view`**, as the web's
+tabs are (`TaxManagementProvider` reads all four in one bulk check). A user with the hub but no list gets "Nothing to Open", not the no-permission view.
+
+**Files:** `models/payroll/{tax_common,tax_summary,tax_bracket,manual_tax}_models.dart`; `repositories/payrollRepositories/{tax_summary,tax_bracket,manual_tax}_repository.dart`;
+providers `TaxManagementProvider` (permissions only), `TaxSummaryProvider`, `TaxBracketProvider`, `ManualTaxProvider` (all app-wide); `screens/payroll/{tax_management,tax_summary,tax_brackets,manual_tax}_screen.dart`
+(+ `TaxPayrollRunCard`, `TaxBracketListCard`, `ManualTaxListCard`), `modals/{tax_summary,tax_bracket,manual_tax}_modals.dart`, `utils/tax_utils.dart`
+(formatters, `TaxDateField`, `TaxTotalTile`, `TaxExportButton`). Tests: `test/helpers/tax_management_fixtures.dart` (three fake repositories),
+`test/{models,repositories,providers,widgets}/tax_management_*`.
+
+- **Brackets and Manual Tax are the [Salary Grades](#salary-grades-libscreenssalary) shape:** the details endpoint answers the very same serializer as
+  `fetch-all/`, so there is no details page — tap opens a read-only sheet, edit / delete / history are the card's menu, newest first, so create and
+  update both go back to page 1 / stay put as there. `PATCH tax-brackets/{pk}/update/` is **not partial** (the view's serializer wants every field) and
+  skips its overlap check without `company`, so the form sends the whole record, company included, as the web does. Manual Tax's update takes only
+  `amount` (a different employee is a new record; the form shows company and employee read-only) and its create refuses a second record for the same
+  employee — the backend's message is toasted. Gender is `male` / `female` only, as the web (the model also accepts `other` / `prefer_not_to_say`; a bracket
+  already holding one keeps it in the form).
+- **Manual Tax's four pickers** (location, department, designation, employee) are server-searched `PagedOptionList`s loaded together in **one** utils call;
+  a location empties and reloads the department and employee lists, a department only the employee list (the backend's own narrowing — designation is never
+  narrowed). The create form has a fifth list of its own (`formEmployeeOptions`, the company's employees, not narrowed by the filters), loaded as the sheet
+  opens. The employee's **code** is the id the API takes and returns (`employee: "EMP-001"`).
+- **Tax Summary is read-only plus downloads.** The list is the company's payroll runs (`tax/fetch-all/`: location, fiscal start / end, search). A card (or its
+  menu) opens the run's summary sheet → "View Employees with Tax" → tap an employee → their calculation, each sheet on top of the last so Back is free. Three
+  report slices (`runSummary`, `employeesWithTax`, `employeeDetails`, plus `fiscalSummary`) live in the one provider with a token each, so a slow answer for a
+  sheet that was left or reopened is dropped. The app-bar insights icon opens the fiscal-year summary for the drawer's date range (it asks for both dates first).
+  **Not carried over from the web:** its Payroll Run and Employee *filters*, which only exist there to show a run / employee's detail inline instead of the
+  table — the app reaches the same views by tapping.
+- **The progressive-tax bracket table is parsed out of a Python `repr`.** The PROGRESSIVE TAX line's `description` is `…\nTotal breakdown : [{'bracket_name': …,
+  'min_amount': Decimal('0.00'), 'max_amount': None, …}]`; `parseTaxBracketBreakdown` rewrites `Decimal('…')` / `None` / `True` / single quotes to JSON and
+  answers `null` (table left out, the step itself still shows) when it cannot — e.g. a bracket name containing a quote.
+- **Backend defects found while reading (none fixed here — the backend is read-only for this project):**
+  1. `TaxSummaryUtils.fiscal_year_summary` has `return data` **inside** its `for payroll_run` loop: `payroll_runs` carries at most the first run (the
+     totals above it are right), and the whole body is `null` when no run falls in the range. The model reads the list as sent and `payroll_runs_count` as the
+     truth; the sheet says "showing 1 of N"; an empty body is an all-zero summary.
+  2. `export_payroll_run_summary` calls `self.payroll_run_summary(self.request, pk)` and `export_employee_tax_details` calls `self.employee_tax_details(self.request)`
+     — both methods take no request, so **those two exports raise a `TypeError` (500) for everyone, web included**. Only the fiscal-year export can work today.
+     The app builds all three against what the code *intends* and will work once those calls are fixed.
+  3. All three exports require **`company_id`** (the web never sends it, so they fail there too); the run export reads `include_employees` (the web sends
+     `with_employees`, which is ignored). The app sends `company_id` and `include_employees`.
+- **Exports:** `export` = PDF, `excel_export` = Excel (each format offered only when held; the button is absent when neither is). A run's menu adds "with employees"
+  variants. Downloads go through `DownloadManager.downloadToDownloads` (`TaxExportFormat`: `pdf` / `excel`, `.pdf` / `.xlsx`); one export runs at a time
+  (`exportingKey` drives the spinner).
+- **Test traps met here:** `TitleValueText` is one rich string (`'Range: ৳0.00 – ৳350,000.00'`, `findRichText: true`); the hub needs a
+  *feature*-gated permissions fake (`FeatureGatedPermissions` from the bank-advice fixtures); an empty history is `empty`, not `loaded`, so it is not cached
+  by `fetchHistoryById`; the permission-dependent provider tests (exports) run the real `checkActionPermissions` through a `Builder` context instead of a test hook.
+- Not exercised against a live backend (shapes from the serializers, the views and the web). Looked at as rendered images (hub, three lists, bracket form,
+  manual-tax filters, run summary, employee list, employee calculation with the bracket table). The splash destination was **not** switched.
+
 ### Attendance Records file split
 
 `lib/screens/attendance/` — reference example of the

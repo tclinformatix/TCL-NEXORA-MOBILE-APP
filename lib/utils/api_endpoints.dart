@@ -2501,4 +2501,49 @@ class ApiEndpoints {
       '$bankAdviceTemplates$id/set-default/';
   static String bankAdviceTemplateDuplicate(int id) =>
       '$bankAdviceTemplates$id/duplicate/';
+
+  // Tax Summary (`tax-summary`, service_payroll): payroll runs with the tax
+  // taken from each, the fiscal-year roll-up, the employees a run taxed and one
+  // employee's calculation. Exports share the prefix and the `export_format`
+  // param (`pdf` | `excel`).
+  static const String taxSummaryBaseUrl = '/service_payroll/tax';
+  static const String taxSummaryUtils = '$taxSummaryBaseUrl/utils/';
+  static const String taxSummaryFetch = '$taxSummaryBaseUrl/fetch-all/';
+  static const String taxSummaryFiscalYear =
+      '$taxSummaryBaseUrl/fiscal-year-summary/';
+  static String taxSummaryPayrollRun(String pk) =>
+      '$taxSummaryBaseUrl/$pk/payroll-run-summary/';
+  static const String taxSummaryEmployeesWithTax =
+      '$taxSummaryBaseUrl/employee-with-tax/';
+  static const String taxSummaryEmployeeDetails =
+      '$taxSummaryBaseUrl/employee-tax-details/';
+  static const String taxSummaryExportFiscalYear =
+      '$taxSummaryBaseUrl/export-fiscal-year-summary/';
+  static String taxSummaryExportPayrollRun(String pk) =>
+      '$taxSummaryBaseUrl/$pk/export-payroll-run-summary/';
+  static const String taxSummaryExportEmployeeDetails =
+      '$taxSummaryBaseUrl/export-employee-tax-details/';
+
+  // Tax Brackets (`tax-brackets`, service_payroll).
+  static const String taxBracketBaseUrl = '/service_payroll/tax-brackets';
+  static const String taxBracketUtils = '$taxBracketBaseUrl/utils/';
+  static const String taxBracketFetch = '$taxBracketBaseUrl/fetch-all/';
+  static const String taxBracketCreate = '$taxBracketBaseUrl/create/';
+  static String taxBracketUpdate(String pk) => '$taxBracketBaseUrl/$pk/update/';
+  static String taxBracketDelete(String pk) => '$taxBracketBaseUrl/$pk/delete/';
+  static const String taxBracketModelHistory =
+      '$taxBracketBaseUrl/model-history/';
+  static String taxBracketHistoryById(String pk) =>
+      '$taxBracketBaseUrl/$pk/history/';
+
+  // Manual Tax (`manual-tax`, service_payroll): a fixed tax amount per employee.
+  static const String manualTaxBaseUrl = '/service_payroll/manual-tax';
+  static const String manualTaxUtils = '$manualTaxBaseUrl/utils/';
+  static const String manualTaxFetch = '$manualTaxBaseUrl/fetch-all/';
+  static const String manualTaxCreate = '$manualTaxBaseUrl/create/';
+  static String manualTaxUpdate(String pk) => '$manualTaxBaseUrl/$pk/update/';
+  static String manualTaxDelete(String pk) => '$manualTaxBaseUrl/$pk/delete/';
+  static const String manualTaxModelHistory = '$manualTaxBaseUrl/model-history/';
+  static String manualTaxHistoryById(String pk) =>
+      '$manualTaxBaseUrl/$pk/history/';
 }

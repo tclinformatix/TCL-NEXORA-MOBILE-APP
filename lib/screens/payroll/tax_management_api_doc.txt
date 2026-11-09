@@ -1,0 +1,98 @@
+TAX MANAGEMENT — API notes (written from the backend code; no spec existed)
+
+Base: /api/service_payroll/   (HRM backend)
+Sources: service_payroll/urls.py, views/tax/tax_viewset.py, views/tax_bracket/tax_bracket.py,
+         views/tax_manual/tax_manual.py, utils/_utils_tax/*.py, serializers.py, and the web's payroll/tax-management/.
+Permission features: tax-management (hub), tax-summary, tax-brackets, manual-tax.
+Pagination (every list): ?page=&page_size= -> { count, total_pages, current_page, page_size, next, previous, results }.
+All lists need company_id; money is a string ("12000.00").
+
+──────────────────────────────────────────────────────────────────────────────
+1. TAX SUMMARY   (feature tax-summary: view; PDF export = export; Excel export = excel_export)
+──────────────────────────────────────────────────────────────────────────────
+GET tax/utils/?static=true                       -> { companies: [{id, name, short_name, ...}] }
+GET tax/utils/?company_id=&location=true         -> { locations: { count, next, results: [{id, name, location_code}] } }
+        &location_search=  &locations_page=
+        (the same endpoint also takes employee=true / payroll_run=true; the app does not use them)
+
+GET tax/fetch-all/?company_id=&location_id=&fiscal_start_year=YYYY-MM-DD&fiscal_end_year=YYYY-MM-DD&search=
+    -> payroll runs (PayrollRunListSerializer): id, company_name, location_names, location_count,
+       fiscal_start_year, fiscal_end_year, pay_period_name, run_name, status, status_display,
+       total_employees, total_net_pay, can_delete, created_at, disbursement
+    fiscal_start_year keeps runs whose fiscal year starts on/after the value; fiscal_end_year those ending on/before.
+    search matches run_name and pay_period name.
+
+GET tax/{run}/payroll-run-summary/
+    -> { payroll_run: {id, run_name, company, pay_period, fiscal_start_year, fiscal_end_year},
+         total_net_salary, total_tax_deducted, employees_count }
+
+GET tax/employee-with-tax/?payroll_run_id=       (only employees whose tax is above zero)
+    -> { payroll_run: {id, run_name, pay_period}, total_employees_with_tax, total_tax_deducted,
+         employees: [{employee_id, employee_name, net_salary, total_tax_deducted, tax_breakdown: {type: amount}}] }
+
+GET tax/employee-tax-details/?payroll_run_id=&employee_id=
+    -> { payroll_run, employee: {employee_id, name}, net_salary,
+         tax_summary: {total_tax_deducted, tax_breakdown: {type: amount}},
+         detailed_tax_information: [{line_item_type, description, amount, formula?, explanation?, created_at}] }
+    The PROGRESSIVE TAX line's description is
+        "Calculated Total Tax\nTotal breakdown : [{'bracket_name': 'X', 'min_amount': Decimal('0.00'),
+         'max_amount': Decimal('350000.00') | None, 'tax_rate': Decimal('5.00'),
+         'taxable_amount': Decimal('...'), 'tax_amount': Decimal('...')}, ...]"
+    -- a Python repr, not JSON.
+
+GET tax/fiscal-year-summary/?company_id=&fiscal_start_year=&fiscal_end_year=[&location_id=]   (both dates required)
+    -> { fiscal_year: {start_date, end_date}, total_net_salary, total_tax_deducted, payroll_runs_count,
+         payroll_runs: [{id, run_name, pay_period, total_net_salary, total_tax_deducted, employees_count}] }
+    BACKEND BUG: payroll_runs is filled inside a loop that `return`s on its first pass, so it holds AT MOST ONE run
+    (the totals are right), and the whole body is empty (null) when no run is in range.
+
+EXPORTS (file responses; export_format=pdf|excel)
+GET tax/export-fiscal-year-summary/?company_id=&fiscal_start_year=&fiscal_end_year=&export_format=
+GET tax/{run}/export-payroll-run-summary/?company_id=&export_format=&include_employees=true|false
+GET tax/export-employee-tax-details/?company_id=&payroll_run_id=&employee_id=&export_format=
+    company_id is required by all three (the web does not send it). The run export reads include_employees (the web
+    sends with_employees, which is ignored).
+    BACKEND BUG: the run and employee exports call self.payroll_run_summary(self.request, pk) and
+    self.employee_tax_details(self.request) — neither method takes a request, so both answer 500 (TypeError).
+    Only the fiscal-year export can succeed until that is fixed.
+
+──────────────────────────────────────────────────────────────────────────────
+2. TAX BRACKETS   (feature tax-brackets: view, create, update, delete, audit-view, audit-view-model)
+──────────────────────────────────────────────────────────────────────────────
+GET    tax-brackets/utils/?static=true           -> { companies }
+GET    tax-brackets/fetch-all/?company_id=&gender=male|female&search=     (newest first; search: bracket_name, gender)
+GET    tax-brackets/{pk}/details/                (same serializer as the list row — the app does not call it)
+POST   tax-brackets/create/
+PATCH  tax-brackets/{pk}/update/                 NOT partial: send every field, company included
+DELETE tax-brackets/{pk}/delete/                 -> 204
+GET    tax-brackets/{pk}/history/                -> { model_name, record_id, total_changes, history[...] }   (audit-view)
+GET    tax-brackets/model-history/               (audit-view-model)
+
+Row: { id, company, company_name, gender, bracket_name, min_amount, max_amount|null, tax_rate (0-100),
+       effective_from, effective_to|null, is_active, created_at, updated_at }
+Body: { company, gender, bracket_name, min_amount, max_amount|null, tax_rate, effective_from, effective_to|null, is_active }
+gender: male | female | other | prefer_not_to_say (the web offers male / female only)
+Server rules: max >= min, effective_to >= effective_from, rate 0-100, company ACTIVE, and an ACTIVE bracket may not overlap
+another ACTIVE one of the same company and gender (checked only when `company` is in the body).
+Errors come as { "error": "Failed to ...: <message>" } (400 for validation, 404 not found).
+
+──────────────────────────────────────────────────────────────────────────────
+3. MANUAL TAX   (feature manual-tax: view, create, update, delete, audit-view, audit-view-model)
+──────────────────────────────────────────────────────────────────────────────
+GET    manual-tax/utils/?static=true             -> { companies }
+GET    manual-tax/utils/?company_id=&location=true&department=true&designation=true&employee=true
+        &location_id=  &department_id=           (narrow departments / employees; designations are never narrowed)
+        &location_search= &department_search= &designation_search= &employee_search=
+        &locations_page= &departments_page= &designations_page= &employees_page=
+    -> { locations|departments|designations|employees: { count, next, results } }, 20 a page
+       location {id, name, location_code}; department {id, name, department_code, location__id, location__name};
+       designation {id, title, designation_code}; employee {employee_id, employee_first/middle/last_name, ...} (Active only)
+GET    manual-tax/fetch-all/?company_id=&location_id=&department_id=&designation_id=&employee_id=&search=
+        (newest first; search: employee name parts and code)
+GET    manual-tax/{pk}/details/                  (same serializer as the list row — the app does not call it)
+POST   manual-tax/create/        { company, employee: "<employee code>", amount }   (amount >= 0; one record per employee)
+PATCH  manual-tax/{pk}/update/   { amount }                                          (partial)
+DELETE manual-tax/{pk}/delete/   -> 204
+GET    manual-tax/{pk}/history/ , manual-tax/model-history/
+
+Row: { id, company, company_name, employee (the code), employee_name, amount, created_at, updated_at }

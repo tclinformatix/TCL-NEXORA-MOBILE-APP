@@ -228,6 +228,13 @@ import 'providers/payrollProviders/payroll_disbursement_details_provider.dart';
 import 'providers/payrollProviders/payroll_disbursement_provider.dart';
 import 'providers/payrollProviders/payroll_disbursement_settings_provider.dart';
 import 'providers/payrollProviders/payroll_settings_provider.dart';
+import 'providers/payrollProviders/manual_tax_provider.dart';
+import 'providers/payrollProviders/tax_bracket_provider.dart';
+import 'providers/payrollProviders/tax_management_provider.dart';
+import 'providers/payrollProviders/tax_summary_provider.dart';
+import 'repositories/payrollRepositories/manual_tax_repository.dart';
+import 'repositories/payrollRepositories/tax_bracket_repository.dart';
+import 'repositories/payrollRepositories/tax_summary_repository.dart';
 import 'repositories/payrollRepositories/attendance_pay_rule_repository.dart';
 import 'repositories/payrollRepositories/bank_advice_repository.dart';
 import 'repositories/payrollRepositories/payroll_disbursement_repository.dart';
@@ -491,6 +498,20 @@ Future<void> main() async {
           create: (context) => AttendancePayRuleRepository(
             apiService: context.read<ApiService>(),
           ),
+        ),
+        Provider(
+          create: (context) => TaxSummaryRepository(
+            apiService: context.read<ApiService>(),
+            downloadManager: context.read<DownloadManager>(),
+          ),
+        ),
+        Provider(
+          create: (context) =>
+              TaxBracketRepository(apiService: context.read<ApiService>()),
+        ),
+        Provider(
+          create: (context) =>
+              ManualTaxRepository(apiService: context.read<ApiService>()),
         ),
         Provider(
           create: (context) => CompanyDepartmentTypeRepository(
@@ -1041,6 +1062,22 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => AttendancePayRuleProvider(
             repository: context.read<AttendancePayRuleRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(create: (context) => TaxManagementProvider()),
+        ChangeNotifierProvider(
+          create: (context) => TaxSummaryProvider(
+            repository: context.read<TaxSummaryRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => TaxBracketProvider(
+            repository: context.read<TaxBracketRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => ManualTaxProvider(
+            repository: context.read<ManualTaxRepository>(),
           ),
         ),
         ChangeNotifierProvider(

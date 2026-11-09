@@ -67,6 +67,8 @@ class PermissionFeature {
   static const payrollReports = "payroll-reports";
   static const paymentMethodManagement = "payment-method-management";
   static const taxBrackets = "tax-brackets";
+  static const taxSummary = "tax-summary";
+  static const manualTax = "manual-tax";
   static const salary = "salary";
   static const salaryGrades = "salary-grade";
   static const messFooding = "mess-fooding";

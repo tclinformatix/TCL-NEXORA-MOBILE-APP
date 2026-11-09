@@ -76,6 +76,10 @@ import '../screens/payroll/payroll_disbursement_details_screen.dart';
 import '../screens/payroll/payroll_disbursement_screen.dart';
 import '../screens/payroll/payroll_reports_screen.dart';
 import '../screens/payroll/payroll_settings_screen.dart';
+import '../screens/payroll/manual_tax_screen.dart';
+import '../screens/payroll/tax_brackets_screen.dart';
+import '../screens/payroll/tax_management_screen.dart';
+import '../screens/payroll/tax_summary_screen.dart';
 import '../screens/salary/bonus_record_details_screen.dart';
 import '../screens/salary/bonus_records_screen.dart';
 import '../screens/salary/bonus_type_details_screen.dart';
@@ -278,6 +282,10 @@ class AppRoutes {
       '/payroll/bank-advice-template-editor';
   static const String payrollReports = '/payroll/reports';
   static const String payrollReport = '/payroll/report';
+  static const String taxManagement = '/payroll/tax-management';
+  static const String taxSummary = '/payroll/tax-management/tax-summary';
+  static const String taxBrackets = '/payroll/tax-management/tax-brackets';
+  static const String manualTax = '/payroll/tax-management/manual-tax';
 
   // Salary Routes
   static const String salaryGrades = '/salary/salary-grades';
@@ -583,6 +591,7 @@ class AppRoutes {
         'bank-advice' => AppRoutes.bankAdvice,
         'payroll-reports' => AppRoutes.payrollReports,
         'payroll-report' => AppRoutes.payrollReport,
+        'tax-management' => AppRoutes.taxManagement,
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
       };
     }
@@ -897,6 +906,10 @@ class AppRoutes {
     },
     payrollReports: (context) => const PayrollReportsScreen(),
     payrollReport: (context) => const PayrollReportScreen(),
+    taxManagement: (context) => const TaxManagementScreen(),
+    taxSummary: (context) => const TaxSummaryScreen(),
+    taxBrackets: (context) => const TaxBracketsScreen(),
+    manualTax: (context) => const ManualTaxScreen(),
 
     salaryGrades: (context) => const SalaryGradesScreen(),
     salaryStructures: (context) => const SalaryStructuresScreen(),
