@@ -223,11 +223,13 @@ import 'repositories/businessCompanyRepositories/company_repository.dart';
 import 'repositories/businessCompanyRepositories/employee_id_settings_repository.dart';
 import 'repositories/businessCompanyRepositories/industry_repository.dart';
 import 'providers/payrollProviders/attendance_pay_rule_provider.dart';
+import 'providers/payrollProviders/bank_advice_provider.dart';
 import 'providers/payrollProviders/payroll_disbursement_details_provider.dart';
 import 'providers/payrollProviders/payroll_disbursement_provider.dart';
 import 'providers/payrollProviders/payroll_disbursement_settings_provider.dart';
 import 'providers/payrollProviders/payroll_settings_provider.dart';
 import 'repositories/payrollRepositories/attendance_pay_rule_repository.dart';
+import 'repositories/payrollRepositories/bank_advice_repository.dart';
 import 'repositories/payrollRepositories/payroll_disbursement_repository.dart';
 import 'repositories/payrollRepositories/payroll_disbursement_settings_repository.dart';
 import 'repositories/payrollRepositories/payroll_settings_repository.dart';
@@ -477,6 +479,12 @@ Future<void> main() async {
         Provider(
           create: (context) => PayrollDisbursementRepository(
             apiService: context.read<ApiService>(),
+          ),
+        ),
+        Provider(
+          create: (context) => BankAdviceRepository(
+            apiService: context.read<ApiService>(),
+            downloadManager: context.read<DownloadManager>(),
           ),
         ),
         Provider(
@@ -1023,6 +1031,11 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => PayrollDisbursementDetailsProvider(
             repository: context.read<PayrollDisbursementRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => BankAdviceProvider(
+            repository: context.read<BankAdviceRepository>(),
           ),
         ),
         ChangeNotifierProvider(

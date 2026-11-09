@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../models/payroll/payroll_disbursement_models.dart';
 import '../../providers/payrollProviders/payroll_disbursement_details_provider.dart';
+import '../../routes/app_routes.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/common_primitives.dart';
 import '../../widgets/general/chips.dart';
@@ -185,8 +186,17 @@ class _PayrollAdvicesTabState extends State<PayrollAdvicesTab>
                   final advice = provider.advices[index];
                   return PayrollAdviceCard(
                     advice: advice,
-                    onTap: () =>
-                        showPayrollNavigationPlaceholder('Bank advice'),
+                    onTap: () async {
+                      await AppRoutes.navigatorKey.currentState?.pushNamed(
+                        AppRoutes.bankAdviceDetails,
+                        arguments: advice.id,
+                      );
+                      // The letter may have been issued or cancelled over there,
+                      // which changes whether it can be paid against.
+                      if (context.mounted) {
+                        await provider.fetchAdvices(silent: true);
+                      }
+                    },
                     onDisburse: provider.canPay && advice.isIssued
                         ? () => openPayrollDisburseSheet(
                             context,

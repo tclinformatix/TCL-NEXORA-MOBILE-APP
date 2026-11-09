@@ -3,8 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../models/applicationTemplates/application_template_models.dart';
 import '../../../models/applicationTemplates/template_block_models.dart';
 import '../../../theme/app_theme.dart';
-import 'template_block_form.dart';
-import 'template_block_meta.dart';
+import 'template_editor_spec.dart';
 
 /// One block in the editor's reorderable list.
 ///
@@ -22,6 +21,9 @@ class TemplateBlockTile extends StatelessWidget {
   final bool expanded;
   final bool readOnly;
   final TemplateCatalogue catalogue;
+
+  /// The document's names, icons and option forms.
+  final TemplateEditorSpec spec;
   final VoidCallback onToggle;
   final VoidCallback? onMoveUp;
   final VoidCallback? onMoveDown;
@@ -39,6 +41,7 @@ class TemplateBlockTile extends StatelessWidget {
     required this.expanded,
     required this.readOnly,
     required this.catalogue,
+    required this.spec,
     required this.onToggle,
     required this.onMoveUp,
     required this.onMoveDown,
@@ -47,25 +50,10 @@ class TemplateBlockTile extends StatelessWidget {
     this.anchorKey,
   });
 
-  /// A line of the block's own text, so two blocks of one type (two notes) can
-  /// be told apart while collapsed.
-  String? get _summary {
-    final field = kPlaceholderFields[block.type];
-    if (field == null) {
-      return block.type == 'applicant_signature' ? block.text('label') : null;
-    }
-    final line = block
-        .text(field)
-        .split('\n')
-        .map((l) => l.trim())
-        .firstWhere((l) => l.isNotEmpty, orElse: () => '');
-    return line.isEmpty ? null : line;
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final summary = _summary;
+    final summary = spec.blockSummary(block);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
@@ -96,7 +84,7 @@ class TemplateBlockTile extends StatelessWidget {
                         ),
                       ),
                     Icon(
-                      blockIcon(block.type),
+                      spec.blockIcon(block.type),
                       size: 20,
                       color: AppTheme.primaryColor,
                     ),
@@ -106,7 +94,7 @@ class TemplateBlockTile extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            blockLabel(block.type),
+                            spec.blockLabel(block.type),
                             style: theme.textTheme.bodyMedium?.copyWith(
                               fontWeight: FontWeight.w600,
                             ),
@@ -155,6 +143,7 @@ class TemplateBlockTile extends StatelessWidget {
                   ? _Body(
                       block: block,
                       catalogue: catalogue,
+                      spec: spec,
                       readOnly: readOnly,
                       onMoveUp: onMoveUp,
                       onMoveDown: onMoveDown,
@@ -173,6 +162,7 @@ class TemplateBlockTile extends StatelessWidget {
 class _Body extends StatelessWidget {
   final DraftBlock block;
   final TemplateCatalogue catalogue;
+  final TemplateEditorSpec spec;
   final bool readOnly;
   final VoidCallback? onMoveUp;
   final VoidCallback? onMoveDown;
@@ -182,6 +172,7 @@ class _Body extends StatelessWidget {
   const _Body({
     required this.block,
     required this.catalogue,
+    required this.spec,
     required this.readOnly,
     required this.onMoveUp,
     required this.onMoveDown,
@@ -197,11 +188,12 @@ class _Body extends StatelessWidget {
         const Divider(height: 1),
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
-          child: TemplateBlockForm(
-            block: block,
-            catalogue: catalogue,
-            readOnly: readOnly,
-            onChanged: onFieldChanged,
+          child: spec.blockForm(
+            context,
+            block,
+            catalogue,
+            readOnly,
+            onFieldChanged,
           ),
         ),
         if (!readOnly) ...[

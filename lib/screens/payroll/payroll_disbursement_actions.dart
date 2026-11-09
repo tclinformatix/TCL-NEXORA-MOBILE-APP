@@ -63,8 +63,8 @@ Future<void> openPayrollHoldSheet(BuildContext context) async {
   );
 }
 
-/// The Payroll Run and bank advice screens are not in the app yet; anything
-/// that would open one says so instead of doing nothing.
+/// The Payroll Run screen is not in the app yet; anything that would open it
+/// says so instead of doing nothing.
 void showPayrollNavigationPlaceholder(String destination) {
   CustomToast.showToast(
     '$destination is not available in the app yet.',

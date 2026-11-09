@@ -1,5 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'template_paper_widgets.dart';
+
+export 'template_paper_widgets.dart' show proseSpans;
+
 /// The paper the live preview is drawn on.
 ///
 /// It draws the *resolved* blocks the backend returns, never the template's
@@ -13,9 +17,8 @@ import 'package:material_ui/material_ui.dart';
 /// line breaks and density read roughly as they print. The viewport scales the
 /// whole sheet to the screen.
 class TemplatePreviewPaper extends StatelessWidget {
-  static const double pageWidth = 595;
-  static const double pageMinHeight = 842;
-  static const double _horizontalPadding = 40;
+  static const double pageWidth = TemplatePaperFrame.pageWidth;
+  static const double pageMinHeight = TemplatePaperFrame.pageMinHeight;
 
   final List<Map<String, dynamic>> blocks;
   final Color accent;
@@ -36,137 +39,22 @@ class TemplatePreviewPaper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = _PaperStyle(accent: accent, size: bodyFontSize);
-    return SizedBox(
-      width: pageWidth,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (unknownPlaceholders.isNotEmpty) ...[
-            _UnknownPlaceholdersBanner(keys: unknownPlaceholders),
-            const SizedBox(height: 8),
-          ],
-          DefaultTextStyle.merge(
-            style: TextStyle(
-              color: _paperInk,
-              fontSize: bodyFontSize,
-              height: 1.45,
-              fontWeight: FontWeight.w400,
-              decoration: TextDecoration.none,
-            ),
-            child: Container(
-              constraints: const BoxConstraints(minHeight: pageMinHeight),
-              padding: const EdgeInsets.symmetric(
-                horizontal: _horizontalPadding,
-                vertical: 40,
-              ),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(2),
-                border: Border.all(color: const Color(0x14000000)),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x26000000),
-                    blurRadius: 12,
-                    offset: Offset(0, 3),
-                  ),
-                ],
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (showEmptyHint)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 24),
-                      child: Text(
-                        'This template has no blocks, so it prints with the built-in layout. Add a block to design your own.',
-                        textAlign: TextAlign.center,
-                        style: style.muted,
-                      ),
-                    ),
-                  for (final block in blocks)
-                    _PaperBlock(
-                      block: block,
-                      style: style,
-                      contentWidth: pageWidth - _horizontalPadding * 2,
-                    ),
-                ],
-              ),
-            ),
+    final style = TemplatePaperStyle(accent: accent, size: bodyFontSize);
+    return TemplatePaperFrame(
+      bodyFontSize: bodyFontSize,
+      style: style,
+      unknownPlaceholders: unknownPlaceholders,
+      emptyHint: showEmptyHint
+          ? 'This template has no blocks, so it prints with the built-in layout. Add a block to design your own.'
+          : null,
+      children: [
+        for (final block in blocks)
+          _PaperBlock(
+            block: block,
+            style: style,
+            contentWidth: TemplatePaperFrame.contentWidth,
           ),
-        ],
-      ),
-    );
-  }
-}
-
-const Color _paperInk = Color(0xFF212529);
-
-class _PaperStyle {
-  final Color accent;
-  final double size;
-
-  const _PaperStyle({required this.accent, required this.size});
-
-  static const Color mutedColor = Color(0xFF6C757D);
-
-  TextStyle get muted =>
-      TextStyle(color: mutedColor, fontSize: size - 1.5, height: 1.4);
-
-  TextStyle get small => TextStyle(fontSize: size - 2.5, height: 1.3);
-}
-
-class _UnknownPlaceholdersBanner extends StatelessWidget {
-  final List<String> keys;
-
-  const _UnknownPlaceholdersBanner({required this.keys});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFF3CD),
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: const Color(0xFFFFE69C)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(
-            Icons.warning_amber_rounded,
-            size: 18,
-            color: Color(0xFF664D03),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Unknown placeholders — these print as empty text:',
-                  style: TextStyle(
-                    color: Color(0xFF664D03),
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  keys.map((key) => '{{$key}}').join('  '),
-                  style: const TextStyle(
-                    color: Color(0xFF664D03),
-                    fontSize: 12,
-                    fontFamily: 'monospace',
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+      ],
     );
   }
 }
@@ -175,7 +63,7 @@ class _UnknownPlaceholdersBanner extends StatelessWidget {
 
 class _PaperBlock extends StatelessWidget {
   final Map<String, dynamic> block;
-  final _PaperStyle style;
+  final TemplatePaperStyle style;
   final double contentWidth;
 
   const _PaperBlock({
@@ -201,7 +89,7 @@ class _PaperBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (block['__pending'] == true) {
-      return _PendingBlock(type: block['type']?.toString() ?? '');
+      return PaperPendingBlock(type: block['type']?.toString() ?? '');
     }
 
     final accent = style.accent;
@@ -236,7 +124,7 @@ class _PaperBlock extends StatelessWidget {
         );
       case 'recipient':
       case 'body':
-        return _Prose(text: _text('rendered'), bottom: 12);
+        return PaperProse(text: _text('rendered'), bottom: 12);
       case 'subject':
         return Padding(
           padding: const EdgeInsets.only(bottom: 12),
@@ -276,7 +164,7 @@ class _PaperBlock extends StatelessWidget {
       case 'advance_history':
         return _history(accent);
       case 'declaration':
-        return _section('Declaration', _Prose(text: _text('rendered')));
+        return _section('Declaration', PaperProse(text: _text('rendered')));
       case 'applicant_signature':
         return _applicantSignature();
       case 'signatories':
@@ -293,7 +181,7 @@ class _PaperBlock extends StatelessWidget {
           ),
           child: DefaultTextStyle.merge(
             style: TextStyle(fontSize: style.size - 1),
-            child: _Prose(text: _text('rendered')),
+            child: PaperProse(text: _text('rendered')),
           ),
         );
       case 'spacer':
@@ -309,7 +197,7 @@ class _PaperBlock extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _SectionHeading(title, accent: style.accent),
+        PaperSectionHeading(title, accent: style.accent),
         child,
       ],
     ),
@@ -331,7 +219,7 @@ class _PaperBlock extends StatelessWidget {
                 ? const _SmallBadge(
                     icon: Icons.image_outlined,
                     label: 'Company logo',
-                    color: _PaperStyle.mutedColor,
+                    color: TemplatePaperStyle.mutedColor,
                   )
                 : const _SmallBadge(
                     icon: Icons.warning_amber_rounded,
@@ -457,39 +345,42 @@ class _PaperBlock extends StatelessWidget {
                       if (showStatus) 'Status',
                       if (showStatus) 'Conduct',
                     ])
-                      _Cell(head, small.copyWith(fontWeight: FontWeight.w700)),
+                      PaperCell(
+                        head,
+                        small.copyWith(fontWeight: FontWeight.w700),
+                      ),
                   ],
                 ),
                 for (var i = 0; i < rows.length; i++)
                   TableRow(
                     children: [
-                      _Cell('${i + 1}', small),
-                      _Cell(rows[i]['type']?.toString() ?? '', small),
-                      _Cell(rows[i]['date']?.toString() ?? '', small),
-                      _Cell(
+                      PaperCell('${i + 1}', small),
+                      PaperCell(rows[i]['type']?.toString() ?? '', small),
+                      PaperCell(rows[i]['date']?.toString() ?? '', small),
+                      PaperCell(
                         rows[i]['amount']?.toString() ?? '',
                         small,
                         right: true,
                       ),
-                      _Cell(
+                      PaperCell(
                         rows[i]['installments']?.toString() ?? '',
                         small,
                         right: true,
                       ),
-                      _Cell(
+                      PaperCell(
                         rows[i]['paid']?.toString() ?? '',
                         small,
                         right: true,
                       ),
-                      _Cell(
+                      PaperCell(
                         rows[i]['outstanding']?.toString() ?? '',
                         small,
                         right: true,
                       ),
                       if (showStatus)
-                        _Cell(rows[i]['status']?.toString() ?? '', small),
+                        PaperCell(rows[i]['status']?.toString() ?? '', small),
                       if (showStatus)
-                        _Cell(
+                        PaperCell(
                           rows[i]['conduct']?.toString() ?? '',
                           small.copyWith(
                             fontWeight: FontWeight.w700,
@@ -569,38 +460,10 @@ class _PaperBlock extends StatelessWidget {
   }
 }
 
-class _SectionHeading extends StatelessWidget {
-  final String text;
-  final Color accent;
-
-  const _SectionHeading(this.text, {required this.accent});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 6),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        color: accent.withValues(alpha: 0.07),
-        border: Border(left: BorderSide(color: accent, width: 3)),
-      ),
-      child: Text(
-        text.toUpperCase(),
-        style: TextStyle(
-          color: accent,
-          fontWeight: FontWeight.w700,
-          fontSize: 8.5,
-          letterSpacing: 0.6,
-        ),
-      ),
-    );
-  }
-}
-
 class _KeyValueGrid extends StatelessWidget {
   final List<Map<String, dynamic>> rows;
   final Color accent;
-  final _PaperStyle style;
+  final TemplatePaperStyle style;
   final String labelSuffix;
   final bool alignValuesRight;
 
@@ -656,7 +519,7 @@ class _KeyValueGrid extends StatelessWidget {
 class _KeyValueCell extends StatelessWidget {
   final Map<String, dynamic> row;
   final Color accent;
-  final _PaperStyle style;
+  final TemplatePaperStyle style;
   final String labelSuffix;
   final bool alignValueRight;
 
@@ -685,7 +548,7 @@ class _KeyValueCell extends StatelessWidget {
               style: TextStyle(
                 fontSize: size,
                 fontWeight: isTotal ? FontWeight.w800 : FontWeight.w600,
-                color: isTotal ? _paperInk : _PaperStyle.mutedColor,
+                color: isTotal ? kPaperInk : TemplatePaperStyle.mutedColor,
               ),
             ),
           ),
@@ -698,7 +561,7 @@ class _KeyValueCell extends StatelessWidget {
               style: TextStyle(
                 fontSize: size,
                 fontWeight: isTotal ? FontWeight.w800 : FontWeight.w600,
-                color: isTotal ? _paperInk : accent,
+                color: isTotal ? kPaperInk : accent,
               ),
             ),
           ),
@@ -710,7 +573,7 @@ class _KeyValueCell extends StatelessWidget {
 
 class _SignatoryBox extends StatelessWidget {
   final Map<String, dynamic> box;
-  final _PaperStyle style;
+  final TemplatePaperStyle style;
 
   const _SignatoryBox({required this.box, required this.style});
 
@@ -764,17 +627,17 @@ class _SignatoryBox extends StatelessWidget {
                 if (text('designation_title').isNotEmpty)
                   Text(
                     text('designation_title'),
-                    style: small.copyWith(color: _PaperStyle.mutedColor),
+                    style: small.copyWith(color: TemplatePaperStyle.mutedColor),
                   ),
                 if (text('department_name').isNotEmpty)
                   Text(
                     text('department_name'),
-                    style: small.copyWith(color: _PaperStyle.mutedColor),
+                    style: small.copyWith(color: TemplatePaperStyle.mutedColor),
                   ),
                 if (text('action_at').isNotEmpty)
                   Text(
                     text('action_at'),
-                    style: small.copyWith(color: _PaperStyle.mutedColor),
+                    style: small.copyWith(color: TemplatePaperStyle.mutedColor),
                   ),
                 if (text('comments').isNotEmpty)
                   Text(
@@ -788,24 +651,6 @@ class _SignatoryBox extends StatelessWidget {
       ),
     );
   }
-}
-
-class _Cell extends StatelessWidget {
-  final String text;
-  final TextStyle style;
-  final bool right;
-
-  const _Cell(this.text, this.style, {this.right = false});
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
-    child: Text(
-      text,
-      textAlign: right ? TextAlign.right : TextAlign.left,
-      style: style,
-    ),
-  );
 }
 
 class _SmallBadge extends StatelessWidget {
@@ -837,79 +682,4 @@ class _SmallBadge extends StatelessWidget {
       ),
     );
   }
-}
-
-class _PendingBlock extends StatelessWidget {
-  final String type;
-
-  const _PendingBlock({required this.type});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 36,
-      margin: const EdgeInsets.only(bottom: 12),
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: const Color(0xFFF1F3F5),
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: const Text(
-        'Rendering…',
-        style: TextStyle(color: _PaperStyle.mutedColor, fontSize: 9),
-      ),
-    );
-  }
-}
-
-/// Blank-line-separated paragraphs, newlines kept, `**word**` in bold —
-/// mirrors the PDF's `_build_paragraphs`.
-class _Prose extends StatelessWidget {
-  final String text;
-  final double bottom;
-
-  const _Prose({required this.text, this.bottom = 0});
-
-  @override
-  Widget build(BuildContext context) {
-    if (text.isEmpty) return const SizedBox.shrink();
-    return Padding(
-      padding: EdgeInsets.only(bottom: bottom),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final paragraph in text.split('\n\n'))
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Text.rich(TextSpan(children: proseSpans(paragraph))),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-final RegExp _boldMarker = RegExp(r'\*\*(.+?)\*\*', dotAll: true);
-
-/// One paragraph as spans, with `**marked**` text in bold — the markup the
-/// PDF turns into `<b>`. Everything else is literal.
-List<InlineSpan> proseSpans(String paragraph) {
-  final result = <InlineSpan>[];
-  var cursor = 0;
-  for (final match in _boldMarker.allMatches(paragraph)) {
-    if (match.start > cursor) {
-      result.add(TextSpan(text: paragraph.substring(cursor, match.start)));
-    }
-    result.add(
-      TextSpan(
-        text: match.group(1),
-        style: const TextStyle(fontWeight: FontWeight.w700),
-      ),
-    );
-    cursor = match.end;
-  }
-  if (cursor < paragraph.length) {
-    result.add(TextSpan(text: paragraph.substring(cursor)));
-  }
-  return result;
 }

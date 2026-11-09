@@ -1,13 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../../../providers/applicationTemplateProviders/template_editor_provider.dart';
+import '../../../providers/applicationTemplateProviders/template_editor_base.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/forms/custom_text_form_field.dart';
 import '../../../widgets/general/modal_header_sliver_app_bar.dart';
 import '../../../widgets/general/show_toast_message.dart';
-import 'template_block_meta.dart';
 import 'template_block_tile.dart';
+import 'template_editor_spec.dart';
 import 'template_editor_widgets.dart';
 import 'template_style_controls.dart';
 
@@ -38,8 +38,12 @@ class TemplateEditorSheet extends StatefulWidget {
   final VoidCallback onHandleTap;
   final bool readOnly;
 
+  /// The document's block forms, names and Template-tab settings.
+  final TemplateEditorSpec spec;
+
   const TemplateEditorSheet({
     super.key,
+    required this.spec,
     required this.scrollController,
     required this.tool,
     required this.onToolChanged,
@@ -97,7 +101,7 @@ class _TemplateEditorSheetState extends State<TemplateEditorSheet> {
     }
   }
 
-  Future<void> _addBlock(TemplateEditorProvider provider) async {
+  Future<void> _addBlock(TemplateEditorBase provider) async {
     final types = provider.addableBlockTypes;
     if (types.isEmpty) {
       CustomToast.showToast(
@@ -111,7 +115,7 @@ class _TemplateEditorSheetState extends State<TemplateEditorSheet> {
       useSafeArea: true,
       isScrollControlled: true,
       requestFocus: false,
-      builder: (context) => _AddBlockSheet(types: types),
+      builder: (context) => _AddBlockSheet(types: types, spec: widget.spec),
     );
     if (type == null || !mounted) return;
     final id = provider.addBlock(type);
@@ -120,7 +124,7 @@ class _TemplateEditorSheetState extends State<TemplateEditorSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.watch<TemplateEditorProvider>();
+    final provider = context.watch<TemplateEditorBase>();
     final theme = Theme.of(context);
     final background =
         theme.bottomSheetTheme.modalBackgroundColor ??
@@ -166,13 +170,14 @@ class _TemplateEditorSheetState extends State<TemplateEditorSheet> {
     );
   }
 
-  List<Widget> _content(TemplateEditorProvider provider) {
+  List<Widget> _content(TemplateEditorBase provider) {
     switch (widget.tool) {
       case EditorTool.template:
         return [
           SliverToBoxAdapter(
             child: _TemplateTab(
-              key: ValueKey('template-tab-${provider.template?.id}'),
+              key: ValueKey('template-tab-${provider.savedName}'),
+              spec: widget.spec,
               readOnly: widget.readOnly,
             ),
           ),
@@ -181,12 +186,14 @@ class _TemplateEditorSheetState extends State<TemplateEditorSheet> {
         return _blocksContent(provider);
       case EditorTool.styling:
         return [
-          SliverToBoxAdapter(child: _StylingTab(readOnly: widget.readOnly)),
+          SliverToBoxAdapter(
+            child: _StylingTab(spec: widget.spec, readOnly: widget.readOnly),
+          ),
         ];
     }
   }
 
-  List<Widget> _blocksContent(TemplateEditorProvider provider) {
+  List<Widget> _blocksContent(TemplateEditorBase provider) {
     final blocks = provider.blocks;
     return [
       SliverToBoxAdapter(
@@ -255,6 +262,7 @@ class _TemplateEditorSheetState extends State<TemplateEditorSheet> {
               expanded: provider.expandedBlockId == block.id,
               readOnly: widget.readOnly,
               catalogue: provider.catalogue,
+              spec: widget.spec,
               onToggle: () {
                 provider.toggleExpanded(block.id);
                 if (provider.expandedBlockId == block.id) {
@@ -412,7 +420,7 @@ class _ToolTab extends StatelessWidget {
                       Icon(
                         tool.icon,
                         size: theme.textTheme.bodyLarge?.fontSize,
-                        color: color
+                        color: color,
                       ),
                       const SizedBox(width: 6),
                       Text(
@@ -470,9 +478,10 @@ class _ToolTab extends StatelessWidget {
 // ── tool: Template ──────────────────────────────────────────────────────────
 
 class _TemplateTab extends StatefulWidget {
+  final TemplateEditorSpec spec;
   final bool readOnly;
 
-  const _TemplateTab({super.key, required this.readOnly});
+  const _TemplateTab({super.key, required this.spec, required this.readOnly});
 
   @override
   State<_TemplateTab> createState() => _TemplateTabState();
@@ -485,7 +494,7 @@ class _TemplateTabState extends State<_TemplateTab> {
   @override
   void initState() {
     super.initState();
-    final provider = context.read<TemplateEditorProvider>();
+    final provider = context.read<TemplateEditorBase>();
     _name = TextEditingController(text: provider.name);
     _description = TextEditingController(text: provider.description);
   }
@@ -499,7 +508,7 @@ class _TemplateTabState extends State<_TemplateTab> {
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.watch<TemplateEditorProvider>();
+    final provider = context.watch<TemplateEditorBase>();
     final readOnly = widget.readOnly;
 
     return Padding(
@@ -511,7 +520,7 @@ class _TemplateTabState extends State<_TemplateTab> {
             label: 'Name',
             isRequired: true,
             controller: _name,
-            hint: 'e.g. Standard ${provider.module.noun} Application',
+            hint: widget.spec.nameHint,
             enabled: !readOnly,
             errorText: provider.nameError,
             onChanged: (value) => provider.setName(value ?? ''),
@@ -533,16 +542,7 @@ class _TemplateTabState extends State<_TemplateTab> {
             value: provider.isActive,
             onChanged: readOnly ? null : provider.setActive,
           ),
-          EditorSwitchTile(
-            title: 'Company logo',
-            value: provider.showCompanyLogo,
-            onChanged: readOnly ? null : provider.setShowCompanyLogo,
-          ),
-          EditorSwitchTile(
-            title: 'Letterhead',
-            value: provider.showLetterhead,
-            onChanged: readOnly ? null : provider.setShowLetterhead,
-          ),
+          ?widget.spec.templateSettings?.call(context, provider, readOnly),
         ],
       ),
     );
@@ -552,13 +552,14 @@ class _TemplateTabState extends State<_TemplateTab> {
 // ── tool: Styling ───────────────────────────────────────────────────────────
 
 class _StylingTab extends StatelessWidget {
+  final TemplateEditorSpec spec;
   final bool readOnly;
 
-  const _StylingTab({required this.readOnly});
+  const _StylingTab({required this.spec, required this.readOnly});
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.watch<TemplateEditorProvider>();
+    final provider = context.watch<TemplateEditorBase>();
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
@@ -567,10 +568,7 @@ class _StylingTab extends StatelessWidget {
         children: [
           Text('Accent colour', style: theme.textTheme.titleSmall),
           const SizedBox(height: 2),
-          Text(
-            'Used for the company name, rules, headings and highlighted values.',
-            style: theme.textTheme.labelLarge,
-          ),
+          Text(spec.accentHelp, style: theme.textTheme.labelLarge),
           const SizedBox(height: 12),
           AccentColorTiles(
             selectedHex: provider.accentColorHex,
@@ -580,10 +578,7 @@ class _StylingTab extends StatelessWidget {
           const SizedBox(height: 24),
           Text('Body text size', style: theme.textTheme.titleSmall),
           const SizedBox(height: 2),
-          Text(
-            'The size of the letter text, in points.',
-            style: theme.textTheme.labelLarge,
-          ),
+          Text(spec.bodySizeHelp, style: theme.textTheme.labelLarge),
           const SizedBox(height: 4),
           BodyFontSizeSlider(
             value: provider.bodyFontSize,
@@ -600,8 +595,9 @@ class _StylingTab extends StatelessWidget {
 
 class _AddBlockSheet extends StatelessWidget {
   final List<String> types;
+  final TemplateEditorSpec spec;
 
-  const _AddBlockSheet({required this.types});
+  const _AddBlockSheet({required this.types, required this.spec});
 
   @override
   Widget build(BuildContext context) {
@@ -626,8 +622,11 @@ class _AddBlockSheet extends StatelessWidget {
                 itemBuilder: (context, index) {
                   final type = types[index];
                   return ListTile(
-                    leading: Icon(blockIcon(type), color: AppTheme.primaryColor),
-                    title: Text(blockLabel(type)),
+                    leading: Icon(
+                      spec.blockIcon(type),
+                      color: AppTheme.primaryColor,
+                    ),
+                    title: Text(spec.blockLabel(type)),
                     onTap: () => Navigator.pop(context, type),
                   );
                 },

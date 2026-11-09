@@ -63,6 +63,7 @@ class PermissionFeature {
   static const payrollRunManagement = "payroll-run-management";
   static const payrollDisbursement = "payroll-disbursement";
   static const payrollRecordManagement = "payroll-record-management";
+  static const bankAdvice = "bank-advice";
   static const payrollReports = "payroll-reports";
   static const paymentMethodManagement = "payment-method-management";
   static const taxBrackets = "tax-brackets";

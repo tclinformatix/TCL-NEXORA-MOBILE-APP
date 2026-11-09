@@ -53,14 +53,20 @@ class DraftBlock {
   });
 
   /// A block from the server (or the catalogue's starting set). Missing keys
-  /// are filled from the schema defaults.
-  factory DraftBlock.fromJson(String id, Map<String, dynamic> json) {
+  /// are filled from the schema defaults — [defaults] when the document is not
+  /// an application template (a bank advice has its own block schema), else
+  /// [kBlockDefaults].
+  factory DraftBlock.fromJson(
+    String id,
+    Map<String, dynamic> json, {
+    Map<String, Map<String, dynamic>> defaults = kBlockDefaults,
+  }) {
     final type = json['type']?.toString() ?? '';
     return DraftBlock(
       id: id,
       type: type,
       fields: {
-        ..._cloneFields(kBlockDefaults[type]),
+        ..._cloneFields(defaults[type]),
         for (final entry in json.entries)
           if (entry.key != 'type') entry.key: _cloneValue(entry.value),
       },
@@ -68,11 +74,11 @@ class DraftBlock {
   }
 
   /// A brand-new block of [type], with every field at its default.
-  factory DraftBlock.blank(String id, String type) => DraftBlock(
-    id: id,
-    type: type,
-    fields: _cloneFields(kBlockDefaults[type]),
-  );
+  factory DraftBlock.blank(
+    String id,
+    String type, {
+    Map<String, Map<String, dynamic>> defaults = kBlockDefaults,
+  }) => DraftBlock(id: id, type: type, fields: _cloneFields(defaults[type]));
 
   DraftBlock withField(String key, dynamic value) =>
       DraftBlock(id: id, type: type, fields: {...fields, key: value});

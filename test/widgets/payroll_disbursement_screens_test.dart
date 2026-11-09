@@ -51,7 +51,17 @@ Widget _app({
       ...providers,
     ],
     child: ToastificationWrapper(
-      child: MaterialApp(navigatorKey: AppRoutes.navigatorKey, home: home),
+      child: MaterialApp(
+        navigatorKey: AppRoutes.navigatorKey,
+        home: home,
+        routes: {
+          // Opening a letter leaves the run page; the letter's own page has its
+          // own tests (bank_advice_screens_test.dart).
+          AppRoutes.bankAdviceDetails: (context) => Scaffold(
+            body: Text('Letter ${ModalRoute.of(context)?.settings.arguments}'),
+          ),
+        },
+      ),
     ),
   );
 }
@@ -449,7 +459,7 @@ void main() {
     });
 
     testWidgets(
-      'Bank Advices pays an issued letter, and opening one is a placeholder',
+      'Bank Advices pays an issued letter, and opens one on its own page',
       (tester) async {
         final repo = FakePayrollDisbursementRepository(
           people: 3,
@@ -461,14 +471,11 @@ void main() {
         expect(find.text('ADV/2026/0001'), findsOneWidget);
 
         await tester.tap(find.text('ADV/2026/0001'));
-        for (var i = 0; i < 6; i++) {
-          await tester.pump(const Duration(milliseconds: 100));
-        }
-        expect(
-          find.text('Bank advice is not available in the app yet.'),
-          findsOneWidget,
-        );
-        await _settleToasts(tester);
+        await tester.pumpAndSettle();
+        // The letter's page, handed the letter's id.
+        expect(find.textContaining('Letter '), findsOneWidget);
+        AppRoutes.navigatorKey.currentState!.pop();
+        await tester.pumpAndSettle();
 
         await tester.tap(find.text('Disburse ADV/2026/0001'));
         await tester.pumpAndSettle();

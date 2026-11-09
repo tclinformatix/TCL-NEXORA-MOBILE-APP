@@ -3,8 +3,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../models/applicationTemplates/application_template_models.dart';
 import '../../../models/applicationTemplates/template_block_models.dart';
-import '../../../widgets/forms/custom_text_form_field.dart';
-import '../../../widgets/general/modal_header_sliver_app_bar.dart';
 import 'template_block_meta.dart';
 import 'template_editor_widgets.dart';
 
@@ -54,7 +52,7 @@ class TemplateBlockForm extends StatelessWidget {
     int? lines,
     bool placeholders = false,
   }) {
-    return _BlockTextField(
+    return TemplateTextField(
       key: ValueKey('${block.id}.$field'),
       label: label,
       help: help,
@@ -158,7 +156,11 @@ class TemplateBlockForm extends StatelessWidget {
               width: double.infinity,
               child: CupertinoSlidingSegmentedControl<String>(
                 groupValue:
-                    const {'left', 'center', 'right'}.contains(block.text('align'))
+                    const {
+                      'left',
+                      'center',
+                      'right',
+                    }.contains(block.text('align'))
                     ? block.text('align')
                     : 'center',
                 children: {
@@ -266,7 +268,7 @@ class TemplateBlockForm extends StatelessWidget {
               'Off prints only what is still being repaid.',
             ),
             const SizedBox(height: 4),
-            _NumberStepper(
+            TemplateNumberStepper(
               label: 'Maximum rows',
               unit: 'rows',
               value: block.integer('limit', 10),
@@ -295,7 +297,7 @@ class TemplateBlockForm extends StatelessWidget {
         return _text('label', 'Caption', lines: 1);
 
       case 'spacer':
-        return _NumberStepper(
+        return TemplateNumberStepper(
           label: 'Height',
           unit: 'pt',
           value: block.integer('height', 12),
@@ -312,231 +314,5 @@ class TemplateBlockForm extends StatelessWidget {
           style: Theme.of(context).textTheme.bodySmall,
         );
     }
-  }
-}
-
-// ── text field with a placeholder menu ──────────────────────────────────────
-
-class _BlockTextField extends StatefulWidget {
-  final String label;
-  final String? help;
-  final String initialValue;
-  final int lines;
-  final bool readOnly;
-
-  /// Null for a field that cannot carry placeholders.
-  final List<TemplatePlaceholder>? placeholders;
-  final ValueChanged<String> onChanged;
-
-  const _BlockTextField({
-    super.key,
-    required this.label,
-    required this.initialValue,
-    required this.lines,
-    required this.readOnly,
-    required this.onChanged,
-    this.help,
-    this.placeholders,
-  });
-
-  @override
-  State<_BlockTextField> createState() => _BlockTextFieldState();
-}
-
-class _BlockTextFieldState extends State<_BlockTextField> {
-  late final TextEditingController _controller = TextEditingController(
-    text: widget.initialValue,
-  );
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  Future<void> _pickPlaceholder() async {
-    final key = await showModalBottomSheet<String>(
-      context: context,
-      useSafeArea: true,
-      isScrollControlled: true,
-      requestFocus: false,
-      builder: (context) =>
-          _PlaceholderSheet(placeholders: widget.placeholders ?? const []),
-    );
-    if (key == null || !mounted) return;
-    _insert('{{$key}}');
-  }
-
-  /// At the caret, not the end — an author is usually mid-sentence.
-  void _insert(String token) {
-    final text = _controller.text;
-    final selection = _controller.selection;
-    final start = selection.isValid ? selection.start : text.length;
-    final end = selection.isValid ? selection.end : text.length;
-    final next = text.replaceRange(start, end, token);
-    _controller.value = TextEditingValue(
-      text: next,
-      selection: TextSelection.collapsed(offset: start + token.length),
-    );
-    widget.onChanged(next);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final hasMenu =
-        widget.placeholders != null && widget.placeholders!.isNotEmpty;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        CustomTextFormField(
-          label: widget.label,
-          controller: _controller,
-          enabled: !widget.readOnly,
-          minLines: widget.lines,
-          maxLines: widget.lines < 4 ? 6 : 14,
-          textInputType: TextInputType.multiline,
-          labelTrailing: hasMenu && !widget.readOnly
-              ? TextButton.icon(
-                  onPressed: _pickPlaceholder,
-                  icon: const Icon(Icons.data_object_rounded, size: 18),
-                  label: const Text('Insert placeholder'),
-                  style: TextButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                  ),
-                )
-              : null,
-          onChanged: (value) => widget.onChanged(value ?? ''),
-        ),
-        if (widget.help != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 4, bottom: 4),
-            child: Text(
-              widget.help!,
-              style: Theme.of(context).textTheme.labelLarge,
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-/// The insert menu: placeholders grouped by where their value comes from.
-class _PlaceholderSheet extends StatelessWidget {
-  final List<TemplatePlaceholder> placeholders;
-
-  const _PlaceholderSheet({required this.placeholders});
-
-  @override
-  Widget build(BuildContext context) {
-    final groups = <String, List<TemplatePlaceholder>>{};
-    for (final entry in placeholders.where((p) => p.available)) {
-      groups.putIfAbsent(entry.group, () => []).add(entry);
-    }
-    final theme = Theme.of(context);
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8.0),
-        child: CustomScrollView(
-          slivers: [
-            ModalHeaderSliverAppBar(
-              icon: Icons.data_object_rounded,
-              title: 'Insert placeholder',
-              onClose: () => Navigator.pop(context),
-            ),
-            for (final group in groups.entries) ...[
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(0, 14, 0, 4),
-                  child: Text(
-                    group.key.toUpperCase(),
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.6,
-                      fontSize: theme.textTheme.labelLarge?.fontSize
-                    ),
-                  ),
-                ),
-              ),
-              SliverList.builder(
-                itemCount: group.value.length,
-                itemBuilder: (context, index) {
-                  final entry = group.value[index];
-                  return ListTile(
-                    dense: true,
-                    title: Text(entry.label),
-                    trailing: Text(
-                      entry.key,
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        fontFamily: 'monospace',
-                      ),
-                    ),
-                    onTap: () => Navigator.pop(context, entry.key),
-                  );
-                },
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _NumberStepper extends StatelessWidget {
-  final String label;
-  final String unit;
-  final int value;
-  final int min;
-  final int max;
-  final int step;
-  final bool enabled;
-  final ValueChanged<int> onChanged;
-
-  const _NumberStepper({
-    required this.label,
-    required this.unit,
-    required this.value,
-    required this.min,
-    required this.max,
-    required this.step,
-    required this.enabled,
-    required this.onChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Row(
-      children: [
-        Expanded(child: Text(label, style: theme.textTheme.labelLarge)),
-        IconButton.outlined(
-          tooltip: 'Decrease',
-          visualDensity: VisualDensity.compact,
-          onPressed: enabled && value > min
-              ? () => onChanged((value - step).clamp(min, max))
-              : null,
-          icon: const Icon(Icons.remove_rounded),
-        ),
-        SizedBox(
-          width: 72,
-          child: Text(
-            '$value $unit',
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-        IconButton.outlined(
-          tooltip: 'Increase',
-          visualDensity: VisualDensity.compact,
-          onPressed: enabled && value < max
-              ? () => onChanged((value + step).clamp(min, max))
-              : null,
-          icon: const Icon(Icons.add_rounded),
-        ),
-      ],
-    );
   }
 }

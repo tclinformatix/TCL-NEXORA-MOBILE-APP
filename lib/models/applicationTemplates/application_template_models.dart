@@ -316,6 +316,15 @@ class TemplateCatalogue {
   final List<TemplateFieldOption> salaryFields;
   final List<Map<String, dynamic>> defaultBlocks;
 
+  /// The columns a bank advice's schedule table may show (`schedule_columns`);
+  /// empty for an application template.
+  final List<TemplateFieldOption> scheduleColumns;
+
+  /// `{block type: {field: default}}` — the bank advice catalogue sends the
+  /// schema's defaults so the editor never has to mirror them; empty for an
+  /// application template, whose defaults are [kBlockDefaults].
+  final Map<String, Map<String, dynamic>> blockSchema;
+
   const TemplateCatalogue({
     this.placeholders = const [],
     this.blockTypes = const [],
@@ -323,12 +332,15 @@ class TemplateCatalogue {
     this.requestFields = const [],
     this.salaryFields = const [],
     this.defaultBlocks = const [],
+    this.scheduleColumns = const [],
+    this.blockSchema = const {},
   });
 
   factory TemplateCatalogue.fromJson(Map<String, dynamic> json) {
     List<TemplateFieldOption> options(dynamic v) => [
       for (final entry in _asMapList(v)) TemplateFieldOption.fromJson(entry),
     ];
+    final schema = json['block_schema'];
     return TemplateCatalogue(
       placeholders: [
         for (final entry in _asMapList(json['placeholders']))
@@ -339,6 +351,15 @@ class TemplateCatalogue {
       requestFields: options(json['request_fields']),
       salaryFields: options(json['salary_fields']),
       defaultBlocks: _asMapList(json['default_blocks']),
+      scheduleColumns: options(json['schedule_columns']),
+      blockSchema: schema is Map
+          ? {
+              for (final entry in schema.entries)
+                if (entry.value is Map)
+                  entry.key.toString(): (entry.value as Map)
+                      .cast<String, dynamic>(),
+            }
+          : const {},
     );
   }
 }

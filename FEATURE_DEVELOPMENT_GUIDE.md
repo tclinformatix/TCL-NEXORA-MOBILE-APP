@@ -319,6 +319,7 @@ period report is a smaller `AppBarChart` example.
 |---|---|
 | `CustomTextFormField` (`lib/widgets/forms/`) | Every text field — search boxes, form inputs, date/time picker triggers (`isReadOnly: true` + `onTap:`). |
 | `DeleteDialog` / `ActionConfirmationDialog` (`lib/widgets/dialogs/confirmation_dialogs.dart`) | Delete confirmation and generic confirm-with-optional-form dialogs. |
+| `CupertinoSlidingSegmentedControl<T>` (`package:cupertino_ui/cupertino_ui.dart`) | **Always preferred over Material's `SegmentedButton`** for choosing one of a few options (view mode, number format, alignment, theme). `SegmentedButton` is not used anywhere in the app — don't introduce it. Wrap it in `SizedBox(width: double.infinity)`, give each segment a `Padding(vertical: 8, horizontal: 8)` + `Text` (`bodySmall`, `w600`, white in dark mode — the control's own text colour vanishes into the thumb), and guard `onValueChanged` against `null` and against read-only mode. Examples: `settings_screen.dart`, `template_block_form.dart` (alignment, with icons), `bank_advice_template_editor_screen.dart` (number format). |
 
 ### Audit History — `lib/modals/`
 
@@ -777,7 +778,8 @@ Shape (see `WorkshiftFormModal` in `workshifts_screen.dart`, `AttendanceSettings
 
 For a screen where the user edits something *and* has to see the result while doing it — a document
 template, a layout — and the edit controls are too many for one form modal. Reference: the application
-template editor (`lib/screens/applicationTemplates/application_template_editor_screen.dart`); read its
+template editor (`lib/screens/applicationTemplates/application_template_editor_screen.dart`, whose editor body is the document-agnostic
+`TemplateEditorView` — the bank advice layout editor is the second document built on it, see [Bank Advice](#bank-advice--bank-advice-templates-libscreenspayroll)); read its
 [case study](#application-template-settings-loan--salary-advance--early-payout-libscreensapplicationtemplates)
 for the data side.
 
@@ -3944,7 +3946,7 @@ constructor takes the permission object so tests can grant without a `BuildConte
 - **Run page** (`PayrollDisbursementDetailsScreen`): seven tabs — **Overview** (everything the web shows *above* its tabs: run card, ERP /
   not-approved notes, four KPI tiles that jump to To Pay / On Hold, progress bar), **To Pay**, **On Hold**, **Paid**, **Payments**, **Bank
   Advices**, **Vouchers**. The Payroll Run feature is not built, so the web's "Payroll Run" button is an app-bar icon that toasts
-  `showPayrollNavigationPlaceholder('The payroll run')`, and opening a bank advice does the same; nothing else navigates there.
+  `showPayrollNavigationPlaceholder('The payroll run')`; opening a bank advice opens its page ([Bank Advice](#bank-advice--bank-advice-templates-libscreenspayroll)).
 - **Every paginated tab** follows the [List tab](#list-tab-a-paginated-list-hosted-inside-a-screens-tab) pattern: own nested `Scaffold`,
   `PayrollSearchBar` (debounced search, filter icon with a count badge) → `FeatureFilterBottomSheet`, `PayrollPageBar`. **To Pay** and **On
   Hold** add the selection mode described there (hold / disburse; release), **Paid** filters by payment-date range + location, **Payments**
@@ -3987,7 +3989,7 @@ hold_modals,pay_modal,pay_steps}.dart` (the existing `payroll_disbursement_modal
   (`disburse` answers `null`) because ERP's message names the account to set and nothing was changed.
 - **Reuse:** the form's pickers are `SalaryAdvanceErpPickersMixin` + the salary-advance `SalaryAdvancePaymentMethod` / models, loaded on open,
   so a payment looks and behaves like a loan or advance disbursement. **Left out on purpose** (not in the brief, belong to features not built):
-  generating / issuing a bank advice, the cost-centre picker for a consolidated cheque (blank derives it from the first employee, as the web's
+  generating a bank advice (issuing is on the letter's page), the cost-centre picker for a consolidated cheque (blank derives it from the first employee, as the web's
   default), the emergency-request banner on records, and the voucher links into accounting.
 - **A trap that cost a test:** `SalaryAdvanceErpPickersMixin.clearErpChequeBooks()` *notifies*. Calling it from the pay sheet's `initState`
   threw "setState() during build" — use `resetErpPickers()` (silent) there.
@@ -3999,6 +4001,81 @@ hold_modals,pay_modal,pay_steps}.dart` (the existing `payroll_disbursement_modal
 - Not exercised against a live backend (shapes from the serializers, `run_progress`, the workspace utils and the web page). Looked at as
   rendered images (queue, overview sheet, hold register, run overview, To Pay and its selection mode, filter sheet, hold sheet, advices, every
   pay-form step).
+
+### Bank Advice & Bank Advice Templates (`lib/screens/payroll/`)
+
+Feature key `bank-advice` = `PermissionFeature.bankAdvice`, group `payroll` (sidebar priority 6; the `featurePriorities` entry existed,
+the registry constant and the route did not — `resolveRoute` gained a case). Built from `service_payroll/views/payroll/bank_advice.py`,
+`utils/bank_advice_templates/*` and the web's `payroll/bank-advice/` (register + `[id]` page) with `components/bank-advice/*`. The spec is
+written down in `lib/screens/payroll/bank_advice_api_doc.txt` (there was none).
+
+A **bank advice** is a salary letter to the company's bank ("debit our account, credit these employees"). Its schedule is stored as data and
+the PDF is rendered from it on demand, so it is evidence of what payroll calculated. It is *raised from a payroll run* — the Payroll Run
+screen is not in the app, so the app lists, opens, issues, cancels and deletes but **does not raise** (nor read the generate modal's
+pickers). That is the one deliberate omission.
+
+**Permissions are not one feature.** View = `bank-advice` **or** `payroll-run-management` **or** `payroll-disbursement` (a disburser pays
+against the letter); update / delete = `bank-advice` or `payroll-run-management`. **Layouts are gated on `payroll-settings`** (they are
+configured beside the payroll settings), so the register's Templates icon needs *that* view permission. `BankAdvicePermissions`
+(`bank_advice_provider.dart`) checks the lot in one `bulkCheckPermissions` call and is shared by the register and a letter's page. The
+company list comes from `payroll/disbursement-settings/utils/` (the web's borrowed source, `payroll-settings`), so a `bank-advice`-only user
+gets a 403 — the register then lists without a company rather than locking them out of their own register.
+
+**Layout:**
+- **Register** (`BankAdviceScreen`): a plain list (not paginated — the endpoint returns an array): search by reference (debounced, server-side)
+  + filter icon with a count badge → end drawer with company, status and a date range; a Templates icon in the app bar when permitted; a
+  footnote that letters are raised from the run. A card shows reference, status chip, date, people, amount, bank, locations, period · run.
+- **Letter** (`BankAdviceDetailsScreen`, own route-scoped `BankAdviceDetailsProvider`): two tabs — **Details** (the Advice card, the Payroll
+  card with *Open Payroll Run* (placeholder) and *Open in Disbursement*, the Total card with the amount in words, notes) and **Schedule** (one
+  card per employee; a row with no account number is marked in red, the page warns above the tabs). App-bar actions: Open letter (PDF),
+  Mark as issued (draft), Cancel (not yet paid), Delete (draft only) — each of the last three asks first; issuing toasts the server's warnings.
+  The schedule is read-only on purpose. Payroll Disbursement's Bank Advices tab now opens this page (its placeholder was replaced).
+- **Layouts** (`BankAdviceTemplatesScreen`): the application-template card list (`TemplateListCard`), company in an end drawer, New FAB, menu
+  (Sample PDF, Make default, Duplicate, Delete). Delete is refused by the server while issued letters are printed from the layout — the
+  message is shown as it comes; the dialog says "deactivate it instead".
+
+**The editor is shared with the application templates — this is the reference for reusing a document editor.** What was extracted from
+the Loan / Salary Advance / Early Payout editor, none of it changing what those screens do:
+- `TemplateEditorBase` (`providers/applicationTemplateProviders/`) — the draft (name, description, active, accent, font size, ordered
+  blocks, one expanded), the server-resolved preview (debounced, token-guarded, kept by block id), dirty tracking and save. A document
+  subclasses it and supplies only: `isNew`, `noun`, `savedName`, `defaultAccentHex`, `blockDefaults`, `isBlockAddable`,
+  `buildPreviewPayload` / `buildSavePayload`, `requestPreview`, `persist`, `openSamplePdf`, and seeds itself in its constructor body with
+  `seedMeta` then `seedBlocks`. `TemplateEditorProvider` (application) and `BankAdviceTemplateEditorProvider` are the two subclasses.
+- `TemplateEditorView` (`screens/applicationTemplates/template_editor_view.dart`) — the split view, sheet snapping, keyboard lift,
+  discard guard, app bar. It reads the draft from a `ChangeNotifierProvider<TemplateEditorBase>` (declare the provider with that type) and
+  draws the document through a **`TemplateEditorSpec`**: block label / icon / collapsed summary, the block option form, the preview paper,
+  the Template-tab switches and a few strings. Each document's route widget (`ApplicationTemplateEditorScreen`,
+  `BankAdviceTemplateEditorScreen`) builds its provider and spec — the only per-document code a new document needs.
+- Shared pieces made public for the purpose: `TemplateTextField` (text with the placeholder menu), `TemplateNumberStepper`,
+  `TemplatePaperFrame` + `PaperProse` / `PaperSectionHeading` / `PaperCell` / `PaperPendingBlock` (the A4 sheet and its building blocks,
+  `template_paper_widgets.dart`), `TemplateListCard`, `TemplateCatalogue` (gained `scheduleColumns` and `blockSchema`), `DraftBlock`
+  (takes the defaults to seed from).
+- What bank advice supplies: `BankAdviceBlockForm` (mirrors `blocks.py`; the schedule's columns are an **ordered** list with Move / Remove /
+  Add, placeholders offered only on the fields the backend accepts), `BankAdvicePreviewPaper` (schedule tables with the server's column
+  weights, per-location sub-tables, totals under the amount column, the signature block), and the Template tab's *Draw a letterhead*
+  switch (off by default) and *Number format* control.
+- Facts worth knowing: `subject`, `ref_date`, `recipient`… exist in both documents **with different fields**, which is why the defaults are
+  a per-document map and a new block is seeded from the catalogue's own `block_schema`. There is no letterhead *block* and no logo switch —
+  only the whole-document `show_letterhead`, and the preview never draws it (the header band is PDF chrome). Changing the number format
+  asks the server again (it changes every figure); the letterhead, accent and font size do not. An empty block list previews the built-in
+  letter, so the editor does not call the server for it.
+
+**Files:** `models/payroll/bank_advice_models.dart`; `repositories/payrollRepositories/bank_advice_repository.dart` (registered in `main.dart`
+with the `DownloadManager`; one repository for letters *and* layouts, as the web's `bankAdviceApi`); providers `BankAdviceProvider` (register,
+app-wide), `BankAdviceDetailsProvider`, `BankAdviceTemplatesProvider` and `BankAdviceTemplateEditorProvider` (all scoped to their screen);
+screens `bank_advice_screen.dart`, `bank_advice_details_screen.dart`, `bank_advice_templates_screen.dart`,
+`bank_advice_template_editor_screen.dart`, `utils/bank_advice_{widgets,block_meta,block_form,preview_paper}.dart`. Routes: `bankAdvice`,
+`bankAdviceDetails` (letter id), `bankAdviceTemplates`, `bankAdviceTemplateEditor` (`BankAdviceTemplateEditorArgs`).
+Tests: `test/helpers/bank_advice_fixtures.dart` (a fake repository that filters and records, `FeatureGatedPermissions` — the stock fake can
+only deny by *action*, this one by *feature*), `test/models/bank_advice_models_test.dart`, `test/providers/bank_advice_providers_test.dart`,
+`test/widgets/bank_advice_{screens,template_editor,preview_paper}_test.dart`.
+
+- **Test traps met here:** a toast is on screen only after ~600 ms of frames (`for 6: pump(100ms)`), a single `pump()` finds nothing;
+  `TitleValueText` is one rich string (`'Amount: 120,000.00'`, so `textContaining(findRichText: true)`); the letter's Details tab is a lazy
+  `ListView`, so the Total card at its foot needs `scrollUntilVisible`; "S/L" appears in both the column list and the paper's header, so
+  `findsWidgets`.
+- Not exercised against a live backend (shapes from the serializers, the renderer and the web). Looked at as rendered images (register,
+  letter, schedule, layouts, editor blocks / schedule form / Template tab).
 
 ### Attendance Records file split
 

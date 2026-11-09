@@ -2475,4 +2475,30 @@ class ApiEndpoints {
   static const String bankAdviceBaseUrl = '/service_payroll/payroll/bank-advice';
   static const String bankAdviceList = '$bankAdviceBaseUrl/';
   static String bankAdviceDetail(String pk) => '$bankAdviceBaseUrl/$pk/';
+
+  // Bank Advice (`bank-advice`, service_payroll): the register of letters, one
+  // letter, and the writes that issue or cancel it. Viewing is also open to
+  // `payroll-run-management` and `payroll-disbursement`; raising one belongs to
+  // the payroll run (not in the app yet).
+  static String bankAdviceIssue(int id) => '$bankAdviceBaseUrl/$id/issue/';
+  static String bankAdviceCancel(int id) => '$bankAdviceBaseUrl/$id/cancel/';
+  static String bankAdvicePdf(int id) => '$bankAdviceBaseUrl/$id/pdf/';
+  // The company selector's source. Borrowed from the disbursement defaults
+  // (`payroll-settings`), as the web does — there is no endpoint of its own.
+  static const String bankAdviceCompanies =
+      '$payrollDisbursementSettingsBaseUrl/utils/';
+
+  // Bank advice templates (`payroll-settings`): the layouts a letter is
+  // rendered from, configured beside the payroll settings.
+  static String bankAdviceTemplateDetail(int id) => '$bankAdviceTemplates$id/';
+  static const String bankAdviceTemplatePlaceholders =
+      '${bankAdviceTemplates}placeholders/';
+  static const String bankAdviceTemplatePreviewDraft =
+      '${bankAdviceTemplates}preview/';
+  static String bankAdviceTemplatePreviewPdf(int id) =>
+      '$bankAdviceTemplates$id/preview/pdf/';
+  static String bankAdviceTemplateSetDefault(int id) =>
+      '$bankAdviceTemplates$id/set-default/';
+  static String bankAdviceTemplateDuplicate(int id) =>
+      '$bankAdviceTemplates$id/duplicate/';
 }

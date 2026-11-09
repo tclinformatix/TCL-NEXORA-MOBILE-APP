@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../models/applicationTemplates/template_block_models.dart';
+
 class TemplateBlockMeta {
   final String label;
   final IconData icon;
@@ -67,3 +69,22 @@ const Map<String, int> kTextFieldLines = {
   'note': 3,
   'recipient': 2,
 };
+
+/// A line of the block's own text, so two blocks of one type (two notes) can be
+/// told apart while collapsed.
+String? applicationBlockSummary(DraftBlock block) {
+  final field = kPlaceholderFields[block.type];
+  if (field == null) {
+    return block.type == 'applicant_signature' ? block.text('label') : null;
+  }
+  return firstTextLine(block.text(field));
+}
+
+/// The first non-empty line of [text], or null.
+String? firstTextLine(String text) {
+  final line = text
+      .split('\n')
+      .map((l) => l.trim())
+      .firstWhere((l) => l.isNotEmpty, orElse: () => '');
+  return line.isEmpty ? null : line;
+}

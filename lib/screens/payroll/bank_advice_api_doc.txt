@@ -1,0 +1,140 @@
+Bank Advice (register, letter, layouts)
+
+Source: written from the backend (HRM-API service_payroll/views/payroll/bank_advice.py, urls.py,
+utils/bank_advice_templates/{blocks,serializers,renderer,placeholders}.py) and the web
+(HRM-SITE: app/(admin)/payroll/bank-advice/{page.jsx,[id]/page.jsx}, components/bank-advice/*,
+utils/bankAdviceApi.js). There was no hand-written API doc, so this file is the spec the Flutter feature was built from.
+
+Screens
+ - Bank Advice (register)        sidebar payroll / bank-advice        lib/screens/payroll/bank_advice_screen.dart
+ - Bank Advice (one letter)      pushed from the register, and from a run's Bank Advices tab in Payroll Disbursement
+ - Bank Advice Templates         pushed from the register's Templates icon
+ - Template editor               pushed from the templates list (the shared split-view editor, see below)
+A bank advice is a salary advice LETTER to the company's bank: "debit our account, credit these employees". The schedule
+is stored as data (one row per employee) and the PDF is rendered from it on demand, so the letter is evidence of what
+payroll calculated. It is raised from an approved payroll run (POST generate/) - that button lives on the Payroll Run page,
+which is not in the app, so the Flutter app lists, opens, issues, cancels and deletes but does not raise.
+
+Base URL: $baseUrl/api/service_payroll/   (HRM backend)
+Errors are { "error": "<message>" } with 400 (or 500 for anything unexpected).
+
+
+=== Permissions ===
+Letters (payroll/bank-advice/):
+  view                         ANY of bank-advice, payroll-run-management, payroll-disbursement
+                               (a disburser pays against the letter, so they may read it)
+  create / update / delete     bank-advice OR payroll-run-management
+Layouts (payroll/bank-advice-templates/): payroll-settings (view / create / update / delete). They are configured beside the
+payroll settings; a feature no menu item declares is one nothing could ever grant.
+The register's Templates icon therefore needs payroll-settings view; the Payroll Run / Disbursement links need their features.
+
+
+=== The register ===
+GET payroll/bank-advice/   ?company_id= &payroll_run_id= &status= &location_id= &from_date= &to_date= &search=
+  Plain array, NOT paginated. No company_id = every company the user may see. status is one of DRAFT, ISSUED, DISBURSED,
+  CANCELLED (case-insensitive). from_date / to_date are YYYY-MM-DD on advice_date. search matches reference_no (icontains).
+  Row: { id, company, company_name, payroll_run, run_name, pay_period_name, reference_no, advice_date, bank_name, branch_name,
+         purpose, total_amount ("120000.00"), status, status_display, employee_count, location_names: [..], created_at }
+  The schedule is left out of the list on purpose.
+
+Companies for the selector: GET payroll/disbursement-settings/utils/  ->  { "companies": [{ "id", "name" }] }
+  Borrowed from the disbursement defaults (the web does the same) and gated on payroll-settings, so a user holding only
+  bank-advice gets a 403. The app then lists without a company (the server scopes to the user's own companies).
+
+
+=== One letter ===
+GET payroll/bank-advice/<id>/
+  Row fields plus: template (id|null), template_name, bank_short, branch_city, recipient_designation, company_account_no,
+  erp_bank_account_id, signatory_name, signatory_designation, locations: [ids], amount_in_words, notes,
+  disbursement_batch_seq ("" until paid), issued_at, updated_at,
+  lines: [ { id, employee, serial, employee_name, employee_code, designation, account_number, project_code, amount,
+             purpose, remarks } ]
+POST payroll/bank-advice/<id>/issue/    update   DRAFT -> ISSUED (freezes the figures). Idempotent on an issued letter.
+        400 on a cancelled one. Answer: the letter + warnings: [ "<n> employee(s) have no bank account number on record: ...",
+        "<n> employee(s) are already on another advice for this run (<refs>): ... Paying both would credit them twice." ]
+POST payroll/bank-advice/<id>/cancel/   update   -> CANCELLED. The reference number stays used. 400 if the letter is
+        DISBURSED, or if anyone on it has been paid against it (a posted payment against this letter - payments made another way
+        do not count).
+DELETE payroll/bank-advice/<id>/        delete   400 once issued ("the bank holds a copy") - cancel instead.
+PATCH payroll/bank-advice/<id>/         update   letter DETAILS only, never the figures; 400 once issued. NOT used by the app
+        (the web has no UI for it either).
+GET payroll/bank-advice/<id>/pdf/       view     the letter, regenerated every time from the stored rows; ?template_id= prints it
+        under another layout. Opened with DownloadManager.openRemoteFile.
+
+Not in the app: POST generate/, GET eligible-employees/, GET erp-bank-accounts/, GET templates/ (the generate modal's data).
+
+
+=== Layouts (templates) ===
+Prefix payroll/bank-advice-templates/
+GET    ?company_id=            plain array of layouts
+POST   (empty path)            create. An empty / absent `blocks` is replaced by the reference letter.
+PATCH  <id>/                   partial update
+DELETE <id>/                   400 if issued letters are printed from it ("deactivate it instead - deleting it would change how
+                               those letters reprint"), or if it is the default while other active layouts exist
+POST   <id>/set-default/       400 if inactive; demotes the previous default
+POST   <id>/duplicate/         optional { "name" }, default "<name> (copy)"; never the default
+GET    placeholders/           the editor catalogue (below)
+POST   preview/                live preview of an UNSAVED draft
+GET    <id>/preview/pdf/       the saved layout as an inline PDF with sample data
+
+Layout (request and response):
+{ id, company, company_name, name, description, is_default, is_active,
+  show_letterhead (bool, DEFAULT OFF - these print on the company's own letterhead paper),
+  accent_color ("#1f4e79", 7-char hex), body_font_size ("10.0"; the editor offers 8-12 in half points),
+  number_format ("SOUTH_ASIAN" 20,83,301 | "INTERNATIONAL" 2,083,301), blocks: [ {type, ...fields} ], block_count,
+  created_at, updated_at }
+Name must be unique per company.
+There is NO letterhead BLOCK and no company-logo switch: the only letterhead is the whole-document show_letterhead.
+
+Catalogue (GET placeholders/):
+{ placeholders: [ {key, label, group} ], block_types: [..], singleton_blocks: [..],
+  block_schema: { type: { field: default } },     the schema's own defaults - the editor seeds new blocks from these
+  schedule_columns: [ {key, label} ],             serial S/L, employee_code, employee_name, designation, project_code,
+                                                  account_number, purpose, remarks, amount
+  default_blocks: [..] }                          the reference letter
+
+Block schema (blocks.py BLOCK_SCHEMA - the authority; unknown keys are rejected, missing keys defaulted)
+ ref_date          show_ref=true ref_label="Ref" show_date=true date_label="Date"                    (singleton)
+ recipient         text=""
+ subject           text="" underline=true                                                            (singleton)
+ salutation        text="Dear Sir,"                                                                  (singleton)
+ body              text=""
+ schedule_table    columns=[serial, employee_code, employee_name, designation, project_code, account_number, amount]
+                   heading="Schedule of Salary Disbursement" group_by_location=false show_totals=true  (singleton)
+ totals            label="Total" show_employee_count=true                                            (singleton)
+ amount_in_words   label="In words"                                                                  (singleton)
+ signatory_block   closing="Thanking you," company_line="Yours faithfully,\nFor {{company_name}}"
+                   name="{{md_name}}" designation="{{md_designation}}" show_rule=true                (singleton)
+ enclosure         text=""
+ note              text=""
+ spacer            height=12 (0..200)
+Text that may carry {{placeholders}} (an unregistered key is rejected on save): the `text` of recipient, subject, salutation,
+body, enclosure, note; schedule_table.heading; signatory_block.closing / company_line / name / designation.
+Columns must be a non-empty list of known keys with no repeats; their ORDER is the print order. `**word**` is bold in the PDF.
+
+Draft preview (POST preview/): { company, name, blocks, accent_color, body_font_size, show_letterhead, number_format }
+  Validated by the SAME rules as a save. A refusal is 400 { error } with one line per problem. An EMPTY blocks list previews the
+  built-in reference letter (the Flutter editor does not call the server for it).
+  Answer: { template, style, blocks: [ one resolved block per sent block, same order ], employee_count, total,
+            unknown_placeholders: [..] }
+  Rendered against SAMPLE employees. Resolved shapes beyond the block's own fields:
+   ref_date        reference, date
+   recipient / subject / salutation / body / enclosure / note     rendered
+   schedule_table  columns (chosen keys), headings, weights, heading (resolved), rows [[cell,..]], total_display,
+                   total_column (the heading the total sits under, null when the amount column was dropped),
+                   groups [ {location, rows, subtotal} ] only when group_by_location
+   totals          total, employee_count
+   amount_in_words words
+   signatory_block closing_rendered, company_rendered, name_rendered, designation_rendered
+   spacer          height
+  The preview draws no letterhead even when show_letterhead is on: the header band is PDF chrome.
+
+
+=== Judgment calls made by the Flutter client ===
+ - The editor is the application-template editor (TemplateEditorView): the sheet, block list, viewport and placeholder menu are
+   shared; bank advice supplies its own block forms, names, icons, preview paper and Template-tab switches (TemplateEditorSpec).
+ - New blocks are seeded from the catalogue's block_schema (kBankAdviceBlockDefaults is only the fallback).
+ - Changing the number format asks the server to render again (it changes every figure); the letterhead, accent and font size do not.
+ - The schedule's columns are an ordered list with Move / Remove / Add (the web's), not a checkbox set.
+ - The register has no pagination widget (the endpoint returns an array); search is debounced like every list, filters are server-side.
+ - Raising a letter, and the generate modal's pickers, belong to the Payroll Run page and are not built.
