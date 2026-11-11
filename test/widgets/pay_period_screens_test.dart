@@ -5,6 +5,7 @@ import 'package:nexora/providers/payrollProviders/pay_period_provider.dart';
 import 'package:nexora/providers/permissions_provider.dart';
 import 'package:nexora/repositories/payrollRepositories/pay_period_repository.dart';
 import 'package:nexora/routes/app_routes.dart';
+import 'package:nexora/screens/attendance/widgets/analytics_kpi_tile.dart';
 import 'package:nexora/screens/payroll/modals/pay_period_modals.dart';
 import 'package:nexora/screens/payroll/pay_period_details_screen.dart';
 import 'package:nexora/screens/payroll/pay_period_screen.dart';
@@ -727,12 +728,14 @@ void main() {
       WidgetTester tester, {
       FakePayPeriodRepository? repository,
       Set<String> denied = const {},
+      Map<String, WidgetBuilder> routes = const {},
     }) async {
       final repo = repository ?? FakePayPeriodRepository();
       await _pump(
         tester,
         home: const PayPeriodDetailsScreen(periodId: 3),
         denied: denied,
+        routes: routes,
         providers: [Provider<PayPeriodRepository>.value(value: repo)],
       );
       return repo;
@@ -859,6 +862,40 @@ void main() {
       expect(find.text('4 loan(s)'), findsOneWidget);
       expect(find.text('Advance Recovery Due This Period'), findsOneWidget);
       expect(find.text('2 advance(s)'), findsOneWidget);
+    });
+
+    testWidgets('the recovery tiles open the loan and advance reports', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        routes: {
+          AppRoutes.loanReports: (_) =>
+              const Scaffold(body: Text('loan reports')),
+          AppRoutes.salaryAdvanceReports: (_) =>
+              const Scaffold(body: Text('advance reports')),
+        },
+      );
+
+      // The tiles sit at the foot of a long page, so press them through their
+      // own callback rather than scrolling to them.
+      AnalyticsKpiTile tile(String label) => tester.widget(
+        find.ancestor(
+          of: find.text(label),
+          matching: find.byType(AnalyticsKpiTile),
+        ),
+      );
+
+      tile('Loan Recovery Due This Period').onTap!();
+      await tester.pumpAndSettle();
+      expect(find.text('loan reports'), findsOneWidget);
+
+      AppRoutes.navigatorKey.currentState!.pop();
+      await tester.pumpAndSettle();
+
+      tile('Advance Recovery Due This Period').onTap!();
+      await tester.pumpAndSettle();
+      expect(find.text('advance reports'), findsOneWidget);
     });
 
     testWidgets('nothing needing attention says so', (tester) async {

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../models/payroll/pay_period_models.dart';
 import '../../providers/payrollProviders/pay_period_details_provider.dart';
+import '../../routes/app_routes.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/cards/info_card.dart';
 import '../../widgets/cards/sections.dart';
@@ -234,10 +235,7 @@ class _KpiBand extends StatelessWidget {
       ),
     ];
 
-    return KpiGrid(
-      baseRatio: 1.3,
-      tiles: tiles
-    );
+    return KpiGrid(baseRatio: 1.3, tiles: tiles);
   }
 }
 
@@ -507,6 +505,9 @@ class _RecoveryTiles extends StatelessWidget {
           detail: '${recovery.loanCount} loan(s)',
           color: Colors.orange,
           showBorder: true,
+          onTap: () => AppRoutes.navigatorKey.currentState?.pushNamed(
+            AppRoutes.loanReports,
+          ),
         ),
         AnalyticsKpiTile(
           icon: Icons.account_balance_wallet_outlined,
@@ -515,6 +516,9 @@ class _RecoveryTiles extends StatelessWidget {
           detail: '${recovery.advanceCount} advance(s)',
           color: Colors.orange,
           showBorder: true,
+          onTap: () => AppRoutes.navigatorKey.currentState?.pushNamed(
+            AppRoutes.salaryAdvanceReports,
+          ),
         ),
       ],
     );
