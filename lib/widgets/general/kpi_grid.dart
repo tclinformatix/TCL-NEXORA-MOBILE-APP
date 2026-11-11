@@ -20,6 +20,10 @@ class KpiGrid extends StatelessWidget {
     );
     return GridView(
       shrinkWrap: true,
+      // A scroll view with no `padding` quietly applies the screen's safe-area
+      // insets (status bar on top, gesture bar below) on its main axis. This
+      // grid is embedded in a parent's layout, which already handles those.
+      padding: EdgeInsets.zero,
       physics: const NeverScrollableScrollPhysics(),
       gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
         maxCrossAxisExtent: 200,

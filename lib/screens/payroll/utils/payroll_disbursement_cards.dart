@@ -29,12 +29,11 @@ class PayrollRunCard extends StatelessWidget {
     final labelStyle = theme.textTheme.labelLarge;
     final locations = run.locationSummary;
 
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
-      shape: _cardShape,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
+    return InkWell(
+      onTap: onTap,
+      child: Card(
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+        clipBehavior: Clip.antiAlias,
         child: Padding(
           padding: const EdgeInsets.all(10),
           child: Column(

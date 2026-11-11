@@ -2546,4 +2546,25 @@ class ApiEndpoints {
   static const String manualTaxModelHistory = '$manualTaxBaseUrl/model-history/';
   static String manualTaxHistoryById(String pk) =>
       '$manualTaxBaseUrl/$pk/history/';
+
+  // Pay Period (`pay-period`, service_payroll). `dashboard/` is registered by
+  // the reports package (`pay_period_dashboard_routes`), not by the viewset,
+  // but answers under the same prefix.
+  static const String payPeriodBaseUrl = '/service_payroll/pay-periods';
+  static const String payPeriodUtils = '$payPeriodBaseUrl/utils/';
+  static const String payPeriodFetch = '$payPeriodBaseUrl/fetch/';
+  static const String payPeriodCreate = '$payPeriodBaseUrl/create/';
+  static const String payPeriodGenerate = '$payPeriodBaseUrl/generate-periods/';
+  static const String payPeriodBulkStatusUpdate =
+      '$payPeriodBaseUrl/bulk-status-update/';
+  static const String payPeriodModelHistory =
+      '$payPeriodBaseUrl/model-history/';
+  static String payPeriodDetails(String pk) =>
+      '$payPeriodBaseUrl/$pk/fetch-pay-period/';
+  static String payPeriodUpdate(String pk) => '$payPeriodBaseUrl/$pk/update/';
+  static String payPeriodDelete(String pk) => '$payPeriodBaseUrl/$pk/delete/';
+  static String payPeriodDashboard(String pk) =>
+      '$payPeriodBaseUrl/$pk/dashboard/';
+  static String payPeriodHistoryById(String pk) =>
+      '$payPeriodBaseUrl/$pk/history/';
 }

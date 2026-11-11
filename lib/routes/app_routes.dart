@@ -72,6 +72,8 @@ import '../screens/payroll/bank_advice_details_screen.dart';
 import '../screens/payroll/bank_advice_screen.dart';
 import '../screens/payroll/bank_advice_template_editor_screen.dart';
 import '../screens/payroll/bank_advice_templates_screen.dart';
+import '../screens/payroll/pay_period_details_screen.dart';
+import '../screens/payroll/pay_period_screen.dart';
 import '../screens/payroll/payroll_disbursement_details_screen.dart';
 import '../screens/payroll/payroll_disbursement_screen.dart';
 import '../screens/payroll/payroll_reports_screen.dart';
@@ -272,6 +274,8 @@ class AppRoutes {
   static const String payrollSettings = '/payroll/payroll-settings';
   static const String attendancePayRules =
       '/payroll/payroll-settings/attendance-pay-rules';
+  static const String payPeriod = '/payroll/pay-period';
+  static const String payPeriodDetails = '/payroll/pay-period-details';
   static const String payrollDisbursement = '/payroll/payroll-disbursement';
   static const String payrollDisbursementDetails =
       '/payroll/payroll-disbursement-details';
@@ -587,6 +591,7 @@ class AppRoutes {
     if (groupKey == 'payroll') {
       return switch (featureName) {
         'payroll-settings' => AppRoutes.payrollSettings,
+        'pay-period' => AppRoutes.payPeriod,
         'payroll-disbursement' => AppRoutes.payrollDisbursement,
         'bank-advice' => AppRoutes.bankAdvice,
         'payroll-reports' => AppRoutes.payrollReports,
@@ -886,6 +891,11 @@ class AppRoutes {
       return AttendancePayRulesScreen(
         initialCompanyId: args is int ? args : null,
       );
+    },
+    payPeriod: (context) => const PayPeriodScreen(),
+    payPeriodDetails: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments as int;
+      return PayPeriodDetailsScreen(periodId: args);
     },
     payrollDisbursement: (context) => const PayrollDisbursementScreen(),
     payrollDisbursementDetails: (context) {

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/widgets/general/kpi_grid.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/payroll/payroll_disbursement_models.dart';
@@ -64,11 +65,8 @@ class PayrollDisbursementOverviewTab extends StatelessWidget {
           ],
           _runCard(context, run),
           const SizedBox(height: 12),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              const gap = 10.0;
-              final width = (constraints.maxWidth - gap) / 2;
-              final tiles = <Widget>[
+          KpiGrid(
+            tiles: <Widget>[
                 AnalyticsKpiTile(
                   icon: Icons.account_balance_wallet_outlined,
                   label: 'Net Payroll',
@@ -82,7 +80,7 @@ class PayrollDisbursementOverviewTab extends StatelessWidget {
                   label: 'Paid',
                   value: payrollMoney(run.paidTotal),
                   detail:
-                      '${run.paidCount} in full · ${run.partialCount} in part',
+                  '${run.paidCount} in full · ${run.partialCount} in part',
                   color: Colors.green,
                   showBorder: true,
                 ),
@@ -104,15 +102,7 @@ class PayrollDisbursementOverviewTab extends StatelessWidget {
                   showBorder: true,
                   onTap: () => onOpenTab(holdTabIndex),
                 ),
-              ];
-              return Wrap(
-                spacing: gap,
-                runSpacing: gap,
-                children: [
-                  for (final tile in tiles) SizedBox(width: width, child: tile),
-                ],
-              );
-            },
+              ]
           ),
           const SizedBox(height: 12),
           Card(

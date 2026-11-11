@@ -4134,6 +4134,54 @@ providers `TaxManagementProvider` (permissions only), `TaxSummaryProvider`, `Tax
 - Not exercised against a live backend (shapes from the serializers, the views and the web). Looked at as rendered images (hub, three lists, bracket form,
   manual-tax filters, run summary, employee list, employee calculation with the bracket table). The splash destination was **not** switched.
 
+### Pay Period (`lib/screens/payroll/`)
+
+Feature key `pay-period` = `PermissionFeature.payPeriod`, group `payroll` (sidebar priority 2; the registry and `featurePriorities` entries existed, the
+route did not — `resolveRoute` gained a case). Built from `service_payroll/views/payroll/pay_period.py`, `utils/utils_payroll/utils_payperiod.py`,
+`reports/dashboard/{views,pay_period}.py` and the web's `payroll/pay-period/` (the list `page.jsx` and the `[id]/page.jsx` dashboard). **No API doc `.txt`
+existed.** The `dashboard/` route is not on the viewset: the reports package registers it (`pay_period_dashboard_routes`) under the same `pay-periods/`
+prefix, and the local `HRM-API` checkout was a feature branch — read it from `git show origin/production:…`.
+
+**Layout (the user's brief, not the web's):**
+- **Details page** (`PayPeriodDetailsScreen`): three tabs named **Overview**, **Runs**, **Disbursements** (the web says "Runs (n)" and "Disbursement"). The
+  web's **KPI strip is inside the Overview**, above every chart and list: period card → six `AnalyticsKpiTile`s (Employees, Gross Pay, Deductions, Net Pay,
+  Disbursed, Arrears Raised) → net pay by run status (donut) → Needs Attention → net pay by location / department (bars) → Earnings → Deductions → the two
+  recovery tiles. The tab bar scrolls (`isScrollable`): "Disbursements" does not fit a third of a narrow phone.
+- The web's **Create Payroll Run** button is an app-bar icon (shown with `create`, as the web does) that toasts `showPayrollNavigationPlaceholder('Creating a
+  payroll run')`, and tapping a run on the Runs tab toasts the same for `'The payroll run'`: Payroll Run is not in the app yet. Replace both when it lands.
+- **List** (`PayPeriodScreen`): a card **opens the period's page** (the web's row click). The card menu holds **View** (a quick-look sheet — the web's View
+  modal — fed by `fetch-pay-period/`, so it alone shows the processed / finalized dates), Edit, Delete (only while the row's `can_delete` is true *and* `delete`
+  is held) and History. A long-press, or the app bar's "Bulk Status Update", starts selection mode ([§7](#list-screen-with-selection-mode-bulk-actions));
+  the FAB offers model history, **Generate Pay Periods** and Create.
+
+**Files:** `models/payroll/pay_period_models.dart`; `repositories/payrollRepositories/pay_period_repository.dart`; providers `PayPeriodProvider`
+(`SelectionModeMixin<int>`, app-wide) and `PayPeriodDetailsProvider` (**route-scoped** — the screen creates it); `screens/payroll/pay_period_screen.dart`
+(+ `PayPeriodListCard`), `pay_period_details_screen.dart`, `pay_period_overview_tab.dart`, `pay_period_dashboard_tabs.dart` (Runs + Disbursements),
+`modals/pay_period_modals.dart` (form, generate, bulk status, quick view), `utils/pay_period_utils.dart`. Tests: `test/helpers/pay_period_fixtures.dart` (a fake
+repository + dashboard JSON builder), `test/{models,providers,widgets}/pay_period_*`.
+
+- **Selection is per page and every row is selectable.** The server decides which status changes it accepts, so there is no eligibility rule; a page change drops
+  ticks that are no longer on screen (`_pruneSelection`, as Bonus Records), a company change ends selection mode. `PATCH bulk-status-update/` is one transaction,
+  so a refusal changes nothing and the selection is kept for a retry.
+- **The details endpoint has no `days_count`** (only the list serializer does), so the web's View modal prints "—" for it forever; the app computes it from the dates
+  (`PayPeriodDetail.daysCount`, both ends included). `payroll_processed_date` / `payroll_finalized_date` are timestamps: `payPeriodDate` shows them on the viewer's
+  calendar day.
+- **Generate Periods** (`POST generate-periods/ {company_id, start_date, periods_count}`) builds consecutive periods whose **length follows the company's payroll
+  frequency** (weekly, bi-weekly, monthly…; the web's "monthly" helper text is wrong) and needs the company's Payroll Settings. It **silently skips** any period that
+  would overlap an existing one and still answers 201, so creating none is a *warning* toast, not an error. The 1 – 60 limit is the web's, not the server's.
+- **Forms validate what the server will refuse:** end ≥ start and payment ≥ end (the web checks only the first); a **finalized** period's status is locked with a note
+  (the server refuses any other value); the update is a full `PUT`, company included. Overlap with another period can only be judged by the server.
+- **Dashboard figures** arrive as strings; `gross_pay` is the server's `x and _money(x)`, so it can be a bare `0`, and `disbursement_rate` is `null` until something is
+  calculated ("—"). A **cancelled run's records are left out of every total** but the run still shows in the Runs list and the donut (a slice of its own), as the web.
+  A failed *refresh* keeps the page on screen and toasts; only a failed first load is the error view.
+- **Reused, not rebuilt:** `TaxDateField` (named for its origin, it is the app's date-picker field; it lives in `tax_utils.dart`), `PayrollListMessage`
+  (`payroll_disbursement_widgets.dart`) and `showPayrollNavigationPlaceholder` (`payroll_disbursement_actions.dart`).
+- **Test traps met here:** the test font makes the shared `SelectionModeBar` and chart legend overflow at 420px, so `_pump` ignores overflow reports (and only those, the
+  idiom of the Bonus and Disbursement tests); a date picker is driven by tapping the field, the day number and `OK` (it opens on today's month, so assert against
+  `DateTime.now()`); "Pay Period" is on the details page twice (app bar title and the period card's caption).
+- Not exercised against a live backend (shapes from the serializers, the dashboard builder and the web). Looked at as rendered images (list, selection mode, card menu,
+  the Overview from top to bottom, Runs, Disbursements, the edit form of a finalized period). The splash destination was **not** switched.
+
 ### Attendance Records file split
 
 `lib/screens/attendance/` — reference example of the
@@ -4203,6 +4251,7 @@ configuration. See [Reports catalogue and report screens](#reports-catalogue-and
 | Two features whose lists, details and records are the same shape and differ only in permission key, status filter and a few actions: **one** generic list screen driven by a config object plus hooks (extra FAB / app-bar actions, empty-state button), one details view that takes its floating actions from the thin per-feature screens, a list-provider base and a details-provider base | `SalaryAppraisalRecordsScreen<P>` + `SalaryAppraisalRecordsConfig`, `SalaryAppraisalRecordsProviderBase`, `SalaryAppraisalDetailsProviderBase`, `SalaryAppraisalRecordDetailsView`, thin `HrSalaryAppraisalScreen` / `AutoSalaryAppraisalScreen` and their details screens — see the [Salary Appraisal case study](#employee-salary-appraisal-management--automated-salary-appraisals-libscreenssalaryappraisal) |
 | A form provider borrowed by a feature whose repository can serve only part of it (options lists yes, current salary no), through narrow interfaces instead of a shared base class | `SalaryIncrementOptionsSource` / `SalaryIncrementCurrentSalarySource` (`salary_increment_repository.dart`) used by `SalaryIncrementFormProvider`; the automated appraisal approve form (`SalaryAppraisalApproveModal`) and the `_PlacementState` mixin that two forms share |
 | A create/edit form with several company-scoped paged, server-searched lookups loaded in one utils call and a reference-amount preview that fills (but never fixes) the amount | `BonusRecordFormModal` + `BonusRecordFormProvider` + `BonusBreakdownCard` (`utils/bonus_utils.dart`) |
+| A company-scoped list whose card opens a **dashboard-style details page** (one `dashboard/` call, a route-scoped provider, tabs of an Overview with the KPI tiles first, then charts and lists, plus two list tabs), a quick-view sheet fed by the plain details endpoint, a selection-mode bulk status update and a "generate" form | `PayPeriodScreen` + `PayPeriodDetailsScreen` + `pay_period_overview_tab.dart` + `pay_period_dashboard_tabs.dart` + `PayPeriodProvider` / `PayPeriodDetailsProvider` — see the [Pay Period case study](#pay-period-libscreenspayroll) |
 | A list screen with selection mode for bulk actions | `SelectionModeMixin` (`lib/providers/selection_mode_mixin.dart`) + `SelectionModeBar`/`SelectableListItem`/`BulkActionBar` (`lib/widgets/general/selection_mode_widgets.dart`), wired up in `lib/screens/salaryAdvance/salary_advance_management.dart` — see [§7](#list-screen-with-selection-mode-bulk-actions) and the Salary Advance Management case study |
 | A details page with several independent endpoints (one status each), a route-scoped provider and money actions (disburse / void with a confirm-then-retry step), plus a shared payment form | `SalaryAdvanceDetailsScreen` + `SalaryAdvanceDetailsProvider` + `utils/salary_advance_details_tabs.dart` + `utils/salary_advance_payment_section.dart` — see the [Details screen](#details-screen) notes in the Salary Advance Management case study |
 | State shared by two providers (a mixin over `ChangeNotifier`) | `SalaryAdvanceErpPickersMixin` (`lib/providers/salaryAdvanceProviders/salary_advance_erp_pickers_mixin.dart`) |

@@ -132,15 +132,34 @@ class SelectableListItem extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              if (isSelectionMode)
-                Checkbox(
-                  value: isSelected,
-                  onChanged: isSelectable
-                      ? (_) => onToggleSelected?.call()
-                      : null,
-                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  visualDensity: VisualDensity.compact,
+              // The checkbox column grows in (and shrinks out) rather than
+              // popping, so the row's content slides over instead of jumping.
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 220),
+                switchInCurve: Curves.easeOutCubic,
+                switchOutCurve: Curves.easeInCubic,
+                transitionBuilder: (child, animation) => SizeTransition(
+                  sizeFactor: animation,
+                  axis: Axis.horizontal,
+                  alignment: Alignment.centerLeft,
+                  child: FadeTransition(opacity: animation, child: child),
                 ),
+                layoutBuilder: (current, previous) => Stack(
+                  alignment: Alignment.centerLeft,
+                  children: [...previous, ?current],
+                ),
+                child: isSelectionMode
+                    ? Checkbox(
+                        key: const ValueKey('selection-checkbox'),
+                        value: isSelected,
+                        onChanged: isSelectable
+                            ? (_) => onToggleSelected?.call()
+                            : null,
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        visualDensity: VisualDensity.compact,
+                      )
+                    : const SizedBox.shrink(key: ValueKey('no-checkbox')),
+              ),
               Expanded(
                 child: AnimatedOpacity(
                   duration: const Duration(milliseconds: 150),
