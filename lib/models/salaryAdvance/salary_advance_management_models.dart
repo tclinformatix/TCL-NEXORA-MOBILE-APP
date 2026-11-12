@@ -303,6 +303,11 @@ class SalaryAdvanceListItemModel {
   final bool canDelete;
   final DateTime? createdAt;
 
+  /// Paid out so far, and what is still to pay (`outstanding_to_disburse`). A
+  /// server that predates part-payment sends neither: the whole amount is owed.
+  final String disbursedTotal;
+  final String outstandingToDisburse;
+
   SalaryAdvanceListItemModel({
     required this.id,
     required this.employeeId,
@@ -317,7 +322,16 @@ class SalaryAdvanceListItemModel {
     required this.status,
     required this.canDelete,
     this.createdAt,
-  });
+    this.disbursedTotal = '0',
+    String? outstandingToDisburse,
+  }) : outstandingToDisburse = outstandingToDisburse ?? advanceAmount;
+
+  /// Some, but not all, of the advance has been paid out.
+  bool get isPartiallyDisbursed => status.toUpperCase() == 'PARTIALLY_DISBURSED';
+
+  /// What a disbursement may pay: approved, or part-paid with a balance left.
+  bool get isDisbursable =>
+      status == 'APPROVED' || status == 'PARTIALLY_DISBURSED';
 
   /// Recovered fraction of the advance, clamped to `0..1`, for the list
   /// card's `LinearProgressIndicator`. `0` when the advance amount is `0`.
@@ -347,6 +361,8 @@ class SalaryAdvanceListItemModel {
       createdAt: json['created_at'] == null
           ? null
           : DateTime.tryParse(json['created_at'].toString()),
+      disbursedTotal: json['disbursed_total']?.toString() ?? '0',
+      outstandingToDisburse: json['outstanding_to_disburse']?.toString(),
     );
   }
 }

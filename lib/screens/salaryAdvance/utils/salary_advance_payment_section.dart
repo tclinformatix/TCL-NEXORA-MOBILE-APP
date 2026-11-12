@@ -49,7 +49,7 @@ class SalaryAdvancePaymentController extends ChangeNotifier {
   final cashSearchController = TextEditingController();
   final chequeBookSearchController = TextEditingController();
 
-  SalaryAdvancePaymentMethod _method = SalaryAdvancePaymentMethod.bank;
+  SalaryAdvancePaymentMethod _method;
   DateTime _disbursementDate = DateTime.now();
   DateTime _chequeDate = DateTime.now();
   String? _bankAccountId;
@@ -57,7 +57,11 @@ class SalaryAdvancePaymentController extends ChangeNotifier {
   String? _chequeBookId;
   bool _isPostDated = false;
 
-  SalaryAdvancePaymentController() {
+  /// [initialMethod] is what the form opens on: advances are usually paid in
+  /// cash, loans through the bank.
+  SalaryAdvancePaymentController({
+    SalaryAdvancePaymentMethod initialMethod = SalaryAdvancePaymentMethod.bank,
+  }) : _method = initialMethod {
     disbursementDateController.text = _formatDate(_disbursementDate);
     chequeDateController.text = _formatDate(_chequeDate);
   }
@@ -125,8 +129,8 @@ class SalaryAdvancePaymentController extends ChangeNotifier {
   }
 
   /// The request fields both disbursement endpoints share. Cheque fields are
-  /// not included: the single endpoint wants them flat, the batch endpoint
-  /// nested.
+  /// not included: both endpoints read them from a nested `cheque` object, and
+  /// the batch also carries one per item.
   Map<String, dynamic> baseFields() {
     final isCash = _method == SalaryAdvancePaymentMethod.cash;
     return {

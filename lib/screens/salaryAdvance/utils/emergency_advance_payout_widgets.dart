@@ -891,6 +891,11 @@ class _EmergencyAdvanceHeadroomCardState
                           '${formatPayrollAmount(loan.scheduledAmount)} → '
                               '${formatPayrollAmount(loan.adjustedAmount!)}',
                         ),
+                      if (figures.skippedOutstanding > 0)
+                        _LedgerRow(
+                          label: 'Outstanding not counted in this limit',
+                          value: formatPayrollAmount(figures.skippedOutstanding),
+                        ),
                       if (figures.carriedForward > 0)
                         _LedgerRow(
                           label: 'Carried forward from earlier periods',

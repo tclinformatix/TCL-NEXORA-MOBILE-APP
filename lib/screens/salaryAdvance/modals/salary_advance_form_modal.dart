@@ -40,6 +40,10 @@ import '../utils/salary_advance_utils.dart';
 /// and sent as `loan_adjustments`; the list is always sent, since an empty one
 /// is what clears choices saved on an edited draft.
 ///
+/// HR can likewise leave carried-forward deductions (outstandings) out of the
+/// limit, one by one; they ride along as `outstanding_skips` and change only
+/// the limit, since payroll still collects them.
+///
 /// Pay periods are fetched for the chosen employee, because a period whose
 /// payroll is already approved for them can't take an advance — the form says
 /// so and blocks submit rather than letting the API refuse it.
@@ -91,6 +95,13 @@ class _SalaryAdvanceFormModalState extends State<SalaryAdvanceFormModal> {
   /// editor doesn't blink away under the user's finger.
   List<EmergencyAdvanceHeadroomLoan> _loans = const [];
 
+  /// Carried-forward deductions HR left out of the limit, the payload the
+  /// headroom was last asked about, and the items last listed (kept like
+  /// [_loans] while a re-projection is in flight).
+  List<SalaryAdvanceOutstandingSkip> _skips = const [];
+  List<Map<String, dynamic>> _projectedSkips = const [];
+  List<EmergencyAdvanceHeadroomOutstanding> _outstandings = const [];
+
   bool get _isEdit => widget.isEdit;
 
   @override
@@ -120,6 +131,8 @@ class _SalaryAdvanceFormModalState extends State<SalaryAdvanceFormModal> {
       // Seeded from what is saved on the advance.
       _adjustments = loanChoicesFromSaved(details.loanAdjustments);
       _projectedAdjustments = loanAdjustmentsPayload(_adjustments);
+      _skips = details.outstandingSkips;
+      _projectedSkips = outstandingSkipsPayload(_skips);
     } else {
       _advanceDate = DateTime.now();
       _advanceDateController.text = _dateParam(_advanceDate!);
@@ -201,12 +214,16 @@ class _SalaryAdvanceFormModalState extends State<SalaryAdvanceFormModal> {
     super.dispose();
   }
 
-  /// Installments are per period and per employee, so a new pick starts over.
+  /// Installments and outstandings are per period and per employee, so a new
+  /// pick starts over.
   void _resetProjection() {
     _adjustmentsDebounce?.cancel();
     _adjustments = {};
     _projectedAdjustments = const [];
     _loans = const [];
+    _skips = const [];
+    _projectedSkips = const [];
+    _outstandings = const [];
     _provider.clearAdvanceHeadroom();
   }
 
@@ -250,13 +267,30 @@ class _SalaryAdvanceFormModalState extends State<SalaryAdvanceFormModal> {
   /// HR changed an installment: re-project once the typing settles.
   void _onAdjustmentsChanged(Map<int, LoanInstallmentChoice> next) {
     setState(() => _adjustments = next);
+    _scheduleReprojection();
+  }
+
+  /// HR skipped or included an outstanding deduction.
+  void _onSkipsChanged(List<SalaryAdvanceOutstandingSkip> next) {
+    setState(() => _skips = next);
+    _scheduleReprojection();
+  }
+
+  void _scheduleReprojection() {
     _adjustmentsDebounce?.cancel();
     _adjustmentsDebounce = Timer(const Duration(milliseconds: 400), () {
       if (!mounted) return;
-      final payload = loanAdjustmentsPayload(_adjustments);
+      final loans = loanAdjustmentsPayload(_adjustments);
+      final skips = outstandingSkipsPayload(_skips);
       // Toggled and toggled back: nothing new to project.
-      if (jsonEncode(payload) == jsonEncode(_projectedAdjustments)) return;
-      setState(() => _projectedAdjustments = payload);
+      if (jsonEncode(loans) == jsonEncode(_projectedAdjustments) &&
+          jsonEncode(skips) == jsonEncode(_projectedSkips)) {
+        return;
+      }
+      setState(() {
+        _projectedAdjustments = loans;
+        _projectedSkips = skips;
+      });
       _loadHeadroom();
     });
   }
@@ -279,6 +313,7 @@ class _SalaryAdvanceFormModalState extends State<SalaryAdvanceFormModal> {
       payPeriodId: periodId,
       excludeAdvanceId: widget.initialDetails?.id,
       loanAdjustments: _projectedAdjustments,
+      outstandingSkips: _projectedSkips,
     );
   }
 
@@ -380,10 +415,13 @@ class _SalaryAdvanceFormModalState extends State<SalaryAdvanceFormModal> {
     );
   }
 
-  /// The installment choices are typed faster than they are projected.
+  /// The installment and outstanding choices are made faster than they are
+  /// projected.
   bool get _adjustmentsPending =>
       jsonEncode(loanAdjustmentsPayload(_adjustments)) !=
-      jsonEncode(_projectedAdjustments);
+          jsonEncode(_projectedAdjustments) ||
+      jsonEncode(outstandingSkipsPayload(_skips)) !=
+          jsonEncode(_projectedSkips);
 
   Map<String, dynamic> _buildPayload() {
     return {
@@ -396,6 +434,7 @@ class _SalaryAdvanceFormModalState extends State<SalaryAdvanceFormModal> {
       'reason': _reasonController.text.trim(),
       'remarks': _remarksController.text.trim(),
       'loan_adjustments': loanAdjustmentsPayload(_adjustments),
+      'outstanding_skips': outstandingSkipsPayload(_skips),
     };
   }
 
@@ -492,6 +531,8 @@ class _SalaryAdvanceFormModalState extends State<SalaryAdvanceFormModal> {
     final figures = evaluation?.figures;
     final freshLoans = figures?.loans;
     if (freshLoans != null) _loans = freshLoans;
+    final freshOutstandings = figures?.outstandings;
+    if (freshOutstandings != null) _outstandings = freshOutstandings;
     final maxRequestable = figures?.maxRequestable;
     final headroomLoading = provider.headroomStatus == DataUiStatus.loading;
     // Answered, but with no figures: blocked, an invalid period, or payroll
@@ -592,8 +633,9 @@ class _SalaryAdvanceFormModalState extends State<SalaryAdvanceFormModal> {
                   ),
             onChanged: (id) => _onPayPeriodChanged(id as int?),
           ),
+
           if (showApprovedCard) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
             AdvancePayrollApprovedCard(
               periodName: periodName,
               subject: "This employee's",
@@ -601,8 +643,8 @@ class _SalaryAdvanceFormModalState extends State<SalaryAdvanceFormModal> {
                   ? null
                   : () => _requestEarlyPayout(earlyPayoutRunId, periodName),
             ),
-          ]
-          else...[
+          ] else ...[
+            const SizedBox(height: 16),
             if (_loans.isNotEmpty) ...[
               SalaryAdvanceLoanAdjustmentsEditor(
                 loans: _loans,
@@ -612,8 +654,16 @@ class _SalaryAdvanceFormModalState extends State<SalaryAdvanceFormModal> {
               ),
               const SizedBox(height: 16),
             ],
+            if (_outstandings.isNotEmpty) ...[
+              SalaryAdvanceOutstandingSkipsEditor(
+                items: _outstandings,
+                skips: _skips,
+                onChanged: _onSkipsChanged,
+                periodName: periodName,
+              ),
+              const SizedBox(height: 16),
+            ],
             if (ready) ...[
-              const SizedBox(height: 12),
               SalaryAdvanceHeadroomPanel(
                 status: provider.headroomStatus,
                 error: provider.headroomError,
@@ -626,7 +676,7 @@ class _SalaryAdvanceFormModalState extends State<SalaryAdvanceFormModal> {
               const OutlinedInfoCard(
                 icon: Icons.account_balance_wallet_outlined,
                 message:
-                'Choose the employee and the pay period the advance is repaid from to see how much they can take.',
+                    'Choose the employee and the pay period the advance is repaid from to see how much they can take.',
                 isExpanded: true,
               ),
             ],

@@ -861,7 +861,7 @@ class _MyRegularizationCreateModalState
         icon: Icons.rule_rounded,
         isRequired: true,
         defaultValue: 'Select Requested Status',
-        items: provider.attendanceChoices.entries.toList(),
+        items: myRegularizationRequestableChoices(provider.attendanceChoices),
         displayText: (entry) => entry.value,
         idOf: (entry) => entry.key,
         selectedId: _requestedStatus,

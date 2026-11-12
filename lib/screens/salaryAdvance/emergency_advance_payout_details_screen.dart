@@ -259,7 +259,8 @@ class _EmergencyAdvancePayoutDetailsScreenState
         companyId: details.companyId,
         employeeName: details.employeeName,
         employeeId: details.employeeId,
-        outstanding: advance.advanceAmount.toStringAsFixed(2),
+        outstanding: advance.toDisburse.toStringAsFixed(2),
+        recoveryNote: 'Payroll recovers what has been disbursed so far, from the recovery period on',
         pickers: provider,
         onSubmit: (payload) async {
           disbursed = await provider.disburseAdvance(

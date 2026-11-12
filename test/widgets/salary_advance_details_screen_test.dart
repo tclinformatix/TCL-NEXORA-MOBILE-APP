@@ -14,6 +14,19 @@ import 'package:nexora/widgets/general/expandable_fab.dart';
 import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
 
+/// What has been paid out of the 5,000 advance, by status.
+String _paid(String status) => switch (status) {
+  'APPROVED' => '0.00',
+  'PARTIALLY_DISBURSED' => '2000.00',
+  _ => '5000.00',
+};
+
+String _left(String status) => switch (status) {
+  'APPROVED' => '5000.00',
+  'PARTIALLY_DISBURSED' => '3000.00',
+  _ => '0.00',
+};
+
 Map<String, dynamic> _detailsJson({
   String status = 'DRAFT',
   bool canMarkAsPaid = false,
@@ -44,6 +57,8 @@ Map<String, dynamic> _detailsJson({
   'can_edit': status == 'DRAFT',
   'can_delete': status == 'DRAFT',
   'can_mark_as_paid': canMarkAsPaid,
+  'disbursed_total': _paid(status),
+  'outstanding_to_disburse': _left(status),
 };
 
 class _FakeRepository implements SalaryAdvanceManagementRepository {
@@ -128,14 +143,14 @@ class _FakeRepository implements SalaryAdvanceManagementRepository {
     'id': 105,
     'status': status,
     'approved_amount': '5000.00',
-    'disbursed_total': status == 'APPROVED' ? '0.00' : '5000.00',
-    'outstanding_to_disburse': status == 'APPROVED' ? '5000.00' : '0.00',
+    'disbursed_total': _paid(status),
+    'outstanding_to_disburse': _left(status),
     'disbursements': status == 'APPROVED'
         ? <dynamic>[]
         : [
             {
               'id': 13,
-              'disbursed_amount': '5000.00',
+              'disbursed_amount': _paid(status),
               'disbursement_date': '2026-10-12',
               'payment_method': 'CHEQUE',
               'status': 'POSTED',
@@ -326,6 +341,48 @@ void main() {
       expect(find.textContaining('Still to disburse'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'a part-paid advance shows what has gone out and what is left, and can be '
+    'disbursed again for the balance',
+    (tester) async {
+      await _open(
+        tester,
+        repository: _FakeRepository(
+          status: 'PARTIALLY_DISBURSED',
+          canMarkAsPaid: true,
+        ),
+      );
+
+      expect(find.text('Partially Disbursed'), findsOneWidget);
+      expect(find.text('Disbursed Amount'), findsOneWidget);
+      expect(
+        find.text('৳2,000.00 (৳3,000.00 left to disburse)'),
+        findsOneWidget,
+      );
+      expect(find.byTooltip('Disburse'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Disburse'));
+      await tester.pumpAndSettle();
+
+      // Only the balance is offered, and it opens on cash.
+      expect(find.text('Still to disburse: ৳3,000.00'), findsOneWidget);
+      expect(
+        find.textContaining('Payroll recovers what has been disbursed'),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets('a fully disbursed advance shows the total with nothing left', (
+    tester,
+  ) async {
+    await _open(tester, repository: _FakeRepository(status: 'DISBURSED'));
+
+    expect(find.text('Disbursed Amount'), findsOneWidget);
+    expect(find.text('৳5,000.00'), findsWidgets);
+    expect(find.textContaining('left to disburse'), findsNothing);
+  });
 
   testWidgets('without the disburse permission there is no Disburse or Void', (
     tester,

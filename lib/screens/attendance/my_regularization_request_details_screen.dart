@@ -4,6 +4,7 @@ import 'package:nexora/utils/input_formatting.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/attendance/employee_regularization_models.dart';
+import '../../models/attendance/my_regularization_request_models.dart';
 import '../../models/permission_models.dart';
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../providers/attendanceProviders/my_regularization_request_details_provider.dart';
@@ -775,7 +776,9 @@ class _MyRegularizationEditModalState extends State<MyRegularizationEditModal> {
                     icon: Icons.rule_rounded,
                     isRequired: true,
                     defaultValue: 'Select Requested Status',
-                    items: widget.attendanceChoices.entries.toList(),
+                    items: myRegularizationRequestableChoices(
+                      widget.attendanceChoices,
+                    ),
                     displayText: (entry) => entry.value,
                     idOf: (entry) => entry.key,
                     selectedId: _requestedStatus,

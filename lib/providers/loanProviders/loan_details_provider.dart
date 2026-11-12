@@ -353,9 +353,8 @@ class LoanDetailsProvider extends ChangeNotifier
   /// A disbursement paid in a bulk batch shares its voucher with the rest of
   /// that batch. Unless [voidSiblings] is set the backend refuses and changes
   /// nothing — reported here as [SalaryAdvanceVoidStatus.needsSiblingConfirmation]
-  /// with the backend's explanation, for the screen to confirm. There is no
-  /// error code for it, so it is recognised by the message naming
-  /// `void_siblings`.
+  /// with the voucher number and the other disbursements on it, for the screen
+  /// to confirm (see [SalaryAdvanceVoidAttempt.fromRefusal]).
   Future<SalaryAdvanceVoidAttempt> voidDisbursement(
     int loanId,
     int disbursementId, {
@@ -376,14 +375,12 @@ class LoanDetailsProvider extends ChangeNotifier
       CustomToast.showToast(result.summary, type: ToastType.success);
       attempt = SalaryAdvanceVoidAttempt.success(result);
     } on ApiException catch (e) {
-      final message = e.message;
-      if (!voidSiblings &&
-          message != null &&
-          message.contains('void_siblings')) {
-        attempt = SalaryAdvanceVoidAttempt.needsConfirmation(message);
+      final shared = voidSiblings ? null : SalaryAdvanceVoidAttempt.fromRefusal(e);
+      if (shared != null) {
+        attempt = shared;
       } else {
         CustomToast.showToast(
-          message ?? 'Failed to void the disbursement',
+          e.message ?? 'Failed to void the disbursement',
           type: ToastType.error,
         );
         attempt = const SalaryAdvanceVoidAttempt.failed();

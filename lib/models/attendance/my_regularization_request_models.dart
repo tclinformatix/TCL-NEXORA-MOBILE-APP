@@ -29,6 +29,20 @@ String? _nullableString(dynamic value) {
   return text == null || text.isEmpty ? null : text;
 }
 
+/// Statuses an employee cannot ask to be regularized *to*: leave and half-day
+/// come from an approved leave application, not from a regularization (the
+/// web hides them in its create and edit modals).
+const myRegularizationUnrequestableStatuses = {'on_leave', 'half_day'};
+
+/// [choices] without [myRegularizationUnrequestableStatuses] — what the create
+/// and edit forms offer. Labels elsewhere (an existing request that already
+/// holds one of those statuses) keep using the full map.
+List<MapEntry<String, String>> myRegularizationRequestableChoices(
+  Map<String, String> choices,
+) => choices.entries
+    .where((e) => !myRegularizationUnrequestableStatuses.contains(e.key))
+    .toList(growable: false);
+
 class MyRegularizationRequestUtilsModel {
   final List<EmployeeRegularizationCompanyModel> companies;
   final Map<String, String> attendanceChoices;

@@ -16,11 +16,12 @@ import '../utils/salary_advance_utils.dart';
 /// mode — `POST /salary-advances/disburse-batch/`. See
 /// `SalaryAdvanceManagementProvider.disburseSelected` for the request side.
 ///
-/// Per the API doc, the modal always sends batch-wide values for every
-/// field except a CHEQUE batch's per-item payee (derived from
+/// Each row is paid its own `disbursed_amount` (everything that is left unless
+/// lowered, to pay part now and the rest later). Everything else is
+/// batch-wide, except a CHEQUE batch's per-item payee (derived from
 /// `item.employeeName`, never user-entered) — `cheque_number` is left
 /// empty so the backend consumes the next available leaf, and every item
-/// carries the batch's user-chosen `cheque_date`.
+/// carries the batch's user-chosen `cheque_date`. The batch posts one voucher.
 ///
 /// The payment form itself (method, ERP accounts, cheque book) is
 /// [SalaryAdvancePaymentSection], shared with the details screen's single
@@ -42,31 +43,65 @@ class SalaryAdvanceBulkDisburseModal extends StatefulWidget {
 
 class _SalaryAdvanceBulkDisburseModalState
     extends State<SalaryAdvanceBulkDisburseModal> {
-  final _payment = SalaryAdvancePaymentController();
+  // Advances are usually handed over in cash.
+  final _payment = SalaryAdvancePaymentController(
+    initialMethod: SalaryAdvancePaymentMethod.cash,
+  );
   bool _submitting = false;
+
+  /// What to pay each advance now, by advance id. It starts at everything that
+  /// is left, and can be lowered to pay part now and the rest later.
+  late final Map<int, TextEditingController> _amounts;
+
+  @override
+  void initState() {
+    super.initState();
+    _amounts = {
+      for (final item in widget.items)
+        item.id: TextEditingController(text: item.outstandingToDisburse)
+          ..addListener(_rebuild),
+    };
+  }
+
+  void _rebuild() {
+    if (mounted) setState(() {});
+  }
 
   @override
   void dispose() {
     _payment.dispose();
+    for (final controller in _amounts.values) {
+      controller.dispose();
+    }
     super.dispose();
   }
+
+  double _leftOf(SalaryAdvanceListItemModel item) =>
+      double.tryParse(item.outstandingToDisburse) ?? 0;
+
+  String? _errorOf(SalaryAdvanceListItemModel item) =>
+      disbursementAmountError(_amounts[item.id]!.text, _leftOf(item));
+
+  double _payNow(SalaryAdvanceListItemModel item) =>
+      _errorOf(item) == null ? double.parse(_amounts[item.id]!.text.trim()) : 0;
 
   Map<String, dynamic> _buildPayload() {
     final isCheque = _payment.isCheque;
     return {
       'items': [
         for (final item in widget.items)
-          if (isCheque)
-            {
-              'id': item.id,
+          {
+            'id': item.id,
+            // Per row: one figure for everyone would overpay the small
+            // advances or be refused by the large ones.
+            'disbursed_amount': _amounts[item.id]!.text.trim(),
+            if (isCheque)
               'cheque': {
                 'cheque_number': '',
                 'cheque_date': _payment.chequeDateController.text.trim(),
                 'payee_name': item.employeeName,
               },
-            }
-          else
-            {'id': item.id},
+          },
       ],
       ..._payment.baseFields(),
       if (isCheque)
@@ -80,6 +115,16 @@ class _SalaryAdvanceBulkDisburseModalState
   Future<void> _submit() async {
     if (widget.items.isEmpty) return;
 
+    for (final item in widget.items) {
+      final error = _errorOf(item);
+      if (error != null) {
+        CustomToast.showToast(
+          '${item.employeeName}: $error',
+          type: ToastType.warning,
+        );
+        return;
+      }
+    }
     final problem = _payment.validate();
     if (problem != null) {
       CustomToast.showToast(problem, type: ToastType.warning);
@@ -121,9 +166,9 @@ class _SalaryAdvanceBulkDisburseModalState
 
   Widget _buildBody(BuildContext context) {
     final provider = context.read<SalaryAdvanceManagementProvider>();
-    final totalAmount = widget.items.fold<double>(
+    final totalNow = widget.items.fold<double>(
       0,
-      (sum, item) => sum + (double.tryParse(item.advanceAmount) ?? 0),
+      (sum, item) => sum + _payNow(item),
     );
 
     return SliverPadding(
@@ -139,13 +184,24 @@ class _SalaryAdvanceBulkDisburseModalState
               ),
             ),
             child: Text(
-              '${widget.items.length} advance(s) selected  •  Total ${formatAmount(totalAmount.toString())}',
+              '${widget.items.length} advance(s) selected  •  Paying now ${formatAmount(totalNow.toString())}  •  1 voucher for this batch',
               style: Theme.of(
                 context,
               ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.bold),
             ),
           ),
           const SizedBox(height: 16),
+
+          for (final item in widget.items) ...[
+            _AmountRow(
+              item: item,
+              controller: _amounts[item.id]!,
+              error: _errorOf(item),
+              payNow: _payNow(item),
+            ),
+            const SizedBox(height: 12),
+          ],
+          const SizedBox(height: 4),
 
           SalaryAdvancePaymentSection(
             controller: _payment,
@@ -166,6 +222,13 @@ class _SalaryAdvanceBulkDisburseModalState
                   )
                 : const SizedBox.shrink(),
           ),
+          const SizedBox(height: 12),
+          InfoCard(
+            info:
+                "The batch posts one voucher in Submitted status, which moves no balance until Accounting posts it. Payroll recovers what has been disbursed so far, from each advance's recovery period on.",
+            color: Colors.blue,
+            fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
+          ),
           const SizedBox(height: 24),
 
           ElevatedButton.icon(
@@ -178,6 +241,67 @@ class _SalaryAdvanceBulkDisburseModalState
                   )
                 : const Icon(Icons.payments_outlined),
             label: Text('Disburse Selected (${widget.items.length})'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One selected advance in the bulk sheet: what is left, what to pay now and
+/// what will be left after.
+class _AmountRow extends StatelessWidget {
+  final SalaryAdvanceListItemModel item;
+  final TextEditingController controller;
+  final String? error;
+  final double payNow;
+
+  const _AmountRow({
+    required this.item,
+    required this.controller,
+    required this.error,
+    required this.payNow,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final left = double.tryParse(item.outstandingToDisburse) ?? 0;
+    final after = (left - payNow).clamp(0, double.infinity).toDouble();
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: ShapeDecoration(
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: Theme.of(context).dividerColor),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 6,
+        children: [
+          Text(
+            item.employeeName.isEmpty ? '—' : item.employeeName,
+            style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
+          ),
+          Text(
+            '${item.employeeId}  •  Left to disburse: ${formatAmount(item.outstandingToDisburse)}',
+            style: textTheme.labelLarge,
+          ),
+          CustomTextFormField(
+            isDense: true,
+            controller: controller,
+            label: 'Pay now',
+            hint: 'e.g. ${item.outstandingToDisburse}',
+            errorText: error,
+            textInputType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [
+              InputFormatting.toDecimalPlaces(decimalPlaces: 2),
+            ],
+          ),
+          Text(
+            'Left after: ${formatAmount(after.toString())}',
+            style: textTheme.labelMedium,
           ),
         ],
       ),
@@ -253,6 +377,12 @@ class SalaryAdvanceDisburseModal extends StatefulWidget {
   final Future<bool> Function(Map<String, dynamic> payload) onSubmit;
   final String title;
 
+  /// The payment method the form opens on.
+  final SalaryAdvancePaymentMethod initialMethod;
+
+  /// When recovery from salary starts, for the note under the form.
+  final String recoveryNote;
+
   const SalaryAdvanceDisburseModal({
     super.key,
     required this.companyId,
@@ -262,6 +392,9 @@ class SalaryAdvanceDisburseModal extends StatefulWidget {
     required this.pickers,
     required this.onSubmit,
     this.title = 'Disburse Salary Advance',
+    this.initialMethod = SalaryAdvancePaymentMethod.bank,
+    this.recoveryNote =
+        'Recovery from salary starts as soon as the disbursement is recorded',
   });
 
   @override
@@ -271,7 +404,9 @@ class SalaryAdvanceDisburseModal extends StatefulWidget {
 
 class _SalaryAdvanceDisburseModalState
     extends State<SalaryAdvanceDisburseModal> {
-  final _payment = SalaryAdvancePaymentController();
+  late final _payment = SalaryAdvancePaymentController(
+    initialMethod: widget.initialMethod,
+  );
   final _amountController = TextEditingController();
   bool _submitting = false;
 
@@ -295,16 +430,19 @@ class _SalaryAdvanceDisburseModalState
     return {
       'disbursed_amount': _amountController.text.trim(),
       ..._payment.baseFields(),
-      if (_payment.isCheque) ...{
-        'cheque_book_id': _payment.chequeBookId,
-        // Left empty so the backend consumes the book's next free leaf.
-        'cheque_number': '',
-        'cheque_date': _payment.chequeDateController.text.trim(),
-        'payee_name': _payment.payeeNameController.text.trim().isEmpty
-            ? widget.employeeName
-            : _payment.payeeNameController.text.trim(),
-        'is_post_dated': _payment.isPostDated,
-      },
+      // Read from a nested object (flat cheque fields are ignored, so the book
+      // and payee would be lost).
+      if (_payment.isCheque)
+        'cheque': {
+          'cheque_book_id': _payment.chequeBookId,
+          // Left empty so the backend consumes the book's next free leaf.
+          'cheque_number': '',
+          'cheque_date': _payment.chequeDateController.text.trim(),
+          'payee_name': _payment.payeeNameController.text.trim().isEmpty
+              ? widget.employeeName
+              : _payment.payeeNameController.text.trim(),
+          'is_post_dated': _payment.isPostDated,
+        },
     };
   }
 
@@ -409,7 +547,7 @@ class _SalaryAdvanceDisburseModalState
       Padding(
         padding: const EdgeInsets.only(top: 4),
         child: Text(
-          'Leave as-is to pay the whole outstanding amount.',
+          'Lower it to pay part now and the rest later.',
           style: textTheme.labelLarge,
         ),
       ),
@@ -429,7 +567,7 @@ class _SalaryAdvanceDisburseModalState
 
       InfoCard(
         info:
-            'This posts the accounting voucher first and records the disbursement only if it succeeds. The voucher is created in Submitted status and moves no balance until Accounting posts it. Recovery from salary starts as soon as the disbursement is recorded — if the ledger refuses, nothing is changed and the reason is shown.',
+            'This posts the accounting voucher first and records the disbursement only if it succeeds. The voucher is created in Submitted status and moves no balance until Accounting posts it. ${widget.recoveryNote} — if the ledger refuses, nothing is changed and the reason is shown.',
         color: Colors.blue,
         fontSize: textTheme.labelLarge?.fontSize,
       ),

@@ -180,6 +180,46 @@ void main() {
     await tester.pumpAndSettle(const Duration(seconds: 6));
   });
 
+  testWidgets('the SHARED_VOUCHER refusal carries the voucher and the others '
+      'on it, with no void_siblings in its wording', (tester) async {
+    await _withToasts(tester);
+    final repo = _FakeRepository()
+      ..voidError = (voidSiblings) => voidSiblings
+          ? null
+          : ApiException(
+              statusCode: 400,
+              message:
+                  'This disbursement was paid on voucher JV-9 together with 1 '
+                  'other disbursement(s). A voucher is reversed whole.',
+              details: {
+                'code': 'SHARED_VOUCHER',
+                'voucher_no': 'JV-9',
+                'siblings': [
+                  {
+                    'disbursement_id': 14,
+                    'parent_id': 106,
+                    'employee_id': 'TCL10126',
+                    'employee_name': 'Syed Niloy',
+                    'amount': '40000.00',
+                    'disbursement_date': '2026-11-10',
+                  },
+                ],
+              },
+            );
+    final provider = SalaryAdvanceDetailsProvider(repository: repo);
+
+    final first = await provider.voidDisbursement(105, 13, reason: 'wrong');
+
+    expect(first.status, SalaryAdvanceVoidStatus.needsSiblingConfirmation);
+    expect(first.voucherNo, 'JV-9');
+    expect(first.siblings, hasLength(1));
+    expect(first.siblings.single.employeeName, 'Syed Niloy');
+    expect(first.siblings.single.amount, '40000.00');
+    expect(first.siblings.single.disbursementId, 14);
+    expect(repo.detailsCalls, 0);
+    await tester.pumpAndSettle(const Duration(seconds: 6));
+  });
+
   testWidgets('any other refusal is a plain failure', (tester) async {
     await _withToasts(tester);
     final repo = _FakeRepository()

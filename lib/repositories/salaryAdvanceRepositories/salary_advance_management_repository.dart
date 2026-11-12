@@ -386,12 +386,15 @@ class SalaryAdvanceManagementRepository extends SalaryAdvanceRepositoryBase
   /// [excludeAdvanceId] is the draft being edited, so it doesn't count against
   /// itself. [loanAdjustments] (`[{loan, amount}]`, `0` = skip) prices the salary
   /// with HR's skipped or reduced loan installments; null means "as saved on the
-  /// excluded advance", an empty list means none.
+  /// excluded advance", an empty list means none. [outstandingSkips]
+  /// (`[{run, key, source}]`) leaves those carried-forward deductions out of the
+  /// limit, with the same null / empty meaning.
   Future<EmergencyAdvanceHeadroomEvaluation> fetchAdvanceHeadroom({
     required String employeeId,
     required int payPeriodId,
     int? excludeAdvanceId,
     List<Map<String, dynamic>>? loanAdjustments,
+    List<Map<String, dynamic>>? outstandingSkips,
   }) async {
     final json = await getJson(
       ApiEndpoints.salaryAdvanceManagementAdvanceHeadroom,
@@ -401,6 +404,8 @@ class SalaryAdvanceManagementRepository extends SalaryAdvanceRepositoryBase
         if (excludeAdvanceId != null) 'exclude_advance': excludeAdvanceId,
         if (loanAdjustments != null)
           'loan_adjustments': jsonEncode(loanAdjustments),
+        if (outstandingSkips != null)
+          'outstanding_skips': jsonEncode(outstandingSkips),
       },
       failureMessage: 'Could not work out the advance limit',
     );

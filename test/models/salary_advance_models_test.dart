@@ -426,6 +426,223 @@ void main() {
     });
   });
 
+  group('part-paid advances', () {
+    test('the list item reads what is paid and what is left', () {
+      final item = SalaryAdvanceListItemModel.fromJson({
+        'id': 5,
+        'employee_id': 'TCL1',
+        'employee_name': 'Syed Niloy',
+        'advance_amount': '8000.00',
+        'status': 'PARTIALLY_DISBURSED',
+        'disbursed_total': '5000.00',
+        'outstanding_to_disburse': '3000.00',
+      });
+
+      expect(item.disbursedTotal, '5000.00');
+      expect(item.outstandingToDisburse, '3000.00');
+      expect(item.isPartiallyDisbursed, isTrue);
+      expect(item.isDisbursable, isTrue);
+    });
+
+    test('only an approved or part-paid advance can be disbursed', () {
+      bool disbursable(String status) => SalaryAdvanceListItemModel.fromJson({
+        'id': 1,
+        'advance_amount': '100.00',
+        'status': status,
+      }).isDisbursable;
+
+      expect(disbursable('APPROVED'), isTrue);
+      expect(disbursable('PARTIALLY_DISBURSED'), isTrue);
+      for (final status in [
+        'DRAFT',
+        'PENDING',
+        'DISBURSED',
+        'PAID',
+        'REJECTED',
+      ]) {
+        expect(disbursable(status), isFalse, reason: status);
+      }
+    });
+
+    test('a server that predates part-payment owes the whole amount', () {
+      final item = SalaryAdvanceListItemModel.fromJson({
+        'id': 1,
+        'advance_amount': '2000.00',
+        'status': 'APPROVED',
+      });
+
+      expect(item.disbursedTotal, '0');
+      expect(item.outstandingToDisburse, '2000.00');
+    });
+
+    test('the status has a label and a colour of its own', () {
+      expect(
+        salaryAdvanceStatusLabel('PARTIALLY_DISBURSED'),
+        'Partially Disbursed',
+      );
+      expect(
+        salaryAdvanceStatusColor('PARTIALLY_DISBURSED'),
+        isNot(salaryAdvanceStatusColor('DISBURSED')),
+      );
+    });
+
+    test('the details read the totals and know when to show them', () {
+      Map<String, dynamic> json(String status, String paid) => {
+        'id': 1,
+        'employee': 'TCL1',
+        'advance_amount': '8000.00',
+        'status': status,
+        'disbursed_total': paid,
+        'outstanding_to_disburse': '3000.00',
+      };
+
+      final part = SalaryAdvanceDetailModel.fromJson(
+        json('PARTIALLY_DISBURSED', '5000.00'),
+      );
+      expect(part.disbursedTotal, '5000.00');
+      expect(part.outstandingToDisburse, '3000.00');
+      expect(part.isPartiallyDisbursed, isTrue);
+      expect(part.hasDisbursement, isTrue);
+
+      final draft = SalaryAdvanceDetailModel.fromJson({
+        'id': 2,
+        'employee': 'TCL1',
+        'status': 'DRAFT',
+      });
+      expect(draft.hasDisbursement, isFalse);
+      expect(draft.disbursedTotal, '0');
+    });
+
+    test('an amount is checked against what is left, as the server does', () {
+      expect(disbursementAmountError('1000', 3000), isNull);
+      expect(disbursementAmountError('3000.00', 3000), isNull);
+      expect(
+        disbursementAmountError('3000.01', 3000),
+        'Only ৳3,000.00 is left',
+      );
+      expect(disbursementAmountError('0', 3000), 'Must be more than zero');
+      expect(
+        disbursementAmountError('12.345', 3000),
+        'Enter an amount with up to 2 decimals',
+      );
+      expect(
+        disbursementAmountError('', 3000),
+        'Enter an amount with up to 2 decimals',
+      );
+      expect(
+        disbursementAmountError('abc', 3000),
+        'Enter an amount with up to 2 decimals',
+      );
+    });
+  });
+
+  group('outstanding deductions HR can leave out of the limit', () {
+    final headroom = <String, dynamic>{
+      'basic_cap': '40000.00',
+      'same_period_advances': '0.00',
+      'basic_headroom': '40000.00',
+      'projected_net': '20000.00',
+      'pending_same_period_advances': '0.00',
+      'carried_forward': '2300.00',
+      'net_cap': '20000.00',
+      'max_requestable': '20000',
+      'binding_constraint': 'NET',
+      'outstandings': [
+        {
+          'run': 21,
+          'key': 'Outstanding Advance Recovery',
+          'source': 'ADVANCE:12',
+          'family': 'ADVANCE',
+          'amount': '1500.00',
+          'period_name': 'May 2027',
+          'skipped': true,
+        },
+        {
+          'run': 22,
+          'key': 'Outstanding Monthly Tax Deduction',
+          'source': '',
+          'family': 'TAX',
+          'amount': 800.0,
+          'period_name': 'June 2027',
+          'skipped': false,
+        },
+        {
+          'run': 23,
+          'key': 'Outstanding Loan Recovery',
+          'source': 'LOAN:3',
+          'amount': '250.00',
+          'period_name': 'June 2027',
+          'skipped': true,
+        },
+      ],
+    };
+
+    test('the headroom lists each item with where it came from', () {
+      final figures = EmergencyAdvanceHeadroomEvaluation.tryParse({
+        'scenario': 'NORMAL',
+        'headroom': headroom,
+        'projection': {'assumptions': [], 'warnings': []},
+      })!.figures!;
+
+      expect(figures.outstandings, hasLength(3));
+      final first = figures.outstandings.first;
+      expect(first.run, 21);
+      expect(first.key, 'Outstanding Advance Recovery');
+      expect(first.amount, 1500);
+      expect(first.periodName, 'May 2027');
+      expect(first.skipped, isTrue);
+      expect(first.id, '21|ADVANCE:12|Outstanding Advance Recovery');
+      expect(first.sourceLabel, 'Advance #12');
+      expect(figures.outstandings[1].sourceLabel, isNull);
+      expect(figures.outstandings.last.sourceLabel, 'Loan #3');
+    });
+
+    test('what the request leaves out is the sum of the skipped items', () {
+      final figures = EmergencyAdvanceHeadroomFigures.fromJson(headroom);
+
+      expect(figures.skippedOutstanding, 1750);
+    });
+
+    test(
+      'a headroom without outstandings (older server, none owed) has none',
+      () {
+        final figures = EmergencyAdvanceHeadroomFigures.fromJson({
+          ...headroom,
+          'outstandings': null,
+        });
+
+        expect(figures.outstandings, isEmpty);
+        expect(figures.skippedOutstanding, 0);
+      },
+    );
+
+    test('the advance keeps the skips it was saved with', () {
+      final details = SalaryAdvanceDetailModel.fromJson({
+        'id': 1,
+        'employee': 'TCL1',
+        'status': 'DRAFT',
+        'outstanding_skips': [
+          {
+            'run': 21,
+            'key': 'Outstanding Advance Recovery',
+            'source': 'ADVANCE:12',
+          },
+          {'run': 22, 'key': 'Outstanding Monthly Tax Deduction'},
+        ],
+      });
+
+      expect(details.outstandingSkips, hasLength(2));
+      expect(details.outstandingSkips.first.source, 'ADVANCE:12');
+      // A blank source is how an arrear with no balance behind it is named.
+      expect(details.outstandingSkips.last.source, '');
+      expect(details.outstandingSkips.last.toJson(), {
+        'run': 22,
+        'key': 'Outstanding Monthly Tax Deduction',
+        'source': '',
+      });
+    });
+  });
+
   group('SalaryAdvanceVoidResult', () {
     test('keeps the four lists as plain strings', () {
       final result = SalaryAdvanceVoidResult.fromJson({

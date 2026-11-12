@@ -280,6 +280,58 @@ class PayrollRecordCard extends StatelessWidget {
   }
 }
 
+/// The foot of the Paid list: what was disbursed to the people on this page,
+/// as the web totals under its Paid column. Page-scoped, so it says so.
+class PayrollPaidTotalCard extends StatelessWidget {
+  final List<PayrollDisbursementRecord> records;
+
+  const PayrollPaidTotalCard({super.key, required this.records});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final count = records.length;
+
+    return Card(
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      shape: _cardShape,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          spacing: 12,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 2,
+                children: [
+                  Text(
+                    'Disbursed Amount',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  Text(
+                    'Total of the $count paid on this page',
+                    style: theme.textTheme.labelLarge,
+                  ),
+                ],
+              ),
+            ),
+            Text(
+              payrollMoney(payrollPaidTotal(records)),
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: Colors.green,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// One payment against a record: an employee's share of a batch. A reversed
 /// payment is struck through, not hidden.
 class PayrollPaymentCard extends StatelessWidget {

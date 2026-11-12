@@ -274,6 +274,38 @@ void main() {
       expect(find.byType(PaginationNavigationWidget), findsOneWidget);
     });
 
+    testWidgets('Paid totals what was disbursed to the people on the page', (
+      tester,
+    ) async {
+      PayrollDisbursementRecord paid(String id, String net) =>
+          PayrollDisbursementRecord.fromJson(
+            disbursementRecordJson(
+              id,
+              name: 'Paid $id',
+              net: net,
+              isPaid: true,
+            ),
+          );
+      final repo = FakePayrollDisbursementRepository(
+        records: [
+          paid('E001', '10000.00'),
+          paid('E002', '2500.50'),
+          paid('E003', '100.25'),
+          // Owed money is not disbursed money: never in the total.
+          PayrollDisbursementRecord.fromJson(
+            disbursementRecordJson('E004', name: 'Still owed'),
+          ),
+        ],
+      );
+      await _openRunPage(tester, repo);
+
+      await _openTab(tester, 'Paid');
+
+      expect(find.text('Disbursed Amount'), findsOneWidget);
+      expect(find.text('Total of the 3 paid on this page'), findsOneWidget);
+      expect(find.text('12,600.75'), findsOneWidget);
+    });
+
     testWidgets(
       'a long press starts the selection; the bulk bar holds or pays',
       (tester) async {

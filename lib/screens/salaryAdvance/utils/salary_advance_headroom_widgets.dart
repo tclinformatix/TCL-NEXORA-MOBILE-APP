@@ -623,3 +623,179 @@ class _LoanRowState extends State<_LoanRow> {
     );
   }
 }
+
+// ── Outstanding deductions (HR only) ─────────────────────────────────────────
+
+/// The skipped items → the `[{run, key, source}]` the API takes, in a stable
+/// order so the same choices always produce the same request.
+List<Map<String, dynamic>> outstandingSkipsPayload(
+  List<SalaryAdvanceOutstandingSkip> skips,
+) {
+  final sorted = [...skips]..sort((a, b) => a.id.compareTo(b.id));
+  return [for (final skip in sorted) skip.toJson()];
+}
+
+/// HR only: every deduction earlier periods could not collect, by category,
+/// each of which can be left out of the advance limit on its own. One category
+/// can hold several (the same arrear from two periods, or from two advances in
+/// one period). Skipping only raises the limit: payroll still collects these as
+/// usual, so any shortfall carries forward as outstanding.
+class SalaryAdvanceOutstandingSkipsEditor extends StatelessWidget {
+  final List<EmergencyAdvanceHeadroomOutstanding> items;
+  final List<SalaryAdvanceOutstandingSkip> skips;
+  final ValueChanged<List<SalaryAdvanceOutstandingSkip>> onChanged;
+  final String? periodName;
+  final bool enabled;
+
+  const SalaryAdvanceOutstandingSkipsEditor({
+    super.key,
+    required this.items,
+    required this.skips,
+    required this.onChanged,
+    this.periodName,
+    this.enabled = true,
+  });
+
+  void _set(EmergencyAdvanceHeadroomOutstanding item, bool skipped) {
+    final others = skips.where((s) => s.id != item.id).toList();
+    onChanged([
+      ...others,
+      if (skipped)
+        SalaryAdvanceOutstandingSkip(
+          run: item.run,
+          key: item.key,
+          source: item.source,
+        ),
+    ]);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (items.isEmpty) return const SizedBox.shrink();
+    final textTheme = Theme.of(context).textTheme;
+    final skippedIds = {for (final skip in skips) skip.id};
+
+    // Grouped by category, in the order the server listed them.
+    final categories = <String, List<EmergencyAdvanceHeadroomOutstanding>>{};
+    for (final item in items) {
+      categories.putIfAbsent(item.key, () => []).add(item);
+    }
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+      decoration: ShapeDecoration(
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: Theme.of(context).dividerColor),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 4,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  periodName == null || periodName!.isEmpty
+                      ? 'Outstanding deductions'
+                      : 'Outstanding deductions in $periodName',
+                  style: textTheme.labelLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              if (skips.isNotEmpty)
+                TextButton(
+                  onPressed: enabled ? () => onChanged(const []) : null,
+                  child: const Text('Reset'),
+                ),
+            ],
+          ),
+          Text(
+            'Skip any of these to raise how much can be advanced against this '
+            'salary. Payroll still collects them as usual, so any shortfall '
+            'carries forward as outstanding.',
+            style: textTheme.labelMedium,
+          ),
+          for (final entry in categories.entries) ...[
+            const SizedBox(height: 4),
+            Text(
+              entry.key,
+              style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            for (final item in entry.value)
+              _OutstandingRow(
+                key: ValueKey(item.id),
+                item: item,
+                skipped: skippedIds.contains(item.id),
+                enabled: enabled,
+                onChanged: (skipped) => _set(item, skipped),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _OutstandingRow extends StatelessWidget {
+  final EmergencyAdvanceHeadroomOutstanding item;
+  final bool skipped;
+  final bool enabled;
+  final ValueChanged<bool> onChanged;
+
+  const _OutstandingRow({
+    super.key,
+    required this.item,
+    required this.skipped,
+    required this.enabled,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final label = item.sourceLabel;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        spacing: 8,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  formatPayrollAmount(item.amount),
+                  style: textTheme.bodySmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                Text(
+                  'from ${item.periodName}${label == null ? '' : ' · $label'}',
+                  style: textTheme.labelMedium,
+                ),
+              ],
+            ),
+          ),
+          Wrap(
+            spacing: 6,
+            children: [
+              ChoiceChip(
+                label: const Text('Include'),
+                selected: !skipped,
+                onSelected: enabled && skipped ? (_) => onChanged(false) : null,
+              ),
+              ChoiceChip(
+                label: const Text('Skip'),
+                selected: skipped,
+                onSelected: enabled && !skipped ? (_) => onChanged(true) : null,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

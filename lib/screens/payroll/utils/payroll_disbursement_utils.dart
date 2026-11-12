@@ -111,6 +111,12 @@ double _round2(double value) => (value * 100).roundToDouble() / 100;
 double payrollOwed(PayrollDisbursementRecord record) =>
     record.outstanding < 0 ? 0 : record.outstanding;
 
+/// Total disbursed across [records] (the web's Paid-list footer): the sum of
+/// what each was paid, rounded to the cent. Only the rows given, so a paged
+/// list totals its current page.
+double payrollPaidTotal(Iterable<PayrollDisbursementRecord> records) =>
+    _round2(records.fold<double>(0, (sum, r) => sum + r.amountPaid));
+
 /// Why an amount typed for someone cannot be paid, or `null`. Mirrors the
 /// server's checks so a part-payment is refused here, not after the form.
 String? payrollAmountError(String raw, double owed) {

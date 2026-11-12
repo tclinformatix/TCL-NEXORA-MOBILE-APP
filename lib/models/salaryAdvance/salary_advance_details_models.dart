@@ -135,6 +135,36 @@ class SalaryAdvanceLoanAdjustment {
   }
 }
 
+/// One carried-forward deduction HR left out of the advance's limit
+/// (`outstanding_skips[]`): `run` is the payroll run that raised it, `key` its
+/// category and `source` which advance or loan within that key (blank for an
+/// arrear with no balance behind it). Sent back whole on edit; payroll still
+/// collects the deduction as usual, only the limit changes.
+class SalaryAdvanceOutstandingSkip {
+  final int run;
+  final String key;
+  final String source;
+
+  const SalaryAdvanceOutstandingSkip({
+    required this.run,
+    required this.key,
+    this.source = '',
+  });
+
+  /// Identifies one item across the saved list and the headroom's `outstandings`.
+  String get id => '$run|$source|$key';
+
+  Map<String, dynamic> toJson() => {'run': run, 'key': key, 'source': source};
+
+  factory SalaryAdvanceOutstandingSkip.fromJson(Map<String, dynamic> json) {
+    return SalaryAdvanceOutstandingSkip(
+      run: _asInt(json['run']),
+      key: json['key']?.toString() ?? '',
+      source: json['source']?.toString() ?? '',
+    );
+  }
+}
+
 /// `fetch-advance` response; create, update and submit return the same shape.
 class SalaryAdvanceDetailModel {
   final int id;
@@ -178,6 +208,15 @@ class SalaryAdvanceDetailModel {
   /// them).
   final List<SalaryAdvanceLoanAdjustment> loanAdjustments;
 
+  /// Carried-forward deductions HR left out of this advance's limit. Empty for
+  /// advances raised without any, and always empty from My Advances.
+  final List<SalaryAdvanceOutstandingSkip> outstandingSkips;
+
+  /// What has been paid out so far (posted disbursements) and what is still to
+  /// be: the advance is paid in parts, `PARTIALLY_DISBURSED` in between.
+  final String disbursedTotal;
+  final String outstandingToDisburse;
+
   const SalaryAdvanceDetailModel({
     required this.id,
     required this.employeeId,
@@ -211,7 +250,17 @@ class SalaryAdvanceDetailModel {
     required this.updatedBy,
     required this.emergencySource,
     this.loanAdjustments = const [],
+    this.outstandingSkips = const [],
+    this.disbursedTotal = '0',
+    this.outstandingToDisburse = '0',
   });
+
+  /// Some, but not all, of the advance has been paid out.
+  bool get isPartiallyDisbursed => status.toUpperCase() == 'PARTIALLY_DISBURSED';
+
+  /// Shown on the details card only once money has gone out or is due.
+  bool get hasDisbursement =>
+      _asDouble(disbursedTotal) > 0 || isPartiallyDisbursed;
 
   /// The name to show for the borrower: the full name where the response has
   /// it, falling back to the first-name-only `employee_name`.
@@ -280,6 +329,14 @@ class SalaryAdvanceDetailModel {
             if (row is Map<String, dynamic>)
               SalaryAdvanceLoanAdjustment.fromJson(row),
       ],
+      outstandingSkips: [
+        if (json['outstanding_skips'] is List)
+          for (final row in json['outstanding_skips'] as List)
+            if (row is Map<String, dynamic>)
+              SalaryAdvanceOutstandingSkip.fromJson(row),
+      ],
+      disbursedTotal: json['disbursed_total']?.toString() ?? '0',
+      outstandingToDisburse: json['outstanding_to_disburse']?.toString() ?? '0',
     );
   }
 }
@@ -686,6 +743,35 @@ class SalaryAdvanceDisburseResult {
 /// The four lists are plain strings: cheque numbers, bank transaction numbers,
 /// ready-to-display sentences, and the ids of other disbursements that shared
 /// the voided one's batch voucher and went down with it.
+/// Another disbursement paid on the same batch voucher as the one being voided
+/// (`siblings[]` of a `SHARED_VOUCHER` refusal). A voucher is reversed whole, so
+/// voiding one voids all of these too.
+class SharedVoucherSibling {
+  final int disbursementId;
+  final String employeeId;
+  final String employeeName;
+  final String amount;
+  final DateTime? disbursementDate;
+
+  const SharedVoucherSibling({
+    required this.disbursementId,
+    required this.employeeId,
+    required this.employeeName,
+    required this.amount,
+    required this.disbursementDate,
+  });
+
+  factory SharedVoucherSibling.fromJson(Map<String, dynamic> json) {
+    return SharedVoucherSibling(
+      disbursementId: _asInt(json['disbursement_id']),
+      employeeId: json['employee_id']?.toString() ?? '',
+      employeeName: json['employee_name']?.toString() ?? '',
+      amount: json['amount']?.toString() ?? '0',
+      disbursementDate: _asDate(json['disbursement_date']),
+    );
+  }
+}
+
 class SalaryAdvanceVoidResult {
   final String outcome;
   final String? reversedByVoucherNo;

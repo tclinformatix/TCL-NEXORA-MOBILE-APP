@@ -535,21 +535,26 @@ class _PayrollPaidTabState extends State<PayrollPaidTab>
                     ? 'Nobody paid in full matches these filters.'
                     : 'Nobody has been paid in full yet.',
               )
-            else
-              SliverPadding(
-                padding: const EdgeInsets.only(bottom: 24),
-                sliver: SliverList.builder(
-                  itemCount: list.items.length,
-                  itemBuilder: (context, index) => Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: PayrollRecordCard(
-                      record: list.items[index],
-                      showOwed: false,
-                      showPaymentDate: true,
-                    ),
+            else ...[
+              SliverList.builder(
+                itemCount: list.items.length,
+                itemBuilder: (context, index) => Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: PayrollRecordCard(
+                    record: list.items[index],
+                    showOwed: false,
+                    showPaymentDate: true,
                   ),
                 ),
               ),
+              // The web's "Disbursed Amount" footer: this page's total.
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                sliver: SliverToBoxAdapter(
+                  child: PayrollPaidTotalCard(records: list.items),
+                ),
+              ),
+            ],
           ],
         ),
       ),

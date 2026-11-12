@@ -23,13 +23,13 @@ import '../../widgets/general/text_item_display_widgets.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../../widgets/sections/signatory_details_section.dart';
 import '../salaryAdvance/modals/salary_advance_disburse_modal.dart';
+import '../salaryAdvance/utils/disbursement_void_flow.dart';
 import '../salaryAdvance/utils/salary_advance_details_tabs.dart';
 import '../salaryAdvance/utils/salary_advance_utils.dart' show formatAmount;
 import 'modals/loan_form_modal.dart';
 import 'utils/loan_details_cards.dart';
 import 'utils/loan_details_tabs.dart';
 import 'utils/loan_utils.dart';
-import 'utils/loan_void_flow.dart';
 
 /// Details page for one loan (Loan Management).
 ///
@@ -221,7 +221,7 @@ class _LoanDetailsViewState extends State<_LoanDetailsView> {
 
   Future<void> _voidDisbursement(SalaryAdvanceDisbursementModel row) async {
     final provider = context.read<LoanDetailsProvider>();
-    final voided = await runLoanVoidFlow(
+    final voided = await runDisbursementVoidFlow(
       context,
       row: row,
       attempt: ({required reason, required voidSiblings}) =>

@@ -24,12 +24,33 @@ final _employee = SalaryAdvanceEmployeeOptionModel(
   lastName: 'Niloy',
 );
 
+/// The carried-forward deductions the fake employee starts the period with.
+const _arrears = [
+  {
+    'run': 21,
+    'key': 'Outstanding Advance Recovery',
+    'source': 'ADVANCE:12',
+    'amount': 1500.0,
+    'period_name': 'May 2027',
+  },
+  {
+    'run': 22,
+    'key': 'Outstanding Monthly Tax Deduction',
+    'source': '',
+    'amount': 800.0,
+    'period_name': 'June 2027',
+  },
+];
+
 /// What `advance-headroom/` answers for a pay period, given the installment
-/// choices the form sent (`[{loan, amount}]`).
+/// choices the form sent (`[{loan, amount}]`) and the outstandings it left out
+/// (`[{run, key, source}]`). With [withOutstandings] the answer lists [_arrears].
 Map<String, dynamic> _headroomJson(
   int periodId,
-  List<Map<String, dynamic>>? adjustments,
-) {
+  List<Map<String, dynamic>>? adjustments, {
+  List<Map<String, dynamic>>? skips,
+  bool withOutstandings = false,
+}) {
   if (periodId == 39) {
     return {
       'scenario': 'INVALID_PERIOD',
@@ -40,10 +61,21 @@ Map<String, dynamic> _headroomJson(
   final skipsCarLoan = (adjustments ?? const []).any(
     (a) => a['loan'] == 7 && a['amount'] == 0,
   );
+  bool isSkipped(Map<String, dynamic> item) => (skips ?? const []).any(
+    (s) => s['run'] == item['run'] && s['key'] == item['key'],
+  );
+  final skippedTotal = [
+    for (final item in _arrears)
+      if (withOutstandings && isSkipped(item)) item['amount'] as double,
+  ].fold<double>(0, (a, b) => a + b);
   return {
     'scenario': 'NORMAL',
     'reason': null,
     'headroom': {
+      if (withOutstandings)
+        'outstandings': [
+          for (final item in _arrears) {...item, 'skipped': isSkipped(item)},
+        ],
       'basic_cap': 40000.0,
       'same_period_advances': 10000.0,
       'basic_headroom': 30000.0,
@@ -52,7 +84,7 @@ Map<String, dynamic> _headroomJson(
       'carried_forward': 0.0,
       'net_cap': skipsCarLoan ? 31000.0 : 26500.0,
       // Skipping the car loan's installment frees up the salary.
-      'max_requestable': skipsCarLoan ? 30000.0 : 26500.0,
+      'max_requestable': (skipsCarLoan ? 30000.0 : 26500.0) + skippedTotal,
       'binding_constraint': skipsCarLoan ? 'BASIC' : 'NET',
       'loans': [
         {
@@ -78,6 +110,9 @@ class _FakeRepository implements SalaryAdvanceManagementRepository {
 
   /// Fail the next headroom request with this message.
   String? failNextHeadroom;
+
+  /// The headroom lists the employee's carried-forward deductions.
+  bool withOutstandings = false;
 
   /// The approved period's headroom answers `BLOCKED` instead of `EARLY_PAYOUT`.
   bool approvedPeriodBlocked = false;
@@ -129,12 +164,14 @@ class _FakeRepository implements SalaryAdvanceManagementRepository {
     required int payPeriodId,
     int? excludeAdvanceId,
     List<Map<String, dynamic>>? loanAdjustments,
+    List<Map<String, dynamic>>? outstandingSkips,
   }) async {
     headroomCalls.add({
       'employeeId': employeeId,
       'payPeriodId': payPeriodId,
       'excludeAdvanceId': excludeAdvanceId,
       'loanAdjustments': loanAdjustments,
+      'outstandingSkips': outstandingSkips,
     });
     final failure = failNextHeadroom;
     if (failure != null) {
@@ -156,7 +193,12 @@ class _FakeRepository implements SalaryAdvanceManagementRepository {
       })!;
     }
     return EmergencyAdvanceHeadroomEvaluation.tryParse(
-      _headroomJson(payPeriodId, loanAdjustments),
+      _headroomJson(
+        payPeriodId,
+        loanAdjustments,
+        skips: outstandingSkips,
+        withOutstandings: withOutstandings,
+      ),
     )!;
   }
 
@@ -336,6 +378,7 @@ void main() {
         'excludeAdvanceId': null,
         // Always sent, so a stale choice can never be priced in.
         'loanAdjustments': <Map<String, dynamic>>[],
+        'outstandingSkips': <Map<String, dynamic>>[],
       });
       expect(find.text('YOU CAN REQUEST'), findsOneWidget);
       // The limit is also on the amount field, with the projected net as the
@@ -428,6 +471,81 @@ void main() {
       expect(_result(tester)!['loan_adjustments'], [
         {'loan': 7, 'amount': 0},
       ]);
+    });
+
+    testWidgets('skipping an outstanding deduction raises the limit, shows '
+        'it on the ledger and is sent with the advance', (tester) async {
+      final repo = await _open(
+        tester,
+        const SalaryAdvanceFormModal(defaultCompanyId: 1),
+        repository: _FakeRepository()..withOutstandings = true,
+      );
+      await _pick(tester, period: 'July 2027');
+
+      expect(find.text('Outstanding deductions in July 2027'), findsOneWidget);
+      // Grouped by category, each item naming where it came from.
+      expect(find.text('Outstanding Advance Recovery'), findsOneWidget);
+      expect(find.text('Outstanding Monthly Tax Deduction'), findsOneWidget);
+      expect(find.text('from May 2027 · Advance #12'), findsOneWidget);
+      expect(find.text('from June 2027'), findsOneWidget);
+      expect(find.text('Outstanding not counted in this limit'), findsNothing);
+
+      // Skip the advance arrear (the first "Skip" is the car loan's).
+      await tester.tap(find.text('Skip').at(1));
+      await tester.pump();
+      await tester.enterText(_field('Reason'), 'Medical');
+      await tester.enterText(_field('Advance Amount'), '1000');
+      await tester.pump();
+      // Held back until the choice has been projected.
+      expect(_submitEnabled(tester), isFalse);
+
+      await _settleAdjustments(tester);
+
+      expect(repo.headroomCalls, hasLength(2));
+      expect(repo.headroomCalls.first['outstandingSkips'], isEmpty);
+      expect(repo.headroomCalls.last['outstandingSkips'], [
+        {
+          'run': 21,
+          'key': 'Outstanding Advance Recovery',
+          'source': 'ADVANCE:12',
+        },
+      ]);
+      expect(find.text('up to ৳28,000.00'), findsOneWidget);
+      expect(
+        find.text('Outstanding not counted in this limit'),
+        findsOneWidget,
+      );
+      expect(_submitEnabled(tester), isTrue);
+
+      await tester.tap(_submitButton);
+      await tester.pumpAndSettle();
+      expect(_result(tester)!['outstanding_skips'], [
+        {
+          'run': 21,
+          'key': 'Outstanding Advance Recovery',
+          'source': 'ADVANCE:12',
+        },
+      ]);
+    });
+
+    testWidgets('a deduction skipped and included again sends nothing', (
+      tester,
+    ) async {
+      final repo = await _open(
+        tester,
+        const SalaryAdvanceFormModal(defaultCompanyId: 1),
+        repository: _FakeRepository()..withOutstandings = true,
+      );
+      await _pick(tester, period: 'July 2027');
+
+      await tester.tap(find.text('Skip').at(1));
+      await tester.pump();
+      await tester.tap(find.text('Include').first);
+      await tester.pump();
+      await _settleAdjustments(tester);
+
+      // Back where the headroom was last asked: nothing new to project.
+      expect(repo.headroomCalls, hasLength(1));
     });
 
     testWidgets('a custom installment above what is owed is flagged', (
@@ -661,6 +779,48 @@ void main() {
         {'loan': 7, 'amount': 0},
       ]);
       expect(payload.containsKey('source_emergency_record'), isFalse);
+    });
+
+    testWidgets('the skipped outstandings saved on the draft are asked about '
+        'again, shown as chosen and sent back on update', (tester) async {
+      final withSkips = SalaryAdvanceDetailModel.fromJson({
+        'id': 106,
+        'employee': 'TCL10125',
+        'employee_name': 'Ahsanul',
+        'employee_full_name': 'Ahsanul Amin Shanto',
+        'advance_amount': '5000.00',
+        'advance_date': '2026-10-12',
+        'recovery_start_period': 37,
+        'recovery_period_name': 'July 2027',
+        'recovery_installments': 1,
+        'reason': 'r',
+        'status': 'DRAFT',
+        'can_edit': true,
+        'outstanding_skips': [
+          {'run': 22, 'key': 'Outstanding Monthly Tax Deduction', 'source': ''},
+        ],
+      });
+      final repo = await _open(
+        tester,
+        SalaryAdvanceFormModal(defaultCompanyId: 1, initialDetails: withSkips),
+        repository: _FakeRepository()..withOutstandings = true,
+      );
+
+      expect(repo.headroomCalls.single['outstandingSkips'], [
+        {'run': 22, 'key': 'Outstanding Monthly Tax Deduction', 'source': ''},
+      ]);
+      expect(
+        find.text('Outstanding not counted in this limit'),
+        findsOneWidget,
+      );
+
+      await tester.tap(
+        find.widgetWithText(ElevatedButton, 'Update Salary Advance'),
+      );
+      await tester.pumpAndSettle();
+      expect(_result(tester)!['outstanding_skips'], [
+        {'run': 22, 'key': 'Outstanding Monthly Tax Deduction', 'source': ''},
+      ]);
     });
 
     testWidgets('Reset sends an empty list, which is what clears the saved '

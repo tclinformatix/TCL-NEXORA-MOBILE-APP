@@ -637,6 +637,61 @@ class EmergencyAdvanceHeadroomLoan {
   }
 }
 
+/// One carried-forward deduction in the headroom's `outstandings`: something
+/// earlier periods could not collect, which HR may leave out of the advance
+/// limit. [run] + [key] + [source] name it (the same triple the advance saves in
+/// `outstanding_skips`); one category can hold several, e.g. the same arrear from
+/// two periods. [skipped] is whether this request already leaves it out.
+class EmergencyAdvanceHeadroomOutstanding {
+  final int run;
+
+  /// The category, e.g. "Outstanding Advance Recovery".
+  final String key;
+
+  /// Which advance or loan within the key (`ADVANCE:12`, `LOAN:3`); blank for an
+  /// arrear with no balance behind it.
+  final String source;
+  final double amount;
+  final String periodName;
+  final bool skipped;
+
+  const EmergencyAdvanceHeadroomOutstanding({
+    required this.run,
+    required this.key,
+    required this.source,
+    required this.amount,
+    required this.periodName,
+    required this.skipped,
+  });
+
+  factory EmergencyAdvanceHeadroomOutstanding.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    return EmergencyAdvanceHeadroomOutstanding(
+      run: _asInt(json['run']),
+      key: _asString(json['key']),
+      source: _asString(json['source']),
+      amount: _asDouble(json['amount']),
+      periodName: _asString(json['period_name']),
+      skipped: json['skipped'] == true,
+    );
+  }
+
+  /// Identifies this item across the list and the saved skips.
+  String get id => '$run|$source|$key';
+
+  /// `Advance #12` / `Loan #3`, or null for an arrear with no balance behind it.
+  String? get sourceLabel {
+    final parts = source.split(':');
+    if (parts.length != 2 || parts[1].isEmpty) return null;
+    return switch (parts[0]) {
+      'ADVANCE' => 'Advance #${parts[1]}',
+      'LOAN' => 'Loan #${parts[1]}',
+      _ => null,
+    };
+  }
+}
+
 /// The figures of an advance headroom evaluation (`headroom`): the two limits an
 /// advance must satisfy — the basic salary, and the salary it is repaid from.
 class EmergencyAdvanceHeadroomFigures {
@@ -660,6 +715,10 @@ class EmergencyAdvanceHeadroomFigures {
   /// employee has none.
   final List<EmergencyAdvanceHeadroomLoan> loans;
 
+  /// Every carried-forward deduction the period starts with, each flagged if
+  /// this request leaves it out of the limit. Empty when there are none.
+  final List<EmergencyAdvanceHeadroomOutstanding> outstandings;
+
   const EmergencyAdvanceHeadroomFigures({
     required this.basicCap,
     required this.samePeriodAdvances,
@@ -671,6 +730,7 @@ class EmergencyAdvanceHeadroomFigures {
     required this.maxRequestable,
     required this.bindingConstraint,
     this.loans = const [],
+    this.outstandings = const [],
   });
 
   factory EmergencyAdvanceHeadroomFigures.fromJson(Map<String, dynamic> json) {
@@ -691,8 +751,17 @@ class EmergencyAdvanceHeadroomFigures {
       maxRequestable: _asDouble(json['max_requestable']),
       bindingConstraint: _asString(json['binding_constraint']),
       loans: _parseList(json['loans'], EmergencyAdvanceHeadroomLoan.fromJson),
+      outstandings: _parseList(
+        json['outstandings'],
+        EmergencyAdvanceHeadroomOutstanding.fromJson,
+      ),
     );
   }
+
+  /// What this request leaves out of the limit. Payroll still collects it.
+  double get skippedOutstanding => outstandings
+      .where((item) => item.skipped)
+      .fold<double>(0, (sum, item) => sum + item.amount);
 
   bool get isNetBinding => bindingConstraint == 'NET';
 
@@ -1132,6 +1201,10 @@ class EmergencyAdvanceLinkedAdvance {
   final String? recoveryPeriodName;
   final double remainingBalance;
 
+  /// What is still to be paid out of the advance; null from a server that
+  /// predates part-payment (the whole [advanceAmount] is then owed).
+  final double? outstandingToDisburse;
+
   const EmergencyAdvanceLinkedAdvance({
     required this.id,
     required this.status,
@@ -1141,6 +1214,7 @@ class EmergencyAdvanceLinkedAdvance {
     required this.approvedAt,
     required this.recoveryPeriodName,
     required this.remainingBalance,
+    this.outstandingToDisburse,
   });
 
   static EmergencyAdvanceLinkedAdvance? tryParse(dynamic json) {
@@ -1154,8 +1228,12 @@ class EmergencyAdvanceLinkedAdvance {
       approvedAt: _asDate(json['approved_at']),
       recoveryPeriodName: _nullableString(json['recovery_period_name']),
       remainingBalance: _asDouble(json['remaining_balance']),
+      outstandingToDisburse: _asNullableDouble(json['outstanding_to_disburse']),
     );
   }
+
+  /// What the disburse sheet offers by default and caps the payment at.
+  double get toDisburse => outstandingToDisburse ?? advanceAmount;
 
   String get statusLabel => statusDisplay.isNotEmpty ? statusDisplay : status;
 }

@@ -387,8 +387,8 @@ class EmergencyAdvancePayoutDetailsProvider extends ChangeNotifier
       );
       CustomToast.showToast(
         result.voucherNo == null
-            ? 'Advance disbursed — the record is resolved'
-            : 'Advance disbursed. Voucher ${result.voucherNo} posted.',
+            ? 'Disbursement recorded.'
+            : 'Disbursement recorded. Voucher ${result.voucherNo} posted.',
         type: ToastType.success,
       );
       success = true;

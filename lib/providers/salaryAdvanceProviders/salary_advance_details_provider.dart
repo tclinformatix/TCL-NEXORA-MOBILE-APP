@@ -29,15 +29,52 @@ class SalaryAdvanceVoidAttempt {
   /// [SalaryAdvanceVoidStatus.needsSiblingConfirmation]).
   final String? message;
 
-  const SalaryAdvanceVoidAttempt._(this.status, {this.result, this.message});
+  /// The shared voucher's number and the other disbursements on it, from the
+  /// refusal's `voucher_no` / `siblings` (empty on a server that sends neither).
+  final String? voucherNo;
+  final List<SharedVoucherSibling> siblings;
+
+  const SalaryAdvanceVoidAttempt._(
+    this.status, {
+    this.result,
+    this.message,
+    this.voucherNo,
+    this.siblings = const [],
+  });
 
   const SalaryAdvanceVoidAttempt.success(SalaryAdvanceVoidResult result)
     : this._(SalaryAdvanceVoidStatus.success, result: result);
-  const SalaryAdvanceVoidAttempt.needsConfirmation(String? message)
-    : this._(
-        SalaryAdvanceVoidStatus.needsSiblingConfirmation,
-        message: message,
-      );
+  const SalaryAdvanceVoidAttempt.needsConfirmation(
+    String? message, {
+    String? voucherNo,
+    List<SharedVoucherSibling> siblings = const [],
+  }) : this._(
+         SalaryAdvanceVoidStatus.needsSiblingConfirmation,
+         message: message,
+         voucherNo: voucherNo,
+         siblings: siblings,
+       );
+
+  /// The confirm-first outcome if [e] is the refusal of a void whose voucher
+  /// also pays other disbursements, else null. The backend marks it with
+  /// `code: SHARED_VOUCHER` (and lists the `siblings`); the older wording that
+  /// named `void_siblings` is still recognised.
+  static SalaryAdvanceVoidAttempt? fromRefusal(ApiException e) {
+    final details = e.details;
+    final shared = details?['code'] == 'SHARED_VOUCHER';
+    final legacy = e.message?.contains('void_siblings') ?? false;
+    if (!shared && !legacy) return null;
+    final siblings = details?['siblings'];
+    return SalaryAdvanceVoidAttempt.needsConfirmation(
+      e.message,
+      voucherNo: details?['voucher_no']?.toString(),
+      siblings: [
+        if (siblings is List)
+          for (final row in siblings)
+            if (row is Map<String, dynamic>) SharedVoucherSibling.fromJson(row),
+      ],
+    );
+  }
   const SalaryAdvanceVoidAttempt.failed()
     : this._(SalaryAdvanceVoidStatus.failed);
 }
@@ -305,8 +342,8 @@ class SalaryAdvanceDetailsProvider extends ChangeNotifier
       final result = await _repository.disburseSalaryAdvance(id, payload);
       CustomToast.showToast(
         result.voucherNo == null
-            ? 'Salary advance disbursed successfully'
-            : 'Advance disbursed. Voucher ${result.voucherNo} posted.',
+            ? 'Disbursement recorded.'
+            : 'Disbursement recorded. Voucher ${result.voucherNo} posted.',
         type: ToastType.success,
       );
       success = true;
@@ -339,9 +376,8 @@ class SalaryAdvanceDetailsProvider extends ChangeNotifier
   /// A disbursement paid in a bulk batch shares its voucher with the rest of
   /// that batch. Unless [voidSiblings] is set the backend refuses and changes
   /// nothing — reported here as [SalaryAdvanceVoidStatus.needsSiblingConfirmation]
-  /// with the backend's explanation, for the screen to confirm. There is no
-  /// error code for it, so it's recognised by the message naming
-  /// `void_siblings`.
+  /// with the voucher number and the other disbursements on it, for the screen
+  /// to confirm (see [SalaryAdvanceVoidAttempt.fromRefusal]).
   Future<SalaryAdvanceVoidAttempt> voidDisbursement(
     int advanceId,
     int disbursementId, {
@@ -362,14 +398,12 @@ class SalaryAdvanceDetailsProvider extends ChangeNotifier
       CustomToast.showToast(result.summary, type: ToastType.success);
       attempt = SalaryAdvanceVoidAttempt.success(result);
     } on ApiException catch (e) {
-      final message = e.message;
-      if (!voidSiblings &&
-          message != null &&
-          message.contains('void_siblings')) {
-        attempt = SalaryAdvanceVoidAttempt.needsConfirmation(message);
+      final shared = voidSiblings ? null : SalaryAdvanceVoidAttempt.fromRefusal(e);
+      if (shared != null) {
+        attempt = shared;
       } else {
         CustomToast.showToast(
-          message ?? 'Failed to void the disbursement',
+          e.message ?? 'Failed to void the disbursement',
           type: ToastType.error,
         );
         attempt = const SalaryAdvanceVoidAttempt.failed();

@@ -79,6 +79,13 @@ class SalaryAdvanceDetailsCards extends StatelessWidget {
           label: 'Advance Amount',
           value: formatAmount(details.advanceAmount),
         ),
+        // Paid in parts: what has gone out, and (while part-paid) what is left.
+        if (_showsDisbursed(details))
+          InfoRow(
+            icon: Icons.account_balance_wallet_outlined,
+            label: 'Disbursed Amount',
+            value: disbursedSummary(details),
+          ),
         InfoRow(
           icon: Icons.event_outlined,
           label: 'Advance Date',
@@ -107,6 +114,20 @@ class SalaryAdvanceDetailsCards extends StatelessWidget {
           ),
       ],
     );
+  }
+
+  static bool _showsDisbursed(SalaryAdvanceDetailModel details) =>
+      details.hasDisbursement ||
+      details.status == 'APPROVED' ||
+      details.status == 'DISBURSED';
+
+  /// `1,000.00`, or `1,000.00 (500.00 left to disburse)` while some is owed.
+  static String disbursedSummary(SalaryAdvanceDetailModel details) {
+    final left = double.tryParse(details.outstandingToDisburse) ?? 0;
+    final paid = formatAmount(details.disbursedTotal);
+    return left > 0
+        ? '$paid (${formatAmount(details.outstandingToDisburse)} left to disburse)'
+        : paid;
   }
 
   Widget _employeeCard(SalaryAdvanceDetailModel details) {

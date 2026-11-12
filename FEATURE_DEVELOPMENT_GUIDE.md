@@ -1230,6 +1230,10 @@ features again — not required reading for unrelated feature work.
   Employee Regularization's list. List-page delete is intentionally absent too: the doc scopes
   `delete` permission to the details page only, which is also why the reused
   `EmployeeRegularizationCard`'s popup menu (View Details / View History only) needed no changes.
+- **Requested Status excludes *On Leave* and *Half Day*** in the create and edit forms
+  (`myRegularizationRequestableChoices`, web `30dbf889f`): they are produced by an approved leave application, not requested by
+  regularization. The list's Requested Status filter and every label keep the full `attendance_choices` map. (The form's
+  `on_leave` Leave Type branch is therefore only reachable when editing an older request that already holds it.)
 - **Create form** (`MyRegularizationCreateModal`, `create` permission): two-step reveal per the doc —
   only Company + Date show first; picking a date (once a company is set) calls
   `MyRegularizationRequestProvider.fetchCreateAttendance`, and the rest of the form (Current
@@ -1345,7 +1349,10 @@ the list screen against the updated doc (see [Pass 3 list fixes](#pass-3-list-fi
 details screen, with Update / Submit / Disburse / Void / the two PDFs (see
 [Details screen](#details-screen)). Pass 4 followed the system's move to single-period advances: the
 create/edit form lost its emergency-record import and installment count and gained the advance
-headroom (see [Pass 4](#pass-4-single-period-advances-and-the-advance-headroom)).
+headroom (see [Pass 4](#pass-4-single-period-advances-and-the-advance-headroom)). Pass 5 followed the web and
+backend of 2026-11-09 → 11-12: advances are disbursed in parts (`PARTIALLY_DISBURSED`), HR can leave
+carried-forward deductions out of the limit, and a void needs a reason and names the others on a shared voucher
+(see [Pass 5](#pass-5-part-payment-skippable-outstandings-and-the-structured-void)).
 
 **File split** (done proactively per [§8](#8-screen-file-organization-splitting-large-screens),
 since bulk disburse + overview pushed this past three modals):
@@ -1397,7 +1404,7 @@ state shared by both disburse flows lives in `SalaryAdvanceErpPickersMixin`
   `0..1`, `0` when the advance amount is `0`) — a new per-item visual not used by any other feature's
   list card so far.
 - Status colors (`salaryAdvanceStatusColor`) are a fresh judgment-call palette (no design reference
-  given): DRAFT=blueGrey, PENDING=orange, APPROVED=teal, DISBURSED=blue, PAID=green,
+  given): DRAFT=blueGrey, PENDING=orange, APPROVED=teal, PARTIALLY_DISBURSED=orange (`salaryAdvanceStatusLabel`: "Partially Disbursed"), DISBURSED=blue, PAID=green,
   RECOVERED=`AppTheme.primaryColor`, REJECTED=`AppTheme.dangerColor`, CANCELLED=grey.
 
 #### Selection mode + Bulk Disburse
@@ -1412,9 +1419,10 @@ awareness at all — `_buildListView` wraps it in `SelectableListItem`, passing
 `onDelete`/`onViewHistory` (→ `null`) while `provider.isSelectionMode` is true instead of the card
 taking an `isSelectionMode` flag.
 
-- Only `APPROVED` rows are selectable (per the doc) — `isItemSelectable(item)`. The provider's own
-  `selectableIds` getter (APPROVED ids on the currently-loaded page) is what "Select All" selects.
-  `toggleItemSelection` toasts ("Only approved salary advances can be selected for disbursement")
+- Only rows with something left to pay are selectable — `APPROVED` or `PARTIALLY_DISBURSED`
+  (`SalaryAdvanceListItemModel.isDisbursable`), via `isItemSelectable(item)`. The provider's own
+  `selectableIds` getter (those ids on the currently-loaded page) is what "Select All" selects.
+  `toggleItemSelection` toasts ("Only an approved or partially disbursed salary advance can be selected for disbursement")
   rather than silently no-opping for a non-`APPROVED` row — a silent no-op on a long-press with no
   visible affordance reads as a bug, not as "this row isn't eligible".
 - Selection mode is entered two ways per the doc: long-press a row, or "Bulk Disburse" in the
@@ -1429,7 +1437,9 @@ taking an `isSelectionMode` flag.
 - Selection persists across pagination/search/filter changes (still valid ids even off-screen) but
   is cleared on company change (`selectCompany` calls `resetSelectionMode()`), since disbursement
   is single-company per the doc ("All selected advances must belong to the same company").
-- The bulk disburse modal (`SalaryAdvanceBulkDisburseModal`) sends batch-wide values for
+- The bulk disburse modal (`SalaryAdvanceBulkDisburseModal`) pays each row its own `disbursed_amount` (a
+  "Pay now" field per advance, defaulting to everything left; see [Pass 5](#pass-5-part-payment-skippable-outstandings-and-the-structured-void))
+  and sends batch-wide values for
   everything except a CHEQUE batch's per-item payee — `payee_name` comes straight from
   `item.employeeName` (never user-entered), `cheque_number` stays empty so the backend consumes the
   next available leaf, and `cheque_date` is omitted so it defaults to the disbursement date. This
@@ -1630,13 +1640,16 @@ compact icon buttons.
 - **Disburse** is an app-bar action gated on `disburse` **and** the response's `can_mark_as_paid`
   **and** the disbursements having loaded (the outstanding amount is unknown otherwise, and a button
   that silently disappears on a failed load is how that bug hid on the web). The single payout sends
-  the cheque fields *flat*, unlike the batch's nested `cheque`; the modal stays open on a failure so
-  ERP's message can be read and the form corrected.
+  its cheque fields in a nested `cheque` object, exactly like the batch (the server has always read
+  `data['cheque']`; the app used to send them flat, so a single cheque payout lost its book and payee);
+  the modal stays open on a failure so ERP's message can be read and the form corrected.
 - **Void** takes the *disbursement* id. A disbursement paid in a bulk batch shares its voucher, and a
-  voucher can't be partly reversed: the first call is refused (400, nothing changed) with a message
-  naming `void_siblings`. There is no error code, so the provider recognises it by that text and
-  returns `SalaryAdvanceVoidStatus.needsSiblingConfirmation`; the screen shows the backend's message in
-  a confirm dialog and repeats with `void_siblings: true`. On success the toast is
+  voucher can't be partly reversed: the first call is refused (400, nothing changed) with
+  `code: SHARED_VOUCHER`, `voucher_no` and `siblings[]` (see
+  [Pass 5](#pass-5-part-payment-skippable-outstandings-and-the-structured-void) — the message no longer names
+  `void_siblings`, which the app used to rely on). The provider returns
+  `SalaryAdvanceVoidStatus.needsSiblingConfirmation` carrying them; the screen lists everyone who goes down
+  with it in a confirm dialog and repeats with `void_siblings: true`. On success the toast is
   `SalaryAdvanceVoidResult.summary`, and any `needs_attention` lines (e.g. a cheque already presented
   at the bank) go in a dialog, not a toast — the void worked, but a person still has to act. The four
   result lists are plain strings; `voided_with_it` holds *disbursement* ids. (The web's
@@ -1659,7 +1672,73 @@ compact icon buttons.
 - Tests: `test/models/salary_advance_models_test.dart`, `test/providers/salary_advance_details_provider_test.dart`
   (the void flow), `test/widgets/salary_advance_form_modal_test.dart` and
   `test/widgets/salary_advance_details_screen_test.dart` (a fake `PermissionsProvider` subclass +
-  fake repository is enough to render the whole screen).
+  fake repository is enough to render the whole screen), and for [Pass 5](#pass-5-part-payment-skippable-outstandings-and-the-structured-void)
+  `test/widgets/salary_advance_disburse_modal_test.dart` and `test/widgets/disbursement_void_flow_test.dart`.
+
+#### Pass 5: part-payment, skippable outstandings and the structured void
+
+Triggered by web `d2dbd804a`, `565fc1c46`, `3bfad91e9` (+ `e1018fb66`, `c75db40fa`, `67062571a`, `36fce703f`) and backend
+`d3f9a8b5`, `5a3247e4`, `e02b1cc2`, `1bccd353`, `7c2d93f7` of 2026-11-09 → 11-10. Read from the diffs; **not run against a
+live server**.
+
+**Part-payment (`PARTIALLY_DISBURSED`).** An approved advance can be paid out in several disbursements. The status sits between
+`APPROVED` and `DISBURSED` (the latter now means *fully* paid; a void falls back to `PARTIALLY_DISBURSED` or `APPROVED`).
+Payroll recovers a part-paid advance only up to what has been paid out (`remaining_balance` is capped at the model's
+`disbursed_amount`). List and detail responses gain `disbursed_total` and `outstanding_to_disburse` (the emergency payout's
+`resolution.advance` gains `outstanding_to_disburse` too). `can_mark_as_paid` is now true for both statuses, so the Disburse action
+and the row selection follow the server.
+
+- *Models:* `SalaryAdvanceListItemModel` (`disbursedTotal`, `outstandingToDisburse` — falls back to the whole `advance_amount`
+  on a server that sends neither — `isPartiallyDisbursed`, `isDisbursable`), `SalaryAdvanceDetailModel` (the same two strings,
+  `hasDisbursement`), `EmergencyAdvanceLinkedAdvance.toDisburse`.
+- *List:* a part-paid card adds "Disbursed … • Left to disburse …"; both statuses can be long-pressed / selected.
+- *Details card:* "Disbursed Amount" (`৳2,000.00 (৳3,000.00 left to disburse)`), shown once money has gone out or the advance is
+  approved. Remaining Balance stays the plain `remaining_balance` (the web briefly showed `outstanding_to_disburse` there and
+  reverted it in `36fce703f`).
+- *Bulk disburse:* a "Pay now" field per selected advance (`disbursementAmountError`: up to 2 decimals, > 0, ≤ what is left —
+  the server's checks), "Left after", a total in the header, `items[].disbursed_amount` per row, and one voucher for the batch.
+  Advances open on **cash** (`SalaryAdvancePaymentController(initialMethod:)`), as the web's advance pages do; loans stay on bank.
+- *Single disburse:* hint "Lower it to pay part now and the rest later"; the recovery note is a parameter
+  (`recoveryNote`, "Payroll recovers what has been disbursed so far, from the recovery period on"); the toast is just "Disbursement
+  recorded." (a disbursement no longer resolves the emergency record by itself). The emergency payout page now offers
+  `advance.toDisburse`, not the whole `advance_amount`.
+
+**Skippable outstandings (HR only).** `advance-headroom/` takes `outstanding_skips=<JSON [{run, key, source}]>` (omitted = as
+saved on the excluded advance; `[]` = none) and the `headroom` carries `outstandings[]` (`{run, key, source, family, amount,
+period_name, skipped}`; `source` is `ADVANCE:<id>`, `LOAN:<id>` or blank). A skip names one item, because a category can hold
+several debts. **It only raises the limit**: payroll still collects the arrear, and any shortfall becomes a new outstanding.
+The advance saves them (`outstanding_skips` on create/update, write-only; the details response returns them), the server drops
+skips that are no longer owed instead of refusing, and refuses them outright once the advance is approved or from My Advances.
+
+- `EmergencyAdvanceHeadroomOutstanding` (+ `figures.outstandings`, `skippedOutstanding`) and `SalaryAdvanceOutstandingSkip`
+  (the saved triple; `id` is `run|source|key`); `SalaryAdvanceOutstandingSkipsEditor` + `outstandingSkipsPayload` in
+  `salary_advance_headroom_widgets.dart` (grouped by category, Include / Skip per item, Reset).
+- The form re-projects like the loan installments: one 400 ms debounce (`_scheduleReprojection`) compares *both* payloads with
+  what the headroom was last asked, submit is held back while either is pending, and both are always sent (so a stale choice
+  can never be priced in). A new employee / period clears them; an edit seeds them from the draft. The headroom card's ledger gains
+  "Outstanding not counted in this limit". The editor is hidden when the period's payroll is approved (an early payout is the
+  way), as the web does.
+
+**The structured void refusal.** Backend `1bccd353`: a void **requires a reason** ("Give a reason for voiding this
+disbursement"), and a voucher shared with other disbursements is refused with a body the UI can use —
+`{error, code: 'SHARED_VOUCHER', voucher_no, siblings: [{disbursement_id, parent_id, employee_id, employee_name, amount,
+disbursement_date}]}` — instead of a sentence naming `void_siblings`. Advances and loans share it.
+
+- `SalaryAdvanceVoidAttempt.fromRefusal(ApiException)` recognises `details['code'] == 'SHARED_VOUCHER'` (and, for an older
+  server, the old wording) and carries `voucherNo` + `siblings` (`SharedVoucherSibling`). **Both providers use it** — the old
+  text match would have stopped working the moment this backend shipped, turning a recoverable refusal into a dead-end toast.
+- The flow itself moved out of the two details screens into **`runDisbursementVoidFlow`**
+  (`screens/salaryAdvance/utils/disbursement_void_flow.dart`, formerly the loan-only `runLoanVoidFlow`): reason (required — the
+  dialog does not close on an empty one) → on a shared voucher, "Void All N Disbursements?" listing this one and each sibling with
+  its amount → "Needs Attention" dialog. A refusal with no siblings listed falls back to the backend's own message.
+
+**Attendance.** My Regularization Request no longer offers *On Leave* or *Half Day* as the requested status in its create and
+edit forms (web `30dbf889f`; they come from a leave application): `myRegularizationRequestableChoices`. Only the two forms are
+filtered — the list filter and every label still use the full map, so an existing request holding one of them reads correctly.
+Backend `8e876542` (exit dates follow the last working day) is server-side: no app change.
+
+**Not carried over:** the web's `StatusBadge` and shared `ActionConfirmModal.confirmDisabled` have no app counterpart (the
+status chip is `salaryAdvanceStatusColor`; the void dialog validates on confirm instead).
 
 ### My Advances (`lib/screens/salaryAdvance/my_advances_screen.dart`, `my_advance_details_screen.dart`)
 
@@ -1758,7 +1837,7 @@ records what differs and what is shared.
 | Providers (`lib/providers/loanProviders/`) | `LoanManagementProvider` (app-wide), `LoanDetailsProvider` (route-scoped), `MyLoansProvider`, `MyLoanDetailsProvider`, `MyLoanFormProvider` (owned by the form modal), `MyLoanActionsMixin` |
 | Screens | `loan_management_screen.dart`, `loan_details_screen.dart`, `my_loans_screen.dart`, `my_loan_details_screen.dart` |
 | Modals | `loan_form_modal.dart` (create + edit, HR), `my_loan_form_modal.dart`, `loan_disburse_modal.dart` (bulk), `loan_pay_period_modal.dart`, `loan_overview_modal.dart` |
-| Utils | `loan_utils.dart` (route args, status wording, `checkLoanTerms`, `estimatedInstallment`), `loan_form_widgets.dart` (`LoanTypeReferenceCard`, `LoanTermsFields`), `loan_details_cards.dart`, `loan_details_tabs.dart`, `my_loan_widgets.dart`, `loan_void_flow.dart` |
+| Utils | `loan_utils.dart` (route args, status wording, `checkLoanTerms`, `estimatedInstallment`), `loan_form_widgets.dart` (`LoanTypeReferenceCard`, `LoanTermsFields`), `loan_details_cards.dart`, `loan_details_tabs.dart`, `my_loan_widgets.dart` |
 | Tests | `test/helpers/loan_fixtures.dart` (JSON builders + both fake repositories), `test/models/loan_models_test.dart`, `test/utils/loan_utils_test.dart`, `test/providers/loan_providers_test.dart`, `test/widgets/loan_management_screen_test.dart`, `loan_details_screen_test.dart`, `loan_form_modal_test.dart`, `loan_modals_test.dart`, `my_loans_screen_test.dart`, `my_loan_details_screen_test.dart`, `my_loan_form_modal_test.dart` |
 
 **What is reused, not forked** (the two backends share a base, so the shapes are identical):
@@ -1804,8 +1883,9 @@ for the next lending-shaped module rather than copying the 650-line modal.
   rows means the company switched interest off since: the tab warns payroll isn't recovering against it.
 - **Details page** has Details / Repayment / [Amortization] / Disbursements / History. The company for the ERP
   pickers is the response's own `company_id` (advances had to take it from the route), with the route argument as a head
-  start. The void flow (reason → batch-sibling confirm → needs-attention dialog) is `runLoanVoidFlow`, the advance
-  screen's flow lifted out of its State.
+  start. The void flow (reason → batch-sibling confirm → needs-attention dialog) is `runDisbursementVoidFlow`
+  (`salaryAdvance/utils/disbursement_void_flow.dart`), shared with the advance details screen — see
+  [Pass 5](#pass-5-part-payment-skippable-outstandings-and-the-structured-void).
 - **Create button wording.** My Loans says *Create Loan Request* (it saves a Draft, which the web form says too), unlike
   My Advances' *Submit Request*. The web's confirm-before-save dialog on the employee form was not ported (the Draft is
   reversible), same as My Advances.
@@ -3949,7 +4029,7 @@ constructor takes the permission object so tests can grant without a `BuildConte
   `showPayrollNavigationPlaceholder('The payroll run')`; opening a bank advice opens its page ([Bank Advice](#bank-advice--bank-advice-templates-libscreenspayroll)).
 - **Every paginated tab** follows the [List tab](#list-tab-a-paginated-list-hosted-inside-a-screens-tab) pattern: own nested `Scaffold`,
   `PayrollSearchBar` (debounced search, filter icon with a count badge) → `FeatureFilterBottomSheet`, `PayrollPageBar`. **To Pay** and **On
-  Hold** add the selection mode described there (hold / disburse; release), **Paid** filters by payment-date range + location, **Payments**
+  Hold** add the selection mode described there (hold / disburse; release), **Paid** filters by payment-date range + location and ends with a *Disbursed Amount* card (`PayrollPaidTotalCard`, the web's footer under its Paid column added 2026-11-12: `payrollPaidTotal` sums `amount_paid` of the rows **on the current page only**, so the card says "this page" rather than claiming a run total), **Payments**
   is search-only (no filter icon: it has nothing to filter by).
 
 **Files:** `models/payroll/payroll_disbursement_models.dart`; `repositories/payrollRepositories/payroll_disbursement_repository.dart`
@@ -4001,6 +4081,27 @@ hold_modals,pay_modal,pay_steps}.dart` (the existing `payroll_disbursement_modal
 - Not exercised against a live backend (shapes from the serializers, `run_progress`, the workspace utils and the web page). Looked at as
   rendered images (queue, overview sheet, hold register, run overview, To Pay and its selection mode, filter sheet, hold sheet, advices, every
   pay-form step).
+- **Web / backend changes of 2026-11-11 → 11-12 and where they landed** (HRM-SITE `f7139c041`, `7ebfa19e1`, `852525fa1`, `1d7b8dd94`,
+  `ad91717b0`; HRM-API `34314b1c`, `370c8342`). Of the payroll-folder commits only `1d7b8dd94` touches a screen the app has: the Paid list's *Disbursed Amount* footer
+  (carried over, above). The same window's Salary Advance, loan-void and Attendance commits are in
+  [Pass 5](#pass-5-part-payment-skippable-outstandings-and-the-structured-void) and
+  [My Regularization Request](#my-regularization-request-libscreensattendancemy_regularization_request_screendart-my_regularization_request_details_screendart).
+  The rest is **Payroll Run / Payroll Record** — not in the app — so nothing was built, but this is what to carry when
+  that feature lands:
+  - *Record sheet (`payroll-record/`):* the sheet's **Salary Location is editable** per row. `update_payroll_record_calculation` now reads
+    `employee_payroll_location_id` from each posted row (missing, null, or the id the record already has = an echo, ignored; an id outside the
+    company → validation error; a location outside the run's own is refused by `change_record_payroll_location`). It moves the record, its "as
+    calculated" mirror, an audit row, an ERP reclass if the run was accrued, **and the employee's `employee_salary_location`** — and runs
+    *before* the working-days recompute so the calendar is the new location's. The run serializer's `locations[]` gained **`short_name`**
+    (`{id, name, short_name}`) for the sheet's dropdown.
+  - *Performance only, no contract change:* the record list prefetches `line_items` and `outstandingdeductions_set`, so the sheet no longer costs
+    queries per employee. The web's spreadsheet got a matching load-time fix and a **freeze-columns** control (UI only).
+  - *Run page:* the skipped-employees banner is no longer client state set from the calculate response. `PayrollCalculationSkipsBanner`
+    (`payrollRunId`, refreshed whenever the run's status / `updated_at` / `calculation_completed_at` change) reads them **from the server**, so
+    they survive a reload and each row can be snoozed or dismissed. Calculation *notices* (`calculation_warnings`, run-level conditions that
+    cost money without skipping anyone) stay client-side and separate. Endpoints (web only, backend not read): `GET
+    service_payroll/payroll-calculation-skips/for-run/?payroll_run_id=` (returns the skips plus `dismissed_count`) and `POST
+    payroll-calculation-skips/{id}/dismiss/` with a `mode` of `snooze` (24 hours) or `dismiss` (until the next calculation).
 
 ### Bank Advice & Bank Advice Templates (`lib/screens/payroll/`)
 

@@ -12,7 +12,6 @@ import '../../theme/app_theme.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/dialogs/confirmation_dialogs.dart';
-import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/details_app_bar_actions.dart';
 import '../../widgets/general/expandable_fab.dart';
@@ -23,7 +22,9 @@ import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../../widgets/sections/signatory_details_section.dart';
 import 'modals/salary_advance_disburse_modal.dart';
 import 'modals/salary_advance_form_modal.dart';
+import 'utils/disbursement_void_flow.dart';
 import 'utils/salary_advance_details_cards.dart';
+import 'utils/salary_advance_payment_section.dart';
 import 'utils/salary_advance_details_tabs.dart';
 import 'utils/salary_advance_utils.dart';
 
@@ -218,6 +219,8 @@ class _SalaryAdvanceDetailsViewState extends State<_SalaryAdvanceDetailsView> {
         outstanding:
             provider.disbursements?.outstandingToDisburse ??
             details.advanceAmount,
+        initialMethod: SalaryAdvancePaymentMethod.cash,
+        recoveryNote: 'Payroll recovers what has been disbursed so far, from the recovery period on',
         pickers: provider,
         onSubmit: (payload) => provider.disburseAdvance(_id, payload),
       ),
@@ -226,112 +229,19 @@ class _SalaryAdvanceDetailsViewState extends State<_SalaryAdvanceDetailsView> {
   }
 
   Future<void> _voidDisbursement(SalaryAdvanceDisbursementModel row) async {
-    final reason = await _askVoidReason(row);
-    if (reason == null || !mounted) return;
-
     final provider = context.read<SalaryAdvanceDetailsProvider>();
-    var attempt = await provider.voidDisbursement(_id, row.id, reason: reason);
-
-    // Paid in a bulk batch: the voucher can only come off whole, so the backend
-    // refused and changed nothing. Say which others go with it and ask again.
-    if (attempt.status == SalaryAdvanceVoidStatus.needsSiblingConfirmation) {
-      if (!mounted) return;
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (dialogContext) => ActionConfirmationDialog(
-          icon: Icons.warning_amber_rounded,
-          primaryColor: AppTheme.dangerColor,
-          title: 'Void Every Disbursement On This Voucher?',
-          subtitle: attempt.message,
-          isIrreversible: true,
-          confirmLabel: 'Void All',
-          confirmIcon: Icons.undo_rounded,
-          onConfirm: () => Navigator.pop(dialogContext, true),
-        ),
-      );
-      if (confirmed != true || !mounted) return;
-      attempt = await provider.voidDisbursement(
-        _id,
-        row.id,
-        reason: reason,
-        voidSiblings: true,
-      );
-    }
-
-    if (attempt.status != SalaryAdvanceVoidStatus.success || !mounted) return;
-    final notes = attempt.result?.needsAttention ?? const <String>[];
-    if (notes.isNotEmpty) await _showNeedsAttention(notes);
-    if (mounted) await _refreshList();
-  }
-
-  /// The reason (possibly empty) once the user confirms, or null if they back
-  /// out. It goes on the reversing voucher.
-  Future<String?> _askVoidReason(SalaryAdvanceDisbursementModel row) async {
-    var reason = '';
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => ActionConfirmationDialog(
-        icon: Icons.undo_rounded,
-        primaryColor: AppTheme.dangerColor,
-        title: 'Void Disbursement',
-        subtitle:
-            '${formatAmount(row.disbursedAmount)} paid ${formatDate(row.disbursementDate)}. Voiding reverses the ledger voucher, stops any cheque written for it and reverses the bank transaction. It is refused once payroll has recovered anything against it.',
-        content: _VoidReasonField(onChanged: (value) => reason = value),
-        isIrreversible: true,
-        confirmLabel: 'Void',
-        confirmIcon: Icons.undo_rounded,
-        onConfirm: () => Navigator.pop(dialogContext, true),
-      ),
-    );
-    return confirmed == true ? reason.trim() : null;
-  }
-
-  /// What the void could not do for itself — e.g. a cheque already presented at
-  /// the bank. The void succeeded; these are for a person to follow up, so they
-  /// are a dialog to read, not a toast that disappears.
-  Future<void> _showNeedsAttention(List<String> notes) {
-    return showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        shape: RoundedSuperellipseBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
-        icon: const Icon(Icons.warning_amber_rounded, size: 48),
-        iconColor: Colors.orange,
-        title: const Text('Needs Attention'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 8,
-          children: [
-            Text(
-              'The disbursement was voided, but someone still has to act on:',
-              style: Theme.of(dialogContext).textTheme.bodySmall,
-            ),
-            for (final note in notes)
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 6,
-                children: [
-                  const Icon(Icons.circle, size: 6),
-                  Expanded(
-                    child: Text(
-                      note,
-                      style: Theme.of(dialogContext).textTheme.bodySmall,
-                    ),
-                  ),
-                ],
-              ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('OK'),
+    final voided = await runDisbursementVoidFlow(
+      context,
+      row: row,
+      attempt: ({required reason, required voidSiblings}) =>
+          provider.voidDisbursement(
+            _id,
+            row.id,
+            reason: reason,
+            voidSiblings: voidSiblings,
           ),
-        ],
-      ),
     );
+    if (voided && mounted) await _refreshList();
   }
 
   void _openHistory() {
@@ -582,45 +492,6 @@ class _SalaryAdvanceDetailsViewState extends State<_SalaryAdvanceDetailsView> {
         icon: const Icon(Icons.arrow_back_ios_new_rounded),
         onPressed: _goBack,
       ),
-    );
-  }
-}
-
-/// The reason box of the void dialog. A widget of its own so the controller
-/// lives and dies with the dialog (a controller disposed by the caller right
-/// after `showDialog` returns is still in use by the closing animation).
-class _VoidReasonField extends StatefulWidget {
-  final ValueChanged<String> onChanged;
-
-  const _VoidReasonField({required this.onChanged});
-
-  @override
-  State<_VoidReasonField> createState() => _VoidReasonFieldState();
-}
-
-class _VoidReasonFieldState extends State<_VoidReasonField> {
-  final _controller = TextEditingController();
-
-  @override
-  void initState() {
-    super.initState();
-    _controller.addListener(() => widget.onChanged(_controller.text));
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return CustomTextFormField(
-      controller: _controller,
-      label: 'Reason',
-      hint: 'Why is this being voided? It goes on the reversing voucher.',
-      minLines: 2,
-      maxLines: 4,
     );
   }
 }

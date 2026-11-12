@@ -33,12 +33,29 @@ String formatAmount(String amount) {
   return _amountFormat.format(double.tryParse(amount) ?? 0);
 }
 
+/// Why [raw] cannot be paid against [outstanding] (what is still to disburse),
+/// or null if it can — the same checks the server makes, so a bad amount is
+/// stopped on the form rather than by the batch.
+String? disbursementAmountError(String raw, double outstanding) {
+  final text = raw.trim();
+  if (!RegExp(r'^\d+(\.\d{1,2})?$').hasMatch(text)) {
+    return 'Enter an amount with up to 2 decimals';
+  }
+  final amount = double.parse(text);
+  if (amount <= 0) return 'Must be more than zero';
+  if (amount > outstanding + 0.001) {
+    return 'Only ${formatAmount(outstanding.toString())} is left';
+  }
+  return null;
+}
+
 /// The display label for a salary advance status key, matching the utils
 /// endpoint's `status` map (which the details screen doesn't load).
 String salaryAdvanceStatusLabel(String status) => switch (status) {
   'DRAFT' => 'Draft',
   'PENDING' => 'Pending Approval',
   'APPROVED' => 'Approved',
+  'PARTIALLY_DISBURSED' => 'Partially Disbursed',
   'DISBURSED' => 'Disbursed',
   'PAID' => 'Paid',
   'RECOVERED' => 'Recovered',
@@ -51,6 +68,7 @@ Color salaryAdvanceStatusColor(String status) => switch (status) {
   'DRAFT' => Colors.blueGrey,
   'PENDING' => Colors.orange,
   'APPROVED' => Colors.green,
+  'PARTIALLY_DISBURSED' => Colors.orange,
   'DISBURSED' => Colors.teal,
   'PAID' => Colors.green,
   'RECOVERED' => Colors.teal,

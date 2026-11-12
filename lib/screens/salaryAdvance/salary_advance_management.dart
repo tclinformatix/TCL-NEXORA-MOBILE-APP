@@ -313,7 +313,7 @@ class _SalaryAdvanceManagementState extends State<SalaryAdvanceManagement> {
     if (!provider.hasDisbursePermission) return;
     if (provider.selectableIds.isEmpty) {
       CustomToast.showToast(
-        'No approved salary advances available to disburse',
+        'No salary advances are waiting to be disbursed',
         type: ToastType.warning,
       );
       return;
@@ -1019,6 +1019,15 @@ class SalaryAdvanceListCard extends StatelessWidget {
                         : 'Advance: ${formatAmount(item.advanceAmount)}  •  Installment: ${formatAmount(item.installmentAmount)} × ${item.recoveryInstallments}',
                     style: Theme.of(context).textTheme.labelLarge,
                   ),
+
+                  if (item.isPartiallyDisbursed)
+                    Text(
+                      'Disbursed: ${formatAmount(item.disbursedTotal)}  •  Left to disburse: ${formatAmount(item.outstandingToDisburse)}',
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        color: salaryAdvanceStatusColor(item.status),
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
 
                   const SizedBox(height: 2),
                   LinearProgressIndicator(

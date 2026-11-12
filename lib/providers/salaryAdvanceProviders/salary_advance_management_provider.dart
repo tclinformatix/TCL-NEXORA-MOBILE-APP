@@ -272,33 +272,33 @@ class SalaryAdvanceManagementProvider extends ChangeNotifier
   //
   // Selection state itself lives in SelectionModeMixin<int>; these are just
   // this feature's own "which ids are eligible" + guarded entry points —
-  // only APPROVED rows can be selected for disburse, per the API doc.
+  // only rows with something left to pay (APPROVED, or PARTIALLY_DISBURSED
+  // with a balance) can be selected for disburse.
 
-  /// The currently-loaded page's selectable (APPROVED) ids — what "Select
+  /// The currently-loaded page's selectable (disbursable) ids — what "Select
   /// All" selects and what the checkbox's "all selected" state is measured
   /// against.
   List<int> get selectableIds => _salaryAdvances
-      .where((a) => a.status == 'APPROVED')
+      .where((a) => a.isDisbursable)
       .map((a) => a.id)
       .toList(growable: false);
 
   /// Whether [item] is eligible for bulk disburse — passed to
   /// `SelectableListItem.isSelectable` so its checkbox/gestures disable
   /// themselves for ineligible rows without the card needing to know why.
-  bool isItemSelectable(SalaryAdvanceListItemModel item) =>
-      item.status == 'APPROVED';
+  bool isItemSelectable(SalaryAdvanceListItemModel item) => item.isDisbursable;
 
   /// Long-press entry point. Silently no-ops without `disburse` permission
   /// (long-press has no visible affordance, so there's nothing to explain —
   /// same convention as hiding a gated button elsewhere in the app), but
-  /// toasts (rather than silently doing nothing) for a non-APPROVED row,
+  /// toasts (rather than silently doing nothing) for a non-disbursable row,
   /// since that's the expected, frequent case for an otherwise-authorized
   /// user long-pressing the "wrong" row.
   void startSelectionMode(SalaryAdvanceListItemModel item) {
     if (!hasDisbursePermission) return;
     if (!isItemSelectable(item)) {
       CustomToast.showToast(
-        'Only approved salary advances can be selected for disbursement',
+        'Only an approved or partially disbursed salary advance can be selected for disbursement',
         type: ToastType.warning,
       );
       return;
@@ -310,7 +310,7 @@ class SalaryAdvanceManagementProvider extends ChangeNotifier
   void toggleItemSelection(SalaryAdvanceListItemModel item) {
     if (!isItemSelectable(item)) {
       CustomToast.showToast(
-        'Only approved salary advances can be selected for disbursement',
+        'Only an approved or partially disbursed salary advance can be selected for disbursement',
         type: ToastType.warning,
       );
       return;
@@ -885,12 +885,15 @@ class SalaryAdvanceManagementProvider extends ChangeNotifier
 
   /// [excludeAdvanceId] is the draft being edited. [loanAdjustments] is the
   /// form's current installment choices (`[{loan, amount}]`); the server prices
-  /// the salary with them, and an empty list means none.
+  /// the salary with them, and an empty list means none. [outstandingSkips]
+  /// (`[{run, key, source}]`) are the carried-forward deductions left out of
+  /// the limit, with the same meaning.
   Future<void> fetchAdvanceHeadroom({
     required String employeeId,
     required int payPeriodId,
     int? excludeAdvanceId,
     List<Map<String, dynamic>> loanAdjustments = const [],
+    List<Map<String, dynamic>> outstandingSkips = const [],
   }) async {
     final token = ++_headroomToken;
     _headroomStatus = DataUiStatus.loading;
@@ -904,6 +907,7 @@ class SalaryAdvanceManagementProvider extends ChangeNotifier
         payPeriodId: payPeriodId,
         excludeAdvanceId: excludeAdvanceId,
         loanAdjustments: loanAdjustments,
+        outstandingSkips: outstandingSkips,
       );
       if (token != _headroomToken) return;
       _headroom = evaluation;

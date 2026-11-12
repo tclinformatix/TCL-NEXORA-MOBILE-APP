@@ -305,6 +305,38 @@ void main() {
       await _settleToasts(tester);
     });
 
+    testWidgets('the SHARED_VOUCHER refusal names the others on the voucher', (
+      tester,
+    ) async {
+      await _withToasts(tester);
+      final repo = FakeLoanManagementRepository()
+        ..mutationError = ApiException(
+          statusCode: 400,
+          message: 'Paid on one voucher with 1 other disbursement(s).',
+          details: {
+            'code': 'SHARED_VOUCHER',
+            'voucher_no': 'JV-7',
+            'siblings': [
+              {
+                'disbursement_id': 22,
+                'employee_id': 'TCL10127',
+                'employee_name': 'Ahsanul Shanto',
+                'amount': '5000.00',
+              },
+            ],
+          },
+        );
+      final provider = LoanDetailsProvider(repository: repo);
+
+      final first = await provider.voidDisbursement(41, 13, reason: 'oops');
+
+      expect(first.status, SalaryAdvanceVoidStatus.needsSiblingConfirmation);
+      expect(first.voucherNo, 'JV-7');
+      expect(first.siblings.single.employeeId, 'TCL10127');
+      expect(repo.voidCalls.single.voidSiblings, isFalse);
+      await _settleToasts(tester);
+    });
+
     testWidgets('disbursing refetches the loan, the payouts and the schedule', (
       tester,
     ) async {

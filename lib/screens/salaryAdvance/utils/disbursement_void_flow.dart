@@ -6,17 +6,19 @@ import '../../../providers/salaryAdvanceProviders/salary_advance_details_provide
 import '../../../theme/app_theme.dart';
 import '../../../widgets/dialogs/confirmation_dialogs.dart';
 import '../../../widgets/forms/custom_text_form_field.dart';
-import '../../salaryAdvance/utils/salary_advance_utils.dart';
+import '../../../widgets/general/show_toast_message.dart';
+import 'salary_advance_utils.dart';
 
-/// Voids [row] on behalf of the loan details page, asking what a void needs
-/// asked: why (it goes on the reversing voucher), and — when the disbursement
-/// was paid in a bulk batch, whose voucher can only come off whole — whether to
-/// void every disbursement on it.
+/// Voids [row] on behalf of a salary advance or loan details page, asking what
+/// a void needs asked: why (required — it goes on the reversing voucher and the
+/// audit trail), and — when the disbursement was paid in a bulk batch, whose
+/// voucher can only come off whole — whether to void every disbursement on it,
+/// naming them.
 ///
-/// [attempt] runs the request (`LoanDetailsProvider.voidDisbursement`) and
-/// reports how it ended. Returns whether the void went through, so the caller
-/// can refresh the list behind it.
-Future<bool> runLoanVoidFlow(
+/// [attempt] runs the request (`…DetailsProvider.voidDisbursement`) and reports
+/// how it ended. Returns whether the void went through, so the caller can
+/// refresh the list behind it.
+Future<bool> runDisbursementVoidFlow(
   BuildContext context, {
   required SalaryAdvanceDisbursementModel row,
   required Future<SalaryAdvanceVoidAttempt> Function({
@@ -36,16 +38,22 @@ Future<bool> runLoanVoidFlow(
     if (!context.mounted) return false;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => ActionConfirmationDialog(
-        icon: Icons.warning_amber_rounded,
-        primaryColor: AppTheme.dangerColor,
-        title: 'Void Every Disbursement On This Voucher?',
-        subtitle: result.message,
-        isIrreversible: true,
-        confirmLabel: 'Void All',
-        confirmIcon: Icons.undo_rounded,
-        onConfirm: () => Navigator.pop(dialogContext, true),
-      ),
+      builder: (dialogContext) {
+        final others = result.siblings.length;
+        return ActionConfirmationDialog(
+          icon: Icons.warning_amber_rounded,
+          primaryColor: AppTheme.dangerColor,
+          title: others == 0
+              ? 'Void Every Disbursement On This Voucher?'
+              : 'Void All ${others + 1} Disbursements?',
+          subtitle: sharedVoucherMessage(result),
+          content: SharedVoucherList(row: row, siblings: result.siblings),
+          isIrreversible: true,
+          confirmLabel: others == 0 ? 'Void All' : 'Void All ${others + 1}',
+          confirmIcon: Icons.undo_rounded,
+          onConfirm: () => Navigator.pop(dialogContext, true),
+        );
+      },
     );
     if (confirmed != true || !context.mounted) return false;
     result = await attempt(reason: reason, voidSiblings: true);
@@ -59,7 +67,77 @@ Future<bool> runLoanVoidFlow(
   return true;
 }
 
-/// The reason (possibly empty) once the user confirms, or null if they back out.
+/// The sentence over the "void all" confirmation: the web's wording when the
+/// refusal listed the others, else the backend's own message.
+String sharedVoucherMessage(SalaryAdvanceVoidAttempt attempt) {
+  final others = attempt.siblings.length;
+  if (others == 0) return attempt.message ?? '';
+  return 'This disbursement was paid in a batch, on one voucher'
+      '${attempt.voucherNo == null ? '' : ' (${attempt.voucherNo})'} with '
+      '$others other${others == 1 ? '' : 's'}. A voucher is reversed whole, so '
+      'voiding it voids every disbursement on it. Each one goes back to waiting '
+      'for disbursement and can be paid again.';
+}
+
+/// This disbursement and the others on its voucher, with what each was paid.
+class SharedVoucherList extends StatelessWidget {
+  final SalaryAdvanceDisbursementModel row;
+  final List<SharedVoucherSibling> siblings;
+
+  const SharedVoucherList({
+    super.key,
+    required this.row,
+    required this.siblings,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (siblings.isEmpty) return const SizedBox.shrink();
+    final textTheme = Theme.of(context).textTheme;
+    Widget line(String title, String? subtitle, String amount) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        spacing: 12,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: textTheme.bodySmall),
+                if (subtitle != null && subtitle.isNotEmpty)
+                  Text(subtitle, style: textTheme.labelMedium),
+              ],
+            ),
+          ),
+          Text(
+            formatAmount(amount),
+            style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
+          ),
+        ],
+      ),
+    );
+
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxHeight: 220),
+      child: SingleChildScrollView(
+        child: Column(
+          children: [
+            line(
+              'This disbursement',
+              formatDate(row.disbursementDate),
+              row.disbursedAmount,
+            ),
+            for (final sibling in siblings)
+              line(sibling.employeeName, sibling.employeeId, sibling.amount),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The reason once the user confirms, or null if they back out. A void with no
+/// reason is refused by the server, so the dialog does not close on an empty one.
 Future<String?> _askReason(
   BuildContext context,
   SalaryAdvanceDisbursementModel row,
@@ -77,7 +155,16 @@ Future<String?> _askReason(
       isIrreversible: true,
       confirmLabel: 'Void',
       confirmIcon: Icons.undo_rounded,
-      onConfirm: () => Navigator.pop(dialogContext, true),
+      onConfirm: () {
+        if (reason.trim().isEmpty) {
+          CustomToast.showToast(
+            'Give a reason for voiding this disbursement',
+            type: ToastType.warning,
+          );
+          return;
+        }
+        Navigator.pop(dialogContext, true);
+      },
     ),
   );
   return confirmed == true ? reason.trim() : null;
@@ -159,6 +246,7 @@ class _VoidReasonFieldState extends State<_VoidReasonField> {
   @override
   Widget build(BuildContext context) {
     return CustomTextFormField(
+      isRequired: true,
       controller: _controller,
       label: 'Reason',
       hint: 'Why is this being voided? It goes on the reversing voucher.',
