@@ -24,7 +24,7 @@ class LoanReportsScreen extends StatelessWidget {
         return;
       }
       AppRoutes.navigatorKey.currentState?.pushNamed(
-        AppRoutes.loanReports,
+        AppRoutes.loanReport,
         arguments: report,
       );
     }

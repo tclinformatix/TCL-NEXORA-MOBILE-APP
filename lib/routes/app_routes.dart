@@ -391,6 +391,7 @@ class AppRoutes {
   // Loan Routes
   static const String loanSettings = '/loan/loan-settings';
   static const String loanReports = '/loan/loan-reports';
+  static const String loanReport = 'loan/loan-report';
   static const String loanCalculator = '/loan/loan-calculator';
   static const String loanTypes = '/loan/loan-types';
   static const String loanTypeDetails = '/loan/loan-types/details';
@@ -661,6 +662,7 @@ class AppRoutes {
       return switch (featureName) {
         'loan-settings' => AppRoutes.loanSettings,
         'loan-reports' => AppRoutes.loanReports,
+        'loan-report' => AppRoutes.loanReport,
         'loan-calculator' => AppRoutes.loanCalculator,
         'loan-types' => AppRoutes.loanTypes,
         'loan-management' => AppRoutes.loanManagement,
@@ -1021,6 +1023,7 @@ class AppRoutes {
     earlyPayoutSettings: (context) => const EarlyPayoutSettingsScreen(),
     loanSettings: (context) => const LoanSettingsScreen(),
     loanReports: (context) => const LoanReportsScreen(),
+    loanReport: (context) => const LoanReportScreen(),
     loanCalculator: (context) => const LoanCalculatorScreen(),
     loanTypes: (context) => const LoanTypesScreen(),
     loanTypeDetails: (context) {
