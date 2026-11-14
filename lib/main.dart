@@ -228,6 +228,7 @@ import 'providers/payrollProviders/pay_period_provider.dart';
 import 'providers/payrollProviders/payroll_disbursement_details_provider.dart';
 import 'providers/payrollProviders/payroll_disbursement_provider.dart';
 import 'providers/payrollProviders/payroll_disbursement_settings_provider.dart';
+import 'providers/payrollProviders/payroll_run_provider.dart';
 import 'providers/payrollProviders/payroll_settings_provider.dart';
 import 'providers/payrollProviders/manual_tax_provider.dart';
 import 'providers/payrollProviders/tax_bracket_provider.dart';
@@ -241,6 +242,8 @@ import 'repositories/payrollRepositories/bank_advice_repository.dart';
 import 'repositories/payrollRepositories/pay_period_repository.dart';
 import 'repositories/payrollRepositories/payroll_disbursement_repository.dart';
 import 'repositories/payrollRepositories/payroll_disbursement_settings_repository.dart';
+import 'repositories/payrollRepositories/payroll_cost_center_repository.dart';
+import 'repositories/payrollRepositories/payroll_run_repository.dart';
 import 'repositories/payrollRepositories/payroll_settings_repository.dart';
 import 'services/download_manager.dart';
 import 'services/api_service.dart';
@@ -494,6 +497,17 @@ Future<void> main() async {
           create: (context) => BankAdviceRepository(
             apiService: context.read<ApiService>(),
             downloadManager: context.read<DownloadManager>(),
+          ),
+        ),
+        Provider(
+          create: (context) => PayrollRunRepository(
+            apiService: context.read<ApiService>(),
+            downloadManager: context.read<DownloadManager>(),
+          ),
+        ),
+        Provider(
+          create: (context) => PayrollCostCenterRepository(
+            apiService: context.read<ApiService>(),
           ),
         ),
         Provider(
@@ -1063,6 +1077,12 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => BankAdviceProvider(
             repository: context.read<BankAdviceRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => PayrollRunProvider(
+            repository: context.read<PayrollRunRepository>(),
+            costCenterRepository: context.read<PayrollCostCenterRepository>(),
           ),
         ),
         ChangeNotifierProvider(

@@ -16,7 +16,6 @@ import '../../widgets/general/details_app_bar_actions.dart';
 import '../../widgets/general/no_permission.dart';
 import '../../widgets/general/text_item_display_widgets.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
-import 'payroll_disbursement_actions.dart';
 import 'utils/bank_advice_widgets.dart';
 import 'utils/payroll_disbursement_utils.dart';
 import 'utils/payroll_disbursement_widgets.dart';
@@ -470,8 +469,9 @@ class _DetailsTab extends StatelessWidget {
                   OutlinedButton.icon(
                     onPressed: advice.payrollRunId == 0
                         ? null
-                        : () => showPayrollNavigationPlaceholder(
-                            'The payroll run',
+                        : () => AppRoutes.navigatorKey.currentState?.pushNamed(
+                            AppRoutes.payrollRunDetails,
+                            arguments: advice.payrollRunId,
                           ),
                     icon: const Icon(Icons.arrow_outward_rounded),
                     label: const Text('Open Payroll Run'),

@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 
 import '../../models/applicationTemplates/application_template_models.dart';
 import '../../models/payroll/bank_advice_models.dart';
+import '../../models/payroll/payroll_run_models.dart';
 import '../../services/api_service.dart';
 import '../../services/download_manager.dart';
 import '../../utils/api_endpoints.dart';
@@ -121,6 +122,62 @@ class BankAdviceRepository {
   /// Opens the letter as a PDF, regenerated from the stored rows.
   Future<void> openLetter(int id, {required String fileName}) =>
       _openPdf(ApiEndpoints.bankAdvicePdf(id), fileName);
+
+  // ── Raising a letter (from a payroll run) ─────────────────────────────────
+
+  /// Who the run could be advised for, answered from the same payroll records
+  /// `generate` reads — so the picker cannot disagree with the letter.
+  Future<BankAdviceEligibility> fetchEligibleEmployees(int payrollRunId) async {
+    return BankAdviceEligibility.fromJson(
+      await _getMap(
+        ApiEndpoints.bankAdviceEligibleEmployees,
+        "Could not load this run's employees",
+        queryParams: {'payroll_run_id': payrollRunId},
+      ),
+    );
+  }
+
+  /// The active layouts of the company, and the one a letter defaults to.
+  Future<BankAdviceLayoutOptions> fetchLayoutOptions(int companyId) async {
+    return BankAdviceLayoutOptions.fromJson(
+      await _getMap(
+        ApiEndpoints.bankAdviceTemplateOptions,
+        'Could not load the advice layouts',
+        queryParams: {'company_id': companyId},
+      ),
+    );
+  }
+
+  /// The bank accounts salary may be paid from (ERP, proxied).
+  Future<List<BankAdviceAccount>> fetchErpBankAccounts(
+    int companyId, {
+    String? search,
+  }) async {
+    final response = await _apiService.get(
+      ApiEndpoints.bankAdviceErpBankAccounts,
+      queryParams: _query({'company_id': companyId, 'search': search}),
+      requiresAuth: true,
+      backend: backend,
+    );
+    final decoded = _apiService.safeDecode(response.data);
+    _throwUnlessOk(response, decoded, 'Could not load the bank accounts');
+    return BankAdviceAccount.listOf(decoded);
+  }
+
+  /// `POST generate/` — the selection is the set of employee codes, never
+  /// location ids (a location filter resolves salary-location-first on the
+  /// server and can cover somebody the picker never showed).
+  Future<BankAdviceGenerated> generate(Map<String, dynamic> data) async {
+    final response = await _apiService.post(
+      ApiEndpoints.bankAdviceGenerate,
+      data: data,
+      requiresAuth: true,
+      backend: backend,
+    );
+    return BankAdviceGenerated.fromJson(
+      _expectMap(response, 'Could not raise the advice'),
+    );
+  }
 
   // ── Templates ─────────────────────────────────────────────────────────────
 

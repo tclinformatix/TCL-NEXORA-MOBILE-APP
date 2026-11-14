@@ -15,7 +15,10 @@ import '../../widgets/general/text_item_display_widgets.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'pay_period_dashboard_tabs.dart';
 import 'pay_period_overview_tab.dart';
-import 'payroll_disbursement_actions.dart';
+import '../../models/payroll/pay_period_models.dart';
+import '../../models/payroll/payroll_disbursement_models.dart';
+import '../../providers/payrollProviders/payroll_run_provider.dart';
+import 'modals/payroll_run_modals.dart';
 import 'utils/payroll_disbursement_widgets.dart';
 
 /// One pay period, from payroll's side: the **Overview** (the period, its KPI
@@ -86,6 +89,36 @@ class _PayPeriodDetailsViewState extends State<_PayPeriodDetailsView>
     if (error != null) {
       CustomToast.showToast(error, type: ToastType.error);
     }
+  }
+
+  /// Opens Create Payroll Run on this period, then the new run's page.
+  Future<void> _createPayrollRun(PayPeriodDashboardPeriod period) async {
+    final result = await showModalBottomSheet<Map<String, dynamic>>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      requestFocus: false,
+      builder: (_) => PayrollRunFormModal(
+        companyId: period.companyId,
+        companyName: period.companyName,
+        initialPayPeriod: PayrollDisbursementPayPeriod(
+          id: period.id,
+          periodName: period.name,
+          startDate: period.startDate,
+          endDate: period.endDate,
+        ),
+      ),
+    );
+    if (result == null || !mounted) return;
+    final id = await context.read<PayrollRunProvider>().createRun(result);
+    if (id == null || !mounted) return;
+    if (id > 0) {
+      await AppRoutes.navigatorKey.currentState?.pushNamed(
+        AppRoutes.payrollRunDetails,
+        arguments: id,
+      );
+    }
+    if (mounted) await _refresh();
   }
 
   Widget _plainScaffold(Widget body) {
@@ -170,9 +203,7 @@ class _PayPeriodDetailsViewState extends State<_PayPeriodDetailsView>
                   DetailsBarAction(
                     label: 'Create Payroll Run',
                     icon: Icons.add_circle_outline_rounded,
-                    onPressed: () => showPayrollNavigationPlaceholder(
-                      'Creating a payroll run',
-                    ),
+                    onPressed: () => _createPayrollRun(dashboard.period),
                   ),
               ],
             ),

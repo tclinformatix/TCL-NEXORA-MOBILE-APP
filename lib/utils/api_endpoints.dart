@@ -2502,6 +2502,99 @@ class ApiEndpoints {
   static String bankAdviceTemplateDuplicate(int id) =>
       '$bankAdviceTemplates$id/duplicate/';
 
+  // Raising a letter from a payroll run: who may be advised, the layouts and
+  // the bank accounts the letter may be drawn on, and the write itself.
+  static const String bankAdviceGenerate = '$bankAdviceBaseUrl/generate/';
+  static const String bankAdviceEligibleEmployees =
+      '$bankAdviceBaseUrl/eligible-employees/';
+  static const String bankAdviceErpBankAccounts =
+      '$bankAdviceBaseUrl/erp-bank-accounts/';
+  static const String bankAdviceTemplateOptions =
+      '$bankAdviceBaseUrl/templates/';
+
+  // Payroll Run (`payroll-run-management`, service_payroll): the run list with
+  // its pipeline strip, one run, the create-time employee verification, the
+  // calculate / finalize workflow, the ledger vouchers, simulations and the
+  // exports. Paying a run lives under `payroll/disbursement/`.
+  static const String payrollRunBaseUrl = '/service_payroll/payroll-runs';
+  static const String payrollRunUtils = '$payrollRunBaseUrl/utils/';
+  static const String payrollRunFetch = '$payrollRunBaseUrl/fetch/';
+  static const String payrollRunStatusSummary =
+      '$payrollRunBaseUrl/status-summary/';
+  static String payrollRunDetails(String pk) =>
+      '$payrollRunBaseUrl/$pk/detail/';
+  static const String payrollRunVerify = '$payrollRunBaseUrl/verify/';
+  static const String payrollRunVerifyExcluded =
+      '$payrollRunBaseUrl/verify/excluded/';
+  static const String payrollRunCreate = '$payrollRunBaseUrl/create/';
+  static String payrollRunUpdate(String pk) => '$payrollRunBaseUrl/$pk/update/';
+  static String payrollRunDelete(String pk) => '$payrollRunBaseUrl/$pk/delete/';
+  static String payrollRunHistoryById(String pk) =>
+      '$payrollRunBaseUrl/$pk/history/';
+  static const String payrollRunModelHistory =
+      '$payrollRunBaseUrl/model-history/';
+  static String payrollRunRecoveryPreview(String pk) =>
+      '$payrollRunBaseUrl/$pk/recovery-preview/';
+  static const String payrollRunEmployees =
+      '$payrollRunBaseUrl/payroll-employees/';
+  static String payrollRunCalculate(String pk) =>
+      '$payrollRunBaseUrl/$pk/calculate/';
+  static String payrollRunFinalize(String pk) =>
+      '$payrollRunBaseUrl/$pk/finalize/';
+  static String payrollRunErpVouchers(String pk) =>
+      '$payrollRunBaseUrl/$pk/erp-vouchers/';
+  static String payrollRunRetryVouchers(String pk) =>
+      '$payrollRunBaseUrl/$pk/retry-vouchers/';
+  static String payrollRunCostCenterCoverage(String pk) =>
+      '$payrollRunBaseUrl/$pk/cost-center-coverage/';
+  static const String payrollRunSimulate =
+      '$payrollRunBaseUrl/simulations/simulate/';
+  static const String payrollRunSimulations = '$payrollRunBaseUrl/simulations/';
+  static String payrollRunSimulation(String pk) =>
+      '$payrollRunBaseUrl/simulations/$pk/';
+  static const String payrollRunExportPayroll =
+      '$payrollRunBaseUrl/export-payroll/';
+  static const String payrollRunExportMainReport =
+      '$payrollRunBaseUrl/export-main-report/';
+  static const String payrollRunExportLocationReports =
+      '$payrollRunBaseUrl/export-location-reports/';
+  static const String payrollRunExportTaxReport =
+      '$payrollRunBaseUrl/get-tax-report-by-location/';
+  static const String payrollRunExportCompare =
+      '$payrollRunBaseUrl/compare-payroll-runs/';
+  static const String payrollRunExportPayPeriodSummary =
+      '$payrollRunBaseUrl/export-pay-period-summary/';
+  // What a run's page warns about: employees the last calculation skipped,
+  // payroll inputs changed since it, and emergency requests waiting on it.
+  static const String payrollCalculationSkipsForRun =
+      '/service_payroll/payroll-calculation-skips/for-run/';
+  static String payrollCalculationSkipDismiss(String pk) =>
+      '/service_payroll/payroll-calculation-skips/$pk/dismiss/';
+  static const String payrollSyncIssuesForRun =
+      '/service_payroll/payroll-sync-issues/for-run/';
+  static String payrollSyncIssueDismiss(String pk) =>
+      '/service_payroll/payroll-sync-issues/$pk/dismiss/';
+  static const String payrollRecordsRecalculate =
+      '/service_payroll/payroll-records/recalculate/';
+  static const String emergencyAdvancePayoutForRun =
+      '$emergencyAdvancePayoutBaseUrl/for-run/';
+
+  // Employee cost centres for payroll (ERP `payroll_accounting`). Reads take
+  // the HRM company id as `company_reference_id`; writes the ERP company uuid
+  // the read echoes back.
+  static const String payrollCostCenterBaseUrl =
+      '$accountingBaseUrl/payroll-employee-cost-center';
+  static const String payrollCostCenterUnassigned =
+      '$payrollCostCenterBaseUrl/unassigned-employees/';
+  static const String payrollCostCenterAssignments =
+      '$payrollCostCenterBaseUrl/fetch-assignments/';
+  static const String payrollCostCenterBulkAssign =
+      '$payrollCostCenterBaseUrl/bulk-assign/';
+  static String payrollCostCenterUpdateAssignment(String pk) =>
+      '$payrollCostCenterBaseUrl/$pk/update-assignment/';
+  static String payrollCostCenterDeactivateAssignment(String pk) =>
+      '$payrollCostCenterBaseUrl/$pk/deactivate-assignment/';
+
   // Tax Summary (`tax-summary`, service_payroll): payroll runs with the tax
   // taken from each, the fiscal-year roll-up, the employees a run taxed and one
   // employee's calculation. Exports share the prefix and the `export_format`

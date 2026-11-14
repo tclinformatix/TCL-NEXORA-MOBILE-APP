@@ -198,6 +198,9 @@ class PermissionAction {
   static const pendingRequest = "pending_request";
   static const create = "create";
   static const calculate = "calculate";
+
+  /// Payroll Run only: previewing a run without creating one.
+  static const simulate = "simulate";
   static const update = "update";
   static const delete = "delete";
   static const export = "export";

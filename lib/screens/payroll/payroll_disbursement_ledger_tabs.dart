@@ -239,14 +239,14 @@ class PayrollVouchersTab extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         children: [
-          _LinkedDocumentsCard(
+          PayrollLinkedDocumentsCard(
             runName: run?.runName ?? 'This run',
             periodName: run?.payPeriodName ?? '',
             vouchers: vouchers,
             advices: provider.advices,
           ),
           const SizedBox(height: 12),
-          _LedgerVouchersCard(vouchers: vouchers),
+          PayrollLedgerVouchersCard(vouchers: vouchers),
         ],
       ),
     );
@@ -399,13 +399,14 @@ class _TraceRow extends StatelessWidget {
 /// Run → accrual, then one row per payment batch (advice → batch → voucher). An
 /// advice raised but not yet paid has a row of its own, since "raised, not yet
 /// paid" is a state somebody needs to see.
-class _LinkedDocumentsCard extends StatelessWidget {
+class PayrollLinkedDocumentsCard extends StatelessWidget {
   final String runName;
   final String periodName;
   final PayrollRunVouchers vouchers;
   final List<PayrollBankAdvice> advices;
 
-  const _LinkedDocumentsCard({
+  const PayrollLinkedDocumentsCard({
+    super.key,
     required this.runName,
     required this.periodName,
     required this.vouchers,
@@ -581,10 +582,20 @@ class _LinkedDocumentsCard extends StatelessWidget {
 /// Every voucher the run produced, in the order the money moved. Empty, it
 /// says what posts when; a failure shows ERP's own message, which names the
 /// account to set or the employees still needing a cost centre.
-class _LedgerVouchersCard extends StatelessWidget {
+class PayrollLedgerVouchersCard extends StatelessWidget {
   final PayrollRunVouchers vouchers;
 
-  const _LedgerVouchersCard({required this.vouchers});
+  /// Re-attempts a failed posting. Offered only while the server says
+  /// something is re-postable ([PayrollRunVouchers.canRetryAny]).
+  final VoidCallback? onRetry;
+  final bool retrying;
+
+  const PayrollLedgerVouchersCard({
+    super.key,
+    required this.vouchers,
+    this.onRetry,
+    this.retrying = false,
+  });
 
   static String _label(PayrollVoucherLink v, int batchCount, int index) {
     if (v.isAccrual) return 'Salary accrual';
@@ -634,12 +645,24 @@ class _LedgerVouchersCard extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.all(12),
             color: AppTheme.dangerColor.withAlpha(30),
-            child: Text(
-              "A voucher for this run could not be posted. The message below "
-              "is ERP's own — fix what it names, then retry.",
-              style: theme.textTheme.labelLarge?.copyWith(
-                color: AppTheme.dangerColor,
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 8,
+              children: [
+                Text(
+                  "A voucher for this run could not be posted. The message "
+                  "below is ERP's own — fix what it names, then retry.",
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: AppTheme.dangerColor,
+                  ),
+                ),
+                if (onRetry != null && vouchers.canRetryAny)
+                  FilledButton.tonalIcon(
+                    onPressed: retrying ? null : onRetry,
+                    icon: const Icon(Icons.refresh_rounded, size: 18),
+                    label: Text(retrying ? 'Retrying…' : 'Retry posting'),
+                  ),
+              ],
             ),
           ),
         for (final (i, (label, v)) in rows.indexed) ...[

@@ -6,7 +6,7 @@ import '../../models/payroll/pay_period_models.dart';
 import '../../providers/payrollProviders/pay_period_details_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/general/chips.dart';
-import 'payroll_disbursement_actions.dart';
+import '../../routes/app_routes.dart';
 import 'utils/pay_period_utils.dart';
 
 /// A centred explanation for a tab with nothing to list. Scrollable, so the
@@ -92,8 +92,10 @@ class PayPeriodRunsTab extends StatelessWidget {
               itemCount: runs.length,
               itemBuilder: (context, index) => PayPeriodRunCard(
                 run: runs[index],
-                onTap: () =>
-                    showPayrollNavigationPlaceholder('The payroll run'),
+                onTap: () => AppRoutes.navigatorKey.currentState?.pushNamed(
+                  AppRoutes.payrollRunDetails,
+                  arguments: runs[index].id,
+                ),
               ),
             ),
     );

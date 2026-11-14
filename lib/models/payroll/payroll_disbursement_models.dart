@@ -400,6 +400,10 @@ class PayrollRunVouchers {
   final int awaitingPostingCount;
   final bool hasFailure;
 
+  /// Whether the server would re-post something on a retry (a failed accrual;
+  /// a failed disbursement is retried by paying its batch again).
+  final bool canRetryAny;
+
   const PayrollRunVouchers({
     this.accrual,
     this.disbursements = const [],
@@ -407,6 +411,7 @@ class PayrollRunVouchers {
     this.totalAwaitingPosting = 0,
     this.awaitingPostingCount = 0,
     this.hasFailure = false,
+    this.canRetryAny = false,
   });
 
   factory PayrollRunVouchers.fromJson(Map<String, dynamic> json) {
@@ -422,10 +427,14 @@ class PayrollRunVouchers {
       totalAwaitingPosting: _asDouble(json['total_awaiting_posting']),
       awaitingPostingCount: _asInt(json['awaiting_posting_count']),
       hasFailure: _asBool(json['has_failure']),
+      canRetryAny: _asBool(json['can_retry_any']),
     );
   }
 
   bool get isEmpty => accrual == null && disbursements.isEmpty;
+
+  /// Vouchers raised for the run: the accrual plus one per payment batch.
+  int get raisedCount => (accrual == null ? 0 : 1) + disbursements.length;
 }
 
 // ── Records ─────────────────────────────────────────────────────────────────
