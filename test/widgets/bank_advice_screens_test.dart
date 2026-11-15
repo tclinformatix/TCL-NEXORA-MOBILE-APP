@@ -93,6 +93,7 @@ Future<FakeBankAdviceRepository> _open(
               settings,
               'disbursement page',
             ),
+            AppRoutes.payrollRunDetails => page(settings, 'run page'),
             AppRoutes.bankAdviceTemplates => page(settings, 'templates page'),
             AppRoutes.bankAdviceTemplateEditor => page(settings, 'editor page'),
             _ => null,
@@ -548,20 +549,15 @@ void main() {
       expect(_routeArgs, 40);
     });
 
-    testWidgets('the payroll run is not in the app yet, and says so', (
-      tester,
-    ) async {
+    testWidgets('the payroll run opens on its own page', (tester) async {
       await open(tester);
 
       await tester.ensureVisible(find.text('Open Payroll Run'));
       await tester.tap(find.text('Open Payroll Run'));
-      await _showToasts(tester);
+      await tester.pumpAndSettle();
 
-      expect(
-        find.text('The payroll run is not available in the app yet.'),
-        findsOneWidget,
-      );
-      await _settleToasts(tester);
+      expect(_routeName, AppRoutes.payrollRunDetails);
+      expect(_routeArgs, isA<int>());
     });
 
     testWidgets('a letter is readable through the disbursement feature alone', (

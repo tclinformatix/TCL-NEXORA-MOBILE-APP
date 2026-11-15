@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/models/payroll/payroll_disbursement_models.dart';
 import 'package:nexora/models/payroll/payroll_run_models.dart';
+import 'package:nexora/models/payroll/payroll_run_simulation_models.dart';
 import 'package:nexora/providers/authProviders/auth_provider.dart';
 import 'package:nexora/providers/payrollProviders/payroll_run_provider.dart';
 import 'package:nexora/providers/permissions_provider.dart';
@@ -16,6 +17,7 @@ import 'package:nexora/screens/payroll/modals/payroll_run_calculate_modal.dart';
 import 'package:nexora/screens/payroll/modals/payroll_run_employee_picker.dart';
 import 'package:nexora/screens/payroll/modals/payroll_run_modals.dart';
 import 'package:nexora/screens/payroll/modals/payroll_run_simulation_modal.dart';
+import 'package:nexora/screens/payroll/modals/payroll_run_simulation_result.dart';
 import 'package:nexora/screens/payroll/payroll_run_details_screen.dart';
 import 'package:nexora/screens/payroll/payroll_run_screen.dart';
 import 'package:nexora/screens/payroll/utils/payroll_run_widgets.dart';
@@ -30,6 +32,16 @@ import 'package:toastification/toastification.dart';
 import '../helpers/bank_advice_fixtures.dart' show FeatureGatedPermissions;
 import '../helpers/my_advance_fixtures.dart' show FakeAuthProvider;
 import '../helpers/payroll_run_fixtures.dart';
+
+/// Opens the Locations dropdown, picks [name] and closes the panel again.
+Future<void> _pickLocation(WidgetTester tester, String name) async {
+  await tester.tap(find.text('Select locations…'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(name).last);
+  await tester.pumpAndSettle();
+  await tester.tapAt(const Offset(5, 5));
+  await tester.pumpAndSettle();
+}
 
 Future<void> _pump(
   WidgetTester tester, {
@@ -225,6 +237,23 @@ void main() {
       expect(repo.listQueries.single['company_id'], 7);
     });
 
+    testWidgets('the cards keep clear of the screen edges', (tester) async {
+      await open(tester);
+
+      // The Card's margin is outside its Material.
+      final card = tester.getRect(
+        find
+            .descendant(
+              of: find.byType(PayrollRunListCard).first,
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+      final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
+      expect(card.left, 16);
+      expect(screen.width - card.right, 16);
+    });
+
     testWidgets('without the view permission there is nothing but the notice', (
       tester,
     ) async {
@@ -361,10 +390,31 @@ void main() {
           PermissionAction.create,
         },
       );
-      // Nothing left for the app-bar menu, and the FAB is the history alone.
-      expect(find.byType(PopupMenuButton<Object?>), findsNothing);
+      // The menu keeps the cost centres, and nothing else; the FAB is the
+      // history alone.
+      await tester.tap(_menuButtons.first);
+      await tester.pumpAndSettle();
+      expect(find.text('Employee Cost Centres'), findsOneWidget);
+      expect(find.text('Simulate Payroll'), findsNothing);
+      expect(find.text('Export by Pay Period'), findsNothing);
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
       expect(find.byType(ExpandableFab), findsNothing);
       expect(find.byTooltip('View Payroll Run History'), findsOneWidget);
+    });
+
+    testWidgets('Employee Cost Centres is in the menu, not the app bar', (
+      tester,
+    ) async {
+      await open(tester);
+      expect(find.byTooltip('Employee cost centres'), findsNothing);
+
+      await tester.tap(_menuButtons.first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Employee Cost Centres'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(PayrollCostCenterModal), findsOneWidget);
     });
 
     testWidgets('Simulate Payroll opens from the menu', (tester) async {
@@ -418,8 +468,7 @@ void main() {
         find.text('Select location(s) and pay period to review employee list.'),
         findsOneWidget,
       );
-      await tester.tap(find.text('Head Office'));
-      await tester.pumpAndSettle();
+      await _pickLocation(tester, 'Head Office');
 
       expect(find.text('2 Included'), findsOneWidget);
       expect(find.text('1 Excluded'), findsOneWidget);
@@ -451,8 +500,7 @@ void main() {
         ),
         providers: [Provider<PayrollRunRepository>.value(value: repo)],
       );
-      await tester.tap(find.text('Head Office'));
-      await tester.pumpAndSettle();
+      await _pickLocation(tester, 'Head Office');
 
       await tester.tap(find.text('Include / Exclude Employees'));
       await tester.pumpAndSettle();
@@ -980,6 +1028,121 @@ void main() {
       await tester.tap(find.text('Retry'));
       await tester.pumpAndSettle();
       expect(find.text('Run profile'), findsOneWidget);
+    });
+  });
+  // ── Simulation result ──────────────────────────────────────────────────────
+
+  group('Simulate Payroll', () {
+    PayrollSimulationResult result() =>
+        PayrollSimulationResult.fromJson(simulationResultJson());
+
+    Future<void> openResult(WidgetTester tester) async {
+      await _openSheet(
+        tester,
+        PayrollRunSheet(
+          icon: Icons.science_outlined,
+          title: 'Result',
+          children: [PayrollSimulationResultView(result: result())],
+        ),
+      );
+    }
+
+    testWidgets('running a simulation scrolls its result into view', (
+      tester,
+    ) async {
+      await _openSheet(
+        tester,
+        const PayrollRunSimulationModal(
+          companyId: 7,
+          companyName: 'Tanvir Constructions',
+        ),
+        providers: [
+          Provider<PayrollRunRepository>.value(
+            value: FakePayrollRunRepository(),
+          ),
+        ],
+      );
+      // A short window, so the result is well below the fold.
+      tester.view.physicalSize = const Size(420, 700);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Select Pay Period'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('January 2026').last);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Select locations…'));
+      await tester.pumpAndSettle();
+      await _pickLocation(tester, 'Head Office');
+      expect(find.text('Simulation Result'), findsNothing);
+
+      await tester.scrollUntilVisible(
+        find.text('Run Simulation'),
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byType(PayrollRunSimulationModal),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Run Simulation'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Simulation Result'), findsOneWidget);
+      final top = tester.getTopLeft(find.text('Simulation Result')).dy;
+      expect(top, greaterThanOrEqualTo(0));
+      expect(top, lessThan(700 / 2));
+    });
+
+    testWidgets('one employee opens at a time, and slowly', (tester) async {
+      await openResult(tester);
+      expect(find.text('Net Salary'), findsNothing);
+
+      await tester.tap(find.text('Anika Rahman'));
+      await tester.pumpAndSettle();
+      expect(find.text('Net Salary'), findsOneWidget);
+
+      await tester.tap(find.text('Babul Mia'));
+      // Mid-way the first is still closing while the second opens.
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('Net Salary'), findsNWidgets(2));
+      await tester.pumpAndSettle();
+      expect(find.text('Net Salary'), findsOneWidget);
+
+      // Tapping the open one closes it.
+      await tester.tap(find.text('Babul Mia'));
+      await tester.pumpAndSettle();
+      expect(find.text('Net Salary'), findsNothing);
+    });
+
+    testWidgets('the component breakdown opens one component at a time', (
+      tester,
+    ) async {
+      await _openSheet(
+        tester,
+        PayrollComponentBreakdownSheet(records: result().records),
+      );
+      expect(find.text('Total Sum'), findsNothing);
+
+      await tester.tap(find.textContaining('House Rent  ('));
+      await tester.pumpAndSettle();
+      expect(find.text('Total Sum'), findsOneWidget);
+
+      await tester.tap(find.textContaining('Medical  ('));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('Total Sum'), findsNWidgets(2));
+      await tester.pumpAndSettle();
+      expect(find.text('Total Sum'), findsOneWidget);
+    });
+
+    testWidgets('the buttons in the sheets are dense', (tester) async {
+      await openResult(tester);
+      final button = tester.getSize(
+        find.widgetWithText(OutlinedButton, 'Component Breakdown'),
+      );
+      // A stock outlined button with an icon is 40 high.
+      expect(button.height, lessThan(40));
     });
   });
 }

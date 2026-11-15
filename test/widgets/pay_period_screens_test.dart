@@ -2,11 +2,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/providers/authProviders/auth_provider.dart';
 import 'package:nexora/providers/payrollProviders/pay_period_provider.dart';
+import 'package:nexora/providers/payrollProviders/payroll_run_provider.dart';
 import 'package:nexora/providers/permissions_provider.dart';
 import 'package:nexora/repositories/payrollRepositories/pay_period_repository.dart';
+import 'package:nexora/repositories/payrollRepositories/payroll_cost_center_repository.dart';
+import 'package:nexora/repositories/payrollRepositories/payroll_run_repository.dart';
 import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/screens/attendance/widgets/analytics_kpi_tile.dart';
 import 'package:nexora/screens/payroll/modals/pay_period_modals.dart';
+import 'package:nexora/screens/payroll/modals/payroll_run_modals.dart';
 import 'package:nexora/screens/payroll/pay_period_details_screen.dart';
 import 'package:nexora/screens/payroll/pay_period_screen.dart';
 import 'package:nexora/screens/payroll/utils/pay_period_utils.dart';
@@ -20,6 +24,8 @@ import 'package:toastification/toastification.dart';
 import '../helpers/bank_advice_fixtures.dart' show FeatureGatedPermissions;
 import '../helpers/my_advance_fixtures.dart' show FakeAuthProvider;
 import '../helpers/pay_period_fixtures.dart';
+import '../helpers/payroll_run_fixtures.dart'
+    show FakePayrollCostCenterRepository, FakePayrollRunRepository;
 
 Future<void> _pump(
   WidgetTester tester, {
@@ -731,12 +737,24 @@ void main() {
       Map<String, WidgetBuilder> routes = const {},
     }) async {
       final repo = repository ?? FakePayPeriodRepository();
+      final runRepo = FakePayrollRunRepository();
+      final centres = FakePayrollCostCenterRepository();
       await _pump(
         tester,
         home: const PayPeriodDetailsScreen(periodId: 3),
         denied: denied,
         routes: routes,
-        providers: [Provider<PayPeriodRepository>.value(value: repo)],
+        providers: [
+          Provider<PayPeriodRepository>.value(value: repo),
+          Provider<PayrollRunRepository>.value(value: runRepo),
+          Provider<PayrollCostCenterRepository>.value(value: centres),
+          ChangeNotifierProvider(
+            create: (_) => PayrollRunProvider(
+              repository: runRepo,
+              costCenterRepository: centres,
+            ),
+          ),
+        ],
       );
       return repo;
     }
@@ -929,18 +947,23 @@ void main() {
       expect(find.text('Employees: 40', findRichText: true), findsOneWidget);
     });
 
-    testWidgets('opening a run is a placeholder', (tester) async {
-      await open(tester);
+    testWidgets('opening a run goes to its page', (tester) async {
+      await open(
+        tester,
+        routes: {
+          AppRoutes.payrollRunDetails: (context) => Scaffold(
+            body: Text(
+              'Run page ${ModalRoute.of(context)?.settings.arguments}',
+            ),
+          ),
+        },
+      );
       await openTab(tester, 'Runs');
 
       await tester.tap(find.text('March HO Run'));
-      await _showToast(tester);
+      await tester.pumpAndSettle();
 
-      expect(
-        find.text('The payroll run is not available in the app yet.'),
-        findsOneWidget,
-      );
-      await _settleToasts(tester);
+      expect(find.text('Run page 10'), findsOneWidget);
     });
 
     testWidgets('a period without runs says so on the Runs tab', (
@@ -986,19 +1009,16 @@ void main() {
       expect(find.text('220,000.00'), findsOneWidget);
     });
 
-    testWidgets('Create Payroll Run is a placeholder, shown to creators', (
+    testWidgets('Create Payroll Run opens the form, shown to creators', (
       tester,
     ) async {
       await open(tester);
 
       await tester.tap(find.byTooltip('Create Payroll Run'));
-      await _showToast(tester);
+      await tester.pumpAndSettle();
 
-      expect(
-        find.text('Creating a payroll run is not available in the app yet.'),
-        findsOneWidget,
-      );
-      await _settleToasts(tester);
+      expect(find.byType(PayrollRunFormModal), findsOneWidget);
+      expect(find.text('Create Payroll Run'), findsWidgets);
     });
 
     testWidgets('Create Payroll Run is hidden without create', (tester) async {

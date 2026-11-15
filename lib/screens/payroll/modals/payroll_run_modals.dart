@@ -338,24 +338,25 @@ class PayrollRunScopeFields extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        PayrollCheckList(
+        payrollMultiSelect(
           label: 'Locations',
           isRequired: true,
           enabled: enabled,
           loading: loading,
-          searchHint: 'Search locations...',
-          emptyText: 'No locations available',
+          hint: 'Select locations…',
+          searchHint: 'Search locations…',
           items: [
             for (final l in form.locationOptions)
               (id: '${l.id}', name: l.name, subtitle: ''),
           ],
+          selectedItems: [
+            for (final l in form.selectedLocations)
+              (id: '${l.id}', name: l.name, subtitle: ''),
+          ],
           selectedIds: {for (final id in form.selectedLocationIds) '$id'},
-          onToggle: (id) {
-            for (final l in form.locationOptions) {
-              if ('${l.id}' == id) form.toggleLocation(l);
-            }
-          },
-          onSelectAll: (_, select) => form.setAllLocations(select),
+          onChanged: (ids) => form.setSelectedLocationIds({
+            for (final id in ids) int.parse(id),
+          }),
           onSearch: onLocationSearch,
           hasMore: form.locationsHasMore,
           isLoadingMore: form.locationsLoadingMore,

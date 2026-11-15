@@ -522,6 +522,22 @@ class PayrollRunScopeForm extends ChangeNotifier {
     _syncSelection();
   }
 
+  /// Makes [ids] the picked locations, resolved against the picked ones and the
+  /// loaded options (the multi-select hands back the whole selection).
+  void setSelectedLocationIds(Set<int> ids) {
+    final known = {
+      for (final l in _locations.items) l.id: l,
+      ..._selectedLocations,
+    };
+    _selectedLocations
+      ..clear()
+      ..addEntries([
+        for (final id in ids)
+          if (known[id] != null) MapEntry(id, known[id]!),
+      ]);
+    _syncSelection();
+  }
+
   void selectPayPeriod(int? id) {
     PayrollDisbursementPayPeriod? picked;
     for (final period in _payPeriods.items) {
@@ -626,6 +642,13 @@ class PayrollRunSimulationProvider extends ChangeNotifier {
     options.rebateEmployeeIds
       ..clear()
       ..addAll(selected ? form.selection.includedEmployeeIds : const []);
+    _notify();
+  }
+
+  void setRebateEmployees(Set<String> employeeIds) {
+    options.rebateEmployeeIds
+      ..clear()
+      ..addAll(employeeIds);
     _notify();
   }
 

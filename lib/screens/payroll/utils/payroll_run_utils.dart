@@ -49,10 +49,10 @@ const List<PayrollRunStage> payrollRunPipeline = [
 
 Color payrollRunStageColor(String status) => switch (status.toUpperCase()) {
   PayrollRunStatus.draft => Colors.blueGrey,
-  PayrollRunStatus.processing => Colors.amber.shade800,
+  PayrollRunStatus.processing => Colors.orange.shade800,
   PayrollRunStatus.calculated => Colors.cyan.shade700,
   PayrollRunStatus.finalized => Colors.indigo,
-  PayrollRunStatus.approved => Colors.orange.shade800,
+  PayrollRunStatus.approved => Colors.green,
   PayrollRunStatus.paid => Colors.green,
   PayrollRunStatus.cancelled => AppTheme.dangerColor,
   _ => Colors.grey,

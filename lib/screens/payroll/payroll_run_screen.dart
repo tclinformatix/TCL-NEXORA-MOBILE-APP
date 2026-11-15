@@ -34,7 +34,7 @@ import 'utils/payroll_disbursement_widgets.dart';
 import 'utils/payroll_run_widgets.dart';
 import 'utils/tax_utils.dart' show TaxDateField;
 
-enum _RunMenu { simulate, exportPayPeriod }
+enum _RunMenu { costCenters, simulate, exportPayPeriod }
 
 /// Payroll Run Management (`payroll-run-management`): a company's runs, newest
 /// first, with a filter drawer (company, location, pay period, status, date
@@ -323,15 +323,6 @@ class _PayrollRunScreenState extends State<PayrollRunScreen> {
                 actions: [
                   if (ready) ...[
                     IconButton(
-                      tooltip: 'Employee cost centres',
-                      onPressed: _openCostCenters,
-                      icon: Badge(
-                        isLabelVisible: provider.unassignedCostCenterCount > 0,
-                        label: Text('${provider.unassignedCostCenterCount}'),
-                        child: const Icon(Icons.hub_outlined),
-                      ),
-                    ),
-                    IconButton(
                       tooltip: 'Payroll pipeline',
                       onPressed: _openPipeline,
                       icon: Badge(
@@ -340,27 +331,49 @@ class _PayrollRunScreenState extends State<PayrollRunScreen> {
                         child: const Icon(Icons.account_tree_outlined),
                       ),
                     ),
-                    if (can.simulate || can.canExport)
-                      PopupMenuButton<_RunMenu>(
-                        onSelected: (item) => switch (item) {
-                          _RunMenu.simulate => _openSimulate(),
-                          _RunMenu.exportPayPeriod => _sheet<void>(
-                            const PayrollRunPayPeriodExportModal(),
-                          ),
-                        },
-                        itemBuilder: (context) => [
-                          if (can.simulate)
-                            const PopupMenuItem(
-                              value: _RunMenu.simulate,
-                              child: Text('Simulate Payroll'),
-                            ),
-                          if (can.canExport)
-                            const PopupMenuItem(
-                              value: _RunMenu.exportPayPeriod,
-                              child: Text('Export by Pay Period'),
-                            ),
-                        ],
+                    PopupMenuButton<_RunMenu>(
+                      // The cost centres' warning count is on the menu, as
+                      // it was on the icon that used to sit beside it.
+                      icon: Badge(
+                        isLabelVisible: provider.unassignedCostCenterCount > 0,
+                        smallSize: 8,
+                        child: const Icon(Icons.more_vert_rounded),
                       ),
+                      onSelected: (item) => switch (item) {
+                        _RunMenu.costCenters => _openCostCenters(),
+                        _RunMenu.simulate => _openSimulate(),
+                        _RunMenu.exportPayPeriod => _sheet<void>(
+                          const PayrollRunPayPeriodExportModal(),
+                        ),
+                      },
+                      itemBuilder: (context) => [
+                        PopupMenuItem(
+                          value: _RunMenu.costCenters,
+                          child: Row(
+                            spacing: 8,
+                            children: [
+                              const Text('Employee Cost Centres'),
+                              if (provider.unassignedCostCenterCount > 0)
+                                Badge(
+                                  label: Text(
+                                    '${provider.unassignedCostCenterCount}',
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        if (can.simulate)
+                          const PopupMenuItem(
+                            value: _RunMenu.simulate,
+                            child: Text('Simulate Payroll'),
+                          ),
+                        if (can.canExport)
+                          const PopupMenuItem(
+                            value: _RunMenu.exportPayPeriod,
+                            child: Text('Export by Pay Period'),
+                          ),
+                      ],
+                    ),
                   ],
                 ],
                 appBarBottomWidget: PreferredSize(
@@ -731,7 +744,7 @@ class PayrollRunListCard extends StatelessWidget {
     final progress = run.disbursement;
 
     return Card(
-      margin: const EdgeInsets.symmetric(vertical: 6),
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -739,7 +752,7 @@ class PayrollRunListCard extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(10, 0, 0, 10),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 6,
+            spacing: 4,
             children: [
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -749,12 +762,12 @@ class PayrollRunListCard extends StatelessWidget {
                       padding: const EdgeInsets.only(top: 10, right: 8),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        spacing: 4,
                         children: [
                           PayrollRunStatusChip(
                             status: run.status,
                             label: run.statusDisplay,
                           ),
+                          const SizedBox(height: 2),
                           Text(
                             run.runName.isEmpty ? '—' : run.runName,
                             style: theme.textTheme.bodyMedium?.copyWith(

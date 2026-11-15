@@ -47,6 +47,15 @@ class _PayrollRunCalculateModalState extends State<PayrollRunCalculateModal> {
   List<PayrollRunRosterEmployee> _roster = const [];
   bool _rosterLoading = false;
   bool _rosterLoaded = false;
+  late final PayrollLocalSearch _rebateSearch = PayrollLocalSearch(
+    onChanged: () => setState(() {}),
+  );
+
+  @override
+  void dispose() {
+    _rebateSearch.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -175,25 +184,20 @@ class _PayrollRunCalculateModalState extends State<PayrollRunCalculateModal> {
         }),
         if (_options.overrideRebateRequirement) ...[
           const SizedBox(height: 8),
-          PayrollCheckList(
+          payrollMultiSelect(
             label: 'Select Employees to Apply Rebate',
             loading: _rosterLoading,
-            searchHint: 'Search employees...',
-            emptyText: 'No employees found for verification.',
-            maxHeight: 240,
+            hint: 'Select employees…',
+            searchHint: 'Search employees…',
+            disabledHint: 'No employees found for verification.',
+            enabled: _rosterLoading || rebateItems.isNotEmpty,
             items: rebateItems,
             selectedIds: _options.rebateEmployeeIds,
-            onToggle: (id) => setState(() {
-              if (!_options.rebateEmployeeIds.remove(id)) {
-                _options.rebateEmployeeIds.add(id);
-              }
-            }),
-            onSelectAll: (ids, select) => setState(() {
-              if (select) {
-                _options.rebateEmployeeIds.addAll(ids);
-              } else {
-                _options.rebateEmployeeIds.removeAll(ids);
-              }
+            localSearch: _rebateSearch,
+            onChanged: (ids) => setState(() {
+              _options.rebateEmployeeIds
+                ..clear()
+                ..addAll(ids);
             }),
           ),
         ],

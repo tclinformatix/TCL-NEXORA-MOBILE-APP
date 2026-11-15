@@ -49,10 +49,17 @@ class _PayrollRunSimulationModalState extends State<PayrollRunSimulationModal> {
   final TextEditingController _historySearch = TextEditingController();
   final TextEditingController _saveName = TextEditingController();
   final TextEditingController _saveNotes = TextEditingController();
+  late final PayrollLocalSearch _rebateSearch = PayrollLocalSearch(
+    onChanged: () => setState(() {}),
+  );
   Timer? _locationDebounce;
   Timer? _periodDebounce;
   Timer? _historyDebounce;
   bool _showHistory = false;
+
+  /// On the result's heading, to bring the result into view once it is ready.
+  final GlobalKey _resultKey = GlobalKey();
+  bool _wasSimulating = false;
 
   @override
   void initState() {
@@ -62,7 +69,29 @@ class _PayrollRunSimulationModalState extends State<PayrollRunSimulationModal> {
       repository: context.read<PayrollRunRepository>(),
       companyId: widget.companyId,
     )..open();
+    _provider.addListener(_onProviderChanged);
     _periodSearch.addListener(_onPeriodSearch);
+  }
+
+  /// When a simulation finishes with a result, scrolls the sheet to it — the
+  /// result sits below the whole form, out of sight of the Run button.
+  void _onProviderChanged() {
+    final finished = _wasSimulating && !_provider.isSimulating;
+    _wasSimulating = _provider.isSimulating;
+    if (!finished ||
+        _provider.result == null ||
+        _provider.simulateError != null) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = _resultKey.currentContext;
+      if (!mounted || target == null) return;
+      Scrollable.ensureVisible(
+        target,
+        duration: const Duration(milliseconds: 450),
+        curve: Curves.easeInOutCubic,
+      );
+    });
   }
 
   @override
@@ -70,7 +99,9 @@ class _PayrollRunSimulationModalState extends State<PayrollRunSimulationModal> {
     _locationDebounce?.cancel();
     _periodDebounce?.cancel();
     _historyDebounce?.cancel();
+    _provider.removeListener(_onProviderChanged);
     _provider.dispose();
+    _rebateSearch.dispose();
     for (final c in [
       _company,
       _periodSearch,
@@ -259,12 +290,13 @@ class _PayrollRunSimulationModalState extends State<PayrollRunSimulationModal> {
       ),
       if (options.overrideRebateRequirement) ...[
         const SizedBox(height: 8),
-        PayrollCheckList(
+        payrollMultiSelect(
           label: 'Apply Rebate For',
-          enabled: !busy,
-          searchHint: 'Search included employees...',
-          emptyText: 'Select locations and a pay period first.',
-          maxHeight: 160,
+          enabled: !busy && included.isNotEmpty,
+          hint: 'Select employees…',
+          searchHint: 'Search included employees…',
+          disabledHint: 'Select locations and a pay period first.',
+          localSearch: _rebateSearch,
           items: [
             for (final e in included)
               (
@@ -278,8 +310,7 @@ class _PayrollRunSimulationModalState extends State<PayrollRunSimulationModal> {
               ),
           ],
           selectedIds: options.rebateEmployeeIds,
-          onToggle: _provider.toggleRebateEmployee,
-          onSelectAll: (_, select) => _provider.setAllRebateEmployees(select),
+          onChanged: _provider.setRebateEmployees,
         ),
       ],
       const SizedBox(height: 16),
@@ -309,6 +340,7 @@ class _PayrollRunSimulationModalState extends State<PayrollRunSimulationModal> {
         const SizedBox(height: 12),
         Text(
           'Simulation Result',
+          key: _resultKey,
           style: theme.textTheme.bodyMedium?.copyWith(
             fontWeight: FontWeight.bold,
           ),

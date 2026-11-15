@@ -53,11 +53,28 @@ class _PayrollRunExportModalState extends State<PayrollRunExportModal> {
   List<PayrollRunOption> _compareRuns = const [];
   bool _compareLoading = false;
   bool _compareLoaded = false;
+  late final PayrollLocalSearch _compareSearch = PayrollLocalSearch(
+    onChanged: () => setState(() {}),
+  );
+  late final PayrollLocalSearch _locationSearch = PayrollLocalSearch(
+    onChanged: () => setState(() {}),
+  );
+  late final PayrollLocalSearch _employeeSearch = PayrollLocalSearch(
+    onChanged: () => setState(() {}),
+  );
 
   @override
   void initState() {
     super.initState();
     _loadRoster();
+  }
+
+  @override
+  void dispose() {
+    _compareSearch.dispose();
+    _locationSearch.dispose();
+    _employeeSearch.dispose();
+    super.dispose();
   }
 
   Future<void> _loadRoster() async {
@@ -165,8 +182,10 @@ class _PayrollRunExportModalState extends State<PayrollRunExportModal> {
     if (file != null && mounted) Navigator.pop(context);
   }
 
-  void _toggle(Set<String> set, String id) => setState(() {
-    if (!set.remove(id)) set.add(id);
+  void _replace(Set<String> set, Set<String> next) => setState(() {
+    set
+      ..clear()
+      ..addAll(next);
   });
 
   @override
@@ -261,13 +280,15 @@ class _PayrollRunExportModalState extends State<PayrollRunExportModal> {
                 ],
               ),
               const SizedBox(height: 12),
-              PayrollCheckList(
+              payrollMultiSelect(
                 label: 'Select Payroll Runs to Compare',
                 isRequired: true,
-                enabled: !busy,
+                enabled: !busy && (_compareLoading || _compareRuns.isNotEmpty),
                 loading: _compareLoading,
-                searchHint: 'Search payroll runs...',
-                emptyText: 'No other payroll run to compare with',
+                hint: 'Select payroll runs…',
+                searchHint: 'Search payroll runs…',
+                disabledHint: 'No other payroll run to compare with',
+                localSearch: _compareSearch,
                 items: [
                   for (final r in _compareRuns)
                     (
@@ -279,12 +300,7 @@ class _PayrollRunExportModalState extends State<PayrollRunExportModal> {
                     ),
                 ],
                 selectedIds: _compareRunIds,
-                onToggle: (id) => _toggle(_compareRunIds, id),
-                onSelectAll: (ids, select) => setState(() {
-                  select
-                      ? _compareRunIds.addAll(ids)
-                      : _compareRunIds.removeAll(ids);
-                }),
+                onChanged: (ids) => _replace(_compareRunIds, ids),
               ),
             ],
             if (_type == PayrollRunExportType.tax)
@@ -301,25 +317,22 @@ class _PayrollRunExportModalState extends State<PayrollRunExportModal> {
                 ),
               ),
             if (_type.takesLocations) ...[
-              PayrollCheckList(
+              payrollMultiSelect(
                 label: _type == PayrollRunExportType.payroll
                     ? 'Locations'
                     : 'Locations (Optional)',
                 isRequired: _type == PayrollRunExportType.payroll,
-                enabled: !busy,
-                searchHint: 'Search locations...',
-                emptyText: 'This run has no locations',
+                enabled: !busy && _run.locations.isNotEmpty,
+                hint: 'Select locations…',
+                searchHint: 'Search locations…',
+                disabledHint: 'This run has no locations',
+                localSearch: _locationSearch,
                 items: [
                   for (final l in _run.locations)
                     (id: '${l.id}', name: l.name, subtitle: ''),
                 ],
                 selectedIds: _locationIds,
-                onToggle: (id) => _toggle(_locationIds, id),
-                onSelectAll: (ids, select) => setState(() {
-                  select
-                      ? _locationIds.addAll(ids)
-                      : _locationIds.removeAll(ids);
-                }),
+                onChanged: (ids) => _replace(_locationIds, ids),
               ),
               if (_type != PayrollRunExportType.payroll && _locationIds.isEmpty)
                 Padding(
@@ -333,15 +346,17 @@ class _PayrollRunExportModalState extends State<PayrollRunExportModal> {
             if (_type == PayrollRunExportType.payroll &&
                 (_rosterLoading || _roster.isNotEmpty)) ...[
               const SizedBox(height: 16),
-              PayrollCheckList(
+              payrollMultiSelect(
                 label: 'Employees',
                 isRequired: true,
-                enabled: !busy && _locationIds.isNotEmpty,
+                enabled: !busy && employees.isNotEmpty,
                 loading: _rosterLoading,
-                searchHint: 'Search employees...',
-                emptyText: _locationIds.isEmpty
+                hint: 'Select employees…',
+                searchHint: 'Search employees…',
+                disabledHint: _locationIds.isEmpty
                     ? 'Select locations first'
                     : 'No employees in the selected locations',
+                localSearch: _employeeSearch,
                 items: [
                   for (final e in employees)
                     (
@@ -355,11 +370,16 @@ class _PayrollRunExportModalState extends State<PayrollRunExportModal> {
                     ),
                 ],
                 selectedIds: selected.toSet(),
-                onToggle: (id) => _toggle(_excludedEmployees, id),
-                onSelectAll: (ids, select) => setState(() {
-                  select
-                      ? _excludedEmployees.removeAll(ids)
-                      : _excludedEmployees.addAll(ids);
+                // Everyone starts selected; the sheet remembers who is not.
+                onChanged: (ids) => setState(() {
+                  _excludedEmployees
+                    ..removeWhere(
+                      (id) => employees.any((e) => e.employeeId == id),
+                    )
+                    ..addAll([
+                      for (final e in employees)
+                        if (!ids.contains(e.employeeId)) e.employeeId,
+                    ]);
                 }),
               ),
             ],

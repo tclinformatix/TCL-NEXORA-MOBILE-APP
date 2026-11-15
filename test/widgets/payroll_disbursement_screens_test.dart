@@ -60,6 +60,11 @@ Widget _app({
           AppRoutes.bankAdviceDetails: (context) => Scaffold(
             body: Text('Letter ${ModalRoute.of(context)?.settings.arguments}'),
           ),
+          AppRoutes.payrollRunDetails: (context) => Scaffold(
+            body: Text(
+              'Run page ${ModalRoute.of(context)?.settings.arguments}',
+            ),
+          ),
         },
       ),
     ),
@@ -244,21 +249,13 @@ void main() {
       },
     );
 
-    testWidgets('the app bar link to the payroll run is a placeholder', (
-      tester,
-    ) async {
+    testWidgets('the app bar link opens the payroll run', (tester) async {
       await _openRunPage(tester, FakePayrollDisbursementRepository());
 
       await tester.tap(find.byTooltip('Payroll Run'));
-      for (var i = 0; i < 6; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
+      await tester.pumpAndSettle();
 
-      expect(
-        find.text('The payroll run is not available in the app yet.'),
-        findsOneWidget,
-      );
-      await _settleToasts(tester);
+      expect(find.textContaining('Run page '), findsOneWidget);
     });
 
     testWidgets('To Pay lists who is owed, a page at a time', (tester) async {

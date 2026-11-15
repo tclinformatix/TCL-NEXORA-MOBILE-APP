@@ -113,6 +113,7 @@ class PayrollRunSelectionSummary extends StatelessWidget {
               ),
               status,
               OutlinedButton.icon(
+                style: payrollCompactOutlinedStyle,
                 onPressed: selection.isReady && !selection.verifyLoading
                     ? () => _open(context)
                     : null,
@@ -268,6 +269,7 @@ class _PayrollRunEmployeePickerSheetState
                         alignment: Alignment.centerRight,
                         child: _showExcluded
                             ? OutlinedButton.icon(
+                                style: payrollCompactOutlinedStyle,
                                 onPressed: excluded.isEmpty
                                     ? null
                                     : _sel.includeAllShown,
@@ -278,6 +280,7 @@ class _PayrollRunEmployeePickerSheetState
                                 label: const Text('Include All'),
                               )
                             : OutlinedButton.icon(
+                                style: payrollCompactOutlinedStyle,
                                 onPressed: included.isEmpty
                                     ? null
                                     : _sel.excludeAllShown,

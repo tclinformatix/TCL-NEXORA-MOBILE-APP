@@ -42,11 +42,12 @@ class _PayrollSimulationResultViewState
 
   final TextEditingController _search = TextEditingController();
   final Set<String> _locations = {};
-  String? _expanded;
+  final PayrollAccordion _accordion = PayrollAccordion();
   int _limit = _pageSize;
 
   @override
   void dispose() {
+    _accordion.dispose();
     _search.dispose();
     super.dispose();
   }
@@ -166,6 +167,7 @@ class _PayrollSimulationResultViewState
         Align(
           alignment: Alignment.centerRight,
           child: OutlinedButton.icon(
+            style: payrollCompactOutlinedStyle,
             onPressed: visible.isEmpty
                 ? null
                 : () => _sheet(
@@ -191,13 +193,10 @@ class _PayrollSimulationResultViewState
           ),
         for (final record in shown)
           _RecordTile(
+            key: ValueKey(record.employeeId),
             record: record,
-            expanded: _expanded == record.employeeId,
-            onToggle: () => setState(
-              () => _expanded = _expanded == record.employeeId
-                  ? null
-                  : record.employeeId,
-            ),
+            controller: _accordion.controllerOf(record.employeeId),
+            onToggle: () => _accordion.toggle(record.employeeId),
           ),
         if (visible.length > shown.length)
           Center(
@@ -273,96 +272,75 @@ class _AmountRow extends StatelessWidget {
 
 class _RecordTile extends StatelessWidget {
   final PayrollSimulationRecord record;
-  final bool expanded;
+  final ExpansibleController controller;
   final VoidCallback onToggle;
 
   const _RecordTile({
+    super.key,
     required this.record,
-    required this.expanded,
+    required this.controller,
     required this.onToggle,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Container(
-      margin: const EdgeInsets.symmetric(vertical: 3),
-      decoration: ShapeDecoration(
-        shape: RoundedSuperellipseBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: BorderSide(color: theme.dividerColor),
-        ),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          InkWell(
-            onTap: onToggle,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(6, 8, 10, 8),
-              child: Row(
+    return PayrollExpansibleCard(
+      controller: controller,
+      onToggle: onToggle,
+      body: _RecordBreakdown(record: record),
+      headerBuilder: (context, animation) => Padding(
+        padding: const EdgeInsets.fromLTRB(6, 8, 10, 8),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 4,
+          children: [
+            RotationTransition(
+              turns: animation.drive(Tween<double>(begin: 0, end: 0.25)),
+              child: const Icon(Icons.keyboard_arrow_right_rounded, size: 20),
+            ),
+            Expanded(
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 4,
+                spacing: 2,
                 children: [
-                  Icon(
-                    expanded
-                        ? Icons.keyboard_arrow_down_rounded
-                        : Icons.keyboard_arrow_right_rounded,
-                    size: 20,
-                  ),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: 2,
-                      children: [
-                        Text(
-                          record.employeeName,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        Text(
-                          [
-                            record.employeeId,
-                            if (record.designation.isNotEmpty)
-                              record.designation,
-                            if (record.location.isNotEmpty) record.location,
-                          ].join(' · '),
-                          style: theme.textTheme.labelLarge,
-                        ),
-                        Text(
-                          'Gross ${payrollMoney(record.grossSalary)}  ·  '
-                          'Ded. ${payrollMoney(record.totalDeductions)}',
-                          style: theme.textTheme.labelLarge,
-                        ),
-                      ],
+                  Text(
+                    record.employeeName,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    spacing: 2,
-                    children: [
-                      Text('Net', style: theme.textTheme.labelLarge),
-                      Text(
-                        payrollMoney(record.netSalary),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
+                  Text(
+                    [
+                      record.employeeId,
+                      if (record.designation.isNotEmpty) record.designation,
+                      if (record.location.isNotEmpty) record.location,
+                    ].join(' · '),
+                    style: theme.textTheme.labelLarge,
+                  ),
+                  Text(
+                    'Gross ${payrollMoney(record.grossSalary)}  ·  '
+                    'Ded. ${payrollMoney(record.totalDeductions)}',
+                    style: theme.textTheme.labelLarge,
                   ),
                 ],
               ),
             ),
-          ),
-          if (expanded) ...[
-            Divider(height: 1, color: theme.dividerColor),
-            Padding(
-              padding: const EdgeInsets.all(10),
-              child: _RecordBreakdown(record: record),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              spacing: 2,
+              children: [
+                Text('Net', style: theme.textTheme.labelLarge),
+                Text(
+                  payrollMoney(record.netSalary),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
             ),
           ],
-        ],
+        ),
       ),
     );
   }
@@ -454,6 +432,7 @@ class _RecordBreakdown extends StatelessWidget {
             // Shown only when there is something to open.
             if (record.outstandingItems.isNotEmpty)
               OutlinedButton.icon(
+                style: payrollCompactOutlinedStyle,
                 onPressed: () => _sheet(
                   context,
                   PayrollOutstandingItemsSheet(
@@ -466,6 +445,7 @@ class _RecordBreakdown extends StatelessWidget {
               ),
             if (record.lineItems.isNotEmpty)
               OutlinedButton.icon(
+                style: payrollCompactOutlinedStyle,
                 onPressed: () => _sheet(
                   context,
                   PayrollLineItemsSheet(
@@ -539,27 +519,36 @@ class PayrollLineItemsSheet extends StatelessWidget {
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 6,
+              spacing: 4,
               children: [
-                Row(
-                  children: [
-                    GenericChip(
-                      label: item.typeLabel,
-                      color: _toneColor(item.tone),
-                      fontSize: theme.textTheme.labelLarge?.fontSize,
-                    ),
-                    const Spacer(),
-                    Text(
-                      '${item.isDeduction ? '-' : '+'} '
-                      '${payrollMoney(item.amount)}',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: item.isDeduction
-                            ? AppTheme.dangerColor
-                            : Colors.green,
+                SizedBox(
+                  width: double.infinity,
+                  child: Row(
+                    spacing: 24,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Align(
+                          alignment: AlignmentGeometry.centerStart,
+                          child: GenericChip(
+                            label: item.typeLabel,
+                            color: _toneColor(item.tone),
+                            fontSize: theme.textTheme.labelLarge?.fontSize,
+                          ),
+                        ),
                       ),
-                    ),
-                  ],
+                      Text(
+                        '${item.isDeduction ? '-' : '+'} '
+                        '${payrollMoney(item.amount)}',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: item.isDeduction
+                              ? AppTheme.dangerColor
+                              : Colors.green,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
                 if (item.title.isNotEmpty && !item.isProgressiveTax)
                   Text(
@@ -748,7 +737,13 @@ class _PayrollComponentBreakdownSheetState
     extends State<PayrollComponentBreakdownSheet> {
   late final List<PayrollComponentTotal> _components =
       buildPayrollComponentBreakdown(widget.records);
-  String? _expanded;
+  final PayrollAccordion _accordion = PayrollAccordion();
+
+  @override
+  void dispose() {
+    _accordion.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -804,11 +799,8 @@ class _PayrollComponentBreakdownSheetState
                 ? (deductions > 0 ? component.total / deductions : 0)
                 : (credits > 0 ? component.total / credits : 0),
             everyone: everyone,
-            expanded: _expanded == component.key,
-            onToggle: () => setState(
-              () =>
-                  _expanded = _expanded == component.key ? null : component.key,
-            ),
+            controller: _accordion.controllerOf(component.key),
+            onToggle: () => _accordion.toggle(component.key),
           ),
       ],
     );
@@ -819,14 +811,14 @@ class _ComponentTile extends StatelessWidget {
   final PayrollComponentTotal component;
   final double share;
   final int everyone;
-  final bool expanded;
+  final ExpansibleController controller;
   final VoidCallback onToggle;
 
   const _ComponentTile({
     required this.component,
     required this.share,
     required this.everyone,
-    required this.expanded,
+    required this.controller,
     required this.onToggle,
   });
 
@@ -836,141 +828,118 @@ class _ComponentTile extends StatelessWidget {
     final color = component.isDeduction ? AppTheme.dangerColor : Colors.green;
     final count = component.employees.length;
     final participation = everyone > 0 ? count / everyone * 100 : 0;
-    return Container(
-      margin: const EdgeInsets.symmetric(vertical: 3),
-      decoration: ShapeDecoration(
-        shape: RoundedSuperellipseBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: BorderSide(color: theme.dividerColor),
-        ),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          InkWell(
-            onTap: onToggle,
-            child: Padding(
-              padding: const EdgeInsets.all(10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 6,
-                children: [
-                  Row(
-                    spacing: 8,
-                    children: [
-                      GenericChip(
-                        label: component.category,
-                        color: component.isDeduction
-                            ? Colors.blueGrey
-                            : AppTheme.primaryColor,
-                        fontSize: theme.textTheme.labelLarge?.fontSize,
-                      ),
-                      const Spacer(),
-                      Text(
-                        payrollMoney(component.total),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      Icon(
-                        expanded
-                            ? Icons.keyboard_arrow_up_rounded
-                            : Icons.keyboard_arrow_down_rounded,
-                        size: 20,
-                      ),
-                    ],
+    return PayrollExpansibleCard(
+      controller: controller,
+      onToggle: onToggle,
+      headerBuilder: (context, animation) => Padding(
+        padding: const EdgeInsets.all(10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 6,
+          children: [
+            Row(
+              spacing: 8,
+              children: [
+                GenericChip(
+                  label: component.category,
+                  color: component.isDeduction
+                      ? Colors.blueGrey
+                      : AppTheme.primaryColor,
+                  fontSize: theme.textTheme.labelLarge?.fontSize,
+                ),
+                const Spacer(),
+                Text(
+                  payrollMoney(component.total),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontWeight: FontWeight.bold,
                   ),
-                  Text(
-                    '${component.name}  ($count '
-                    '${count == 1 ? 'employee' : 'employees'})',
-                    style: theme.textTheme.bodySmall,
+                ),
+                RotationTransition(
+                  turns: animation.drive(Tween<double>(begin: 0, end: 0.5)),
+                  child: const Icon(
+                    Icons.keyboard_arrow_down_rounded,
+                    size: 20,
                   ),
-                  Row(
-                    spacing: 8,
-                    children: [
-                      Expanded(
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(3),
-                          child: LinearProgressIndicator(
-                            value: share.clamp(0, 1).toDouble(),
-                            minHeight: 6,
-                            color: color,
-                            backgroundColor: theme.dividerColor,
-                          ),
-                        ),
-                      ),
-                      Text(
-                        '${(share * 100).toStringAsFixed(0)}%',
-                        style: theme.textTheme.labelLarge,
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ),
-          if (expanded) ...[
-            Divider(height: 1, color: theme.dividerColor),
-            Padding(
-              padding: const EdgeInsets.all(10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 4,
-                children: [
-                  _AmountRow(
-                    label: 'Total Sum',
-                    amount: component.total,
-                    color: color,
-                    bold: true,
-                  ),
-                  _AmountRow(label: 'Average', amount: component.average),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Min / Max Range',
-                          style: theme.textTheme.labelLarge,
-                        ),
-                      ),
-                      Text(
-                        '${payrollMoney(component.lowest)} - '
-                        '${payrollMoney(component.highest)}',
-                        style: theme.textTheme.labelLarge,
-                      ),
-                    ],
-                  ),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Participation',
-                          style: theme.textTheme.labelLarge,
-                        ),
-                      ),
-                      Text(
-                        '$count / $everyone '
-                        '(${participation.toStringAsFixed(1)}%)',
-                        style: theme.textTheme.labelLarge,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'CONTRIBUTING EMPLOYEES',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
+            Text(
+              '${component.name}  ($count '
+              '${count == 1 ? 'employee' : 'employees'})',
+              style: theme.textTheme.bodySmall,
+            ),
+            Row(
+              spacing: 8,
+              children: [
+                Expanded(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(3),
+                    child: LinearProgressIndicator(
+                      value: share.clamp(0, 1).toDouble(),
+                      minHeight: 6,
+                      color: color,
+                      backgroundColor: theme.dividerColor,
                     ),
                   ),
-                  for (final (index, e) in component.employees.indexed)
-                    _AmountRow(
-                      label:
-                          '${index + 1}. ${e.employeeName} (${e.employeeId})',
-                      amount: e.amount,
-                    ),
-                ],
-              ),
+                ),
+                Text(
+                  '${(share * 100).toStringAsFixed(0)}%',
+                  style: theme.textTheme.labelLarge,
+                ),
+              ],
             ),
           ],
+        ),
+      ),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 4,
+        children: [
+          _AmountRow(
+            label: 'Total Sum',
+            amount: component.total,
+            color: color,
+            bold: true,
+          ),
+          _AmountRow(label: 'Average', amount: component.average),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Min / Max Range',
+                  style: theme.textTheme.labelLarge,
+                ),
+              ),
+              Text(
+                '${payrollMoney(component.lowest)} - '
+                '${payrollMoney(component.highest)}',
+                style: theme.textTheme.labelLarge,
+              ),
+            ],
+          ),
+          Row(
+            children: [
+              Expanded(
+                child: Text('Participation', style: theme.textTheme.labelLarge),
+              ),
+              Text(
+                '$count / $everyone (${participation.toStringAsFixed(1)}%)',
+                style: theme.textTheme.labelLarge,
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'CONTRIBUTING EMPLOYEES',
+            style: theme.textTheme.labelSmall?.copyWith(
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          for (final (index, e) in component.employees.indexed)
+            _AmountRow(
+              label: '${index + 1}. ${e.employeeName} (${e.employeeId})',
+              amount: e.amount,
+            ),
         ],
       ),
     );

@@ -4025,8 +4025,8 @@ constructor takes the permission object so tests can grant without a `BuildConte
   and the web's **Salary Holds** modal is a second app-bar icon (badge = held count) opening `PayrollHoldRegisterSheet`.
 - **Run page** (`PayrollDisbursementDetailsScreen`): seven tabs — **Overview** (everything the web shows *above* its tabs: run card, ERP /
   not-approved notes, four KPI tiles that jump to To Pay / On Hold, progress bar), **To Pay**, **On Hold**, **Paid**, **Payments**, **Bank
-  Advices**, **Vouchers**. The Payroll Run feature is not built, so the web's "Payroll Run" button is an app-bar icon that toasts
-  `showPayrollNavigationPlaceholder('The payroll run')`; opening a bank advice opens its page ([Bank Advice](#bank-advice--bank-advice-templates-libscreenspayroll)).
+  Advices**, **Vouchers**. The web's "Payroll Run" button is an app-bar icon that opens the run's page
+  ([Payroll Run](#payroll-run-libscreenspayroll)); opening a bank advice opens its page ([Bank Advice](#bank-advice--bank-advice-templates-libscreenspayroll)).
 - **Every paginated tab** follows the [List tab](#list-tab-a-paginated-list-hosted-inside-a-screens-tab) pattern: own nested `Scaffold`,
   `PayrollSearchBar` (debounced search, filter icon with a count badge) → `FeatureFilterBottomSheet`, `PayrollPageBar`. **To Pay** and **On
   Hold** add the selection mode described there (hold / disburse; release), **Paid** filters by payment-date range + location and ends with a *Disbursed Amount* card (`PayrollPaidTotalCard`, the web's footer under its Paid column added 2026-11-12: `payrollPaidTotal` sums `amount_paid` of the rows **on the current page only**, so the card says "this page" rather than claiming a run total), **Payments**
@@ -4086,7 +4086,7 @@ hold_modals,pay_modal,pay_steps}.dart` (the existing `payroll_disbursement_modal
   (carried over, above). The same window's Salary Advance, loan-void and Attendance commits are in
   [Pass 5](#pass-5-part-payment-skippable-outstandings-and-the-structured-void) and
   [My Regularization Request](#my-regularization-request-libscreensattendancemy_regularization_request_screendart-my_regularization_request_details_screendart).
-  The rest is **Payroll Run / Payroll Record** — not in the app — so nothing was built, but this is what to carry when
+  The rest is **Payroll Record** — not in the app (Payroll Run now is) — so nothing was built, but this is what to carry when
   that feature lands:
   - *Record sheet (`payroll-record/`):* the sheet's **Salary Location is editable** per row. `update_payroll_record_calculation` now reads
     `employee_payroll_location_id` from each posted row (missing, null, or the id the record already has = an echo, ignored; an id outside the
@@ -4127,7 +4127,7 @@ gets a 403 — the register then lists without a company rather than locking the
   + filter icon with a count badge → end drawer with company, status and a date range; a Templates icon in the app bar when permitted; a
   footnote that letters are raised from the run. A card shows reference, status chip, date, people, amount, bank, locations, period · run.
 - **Letter** (`BankAdviceDetailsScreen`, own route-scoped `BankAdviceDetailsProvider`): two tabs — **Details** (the Advice card, the Payroll
-  card with *Open Payroll Run* (placeholder) and *Open in Disbursement*, the Total card with the amount in words, notes) and **Schedule** (one
+  card with *Open Payroll Run* and *Open in Disbursement*, the Total card with the amount in words, notes) and **Schedule** (one
   card per employee; a row with no account number is marked in red, the page warns above the tabs). App-bar actions: Open letter (PDF),
   Mark as issued (draft), Cancel (not yet paid), Delete (draft only) — each of the last three asks first; issuing toasts the server's warnings.
   The schedule is read-only on purpose. Payroll Disbursement's Bank Advices tab now opens this page (its placeholder was replaced).
@@ -4248,8 +4248,8 @@ prefix, and the local `HRM-API` checkout was a feature branch — read it from `
   web's **KPI strip is inside the Overview**, above every chart and list: period card → six `AnalyticsKpiTile`s (Employees, Gross Pay, Deductions, Net Pay,
   Disbursed, Arrears Raised) → net pay by run status (donut) → Needs Attention → net pay by location / department (bars) → Earnings → Deductions → the two
   recovery tiles. The tab bar scrolls (`isScrollable`): "Disbursements" does not fit a third of a narrow phone.
-- The web's **Create Payroll Run** button is an app-bar icon (shown with `create`, as the web does) that toasts `showPayrollNavigationPlaceholder('Creating a
-  payroll run')`, and tapping a run on the Runs tab toasts the same for `'The payroll run'`: Payroll Run is not in the app yet. Replace both when it lands.
+- The web's **Create Payroll Run** button is an app-bar icon (shown with `create`, as the web does) that opens `PayrollRunFormModal` preset to the period and then
+  the new run's page; tapping a run on the Runs tab opens it ([Payroll Run](#payroll-run-libscreenspayroll)).
 - **List** (`PayPeriodScreen`): a card **opens the period's page** (the web's row click). The card menu holds **View** (a quick-look sheet — the web's View
   modal — fed by `fetch-pay-period/`, so it alone shows the processed / finalized dates), Edit, Delete (only while the row's `can_delete` is true *and* `delete`
   is held) and History. A long-press, or the app bar's "Bulk Status Update", starts selection mode ([§7](#list-screen-with-selection-mode-bulk-actions));
@@ -4282,6 +4282,44 @@ repository + dashboard JSON builder), `test/{models,providers,widgets}/pay_perio
   `DateTime.now()`); "Pay Period" is on the details page twice (app bar title and the period card's caption).
 - Not exercised against a live backend (shapes from the serializers, the dashboard builder and the web). Looked at as rendered images (list, selection mode, card menu,
   the Overview from top to bottom, Runs, Disbursements, the edit form of a finalized period). The splash destination was **not** switched.
+
+### Payroll Run (`lib/screens/payroll/`)
+
+Feature key `payroll-run-management`, group `payroll`; `resolveRoute` gained the `payroll-run-management` case, routes `AppRoutes.payrollRun` and
+`AppRoutes.payrollRunDetails` (argument: the run id). Built from the web's `payroll/payroll-run-management/` and the backend read from
+`git show origin/production:…` (the local checkout lags). Scope of the first pass: the **list, the details page and every modal under them**.
+**Payroll Records is not built** — the app-bar "Payroll Record" action is a placeholder toast.
+
+**Layout (the user's brief, not the web's):**
+- **Details page** (`PayrollRunDetailsScreen`): four scrollable tabs **Overview**, **Accounting**, **Bank Advices**, **Employees & Exceptions**. Everything the web
+  shows *above* its tabs lives in the Overview (warnings, lifecycle stepper, pay flow, disbursement, KPI tiles, run profile, money insights). **Edit, Delete and
+  Audit History are the Overview's `ExpandableFab`**; every other action is an app-bar action (Signatories, Payroll Record, Calculate / Recalculate, Finalize,
+  Disburse, Export PDF / Excel — over three they fold into "More actions").
+- **List** (`PayrollRunScreen`): search + a filter drawer (company, status, date range), a pipeline strip and a cost-centre icon in the app bar, a menu with
+  **Simulate** and **Export by Pay Period**, FAB = model history + Create. A card's menu: View, Disburse, Delete, History.
+
+**Files:** `models/payroll/payroll_run_models.dart`, `payroll_run_simulation_models.dart`, `payroll_cost_center_models.dart`; repositories
+`payroll_run_repository.dart` and `payroll_cost_center_repository.dart` (`BackendSource.erp`); providers `PayrollRunProvider` (app-wide),
+`PayrollRunDetailsProvider` (**route-scoped**; polls every 3 s while the run is PROCESSING, `pollInterval` is injectable), `payroll_run_form_providers.dart`
+(the include / exclude employee scope shared by create and Calculate), `PayrollCostCenterProvider`, `BankAdviceGenerateProvider`; screens
+`payroll_run_screen.dart`, `payroll_run_details_screen.dart`, `payroll_run_overview_tab.dart`, `payroll_run_detail_tabs.dart`; `modals/payroll_run_*.dart`
+(form, employee picker, calculate + recovery preview, simulation + result, export, bank-advice generate) and `payroll_cost_center_modal.dart`;
+`utils/payroll_run_utils.dart`, `payroll_run_widgets.dart`. Tests: `test/helpers/payroll_run_fixtures.dart`, `test/{models,providers,widgets}/payroll_run_*`.
+
+- **Permissions are not one feature.** Paying is `payroll-run-management` **or** `payroll-disbursement` (OR across both); raising a letter needs `bank-advice` create;
+  Calculate needs `calculate`, Finalize and *retry vouchers* need `finalize`, simulations need `simulate` (`PermissionAction.simulate` was added), the recovery
+  preview needs `create`. `payroll-employees/` is gated on `mark-as-pay`.
+- **Calculate options are sent only when they apply:** `PayrollRunCalculationOptions.toJson` sends the loan skips only when loans are included, and the rebate
+  list only when the override is on. The server **refuses Finalize** when cost-centre coverage fails, so the page shows the coverage alert first.
+- **ERP readiness fails open** (`erp-accounting-status/`): an unreachable ERP shows a note, it does not lock the run. Cost-centre endpoints read with
+  `company_reference_id` but write with the ERP uuid.
+- **Simulations are rolled back server-side**, so the result sheet says nothing was saved; `buildPayrollComponentBreakdown` and `payrollOrderWithinFamily` order the
+  earning / deduction rows as the web does.
+- **Other features' placeholders were replaced:** Payroll Disbursement's run link, the Pay Period Runs tab and its Create button, and Bank Advice's *Open Payroll
+  Run* now navigate; `PayrollLinkedDocumentsCard` and `PayrollLedgerVouchersCard` (retry) were made public for the Accounting tab.
+- **Test traps met here:** a real `Future.delayed` inside a widget test's fake clock hangs the provider tests (use a microtask `_flush()`); dialogs hold a second
+  `ElevatedButton` (take `.last`); amounts inside rich text need `find.textContaining(…, findRichText: true)`; the KPI tiles overflow at 420 px with the test font.
+- Not exercised against a live backend. The splash destination was **not** switched.
 
 ### Attendance Records file split
 
@@ -4394,3 +4432,4 @@ configuration. See [Reports catalogue and report screens](#reports-catalogue-and
 | A details route whose answer lacks a scope the edit form needs, so the list hands it over as a typed argument | `TerminationDetailsArgs` + `EmployeeTerminationDetailsScreen` |
 | One widget-test harness for several features (all providers and fakes wired, permissions denied by `feature\|action`, a stub route page that records what was opened) and a parameterised test over twin features | `test/helpers/offboarding_app.dart` + `test/widgets/offboarding_policy_screens_test.dart` |
 | Two features that are the same record under two names (list + filters + details + create/edit form + **Bulk Assign** and **Bulk** app-bar actions), where one generic list screen `<P>`, one details screen `<P, L>`, one form and one bulk-assign sheet take a config object (words, routes, feature key) and a repository; the thin per-feature files only name the providers | `EmployeePayItemsScreen<P>` + `EmployeePayItemDetailsScreen<P, L>` + `EmployeePayItemConfig` + `EmployeePayItemFormModal` + `EmployeePayItemBulkAssignModal` (batch multi-select and line items, one all-or-nothing call), configured by `EmployeeBenefitsScreen` / `EmployeeDeductionsScreen` — see the [Employee Benefits & Deductions case study](#employee-benefits--employee-deductions-libscreensemployees) |
+| A list + details feature whose details page folds the web's above-the-tabs block into its Overview tab (FAB = edit / delete / history, everything else in the app bar), polls while the record is processing, and reuses one include / exclude employee scope for several forms | `PayrollRunScreen` + `PayrollRunDetailsScreen` + `payroll_run_overview_tab.dart` + `PayrollRunDetailsProvider` + `payroll_run_form_providers.dart` — see the [Payroll Run case study](#payroll-run-libscreenspayroll) |

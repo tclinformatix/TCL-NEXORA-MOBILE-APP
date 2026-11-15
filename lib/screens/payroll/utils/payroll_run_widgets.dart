@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../models/payroll/payroll_run_models.dart';
 import '../../../theme/app_theme.dart';
-import '../../../widgets/forms/custom_text_form_field.dart';
+import '../../../widgets/filters/multi_select_searchable_dropdown.dart';
 import '../../../widgets/general/chips.dart';
 import 'payroll_disbursement_utils.dart';
 import 'payroll_run_utils.dart';
@@ -425,73 +425,114 @@ class PayrollRunSection extends StatelessWidget {
   }
 }
 
-/// One row of a [PayrollCheckList].
-typedef PayrollCheckItem = ({String id, String name, String subtitle});
+/// An outlined button a little denser than the theme's, for the buttons inside
+/// the Payroll Run sheets.
+final ButtonStyle payrollCompactOutlinedStyle = OutlinedButton.styleFrom(
+  visualDensity: VisualDensity.compact,
+  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+  minimumSize: Size.zero,
+  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+);
 
-/// A bordered, height-capped list of checkboxes with a search box and a
-/// "select all" row: locations of a run, employees for a rebate, runs to
-/// compare. The web's `SearchableCheckboxList`.
-///
-/// It searches [items] locally unless [onSearch] is given, in which case the
-/// host owns the search (a server-searched, paginated list) and [onLoadMore]
-/// adds the next page.
-class PayrollCheckList extends StatefulWidget {
-  final String label;
-  final bool isRequired;
-  final List<PayrollCheckItem> items;
-  final Set<String> selectedIds;
-  final ValueChanged<String> onToggle;
+/// Opens one [Expansible] at a time among those whose controllers it hands
+/// out: expanding a tile collapses the one that was open.
+class PayrollAccordion {
+  final Map<String, ExpansibleController> _controllers = {};
 
-  /// Ticks (`true`) or clears (`false`) the given ids — the rows on screen.
-  final void Function(List<String> ids, bool select) onSelectAll;
-  final String searchHint;
-  final String emptyText;
-  final double maxHeight;
-  final bool enabled;
-  final bool loading;
-  final ValueChanged<String>? onSearch;
-  final bool hasMore;
-  final bool isLoadingMore;
-  final VoidCallback? onLoadMore;
+  ExpansibleController controllerOf(String key) =>
+      _controllers.putIfAbsent(key, ExpansibleController.new);
 
-  const PayrollCheckList({
+  void toggle(String key) {
+    final target = controllerOf(key);
+    if (target.isExpanded) {
+      target.collapse();
+      return;
+    }
+    for (final entry in _controllers.entries) {
+      if (entry.key != key) entry.value.collapse();
+    }
+    target.expand();
+  }
+
+  void dispose() {
+    for (final controller in _controllers.values) {
+      controller.dispose();
+    }
+  }
+}
+
+/// A bordered tile whose [body] opens and closes smoothly under its header
+/// ([Expansible]). The header is tappable as a whole; [headerBuilder] gets the
+/// expansion animation, to turn a chevron with.
+class PayrollExpansibleCard extends StatelessWidget {
+  final ExpansibleController controller;
+  final VoidCallback onToggle;
+  final Widget Function(BuildContext context, Animation<double> animation)
+  headerBuilder;
+  final Widget body;
+
+  const PayrollExpansibleCard({
     super.key,
-    required this.label,
-    required this.items,
-    required this.selectedIds,
+    required this.controller,
     required this.onToggle,
-    required this.onSelectAll,
-    this.isRequired = false,
-    this.searchHint = 'Search...',
-    this.emptyText = 'Nothing to choose from',
-    this.maxHeight = 220,
-    this.enabled = true,
-    this.loading = false,
-    this.onSearch,
-    this.hasMore = false,
-    this.isLoadingMore = false,
-    this.onLoadMore,
+    required this.headerBuilder,
+    required this.body,
   });
 
   @override
-  State<PayrollCheckList> createState() => _PayrollCheckListState();
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 3),
+      decoration: ShapeDecoration(
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: theme.dividerColor),
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Expansible(
+        controller: controller,
+        animationStyle: const AnimationStyle(
+          duration: Duration(milliseconds: 320),
+          curve: Curves.easeInOutCubic,
+        ),
+        // A closed tile builds nothing of its body.
+        maintainState: false,
+        headerBuilder: (context, animation) =>
+            InkWell(onTap: onToggle, child: headerBuilder(context, animation)),
+        bodyBuilder: (context, animation) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Divider(height: 1, color: theme.dividerColor),
+            Padding(padding: const EdgeInsets.all(10), child: body),
+          ],
+        ),
+        expansibleBuilder: (context, header, body, animation) =>
+            Column(children: [header, body]),
+      ),
+    );
+  }
 }
 
-class _PayrollCheckListState extends State<PayrollCheckList> {
-  final TextEditingController _controller = TextEditingController();
+/// One option of [payrollMultiSelect].
+typedef PayrollCheckItem = ({String id, String name, String subtitle});
 
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
+/// Client-side search for a [payrollMultiSelect] whose options are all loaded
+/// already; the host owns it (and disposes it) and passes [onChanged] to
+/// rebuild. A server-searched list passes `onSearch` instead.
+class PayrollLocalSearch {
+  final TextEditingController controller = TextEditingController();
+  final VoidCallback onChanged;
 
-  List<PayrollCheckItem> get _shown {
-    if (widget.onSearch != null) return widget.items;
-    final term = _controller.text.trim().toLowerCase();
-    if (term.isEmpty) return widget.items;
+  PayrollLocalSearch({required this.onChanged});
+
+  List<PayrollCheckItem> apply(List<PayrollCheckItem> items) {
+    final term = controller.text.trim().toLowerCase();
+    if (term.isEmpty) return items;
     return [
-      for (final item in widget.items)
+      for (final item in items)
         if ('${item.name} ${item.subtitle} ${item.id}'.toLowerCase().contains(
           term,
         ))
@@ -499,144 +540,77 @@ class _PayrollCheckListState extends State<PayrollCheckList> {
     ];
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final shown = _shown;
-    final shownIds = [for (final item in shown) item.id];
-    final tickedShown = shownIds.where(widget.selectedIds.contains).length;
-    final allTicked = shown.isNotEmpty && tickedShown == shown.length;
+  void dispose() => controller.dispose();
+}
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 6,
-      children: [
-        Text.rich(
-          TextSpan(
-            text: widget.label,
-            children: [
-              if (widget.isRequired)
-                const TextSpan(
-                  text: ' *',
-                  style: TextStyle(color: AppTheme.dangerColor),
-                ),
-              TextSpan(
-                text: '   ${widget.selectedIds.length} selected',
-                style: theme.textTheme.labelLarge,
-              ),
-            ],
+/// The app's [MultiSelectSearchableDropdown] over [PayrollCheckItem]s — the
+/// locations of a run, the employees a rebate applies to, the runs to compare.
+///
+/// [items] are every option the host has; [selectedIds] picks from them. A
+/// list that is server-searched and paged passes [onSearch] /
+/// [searchController] / [hasMore] / [onLoadMore] and the objects it keeps for
+/// the chips as [selectedItems]; a list that is all loaded passes
+/// [localSearch]. [onChanged] gets the next full set of ids.
+Widget payrollMultiSelect({
+  required String label,
+  required List<PayrollCheckItem> items,
+  required Set<String> selectedIds,
+  required ValueChanged<Set<String>> onChanged,
+  List<PayrollCheckItem>? selectedItems,
+  bool isRequired = false,
+  bool enabled = true,
+  bool loading = false,
+  String hint = 'Select…',
+  String searchHint = 'Search…',
+  String? disabledHint,
+  PayrollLocalSearch? localSearch,
+  ValueChanged<String>? onSearch,
+  TextEditingController? searchController,
+  bool hasMore = false,
+  bool isLoadingMore = false,
+  VoidCallback? onLoadMore,
+}) {
+  final chips =
+      selectedItems ??
+      [
+        for (final id in selectedIds)
+          items.firstWhere(
+            (item) => item.id == id,
+            orElse: () => (id: id, name: id, subtitle: ''),
           ),
-          style: theme.textTheme.bodySmall?.copyWith(
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        Container(
-          decoration: ShapeDecoration(
-            shape: RoundedSuperellipseBorder(
-              borderRadius: BorderRadius.circular(12),
-              side: BorderSide(color: theme.dividerColor),
-            ),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
-                child: CustomTextFormField(
-                  controller: _controller,
-                  isDense: true,
-                  enabled: widget.enabled,
-                  hint: widget.searchHint,
-                  prefixIcon: const Icon(Icons.search_rounded, size: 18),
-                  maxLines: 1,
-                  onChanged: (value) {
-                    widget.onSearch?.call(value ?? '');
-                    setState(() {});
-                  },
-                ),
-              ),
-              if (widget.loading)
-                const Padding(
-                  padding: EdgeInsets.all(16),
-                  child: SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                )
-              else if (shown.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Text(
-                    _controller.text.trim().isEmpty
-                        ? widget.emptyText
-                        : 'No match.',
-                    style: theme.textTheme.labelLarge,
-                    textAlign: TextAlign.center,
-                  ),
-                )
-              else ...[
-                CheckboxListTile(
-                  dense: true,
-                  visualDensity: VisualDensity.compact,
-                  controlAffinity: ListTileControlAffinity.leading,
-                  enabled: widget.enabled,
-                  tristate: true,
-                  value: allTicked ? true : (tickedShown == 0 ? false : null),
-                  onChanged: (_) => widget.onSelectAll(shownIds, !allTicked),
-                  title: Text(
-                    allTicked ? 'Deselect all' : 'Select all',
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                Divider(height: 1, color: theme.dividerColor),
-                ConstrainedBox(
-                  constraints: BoxConstraints(maxHeight: widget.maxHeight),
-                  child: ListView(
-                    shrinkWrap: true,
-                    padding: EdgeInsets.zero,
-                    children: [
-                      for (final item in shown)
-                        CheckboxListTile(
-                          dense: true,
-                          visualDensity: VisualDensity.compact,
-                          controlAffinity: ListTileControlAffinity.leading,
-                          enabled: widget.enabled,
-                          value: widget.selectedIds.contains(item.id),
-                          onChanged: (_) => widget.onToggle(item.id),
-                          title: Text(
-                            item.name,
-                            style: theme.textTheme.bodySmall,
-                          ),
-                          subtitle: item.subtitle.isEmpty
-                              ? null
-                              : Text(
-                                  item.subtitle,
-                                  style: theme.textTheme.labelLarge,
-                                ),
-                        ),
-                      if (widget.hasMore)
-                        TextButton(
-                          onPressed: widget.isLoadingMore
-                              ? null
-                              : widget.onLoadMore,
-                          child: Text(
-                            widget.isLoadingMore ? 'Loading…' : 'Load More',
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ],
-    );
-  }
+      ];
+  return MultiSelectSearchableDropdown<PayrollCheckItem>(
+    label: label,
+    isRequired: isRequired,
+    enabled: enabled,
+    isLoading: loading,
+    hint: hint,
+    searchHint: searchHint,
+    disabledHint: disabledHint,
+    options: localSearch?.apply(items) ?? items,
+    selectedItems: chips,
+    idOf: (item) => item.id,
+    chipLabel: (item) => item.name,
+    searchController: localSearch?.controller ?? searchController,
+    onSearchChanged: localSearch != null
+        ? (_) => localSearch.onChanged()
+        : onSearch,
+    hasMore: hasMore,
+    isLoadingMore: isLoadingMore,
+    onLoadMore: onLoadMore,
+    optionBuilder: (context, item, _) {
+      final theme = Theme.of(context);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(item.name, style: theme.textTheme.bodySmall),
+          if (item.subtitle.isNotEmpty)
+            Text(item.subtitle, style: theme.textTheme.labelLarge),
+        ],
+      );
+    },
+    onChanged: (next) => onChanged({for (final item in next) item.id}),
+  );
 }
 
 /// A label on the left, a switch on the right — the calculation options.
