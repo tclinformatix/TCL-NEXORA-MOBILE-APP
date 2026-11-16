@@ -606,7 +606,7 @@ class _EmployeeOption extends StatelessWidget {
             GenericChip(
               label: employee.employeeId,
               color: Colors.grey,
-              fontSize: Theme.of(context).textTheme.labelSmall?.fontSize,
+              fontSize: Theme.of(context).textTheme.labelMedium?.fontSize,
             ),
           ],
         ),

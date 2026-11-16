@@ -195,7 +195,7 @@ class EmployeeIdBanner extends StatelessWidget {
                   )?.copyWith(color: color),
                 ),
                 if (note != null)
-                  Text(note!, style: theme.textTheme.labelSmall),
+                  Text(note!, style: theme.textTheme.labelMedium),
               ],
             ),
           ),

@@ -478,7 +478,7 @@ class _PayrollRunBankAdviceModalState extends State<PayrollRunBankAdviceModal> {
                                       ? Colors.blueGrey
                                       : Colors.orange.shade800,
                                   fontSize:
-                                      theme.textTheme.labelSmall?.fontSize,
+                                      theme.textTheme.labelMedium?.fontSize,
                                 ),
                             ],
                           ),

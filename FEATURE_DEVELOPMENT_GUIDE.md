@@ -4288,7 +4288,7 @@ repository + dashboard JSON builder), `test/{models,providers,widgets}/pay_perio
 Feature key `payroll-run-management`, group `payroll`; `resolveRoute` gained the `payroll-run-management` case, routes `AppRoutes.payrollRun` and
 `AppRoutes.payrollRunDetails` (argument: the run id). Built from the web's `payroll/payroll-run-management/` and the backend read from
 `git show origin/production:…` (the local checkout lags). Scope of the first pass: the **list, the details page and every modal under them**.
-**Payroll Records is not built** — the app-bar "Payroll Record" action is a placeholder toast.
+**Payroll Records** is its own section below ([Payroll Run Records](#payroll-run-records)); the app-bar "Payroll Record" action opens it.
 
 **Layout (the user's brief, not the web's):**
 - **Details page** (`PayrollRunDetailsScreen`): four scrollable tabs **Overview**, **Accounting**, **Bank Advices**, **Employees & Exceptions**. Everything the web
@@ -4320,6 +4320,56 @@ Feature key `payroll-run-management`, group `payroll`; `resolveRoute` gained the
 - **Test traps met here:** a real `Future.delayed` inside a widget test's fake clock hangs the provider tests (use a microtask `_flush()`); dialogs hold a second
   `ElevatedButton` (take `.last`); amounts inside rich text need `find.textContaining(…, findRichText: true)`; the KPI tiles overflow at 420 px with the test font.
 - Not exercised against a live backend. The splash destination was **not** switched.
+
+### Payroll Run Records
+
+`AppRoutes.payrollRunRecords` (argument: the run id), opened from the run page's "Payroll Record" app-bar action. Web: `payroll-run-management/[id]/records`
+(tabs **Summary** and **Payroll Spreadsheet View**). Backend: `payroll-records/` (`fetch-all/?payroll_run_id=` whole run, `update/` PATCH whole rows,
+`{id}/delete/`, `recalculate/`, job-based `bulk/…`) and `payroll-runs/{id}/run-summary|addable-employees|add-employees/`.
+
+**Layout (the user's brief):**
+- **Records page** (`PayrollRunRecordsScreen`): two `PayrollSettingsNavTile`s — *Summary* and *Payroll Spreadsheet View* — with the Sync Issues banner underneath
+  (`PayrollSyncIssuesBanner`, shared with the Overview tab). It owns a route-scoped `PayrollRunDetailsProvider` and hands it to the sheet through
+  `ChangeNotifierProvider.value` (the sheet is a plain `MaterialPageRoute`, so it can see it).
+- **Summary** (`PayrollRunSummaryScreen`): the run export's page one — per table a pinned label column beside location columns that scroll sideways.
+- **Sheet** (`PayrollRunSheetScreen`): a `NestedScrollView` with a floating, snapping `CustomSliverAppBar` (collapses on swipe up, back on swipe down), **undo / redo**
+  as icon buttons, **search** as the bar's bottom, and **Columns, Add Employees, Bulk Update, Upload History, Export, Disbursement** in the more menu. The
+  **breakdown** is a `DraggableScrollableSheet` bar at the bottom (title + chevron) that pulls up to the five headline tiles, *Component Breakdown* (the
+  simulation's `PayrollComponentBreakdownSheet`, fed `PayrollSheetRecord.toSimulation()`) and the where-the-money-went sections.
+
+**The canvas (`utils/payroll_sheet_grid.dart`):** a hand-built, two-way virtualized grid, not a table widget. One vertical `ListView.builder(primary: true)` (so the
+page's `NestedScrollView` drives the app bar) inside one horizontal `SingleChildScrollView`; each row is a `Stack` that builds only the cells in the viewport.
+**Frozen columns are not a second list:** a frozen cell is `Positioned(left: horizontalOffset + its own left)`, painted after the scrolling cells. The **S/N is always
+frozen** (the Excel row header); other columns can be pinned only above 900 px wide. **Pinch zoom** is a raw `Listener` (two pointers → a scale factor 0.5–2.5 applied to
+every size, scroll offsets re-aimed at the focal point) because a `ScaleGestureRecognizer` would fight the scrollables; physics are `NeverScrollable` while two fingers
+are down. Tapping an editable cell outlines it (2 px) and opens a `TextField` in it; **leaving the field commits** (`onTapOutside` / Done / focus loss).
+Focusing a cell scrolls the outer view, which slides the app bar away — swipe down to bring undo / redo back.
+
+**Edits are server-authoritative.** The web replays the deduction waterfall in the browser; the app does not. `update/` recomputes gross, tax, the waterfall and net and
+answers with the row, so the sheet sends the **whole row** (`PayrollSheetRecord.savePayload`: day counts as ints, the stored loan / advance / attendance dicts with
+the one edited key, **no gross / net**) and replaces the row with the answer. Rules that fall out of the server:
+- the server reads a loan / advance / attendance figure that **equals the stored one as an echo and drops it** — only a changed figure is an instruction;
+- an **earned-pay** row edits only the Absent Deduction (`unpaid_attendance`) and penalties; a full-salary row copies a typed Absent Deduction into `attendance_deductions`;
+- `remaining_amount_after_company_tax_policy` is not read back, so those columns are read-only here (the web lets you type them);
+- a changed **Monthly Salary** needs `edit-monthly-salary` on top of `update`; the run must not be APPROVED / PAID.
+`PayrollRunSheetProvider` saves **one row at a time**: an edit made while its row is saving goes out right after, a refused save puts the row back (and drops the
+edit from undo), undo / redo are cell edits re-sent. Day counts are checked before sending (whole, 0..days in month, present+late+half+leave+absent ≤ working days).
+
+**Disbursement:** a *Disbursed* column (approved runs only) ticks rows — the row's background is tinted. *Disburse Selected* opens the Payroll Disbursement page with
+the ticked employees handed over once (`PayrollDisbursementHandoff`, the web's `sessionStorage` key) and `PayrollDisbursementDetailsProvider.preselect` ticks them.
+
+**Location filter:** a filter icon in the search bar (shown only when the rows span more than one location) opens `PayrollRunLocationFilterModal`; the choice narrows
+the rows, totals, breakdown and *Select All Unpaid*. **Emergency banner** (`PayrollEmergencyBanner`, shared with the Overview tab) sits on the Records page beside the
+Sync Issues banner — both are about the run, not about the figures, so they are not in the breakdown panel.
+
+**The breakdown panel** reaches the screen's bottom edge: the sheet's `SafeArea` is `bottom: false` and the panel takes the inset itself (a `SafeArea` around it left a
+gap that showed the sheet's elevation shadow). Its title is a pinned `SliverPersistentHeader` on the sheet's own scroll controller, so dragging and scrolling stay one gesture.
+
+**Export** is two menu items (PDF / Excel, each on its own permission) that open the existing export modal. The run page's app bar passes `overflowThreshold: 0` to
+`buildDetailsAppBarActions`, so its actions are always in the menu (Signatories stays an icon).
+
+**Not carried over / judgment calls:** columns hidden or pinned are not remembered between visits (no storage package); no keyboard navigation between cells; the web's
+client-side Excel export is replaced by the server's.
 
 ### Attendance Records file split
 
@@ -4433,3 +4483,4 @@ configuration. See [Reports catalogue and report screens](#reports-catalogue-and
 | One widget-test harness for several features (all providers and fakes wired, permissions denied by `feature\|action`, a stub route page that records what was opened) and a parameterised test over twin features | `test/helpers/offboarding_app.dart` + `test/widgets/offboarding_policy_screens_test.dart` |
 | Two features that are the same record under two names (list + filters + details + create/edit form + **Bulk Assign** and **Bulk** app-bar actions), where one generic list screen `<P>`, one details screen `<P, L>`, one form and one bulk-assign sheet take a config object (words, routes, feature key) and a repository; the thin per-feature files only name the providers | `EmployeePayItemsScreen<P>` + `EmployeePayItemDetailsScreen<P, L>` + `EmployeePayItemConfig` + `EmployeePayItemFormModal` + `EmployeePayItemBulkAssignModal` (batch multi-select and line items, one all-or-nothing call), configured by `EmployeeBenefitsScreen` / `EmployeeDeductionsScreen` — see the [Employee Benefits & Deductions case study](#employee-benefits--employee-deductions-libscreensemployees) |
 | A list + details feature whose details page folds the web's above-the-tabs block into its Overview tab (FAB = edit / delete / history, everything else in the app bar), polls while the record is processing, and reuses one include / exclude employee scope for several forms | `PayrollRunScreen` + `PayrollRunDetailsScreen` + `payroll_run_overview_tab.dart` + `PayrollRunDetailsProvider` + `payroll_run_form_providers.dart` — see the [Payroll Run case study](#payroll-run-libscreenspayroll) |
+| A spreadsheet-style editor: a virtualized two-way grid inside a `NestedScrollView` (frozen first column by painting it at the scroll offset, pinch zoom from a raw `Listener`, inline cell editor that commits on blur), whole-row saves the server recalculates, undo / redo, and a draggable summary sheet | `payroll_sheet_grid.dart` + `PayrollRunSheetProvider` + `payroll_sheet_breakdown_panel.dart` — see [Payroll Run Records](#payroll-run-records) |

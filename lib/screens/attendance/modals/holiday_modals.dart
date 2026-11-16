@@ -1190,7 +1190,7 @@ class _EmployeeOption extends StatelessWidget {
           ],
         ),
         if (subtitle.isNotEmpty)
-          Text(subtitle, style: Theme.of(context).textTheme.labelSmall),
+          Text(subtitle, style: Theme.of(context).textTheme.labelMedium),
       ],
     );
   }

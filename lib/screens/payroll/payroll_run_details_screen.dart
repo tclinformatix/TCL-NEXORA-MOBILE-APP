@@ -25,7 +25,6 @@ import 'modals/payroll_run_bank_advice_modal.dart';
 import 'modals/payroll_run_calculate_modal.dart';
 import 'modals/payroll_run_export_modal.dart';
 import 'modals/payroll_run_modals.dart';
-import 'payroll_disbursement_actions.dart';
 import 'payroll_run_detail_tabs.dart';
 import 'payroll_run_overview_tab.dart';
 import 'utils/payroll_disbursement_widgets.dart';
@@ -38,8 +37,8 @@ import 'utils/payroll_disbursement_widgets.dart';
 /// The workflow lives in the app bar — Signatories, Payroll Record, Calculate
 /// / Recalculate, Finalize, Disburse, Export PDF / Excel — and Edit, Delete
 /// and Audit History on the Overview tab's FAB. Paying happens on the Payroll
-/// Disbursement page, which Disburse opens on this run. The Payroll Run
-/// Records page is not in the app yet, so its button is a placeholder.
+/// Disbursement page, which Disburse opens on this run. Payroll Record opens
+/// the run's Records page.
 ///
 /// The screen creates its own [PayrollRunDetailsProvider], so each pushed page
 /// has its own state.
@@ -233,6 +232,20 @@ class _PayrollRunDetailsViewState extends State<_PayrollRunDetailsView>
     await _refreshList();
   }
 
+  /// The run's records: the Summary of Salary and the editable sheet. Edits
+  /// there change the run's totals and what its warnings say, so the page
+  /// reloads on the way back.
+  Future<void> _openRecords() async {
+    final provider = _provider;
+    await AppRoutes.navigatorKey.currentState?.pushNamed(
+      AppRoutes.payrollRunRecords,
+      arguments: provider.runId,
+    );
+    if (!mounted) return;
+    await provider.refresh();
+    await _refreshList();
+  }
+
   void _disburse() {
     final provider = _provider;
     if (provider.cannotDisburse) {
@@ -299,6 +312,9 @@ class _PayrollRunDetailsViewState extends State<_PayrollRunDetailsView>
     final signatories = run.signatoryDetails;
 
     return buildDetailsAppBarActions(
+      // Which actions apply changes with the run's state, so they all live in
+      // the menu and the bar does not reshuffle as the run moves along.
+      overflowThreshold: 0,
       signatories: signatories != null && signatories.layers.isNotEmpty
           ? DetailsBarAction(
               label: 'Signatories',
@@ -311,9 +327,7 @@ class _PayrollRunDetailsViewState extends State<_PayrollRunDetailsView>
           DetailsBarAction(
             label: 'Payroll Record',
             icon: Icons.table_rows_outlined,
-            onPressed: locked
-                ? null
-                : () => showPayrollNavigationPlaceholder('Payroll records'),
+            onPressed: locked ? null : _openRecords,
           ),
         if (run.canCalculate && can.calculate)
           DetailsBarAction(

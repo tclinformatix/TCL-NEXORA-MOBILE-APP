@@ -177,13 +177,13 @@ class PayrollRunOverviewTab extends StatelessWidget {
           ],
         ),
       if (!(provider.syncIssues?.isEmpty ?? true))
-        _SyncIssuesBanner(
+        PayrollSyncIssuesBanner(
           issues: provider.syncIssues!,
           canRecalculate: run.canRecalculate && can.calculate,
           canDismiss: can.update,
         ),
       if (!(provider.emergency?.isEmpty ?? true))
-        _EmergencyBanner(records: provider.emergency!),
+        PayrollEmergencyBanner(records: provider.emergency!),
       PayrollRunLifecycleStepper(run: run),
       if (run.canViewPayrollRecords) ...[
         _PayFlowCard(
@@ -413,23 +413,26 @@ class _SkipsBanner extends StatelessWidget {
 
 /// Payroll inputs (advances, loans, allowances, deductions, mess fooding, …)
 /// changed for some employees after this run was calculated, so their records
-/// no longer match. Recalculating the affected employees clears it.
-class _SyncIssuesBanner extends StatefulWidget {
+/// no longer match. Recalculating the affected employees clears it. Also shown
+/// on the run's Records page; it reads the page's [PayrollRunDetailsProvider].
+class PayrollSyncIssuesBanner extends StatefulWidget {
   final PayrollSyncIssues issues;
   final bool canRecalculate;
   final bool canDismiss;
 
-  const _SyncIssuesBanner({
+  const PayrollSyncIssuesBanner({
+    super.key,
     required this.issues,
     required this.canRecalculate,
     required this.canDismiss,
   });
 
   @override
-  State<_SyncIssuesBanner> createState() => _SyncIssuesBannerState();
+  State<PayrollSyncIssuesBanner> createState() =>
+      _PayrollSyncIssuesBannerState();
 }
 
-class _SyncIssuesBannerState extends State<_SyncIssuesBanner> {
+class _PayrollSyncIssuesBannerState extends State<PayrollSyncIssuesBanner> {
   bool _open = false;
 
   void _confirmRecalculate() {
@@ -573,17 +576,18 @@ class _SyncIssuesBannerState extends State<_SyncIssuesBanner> {
 }
 
 /// Emergency requests this payroll run should know about, grouped by what
-/// they need: payable now, need an advance, or advance not disbursed.
-class _EmergencyBanner extends StatefulWidget {
+/// they need: payable now, need an advance, or advance not disbursed. Also
+/// shown on the run's Records page.
+class PayrollEmergencyBanner extends StatefulWidget {
   final PayrollEmergencyRecords records;
 
-  const _EmergencyBanner({required this.records});
+  const PayrollEmergencyBanner({super.key, required this.records});
 
   @override
-  State<_EmergencyBanner> createState() => _EmergencyBannerState();
+  State<PayrollEmergencyBanner> createState() => _PayrollEmergencyBannerState();
 }
 
-class _EmergencyBannerState extends State<_EmergencyBanner> {
+class _PayrollEmergencyBannerState extends State<PayrollEmergencyBanner> {
   bool _open = false;
 
   @override
@@ -699,7 +703,7 @@ class _Legend extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(label.toUpperCase(), style: theme.textTheme.labelSmall),
+                  Text(label.toUpperCase(), style: theme.textTheme.labelMedium),
                   Text(
                     value,
                     style: theme.textTheme.bodySmall?.copyWith(
@@ -882,7 +886,7 @@ class _DisbursementCard extends StatelessWidget {
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    Text('paid', style: theme.textTheme.labelSmall),
+                    Text('paid', style: theme.textTheme.labelMedium),
                   ],
                 ),
               ],
@@ -979,7 +983,7 @@ class _RunProfileCard extends StatelessWidget {
 
   Widget _heading(ThemeData theme, String text) => Text(
     text.toUpperCase(),
-    style: theme.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.bold),
+    style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.bold),
   );
 
   @override
@@ -1291,7 +1295,7 @@ class _MoneyInsightsCardState extends State<_MoneyInsightsCard> {
             Divider(height: 1, color: theme.dividerColor),
             Text(
               'NET PAY BY LOCATION${w.inDisbursement ? '  (green = paid)' : ''}',
-              style: theme.textTheme.labelSmall?.copyWith(
+              style: theme.textTheme.labelMedium?.copyWith(
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -1358,7 +1362,7 @@ class _MoneyInsightsCardState extends State<_MoneyInsightsCard> {
             Divider(height: 1, color: theme.dividerColor),
             Text(
               'TAKE-HOME SPREAD',
-              style: theme.textTheme.labelSmall?.copyWith(
+              style: theme.textTheme.labelMedium?.copyWith(
                 fontWeight: FontWeight.bold,
               ),
             ),

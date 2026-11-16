@@ -483,6 +483,31 @@ class PayrollDisbursementDetailsProvider extends ChangeNotifier
     deselectAll();
   }
 
+  /// Arriving from the run's record sheet with people already ticked there:
+  /// ticks them here, whatever page they are on. Anyone no longer payable
+  /// (paid, or on hold) is left out.
+  Future<void> preselect(Set<String> employeeIds) async {
+    final runId = _runId;
+    if (runId == null || employeeIds.isEmpty || !canSelect) return;
+    try {
+      final everyone = await _repository.fetchRecords(
+        runId,
+        state: PayrollRecordState.payable,
+      );
+      final chosen = everyone.records.where(
+        (r) => r.isPayable && employeeIds.contains(r.employeeId),
+      );
+      _selectedRows
+        ..clear()
+        ..addEntries(chosen.map((r) => MapEntry(r.employeeId, r)));
+      if (_selectedRows.isEmpty) return;
+      enterSelectionMode();
+      selectAll(_selectedRows.keys);
+    } catch (_) {
+      // A selection that cannot be read just means nothing arrives ticked.
+    }
+  }
+
   /// Ticks everyone the current filter and search match, whatever page they
   /// are on, or clears them when they are all ticked already.
   Future<void> toggleSelectAllMatching() async {

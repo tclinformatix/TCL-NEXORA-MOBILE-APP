@@ -78,6 +78,7 @@ import '../screens/payroll/payroll_disbursement_details_screen.dart';
 import '../screens/payroll/payroll_disbursement_screen.dart';
 import '../screens/payroll/payroll_reports_screen.dart';
 import '../screens/payroll/payroll_run_details_screen.dart';
+import '../screens/payroll/payroll_run_records_screen.dart';
 import '../screens/payroll/payroll_run_screen.dart';
 import '../screens/payroll/payroll_settings_screen.dart';
 import '../screens/payroll/manual_tax_screen.dart';
@@ -281,6 +282,8 @@ class AppRoutes {
   static const String payrollRun = '/payroll/payroll-run-management';
   static const String payrollRunDetails =
       '/payroll/payroll-run-management-details';
+  static const String payrollRunRecords =
+      '/payroll/payroll-run-management-records';
   static const String payrollDisbursement = '/payroll/payroll-disbursement';
   static const String payrollDisbursementDetails =
       '/payroll/payroll-disbursement-details';
@@ -909,6 +912,10 @@ class AppRoutes {
     payrollRunDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return PayrollRunDetailsScreen(runId: args);
+    },
+    payrollRunRecords: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments as int;
+      return PayrollRunRecordsScreen(runId: args);
     },
     payrollDisbursement: (context) => const PayrollDisbursementScreen(),
     payrollDisbursementDetails: (context) {

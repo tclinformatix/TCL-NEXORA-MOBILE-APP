@@ -431,7 +431,7 @@ final ButtonStyle payrollCompactOutlinedStyle = OutlinedButton.styleFrom(
   visualDensity: VisualDensity.compact,
   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
   minimumSize: Size.zero,
-  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
 );
 
 /// Opens one [Expansible] at a time among those whose controllers it hands

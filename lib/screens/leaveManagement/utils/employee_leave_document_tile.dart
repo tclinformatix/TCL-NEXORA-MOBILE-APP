@@ -155,7 +155,7 @@ class EmployeeLeaveDocumentTile extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+        style: Theme.of(context).textTheme.labelMedium?.copyWith(
           color: colorScheme.onPrimaryContainer,
           fontWeight: FontWeight.w700,
         ),

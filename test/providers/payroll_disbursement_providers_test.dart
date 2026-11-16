@@ -217,6 +217,34 @@ void main() {
       expect(provider.selectedCount, 2);
     });
 
+    test(
+      'people ticked on the record sheet arrive ticked, on any page',
+      () async {
+        final repo = FakePayrollDisbursementRepository();
+        final provider = await _openRun(repo);
+
+        // E021 is on the second page; E999 is not in the run at all.
+        await provider.preselect({'E001', 'E021', 'E999'});
+
+        expect(provider.isSelectionMode, isTrue);
+        expect(provider.selectedRows.map((r) => r.employeeId), [
+          'E001',
+          'E021',
+        ]);
+        expect(provider.selectedCount, 2);
+      },
+    );
+
+    test('someone not on the payable list is left out', () async {
+      final repo = FakePayrollDisbursementRepository();
+      final provider = await _openRun(repo);
+
+      await provider.preselect({'E999'});
+
+      expect(provider.isSelectionMode, isFalse);
+      expect(provider.selectedCount, 0);
+    });
+
     test('a held salary cannot be ticked', () async {
       final repo = FakePayrollDisbursementRepository();
       final held = PayrollDisbursementRecord.fromJson(

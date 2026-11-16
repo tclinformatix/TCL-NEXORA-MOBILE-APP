@@ -142,6 +142,7 @@ Future<void> _expandFab(WidgetTester tester) async {
 Map<String, WidgetBuilder> _stubRoutes(List<String> opened) => {
   for (final route in [
     AppRoutes.payrollRunDetails,
+    AppRoutes.payrollRunRecords,
     AppRoutes.payrollDisbursementDetails,
   ])
     route: (context) {
@@ -609,9 +610,10 @@ void main() {
       );
       expect(find.text('Pay flow'), findsNothing);
       expect(find.text('Run profile'), findsOneWidget);
-      // One action: a plain icon, no menu.
-      expect(find.byTooltip('Calculate'), findsOneWidget);
-      expect(find.byTooltip('More actions'), findsNothing);
+      // Even one action lives in the menu: the bar never reshuffles.
+      expect(find.byTooltip('Calculate'), findsNothing);
+      await openMenu(tester);
+      expect(find.text('Calculate'), findsOneWidget);
     });
 
     testWidgets('the workflow is in the app bar, by status and permission', (
@@ -640,23 +642,21 @@ void main() {
         tester,
         denied: {PermissionAction.calculate, PermissionAction.finalize},
       );
-      // Three actions left: compact icons.
-      expect(find.byTooltip('More actions'), findsNothing);
-      expect(find.byTooltip('Payroll Record'), findsOneWidget);
-      expect(find.byTooltip('Recalculate'), findsNothing);
-      expect(find.byTooltip('Finalize'), findsNothing);
+      // Still a menu, just a shorter one.
+      expect(find.byTooltip('Payroll Record'), findsNothing);
+      await openMenu(tester);
+      expect(find.text('Payroll Record'), findsOneWidget);
+      expect(find.text('Recalculate'), findsNothing);
+      expect(find.text('Finalize'), findsNothing);
     });
 
-    testWidgets('Payroll Record is a placeholder for now', (tester) async {
-      await open(tester);
+    testWidgets('Payroll Record opens the records page', (tester) async {
+      final opened = <String>[];
+      await open(tester, routes: _stubRoutes(opened));
       await openMenu(tester);
       await tester.tap(find.text('Payroll Record'));
-      await _showToast(tester);
-      expect(
-        find.text('Payroll records is not available in the app yet.'),
-        findsOneWidget,
-      );
-      await _settleToasts(tester);
+      await tester.pumpAndSettle();
+      expect(opened, ['${AppRoutes.payrollRunRecords}:5']);
     });
 
     testWidgets('Finalize asks first, then moves the run on', (tester) async {

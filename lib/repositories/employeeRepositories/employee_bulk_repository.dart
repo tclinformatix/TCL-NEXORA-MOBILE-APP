@@ -49,6 +49,12 @@ class EmployeeBulkEndpoints {
     ApiEndpoints.companyDesignationBaseUrl,
   );
 
+  /// The run record sheet's bulk update (`payroll-records/bulk/…`). An upload
+  /// belongs to one run, which travels as `payroll_run_id`.
+  static const payrollRecords = EmployeeBulkEndpoints(
+    ApiEndpoints.payrollRecordsBulkBaseUrl,
+  );
+
   String get options => '$baseUrl/options/';
   String template(EmployeeBulkFormat format) =>
       '$baseUrl/template/${format.segment}/';
@@ -267,6 +273,16 @@ class CompanyDesignationBulkRepository extends EmployeeBulkRepository {
     required super.downloadManager,
     super.backend,
   }) : super(endpoints: EmployeeBulkEndpoints.companyDesignations);
+}
+
+/// The Payroll Run record sheet's bulk update: the same framework, scoped to
+/// one run (`payroll_run_id`, passed as `params` with the template and upload).
+class PayrollRecordBulkRepository extends EmployeeBulkRepository {
+  PayrollRecordBulkRepository({
+    required super.apiService,
+    required super.downloadManager,
+    super.backend,
+  }) : super(endpoints: EmployeeBulkEndpoints.payrollRecords);
 }
 
 /// Mess Fooding collection records' bulk upload. It replaced the one-off

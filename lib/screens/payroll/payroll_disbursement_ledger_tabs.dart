@@ -351,7 +351,7 @@ class _TraceStep extends StatelessWidget {
                 Expanded(
                   child: Text(
                     label.toUpperCase(),
-                    style: theme.textTheme.labelSmall,
+                    style: theme.textTheme.labelMedium,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),

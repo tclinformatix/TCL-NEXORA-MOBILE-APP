@@ -378,6 +378,12 @@ Future<void> main() async {
           ),
         ),
         Provider(
+          create: (context) => PayrollRecordBulkRepository(
+            apiService: context.read<ApiService>(),
+            downloadManager: context.read<DownloadManager>(),
+          ),
+        ),
+        Provider(
           create: (context) =>
               EmployeeBenefitRepository(apiService: context.read<ApiService>()),
         ),

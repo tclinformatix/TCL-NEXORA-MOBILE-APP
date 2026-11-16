@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/audit_history_models.dart';
+import '../../models/employee/employee_bulk_models.dart';
 import '../../models/payroll/payroll_disbursement_models.dart';
 import '../../models/payroll/payroll_run_models.dart';
 import '../../models/permission_models.dart';
@@ -43,6 +44,15 @@ class PayrollRunPermissions {
   bool finalize = false;
   bool markAsPay = false;
 
+  /// The record sheet: a changed Monthly Salary needs `edit-monthly-salary` on
+  /// top of `update`, and the bulk update one grant per file format (the
+  /// umbrella `bulk-upload` counts for all three).
+  bool editMonthlySalary = false;
+  bool bulkUpload = false;
+  bool bulkUploadExcel = false;
+  bool bulkUploadCsv = false;
+  bool bulkUploadJson = false;
+
   /// `payroll-disbursement`'s own grants.
   bool disbursementView = false;
   bool disbursementMarkAsPay = false;
@@ -58,6 +68,20 @@ class PayrollRunPermissions {
 
   bool get canExport => export || excelExport;
 
+  /// The formats the bulk update may be uploaded in.
+  List<EmployeeBulkFormat> get bulkFormats => [
+    for (final format in EmployeeBulkFormat.values)
+      if (bulkUpload ||
+          switch (format) {
+            EmployeeBulkFormat.xlsx => bulkUploadExcel,
+            EmployeeBulkFormat.csv => bulkUploadCsv,
+            EmployeeBulkFormat.json => bulkUploadJson,
+          })
+        format,
+  ];
+
+  bool get canBulkUpload => bulkFormats.isNotEmpty;
+
   /// Raising a letter is `create` on `bank-advice` or on the run feature.
   bool get canGenerateAdvice => create || bankAdviceCreate;
 
@@ -66,6 +90,8 @@ class PayrollRunPermissions {
     auditView = auditViewModel = false;
     export = excelExport = exportSystemGenerated = false;
     simulate = calculate = finalize = markAsPay = false;
+    editMonthlySalary = bulkUpload = false;
+    bulkUploadExcel = bulkUploadCsv = bulkUploadJson = false;
     disbursementView = disbursementMarkAsPay = bankAdviceCreate = false;
   }
 
@@ -93,6 +119,11 @@ class PayrollRunPermissions {
           PermissionAction.calculate,
           PermissionAction.finalize,
           PermissionAction.markAsPay,
+          PermissionAction.editMonthlySalary,
+          PermissionAction.bulkUpload,
+          PermissionAction.bulkUploadExcel,
+          PermissionAction.bulkUploadCsv,
+          PermissionAction.bulkUploadJson,
         ])
           PermissionCheckRequest(run, action),
         PermissionCheckRequest(disbursement, PermissionAction.view),
@@ -147,6 +178,16 @@ class PayrollRunPermissions {
           finalize = true;
         case PermissionAction.markAsPay:
           markAsPay = true;
+        case PermissionAction.editMonthlySalary:
+          editMonthlySalary = true;
+        case PermissionAction.bulkUpload:
+          bulkUpload = true;
+        case PermissionAction.bulkUploadExcel:
+          bulkUploadExcel = true;
+        case PermissionAction.bulkUploadCsv:
+          bulkUploadCsv = true;
+        case PermissionAction.bulkUploadJson:
+          bulkUploadJson = true;
       }
     }
   }

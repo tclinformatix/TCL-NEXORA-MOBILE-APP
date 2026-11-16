@@ -3,6 +3,7 @@ import 'package:nexora/models/audit_history_models.dart';
 import 'package:nexora/models/payroll/payroll_cost_center_models.dart';
 import 'package:nexora/models/payroll/payroll_disbursement_models.dart';
 import 'package:nexora/models/payroll/payroll_run_models.dart';
+import 'package:nexora/models/payroll/payroll_run_records_models.dart';
 import 'package:nexora/models/payroll/payroll_run_simulation_models.dart';
 import 'package:nexora/models/utils_paginated_list_model.dart';
 import 'package:nexora/repositories/payrollRepositories/bank_advice_repository.dart';
@@ -339,6 +340,114 @@ PayrollRunCandidate candidate(
 
 /// Records what the screens ask for and serves canned data. A method set to
 /// fail throws [failure].
+/// One row of the record sheet, as `payroll-records/fetch-all/` sends it.
+Map<String, dynamic> sheetRecordJson({
+  int id = 11,
+  String employeeId = 'EMP-001',
+  String name = 'Anika Rahman',
+  String location = 'Head Office',
+  bool paid = false,
+  String basis = 'FULL',
+}) => {
+  'id': id,
+  'employee': 100 + id,
+  'employee_id_display': employeeId,
+  'employee_name': name,
+  'employee_designation': 'Officer',
+  'employee_department': 'Accounts',
+  'employee_payroll_location': location,
+  'employee_payroll_location_id': location == 'Head Office' ? 1 : 2,
+  'employee_location_short': location == 'Head Office' ? 'HO' : 'P2',
+  'employee_working_location': location,
+  'employee_joining_date': '2020-01-15',
+  'salary_basis': basis,
+  'base_salary': '30000.00',
+  'total_allowances': '20000.00',
+  'gross_salary': '50000.00',
+  'total_income': '49500.00',
+  'total': '2500.00',
+  'total_deductions': '8000.00',
+  'net_salary': '42000.00',
+  'total_days_in_the_month': 30,
+  'total_working_days': 26,
+  'days_present': 24,
+  'days_absent': 1,
+  'days_late': 1,
+  'days_half_day': 0,
+  'days_on_leave': 0,
+  'days_unrecorded': 0,
+  'weekly_holidays': 4,
+  'special_holidays': 0,
+  'unpaid_days': 0,
+  'overtime_hours': 0,
+  'allowances': {'House Rent': '15000.00', 'Medical': '5000.00'},
+  'overtime': <String, dynamic>{},
+  'bonuses': <String, dynamic>{},
+  'attendance_deductions': {'Late Deduction': '500.00', 'Absent Deduction': 0},
+  'unpaid_attendance': <String, dynamic>{},
+  'tax_deductions': {'Monthly Tax': '2500.00'},
+  'loan_deductions': {'Car Loan': '5000.00'},
+  'advance_deductions': <String, dynamic>{},
+  'regular_deductions': <String, dynamic>{},
+  'outstanding_deductions': <String, dynamic>{},
+  'outstanding_deductions_for_current_month': <String, dynamic>{},
+  'arrears_owed_at_period_start': <String, dynamic>{},
+  'remaining_amount_after_company_tax_policy': <String, dynamic>{},
+  'carried_by_family': <String, dynamic>{},
+  'leave': <String, dynamic>{},
+  'deduction_order': {
+    'loan_deductions': ['Car Loan'],
+    'tax_deductions': ['Monthly Tax'],
+  },
+  'remarks': '',
+  'is_paid': paid,
+  'amount_paid': paid ? '42000.00' : '0.00',
+  'line_items': [
+    {
+      'line_item_type': 'ALLOWANCE',
+      'description': 'House Rent',
+      'amount': '15000.00',
+    },
+  ],
+  'outstanding_items': <dynamic>[],
+};
+
+/// `run-summary/`: two locations, one table.
+Map<String, dynamic> payrollRunSummaryJson() => {
+  'title': 'Summary of Salary',
+  'subtitle': 'HO, P2 for January - 2026',
+  'company_name': 'Tanvir Constructions',
+  'columns': [
+    {'key': 'Head Office', 'header': 'HO'},
+    {'key': 'Plant 2', 'header': 'P2'},
+  ],
+  'tables': [
+    {
+      'title': 'Particulars',
+      'rows': [
+        {
+          'label': 'Month',
+          'is_text': true,
+          'text': "Jan'26",
+          'is_total': false,
+        },
+        {
+          'label': 'Gross Salary',
+          'is_total': false,
+          'values': {'Head Office': '50000.50', 'Plant 2': '2.50'},
+          'total': '50003.00',
+        },
+        {
+          'label': 'Net Payable',
+          'is_total': true,
+          'values': {'Head Office': '42000', 'Plant 2': '0'},
+          'total': '42000',
+        },
+      ],
+    },
+  ],
+};
+
 class FakePayrollRunRepository extends Fake implements PayrollRunRepository {
   List<PayrollRunListItem> runs;
   Map<String, dynamic> detailJson;
@@ -377,6 +486,7 @@ class FakePayrollRunRepository extends Fake implements PayrollRunRepository {
   PayrollRunCoverage coverage = const PayrollRunCoverage();
   PayrollCalculationSkips skips = const PayrollCalculationSkips();
   PayrollSyncIssues syncIssues = const PayrollSyncIssues();
+  PayrollEmergencyRecords emergency = const PayrollEmergencyRecords();
   PayrollErpReadiness readiness = const PayrollErpReadiness();
   List<PayrollSimulationRow> simulations = const [];
   bool saveChangesTotals = false;
@@ -682,7 +792,109 @@ class FakePayrollRunRepository extends Fake implements PayrollRunRepository {
   @override
   Future<PayrollEmergencyRecords> fetchEmergencyRecords(int runId) async {
     _guard('fetchEmergencyRecords');
-    return const PayrollEmergencyRecords();
+    return emergency;
+  }
+
+  // ── The run's records ──
+
+  PayrollRunSummary summary = PayrollRunSummary.fromJson(
+    payrollRunSummaryJson(),
+  );
+  List<Map<String, dynamic>> sheetRows = [
+    sheetRecordJson(),
+    sheetRecordJson(
+      id: 12,
+      employeeId: 'EMP-002',
+      name: 'Babul Mia',
+      location: 'Plant 2',
+    ),
+  ];
+  final List<List<Map<String, dynamic>>> sheetSaves = [];
+  final List<int> deletedRecords = [];
+  final List<List<String>> addedEmployees = [];
+  List<PayrollAddableEmployee> addable = const [
+    PayrollAddableEmployee(
+      employeeId: 'EMP-009',
+      name: 'Dilruba Khan',
+      designation: 'Clerk',
+      department: 'Accounts',
+      location: 'Head Office',
+    ),
+  ];
+
+  @override
+  Future<PayrollRunSummary> fetchRunSummary(int runId) async {
+    _guard('fetchRunSummary');
+    return summary;
+  }
+
+  @override
+  Future<List<PayrollSheetRecord>> fetchSheetRecords(int runId) async {
+    _guard('fetchSheetRecords');
+    return [
+      for (final r in sheetRows) PayrollSheetRecord({...r}),
+    ];
+  }
+
+  /// Answers as the server does: the row, recalculated (here: net 1234).
+  @override
+  Future<List<PayrollSheetRecord>> updateSheetRecords(
+    List<Map<String, dynamic>> rows,
+  ) async {
+    _guard('updateSheetRecords');
+    sheetSaves.add(rows);
+    final saved = <PayrollSheetRecord>[];
+    for (final row in rows) {
+      final index = sheetRows.indexWhere((r) => r['id'] == row['id']);
+      final next = {
+        ...sheetRows[index],
+        for (final key in const [
+          'base_salary',
+          'days_present',
+          'days_absent',
+          'days_late',
+          'days_half_day',
+          'days_on_leave',
+          'allowances',
+          'loan_deductions',
+          'advance_deductions',
+          'remarks',
+          'employee_payroll_location_id',
+        ])
+          if (row.containsKey(key)) key: row[key],
+        'net_salary': '1234.00',
+      };
+      sheetRows[index] = next;
+      saved.add(PayrollSheetRecord(next));
+    }
+    return saved;
+  }
+
+  @override
+  Future<void> deleteRecord(int recordId) async {
+    _guard('deleteRecord');
+    deletedRecords.add(recordId);
+    sheetRows.removeWhere((r) => r['id'] == recordId);
+  }
+
+  @override
+  Future<List<PayrollAddableEmployee>> fetchAddableEmployees(
+    int runId, {
+    int? locationId,
+    String? search,
+  }) async {
+    _guard('fetchAddableEmployees');
+    return addable;
+  }
+
+  @override
+  Future<PayrollAddEmployeesResult> addEmployees(
+    int runId,
+    List<String> employeeIds,
+  ) async {
+    _guard('addEmployees');
+    addedEmployees.add(employeeIds);
+    return const PayrollAddEmployeesResult(message: '1 employee(s) added.');
   }
 
   @override

@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 import '../../models/audit_history_models.dart';
 import '../../models/payroll/payroll_disbursement_models.dart';
 import '../../models/payroll/payroll_run_models.dart';
+import '../../models/payroll/payroll_run_records_models.dart';
 import '../../models/payroll/payroll_run_simulation_models.dart';
 import '../../services/api_service.dart';
 import '../../services/download_manager.dart';
@@ -527,6 +528,116 @@ class PayrollRunRepository {
         ApiEndpoints.emergencyAdvancePayoutForRun,
         'Failed to load the emergency requests',
         query: {'payroll_run_id': runId},
+      ),
+    );
+  }
+
+  // ── The run's records ─────────────────────────────────────────────────────
+
+  /// The run export's Summary of Salary page, over the saved records.
+  Future<PayrollRunSummary> fetchRunSummary(int runId) async {
+    return PayrollRunSummary.fromJson(
+      await _getMap(
+        ApiEndpoints.payrollRunSummary('$runId'),
+        'Failed to load the payroll summary',
+      ),
+    );
+  }
+
+  /// Every record of the run, unpaged: the sheet edits the whole run.
+  Future<List<PayrollSheetRecord>> fetchSheetRecords(int runId) async {
+    final decoded = await _get(
+      ApiEndpoints.payrollRecordsFetchAll,
+      'Failed to load the payroll records',
+      query: {'payroll_run_id': runId, 'payroll_run': runId},
+    );
+    final list = decoded is List ? decoded : const [];
+    return [
+      for (final item in list)
+        if (item is Map<String, dynamic>) PayrollSheetRecord(item),
+    ];
+  }
+
+  /// Saves whole rows (see [PayrollSheetRecord.savePayload]); the answer is
+  /// every row as the server recalculated it.
+  Future<List<PayrollSheetRecord>> updateSheetRecords(
+    List<Map<String, dynamic>> rows,
+  ) async {
+    final response = await _apiService.patch(
+      ApiEndpoints.payrollRecordsUpdate,
+      data: {'payroll_records': rows},
+      requiresAuth: true,
+      backend: backend,
+    );
+    final decoded = _apiService.safeDecode(response.data);
+    if (!_isOk(response.statusCode)) {
+      // A refused row says why in `failed_updates`, not in `error`.
+      var message = _apiService.extractMessage(decoded);
+      if (decoded is Map && decoded['failed_updates'] is List) {
+        final first = (decoded['failed_updates'] as List)
+            .whereType<Map>()
+            .map((f) => f['error']?.toString() ?? '')
+            .firstWhere((e) => e.isNotEmpty, orElse: () => '');
+        if (first.isNotEmpty) message = first;
+      }
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: message ?? 'Failed to save the change',
+        details: decoded is Map<String, dynamic> ? decoded : null,
+      );
+    }
+    return [
+      if (decoded is List)
+        for (final item in decoded)
+          if (item is Map<String, dynamic>) PayrollSheetRecord(item),
+    ];
+  }
+
+  Future<void> deleteRecord(int recordId) async {
+    final response = await _apiService.delete(
+      ApiEndpoints.payrollRecordDelete('$recordId'),
+      requiresAuth: true,
+      backend: backend,
+    );
+    if (!_isOk(response.statusCode)) {
+      throw _failure(
+        response.statusCode,
+        _apiService.safeDecode(response.data),
+        'Failed to delete the payroll record',
+      );
+    }
+  }
+
+  /// Who could still join the (already calculated) run.
+  Future<List<PayrollAddableEmployee>> fetchAddableEmployees(
+    int runId, {
+    int? locationId,
+    String? search,
+  }) async {
+    final decoded = await _get(
+      ApiEndpoints.payrollRunAddableEmployees('$runId'),
+      'Failed to load the eligible employees',
+      query: _query({'location_ids': locationId, 'search': search}),
+    );
+    return [
+      if (decoded is List)
+        for (final item in decoded)
+          if (item is Map<String, dynamic>)
+            PayrollAddableEmployee.fromJson(item),
+    ];
+  }
+
+  /// Adds these employees and calculates only them; everyone else's record,
+  /// manual edits included, is left as it is.
+  Future<PayrollAddEmployeesResult> addEmployees(
+    int runId,
+    List<String> employeeIds,
+  ) async {
+    return PayrollAddEmployeesResult.fromJson(
+      await _post(
+        ApiEndpoints.payrollRunAddEmployees('$runId'),
+        'Failed to add the employees',
+        body: {'employee_ids': employeeIds, 'location_ids': const <int>[]},
       ),
     );
   }

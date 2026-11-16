@@ -99,7 +99,7 @@ class _LeavePolicyApprovalWorkflowState
                         color: AppTheme.secondaryColor,
                         fontSize: Theme.of(
                           context,
-                        ).textTheme.labelSmall?.fontSize,
+                        ).textTheme.labelMedium?.fontSize,
                       ),
                     ],
                     const SizedBox(width: 6),

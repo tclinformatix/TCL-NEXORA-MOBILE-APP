@@ -53,7 +53,7 @@ class SalaryAppraisalEmployeeOptionRow extends StatelessWidget {
             GenericChip(
               label: employee.employeeId,
               color: Colors.grey,
-              fontSize: theme.textTheme.labelSmall?.fontSize,
+              fontSize: theme.textTheme.labelMedium?.fontSize,
             ),
           ],
         ),

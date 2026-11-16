@@ -75,7 +75,7 @@ class _PayrollSimulationResultViewState
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         KpiGrid(
-          baseRatio: 1.35,
+          baseRatio: 1.5,
           tiles: [
             AnalyticsKpiTile(
               icon: Icons.groups_outlined,
@@ -367,7 +367,7 @@ class _RecordBreakdown extends StatelessWidget {
       children: [
         Text(
           title.toUpperCase(),
-          style: theme.textTheme.labelSmall?.copyWith(
+          style: theme.textTheme.labelMedium?.copyWith(
             color: color,
             fontWeight: FontWeight.bold,
           ),
@@ -931,7 +931,7 @@ class _ComponentTile extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             'CONTRIBUTING EMPLOYEES',
-            style: theme.textTheme.labelSmall?.copyWith(
+            style: theme.textTheme.labelMedium?.copyWith(
               fontWeight: FontWeight.bold,
             ),
           ),

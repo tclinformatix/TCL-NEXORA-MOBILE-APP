@@ -522,12 +522,12 @@ class _ComparisonTable extends StatelessWidget {
                         comparison.difference > 0)
                       Text(
                         'Highest net',
-                        style: theme.textTheme.labelSmall?.copyWith(
+                        style: theme.textTheme.labelMedium?.copyWith(
                           color: Colors.green,
                         ),
                       ),
                     if (!s.isActive)
-                      Text('Inactive', style: theme.textTheme.labelSmall),
+                      Text('Inactive', style: theme.textTheme.labelMedium),
                   ],
                 ),
               ),

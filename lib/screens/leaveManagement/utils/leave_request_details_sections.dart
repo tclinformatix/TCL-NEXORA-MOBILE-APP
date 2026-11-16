@@ -265,7 +265,7 @@ class _LeaveRequestDetailsSectionsState
               trailingBadge: GenericChip(
                 label: 'Attached',
                 color: Colors.blue,
-                fontSize: Theme.of(context).textTheme.labelSmall?.fontSize,
+                fontSize: Theme.of(context).textTheme.labelMedium?.fontSize,
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               ),
               networkImageUrl: document.documentUrl,

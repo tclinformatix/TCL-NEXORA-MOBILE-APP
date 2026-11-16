@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/payrollProviders/payroll_disbursement_details_provider.dart';
-import '../../widgets/general/show_toast_message.dart';
 import 'modals/payroll_disbursement_hold_modals.dart';
 import 'modals/payroll_disbursement_pay_modal.dart';
 
@@ -60,14 +59,5 @@ Future<void> openPayrollHoldSheet(BuildContext context) async {
   await provider.holdSelected(
     category: request.category,
     reason: request.reason,
-  );
-}
-
-/// The Payroll Run screen is not in the app yet; anything that would open it
-/// says so instead of doing nothing.
-void showPayrollNavigationPlaceholder(String destination) {
-  CustomToast.showToast(
-    '$destination is not available in the app yet.',
-    type: ToastType.info,
   );
 }

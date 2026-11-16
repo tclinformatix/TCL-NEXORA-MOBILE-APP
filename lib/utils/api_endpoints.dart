@@ -2576,6 +2576,27 @@ class ApiEndpoints {
       '/service_payroll/payroll-sync-issues/$pk/dismiss/';
   static const String payrollRecordsRecalculate =
       '/service_payroll/payroll-records/recalculate/';
+
+  // The run's record sheet (`payroll-records`, service_payroll): the whole run
+  // in one read, edits sent back as whole rows, and the job-based bulk update
+  // scoped to the run by `payroll_run_id`.
+  static const String payrollRecordsBaseUrl =
+      '/service_payroll/payroll-records';
+  static const String payrollRecordsFetchAll =
+      '$payrollRecordsBaseUrl/fetch-all/';
+  static const String payrollRecordsUpdate = '$payrollRecordsBaseUrl/update/';
+  static String payrollRecordDelete(String pk) =>
+      '$payrollRecordsBaseUrl/$pk/delete/';
+  static const String payrollRecordsBulkBaseUrl =
+      '$payrollRecordsBaseUrl/bulk';
+  // The run export's "Summary of Salary" page as JSON, and the add-employees
+  // pair (who could still join an already-calculated run, then adding them).
+  static String payrollRunSummary(String pk) =>
+      '$payrollRunBaseUrl/$pk/run-summary/';
+  static String payrollRunAddableEmployees(String pk) =>
+      '$payrollRunBaseUrl/$pk/addable-employees/';
+  static String payrollRunAddEmployees(String pk) =>
+      '$payrollRunBaseUrl/$pk/add-employees/';
   static const String emergencyAdvancePayoutForRun =
       '$emergencyAdvancePayoutBaseUrl/for-run/';
 

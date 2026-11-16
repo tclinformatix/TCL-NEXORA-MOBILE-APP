@@ -563,7 +563,7 @@ class _AssetPreviewTile extends StatelessWidget {
         Text(
           asset.dimensions,
           textAlign: TextAlign.center,
-          style: theme.textTheme.labelSmall,
+          style: theme.textTheme.labelMedium,
         ),
         const SizedBox(height: 6),
         InkWell(

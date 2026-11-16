@@ -445,7 +445,7 @@ class _Line extends StatelessWidget {
                     GenericChip(
                       label: line.code,
                       color: color,
-                      fontSize: theme.textTheme.labelSmall?.fontSize,
+                      fontSize: theme.textTheme.labelMedium?.fontSize,
                     ),
                 ],
               ),

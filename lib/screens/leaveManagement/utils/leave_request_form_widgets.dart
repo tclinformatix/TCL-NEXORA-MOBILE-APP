@@ -212,7 +212,7 @@ class LeaveBalanceBreakdownCard extends StatelessWidget {
           Text(
             label.toUpperCase(),
             textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.labelSmall,
+            style: Theme.of(context).textTheme.labelMedium,
           ),
           const SizedBox(height: 4),
           Text(

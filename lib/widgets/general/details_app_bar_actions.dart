@@ -47,17 +47,22 @@ class DetailsBarAction {
 /// opens the signatory modal) and the screen's other [actions].
 ///
 /// How many there are decides how they are drawn, so a screen with many never
-/// crowds the title out:
+/// crowds the title out. With the default [overflowThreshold] of 3:
 ///  * more than 3, counting [signatories]: [signatories] stays an icon and every
 ///    other action moves into one overflow menu;
 ///  * exactly 3: three icon buttons, at compact visual density;
 ///  * fewer: ordinary icon buttons.
+///
+/// [overflowThreshold] is how many actions may stay icons before the others fold
+/// into the menu. A screen whose actions change with the record's state can pass
+/// 0 so they are always in the menu and the bar never reshuffles.
 List<Widget> buildDetailsAppBarActions({
   DetailsBarAction? signatories,
   List<DetailsBarAction> actions = const [],
+  int overflowThreshold = 3,
 }) {
   final total = actions.length + (signatories == null ? 0 : 1);
-  final overflow = total > 3;
+  final overflow = total > overflowThreshold;
   final density = total == 3 ? VisualDensity.compact : VisualDensity.standard;
 
   Widget compactIfNeeded(Widget child) => total == 3

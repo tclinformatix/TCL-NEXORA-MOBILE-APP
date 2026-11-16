@@ -14,6 +14,7 @@ import '../../widgets/general/details_app_bar_actions.dart';
 import '../../widgets/general/no_permission.dart';
 import '../../widgets/general/text_item_display_widgets.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
+import 'payroll_disbursement_handoff.dart';
 import 'payroll_disbursement_ledger_tabs.dart';
 import 'payroll_disbursement_overview_tab.dart';
 import 'payroll_disbursement_records_tab.dart';
@@ -81,6 +82,9 @@ class _PayrollDisbursementDetailsScreenState
         // state: the Overview's "Ready to Pay" tile and the tab titles.
         _provider.fetchToPay(),
       ]);
+      // People ticked on the run's record sheet, once.
+      final ticked = PayrollDisbursementHandoff.take(widget.runId);
+      if (ticked.isNotEmpty && mounted) await _provider.preselect(ticked);
     });
   }
 

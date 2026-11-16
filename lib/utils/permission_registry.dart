@@ -222,6 +222,10 @@ class PermissionAction {
   static const excelExport = "excel_export";
   static const bulkUpload = "bulk-upload";
 
+  /// Payroll Run's record sheet: changing an employee's Monthly Salary on it
+  /// needs this on top of `update` (the server refuses the save otherwise).
+  static const editMonthlySalary = "edit-monthly-salary";
+
   /// The job-based bulk upload framework gates every route with one action
   /// per format; employees only have the Excel one.
   static const bulkUploadExcel = "bulk-upload-excel";

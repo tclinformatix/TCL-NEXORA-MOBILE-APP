@@ -402,7 +402,7 @@ class _ResultMetric extends StatelessWidget {
                 ),
                 Text(
                   description,
-                  style: Theme.of(context).textTheme.labelSmall,
+                  style: Theme.of(context).textTheme.labelMedium,
                 ),
               ],
             ),

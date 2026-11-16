@@ -19,6 +19,7 @@ Future<void> _pump(
   WidgetTester tester, {
   DetailsBarAction? signatories,
   List<DetailsBarAction> actions = const [],
+  int overflowThreshold = 3,
 }) async {
   tester.view.physicalSize = const Size(600, 800);
   tester.view.devicePixelRatio = 1;
@@ -31,6 +32,7 @@ Future<void> _pump(
           actions: buildDetailsAppBarActions(
             signatories: signatories,
             actions: actions,
+            overflowThreshold: overflowThreshold,
           ),
         ),
       ),
@@ -41,6 +43,33 @@ Future<void> _pump(
 Finder get _overflow => find.byTooltip('More actions');
 
 void main() {
+  group('with an overflow threshold of 0', () {
+    testWidgets('even one action is in the menu', (tester) async {
+      await _pump(tester, actions: [_action('Export')], overflowThreshold: 0);
+      expect(find.byTooltip('Export'), findsNothing);
+      await tester.tap(_overflow);
+      await tester.pumpAndSettle();
+      expect(find.text('Export'), findsOneWidget);
+    });
+
+    testWidgets('Signatories stays an icon, the rest fold away', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        signatories: _action('Signatories'),
+        actions: [_action('Export'), _action('Print')],
+        overflowThreshold: 0,
+      );
+      expect(find.byTooltip('Signatories'), findsOneWidget);
+      expect(find.byTooltip('Export'), findsNothing);
+      await tester.tap(_overflow);
+      await tester.pumpAndSettle();
+      expect(find.text('Export'), findsOneWidget);
+      expect(find.text('Print'), findsOneWidget);
+    });
+  });
+
   group('under three actions', () {
     testWidgets('are ordinary icon buttons, Signatories first', (tester) async {
       await _pump(
