@@ -1233,7 +1233,7 @@ List<PayrollSheetColumn> buildPayrollSheetColumns(
         key: 'action',
         header: 'Action',
         category: 'summary',
-        width: 96,
+        width: 100,
         tall: true,
         kind: PayrollColumnKind.actions,
       ),

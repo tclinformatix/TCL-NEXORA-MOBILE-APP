@@ -215,6 +215,45 @@ void main() {
       expect(find.text('-'), findsWidgets);
     });
 
+    testWidgets('the tables are plain, wrap long text and scroll sideways', (
+      tester,
+    ) async {
+      final repo = FakePayrollRunRepository(detailJson: payrollRunDetailJson());
+      final json = payrollRunSummaryJson();
+      const longLabel =
+          'Provident fund contribution deducted from the employee and '
+          'the company share together, per policy';
+      ((json['tables'] as List).first['rows'] as List).add({
+        'label': longLabel,
+        'is_total': false,
+        'values': {'Head Office': '1', 'Plant 2': '2'},
+        'total': '3',
+      });
+      repo.summary = PayrollRunSummary.fromJson(json);
+      await _pump(tester, repo, size: const Size(420, 900));
+      await tester.tap(find.text('Summary'));
+      await tester.pumpAndSettle();
+
+      // One table, scrolling as a whole: nothing is frozen beside it.
+      expect(find.byType(Table), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w is SingleChildScrollView &&
+              w.scrollDirection == Axis.horizontal,
+        ),
+        findsOneWidget,
+      );
+      // The long label wraps inside its column (capped at 3 lines) instead of
+      // stretching it or being cut to one line.
+      final label = tester.widget<Text>(find.text(longLabel));
+      expect(label.maxLines, 3);
+      final size = tester.getSize(find.text(longLabel));
+      expect(size.width, lessThanOrEqualTo(180));
+      expect(size.height, greaterThan(20));
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('a summary with no records says so', (tester) async {
       final repo = FakePayrollRunRepository(detailJson: payrollRunDetailJson());
       repo.summary = PayrollRunSummary.fromJson({'tables': <dynamic>[]});
@@ -500,6 +539,27 @@ void main() {
       expect(_grid(tester).zoom, greaterThan(1.5));
     });
 
+    testWidgets('zoomed out, the row icons shrink with the sheet', (
+      tester,
+    ) async {
+      await _openSheet(tester, size: const Size(6000, 900));
+      final recalculate = find.byKey(const ValueKey('recalculate-11'));
+      final delete = find.byKey(const ValueKey('delete-11'));
+      final full = tester.getSize(recalculate).width;
+      final gap =
+          tester.getCenter(delete).dx - tester.getCenter(recalculate).dx;
+
+      _grid(tester).zoomBy(0.5);
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull, reason: 'no RenderFlex overflow');
+      expect(tester.getSize(recalculate).width, closeTo(full / 2, 0.5));
+      expect(
+        tester.getCenter(delete).dx - tester.getCenter(recalculate).dx,
+        closeTo(gap / 2, 0.5),
+      );
+    });
+
     testWidgets('scrolling the sheet slides the app bar away, and back', (
       tester,
     ) async {
@@ -654,7 +714,7 @@ void main() {
       testWidgets('delete asks first, then takes the row out', (tester) async {
         final repo = await _openSheet(tester);
         await scrollRight(tester);
-        await tester.tap(find.byTooltip('Delete record').first);
+        await tester.tap(find.byKey(const ValueKey('delete-11')).first);
         await tester.pumpAndSettle();
         expect(repo.deletedRecords, isEmpty);
         await tester.tap(find.text('Delete').last);
@@ -670,7 +730,7 @@ void main() {
       ) async {
         final repo = await _openSheet(tester);
         await scrollRight(tester);
-        await tester.tap(find.byTooltip('Recalculate record').first);
+        await tester.tap(find.byKey(const ValueKey('recalculate-11')).first);
         await tester.pumpAndSettle();
         expect(repo.calls, isNot(contains('recalculateRecords:11')));
         await tester.tap(find.text('Recalculate').last);

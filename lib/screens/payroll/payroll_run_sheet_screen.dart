@@ -635,7 +635,28 @@ class _DisbursementSheet extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                spacing: 8,
+                children: [
+                  const Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(16, 16, 0, 16),
+                      child: Text('Disbursement'),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: IconButton(
+                      onPressed: () => Navigator.pop(context),
+                      icon: const Icon(Icons.close),
+                    ),
+                  ),
+                ],
+              ),
+              const Divider(height: 1,),
               ListTile(
+                dense: true,
                 leading: const Icon(Icons.payments_outlined),
                 title: const Text('Disburse Selected'),
                 subtitle: Text(
@@ -650,6 +671,7 @@ class _DisbursementSheet extends StatelessWidget {
                 },
               ),
               ListTile(
+                dense: true,
                 leading: const Icon(Icons.open_in_new_rounded),
                 title: const Text('Open Payroll Disbursement'),
                 subtitle: const Text(
@@ -661,6 +683,7 @@ class _DisbursementSheet extends StatelessWidget {
                 },
               ),
               ListTile(
+                dense: true,
                 leading: const Icon(Icons.done_all_rounded),
                 title: const Text('Select All Unpaid'),
                 subtitle: const Text('Everyone on screen still awaiting pay'),
@@ -675,6 +698,7 @@ class _DisbursementSheet extends StatelessWidget {
               ),
               if (count > 0)
                 ListTile(
+                  dense: true,
                   leading: const Icon(Icons.deselect_rounded),
                   title: Text('Deselect All ($count)'),
                   onTap: () {

@@ -104,9 +104,10 @@ class _SummaryTable extends StatelessWidget {
 
   const _SummaryTable({required this.table, required this.columns});
 
-  static const double _labelWidth = 150;
-  static const double _cellWidth = 96;
-  static const double _rowHeight = 34;
+  /// A column is as wide as its widest cell, up to this; longer text wraps.
+  static const double _maxLabelWidth = 180;
+  static const double _maxCellWidth = 120;
+  static const int _maxLines = 3;
 
   Color? _band(BuildContext context, PayrollRunSummaryRow row, int index) {
     final scheme = Theme.of(context).colorScheme;
@@ -118,27 +119,52 @@ class _SummaryTable extends StatelessWidget {
   Widget _cell(
     BuildContext context,
     String text, {
-    required double width,
+    required double maxWidth,
     bool header = false,
     bool bold = false,
     bool start = false,
-    Color? color,
   }) {
     final theme = Theme.of(context);
-    return Container(
-      width: width,
-      height: _rowHeight,
-      color: color,
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      alignment: start ? Alignment.centerLeft : Alignment.center,
-      child: Text(
-        text,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: theme.textTheme.labelLarge?.copyWith(
-          fontWeight: header || bold ? FontWeight.bold : null,
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: maxWidth),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        child: Align(
+          alignment: start ? Alignment.centerLeft : Alignment.center,
+          child: Text(
+            text,
+            maxLines: _maxLines,
+            overflow: TextOverflow.ellipsis,
+            textAlign: start ? TextAlign.start : TextAlign.center,
+            style: theme.textTheme.labelLarge?.copyWith(
+              fontWeight: header || bold ? FontWeight.bold : null,
+            ),
+          ),
         ),
       ),
+    );
+  }
+
+  TableRow _row(
+    BuildContext context,
+    List<String> texts, {
+    bool header = false,
+    bool bold = false,
+    Color? color,
+  }) {
+    return TableRow(
+      decoration: BoxDecoration(color: color),
+      children: [
+        for (final (i, t) in texts.indexed)
+          _cell(
+            context,
+            t,
+            maxWidth: i == 0 ? _maxLabelWidth : _maxCellWidth,
+            header: header,
+            bold: bold || i == 0,
+            start: i == 0,
+          ),
+      ],
     );
   }
 
@@ -163,79 +189,42 @@ class _SummaryTable extends StatelessWidget {
               ),
             ),
           ),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Column(
-                children: [
-                  _cell(
-                    context,
-                    'Particulars',
-                    width: _labelWidth,
-                    header: true,
-                    start: true,
-                    color: headerColor,
-                  ),
-                  for (final (i, row) in table.rows.indexed)
-                    _cell(
+          // One plain table: it scrolls sideways as a whole, columns size to
+          // their content up to a limit, and long text wraps (to 3 lines).
+          LayoutBuilder(
+            builder: (context, box) => SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minWidth: box.maxWidth),
+                child: Table(
+                  defaultColumnWidth: const IntrinsicColumnWidth(),
+                  defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+                  children: [
+                    _row(
                       context,
-                      row.label,
-                      width: _labelWidth,
-                      bold: true,
-                      start: true,
-                      color: _band(context, row, i),
+                      [
+                        'Particulars',
+                        for (final c in columns) c.header,
+                        'Total',
+                      ],
+                      header: true,
+                      color: headerColor,
                     ),
-                ],
-              ),
-              Expanded(
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Column(
-                    children: [
-                      Row(
-                        children: [
-                          for (final c in columns)
-                            _cell(
-                              context,
-                              c.header,
-                              width: _cellWidth,
-                              header: true,
-                              color: headerColor,
-                            ),
-                          _cell(
-                            context,
-                            'Total',
-                            width: _cellWidth,
-                            header: true,
-                            color: headerColor,
-                          ),
+                    for (final (i, row) in table.rows.indexed)
+                      _row(
+                        context,
+                        [
+                          row.label,
+                          for (final c in columns) row.cell(c.key),
+                          row.totalCell,
                         ],
+                        bold: row.isTotal,
+                        color: _band(context, row, i),
                       ),
-                      for (final (i, row) in table.rows.indexed)
-                        Row(
-                          children: [
-                            for (final c in columns)
-                              _cell(
-                                context,
-                                row.cell(c.key),
-                                width: _cellWidth,
-                                bold: row.isTotal,
-                                color: _band(context, row, i),
-                              ),
-                            _cell(
-                              context,
-                              row.totalCell,
-                              width: _cellWidth,
-                              bold: true,
-                              color: _band(context, row, i),
-                            ),
-                          ],
-                        ),
-                    ],
-                  ),
+                  ],
                 ),
               ),
-            ],
+            ),
           ),
         ],
       ),

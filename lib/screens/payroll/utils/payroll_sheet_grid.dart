@@ -115,7 +115,8 @@ class PayrollSheetGridState extends State<PayrollSheetGrid> {
     final next = (_pinchStartZoom * distance / _pinchStartDistance)
         .clamp(_kMinZoom, _kMaxZoom)
         .toDouble();
-    if ((next - _zoom.value).abs() < 0.005) return;
+    // A step smaller than this is not worth laying the whole sheet out again.
+    if ((next - _zoom.value).abs() < 0.015) return;
     final box = context.findRenderObject() as RenderBox?;
     final focal = box?.globalToLocal((points[0] + points[1]) / 2);
     _applyZoom(next, focal);
@@ -430,7 +431,7 @@ class _SheetHeader extends StatelessWidget {
 
 final RegExp _moneyLike = RegExp(r'^[\d,]+\.\d\d$');
 
-class _SheetRow extends StatelessWidget {
+class _SheetRow extends StatefulWidget {
   final _SheetLayout layout;
   final ScrollController h;
   final double viewport;
@@ -451,6 +452,27 @@ class _SheetRow extends StatelessWidget {
     required this.provider,
     required this.actions,
   });
+
+  @override
+  State<_SheetRow> createState() => _SheetRowState();
+}
+
+class _SheetRowState extends State<_SheetRow> {
+  /// The positioned cells built so far, by column. Scrolling sideways only
+  /// moves cells in and out of view, so a cell that stays in view is reused
+  /// as it is (same widget, nothing to rebuild) and only the frozen ones are
+  /// re-positioned. Cleared whenever the row itself is rebuilt: a new zoom, a
+  /// changed record, a selection, a ticked checkbox.
+  final Map<int, Widget> _cache = {};
+
+  _SheetLayout get layout => widget.layout;
+  ScrollController get h => widget.h;
+  double get viewport => widget.viewport;
+  double get zoom => widget.zoom;
+  int get index => widget.index;
+  PayrollSheetRecord get row => widget.row;
+  PayrollRunSheetProvider get provider => widget.provider;
+  PayrollSheetActions get actions => widget.actions;
 
   /// Slightly tinted when the row is ticked for disbursement, so it reads
   /// through the sheet without hiding the figures.
@@ -478,6 +500,7 @@ class _SheetRow extends StatelessWidget {
     final background = _background(context);
     final rowHeight = _kRowHeight * zoom;
     final border = BorderSide(color: theme.dividerColor.withValues(alpha: 0.6));
+    _cache.clear();
 
     Widget frame(Widget child, double width, {bool selected = false}) {
       return Container(
@@ -509,20 +532,28 @@ class _SheetRow extends StatelessWidget {
           final isFrozen = i < layout.pinnedCount;
           if (!isFrozen && !layout.onScreen(i, offset, viewport)) continue;
           final column = layout.columns[i];
-          final selected = provider.isSelected(row.id, column.key);
-          final child = _SheetCell(
-            row: row,
-            column: column,
-            provider: provider,
-            actions: actions,
-            zoom: zoom,
-            selected: selected,
-          );
+          // The framed cell is built once; only a frozen one is moved.
+          final cell = _cache.putIfAbsent(i, () {
+            final selected = provider.isSelected(row.id, column.key);
+            return frame(
+              _SheetCell(
+                row: row,
+                column: column,
+                provider: provider,
+                actions: actions,
+                zoom: zoom,
+                selected: selected,
+              ),
+              layout.widths[i],
+              selected: selected,
+            );
+          });
           (isFrozen ? frozen : scrolling).add(
             Positioned(
+              key: ValueKey(i),
               left: layout.lefts[i] + (isFrozen ? offset : 0),
               top: 0,
-              child: frame(child, layout.widths[i], selected: selected),
+              child: cell,
             ),
           );
         }
@@ -600,6 +631,40 @@ class _SheetCell extends StatelessWidget {
           fontSize: 12 * zoom,
           fontWeight: (bold ?? column.bold) ? FontWeight.bold : null,
           color: color,
+        ),
+      ),
+    );
+  }
+
+  /// A small icon button that is exactly its drawn size. (An [IconButton]
+  /// pads itself out to a 48px tap target whatever the zoom, which pushed the
+  /// pair apart and past the cell when zoomed out; it is also a heavy widget
+  /// to build for every row.)
+  Widget _actionIcon(
+    BuildContext context, {
+    required Key key,
+    required String label,
+    required IconData icon,
+    required VoidCallback? onTap,
+    Color? color,
+  }) {
+    final theme = Theme.of(context);
+    final tint = onTap == null
+        ? theme.disabledColor
+        : (color ?? theme.colorScheme.onSurfaceVariant);
+    return Semantics(
+      button: true,
+      enabled: onTap != null,
+      label: label,
+      excludeSemantics: true,
+      child: InkResponse(
+        key: key,
+        onTap: onTap,
+        radius: 15 * zoom,
+        child: SizedBox(
+          width: 28 * zoom,
+          height: 28 * zoom,
+          child: Icon(icon, size: 17 * zoom, color: tint),
         ),
       ),
     );
@@ -797,30 +862,20 @@ class _SheetCell extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              IconButton(
-                tooltip: 'Recalculate record',
-                visualDensity: VisualDensity.compact,
-                padding: EdgeInsets.zero,
-                constraints: BoxConstraints.tightFor(
-                  width: 30 * zoom,
-                  height: 30 * zoom,
-                ),
-                iconSize: 17 * zoom,
-                onPressed: busy ? null : () => actions.onRecalculate(row),
-                icon: const Icon(Icons.restart_alt_rounded),
+              _actionIcon(
+                context,
+                key: ValueKey('recalculate-${row.id}'),
+                label: 'Recalculate record',
+                icon: Icons.restart_alt_rounded,
+                onTap: busy ? null : () => actions.onRecalculate(row),
               ),
-              IconButton(
-                tooltip: 'Delete record',
-                visualDensity: VisualDensity.compact,
-                padding: EdgeInsets.zero,
-                constraints: BoxConstraints.tightFor(
-                  width: 30 * zoom,
-                  height: 30 * zoom,
-                ),
-                iconSize: 17 * zoom,
+              _actionIcon(
+                context,
+                key: ValueKey('delete-${row.id}'),
+                label: 'Delete record',
+                icon: Icons.delete_outline_rounded,
                 color: AppTheme.dangerColor,
-                onPressed: busy ? null : () => actions.onDelete(row),
-                icon: const Icon(Icons.delete_outline_rounded),
+                onTap: busy ? null : () => actions.onDelete(row),
               ),
             ],
           ),
