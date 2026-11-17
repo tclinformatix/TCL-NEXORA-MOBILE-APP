@@ -521,11 +521,19 @@ class _PayrollSyncIssuesBannerState extends State<PayrollSyncIssuesBanner> {
           spacing: 8,
           children: [
             OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(horizontal: 10)
+              ),
               onPressed: () => setState(() => _open = !_open),
               child: Text(_open ? 'Hide details' : 'Show details'),
             ),
             if (widget.canRecalculate && recalculable)
               FilledButton.tonalIcon(
+                style: FilledButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(horizontal: 10)
+                ),
                 onPressed: provider.actionsLocked ? null : _confirmRecalculate,
                 icon: const Icon(Icons.refresh_rounded, size: 18),
                 label: const Text('Recalculate affected'),

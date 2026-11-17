@@ -453,13 +453,11 @@ class _PayrollRunSheetViewState extends State<_PayrollRunSheetView> {
     );
 
     return Scaffold(
-      // The bottom inset is left to the breakdown panel, which reaches the
-      // screen's edge and keeps its own content clear of it.
-      body: SafeArea(
-        bottom: false,
-        child: Stack(
-          children: [
-            NestedScrollView(
+      body: Stack(
+        children: [
+          SafeArea(
+            bottom: false,
+            child: NestedScrollView(
               floatHeaderSlivers: true,
               headerSliverBuilder: (context, innerBoxIsScrolled) => [
                 CustomSliverAppBar(
@@ -589,16 +587,16 @@ class _PayrollRunSheetViewState extends State<_PayrollRunSheetView> {
               ],
               body: _body(sheet, run, pinning, bottomInset),
             ),
-            if (sheet.visibleRows.isNotEmpty && !run.isCalculating)
-              Positioned.fill(
-                child: PayrollSheetBreakdownPanel(
-                  provider: sheet,
-                  onOpenComponents: _openComponents,
-                  bottomInset: bottomInset,
-                ),
+          ),
+          if (sheet.visibleRows.isNotEmpty && !run.isCalculating)
+            Positioned.fill(
+              child: PayrollSheetBreakdownPanel(
+                provider: sheet,
+                onOpenComponents: _openComponents,
+                bottomInset: bottomInset,
               ),
-          ],
-        ),
+            ),
+        ],
       ),
     );
   }

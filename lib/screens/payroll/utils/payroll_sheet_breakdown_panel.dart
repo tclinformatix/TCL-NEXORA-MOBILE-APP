@@ -106,36 +106,40 @@ class _PayrollSheetBreakdownPanelState
                 // The bar is a pinned sliver header on the sheet's own scroll
                 // controller: dragging the sheet and scrolling its content stay
                 // one gesture, and the title stays put while the content moves.
-                builder: (context, expanded, _) => CustomScrollView(
-                  controller: scroll,
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  slivers: [
-                    SliverPersistentHeader(
-                      pinned: true,
-                      delegate: _HandleDelegate(
-                        extent: widget.handleHeight,
-                        child: Material(
-                          color: Theme.of(context).colorScheme.surface,
-                          child: _Handle(
-                            height: widget.handleHeight,
-                            expanded: expanded,
-                            onTap: _toggle,
-                            subtitle:
-                                '${widget.provider.visibleRows.length} employees',
+                builder: (context, expanded, _) {
+                  return SafeArea(
+                    top: false,
+                    child: CustomScrollView(
+                      controller: scroll,
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      slivers: [
+                        SliverPersistentHeader(
+                          pinned: true,
+                          delegate: _HandleDelegate(
+                            extent: widget.handleHeight,
+                            child: Material(
+                              color: Theme.of(context).colorScheme.surface,
+                              child: _Handle(
+                                height: widget.handleHeight,
+                                expanded: expanded,
+                                onTap: _toggle,
+                                subtitle:
+                                    '${widget.provider.visibleRows.length} employees',
+                              ),
+                            ),
                           ),
                         ),
-                      ),
+                        if (expanded)
+                          SliverToBoxAdapter(
+                            child: _Details(
+                              provider: widget.provider,
+                              onOpenComponents: widget.onOpenComponents,
+                            ),
+                          ),
+                      ],
                     ),
-                    if (expanded)
-                      SliverToBoxAdapter(
-                        child: _Details(
-                          provider: widget.provider,
-                          onOpenComponents: widget.onOpenComponents,
-                          bottomInset: widget.bottomInset,
-                        ),
-                      ),
-                  ],
-                ),
+                  );
+                },
               ),
             ),
           ),
@@ -242,12 +246,10 @@ class _Handle extends StatelessWidget {
 class _Details extends StatelessWidget {
   final PayrollRunSheetProvider provider;
   final VoidCallback onOpenComponents;
-  final double bottomInset;
 
   const _Details({
     required this.provider,
     required this.onOpenComponents,
-    required this.bottomInset,
   });
 
   @override
@@ -262,7 +264,7 @@ class _Details extends StatelessWidget {
     ].join(', ');
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(16, 4, 16, 24 + bottomInset),
+      padding: EdgeInsets.fromLTRB(16, 8, 16, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 12,
