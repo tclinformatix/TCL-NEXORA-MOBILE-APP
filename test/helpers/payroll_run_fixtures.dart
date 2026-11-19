@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexora/models/audit_history_models.dart';
+import 'package:nexora/models/payroll/bank_advice_models.dart'
+    show BankAdviceActionResult;
 import 'package:nexora/models/payroll/payroll_cost_center_models.dart';
 import 'package:nexora/models/payroll/payroll_disbursement_models.dart';
 import 'package:nexora/models/payroll/payroll_run_models.dart';
@@ -13,6 +15,8 @@ import 'package:nexora/repositories/payrollRepositories/tax_summary_repository.d
     show TaxExportFormat;
 import 'package:nexora/services/download_manager.dart';
 import 'package:nexora/utils/api_exception.dart';
+
+import 'bank_advice_fixtures.dart' show adviceJson;
 
 ApiException runApiError(String message, {int statusCode = 400}) =>
     ApiException(statusCode: statusCode, message: message);
@@ -1155,5 +1159,18 @@ class FakeBankAdviceGenerateRepository extends Fake
     if (failure != null) throw failure!;
     generated.add(data);
     return const BankAdviceGenerated(id: 40, referenceNo: 'TBL/2026/01');
+  }
+
+  /// The letters `issue` was called for, and what makes it fail.
+  final List<int> issued = [];
+  ApiException? issueFailure;
+
+  @override
+  Future<BankAdviceActionResult> issue(int id) async {
+    if (issueFailure != null) throw issueFailure!;
+    issued.add(id);
+    return BankAdviceActionResult.fromJson(
+      adviceJson(id: id, status: 'ISSUED'),
+    );
   }
 }

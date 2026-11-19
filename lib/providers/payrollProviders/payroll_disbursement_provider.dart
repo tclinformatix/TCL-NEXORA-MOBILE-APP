@@ -30,6 +30,10 @@ class PayrollDisbursementPermissions {
   bool hold = false;
   bool releaseHold = false;
 
+  /// Raising a bank advice from the pay form: `create` on `bank-advice` or on
+  /// `payroll-run-management` (what the server's `generate` accepts).
+  bool adviceCreate = false;
+
   /// Checks every action in one request and records the answers.
   Future<void> check(BuildContext context, {bool forceRefresh = false}) async {
     final permissions = context.read<PermissionsProvider>();
@@ -51,14 +55,26 @@ class PayrollDisbursementPermissions {
           PermissionFeature.payrollDisbursement,
           PermissionAction.releaseHold,
         ),
+        PermissionCheckRequest(
+          PermissionFeature.bankAdvice,
+          PermissionAction.create,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.payrollRunManagement,
+          PermissionAction.create,
+        ),
       ],
       userId: userId,
       forceRefresh: forceRefresh,
     );
 
-    view = markAsPay = hold = releaseHold = false;
+    view = markAsPay = hold = releaseHold = adviceCreate = false;
     for (final result in results) {
       if (!result.allowed) continue;
+      if (result.action == PermissionAction.create) {
+        adviceCreate = true;
+        continue;
+      }
       switch (result.action) {
         case PermissionAction.view:
           view = true;

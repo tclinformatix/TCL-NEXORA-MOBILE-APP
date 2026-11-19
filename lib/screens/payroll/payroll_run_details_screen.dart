@@ -266,10 +266,10 @@ class _PayrollRunDetailsViewState extends State<_PayrollRunDetailsView>
   }
 
   Future<void> _generateAdvice(PayrollRunDetail run) async {
-    final raised = await _sheet<bool>(
+    final raised = await _sheet<BankAdviceGenerated>(
       PayrollRunBankAdviceModal(runId: run.id, companyId: run.companyId),
     );
-    if (raised == true && mounted) await _provider.fetchAdvices();
+    if (raised != null && mounted) await _provider.fetchAdvices();
   }
 
   void _assignCostCenters(PayrollRunDetail run) {

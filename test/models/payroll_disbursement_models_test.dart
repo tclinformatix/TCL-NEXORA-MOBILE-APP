@@ -161,6 +161,100 @@ void main() {
     });
   });
 
+  group('bank advice', () {
+    test('an issued or draft letter can be paid against; others cannot', () {
+      PayrollBankAdvice letter(String status) =>
+          PayrollBankAdvice.fromJson(bankAdviceJson(status: status));
+
+      expect(letter('ISSUED').isAttachable, isTrue);
+      expect(letter('DRAFT').isAttachable, isTrue);
+      expect(letter('DRAFT').isDraft, isTrue);
+      expect(letter('DISBURSED').isAttachable, isFalse);
+      expect(letter('CANCELLED').isAttachable, isFalse);
+    });
+
+    test('the picker label marks a draft', () {
+      String money(double v) => v.toStringAsFixed(0);
+      expect(
+        PayrollBankAdvice.fromJson(bankAdviceJson()).optionLabel(money),
+        'ADV/2026/0001 — 3 employee(s) · 30000',
+      );
+      expect(
+        PayrollBankAdvice.fromJson(
+          bankAdviceJson(status: 'DRAFT'),
+        ).optionLabel(money),
+        'ADV/2026/0001 (Draft) — 3 employee(s) · 30000',
+      );
+    });
+
+    test('reads when it was raised, so the latest can come first', () {
+      expect(
+        PayrollBankAdvice.fromJson(
+          bankAdviceJson(createdAt: '2026-06-03T10:15:00+06:00'),
+        ).createdAt,
+        isNotNull,
+      );
+      expect(PayrollBankAdvice.fromJson(bankAdviceJson()).createdAt, isNull);
+    });
+
+    test('a line reports how much of it has been paid under the letter', () {
+      final line = PayrollBankAdviceLine.fromJson({
+        'employee': 'E001',
+        'employee_name': 'Person 1',
+        'amount': '4000.00',
+        'amount_paid': '2500.00',
+        'remaining': '1500.00',
+        'settled': false,
+      });
+
+      expect(line.amountPaid, 2500);
+      expect(line.payableAmount, 1500);
+      expect(line.isSettled, isFalse);
+    });
+
+    test('a settled line has nothing left, whatever else is reported', () {
+      final settled = PayrollBankAdviceLine.fromJson({
+        'employee': 'E001',
+        'amount': '4000.00',
+        'settled': true,
+      });
+      expect(settled.isSettled, isTrue);
+
+      final drained = PayrollBankAdviceLine.fromJson({
+        'employee': 'E001',
+        'amount': '4000.00',
+        'remaining': '0.00',
+      });
+      expect(drained.isSettled, isTrue);
+      expect(drained.payableAmount, 0);
+    });
+
+    test('an older server sends no progress: the line is its whole amount', () {
+      final line = PayrollBankAdviceLine.fromJson({
+        'employee': 'E001',
+        'amount': '4000.00',
+      });
+
+      expect(line.amountPaid, isNull);
+      expect(line.remaining, isNull);
+      expect(line.settled, isNull);
+      expect(line.payableAmount, 4000);
+      expect(line.isSettled, isFalse);
+    });
+  });
+
+  test('a cheque page is read from the ERP leaf', () {
+    final leaf = PayrollChequeLeaf.fromJson({
+      'id': 'a1b2',
+      'cheque_page_number': '000127',
+      'numeric_number': 127,
+    });
+
+    expect(leaf.id, 'a1b2');
+    expect(leaf.label, '000127');
+    expect(leaf.numericNumber, 127);
+  });
+
   test('a disbursement answer names who was paid in full and in part', () {
     final result = PayrollDisburseResult.fromJson({
       'message': 'Disbursed: 2 paid in full and 1 paid in part.',

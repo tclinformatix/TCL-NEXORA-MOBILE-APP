@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../models/payroll/payroll_disbursement_models.dart';
 import '../../../models/payroll/payroll_disbursement_settings_models.dart';
 import '../../salaryAdvance/utils/salary_advance_payment_section.dart';
+import 'payroll_cheque_leaves.dart';
 import 'payroll_disbursement_utils.dart';
 
 /// The steps of the pay form, in the order the decisions actually get made.
@@ -57,7 +58,28 @@ class PayrollExceptionCheque {
   String? bankAccountId;
   DateTime? chequeDate;
   bool isPostDated = false;
+
+  /// The pages chosen, one per exception cheque, and `{pageId: pageNumber}` in
+  /// the book's page order (display, and the order pages are handed out in).
+  List<String> leafIds = [];
+  Map<String, String> leafLabels = {};
 }
+
+/// One row of the Review step's "Cheque pages" table.
+typedef PayrollChequePageRow = ({
+  String key,
+  String who,
+  String tag,
+  String page,
+});
+
+/// The batch as it stood before a letter was attached, so detaching it puts
+/// the form back exactly as the user left it.
+typedef _BatchSnapshot = ({
+  Set<String> selectedIds,
+  Map<String, String> amounts,
+  String adviceRef,
+});
 
 /// Everything the pay form is deciding, and what follows from it.
 ///
@@ -78,9 +100,10 @@ class PayrollBatchController extends ChangeNotifier {
   /// from the page that was on screen).
   final List<PayrollDisbursementRecord> roster;
 
-  /// The letters a batch can be tied to: issued ones only. A draft was never
-  /// handed to the bank and a disbursed one is already settled.
-  final List<PayrollBankAdvice> payableAdvices;
+  /// The letters a batch can be tied to: issued ones, and drafts (the batch
+  /// that pays a draft issues it, in the same transaction). A disbursed letter
+  /// is already settled and a cancelled one was never sent.
+  List<PayrollBankAdvice> payableAdvices;
 
   /// The company said whether a disburser may change the method and account.
   final bool allowOverride;
@@ -187,26 +210,116 @@ class PayrollBatchController extends ChangeNotifier {
     return null;
   }
 
-  void setSourceMode(PayrollBatchSource mode) {
-    if (mode == sourceMode) return;
-    sourceMode = mode;
-    if (mode == PayrollBatchSource.select) {
-      adviceId = null;
-      _adviceLines = const [];
-      adviceRefController.clear();
-      selectedIds
-        ..clear()
-        ..addAll(roster.where((r) => r.isPayable).map((r) => r.employeeId));
-    }
-    stepIndex = stepIndex.clamp(0, steps.length - 1);
+  /// Part-payments typed before a letter took over the batch. They are kept and
+  /// come back if the letter is removed.
+  int get keptPartPaymentCount => sourceMode == PayrollBatchSource.advice
+      ? (_snapshot?.amounts.length ?? 0)
+      : 0;
+
+  /// A draft attached to the batch is issued by the batch that pays it.
+  bool get attachedIsDraft =>
+      sourceMode == PayrollBatchSource.advice &&
+      selectedAdvice?.isDraft == true;
+
+  _BatchSnapshot? _snapshot;
+
+  /// Keeps what the user built before a letter took over the batch. Only taken
+  /// on the way *into* advice mode: attaching a second letter must not
+  /// overwrite the batch with the first letter's.
+  void _rememberBatch() {
+    _snapshot = (
+      selectedIds: {...selectedIds},
+      amounts: {...amounts},
+      adviceRef: adviceRefController.text,
+    );
+  }
+
+  /// Attaching or detaching a letter adds or drops the Amounts step; stay on
+  /// the step the user was on rather than on whatever now has its index.
+  void _stayOn(PayrollBatchStep step) {
+    final index = steps.indexOf(step);
+    stepIndex = index < 0 ? 0 : index;
+  }
+
+  /// Switches to advice mode before a letter is picked (the Employees step's
+  /// "From a bank advice" chip).
+  void enterAdviceMode() {
+    if (sourceMode == PayrollBatchSource.advice) return;
+    final stay = step;
+    _rememberBatch();
+    sourceMode = PayrollBatchSource.advice;
+    _stayOn(stay);
     notifyListeners();
   }
 
-  void setAdvice(int? id) {
-    adviceId = id;
-    adviceRefController.text = selectedAdvice?.referenceNo ?? '';
+  /// Ties the batch to a letter: its schedule becomes the batch.
+  void attachAdvice(PayrollBankAdvice advice) {
+    final stay = step;
+    if (sourceMode != PayrollBatchSource.advice) _rememberBatch();
+    sourceMode = PayrollBatchSource.advice;
+    adviceId = advice.id;
+    adviceRefController.text = advice.referenceNo;
     _adviceLines = const [];
     selectedIds.clear();
+    _stayOn(stay);
+    notifyListeners();
+  }
+
+  /// Puts the batch back exactly as it was before a letter was attached. Opened
+  /// straight on a letter there is nothing to go back to: everyone payable.
+  void detachAdvice() {
+    if (sourceMode != PayrollBatchSource.advice) return;
+    final stay = step;
+    final snapshot = _snapshot;
+    sourceMode = PayrollBatchSource.select;
+    adviceId = null;
+    adviceLoading = false;
+    _adviceLines = const [];
+    selectedIds.clear();
+    if (snapshot == null) {
+      selectedIds.addAll(
+        roster.where((r) => r.isPayable).map((r) => r.employeeId),
+      );
+    } else {
+      selectedIds.addAll(snapshot.selectedIds);
+    }
+    amounts
+      ..clear()
+      ..addAll(snapshot?.amounts ?? const {});
+    amountsRevision++;
+    adviceRefController.text = snapshot?.adviceRef ?? '';
+    _snapshot = null;
+    _stayOn(stay);
+    notifyListeners();
+  }
+
+  void setSourceMode(PayrollBatchSource mode) {
+    if (mode == sourceMode) return;
+    if (mode == PayrollBatchSource.select) {
+      detachAdvice();
+    } else {
+      enterAdviceMode();
+    }
+  }
+
+  /// Picks the letter from the dropdown. `null` clears it, leaving advice mode
+  /// on with nobody ticked.
+  void setAdvice(int? id) {
+    final advice = payableAdvices.where((a) => a.id == id).firstOrNull;
+    if (advice != null) {
+      attachAdvice(advice);
+      return;
+    }
+    adviceId = id;
+    adviceRefController.text = '';
+    _adviceLines = const [];
+    selectedIds.clear();
+    notifyListeners();
+  }
+
+  /// The letter list changed under the form — one was just raised from here.
+  void setPayableAdvices(List<PayrollBankAdvice> advices) {
+    payableAdvices = advices;
     notifyListeners();
   }
 
@@ -215,9 +328,10 @@ class PayrollBatchController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// The lines arrive: the letter *is* the batch. Anyone on it already paid is
-  /// left unticked rather than dropped, so finishing a part-paid advice still
-  /// shows what the letter covers.
+  /// The lines arrive: the letter *is* the batch. Anyone on it already paid —
+  /// or whose line has already gone out under this letter — is left unticked
+  /// rather than dropped, so finishing a part-paid advice still shows what the
+  /// letter covers.
   void setAdviceLines(List<PayrollBankAdviceLine> lines) {
     _adviceLines = lines;
     adviceLoading = false;
@@ -227,12 +341,37 @@ class PayrollBatchController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// What the letter pays this person *now*: what is left on their line once
+  /// earlier batches under the same letter are counted, so a letter split
+  /// across batches pays each line once in total.
   double? adviceAmountOf(PayrollDisbursementRecord row) {
     if (sourceMode != PayrollBatchSource.advice) return null;
     for (final line in _adviceLines) {
-      if (line.employeeId == row.employeeId) return line.amount;
+      if (line.employeeId == row.employeeId) return line.payableAmount;
     }
     return null;
+  }
+
+  /// Lines on the letter with nothing left to pay under it.
+  Set<String> get adviceSettledIds => {
+    for (final line in _adviceLines)
+      if (line.isSettled) line.employeeId,
+  };
+
+  /// Lines that pay part of what is still owed — the rest stays outstanding
+  /// for a later batch.
+  int get partLineCount {
+    if (sourceMode != PayrollBatchSource.advice) return 0;
+    final owed = {
+      for (final row in adviceRows) row.employeeId: payrollOwed(row),
+    };
+    var count = 0;
+    for (final line in _adviceLines) {
+      if (line.isSettled) continue;
+      final due = owed[line.employeeId];
+      if (due != null && line.payableAmount < due - 0.001) count++;
+    }
+    return count;
   }
 
   /// In advice mode the rows are the letter's lines, enriched from the roster
@@ -251,7 +390,9 @@ class PayrollBatchController extends ChangeNotifier {
             employeeFullName: line.employeeName.isNotEmpty
                 ? line.employeeName
                 : (match?.employeeFullName ?? line.employeeId),
-            isPaid: match?.isPaid ?? false,
+            // A line already paid under this letter pays nothing more, so it is
+            // shown as paid and cannot be ticked — the server refuses it too.
+            isPaid: (match?.isPaid ?? false) || line.isSettled,
             onHold: match?.onHold ?? false,
             netSalary: match?.netSalary ?? line.amount,
             amountPaid: match?.amountPaid ?? 0,
@@ -475,6 +616,14 @@ class PayrollBatchController extends ChangeNotifier {
   bool isPostDated = false;
   final payeeNameController = TextEditingController();
 
+  /// The page a single consolidated cheque is written on.
+  String? chequeLeafId;
+
+  /// One page per cheque for a per-employee run, and `{pageId: pageNumber}` in
+  /// the book's page order (display, and the order pages are handed out in).
+  List<String> chequeLeafIds = [];
+  Map<String, String> chequeLeafLabels = {};
+
   void setPaymentDate(DateTime date) {
     paymentDate = date;
     notifyListeners();
@@ -486,13 +635,22 @@ class PayrollBatchController extends ChangeNotifier {
     // A cheque book belongs to the account it was picked for, and a stale one
     // on a cash payment posts successfully and is wrong.
     chequeBookId = null;
+    _clearChequeLeaves();
     notifyListeners();
   }
 
   void setBankAccount(String? id) {
     bankAccountId = id;
     chequeBookId = null;
+    _clearChequeLeaves();
     notifyListeners();
+  }
+
+  /// Pages belong to a book; another book's are meaningless here.
+  void _clearChequeLeaves() {
+    chequeLeafId = null;
+    chequeLeafIds = [];
+    chequeLeafLabels = {};
   }
 
   void setCashAccount(String? id) {
@@ -503,9 +661,25 @@ class PayrollBatchController extends ChangeNotifier {
   /// The book decides the account the cheques are drawn on.
   void setChequeBook(String? id, {String? bankAccountOfBook}) {
     chequeBookId = id;
+    _clearChequeLeaves();
     if (bankAccountOfBook != null && bankAccountOfBook.isNotEmpty) {
       bankAccountId = bankAccountOfBook;
     }
+    notifyListeners();
+  }
+
+  /// The page chosen for a single consolidated cheque. [labels] is
+  /// `{pageId: pageNumber}` for the whole book, for the Review step.
+  void setChequeLeaf(String? id, Map<String, String> labels) {
+    chequeLeafId = id;
+    chequeLeafLabels = labels;
+    notifyListeners();
+  }
+
+  /// The pages chosen for a per-employee run — one per cheque.
+  void setChequeLeaves(List<String> ids, Map<String, String> labels) {
+    chequeLeafIds = ids;
+    chequeLeafLabels = labels;
     notifyListeners();
   }
 
@@ -599,7 +773,17 @@ class PayrollBatchController extends ChangeNotifier {
       ..chequeBookId = id
       ..bankAccountId = (bankAccountOfBook == null || bankAccountOfBook.isEmpty)
           ? null
-          : bankAccountOfBook;
+          : bankAccountOfBook
+      ..leafIds = []
+      ..leafLabels = {};
+    notifyListeners();
+  }
+
+  /// The pages chosen for the exception cheques — one each.
+  void setExceptionChequeLeaves(List<String> ids, Map<String, String> labels) {
+    exceptionCheque
+      ..leafIds = ids
+      ..leafLabels = labels;
     notifyListeners();
   }
 
@@ -660,23 +844,125 @@ class PayrollBatchController extends ChangeNotifier {
   /// Batch cheques and exception cheques are written from different books, so
   /// each has its own requirement: a bank batch with one cheque exception needs
   /// the exception book only.
-  int get batchChequeCount => selected
+  List<PayrollDisbursementRecord> get batchChequeEmployees => selected
       .where(
         (r) =>
             !isException(r) && methodOf(r) == SalaryAdvancePaymentMethod.cheque,
       )
-      .length;
+      .toList(growable: false);
 
-  int get exceptionChequeCount => selected
+  List<PayrollDisbursementRecord> get exceptionChequeEmployees => selected
       .where(
         (r) =>
             isException(r) && methodOf(r) == SalaryAdvancePaymentMethod.cheque,
       )
-      .length;
+      .toList(growable: false);
+
+  int get batchChequeCount => batchChequeEmployees.length;
+  int get exceptionChequeCount => exceptionChequeEmployees.length;
 
   bool get needsChequeBook => batchChequeCount > 0 && chequeBookId == null;
   bool get needsExceptionChequeBook =>
       exceptionChequeCount > 0 && exceptionCheque.chequeBookId == null;
+
+  // ── Cheque pages ──────────────────────────────────────────────────────────
+  // Which page of the book each cheque is written on, chosen on the Payment and
+  // Exceptions steps. Handed out in batch order, lowest page first.
+
+  bool get batchPerEmployee => chequeMode == payrollChequePerEmployee;
+
+  /// `{employeeId: pageId}` for a per-employee batch; empty for one cheque.
+  Map<String, String> get batchLeafAssignments => batchPerEmployee
+      ? payrollAssignLeaves(
+          batchChequeEmployees,
+          chequeLeafIds,
+          pageOrder: chequeLeafLabels.keys.toList(growable: false),
+        )
+      : const {};
+
+  Map<String, String> get exceptionLeafAssignments => payrollAssignLeaves(
+    exceptionChequeEmployees,
+    exceptionCheque.leafIds,
+    pageOrder: exceptionCheque.leafLabels.keys.toList(growable: false),
+  );
+
+  /// Why the chosen pages cannot be submitted, or `null`. Each message names
+  /// the step to fix it on.
+  String? get leafProblem {
+    if (batchChequeCount > 0 && chequeBookId != null) {
+      if (batchPerEmployee) {
+        final problem = payrollLeafSelectionError(
+          chequeLeafIds,
+          batchChequeCount,
+        );
+        if (problem != null) return 'Payment step: $problem';
+      } else if (chequeLeafId == null) {
+        return 'Payment step: choose the cheque page.';
+      }
+    }
+    if (exceptionChequeCount > 0 && exceptionCheque.chequeBookId != null) {
+      final problem = payrollLeafSelectionError(
+        exceptionCheque.leafIds,
+        exceptionChequeCount,
+      );
+      if (problem != null) return 'Exceptions step: $problem';
+    }
+    final batchPages = <String>{
+      if (batchPerEmployee) ...chequeLeafIds else ?chequeLeafId,
+    };
+    final clash = exceptionCheque.leafIds.any(batchPages.contains);
+    if (batchChequeCount > 0 && exceptionChequeCount > 0 && clash) {
+      return 'A batch cheque and an exception cheque are on the same page. '
+          'Pick different pages.';
+    }
+    return null;
+  }
+
+  /// Review rows: who is paid on which page.
+  List<PayrollChequePageRow> get chequePageRows {
+    final rows = <PayrollChequePageRow>[];
+    if (batchChequeCount > 0 && !batchPerEmployee && chequeLeafId != null) {
+      rows.add((
+        key: 'batch',
+        who: 'One cheque · $batchChequeCount employee(s)',
+        tag: '',
+        page: chequeLeafLabels[chequeLeafId] ?? '',
+      ));
+    }
+    void add(
+      List<PayrollDisbursementRecord> people,
+      Map<String, String> assignments,
+      Map<String, String> labels,
+      String tag,
+    ) {
+      for (final person in people) {
+        final leafId = assignments[person.employeeId];
+        if (leafId == null) continue;
+        rows.add((
+          key: '$tag-${person.employeeId}',
+          who: '${person.employeeId} — ${person.employeeFullName}',
+          tag: tag,
+          page: labels[leafId] ?? '',
+        ));
+      }
+    }
+
+    if (batchPerEmployee) {
+      add(
+        batchChequeEmployees,
+        batchLeafAssignments,
+        chequeLeafLabels,
+        'Batch',
+      );
+    }
+    add(
+      exceptionChequeEmployees,
+      exceptionLeafAssignments,
+      exceptionCheque.leafLabels,
+      'Exception',
+    );
+    return rows;
+  }
 
   /// Why the batch cannot be sent yet, or `null` when it can.
   String? get blockingReason {
@@ -706,8 +992,19 @@ class PayrollBatchController extends ChangeNotifier {
       return '$exceptionChequeCount exception(s) are paid by cheque, so pick '
           'the cheque book they are written from on the Exceptions step.';
     }
-    return null;
+    return leafProblem;
   }
+
+  /// `{employeeId: '12500.00'}` for the selected people paid less than they are
+  /// owed — what a letter raised from this batch should advise for them. Empty
+  /// in advice mode: there the letter already is the batch.
+  Map<String, String> get partAmountsForAdvice =>
+      sourceMode == PayrollBatchSource.advice
+      ? const {}
+      : {
+          for (final row in partialRows)
+            row.employeeId: payAmountOf(row).toStringAsFixed(2),
+        };
 
   /// The employees step can go on once somebody is ticked.
   bool get canContinue => switch (step) {
@@ -752,6 +1049,10 @@ class PayrollBatchController extends ChangeNotifier {
             ? adviceId
             : null,
         'bank_advice_ref': adviceRefController.text.trim(),
+        // A draft attached here is issued by this batch, in the same
+        // transaction — after the voucher posts, so a refused batch leaves it
+        // a draft.
+        if (attachedIsDraft) 'issue_bank_advice': true,
         if (batchChequeCount > 0)
           'cheque': {
             'mode': chequeMode,
@@ -762,6 +1063,13 @@ class PayrollBatchController extends ChangeNotifier {
                 : payeeNameController.text.trim(),
             'is_post_dated': isPostDated,
             'erp_cost_center_id': null,
+            // The page(s) chosen; absent means the book's next free one. The
+            // server refuses a single page for a per-employee run and the
+            // reverse, so only the one that fits the mode is sent.
+            if (!batchPerEmployee && chequeLeafId != null)
+              'cheque_leaf_id': chequeLeafId,
+            if (batchPerEmployee && batchLeafAssignments.isNotEmpty)
+              'leaf_assignments': batchLeafAssignments,
           },
         if (exceptionChequeCount > 0)
           'exception_cheque': {
@@ -769,6 +1077,8 @@ class PayrollBatchController extends ChangeNotifier {
             'erp_bank_account_id': exceptionCheque.bankAccountId,
             'cheque_date': _date(exceptionCheque.chequeDate ?? paymentDate),
             'is_post_dated': exceptionCheque.isPostDated,
+            if (exceptionLeafAssignments.isNotEmpty)
+              'leaf_assignments': exceptionLeafAssignments,
           },
         // Only the account that belongs to the method is sent: a cash exception
         // naming a bank account left over from before its method changed would

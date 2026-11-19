@@ -2931,6 +2931,16 @@ Tests: `test/helpers/salary_appraisal_record_fixtures.dart` (a `FakeAppraisalApi
   shows the salary the appraisal was raised on. **Approve** starts from the record's final values (else the current ones), so approving
   untouched accepts the policy's proposal. The four finals are required in the forms as on the web, although the backend defaults a missing
   one to the current value.
+- **HR create defaults the four finals to where the employee sits today** (web `f109b55ce`, backend `ea019460`, 2026-11-15; built 2026-11-19).
+  HR's `current-salary/` now also answers `current_placement` — `{designation{id,title}, salary_structure{id,structure_name},
+  working_location{id,name}, department{id,name}}`, any of them `null` — so a pay-only appraisal needs just the final salary and a date.
+  `SalaryIncrementCurrentSalary.placement` (`SalaryIncrementCurrentPlacement`, refs reuse `SalaryIncrementRef`; the assignment's own
+  `salary_structure` stands in when the placement names none, as the web does) feeds `_PlacementState.takeCurrentPlacement`, which sets the four
+  ids **and keeps the refs as `prefilled`** so each dropdown can show its pick through `_withOwn` before the option list (a paged, searched page)
+  holds it. `_AppraisalFormState._loadSalaryAndPlacement` awaits `loadCurrentSalary` and **drops the answer unless that employee is still the
+  picked one** (a slow response for the last employee must not fill the next one's form); picking another employee, clearing, changing company or a
+  failed load all `clearPlacement()` first. The picks stay editable. Only the HR create form: edit and the automated *approve* form start from the
+  record, and the increment endpoints send no `current_placement` (the model then has `placement == null`).
 - **HR's create / edit form takes a *Final Salary*, not a percentage** (web change of 2026-11-01, backend `final_salary` on
   `SalaryAppraisalWriteSerializer`, write-only). The form is `Final Salary (৳)` (enabled once a salary > 0 is known, starts from the record's
   `final_salary` on edit) and `SalaryAppraisalPreview.toward(salary, finalSalary)` derives direction, amount and `percentage` (2 dp, as the
@@ -4039,7 +4049,8 @@ on `mark-as-pay`); providers `PayrollDisbursementProvider` (queue), `PayrollDisb
 app-wide) plus `payroll_paged_list.dart`; screens `payroll_disbursement_screen.dart`, `payroll_disbursement_details_screen.dart` and its tabs
 `payroll_disbursement_{overview,records,ledger}_tab.dart` + `payroll_holds_panel.dart`; `modals/payroll_disbursement_{summary_modal,
 hold_modals,pay_modal,pay_steps}.dart` (the existing `payroll_disbursement_modals.dart` is the *defaults* sheet from Payroll Settings);
-`utils/payroll_{disbursement_utils,disbursement_widgets,disbursement_cards,batch_controller}.dart`. Tests: `test/helpers/payroll_disbursement_fixtures.dart`
+`utils/payroll_{disbursement_utils,disbursement_widgets,disbursement_cards,batch_controller,cheque_leaves,cheque_leaf_picker}.dart`
+(`payroll_cheque_leaves.dart` = the pure page rules; `payroll_cheque_leaf_picker.dart` = `PayrollChequeLeafPicker`, 2026-11-19). Tests: `test/helpers/payroll_disbursement_fixtures.dart`
 (a fake repository holding a run of people that pages, filters and pays), `test/{models,providers,widgets}/payroll_disbursement_*` and
 `payroll_batch_controller_test.dart`.
 
@@ -4067,10 +4078,15 @@ hold_modals,pay_modal,pay_steps}.dart` (the existing `payroll_disbursement_modal
   override only carries the account that belongs to its method; a cheque book decides the account it is drawn on; `bank_advice_id` is sent only
   in advice mode; an advice line asking for more than is now owed blocks the batch (the server would refuse it). A refusal keeps the form open
   (`disburse` answers `null`) because ERP's message names the account to set and nothing was changed.
+  **Since 2026-11-19 the batch can be re-sourced from the Payment step too** (letters, drafts and cheque pages: see the dated bullet at the
+  end of this section): `attachAdvice` / `detachAdvice` / `enterAdviceMode` on the controller swap the batch for a letter's schedule and **put it
+  back exactly** (a private snapshot of the ticks, the part-payments and the free-text reference, taken only on the way *into* advice mode so a
+  second letter cannot overwrite it; opened straight on a letter there is nothing to go back to, so detaching ticks everyone payable). Steps are
+  computed, so attaching (which drops *Amounts*) calls `_stayOn(step)` — an index would otherwise land on the next step along.
 - **Reuse:** the form's pickers are `SalaryAdvanceErpPickersMixin` + the salary-advance `SalaryAdvancePaymentMethod` / models, loaded on open,
-  so a payment looks and behaves like a loan or advance disbursement. **Left out on purpose** (not in the brief, belong to features not built):
-  generating a bank advice (issuing is on the letter's page), the cost-centre picker for a consolidated cheque (blank derives it from the first employee, as the web's
-  default), the emergency-request banner on records, and the voucher links into accounting.
+  so a payment looks and behaves like a loan or advance disbursement. **Left out on purpose** (not in the brief): the cost-centre picker for a
+  consolidated cheque (blank derives it from the first employee, as the web's default), the emergency-request banner on records, and the
+  voucher links into accounting. (Generating a bank advice was on this list until 2026-11-19; it is now the Payment step's *Create bank advice*.)
 - **A trap that cost a test:** `SalaryAdvanceErpPickersMixin.clearErpChequeBooks()` *notifies*. Calling it from the pay sheet's `initState`
   threw "setState() during build" — use `resetErpPickers()` (silent) there.
 - **Test traps met here:** `EntityFilterDropdown` / `CustomTextFormField` labels and `TitleValueText` values are rich text (`find.text(..,
@@ -4102,6 +4118,83 @@ hold_modals,pay_modal,pay_steps}.dart` (the existing `payroll_disbursement_modal
     cost money without skipping anyone) stay client-side and separate. Endpoints (web only, backend not read): `GET
     service_payroll/payroll-calculation-skips/for-run/?payroll_run_id=` (returns the skips plus `dismissed_count`) and `POST
     payroll-calculation-skips/{id}/dismiss/` with a `mode` of `snooze` (24 hours) or `dismiss` (until the next calculation).
+- **Web / backend changes of 2026-11-15 → 11-18 and where they landed** (checked 2026-11-19 across **both whole repos**, every commit of the
+  window mapped to an app feature before anything was ruled out — see the sync-scope note in `memory`). HRM-SITE `66d9b81fa`, `b254c57ac`,
+  `e3be75e0c`, `1aacad327`, `3c83346c2` (bank advice creation + cheque pages), `f109b55ce` (salary appraisal), `8fa4e5d47` (voucher Excel);
+  HRM-API `0a2b10d9`, `f4c70f41`, `ea019460`, `b9512283`, `5f048ec6`, `9858f641`. **Built:**
+  - **Bank advice creation from the disburse window** (`0a2b10d9` + `66d9b81fa`). *Contract:* `bank-advice/generate/` takes an optional
+    `amounts` (`{employeeCode: '12500.00'}`) so a letter advises a **part** of what somebody is owed — each amount is checked server-side
+    (two decimals, > 0, ≤ what is still owed; a code not on the letter is refused) and anyone not named is advised in full. A letter's
+    `lines[]` gained `amount_paid`, `remaining`, `settled`: paid is what **posted ledger rows naming this letter** total, so a part-payment
+    line is settled once *that part* has gone out although the record is still owed the rest. The letter flips to DISBURSED only when every
+    line is settled (it used to wait for every *record* to be paid, so a half-salary letter never settled and the next batch paid the same
+    half again). Paying against a letter now pays each line's **remaining**, and refuses (400, "take them out of the batch") anybody whose
+    line is already settled. A **DRAFT can be paid against**: the batch sends `disbursement.issue_bank_advice: true` and the server issues it in
+    the same transaction *after* the voucher posts, so a refused batch leaves it a draft; without the flag a draft is refused. *App:*
+    `PayrollBankAdvice.isAttachable` / `optionLabel` (draft marked), `PayrollBankAdviceLine.amountPaid / remaining / settled / payableAmount /
+    isSettled` (all three optional: an older server reports none and the line is its whole `amount`), `PayrollDisbursementDetailsProvider.
+    attachableAdvices` (`issuedAdvices` stays for the advice tab's own *Disburse* button, which still means issued only) and a **newest-first**
+    sort of the advice list (`created_at`, id as the tie-break — the web's `loadAdvices`). In advice mode the controller's rows come from the
+    lines: `adviceAmountOf` = remaining, a settled line is listed but `isPaid` (unticked), `partLineCount` drives the "pays part of what is owed"
+    note, `buildPayload` adds `issue_bank_advice` for an attached draft. **The Payment step's Bank Advice block** (`_adviceSection`) replaced the
+    free-text reference: an attached letter shows as a card (reference, Draft / status chip, people · total, a × unless the tab pinned it) with
+    the draft / part-line / "your part-payments are kept" notes; unattached it is a picker ("Pay against a bank advice…", drafts included), a
+    **Create bank advice** button and, underneath, the old free-text reference (narration only, for a letter written elsewhere).
+    **Create bank advice** opens `PayrollRunBankAdviceModal` over the pay form (a second bottom sheet — the form's state, and so the batch, survives)
+    with `initialSelection` = the batch, `amounts` = `controller.partAmountsForAdvice` (only people paid less than owed; empty in advice mode)
+    and `offerIssue`. `BankAdviceGenerateProvider(initialSelection, amounts, offerIssue)`: ticks exactly the batch minus anybody the generator
+    refuses outright (`isBlocked`), shows `amountFor` / "Part-payment" on those rows, sends `amounts` for the **ticked** people only, and with
+    *Issue now* (on by default) calls `issue/` after generating — a failed issue is a warning, the letter stays a usable draft. The modal now **pops
+    the `BankAdviceGenerated`** (was `true`; the run page's caller was updated); the pay form then re-reads the advices
+    (`fetchAdvices(silent: true)`), hands them to `controller.setPayableAdvices` and attaches the new letter. The generate sheet also now opens
+    with **flagged people shown and every location expanded** (web `1aacad327` / `3c83346c2`). *Permission:* the web does not gate the button, the
+    app does — `PayrollDisbursementPermissions.adviceCreate` = `create` on `bank-advice` **or** `payroll-run-management` (the server's `generate`
+    accepts either); a user who can create but not `update` gets the "raised but could not be issued" warning and the draft is issued when paid.
+  - **Cheque pages** (`f4c70f41` + `e3be75e0c`). *Contract:* `GET payroll-runs/erp-cheque-leaves/?company_id&cheque_book_id` (`mark-as-pay`)
+    → `{leaves: [{id, cheque_page_number, numeric_number}]}`, free pages in page order. `disbursement.cheque` may now carry **either**
+    `cheque_leaf_id` (consolidated mode only) **or** `leaf_assignments` (`{employeeCode: leafId}`, per-employee mode only) — the server refuses a
+    single page for a per-employee run and the reverse, refuses one page given to two people, refuses pages for somebody the book does not write
+    a cheque for, and refuses a page shared between the batch book and `exception_cheque.leaf_assignments`. Absent = the book's next free page, as
+    before. *App:* `PayrollChequeLeaf`, `fetchErpChequeLeaves` → `PayrollDisbursementDetailsProvider.loadChequeLeaves` (**throws**, so the picker
+    can show the server's words under its own field instead of a toast over the form), the pure rules in `payroll_cheque_leaves.dart`
+    (`payrollDefaultLeafIds`, `payrollAssignLeaves` — handed out in batch order, **lowest page first by the book's order**, an unknown page sorts
+    first as on the web — `payrollLeafSelectionError`, `payrollToggleLeaf`) and `PayrollChequeLeafPicker`. The picker loads on a book change, opens
+    on the next free page(s) and **re-seeds only when the book, the mode or the number of cheques changes — never when the user edits the
+    choice**, or a page could not be taken off (the web's effect deps, kept on purpose); a stale answer for a book already swapped out is ignored
+    (token). It is a single `EntityFilterDropdown` for one cheque and a `MultiSelectSearchableDropdown` capped at the cheque count for one each.
+    The controller keeps `chequeLeafId` / `chequeLeafIds` / `chequeLeafLabels` (`{pageId: pageNumber}` in page order — it is the order source)
+    and the exception book's own `leafIds` / `leafLabels`, clears them whenever the book, bank account or method changes, and **blocks** the
+    batch (`leafProblem`, each message naming its step) on a missing page, a wrong count, or a page shared by batch and exception cheques. The
+    Review step lists who is on which page (`chequePageRows`). The payload sends only the shape that fits the mode, so a stale single page never
+    rides along on a per-employee run.
+  - **Salary appraisal create form** (`ea019460` + `f109b55ce`; see its case study). **Voucher Excel export** (`8fa4e5d47`; below).
+  - **A debug-only trap fixed on the way:** the exceptions panel's *Post-dated cheques* `SwitchListTile` sat inside a tinted container with no
+    `Material` in between, so a debug build threw "ListTile background color or ink splashes may be invisible" the moment the panel — and so the
+    new page picker — was shown. Wrapped in `Material(type: MaterialType.transparency)`. Any `ListTile` inside a `DecoratedBox` needs the same.
+  - **Voucher details:** a second app-bar action, *Export Excel* (`GET accounting/journal-entry/{id}/excel-export-journal-entry/`, permission
+    `voucher-management` → `excel_export`, `PermissionAction.excelExport`), beside *Export* (PDF). `AccountingVoucherDetailsProvider.
+    exportVoucherExcel` / `hasExcelExportPermission`; `setPermissions` takes the new flag as an optional parameter. **While there:** the app's PDF
+    export route was `/accounting/journal-entry{id}/export-journal-entry/` (no slash before the id, so it would not have resolved — read from the
+    constants and the web's route, never hit on a live server); `accountingJournalEntriesExport` now matches the web. `accountingJournalEntryLinesCreate` (`${accountingJournalEntriesBaseUrl}add-journal-line/`) has
+    **the same missing slash** (the web posts to `journal-entry/add-journal-line/`) — left alone, not part of this window, but worth a look when that
+    screen is next touched.
+
+  **Seen, nothing to build (and why):**
+  - `b9512283` — the emergency-advance-payout form's `employee` utils now list **every active employee of the company** (`add_employee(all=True)`
+    in `system_manager/utils/metadata_builder.py`) instead of only those at the user's working locations. Server-side; the app's picker simply gets more
+    people. Worth knowing when "why can I see someone from another site" comes up.
+  - `5f048ec6` (`service_payroll/admin.py`) — Django admin only. The `0138_payroll_run_calculation_skip` migration, `calculation_skips.py` and
+    `payroll_calculation_skip.py` that arrive in the same merge are the 2026-11-11/12 skips work, **already built** in Payroll Run.
+  - `9858f641` + `dbf8fd88e` / `d90f8fcdc` — a **Production** tab on the dashboard manifest (ERP plant analytics); the app's dashboard screens do not
+    read the manifest. HRM-SITE `15e09bb15`, `67e0417cb`, `9b5c8c175`, `d65ec2bcf` (inter-company relations, receipt approval chain, server PDFs for
+    sales / production documents) are **ERP sales / production / inventory / accounting** pages — no such module exists in the app, so nothing mapped.
+  - Web-only navigation tweaks: the letter page's back button returns to wherever the user came from, and generating from the web's *Disbursement* run
+    page opens the new letter. The app's navigator stack already does the first; its Disbursement run page has no generate button (raising is on the
+    Payroll Run page, which just refreshes its advices, and now on the pay form), so there is nothing to redirect.
+
+  Tests: 511 across the touched files, all passing; the pay form's widget tests cover attaching a draft / issued letter, the ×, a pinned letter, who
+  may create, raising a letter from the batch with part-payments, and every cheque-page shape (one cheque, one each, none free, refused list,
+  exception book). Not exercised against a live backend — shapes from the serializers and the web components.
 
 ### Bank Advice & Bank Advice Templates (`lib/screens/payroll/`)
 
@@ -4111,9 +4204,12 @@ the registry constant and the route did not — `resolveRoute` gained a case). B
 written down in `lib/screens/payroll/bank_advice_api_doc.txt` (there was none).
 
 A **bank advice** is a salary letter to the company's bank ("debit our account, credit these employees"). Its schedule is stored as data and
-the PDF is rendered from it on demand, so it is evidence of what payroll calculated. It is *raised from a payroll run* — the Payroll Run
-screen is not in the app, so the app lists, opens, issues, cancels and deletes but **does not raise** (nor read the generate modal's
-pickers). That is the one deliberate omission.
+the PDF is rendered from it on demand, so it is evidence of what payroll calculated. It is *raised from a payroll run*: this page lists, opens,
+issues, cancels and deletes, and the **raising** lives elsewhere — the Payroll Run page's *Generate Bank Advice* sheet
+(`PayrollRunBankAdviceModal`, see [Payroll Run](#payroll-run-libscreenspayroll)) and, since 2026-11-19, the pay form's **Create bank advice**
+(see [Payroll Disbursement](#payroll-disbursement-libscreenspayroll)). A letter may now advise **part** of what somebody is owed, and each
+schedule line reports how much of it has been paid under the letter — see *Web / backend changes of 2026-11-15 → 11-18* in the Disbursement
+section. (This page's own schedule cards do not show that progress yet; the web's letter page does not either.)
 
 **Permissions are not one feature.** View = `bank-advice` **or** `payroll-run-management` **or** `payroll-disbursement` (a disburser pays
 against the letter); update / delete = `bank-advice` or `payroll-run-management`. **Layouts are gated on `payroll-settings`** (they are
@@ -4319,6 +4415,9 @@ Feature key `payroll-run-management`, group `payroll`; `resolveRoute` gained the
   Run* now navigate; `PayrollLinkedDocumentsCard` and `PayrollLedgerVouchersCard` (retry) were made public for the Accounting tab.
 - **Test traps met here:** a real `Future.delayed` inside a widget test's fake clock hangs the provider tests (use a microtask `_flush()`); dialogs hold a second
   `ElevatedButton` (take `.last`); amounts inside rich text need `find.textContaining(…, findRichText: true)`; the KPI tiles overflow at 420 px with the test font.
+- **The generate-advice sheet is also opened from the pay form** (2026-11-19): `PayrollRunBankAdviceModal` takes `initialSelection`, `amounts` and `offerIssue`,
+  and pops the `BankAdviceGenerated` it raised (the run page treats any non-null result as "raised" and re-reads its advices). It now opens with flagged
+  people shown and every location expanded. Details in the Disbursement section's *Web / backend changes of 2026-11-15 → 11-18*.
 - Not exercised against a live backend. The splash destination was **not** switched.
 
 ### Payroll Run Records
@@ -4484,3 +4583,5 @@ configuration. See [Reports catalogue and report screens](#reports-catalogue-and
 | Two features that are the same record under two names (list + filters + details + create/edit form + **Bulk Assign** and **Bulk** app-bar actions), where one generic list screen `<P>`, one details screen `<P, L>`, one form and one bulk-assign sheet take a config object (words, routes, feature key) and a repository; the thin per-feature files only name the providers | `EmployeePayItemsScreen<P>` + `EmployeePayItemDetailsScreen<P, L>` + `EmployeePayItemConfig` + `EmployeePayItemFormModal` + `EmployeePayItemBulkAssignModal` (batch multi-select and line items, one all-or-nothing call), configured by `EmployeeBenefitsScreen` / `EmployeeDeductionsScreen` — see the [Employee Benefits & Deductions case study](#employee-benefits--employee-deductions-libscreensemployees) |
 | A list + details feature whose details page folds the web's above-the-tabs block into its Overview tab (FAB = edit / delete / history, everything else in the app bar), polls while the record is processing, and reuses one include / exclude employee scope for several forms | `PayrollRunScreen` + `PayrollRunDetailsScreen` + `payroll_run_overview_tab.dart` + `PayrollRunDetailsProvider` + `payroll_run_form_providers.dart` — see the [Payroll Run case study](#payroll-run-libscreenspayroll) |
 | A spreadsheet-style editor: a virtualized two-way grid inside a `NestedScrollView` (frozen first column by painting it at the scroll offset, pinch zoom from a raw `Listener`, inline cell editor that commits on blur), whole-row saves the server recalculates, undo / redo, and a draggable summary sheet | `payroll_sheet_grid.dart` + `PayrollRunSheetProvider` + `payroll_sheet_breakdown_panel.dart` — see [Payroll Run Records](#payroll-run-records) |
+| A multi-step form whose batch can be **swapped for another document's contents and put back exactly** (snapshot taken only on the way in, current step kept when a step drops out), and that can raise that document from the very selection it is building and attach it | `PayrollBatchController.attachAdvice` / `detachAdvice` + `PayrollPaymentStep._adviceSection` + `PayrollDisbursementPayModal._createAdvice` — see the [Payroll Disbursement case study](#payroll-disbursement-libscreenspayroll) |
+| A picker whose options belong to a parent choice (a cheque book's free pages): loads on the parent, **seeds a default only when the parent / mode / count changes, never on the user's own edit**, ignores a stale answer, shows the server's refusal beside the field, one widget for one-or-many | `PayrollChequeLeafPicker` + the pure rules in `payroll_cheque_leaves.dart`, tested in `payroll_cheque_leaf_picker_test.dart` |

@@ -96,6 +96,11 @@ mixin _PlacementState<T extends StatefulWidget> on State<T> {
   int? locationId;
   int? departmentId;
 
+  /// The employee's placement today, when the four picks were defaulted to it
+  /// (create). Their names are kept so each dropdown can show its pick before
+  /// the option list holds it.
+  SalaryIncrementCurrentPlacement? prefilled;
+
   void initPlacement() {
     searches.bind(
       designationSearchController,
@@ -140,6 +145,18 @@ mixin _PlacementState<T extends StatefulWidget> on State<T> {
     structureId = null;
     locationId = null;
     departmentId = null;
+    prefilled = null;
+  }
+
+  /// Defaults the four final picks to where the employee is placed today (HR's
+  /// `current_placement`) — the common appraisal changes the pay, not the post.
+  /// `null` clears them.
+  void takeCurrentPlacement(SalaryIncrementCurrentPlacement? placement) {
+    prefilled = placement;
+    designationId = placement?.designation?.id;
+    structureId = placement?.salaryStructure?.id;
+    locationId = placement?.workingLocation?.id;
+    departmentId = placement?.department?.id;
   }
 
   /// What is missing, or null when all four are picked.
@@ -212,7 +229,9 @@ mixin _PlacementState<T extends StatefulWidget> on State<T> {
         icon: Icons.work_outline_rounded,
         items: _withOwn(
           provider.designations,
-          record?.finalDesignation ?? record?.currentDesignation,
+          record?.finalDesignation ??
+              record?.currentDesignation ??
+              prefilled?.designation,
         ),
         selectedId: designationId,
         controller: designationSearchController,
@@ -226,7 +245,9 @@ mixin _PlacementState<T extends StatefulWidget> on State<T> {
         icon: Icons.layers_outlined,
         items: _withOwn(
           provider.salaryStructures,
-          record?.finalSalaryStructure ?? record?.currentSalaryStructure,
+          record?.finalSalaryStructure ??
+              record?.currentSalaryStructure ??
+              prefilled?.salaryStructure,
         ),
         selectedId: structureId,
         controller: structureSearchController,
@@ -240,7 +261,9 @@ mixin _PlacementState<T extends StatefulWidget> on State<T> {
         icon: Icons.location_on_outlined,
         items: _withOwn(
           provider.locations,
-          record?.finalWorkingLocation ?? record?.currentWorkingLocation,
+          record?.finalWorkingLocation ??
+              record?.currentWorkingLocation ??
+              prefilled?.workingLocation,
         ),
         selectedId: locationId,
         controller: locationSearchController,
@@ -254,7 +277,9 @@ mixin _PlacementState<T extends StatefulWidget> on State<T> {
         icon: Icons.apartment_rounded,
         items: _withOwn(
           provider.departments,
-          record?.finalDepartment ?? record?.currentDepartment,
+          record?.finalDepartment ??
+              record?.currentDepartment ??
+              prefilled?.department,
         ),
         selectedId: departmentId,
         controller: departmentSearchController,
@@ -429,13 +454,29 @@ class _AppraisalFormState extends State<_AppraisalForm>
     for (final e in provider.employees) {
       if (e.employeeId == id) picked = e;
     }
-    setState(() => _employee = picked ?? (id == null ? null : _employee));
+    setState(() {
+      _employee = picked ?? (id == null ? null : _employee);
+      // The last employee's placement is not this one's.
+      clearPlacement();
+    });
     _employeeSearchController.clear();
     if (id == null) {
       provider.clearCurrentSalary();
     } else {
-      provider.loadCurrentSalary(employeeId: id as String);
+      _loadSalaryAndPlacement(provider, id as String);
     }
+  }
+
+  /// Loads the employee's salary, then defaults the final placement to where
+  /// they are today. A slow answer for an employee already swapped out is
+  /// ignored, and a failure leaves the four fields empty.
+  Future<void> _loadSalaryAndPlacement(
+    SalaryIncrementFormProvider provider,
+    String employeeId,
+  ) async {
+    await provider.loadCurrentSalary(employeeId: employeeId);
+    if (!mounted || _employee?.employeeId != employeeId) return;
+    setState(() => takeCurrentPlacement(provider.currentSalary?.placement));
   }
 
   Future<void> _pickFrom() async {

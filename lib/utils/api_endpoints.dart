@@ -1782,7 +1782,10 @@ class ApiEndpoints {
   static String accountingJournalEntriesHistoryById(String pk) =>
       '$accountingJournalEntriesBaseUrl/$pk/fetch-journal-entry-history/';
   static String accountingJournalEntriesExport(String pk) =>
-      '$accountingJournalEntriesBaseUrl$pk/export-journal-entry/';
+      '$accountingJournalEntriesBaseUrl/$pk/export-journal-entry/';
+  // The voucher as an Excel workbook (voucher-management `excel_export`).
+  static String accountingJournalEntriesExcelExport(String pk) =>
+      '$accountingJournalEntriesBaseUrl/$pk/excel-export-journal-entry/';
 
   // Project Management Endpoints
   static const String projectManagementBaseUrl = '/project-management';
@@ -2437,6 +2440,10 @@ class ApiEndpoints {
       '/service_payroll/payroll/bank-advice-templates/';
   static const String payrollRunErpChequeBooks =
       '/service_payroll/payroll-runs/erp-cheque-books/';
+  // The free pages of one cheque book, so a disburser can choose which page a
+  // cheque is written on (only the payroll run routes this; `mark-as-pay`).
+  static const String payrollRunErpChequeLeaves =
+      '/service_payroll/payroll-runs/erp-cheque-leaves/';
 
   // Payroll Disbursement (`payroll-disbursement` or `payroll-run-management`,
   // service_payroll): the queue of approved runs with somebody left to pay, one

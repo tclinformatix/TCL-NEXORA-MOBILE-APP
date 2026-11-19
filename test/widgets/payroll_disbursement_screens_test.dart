@@ -5,6 +5,7 @@ import 'package:nexora/providers/authProviders/auth_provider.dart';
 import 'package:nexora/providers/payrollProviders/payroll_disbursement_details_provider.dart';
 import 'package:nexora/providers/payrollProviders/payroll_disbursement_provider.dart';
 import 'package:nexora/providers/permissions_provider.dart';
+import 'package:nexora/repositories/payrollRepositories/bank_advice_repository.dart';
 import 'package:nexora/repositories/payrollRepositories/payroll_disbursement_repository.dart';
 import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/utils/api_exception.dart';
@@ -21,6 +22,8 @@ import 'package:toastification/toastification.dart';
 import '../helpers/my_advance_fixtures.dart'
     show FakeAuthProvider, FakePermissionsProvider;
 import '../helpers/payroll_disbursement_fixtures.dart';
+import '../helpers/payroll_run_fixtures.dart'
+    show FakeBankAdviceGenerateRepository;
 
 /// The toast manager is global: let any toast a test raised expire.
 Future<void> _settleToasts(WidgetTester tester) async {
@@ -706,6 +709,456 @@ void main() {
       expect(repo.disburseRequests, isEmpty);
       expect(find.text('Disburse 30,000.00'), findsOneWidget);
       await _settleToasts(tester);
+    });
+  });
+
+  group('the pay form: bank advices and cheque pages', () {
+    PayrollBankAdvice letter(int id, String status) =>
+        PayrollBankAdvice.fromJson(
+          bankAdviceJson(id: id, reference: 'ADV/$id', status: status),
+        );
+
+    /// A run of three people, each owed 10,000.00, with the letters given.
+    Future<
+      ({
+        FakePayrollDisbursementRepository repo,
+        FakeBankAdviceGenerateRepository generator,
+      })
+    >
+    open(
+      WidgetTester tester, {
+      List<PayrollBankAdvice> advices = const [],
+      bool canCreateAdvice = false,
+      int? initialAdviceId,
+      bool lockAdvice = false,
+    }) async {
+      _tallPhone(tester);
+      final repo = FakePayrollDisbursementRepository(
+        people: 3,
+        advices: advices,
+      );
+      // The batch is the run's own three people, as the pay form builds it.
+      final generator = FakeBankAdviceGenerateRepository()
+        ..eligibility = {
+          'payroll_run': {'id': 11, 'can_generate': true, 'reason': ''},
+          'totals': {'selectable_count': 3},
+          'locations': [
+            {'id': 1, 'selectable_total': '30000.00'},
+          ],
+          'employees': [
+            for (final code in ['E001', 'E002', 'E003'])
+              {
+                'employee_id': code,
+                'name': 'Person $code',
+                'location_id': 1,
+                'location_name': 'Head Office',
+                'net_salary': '10000.00',
+                'selectable': true,
+                'flags': <dynamic>[],
+                'flag_labels': <dynamic>[],
+              },
+          ],
+        };
+      final provider = PayrollDisbursementDetailsProvider(
+        repository: repo,
+        permissions: PayrollDisbursementPermissions()
+          ..view = true
+          ..markAsPay = true
+          ..adviceCreate = canCreateAdvice,
+      );
+      provider.startRun(11);
+      await provider.fetchRun(11);
+      await provider.fetchToPay();
+      await provider.fetchAdvices();
+
+      await tester.pumpWidget(
+        _app(
+          repo: repo,
+          providers: [
+            ChangeNotifierProvider<PayrollDisbursementDetailsProvider>.value(
+              value: provider,
+            ),
+            Provider<BankAdviceRepository>.value(value: generator),
+          ],
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: ElevatedButton(
+                  onPressed: () => showModalBottomSheet<void>(
+                    context: context,
+                    useSafeArea: true,
+                    isScrollControlled: true,
+                    builder: (_) => PayrollDisbursementPayModal(
+                      companyId: 7,
+                      roster: repo.records,
+                      initialAdviceId: initialAdviceId,
+                      lockAdvice: lockAdvice,
+                    ),
+                  ),
+                  child: const Text('Open'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+      return (repo: repo, generator: generator);
+    }
+
+    Future<void> next(WidgetTester tester, [int times = 1]) async {
+      for (var i = 0; i < times; i++) {
+        await tester.tap(find.text('Continue'));
+        await tester.pumpAndSettle();
+      }
+    }
+
+    Future<void> attachDraft(WidgetTester tester) async {
+      await tester.tap(find.text('Pay against a bank advice…'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('ADV/71 (Draft)'));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> pickChequeBook(WidgetTester tester) async {
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Cheque'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Select Cheque Book'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('CB-0001'));
+      await tester.pumpAndSettle();
+    }
+
+    group('attaching a letter', () {
+      testWidgets('offers issued and draft letters, a draft marked as such', (
+        tester,
+      ) async {
+        await open(
+          tester,
+          advices: [
+            letter(70, 'ISSUED'),
+            letter(71, 'DRAFT'),
+            letter(72, 'DISBURSED'),
+          ],
+        );
+        await next(tester, 2); // → Payment
+
+        await tester.tap(find.text('Pay against a bank advice…'));
+        await tester.pumpAndSettle();
+
+        expect(find.textContaining('ADV/70 — 3 employee(s)'), findsOneWidget);
+        expect(find.textContaining('ADV/71 (Draft)'), findsOneWidget);
+        // A letter already paid is not offered.
+        expect(find.textContaining('ADV/72'), findsNothing);
+      });
+
+      testWidgets('a draft becomes the batch and is issued by paying it', (
+        tester,
+      ) async {
+        final (:repo, generator: _) = await open(
+          tester,
+          advices: [letter(70, 'ISSUED'), letter(71, 'DRAFT')],
+        );
+        await next(tester, 2);
+        await attachDraft(tester);
+
+        expect(find.text('Draft'), findsOneWidget);
+        expect(
+          find.textContaining('Will be issued when you disburse'),
+          findsOneWidget,
+        );
+        // The letter is the batch (the fake letter names E001 and E002), so the
+        // free-text reference and the Amounts step are gone.
+        expect(find.widgetWithText(ChoiceChip, 'Amounts'), findsNothing);
+        expect(_field('Bank Advice Reference'), findsNothing);
+        expect(find.text('2 selected · 10,000.00'), findsOneWidget);
+
+        await next(tester, 2); // → Exceptions → Review
+        await tester.tap(find.text('Disburse 10,000.00'));
+        await tester.pumpAndSettle();
+        await _settleToasts(tester);
+
+        final request = repo.disburseRequests.single;
+        expect(request['employee_ids'], ['E001', 'E002']);
+        final disbursement = request['disbursement'] as Map;
+        expect(disbursement['bank_advice_id'], 71);
+        expect(disbursement['issue_bank_advice'], isTrue);
+      });
+
+      testWidgets('an issued letter is not issued again', (tester) async {
+        final (:repo, generator: _) = await open(
+          tester,
+          advices: [letter(70, 'ISSUED')],
+        );
+        await next(tester, 2);
+        await tester.tap(find.text('Pay against a bank advice…'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.textContaining('ADV/70'));
+        await tester.pumpAndSettle();
+
+        expect(find.textContaining('Will be issued'), findsNothing);
+        await next(tester, 2);
+        await tester.tap(find.text('Disburse 10,000.00'));
+        await tester.pumpAndSettle();
+        await _settleToasts(tester);
+
+        final disbursement =
+            repo.disburseRequests.single['disbursement'] as Map;
+        expect(disbursement['bank_advice_id'], 70);
+        expect(disbursement.containsKey('issue_bank_advice'), isFalse);
+      });
+
+      testWidgets('the cross puts the batch back as it was', (tester) async {
+        await open(tester, advices: [letter(71, 'DRAFT')]);
+        await next(tester); // → Amounts
+        await tester.enterText(_field('Pay now').first, '2500');
+        await tester.pump();
+        await next(tester); // → Payment
+        await attachDraft(tester);
+        expect(
+          find.textContaining('Your part-payments are kept'),
+          findsOneWidget,
+        );
+
+        await tester.tap(
+          find.byTooltip('Remove the advice — back to the batch you chose'),
+        );
+        await tester.pumpAndSettle();
+
+        // Still on the Payment step, with the whole batch and its part-payment.
+        expect(_field('Payment Date'), findsOneWidget);
+        expect(find.widgetWithText(ChoiceChip, 'Amounts'), findsOneWidget);
+        expect(find.text('3 selected · 22,500.00'), findsOneWidget);
+        expect(find.text('Draft'), findsNothing);
+        expect(_field('Bank Advice Reference'), findsOneWidget);
+      });
+
+      testWidgets('a letter the tab pinned cannot be removed', (tester) async {
+        await open(
+          tester,
+          advices: [letter(70, 'ISSUED')],
+          initialAdviceId: 70,
+          lockAdvice: true,
+          canCreateAdvice: true,
+        );
+        await next(tester); // Employees → Payment (no Amounts for a letter)
+
+        expect(find.text('ADV/70'), findsOneWidget);
+        expect(
+          find.byTooltip('Remove the advice — back to the batch you chose'),
+          findsNothing,
+        );
+        expect(find.text('Create bank advice'), findsNothing);
+      });
+    });
+
+    group('creating a letter from the batch', () {
+      testWidgets('is only offered to somebody who may raise one', (
+        tester,
+      ) async {
+        await open(tester);
+        await next(tester, 2);
+        expect(find.text('Create bank advice'), findsNothing);
+      });
+
+      testWidgets('carries the batch and its part-payments, then attaches', (
+        tester,
+      ) async {
+        final (:repo, :generator) = await open(
+          tester,
+          canCreateAdvice: true,
+          // The letter the server will have raised by the time the list is read.
+          advices: [letter(40, 'ISSUED')],
+        );
+        await next(tester); // → Amounts
+        await tester.enterText(_field('Pay now').first, '2500');
+        await tester.pump();
+        await next(tester); // → Payment
+
+        await tester.tap(find.text('Create bank advice'));
+        await tester.pumpAndSettle();
+        expect(find.text('Generate Bank Advice'), findsOneWidget);
+        expect(find.text('Issue now'), findsOneWidget);
+        // The first person is advised a part of what they are owed.
+        expect(find.text('Part-payment'), findsOneWidget);
+        expect(find.text('of 10,000.00'), findsOneWidget);
+
+        await tester.tap(find.text('Generate Advice'));
+        await tester.pumpAndSettle();
+        await _settleToasts(tester);
+
+        final sent = generator.generated.single;
+        expect(sent['employee_ids'], ['E001', 'E002', 'E003']);
+        expect(sent['amounts'], {'E001': '2500.00'});
+        expect(generator.issued, [40]);
+
+        // Back on the pay form, the new letter is the batch.
+        expect(find.text('Disburse Payroll'), findsOneWidget);
+        expect(find.text('ADV/40'), findsOneWidget);
+        expect(repo.disburseRequests, isEmpty);
+      });
+
+      testWidgets('closing the sheet leaves the batch untouched', (
+        tester,
+      ) async {
+        final (:repo, :generator) = await open(tester, canCreateAdvice: true);
+        await next(tester, 2);
+
+        await tester.tap(find.text('Create bank advice'));
+        await tester.pumpAndSettle();
+        await tester.tapAt(const Offset(10, 10)); // the barrier
+        await tester.pumpAndSettle();
+
+        expect(generator.generated, isEmpty);
+        expect(find.text('Create bank advice'), findsOneWidget);
+        expect(find.text('3 selected · 30,000.00'), findsOneWidget);
+        expect(repo.disburseRequests, isEmpty);
+      });
+    });
+
+    group('choosing cheque pages', () {
+      testWidgets('one cheque opens on the next free page and sends it', (
+        tester,
+      ) async {
+        final (:repo, generator: _) = await open(tester);
+        await next(tester, 2);
+        await pickChequeBook(tester);
+
+        expect(repo.leafRequests.single, (
+          companyId: 7,
+          chequeBookId: 'book-1',
+        ));
+        expect(
+          find.textContaining('Cheque Page', findRichText: true),
+          findsOneWidget,
+        );
+        expect(find.text('000101'), findsOneWidget);
+        expect(find.textContaining('3 free page(s)'), findsOneWidget);
+
+        await next(tester, 2); // → Exceptions → Review
+        expect(find.text('CHEQUE PAGES'), findsOneWidget);
+        expect(find.text('One cheque · 3 employee(s)'), findsOneWidget);
+
+        await tester.tap(find.text('Disburse 30,000.00'));
+        await tester.pumpAndSettle();
+        await _settleToasts(tester);
+
+        final cheque =
+            (repo.disburseRequests.single['disbursement'] as Map)['cheque']
+                as Map;
+        expect(cheque['cheque_book_id'], 'book-1');
+        expect(cheque['cheque_leaf_id'], 'l1');
+        expect(cheque.containsKey('leaf_assignments'), isFalse);
+      });
+
+      testWidgets('one cheque each takes a page per person, in order', (
+        tester,
+      ) async {
+        final (:repo, generator: _) = await open(tester);
+        await next(tester, 2);
+        await pickChequeBook(tester);
+        await tester.tap(find.text('One cheque per employee'));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.textContaining('Cheque Pages', findRichText: true),
+          findsOneWidget,
+        );
+        expect(find.textContaining('3 of 3 page(s) selected'), findsOneWidget);
+
+        await next(tester, 2);
+        expect(find.text('E001 — Employee'), findsNothing);
+        await tester.tap(find.text('Disburse 30,000.00'));
+        await tester.pumpAndSettle();
+        await _settleToasts(tester);
+
+        final cheque =
+            (repo.disburseRequests.single['disbursement'] as Map)['cheque']
+                as Map;
+        expect(cheque['leaf_assignments'], {
+          'E001': 'l1',
+          'E002': 'l2',
+          'E003': 'l3',
+        });
+        expect(cheque.containsKey('cheque_leaf_id'), isFalse);
+      });
+
+      testWidgets('a book with no free page cannot be paid from', (
+        tester,
+      ) async {
+        final (:repo, generator: _) = await open(tester);
+        repo.leaves = const [];
+        await next(tester, 2);
+        await pickChequeBook(tester);
+
+        expect(find.text('No free page in this book'), findsOneWidget);
+
+        await next(tester, 2);
+        expect(
+          find.text('Payment step: choose the cheque page.'),
+          findsWidgets,
+        );
+        final disburse = find.widgetWithText(
+          ElevatedButton,
+          'Disburse 30,000.00',
+        );
+        expect(tester.widget<ElevatedButton>(disburse).onPressed, isNull);
+      });
+
+      testWidgets('a refused page list says why under the field', (
+        tester,
+      ) async {
+        final (:repo, generator: _) = await open(tester);
+        repo.leafFailure = ApiException(
+          statusCode: 403,
+          message: 'You may not read cheque pages.',
+        );
+        await next(tester, 2);
+        await pickChequeBook(tester);
+
+        expect(find.text('You may not read cheque pages.'), findsOneWidget);
+      });
+
+      testWidgets('the exception cheque book has pages of its own', (
+        tester,
+      ) async {
+        final (:repo, generator: _) = await open(tester);
+        await next(tester, 3); // → Exceptions
+        await tester.tap(
+          find.text('Search a selected employee to pay differently'),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.textContaining('E001'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(ChoiceChip, 'Cheque'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Select Cheque Book'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.textContaining('CB-0001'));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.textContaining('on the pages chosen below'),
+          findsOneWidget,
+        );
+        expect(
+          find.textContaining('Cheque Pages', findRichText: true),
+          findsOneWidget,
+        );
+        expect(find.textContaining('1 of 1 page(s) selected'), findsOneWidget);
+
+        await next(tester); // → Review
+        await tester.tap(find.text('Disburse 30,000.00'));
+        await tester.pumpAndSettle();
+        await _settleToasts(tester);
+
+        final disbursement =
+            repo.disburseRequests.single['disbursement'] as Map;
+        expect((disbursement['exception_cheque'] as Map)['leaf_assignments'], {
+          'E001': 'l1',
+        });
+      });
     });
   });
 }

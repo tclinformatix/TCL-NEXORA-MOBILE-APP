@@ -18,15 +18,34 @@ const String _networkError =
 ///
 /// **Selection is per employee, grouped by location** — locations are how a
 /// bank wants these broken up, but the set that is sent is employee codes.
+///
+/// **Raised from a disbursement batch** the letter opens ticked on exactly that
+/// batch ([initialSelection], minus anyone the generator refuses outright, who
+/// would only make the whole request fail) and may advise a *part* of what
+/// somebody is owed ([amounts], `{employeeCode: '12500.00'}`); anyone not named
+/// is advised in full. [offerIssue] adds an "Issue now" switch so the letter can
+/// be paid against straight away.
 class BankAdviceGenerateProvider extends ChangeNotifier {
   final BankAdviceRepository _repository;
   final int runId;
   final int? companyId;
 
+  /// Employee codes to open ticked. `null` opens on the server's own pick.
+  final Set<String>? initialSelection;
+
+  /// Part-payments to advise instead of the whole outstanding balance.
+  final Map<String, String> amounts;
+
+  /// Offer "Issue now" on the form.
+  final bool offerIssue;
+
   BankAdviceGenerateProvider({
     required BankAdviceRepository repository,
     required this.runId,
     required this.companyId,
+    this.initialSelection,
+    this.amounts = const {},
+    this.offerIssue = false,
   }) : _repository = repository;
 
   bool _disposed = false;
@@ -82,10 +101,17 @@ class BankAdviceGenerateProvider extends ChangeNotifier {
         try {
           final data = await _repository.fetchEligibleEmployees(runId);
           _eligibility = data;
+          final wanted = initialSelection;
           _selected = {
             for (final row in data.employees)
-              if (row.selectable) row.employeeId,
+              if (wanted == null ? row.selectable : _wanted(row, wanted))
+                row.employeeId,
           };
+          // Every location opens expanded, so who is (and is not) on the
+          // letter — and why — is visible without opening each one.
+          _expanded
+            ..clear()
+            ..addAll(data.employees.map((row) => row.locationId));
         } on ApiException catch (e) {
           _eligibility = null;
           CustomToast.showToast(
@@ -127,7 +153,15 @@ class BankAdviceGenerateProvider extends ChangeNotifier {
   Set<String> _selected = {};
   final Set<int?> _expanded = {};
   String _search = '';
-  bool _showFlagged = false;
+
+  /// On by default: flagged people (already on another letter, say) are shown
+  /// with their reasons before anything is raised, instead of surfacing as
+  /// warnings afterwards.
+  bool _showFlagged = true;
+  bool _issueNow = true;
+
+  bool _wanted(BankAdviceCandidate row, Set<String> wanted) =>
+      wanted.contains(row.employeeId) && !row.isBlocked;
 
   String get search => _search;
   bool get showFlagged => _showFlagged;
@@ -138,9 +172,32 @@ class BankAdviceGenerateProvider extends ChangeNotifier {
   int get flaggedCount => employees.where((e) => !e.selectable).length;
   int get selectableCount => _eligibility?.selectableCount ?? 0;
 
+  /// What this letter tells the bank to pay someone: the part asked for, else
+  /// the whole salary.
+  double amountFor(BankAdviceCandidate row) {
+    final part = amounts[row.employeeId];
+    if (part == null || part.isEmpty) return row.netSalary;
+    return double.tryParse(part) ?? 0;
+  }
+
+  /// A part-payment line that is on the letter.
+  bool isPartLine(BankAdviceCandidate row) {
+    final part = amounts[row.employeeId];
+    return part != null &&
+        part.isNotEmpty &&
+        _selected.contains(row.employeeId);
+  }
+
   double get selectedTotal => employees
       .where((e) => _selected.contains(e.employeeId))
-      .fold(0, (sum, e) => sum + e.netSalary);
+      .fold(0, (sum, e) => sum + amountFor(e));
+
+  bool get issueNow => _issueNow;
+
+  void setIssueNow(bool value) {
+    _issueNow = value;
+    _notify();
+  }
 
   /// The clean rows always; everybody else behind the flagged switch.
   List<BankAdviceCandidate> get visible => [
@@ -256,13 +313,38 @@ class BankAdviceGenerateProvider extends ChangeNotifier {
     _notify();
     BankAdviceGenerated? advice;
     try {
+      final partAmounts = {
+        for (final entry in amounts.entries)
+          if (_selected.contains(entry.key) && entry.value.isNotEmpty)
+            entry.key: entry.value,
+      };
       advice = await _repository.generate({
         'payroll_run_id': runId,
         'employee_ids': _selected.toList(growable: false),
         ...fields,
+        if (partAmounts.isNotEmpty) 'amounts': partAmounts,
       });
+      var issued = false;
+      if (offerIssue && _issueNow) {
+        try {
+          await _repository.issue(advice.id);
+          issued = true;
+        } on ApiException catch (e) {
+          // Raised but not issued: still usable — a draft is issued when it is
+          // paid.
+          CustomToast.showToast(
+            e.message ?? 'The advice was raised but could not be issued.',
+            type: ToastType.warning,
+          );
+        } catch (_) {
+          CustomToast.showToast(
+            'The advice was raised but could not be issued.',
+            type: ToastType.warning,
+          );
+        }
+      }
       CustomToast.showToast(
-        'Advice ${advice.referenceNo} raised.',
+        'Advice ${advice.referenceNo} raised${issued ? ' and issued' : ''}.',
         type: ToastType.success,
       );
       for (final warning in advice.warnings) {

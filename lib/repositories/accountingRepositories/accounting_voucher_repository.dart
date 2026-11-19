@@ -299,6 +299,13 @@ class AccountingVoucherRepository {
     );
   }
 
+  String buildVoucherExportExcelUrl({required String voucherUuid}) {
+    return _apiService.absoluteUrl(
+      backend: backend,
+      endpoint: ApiEndpoints.accountingJournalEntriesExcelExport(voucherUuid),
+    );
+  }
+
   Future<List<VoucherTypeModel>> fetchVoucherTypes({String? companyUuid}) async {
     final response = await _apiService.get(
       "${ApiEndpoints.accountingJournalTypeFetch}${companyUuid != null ? '?company_id=$companyUuid': ''}",

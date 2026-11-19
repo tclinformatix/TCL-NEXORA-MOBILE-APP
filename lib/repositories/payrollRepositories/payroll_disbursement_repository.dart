@@ -403,6 +403,21 @@ class PayrollDisbursementRepository implements ErpDisbursementLookups {
     return _list(raw, SalaryAdvanceErpChequeBookModel.fromJson);
   }
 
+  /// The free pages of one cheque book, in page order — so the disburser can
+  /// choose the page a cheque is written on instead of always the next one.
+  Future<List<PayrollChequeLeaf>> fetchErpChequeLeaves({
+    required int companyId,
+    required String chequeBookId,
+  }) async {
+    final decoded = await _get(
+      ApiEndpoints.payrollRunErpChequeLeaves,
+      'Failed to load the cheque pages',
+      query: {'company_id': companyId, 'cheque_book_id': chequeBookId},
+    );
+    final raw = decoded is Map<String, dynamic> ? decoded['leaves'] : null;
+    return _list(raw, PayrollChequeLeaf.fromJson);
+  }
+
   List<T> _list<T>(dynamic raw, T Function(Map<String, dynamic>) parse) {
     if (raw is! List) return const [];
     return raw

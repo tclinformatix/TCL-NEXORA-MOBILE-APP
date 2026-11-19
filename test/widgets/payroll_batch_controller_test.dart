@@ -214,11 +214,16 @@ void main() {
       expect(c.blockingReason, contains('cheque book'));
 
       c.setChequeBook('book-1', bankAccountOfBook: 'bank-1');
+      // A book alone is not enough any more: the page is chosen too.
+      expect(c.blockingReason, 'Payment step: choose the cheque page.');
+      c.setChequeLeaf('leaf-1', {'leaf-1': '000101'});
       expect(c.blockingReason, isNull);
 
       final disbursement = c.buildPayload()['disbursement'] as Map;
       final cheque = disbursement['cheque'] as Map;
       expect(cheque['cheque_book_id'], 'book-1');
+      expect(cheque['cheque_leaf_id'], 'leaf-1');
+      expect(cheque.containsKey('leaf_assignments'), isFalse);
       expect(cheque['mode'], payrollChequeConsolidated);
       expect(cheque['payee_name'], 'Tanvir Constructions');
       // The book decides the account the cheques are drawn on.
@@ -230,7 +235,11 @@ void main() {
         ..setMethod(SalaryAdvancePaymentMethod.cheque)
         ..payeeNameController.text = 'Someone'
         ..setChequeMode(payrollChequePerEmployee)
-        ..setChequeBook('book-1');
+        ..setChequeBook('book-1')
+        ..setChequeLeaves(
+          ['l1', 'l2', 'l3'],
+          {'l1': '000101', 'l2': '000102', 'l3': '000103'},
+        );
 
       expect(c.payeeNameController.text, isEmpty);
       final cheque = (c.buildPayload()['disbursement'] as Map)['cheque'] as Map;
@@ -299,12 +308,16 @@ void main() {
       expect(c.blockingReason, contains('exception(s) are paid by cheque'));
 
       c.setExceptionChequeBook('book-2', bankAccountOfBook: 'bank-3');
+      expect(
+        c.blockingReason,
+        startsWith('Exceptions step: Select exactly 1 cheque page(s)'),
+      );
+      c.setExceptionChequeLeaves(['leaf-9'], {'leaf-9': '000207'});
       expect(c.blockingReason, isNull);
       final disbursement = c.buildPayload()['disbursement'] as Map;
-      expect(
-        (disbursement['exception_cheque'] as Map)['cheque_book_id'],
-        'book-2',
-      );
+      final exception = disbursement['exception_cheque'] as Map;
+      expect(exception['cheque_book_id'], 'book-2');
+      expect(exception['leaf_assignments'], {'E001': 'leaf-9'});
       expect(disbursement.containsKey('cheque'), isFalse);
     });
 
@@ -387,6 +400,306 @@ void main() {
       expect(c.adviceId, isNull);
       expect(c.adviceRefController.text, isEmpty);
       expect(c.selected, hasLength(3));
+    });
+  });
+
+  group('attaching a letter from the form', () {
+    final issued = PayrollBankAdvice.fromJson(bankAdviceJson());
+    final draft = PayrollBankAdvice.fromJson(
+      bankAdviceJson(id: 71, reference: 'ADV/2026/0002', status: 'DRAFT'),
+    );
+    const lineOne = PayrollBankAdviceLine(
+      employeeId: 'E001',
+      employeeName: 'Person 1',
+      amount: 4000,
+    );
+
+    test(
+      'a draft is issued by the batch that pays it; an issued one is not',
+      () {
+        final c = _controller(advices: [issued, draft]);
+
+        c.attachAdvice(draft);
+        c.setAdviceLines(const [lineOne]);
+        final attached = c.buildPayload()['disbursement'] as Map;
+        expect(c.attachedIsDraft, isTrue);
+        expect(attached['bank_advice_id'], 71);
+        expect(attached['issue_bank_advice'], isTrue);
+
+        c.attachAdvice(issued);
+        c.setAdviceLines(const [lineOne]);
+        final other = c.buildPayload()['disbursement'] as Map;
+        expect(c.attachedIsDraft, isFalse);
+        expect(other['bank_advice_id'], 70);
+        expect(other.containsKey('issue_bank_advice'), isFalse);
+      },
+    );
+
+    test('detaching puts the batch back exactly as the user left it', () {
+      final c = _controller(advices: [issued]);
+      c.toggle(c.rows.firstWhere((r) => r.employeeId == 'E002'));
+      c.setAmount('E001', '2500.00');
+      c.adviceRefController.text = 'LETTER-7';
+
+      c.attachAdvice(issued);
+      c.setAdviceLines(const [lineOne]);
+      expect(c.sourceMode, PayrollBatchSource.advice);
+      expect(c.selected.map((r) => r.employeeId), ['E001']);
+      expect(c.adviceRefController.text, 'ADV/2026/0001');
+      expect(c.keptPartPaymentCount, 1);
+
+      c.detachAdvice();
+      expect(c.sourceMode, PayrollBatchSource.select);
+      expect(c.adviceId, isNull);
+      expect(c.selected.map((r) => r.employeeId), ['E001', 'E005']);
+      expect(c.amounts, {'E001': '2500.00'});
+      expect(c.adviceRefController.text, 'LETTER-7');
+      expect(c.keptPartPaymentCount, 0);
+    });
+
+    test('attaching a second letter does not overwrite the saved batch', () {
+      final c = _controller(advices: [issued, draft]);
+      c.toggle(c.rows.firstWhere((r) => r.employeeId == 'E001'));
+
+      c.attachAdvice(issued);
+      c.attachAdvice(draft);
+      c.detachAdvice();
+
+      expect(c.selected.map((r) => r.employeeId), ['E002', 'E005']);
+    });
+
+    test('opened straight on a letter, detaching pays everyone payable', () {
+      final c = _controller(advices: [issued], adviceId: 70);
+
+      c.detachAdvice();
+
+      expect(c.selected.map((r) => r.employeeId), ['E001', 'E002', 'E005']);
+      expect(c.amounts, isEmpty);
+    });
+
+    test('the step does not move when the Amounts step drops out', () {
+      final c = _controller(advices: [issued]);
+      c.next();
+      c.next();
+      expect(c.step, PayrollBatchStep.payment);
+
+      c.attachAdvice(issued);
+      expect(c.steps, isNot(contains(PayrollBatchStep.amounts)));
+      expect(c.step, PayrollBatchStep.payment);
+
+      c.detachAdvice();
+      expect(c.steps, contains(PayrollBatchStep.amounts));
+      expect(c.step, PayrollBatchStep.payment);
+    });
+
+    test(
+      'a letter raised from the form joins the list and can be attached',
+      () {
+        final c = _controller(advices: [issued]);
+        expect(c.payableAdvices, hasLength(1));
+
+        c.setPayableAdvices([draft, issued]);
+        c.setAdvice(71);
+
+        expect(c.payableAdvices, hasLength(2));
+        expect(c.selectedAdvice?.referenceNo, 'ADV/2026/0002');
+        expect(c.adviceRefController.text, 'ADV/2026/0002');
+      },
+    );
+
+    test('a letter split across batches pays what is left on each line', () {
+      final c = _controller(advices: [issued], adviceId: 70);
+      c.setAdviceLines(const [
+        PayrollBankAdviceLine(
+          employeeId: 'E001',
+          employeeName: 'Person 1',
+          amount: 4000,
+          amountPaid: 2500,
+          remaining: 1500,
+          settled: false,
+        ),
+        PayrollBankAdviceLine(
+          employeeId: 'E005',
+          employeeName: 'Person 5',
+          amount: 10000,
+        ),
+      ]);
+
+      // E001's line pays the 1,500 left, not the 4,000 it started with.
+      expect(c.selectedTotal, 1500 + 10000);
+      expect(c.partLineCount, 1);
+      expect(c.staleLines, isEmpty);
+    });
+
+    test('a line already paid under the letter cannot be ticked', () {
+      final c = _controller(advices: [issued], adviceId: 70);
+      c.setAdviceLines(const [
+        PayrollBankAdviceLine(
+          employeeId: 'E001',
+          employeeName: 'Person 1',
+          amount: 4000,
+          amountPaid: 4000,
+          remaining: 0,
+          settled: true,
+        ),
+        PayrollBankAdviceLine(
+          employeeId: 'E005',
+          employeeName: 'Person 5',
+          amount: 10000,
+        ),
+      ]);
+
+      // Still listed, so the letter shows who it covers, but not payable.
+      expect(c.rows.map((r) => r.employeeId), ['E001', 'E005']);
+      expect(c.adviceSettledIds, {'E001'});
+      expect(c.selected.map((r) => r.employeeId), ['E005']);
+      c.toggle(c.rows.first);
+      expect(c.selectedIds, isNot(contains('E001')));
+    });
+
+    test('a server that reports no progress pays the whole line', () {
+      const line = PayrollBankAdviceLine(
+        employeeId: 'E001',
+        employeeName: 'Person 1',
+        amount: 4000,
+      );
+      expect(line.payableAmount, 4000);
+      expect(line.isSettled, isFalse);
+    });
+
+    test('only part-payments are advised, and only outside a letter', () {
+      final c = _controller(advices: [issued]);
+      c.setAmount('E001', '2500.50');
+      c.setAmount('E002', '6000.00'); // everything E002 owes: not a part
+
+      expect(c.partAmountsForAdvice, {'E001': '2500.50'});
+
+      c.attachAdvice(issued);
+      expect(c.partAmountsForAdvice, isEmpty);
+    });
+  });
+
+  group('cheque pages', () {
+    PayrollBatchController chequeBatch() => _controller()
+      ..setMethod(SalaryAdvancePaymentMethod.cheque)
+      ..setChequeBook('book-1', bankAccountOfBook: 'bank-1');
+
+    const pages = {'l1': '000101', 'l2': '000102', 'l3': '000103'};
+
+    test('a single page goes to the one consolidated cheque', () {
+      final c = chequeBatch()..setChequeLeaf('l2', pages);
+
+      expect(c.blockingReason, isNull);
+      final cheque = (c.buildPayload()['disbursement'] as Map)['cheque'] as Map;
+      expect(cheque['cheque_leaf_id'], 'l2');
+      expect(cheque.containsKey('leaf_assignments'), isFalse);
+      expect(c.chequePageRows.single.page, '000102');
+      expect(c.chequePageRows.single.who, 'One cheque · 3 employee(s)');
+    });
+
+    test('per-employee pages are handed out in batch order, lowest first', () {
+      final c = chequeBatch()
+        ..setChequeMode(payrollChequePerEmployee)
+        // Chosen out of order; the book's page order wins.
+        ..setChequeLeaves(['l3', 'l1', 'l2'], pages);
+
+      expect(c.blockingReason, isNull);
+      final cheque = (c.buildPayload()['disbursement'] as Map)['cheque'] as Map;
+      expect(cheque['leaf_assignments'], {
+        'E001': 'l1',
+        'E002': 'l2',
+        'E005': 'l3',
+      });
+      // The two shapes are exclusive: a single page is never sent alongside.
+      expect(cheque.containsKey('cheque_leaf_id'), isFalse);
+      expect(c.chequePageRows.map((r) => r.page), [
+        '000101',
+        '000102',
+        '000103',
+      ]);
+      expect(c.chequePageRows.first.tag, 'Batch');
+    });
+
+    test('a stale single page is not sent for a per-employee run', () {
+      final c = chequeBatch()
+        ..setChequeLeaf('l1', pages)
+        ..setChequeMode(payrollChequePerEmployee)
+        ..setChequeLeaves(['l1', 'l2', 'l3'], pages);
+
+      final cheque = (c.buildPayload()['disbursement'] as Map)['cheque'] as Map;
+      expect(cheque.containsKey('cheque_leaf_id'), isFalse);
+    });
+
+    test('the number of pages has to match the number of cheques', () {
+      final c = chequeBatch()
+        ..setChequeMode(payrollChequePerEmployee)
+        ..setChequeLeaves(['l1', 'l2'], pages);
+
+      expect(
+        c.leafProblem,
+        'Payment step: Select exactly 3 cheque page(s) — 2 selected.',
+      );
+      expect(c.blockingReason, c.leafProblem);
+
+      // Unticking somebody lowers the pages needed.
+      c.toggle(c.rows.firstWhere((r) => r.employeeId == 'E005'));
+      expect(c.leafProblem, isNull);
+    });
+
+    test('changing the book, account or method forgets the pages', () {
+      final c = chequeBatch()
+        ..setChequeLeaf('l1', pages)
+        ..setChequeLeaves(['l1'], pages);
+
+      c.setChequeBook('book-2');
+      expect(c.chequeLeafId, isNull);
+      expect(c.chequeLeafIds, isEmpty);
+      expect(c.chequeLeafLabels, isEmpty);
+
+      c.setChequeLeaf('l1', pages);
+      c.setBankAccount('bank-9');
+      expect(c.chequeLeafId, isNull);
+
+      c.setChequeBook('book-1');
+      c.setChequeLeaf('l1', pages);
+      c.setMethod(SalaryAdvancePaymentMethod.bank);
+      expect(c.chequeLeafId, isNull);
+    });
+
+    test('a batch cheque and an exception cheque cannot share a page', () {
+      final c = chequeBatch();
+      final first = c.selected.first;
+      c.addException(first);
+      c.setExceptionMethod(first, SalaryAdvancePaymentMethod.cheque);
+      c.setExceptionChequeBook('book-2', bankAccountOfBook: 'bank-3');
+
+      c.setChequeLeaf('l1', pages);
+      c.setExceptionChequeLeaves(['l1'], pages);
+      expect(
+        c.leafProblem,
+        'A batch cheque and an exception cheque are on the same page. '
+        'Pick different pages.',
+      );
+
+      c.setExceptionChequeLeaves(['l2'], pages);
+      expect(c.leafProblem, isNull);
+      final rows = c.chequePageRows;
+      expect(rows.map((r) => r.tag), ['', 'Exception']);
+      expect(rows.last.who, 'E001 — Person E001');
+    });
+
+    test('changing the exception book forgets its pages', () {
+      final c = _controller();
+      final row = c.selected.first;
+      c.addException(row);
+      c.setExceptionMethod(row, SalaryAdvancePaymentMethod.cheque);
+      c.setExceptionChequeBook('book-2');
+      c.setExceptionChequeLeaves(['l1'], pages);
+
+      c.setExceptionChequeBook('book-3');
+
+      expect(c.exceptionCheque.leafIds, isEmpty);
+      expect(c.exceptionCheque.leafLabels, isEmpty);
     });
   });
 

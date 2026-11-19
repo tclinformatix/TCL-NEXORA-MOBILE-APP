@@ -121,6 +121,115 @@ void main() {
     });
   });
 
+  group('PayrollDisbursementDetailsProvider bank advices and cheque pages', () {
+    PayrollBankAdvice letter(int id, String status, {String? createdAt}) =>
+        PayrollBankAdvice.fromJson(
+          bankAdviceJson(
+            id: id,
+            reference: 'ADV/$id',
+            status: status,
+            createdAt: createdAt,
+          ),
+        );
+
+    test('a draft can be paid against; settled and cancelled cannot', () async {
+      final repo = FakePayrollDisbursementRepository(
+        advices: [
+          letter(1, 'ISSUED'),
+          letter(2, 'DRAFT'),
+          letter(3, 'DISBURSED'),
+          letter(4, 'CANCELLED'),
+        ],
+      );
+      final provider = await _openRun(repo);
+      await provider.fetchAdvices();
+
+      expect(provider.attachableAdvices.map((a) => a.id).toSet(), {1, 2});
+      // Only issued letters are offered to the tab's own "Disburse" button.
+      expect(provider.issuedAdvices.map((a) => a.id), [1]);
+    });
+
+    test('the latest letter raised comes first', () async {
+      final repo = FakePayrollDisbursementRepository(
+        advices: [
+          letter(1, 'ISSUED', createdAt: '2026-06-01T09:00:00+06:00'),
+          letter(3, 'DRAFT', createdAt: '2026-06-03T09:00:00+06:00'),
+          letter(2, 'ISSUED', createdAt: '2026-06-02T09:00:00+06:00'),
+        ],
+      );
+      final provider = await _openRun(repo);
+      await provider.fetchAdvices();
+
+      expect(provider.advices.map((a) => a.id), [3, 2, 1]);
+    });
+
+    test('letters without a date fall back to the newest id', () async {
+      final repo = FakePayrollDisbursementRepository(
+        advices: [letter(5, 'ISSUED'), letter(9, 'DRAFT'), letter(7, 'ISSUED')],
+      );
+      final provider = await _openRun(repo);
+      await provider.fetchAdvices();
+
+      expect(provider.advices.map((a) => a.id), [9, 7, 5]);
+    });
+
+    test('lists the free pages of a cheque book for the company', () async {
+      final repo = FakePayrollDisbursementRepository();
+      final provider = await _openRun(repo);
+
+      final leaves = await provider.loadChequeLeaves(
+        companyId: 7,
+        chequeBookId: 'book-1',
+      );
+
+      expect(leaves.map((l) => l.label), ['000101', '000102', '000103']);
+      expect(repo.leafRequests.single, (companyId: 7, chequeBookId: 'book-1'));
+    });
+
+    test(
+      'a refused page list reaches the picker as the server said it',
+      () async {
+        final repo = FakePayrollDisbursementRepository()
+          ..leafFailure = ApiException(
+            statusCode: 403,
+            message: 'You may not read cheque pages.',
+          );
+        final provider = await _openRun(repo);
+
+        expect(
+          provider.loadChequeLeaves(companyId: 7, chequeBookId: 'book-1'),
+          throwsA(
+            isA<ApiException>().having(
+              (e) => e.message,
+              'message',
+              'You may not read cheque pages.',
+            ),
+          ),
+        );
+      },
+    );
+
+    test('raising a letter needs create on bank-advice or the run feature', () {
+      final without = PayrollDisbursementPermissions()..view = true;
+      final granted = PayrollDisbursementPermissions()..adviceCreate = true;
+
+      expect(
+        _details(
+          FakePayrollDisbursementRepository(),
+          permissions: without,
+        ).canCreateAdvice,
+        isFalse,
+      );
+      expect(
+        _details(
+          FakePayrollDisbursementRepository(),
+          permissions: granted,
+        ).canCreateAdvice,
+        isTrue,
+      );
+    });
+  });
+
   group('PayrollDisbursementDetailsProvider', () {
     test('loads the run and the first page of who is owed', () async {
       final repo = FakePayrollDisbursementRepository();

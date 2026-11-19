@@ -29,6 +29,7 @@ class AccountingVoucherDetailsProvider extends ChangeNotifier {
   bool _hasCreatePermission = false;
   bool _hasEditPermission = false;
   bool _hasExportPermission = false;
+  bool _hasExcelExportPermission = false;
   bool _hasSubmitPermission = false;
   bool _hasResubmitPermission = false;
   bool _hasAuditViewPermission = false;
@@ -63,6 +64,7 @@ class AccountingVoucherDetailsProvider extends ChangeNotifier {
   bool get hasCreatePermission => _hasCreatePermission;
   bool get hasEditPermission => _hasEditPermission;
   bool get hasExportPermission => _hasExportPermission;
+  bool get hasExcelExportPermission => _hasExcelExportPermission;
   bool get hasSubmitPermission => _hasSubmitPermission;
   bool get hasResubmitPermission => _hasResubmitPermission;
   bool get hasAuditViewPermission => _hasAuditViewPermission;
@@ -148,10 +150,12 @@ class AccountingVoucherDetailsProvider extends ChangeNotifier {
     required bool submitPermission,
     required bool resubmitPermission,
     required bool auditViewPermission,
+    bool excelExportPermission = false,
   }) {
     _hasCreatePermission = createPermission;
     _hasEditPermission = editPermission;
     _hasExportPermission = exportPermission;
+    _hasExcelExportPermission = excelExportPermission;
     _hasSubmitPermission = submitPermission;
     _hasResubmitPermission = resubmitPermission;
     _hasAuditViewPermission = auditViewPermission;
@@ -178,6 +182,10 @@ class AccountingVoucherDetailsProvider extends ChangeNotifier {
         ),
         PermissionCheckRequest(
           PermissionFeature.voucherManagement,
+          PermissionAction.excelExport,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.voucherManagement,
           PermissionAction.submit,
         ),
         PermissionCheckRequest(
@@ -196,6 +204,7 @@ class AccountingVoucherDetailsProvider extends ChangeNotifier {
     bool createPermission = false;
     bool editPermission = false;
     bool exportPermission = false;
+    bool excelExportPermission = false;
     bool submitPermission = false;
     bool resubmitPermission = false;
     bool auditViewPermission = false;
@@ -210,6 +219,9 @@ class AccountingVoucherDetailsProvider extends ChangeNotifier {
           break;
         case PermissionAction.export:
           exportPermission = result.allowed;
+          break;
+        case PermissionAction.excelExport:
+          excelExportPermission = result.allowed;
           break;
         case PermissionAction.submit:
           submitPermission = result.allowed;
@@ -227,6 +239,7 @@ class AccountingVoucherDetailsProvider extends ChangeNotifier {
       createPermission: createPermission,
       editPermission: editPermission,
       exportPermission: exportPermission,
+      excelExportPermission: excelExportPermission,
       submitPermission: submitPermission,
       resubmitPermission: resubmitPermission,
       auditViewPermission: auditViewPermission,
@@ -394,6 +407,33 @@ class AccountingVoucherDetailsProvider extends ChangeNotifier {
         mimeType: MimeType.pdf,
       );
       return result;
+    } on ApiException catch (e) {
+      CustomToast.showToast(e.message ?? 'Export failed', type: ToastType.error);
+      return null;
+    } catch (_) {
+      CustomToast.showToast(
+        'Network error. Please check your connection and try again.',
+        type: ToastType.error,
+      );
+      return null;
+    }
+  }
+
+  /// The voucher as an Excel workbook (`excel_export`).
+  Future<DownloadResult?> exportVoucherExcel({
+    required String voucherUuid,
+    required String voucherNumber,
+  }) async {
+    try {
+      final url = _repository.buildVoucherExportExcelUrl(
+        voucherUuid: voucherUuid,
+      );
+      final ts = DateTime.now().millisecondsSinceEpoch;
+      return await _downloadManager.downloadToDownloads(
+        url: url,
+        fileName: 'Voucher_${voucherNumber}_$ts.xlsx',
+        mimeType: MimeType.microsoftExcel,
+      );
     } on ApiException catch (e) {
       CustomToast.showToast(e.message ?? 'Export failed', type: ToastType.error);
       return null;

@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../../models/payroll/payroll_disbursement_models.dart';
+import '../../../models/payroll/payroll_run_models.dart'
+    show BankAdviceGenerated;
 import '../../../providers/payrollProviders/payroll_disbursement_details_provider.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/filters/entity_filter_dropdown.dart';
@@ -11,6 +13,7 @@ import '../../../widgets/general/chips.dart';
 import '../utils/payroll_batch_controller.dart';
 import '../utils/payroll_disbursement_utils.dart';
 import 'payroll_disbursement_pay_steps.dart';
+import 'payroll_run_bank_advice_modal.dart';
 
 /// Disburse a payroll run, or part of one.
 ///
@@ -68,7 +71,7 @@ class _PayrollDisbursementPayModalState
     _c = PayrollBatchController(
       companyId: widget.companyId,
       roster: widget.roster,
-      payableAdvices: provider.issuedAdvices,
+      payableAdvices: provider.attachableAdvices,
       settings: provider.settings,
       initialSelection: widget.initialSelection,
       initialAdviceId: widget.initialAdviceId,
@@ -111,6 +114,12 @@ class _PayrollDisbursementPayModalState
     if (id != null) _loadAdvice(id);
   }
 
+  /// Ties the batch to a letter (picked on either step) and reads its lines.
+  void _attachAdvice(PayrollBankAdvice advice) {
+    _c.attachAdvice(advice);
+    _loadAdvice(advice.id);
+  }
+
   void _changeSource(PayrollBatchSource mode) {
     _c.setSourceMode(mode);
     if (mode == PayrollBatchSource.advice) {
@@ -118,6 +127,43 @@ class _PayrollDisbursementPayModalState
       if (first != null && _c.adviceId == null) _pickAdvice(first.id);
     }
   }
+
+  /// Raises a letter from this very batch — the people ticked, and any
+  /// part-payments typed — then attaches it. The pay form stays underneath, so
+  /// the batch the user built survives the round trip.
+  Future<void> _createAdvice() async {
+    final provider = context.read<PayrollDisbursementDetailsProvider>();
+    final runId = provider.runId;
+    if (runId == null) return;
+    final raised = await showModalBottomSheet<BankAdviceGenerated>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      requestFocus: false,
+      builder: (_) => PayrollRunBankAdviceModal(
+        runId: runId,
+        companyId: widget.companyId,
+        initialSelection: {for (final row in _c.selected) row.employeeId},
+        amounts: _c.partAmountsForAdvice,
+        offerIssue: true,
+      ),
+    );
+    if (raised == null || !mounted) return;
+    // The new letter has to be in the list before it can be attached.
+    await provider.fetchAdvices(silent: true);
+    if (!mounted) return;
+    _c.setPayableAdvices(provider.attachableAdvices);
+    final created = _c.payableAdvices
+        .where((a) => a.id == raised.id)
+        .firstOrNull;
+    if (created != null) _attachAdvice(created);
+  }
+
+  Future<List<PayrollChequeLeaf>> _loadLeaves(String chequeBookId) =>
+      context.read<PayrollDisbursementDetailsProvider>().loadChequeLeaves(
+        companyId: widget.companyId,
+        chequeBookId: chequeBookId,
+      );
 
   Future<void> _submit() async {
     if (!_c.isLastStep) {
@@ -321,6 +367,18 @@ class _PayrollDisbursementPayModalState
                 controller: _c,
                 pickers: provider,
                 companyId: widget.companyId,
+                loadLeaves: _loadLeaves,
+                lockAdvice: widget.lockAdvice,
+                onAttachAdvice: _attachAdvice,
+                onDetachAdvice: _c.detachAdvice,
+                // Only for a batch of chosen people — a letter already is the
+                // batch — and only for somebody who may raise one.
+                onCreateAdvice:
+                    provider.canCreateAdvice &&
+                        !widget.lockAdvice &&
+                        _c.sourceMode == PayrollBatchSource.select
+                    ? _createAdvice
+                    : null,
               ),
             ),
           ),
@@ -334,6 +392,7 @@ class _PayrollDisbursementPayModalState
                 controller: _c,
                 pickers: provider,
                 companyId: widget.companyId,
+                loadLeaves: _loadLeaves,
               ),
             ),
           ),
@@ -552,9 +611,7 @@ class _PayrollDisbursementPayModalState
               searchController: _adviceSearch,
               filterLocally: true,
               items: _c.payableAdvices,
-              displayText: (a) =>
-                  '${a.referenceNo} — ${a.employeeCount} employee(s) · '
-                  '${payrollMoney(a.totalAmount)}',
+              displayText: (a) => a.optionLabel(payrollMoney),
               idOf: (a) => a.id,
               selectedId: _c.adviceId,
               onChanged: (id) => _pickAdvice(id as int?),
@@ -568,8 +625,8 @@ class _PayrollDisbursementPayModalState
                 ? 'Pays a free selection. To tie a batch to a letter, pick the '
                       'letter here first — that way the two can never disagree '
                       'about who was paid.'
-                : 'Pays a free selection. No advice letter has been issued '
-                      'for this run.',
+                : 'Pays a free selection. No issued or draft advice letter '
+                      'exists for this run.',
             style: theme.textTheme.labelLarge,
           ),
           if (advice && _c.adviceLoading)

@@ -898,29 +898,79 @@ void main() {
 
   group('BankAdviceGenerateProvider', () {
     Future<(BankAdviceGenerateProvider, FakeBankAdviceGenerateRepository)>
-    ready() async {
-      final repo = FakeBankAdviceGenerateRepository();
+    ready({
+      Set<String>? initialSelection,
+      Map<String, String> amounts = const {},
+      bool offerIssue = false,
+      FakeBankAdviceGenerateRepository? repository,
+    }) async {
+      final repo = repository ?? FakeBankAdviceGenerateRepository();
       final provider = BankAdviceGenerateProvider(
         repository: repo,
         runId: 5,
         companyId: 7,
+        initialSelection: initialSelection,
+        amounts: amounts,
+        offerIssue: offerIssue,
       );
       await provider.load();
       return (provider, repo);
     }
 
-    test('ticks the clean rows and hides the flagged ones', () async {
-      final (provider, _) = await ready();
-      expect(provider.selectedCount, 2);
-      expect(provider.selectedTotal, 78000);
-      expect(provider.visible.map((e) => e.employeeId), ['EMP-001', 'EMP-002']);
-      expect(provider.flaggedCount, 2);
-      expect(provider.defaultAccount!.bankName, 'Trust Bank Ltd');
-      expect(provider.defaultLayoutId, 3);
+    test(
+      'ticks the clean rows and shows the flagged ones with reasons',
+      () async {
+        final (provider, _) = await ready();
+        expect(provider.selectedCount, 2);
+        expect(provider.selectedTotal, 78000);
+        // Flagged people are visible before anything is raised, not discovered
+        // as warnings afterwards — and every location opens expanded.
+        expect(provider.showFlagged, isTrue);
+        expect(provider.visible, hasLength(4));
+        expect(provider.flaggedCount, 2);
+        expect(provider.byLocation.keys, [1, 2]);
+        expect(provider.isExpanded(1), isTrue);
+        expect(provider.isExpanded(2), isTrue);
+        expect(provider.defaultAccount!.bankName, 'Trust Bank Ltd');
+        expect(provider.defaultLayoutId, 3);
 
-      provider.setShowFlagged(true);
-      expect(provider.visible, hasLength(4));
-      expect(provider.byLocation.keys, [1, 2]);
+        provider.setShowFlagged(false);
+        expect(provider.visible.map((e) => e.employeeId), [
+          'EMP-001',
+          'EMP-002',
+        ]);
+      },
+    );
+
+    test('raised from a batch it opens ticked on exactly that batch', () async {
+      final (provider, _) = await ready(
+        // EMP-003 has no bank account (refused outright); EMP-004 is only
+        // flagged; EMP-002 is clean but not in the batch.
+        initialSelection: {'EMP-001', 'EMP-003', 'EMP-004'},
+      );
+
+      expect(provider.isSelected('EMP-001'), isTrue);
+      expect(provider.isSelected('EMP-002'), isFalse);
+      expect(provider.isSelected('EMP-003'), isFalse);
+      expect(provider.isSelected('EMP-004'), isTrue);
+      expect(provider.selectedCount, 2);
+    });
+
+    test('a part-payment is shown and totalled as the part', () async {
+      final (provider, _) = await ready(amounts: {'EMP-001': '20000.00'});
+      final anika = provider.employees.first;
+      final babul = provider.employees[1];
+
+      expect(provider.isPartLine(anika), isTrue);
+      expect(provider.amountFor(anika), 20000);
+      expect(provider.isPartLine(babul), isFalse);
+      expect(provider.amountFor(babul), 36000);
+      expect(provider.selectedTotal, 20000 + 36000);
+
+      // Taken off the letter, it is no longer a part-payment line.
+      provider.toggleEmployee(anika);
+      expect(provider.isPartLine(anika), isFalse);
+      expect(provider.selectedTotal, 36000);
     });
 
     test('a refused row can never be ticked; a flagged one can', () async {
@@ -969,6 +1019,86 @@ void main() {
       expect(advice!.referenceNo, 'TBL/2026/01');
       expect(repo.generated.single['payroll_run_id'], 5);
       expect(repo.generated.single['employee_ids'], ['EMP-001', 'EMP-002']);
+      // A whole-salary letter names no amounts, and is not issued unasked.
+      expect(repo.generated.single.containsKey('amounts'), isFalse);
+      expect(repo.issued, isEmpty);
+      provider.dispose();
+      await _settleToasts(tester);
+    });
+
+    testWidgets('sends the part-payments of the people on the letter only', (
+      tester,
+    ) async {
+      await _pumpApp(tester);
+      final (provider, repo) = await ready(
+        amounts: {'EMP-001': '20000.00', 'EMP-002': '10000.00'},
+      );
+      provider.toggleEmployee(provider.employees[1]); // EMP-002 comes off
+
+      await provider.generate({'bank_name': 'Trust Bank Ltd'});
+
+      expect(repo.generated.single['employee_ids'], ['EMP-001']);
+      expect(repo.generated.single['amounts'], {'EMP-001': '20000.00'});
+      provider.dispose();
+      await _settleToasts(tester);
+    });
+
+    testWidgets('"Issue now" raises the letter and then issues it', (
+      tester,
+    ) async {
+      await _pumpApp(tester);
+      final (provider, repo) = await ready(offerIssue: true);
+      expect(provider.issueNow, isTrue);
+
+      final advice = await provider.generate({'bank_name': 'Trust Bank Ltd'});
+
+      expect(advice!.id, 40);
+      expect(repo.issued, [40]);
+      provider.dispose();
+      await _settleToasts(tester);
+    });
+
+    testWidgets('turned off, the letter stays a draft', (tester) async {
+      await _pumpApp(tester);
+      final (provider, repo) = await ready(offerIssue: true);
+      provider.setIssueNow(false);
+
+      final advice = await provider.generate({'bank_name': 'Trust Bank Ltd'});
+
+      expect(advice, isNotNull);
+      expect(repo.issued, isEmpty);
+      provider.dispose();
+      await _settleToasts(tester);
+    });
+
+    testWidgets('not offered, nothing is issued even if the switch is on', (
+      tester,
+    ) async {
+      await _pumpApp(tester);
+      final (provider, repo) = await ready();
+
+      await provider.generate({'bank_name': 'Trust Bank Ltd'});
+
+      expect(provider.issueNow, isTrue);
+      expect(repo.issued, isEmpty);
+      provider.dispose();
+      await _settleToasts(tester);
+    });
+
+    testWidgets('a refused issue still leaves the raised letter', (
+      tester,
+    ) async {
+      await _pumpApp(tester);
+      final repo = FakeBankAdviceGenerateRepository()
+        ..issueFailure = runApiError('You may not issue letters.');
+      final (provider, _) = await ready(offerIssue: true, repository: repo);
+
+      final advice = await provider.generate({'bank_name': 'Trust Bank Ltd'});
+
+      // Raised and usable: a draft is issued when it is paid.
+      expect(advice!.referenceNo, 'TBL/2026/01');
+      expect(repo.generated, hasLength(1));
+      expect(repo.issued, isEmpty);
       provider.dispose();
       await _settleToasts(tester);
     });

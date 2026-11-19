@@ -46,6 +46,9 @@ class PayrollDisbursementDetailsProvider extends ChangeNotifier
   bool get hasMarkAsPayPermission => _permissions.markAsPay;
   bool get hasHoldPermission => _permissions.hold;
   bool get hasReleaseHoldPermission => _permissions.releaseHold;
+
+  /// May raise a bank advice from the pay form.
+  bool get canCreateAdvice => _permissions.adviceCreate;
   DataUiStatus get permissionStatus => _permissionStatus;
 
   Future<void> checkPermissions({
@@ -105,6 +108,13 @@ class PayrollDisbursementDetailsProvider extends ChangeNotifier
       if (a.isIssued) a,
   ];
 
+  /// The letters a batch may be paid against: issued ones, and drafts (issued
+  /// by the batch that pays them).
+  List<PayrollBankAdvice> get attachableAdvices => [
+    for (final a in _advices)
+      if (a.isAttachable) a,
+  ];
+
   // ── Hold reasons ──────────────────────────────────────────────────────────
 
   List<PayrollHoldCategory> _holdCategories = const [];
@@ -153,7 +163,8 @@ class PayrollDisbursementDetailsProvider extends ChangeNotifier
       ..view = false
       ..markAsPay = false
       ..hold = false
-      ..releaseHold = false;
+      ..releaseHold = false
+      ..adviceCreate = false;
     _permissionStatus = DataUiStatus.initial;
     _runId = null;
     _runStatus = DataUiStatus.initial;
@@ -246,7 +257,14 @@ class PayrollDisbursementDetailsProvider extends ChangeNotifier
     }
     _advicesError = null;
     try {
-      _advices = await _repository.fetchBankAdvices(runId);
+      // Latest raised first; the id breaks ties (and covers rows that carry no
+      // `created_at`).
+      _advices = [...await _repository.fetchBankAdvices(runId)]
+        ..sort((a, b) {
+          final byDate = (b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0))
+              .compareTo(a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0));
+          return byDate != 0 ? byDate : b.id.compareTo(a.id);
+        });
       _advicesStatus = _advices.isEmpty
           ? DataUiStatus.empty
           : DataUiStatus.loaded;
@@ -600,6 +618,17 @@ class PayrollDisbursementDetailsProvider extends ChangeNotifier
     }
     return null;
   }
+
+  /// The free pages of one cheque book, in page order. Throws the server's
+  /// message on a failure: the page picker shows it beside its own field
+  /// rather than as a toast over the pay form.
+  Future<List<PayrollChequeLeaf>> loadChequeLeaves({
+    required int companyId,
+    required String chequeBookId,
+  }) => _repository.fetchErpChequeLeaves(
+    companyId: companyId,
+    chequeBookId: chequeBookId,
+  );
 
   /// Pays a batch. Returns the outcome, or `null` when it was refused — the
   /// pay form then stays open (ERP's message names the account to set or the

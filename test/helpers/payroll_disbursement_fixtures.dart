@@ -147,6 +147,7 @@ Map<String, dynamic> bankAdviceJson({
   int id = 70,
   String reference = 'ADV/2026/0001',
   String status = 'ISSUED',
+  String? createdAt,
 }) => {
   'id': id,
   'reference_no': reference,
@@ -158,6 +159,7 @@ Map<String, dynamic> bankAdviceJson({
   'total_amount': '30000.00',
   'employee_count': 3,
   'location_names': ['Head Office'],
+  'created_at': ?createdAt,
 };
 
 // ── A fake repository with a run of people in it ────────────────────────────
@@ -174,6 +176,15 @@ class FakePayrollDisbursementRepository extends Fake
 
   /// Throws on the next `disburse` / `holdSalaries` / `releaseHolds`.
   ApiException? writeFailure;
+
+  /// The free pages every cheque book offers, and the books asked about.
+  List<PayrollChequeLeaf> leaves = const [
+    PayrollChequeLeaf(id: 'l1', label: '000101', numericNumber: 101),
+    PayrollChequeLeaf(id: 'l2', label: '000102', numericNumber: 102),
+    PayrollChequeLeaf(id: 'l3', label: '000103', numericNumber: 103),
+  ];
+  ApiException? leafFailure;
+  final leafRequests = <({int companyId, String chequeBookId})>[];
 
   final disburseRequests = <Map<String, dynamic>>[];
   final holdRequests = <Map<String, dynamic>>[];
@@ -431,6 +442,16 @@ class FakePayrollDisbursementRepository extends Fake
 
   @override
   Future<List<PayrollBankAdvice>> fetchBankAdvices(int runId) async => advices;
+
+  @override
+  Future<List<PayrollChequeLeaf>> fetchErpChequeLeaves({
+    required int companyId,
+    required String chequeBookId,
+  }) async {
+    leafRequests.add((companyId: companyId, chequeBookId: chequeBookId));
+    if (leafFailure != null) throw leafFailure!;
+    return leaves;
+  }
 
   @override
   Future<List<PayrollBankAdviceLine>> fetchBankAdviceLines(

@@ -11,6 +11,7 @@ import '../../../widgets/general/chips.dart';
 import '../../../widgets/general/show_toast_message.dart';
 import '../../salaryAdvance/utils/salary_advance_payment_section.dart';
 import '../utils/payroll_batch_controller.dart';
+import '../utils/payroll_cheque_leaf_picker.dart';
 import '../utils/payroll_disbursement_utils.dart';
 import '../utils/payroll_disbursement_widgets.dart';
 
@@ -86,11 +87,34 @@ class PayrollPaymentStep extends StatefulWidget {
   final SalaryAdvanceErpPickersMixin pickers;
   final int companyId;
 
+  /// Loads the free pages of a cheque book. Without it the page is not
+  /// chosen and the server writes on the book's next free one.
+  final Future<List<PayrollChequeLeaf>> Function(String chequeBookId)?
+  loadLeaves;
+
+  /// The advice is pinned (the advice tab's own button): it cannot be removed.
+  final bool lockAdvice;
+
+  /// A letter was picked here, on the Payment step.
+  final void Function(PayrollBankAdvice advice)? onAttachAdvice;
+
+  /// The × on the attached letter: back to the batch as it was.
+  final VoidCallback? onDetachAdvice;
+
+  /// Raise a letter from this very batch. `null` hides the button (no
+  /// permission, or a batch that is already a letter).
+  final VoidCallback? onCreateAdvice;
+
   const PayrollPaymentStep({
     super.key,
     required this.controller,
     required this.pickers,
     required this.companyId,
+    this.loadLeaves,
+    this.lockAdvice = false,
+    this.onAttachAdvice,
+    this.onDetachAdvice,
+    this.onCreateAdvice,
   });
 
   @override
@@ -103,6 +127,7 @@ class _PayrollPaymentStepState extends State<PayrollPaymentStep> {
   final _bankSearch = TextEditingController();
   final _cashSearch = TextEditingController();
   final _chequeBookSearch = TextEditingController();
+  final _adviceSearch = TextEditingController();
 
   PayrollBatchController get c => widget.controller;
 
@@ -121,6 +146,7 @@ class _PayrollPaymentStepState extends State<PayrollPaymentStep> {
     _bankSearch.dispose();
     _cashSearch.dispose();
     _chequeBookSearch.dispose();
+    _adviceSearch.dispose();
     super.dispose();
   }
 
@@ -192,7 +218,6 @@ class _PayrollPaymentStepState extends State<PayrollPaymentStep> {
       builder: (context, _) {
         final enabled = c.allowOverride;
         final pickers = widget.pickers;
-        final isAdvice = c.sourceMode == PayrollBatchSource.advice;
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -215,21 +240,7 @@ class _PayrollPaymentStepState extends State<PayrollPaymentStep> {
               'voucher posts on, and the month its voucher number is issued in.',
             ),
             const SizedBox(height: 16),
-            CustomTextFormField(
-              controller: c.adviceRefController,
-              label: 'Bank Advice Reference',
-              hint: 'Optional — appears on the voucher narration',
-              isReadOnly: isAdvice,
-            ),
-            _help(
-              context,
-              isAdvice
-                  ? 'From the advice this batch pays. Settling it marks the '
-                        'letter disbursed once every line on it has been paid.'
-                  : 'Appears on the voucher narration only. To have the '
-                        'letter itself tracked and marked disbursed, pick it on '
-                        'the Employees step.',
-            ),
+            ..._adviceSection(context),
             const SizedBox(height: 16),
             Text(
               'Payment Method',
@@ -327,6 +338,165 @@ class _PayrollPaymentStepState extends State<PayrollPaymentStep> {
     );
   }
 
+  /// The bank advice this batch pays, if any. Pick one, raise one from this very
+  /// batch, or leave it free text (a letter written outside the system).
+  /// Attaching makes the letter's schedule the batch — the same advice mode the
+  /// Employees step's picker turns on — so the letter and the payment can never
+  /// name two different sets of people. The × puts the batch back.
+  List<Widget> _adviceSection(BuildContext context) {
+    final theme = Theme.of(context);
+    final attached = c.sourceMode == PayrollBatchSource.advice
+        ? c.selectedAdvice
+        : null;
+    final onCreate = widget.onCreateAdvice;
+
+    return [
+      Text('Bank Advice', style: theme.textTheme.labelLarge),
+      const SizedBox(height: 8),
+      if (attached != null)
+        Container(
+          padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+          decoration: ShapeDecoration(
+            color: theme.colorScheme.surfaceContainerHighest.withAlpha(120),
+            shape: RoundedSuperellipseBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.description_outlined, size: 20),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 2,
+                  children: [
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 2,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          attached.referenceNo,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        OutlinedChip(
+                          label: attached.isDraft
+                              ? 'Draft'
+                              : (attached.statusDisplay.isEmpty
+                                    ? attached.status
+                                    : attached.statusDisplay),
+                          color: attached.isDraft ? Colors.grey : Colors.blue,
+                          fontSize: theme.textTheme.labelLarge?.fontSize,
+                        ),
+                      ],
+                    ),
+                    Text(
+                      c.adviceLoading
+                          ? 'Loading…'
+                          : '${attached.employeeCount} employee(s) · '
+                                '${payrollMoney(attached.totalAmount)}',
+                      style: theme.textTheme.labelLarge,
+                    ),
+                  ],
+                ),
+              ),
+              if (!widget.lockAdvice)
+                IconButton(
+                  tooltip: 'Remove the advice — back to the batch you chose',
+                  onPressed: widget.onDetachAdvice,
+                  icon: const Icon(
+                    Icons.cancel_outlined,
+                    color: AppTheme.dangerColor,
+                  ),
+                ),
+            ],
+          ),
+        )
+      else ...[
+        EntityFilterDropdown<PayrollBankAdvice>(
+          label: 'Pay against a bank advice',
+          icon: Icons.description_outlined,
+          defaultValue: c.payableAdvices.isEmpty
+              ? 'No issued or draft advice for this run'
+              : 'Pay against a bank advice…',
+          enabled: c.payableAdvices.isNotEmpty && !widget.lockAdvice,
+          searchController: _adviceSearch,
+          filterLocally: true,
+          items: c.payableAdvices,
+          displayText: (a) => a.optionLabel(payrollMoney),
+          idOf: (a) => a.id,
+          selectedId: null,
+          onChanged: (id) {
+            final advice = c.payableAdvices
+                .where((a) => a.id == id)
+                .firstOrNull;
+            if (advice != null) widget.onAttachAdvice?.call(advice);
+          },
+        ),
+        if (onCreate != null) ...[
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: FilledButton.tonalIcon(
+              onPressed: c.selected.isEmpty ? null : onCreate,
+              icon: const Icon(Icons.add_circle_outline_rounded, size: 18),
+              label: const Text('Create bank advice'),
+            ),
+          ),
+        ],
+      ],
+      _help(
+        context,
+        attached == null
+            ? 'Optional. Attach a letter to have it tracked and marked '
+                  'disbursed, or create one from this batch — part-payments '
+                  'included.'
+            : attached.isDraft
+            ? 'Will be issued when you disburse. The letter is the batch: '
+                  'exactly the people and amounts it instructs the bank to '
+                  'pay.'
+            : 'The letter is the batch: exactly the people and amounts it '
+                  'instructs the bank to pay. It is marked disbursed once '
+                  'every line is paid.',
+      ),
+      if (attached != null && c.partLineCount > 0) ...[
+        const SizedBox(height: 8),
+        PayrollNote(
+          icon: Icons.info_outline_rounded,
+          color: Colors.blue,
+          text:
+              '${c.partLineCount} line(s) on this advice pay part of what is '
+              'owed. The rest stays outstanding for a later batch.',
+        ),
+      ],
+      if (attached != null && c.keptPartPaymentCount > 0) ...[
+        const SizedBox(height: 8),
+        const PayrollNote(
+          icon: Icons.warning_amber_rounded,
+          color: Colors.orange,
+          text:
+              'The amounts now come from the advice. Your part-payments are '
+              'kept and come back if you remove it.',
+        ),
+      ],
+      if (attached == null) ...[
+        const SizedBox(height: 16),
+        CustomTextFormField(
+          controller: c.adviceRefController,
+          label: 'Bank Advice Reference',
+          hint: 'Optional — appears on the voucher narration',
+        ),
+        _help(
+          context,
+          'Narration only — for a letter written outside the system.',
+        ),
+      ],
+    ];
+  }
+
   List<Widget> _chequeFields(BuildContext context) {
     final pickers = widget.pickers;
     final enabled = c.allowOverride;
@@ -384,6 +554,19 @@ class _PayrollPaymentStepState extends State<PayrollPaymentStep> {
               'Choose a cheque book. The cheque numbers come off its free '
               'leaves, so one has to be named before any cheque can be written.',
         ),
+      ] else if (widget.loadLeaves != null && c.batchChequeCount > 0) ...[
+        const SizedBox(height: 16),
+        PayrollChequeLeafPicker(
+          chequeBookId: c.chequeBookId,
+          loadLeaves: widget.loadLeaves!,
+          multiple: c.batchPerEmployee,
+          count: c.batchPerEmployee ? c.batchChequeCount : 1,
+          value: c.batchPerEmployee ? c.chequeLeafIds : [?c.chequeLeafId],
+          enabled: enabled,
+          onChanged: (ids, labels) => c.batchPerEmployee
+              ? c.setChequeLeaves(ids, labels)
+              : c.setChequeLeaf(ids.firstOrNull, labels),
+        ),
       ],
       const SizedBox(height: 16),
       CustomTextFormField(
@@ -440,11 +623,16 @@ class PayrollExceptionsStep extends StatefulWidget {
   final SalaryAdvanceErpPickersMixin pickers;
   final int companyId;
 
+  /// Loads the free pages of a cheque book; see [PayrollPaymentStep].
+  final Future<List<PayrollChequeLeaf>> Function(String chequeBookId)?
+  loadLeaves;
+
   const PayrollExceptionsStep({
     super.key,
     required this.controller,
     required this.pickers,
     required this.companyId,
+    this.loadLeaves,
   });
 
   @override
@@ -591,8 +779,7 @@ class _PayrollExceptionsStepState extends State<PayrollExceptionsStep> {
         children: [
           Text(
             '${c.exceptionChequeCount} exception(s) are paid by cheque — one '
-            'cheque each, made out to the employee, on the next free leaves of '
-            'this book.',
+            'cheque each, made out to the employee, on the pages chosen below.',
             style: Theme.of(context).textTheme.labelLarge,
           ),
           const SizedBox(height: 12),
@@ -619,6 +806,18 @@ class _PayrollExceptionsStepState extends State<PayrollExceptionsStep> {
               );
             },
           ),
+          if (c.exceptionCheque.chequeBookId != null &&
+              widget.loadLeaves != null) ...[
+            const SizedBox(height: 12),
+            PayrollChequeLeafPicker(
+              chequeBookId: c.exceptionCheque.chequeBookId,
+              loadLeaves: widget.loadLeaves!,
+              multiple: true,
+              count: c.exceptionChequeCount,
+              value: c.exceptionCheque.leafIds,
+              onChanged: c.setExceptionChequeLeaves,
+            ),
+          ],
           const SizedBox(height: 12),
           CustomTextFormField(
             controller: _exceptionDate,
@@ -634,12 +833,17 @@ class _PayrollExceptionsStepState extends State<PayrollExceptionsStep> {
               if (picked != null) c.setExceptionChequeDate(picked);
             },
           ),
-          SwitchListTile(
-            dense: true,
-            contentPadding: EdgeInsets.zero,
-            value: c.exceptionCheque.isPostDated,
-            onChanged: c.setExceptionPostDated,
-            title: const Text('Post-dated cheques'),
+          // A ListTile paints on the nearest Material; inside this tinted panel
+          // that would be hidden behind the panel's own background.
+          Material(
+            type: MaterialType.transparency,
+            child: SwitchListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              value: c.exceptionCheque.isPostDated,
+              onChanged: c.setExceptionPostDated,
+              title: const Text('Post-dated cheques'),
+            ),
           ),
         ],
       ),
@@ -870,6 +1074,37 @@ class PayrollReviewSummary extends StatelessWidget {
         group('By location', [
           for (final l in c.byLocation) line(l.location, l.count, l.total),
         ]),
+        if (c.chequePageRows.isNotEmpty)
+          group('Cheque pages', [
+            for (final page in c.chequePageRows)
+              Row(
+                children: [
+                  Expanded(
+                    child: Wrap(
+                      spacing: 6,
+                      runSpacing: 2,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(page.who, style: theme.textTheme.bodySmall),
+                        if (page.tag == 'Exception')
+                          OutlinedChip(
+                            label: 'Exception',
+                            color: Colors.orange,
+                            fontSize: theme.textTheme.labelLarge?.fontSize,
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Text(
+                    page.page.isEmpty ? '—' : page.page,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+          ]),
         if (partial.isNotEmpty)
           PayrollNote(
             icon: Icons.pie_chart_outline_rounded,

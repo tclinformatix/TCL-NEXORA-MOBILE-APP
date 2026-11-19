@@ -1046,6 +1046,16 @@ class _VoucherDetailsState extends State<VoucherDetails> {
                         voucherNumber: voucherDetails.voucherNumber,
                       ),
                     ),
+                  if (voucherDetails != null &&
+                      provider.hasExcelExportPermission)
+                    DetailsBarAction(
+                      label: 'Export Excel',
+                      icon: Icons.table_chart_outlined,
+                      onPressed: () => provider.exportVoucherExcel(
+                        voucherUuid: voucherDetails.uuid,
+                        voucherNumber: voucherDetails.voucherNumber,
+                      ),
+                    ),
                   if (voucherDetails?.status == 'DRAFT' &&
                       provider.hasSubmitPermission &&
                       !provider.canResubmit)

@@ -462,6 +462,11 @@ class SalaryIncrementCurrentSalary {
   final String? department;
   final String? designation;
 
+  /// Where the employee is placed today, with ids — HR's `current-salary/` only,
+  /// so the create form can default the four *final* fields to it. `null` when
+  /// the response carries none.
+  final SalaryIncrementCurrentPlacement? placement;
+
   const SalaryIncrementCurrentSalary({
     required this.employeeName,
     required this.employeeId,
@@ -473,11 +478,23 @@ class SalaryIncrementCurrentSalary {
     required this.effectiveFrom,
     required this.department,
     required this.designation,
+    this.placement,
   });
 
   factory SalaryIncrementCurrentSalary.fromJson(Map<String, dynamic> json) {
     final structure = _map(json['salary_structure']);
     return SalaryIncrementCurrentSalary(
+      placement: json['current_placement'] is Map<String, dynamic>
+          ? SalaryIncrementCurrentPlacement.fromJson(
+              json['current_placement'] as Map<String, dynamic>,
+              // The assignment's own structure stands in when the placement
+              // names none.
+              fallbackStructure: SalaryIncrementRef.tryParse(
+                json['salary_structure'],
+                'structure_name',
+              ),
+            )
+          : null,
       employeeName: json['employee_full_name'] as String? ?? '',
       employeeId: json['employee']?.toString(),
       structureName:
@@ -503,6 +520,43 @@ class SalaryIncrementCurrentSalary {
 
   /// The figure the increment is a percentage of.
   double? get amount => isHourly ? hourlyRate : baseSalary;
+}
+
+/// `current_placement` of HR's `current-salary/`: the designation, salary
+/// structure, working location and department the employee holds today. Any of
+/// them may be absent (an employee with no department).
+class SalaryIncrementCurrentPlacement {
+  final SalaryIncrementRef? designation;
+  final SalaryIncrementRef? salaryStructure;
+  final SalaryIncrementRef? workingLocation;
+  final SalaryIncrementRef? department;
+
+  const SalaryIncrementCurrentPlacement({
+    this.designation,
+    this.salaryStructure,
+    this.workingLocation,
+    this.department,
+  });
+
+  factory SalaryIncrementCurrentPlacement.fromJson(
+    Map<String, dynamic> json, {
+    SalaryIncrementRef? fallbackStructure,
+  }) {
+    return SalaryIncrementCurrentPlacement(
+      designation: SalaryIncrementRef.tryParse(json['designation'], 'title'),
+      salaryStructure:
+          SalaryIncrementRef.tryParse(
+            json['salary_structure'],
+            'structure_name',
+          ) ??
+          fallbackStructure,
+      workingLocation: SalaryIncrementRef.tryParse(
+        json['working_location'],
+        'name',
+      ),
+      department: SalaryIncrementRef.tryParse(json['department'], 'name'),
+    );
+  }
 }
 
 /// The effect of a percentage on a salary, for the form's live preview. Null

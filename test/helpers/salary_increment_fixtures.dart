@@ -107,18 +107,36 @@ SalaryIncrementDetailModel incrementDetail({
   ),
 );
 
-SalaryIncrementCurrentSalary currentSalary({bool hourly = false}) =>
-    SalaryIncrementCurrentSalary.fromJson({
-      'employee': 'TCL001',
-      'employee_full_name': 'Amina Rahman',
-      'structure_name': 'Junior',
-      'base_salary': hourly ? null : '40000.00',
-      'hourly_rate': hourly ? '250.00' : null,
-      'salary_type': hourly ? 'HOURLY_RATE' : 'BASE_SALARY',
-      'effective_from': '2025-01-01',
-      'employee_department': 'Civil',
-      'employee_designation': 'Engineer',
-    });
+/// HR's `current-salary/`. [placement] adds `current_placement` — where the
+/// employee sits today, with ids — as the appraisal create form is sent it.
+SalaryIncrementCurrentSalary currentSalary({
+  bool hourly = false,
+  bool placement = false,
+}) => SalaryIncrementCurrentSalary.fromJson(
+  currentSalaryJson(hourly: hourly, placement: placement),
+);
+
+Map<String, dynamic> currentSalaryJson({
+  bool hourly = false,
+  bool placement = false,
+}) => {
+  'employee': 'TCL001',
+  'employee_full_name': 'Amina Rahman',
+  'structure_name': 'Junior',
+  'base_salary': hourly ? null : '40000.00',
+  'hourly_rate': hourly ? '250.00' : null,
+  'salary_type': hourly ? 'HOURLY_RATE' : 'BASE_SALARY',
+  'effective_from': '2025-01-01',
+  'employee_department': 'Civil',
+  'employee_designation': 'Engineer',
+  if (placement)
+    'current_placement': {
+      'designation': {'id': 1, 'title': 'Engineer'},
+      'salary_structure': {'id': 5, 'structure_name': 'Junior'},
+      'working_location': {'id': 7, 'name': 'Dhaka'},
+      'department': {'id': 9, 'name': 'Civil'},
+    },
+};
 
 UtilsPaginatedList<SalaryIncrementOption> _opts(
   List<(int, String)> rows, {

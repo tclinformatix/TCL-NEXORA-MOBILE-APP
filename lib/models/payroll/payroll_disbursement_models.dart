@@ -802,6 +802,9 @@ class PayrollBankAdvice {
   /// The payment batch this letter was paid against, once it has been.
   final String disbursementBatchSeq;
 
+  /// When it was raised — only used to list the latest letter first.
+  final DateTime? createdAt;
+
   const PayrollBankAdvice({
     required this.id,
     required this.referenceNo,
@@ -814,6 +817,7 @@ class PayrollBankAdvice {
     this.employeeCount = 0,
     this.locationNames = '',
     this.disbursementBatchSeq = '',
+    this.createdAt,
   });
 
   factory PayrollBankAdvice.fromJson(Map<String, dynamic> json) {
@@ -832,26 +836,50 @@ class PayrollBankAdvice {
           ? locations.map((e) => e.toString()).join(', ')
           : _asString(locations),
       disbursementBatchSeq: _asString(json['disbursement_batch_seq']),
+      createdAt: _asDate(json['created_at']),
     );
   }
 
-  /// Only an issued letter can be paid against: a draft was never handed to
-  /// the bank, and a disbursed one has been settled.
   bool get isIssued => status == 'ISSUED';
+
+  bool get isDraft => status == 'DRAFT';
+
+  /// A batch may be paid against an issued letter, or a draft: the batch that
+  /// pays a draft issues it in the same transaction (`issue_bank_advice`), so a
+  /// refused batch leaves it a draft. A disbursed letter is settled and a
+  /// cancelled one was never sent.
+  bool get isAttachable => isIssued || isDraft;
+
+  /// `ADV/2026/0001 (Draft) — 3 employee(s) · 30,000.00`, for the picker.
+  String optionLabel(String Function(double) money) =>
+      '$referenceNo${isDraft ? ' (Draft)' : ''} — $employeeCount '
+      'employee(s) · ${money(totalAmount)}';
 }
 
 /// One line of an advice: who the bank was told to pay, and how much.
+///
+/// A letter paid across several batches pays each line once in total, so the
+/// server also reports how much of the line has gone out under this letter
+/// ([amountPaid]), what is left ([remaining]) and whether anything is
+/// ([settled]). A server that does not report progress leaves the three
+/// `null`, and the line is then its whole [amount].
 class PayrollBankAdviceLine {
   final String employeeId;
   final String employeeName;
   final double amount;
   final String projectCode;
+  final double? amountPaid;
+  final double? remaining;
+  final bool? settled;
 
   const PayrollBankAdviceLine({
     required this.employeeId,
     required this.employeeName,
     required this.amount,
     this.projectCode = '',
+    this.amountPaid,
+    this.remaining,
+    this.settled,
   });
 
   factory PayrollBankAdviceLine.fromJson(Map<String, dynamic> json) {
@@ -860,6 +888,47 @@ class PayrollBankAdviceLine {
       employeeName: _asString(json['employee_name']),
       amount: _asDouble(json['amount']),
       projectCode: _asString(json['project_code']),
+      amountPaid: json['amount_paid'] == null
+          ? null
+          : _asDouble(json['amount_paid']),
+      remaining: json['remaining'] == null
+          ? null
+          : _asDouble(json['remaining']),
+      settled: json['settled'] is bool ? json['settled'] as bool : null,
+    );
+  }
+
+  /// What a batch against this letter pays the line's employee now: what is
+  /// left once earlier batches under the same letter are counted.
+  double get payableAmount {
+    final value = remaining ?? amount;
+    return value < 0 ? 0 : value;
+  }
+
+  /// Nothing left to pay under this letter.
+  bool get isSettled =>
+      settled == true || (remaining != null && payableAmount <= 0);
+}
+
+/// One free page (leaf) of a cheque book, as `erp-cheque-leaves/` lists them.
+class PayrollChequeLeaf {
+  final String id;
+
+  /// The page number as printed on it — what a person recognises.
+  final String label;
+  final int? numericNumber;
+
+  const PayrollChequeLeaf({
+    required this.id,
+    required this.label,
+    this.numericNumber,
+  });
+
+  factory PayrollChequeLeaf.fromJson(Map<String, dynamic> json) {
+    return PayrollChequeLeaf(
+      id: _asString(json['id']),
+      label: _asString(json['cheque_page_number']),
+      numericNumber: _asIntOrNull(json['numeric_number']),
     );
   }
 }

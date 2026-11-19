@@ -19,15 +19,32 @@ import 'payroll_run_modals.dart';
 /// by location. **The bank block is derived, then editable:** picking the ERP
 /// account fills in the bank, branch, city and the account to debit — except
 /// the short code, which feeds the reference-number pattern and is never
-/// overwritten. Pops `true` once a letter is raised.
+/// overwritten. Pops the raised [BankAdviceGenerated] (or nothing when it was
+/// cancelled).
+///
+/// Raised from a disbursement batch it is handed the batch ([initialSelection])
+/// and any part-payments ([amounts]) to advise, and offers "Issue now" so the
+/// letter can be paid against straight away.
 class PayrollRunBankAdviceModal extends StatefulWidget {
   final int runId;
   final int? companyId;
+
+  /// Employee codes to open ticked — the disburse form's batch.
+  final Set<String>? initialSelection;
+
+  /// `{employeeCode: '12500.00'}` — advised instead of the whole balance.
+  final Map<String, String> amounts;
+
+  /// Offer "Issue now".
+  final bool offerIssue;
 
   const PayrollRunBankAdviceModal({
     super.key,
     required this.runId,
     required this.companyId,
+    this.initialSelection,
+    this.amounts = const {},
+    this.offerIssue = false,
   });
 
   @override
@@ -64,6 +81,9 @@ class _PayrollRunBankAdviceModalState extends State<PayrollRunBankAdviceModal> {
       repository: context.read<BankAdviceRepository>(),
       runId: widget.runId,
       companyId: widget.companyId,
+      initialSelection: widget.initialSelection,
+      amounts: widget.amounts,
+      offerIssue: widget.offerIssue,
     );
     _provider.load().then((_) {
       if (!mounted) return;
@@ -129,7 +149,7 @@ class _PayrollRunBankAdviceModalState extends State<PayrollRunBankAdviceModal> {
       'notes': _notes.text.trim(),
       if (_layoutId != null) 'template_id': _layoutId,
     });
-    if (advice != null && mounted) Navigator.pop(context, true);
+    if (advice != null && mounted) Navigator.pop(context, advice);
   }
 
   @override
@@ -266,6 +286,22 @@ class _PayrollRunBankAdviceModalState extends State<PayrollRunBankAdviceModal> {
               minLines: 2,
               maxLines: 4,
             ),
+            if (widget.offerIssue) ...[
+              const SizedBox(height: 8),
+              PayrollSwitchRow(
+                label: 'Issue now',
+                value: _provider.issueNow,
+                onChanged: _provider.setIssueNow,
+              ),
+              Text(
+                _provider.issueNow
+                    ? 'Marks the letter as handed to the bank and freezes its '
+                          'figures.'
+                    : 'Saved as a draft. It is issued automatically when you '
+                          'disburse against it.',
+                style: theme.textTheme.labelLarge,
+              ),
+            ],
             const SizedBox(height: 20),
             PayrollSubmitButton(
               label: 'Generate Advice',
@@ -466,7 +502,8 @@ class _PayrollRunBankAdviceModalState extends State<PayrollRunBankAdviceModal> {
                             color: row.isBlocked ? theme.hintColor : null,
                           ),
                         ),
-                        if (row.flagLabels.isNotEmpty)
+                        if (row.flagLabels.isNotEmpty ||
+                            _provider.isPartLine(row))
                           Wrap(
                             spacing: 4,
                             runSpacing: 2,
@@ -480,14 +517,35 @@ class _PayrollRunBankAdviceModalState extends State<PayrollRunBankAdviceModal> {
                                   fontSize:
                                       theme.textTheme.labelMedium?.fontSize,
                                 ),
+                              if (_provider.isPartLine(row))
+                                GenericChip(
+                                  label: 'Part-payment',
+                                  color: Colors.blue,
+                                  fontSize:
+                                      theme.textTheme.labelMedium?.fontSize,
+                                ),
                             ],
                           ),
                       ],
                     ),
                   ),
-                  Text(
-                    payrollMoney(row.netSalary),
-                    style: theme.textTheme.labelLarge,
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        payrollMoney(
+                          _provider.isPartLine(row)
+                              ? _provider.amountFor(row)
+                              : row.netSalary,
+                        ),
+                        style: theme.textTheme.labelLarge,
+                      ),
+                      if (_provider.isPartLine(row))
+                        Text(
+                          'of ${payrollMoney(row.netSalary)}',
+                          style: theme.textTheme.labelMedium,
+                        ),
+                    ],
                   ),
                 ],
               ),

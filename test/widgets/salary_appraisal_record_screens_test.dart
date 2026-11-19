@@ -447,6 +447,74 @@ void main() {
       await _settleToasts(tester);
     });
 
+    testWidgets('the final placement defaults to where the employee sits', (
+      tester,
+    ) async {
+      _ignoreRenderOverflow();
+      final hr = FakeHrSalaryAppraisalRepository()
+        ..salary = currentSalary(placement: true);
+      final repos = await _open(
+        tester,
+        const HrSalaryAppraisalScreen(),
+        hr: hr,
+      );
+      await _openCreateForm(tester);
+      await _pick(tester, 'Select Employee', 'TCL001 - Amina Rahman');
+
+      // Only the pay changes: the four picks are already where they are today.
+      expect(find.text('Engineer'), findsWidgets);
+      expect(find.text('Select Designation'), findsNothing);
+      expect(find.text('Select Salary Structure'), findsNothing);
+      expect(find.text('Select Working Location'), findsNothing);
+      expect(find.text('Select Department'), findsNothing);
+
+      await tester.enterText(_field('Final Salary (৳)'), '44000');
+      await _pickEffectiveDate(tester);
+      await tester.tap(_hrFormSubmit());
+      await tester.pumpAndSettle();
+
+      expect(repos.hr.created.single['final_designation'], 1);
+      expect(repos.hr.created.single['final_salary_structure'], 5);
+      expect(repos.hr.created.single['final_working_location'], 7);
+      expect(repos.hr.created.single['final_department'], 9);
+      await _settleToasts(tester);
+    });
+
+    testWidgets('a defaulted pick can still be changed', (tester) async {
+      _ignoreRenderOverflow();
+      final hr = FakeHrSalaryAppraisalRepository()
+        ..salary = currentSalary(placement: true);
+      final repos = await _open(
+        tester,
+        const HrSalaryAppraisalScreen(),
+        hr: hr,
+      );
+      await _openCreateForm(tester);
+      await _pick(tester, 'Select Employee', 'TCL001 - Amina Rahman');
+
+      await _pick(tester, 'Engineer', 'Senior Engineer');
+      await tester.enterText(_field('Final Salary (৳)'), '44000');
+      await _pickEffectiveDate(tester);
+      await tester.tap(_hrFormSubmit());
+      await tester.pumpAndSettle();
+
+      expect(repos.hr.created.single['final_designation'], 2);
+      expect(repos.hr.created.single['final_salary_structure'], 5);
+      await _settleToasts(tester);
+    });
+
+    testWidgets('without a placement in the answer the four stay to pick', (
+      tester,
+    ) async {
+      _ignoreRenderOverflow();
+      await _open(tester, const HrSalaryAppraisalScreen());
+      await _openCreateForm(tester);
+      await _pick(tester, 'Select Employee', 'TCL001 - Amina Rahman');
+
+      expect(find.text('Select Designation'), findsOneWidget);
+      expect(find.text('Select Department'), findsOneWidget);
+    });
+
     testWidgets('excluding from the policy is sent', (tester) async {
       _ignoreRenderOverflow();
       final repos = await _open(tester, const HrSalaryAppraisalScreen());
