@@ -8,7 +8,8 @@ plugins {
 
 android {
     namespace = "com.tclinformatix.nexora"
-    compileSdk = flutter.compileSdkVersion
+//    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
