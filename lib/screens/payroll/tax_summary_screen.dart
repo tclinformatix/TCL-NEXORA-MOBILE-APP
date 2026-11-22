@@ -158,7 +158,6 @@ class _TaxSummaryScreenState extends State<TaxSummaryScreen> {
     final provider = context.watch<TaxSummaryProvider>();
 
     return AppShell(
-      canPop: true,
       currentRoute: AppRoutes.taxManagement,
       endDrawer: _buildFilters(),
       bottomNavBar: provider.runs.isNotEmpty

@@ -1,0 +1,191 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:nexora/providers/authProviders/auth_provider.dart';
+import 'package:nexora/providers/common_properties_provider.dart';
+import 'package:nexora/providers/permissions_provider.dart';
+import 'package:nexora/repositories/common_properties_repository.dart';
+import 'package:nexora/routes/app_navigation.dart';
+import 'package:nexora/routes/app_routes.dart';
+import 'package:nexora/routes/navigation_history.dart';
+import 'package:nexora/screens/app_shell.dart';
+import 'package:provider/provider.dart';
+
+import '../helpers/my_advance_fixtures.dart'
+    show FakeAuthProvider, FakePermissionsProvider;
+
+class _FakeCommonRepository extends Fake
+    implements CommonPropertiesRepository {}
+
+/// The drawer's user tile reads the signed-in user's name.
+class _TestAuthProvider extends FakeAuthProvider {
+  @override
+  String? get userName => 'Tester';
+}
+
+const _dash = AppRoutes.dashboardsAnalytics;
+const _a = '/test/a';
+const _b = '/test/b';
+const _sub = '/test/a/sub';
+
+Widget _shell(String route, String label) => AppShell(
+  currentRoute: route,
+  child: Center(child: Text(label)),
+);
+
+Future<void> _pumpApp(WidgetTester tester) async {
+  AppNavigation.routeTableOverride = {
+    _dash: (_) => _shell(_dash, 'Dashboard'),
+    _a: (_) => _shell(_a, 'Screen A'),
+    _b: (_) => _shell(_b, 'Screen B'),
+    _sub: (_) => _shell(_sub, 'Sub of A'),
+  };
+  AppNavigation.history = NavigationHistory(maxEntries: 50)
+    ..reset([const HistoryEntry(_dash)]);
+
+  await tester.pumpWidget(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider<AuthProvider>.value(value: _TestAuthProvider()),
+        ChangeNotifierProvider<PermissionsProvider>.value(
+          value: FakePermissionsProvider(),
+        ),
+        ChangeNotifierProvider(
+          create: (_) =>
+              CommonPropertiesProvider(repository: _FakeCommonRepository()),
+        ),
+      ],
+      child: MaterialApp(
+        navigatorKey: AppRoutes.navigatorKey,
+        initialRoute: _dash,
+        routes: AppNavigation.routeTableOverride!,
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+Future<void> _back(WidgetTester tester) async {
+  await tester.binding.handlePopRoute();
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  tearDown(() {
+    AppNavigation.routeTableOverride = null;
+    AppNavigation.history = NavigationHistory(maxEntries: 50);
+  });
+
+  testWidgets('back retraces drawer switches, then asks to exit', (
+    tester,
+  ) async {
+    await _pumpApp(tester);
+    expect(find.text('Dashboard'), findsOneWidget);
+
+    AppNavigation.switchTo(_a);
+    await tester.pumpAndSettle();
+    AppNavigation.switchTo(_b);
+    await tester.pumpAndSettle();
+    expect(find.text('Screen B'), findsOneWidget);
+    expect(AppRoutes.navigatorKey.currentState!.canPop(), isFalse);
+
+    await _back(tester);
+    expect(find.text('Screen A'), findsOneWidget);
+
+    await _back(tester);
+    expect(find.text('Dashboard'), findsOneWidget);
+
+    await _back(tester);
+    expect(find.text('Are you sure you want to exit?'), findsOneWidget);
+
+    await tester.tap(find.text('No'));
+    await tester.pumpAndSettle();
+    expect(find.text('Dashboard'), findsOneWidget);
+    expect(find.text('Are you sure you want to exit?'), findsNothing);
+  });
+
+  testWidgets('going to the dashboard again keeps earlier pages reachable', (
+    tester,
+  ) async {
+    await _pumpApp(tester);
+    AppNavigation.switchTo(_a);
+    await tester.pumpAndSettle();
+    AppNavigation.switchTo(_dash);
+    await tester.pumpAndSettle();
+
+    await _back(tester);
+    expect(find.text('Screen A'), findsOneWidget);
+    await _back(tester);
+    expect(find.text('Dashboard'), findsOneWidget);
+    await _back(tester);
+    expect(find.text('Are you sure you want to exit?'), findsOneWidget);
+  });
+
+  testWidgets('a screen pushed on top pops normally and leaves history', (
+    tester,
+  ) async {
+    await _pumpApp(tester);
+    AppNavigation.switchTo(_a);
+    await tester.pumpAndSettle();
+
+    AppRoutes.navigatorKey.currentState!.pushNamed(_sub);
+    await tester.pumpAndSettle();
+    expect(find.text('Sub of A'), findsOneWidget);
+
+    await _back(tester);
+    expect(find.text('Screen A'), findsOneWidget);
+    expect(AppNavigation.history.length, 2);
+    expect(find.text('Are you sure you want to exit?'), findsNothing);
+  });
+
+  testWidgets('replaceCurrent swaps the entry so back skips it', (
+    tester,
+  ) async {
+    await _pumpApp(tester);
+    AppNavigation.switchTo(_a);
+    await tester.pumpAndSettle();
+    AppNavigation.replaceCurrent(_b);
+    await tester.pumpAndSettle();
+    expect(find.text('Screen B'), findsOneWidget);
+
+    await _back(tester);
+    expect(find.text('Dashboard'), findsOneWidget);
+  });
+
+  testWidgets('back with the drawer open closes only the drawer', (
+    tester,
+  ) async {
+    await _pumpApp(tester);
+    AppNavigation.switchTo(_a);
+    await tester.pumpAndSettle();
+
+    tester.state<ScaffoldState>(find.byType(Scaffold).first).openDrawer();
+    await tester.pumpAndSettle();
+    expect(
+      tester.state<ScaffoldState>(find.byType(Scaffold).first).isDrawerOpen,
+      isTrue,
+    );
+
+    await _back(tester);
+    expect(
+      tester.state<ScaffoldState>(find.byType(Scaffold).first).isDrawerOpen,
+      isFalse,
+    );
+    expect(find.text('Screen A'), findsOneWidget);
+    expect(AppNavigation.history.length, 2);
+    expect(find.text('Are you sure you want to exit?'), findsNothing);
+  });
+
+  testWidgets('launch resets the history to the dashboard', (tester) async {
+    await _pumpApp(tester);
+    AppNavigation.switchTo(_a);
+    await tester.pumpAndSettle();
+
+    AppNavigation.launch();
+    await tester.pumpAndSettle();
+    expect(find.text('Dashboard'), findsOneWidget);
+    expect(AppNavigation.history.length, 1);
+
+    await _back(tester);
+    expect(find.text('Are you sure you want to exit?'), findsOneWidget);
+  });
+}

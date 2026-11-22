@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/widgets/general/custom_sliver_app_bar.dart';
 
+import '../routes/app_navigation.dart';
 import '../routes/app_routes.dart';
 import 'app_shell.dart';
 
@@ -51,7 +52,9 @@ class NotFoundScreen extends StatelessWidget {
                     const SizedBox(height: 16),
                     ElevatedButton.icon(
                       onPressed: () {
-                        Navigator.pushReplacementNamed(context, AppRoutes.home);
+                        // This screen is a history entry itself; swap it for
+                        // the dashboard so back doesn't return here.
+                        AppNavigation.replaceCurrent(AppRoutes.home);
                       },
                       icon: const Icon(Icons.home),
                       label: const Text('Back to Home'),

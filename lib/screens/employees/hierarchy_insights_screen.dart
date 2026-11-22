@@ -138,7 +138,6 @@ class _HierarchyInsightsScreenState extends State<HierarchyInsightsScreen>
     final spacingMultiplier = 1 / (displaySizeRatio * fontSizeRatio);
 
     return AppShell(
-      canPop: true,
       currentRoute: AppRoutes.employeeHierarchy,
       endDrawer: _buildFilters(),
       child: Builder(

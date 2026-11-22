@@ -315,7 +315,6 @@ class _ManualTaxScreenState extends State<ManualTaxScreen> {
     final provider = context.watch<ManualTaxProvider>();
 
     return AppShell(
-      canPop: true,
       currentRoute: AppRoutes.taxManagement,
       endDrawer: _buildFilters(),
       bottomNavBar: provider.manualTaxes.isNotEmpty

@@ -4,7 +4,9 @@ import 'package:nexora/models/employee/add_employee_models.dart';
 import 'package:nexora/models/employee/employee_export_models.dart';
 import 'package:nexora/models/employee/employee_list_models.dart';
 import 'package:nexora/providers/employeeProviders/add_employee_provider.dart';
+import 'package:nexora/routes/app_navigation.dart';
 import 'package:nexora/routes/app_routes.dart';
+import 'package:nexora/routes/navigation_history.dart';
 import 'package:nexora/screens/employees/add_employee_screen.dart';
 import 'package:nexora/screens/employees/employee_list_screen.dart';
 import 'package:nexora/screens/employees/modals/employee_bulk_modals.dart';
@@ -1219,14 +1221,29 @@ void main() {
       });
 
       testWidgets('the employee list is the other way on', (tester) async {
-        final fakes = await filled(tester);
+        // The hand-over goes through AppNavigation, which builds the screen
+        // from the route table and swaps the finished form out of the history.
+        AppNavigation.routeTableOverride = {
+          AppRoutes.employeesEmployeeList: (_) =>
+              const Scaffold(body: Text('opened')),
+        };
+        AppNavigation.history = NavigationHistory(maxEntries: 50);
+        addTearDown(() {
+          AppNavigation.routeTableOverride = null;
+          AppNavigation.history = NavigationHistory(maxEntries: 50);
+        });
+        await filled(tester);
         await tester.tap(find.text('Create Employee'));
         await tester.pumpAndSettle(const Duration(milliseconds: 100));
 
         await tester.tap(find.text('Employee List'));
         await tester.pumpAndSettle();
 
-        expect(fakes.pushed.last.name, AppRoutes.employeesEmployeeList);
+        expect(
+          AppNavigation.history.current?.route,
+          AppRoutes.employeesEmployeeList,
+        );
+        expect(find.text('opened'), findsOneWidget);
         await settleEmployeeToasts(tester);
       });
 

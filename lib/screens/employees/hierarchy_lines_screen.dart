@@ -323,7 +323,6 @@ class _HierarchyLinesScreenState extends State<HierarchyLinesScreen> {
     final provider = context.watch<HierarchyLinesProvider>();
 
     return AppShell(
-      canPop: true,
       currentRoute: AppRoutes.employeeHierarchy,
       endDrawer: _buildFilters(),
       bottomNavBar: provider.lines.isNotEmpty

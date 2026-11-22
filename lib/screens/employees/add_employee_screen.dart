@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../models/employee/add_employee_models.dart';
 import '../../models/permission_models.dart';
 import '../../providers/employeeProviders/add_employee_provider.dart';
+import '../../routes/app_navigation.dart';
 import '../../routes/app_routes.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
@@ -94,10 +95,8 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen> {
       provider.startAnother();
       return;
     }
-    await Navigator.pushReplacementNamed(
-      context,
-      AppRoutes.employeesEmployeeList,
-    );
+    // The finished form is not a place back should return to.
+    AppNavigation.replaceCurrent(AppRoutes.employeesEmployeeList);
   }
 
   @override

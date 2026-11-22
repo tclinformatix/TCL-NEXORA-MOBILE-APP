@@ -205,7 +205,6 @@ class _ReportViewState extends State<_ReportView> {
     final provider = context.watch<ReportProvider>();
     final hasSearch = widget.report.hasSearchFilter;
     return AppShell(
-      canPop: true,
       currentRoute: widget.currentRoute,
       endDrawer: _buildFilters(provider),
       bottomNavBar:

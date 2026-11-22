@@ -244,7 +244,6 @@ class _TaxBracketsScreenState extends State<TaxBracketsScreen> {
     final provider = context.watch<TaxBracketProvider>();
 
     return AppShell(
-      canPop: true,
       currentRoute: AppRoutes.taxManagement,
       endDrawer: _buildFilters(),
       bottomNavBar: provider.brackets.isNotEmpty

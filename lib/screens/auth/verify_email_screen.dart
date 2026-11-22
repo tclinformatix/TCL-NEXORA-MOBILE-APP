@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../providers/authProviders/auth_provider.dart';
 import '../../providers/common_properties_provider.dart';
+import '../../routes/app_navigation.dart';
 import '../../routes/app_routes.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/theme_provider.dart';
@@ -110,7 +111,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
         authProvider.infoMessage ?? 'Email verified successfully.',
         type: ToastType.success,
       );
-      Navigator.pushReplacementNamed(context, AppRoutes.dashboardsAnalytics);
+      AppNavigation.launch();
       return;
     }
 

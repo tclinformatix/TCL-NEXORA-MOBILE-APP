@@ -5,8 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nexora/models/assetManagement/asset_category_models.dart';
 import 'package:nexora/providers/assetManagementProviders/asset_category_provider.dart';
 import 'package:nexora/screens/app_shell.dart';
-import 'package:nexora/screens/assetManagement/asset_screen.dart';
-import 'package:nexora/screens/assetManagement/asset_subcategory_screen.dart';
 import 'package:nexora/utils/input_formatting.dart';
 import 'package:nexora/widgets/filters/searchable_dropdown.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
@@ -15,6 +13,7 @@ import 'package:provider/provider.dart';
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../modals/audit_history_modal.dart';
 import '../../models/permission_models.dart';
+import '../../routes/app_navigation.dart';
 import '../../routes/app_routes.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/api_endpoints.dart';
@@ -608,14 +607,9 @@ class _AssetCategoryCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     onTap: () {
-                      Navigator.pushReplacement(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const AssetSubCategoryScreen(),
-                          settings: RouteSettings(
-                            arguments: {'categoryId': assetCategory.id.toString()},
-                          ),
-                        ),
+                      AppNavigation.switchTo(
+                        AppRoutes.assetSubCategory,
+                        args: {'categoryId': assetCategory.id.toString()},
                       );
                     },
                     child: Container(
@@ -661,14 +655,9 @@ class _AssetCategoryCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     onTap: () {
-                      Navigator.pushReplacement(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const AssetScreen(),
-                            settings: RouteSettings(
-                              arguments: {'categoryId': assetCategory.id.toString()},
-                            ),
-                          ),
+                      AppNavigation.switchTo(
+                        AppRoutes.asset,
+                        args: {'categoryId': assetCategory.id.toString()},
                       );
                     },
                     child: Container(

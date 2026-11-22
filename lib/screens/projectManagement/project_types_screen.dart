@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/providers/projectManagementProviders/project_types_provider.dart';
+import 'package:nexora/routes/app_navigation.dart';
 import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/screens/app_shell.dart';
 import 'package:nexora/widgets/dialogs/confirmation_dialogs.dart';
@@ -821,7 +822,7 @@ class _ProjectTypeFormModalState extends State<ProjectTypeFormModal> {
                                   visualDensity: VisualDensity.compact,
                                   onPressed: () {
                                     Navigator.pop(context);
-                                    Navigator.pushReplacementNamed(context, AppRoutes.project, arguments: {
+                                    AppNavigation.switchTo(AppRoutes.project, args: {
                                       'projectTypeId': _detail?.id,
                                     });
                                   },

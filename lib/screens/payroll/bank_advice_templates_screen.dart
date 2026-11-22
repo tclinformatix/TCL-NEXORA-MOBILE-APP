@@ -122,7 +122,6 @@ class _TemplatesViewState extends State<_TemplatesView> {
         provider.templatesStatus == DataUiStatus.loaded;
 
     return AppShell(
-      canPop: true,
       currentRoute: AppRoutes.bankAdvice,
       endDrawer: _buildFilters(),
       floatingActionButton: showFab

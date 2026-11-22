@@ -14,6 +14,7 @@ import 'package:toastification/toastification.dart';
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../modals/audit_history_modal.dart';
 import '../../models/permission_models.dart';
+import '../../routes/app_navigation.dart';
 import '../../routes/app_routes.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/api_endpoints.dart';
@@ -31,7 +32,6 @@ import '../../widgets/general/no_permission.dart';
 import '../../widgets/general/pagination_navigation_widget.dart';
 import '../../widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
-import 'asset_screen.dart';
 import 'asset_subcategory_details.dart';
 
 class AssetSubCategoryScreen extends StatefulWidget {
@@ -602,17 +602,12 @@ class _AssetSubCategoryCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(8),
                   ),
                   onTap: () {
-                    Navigator.pushReplacement(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const AssetScreen(),
-                        settings: RouteSettings(
-                          arguments: {
-                            'categoryId': provider.selectedCategoryId,
-                            'subCategoryId': subCategory.id.toString(),
-                          },
-                        ),
-                      ),
+                    AppNavigation.switchTo(
+                      AppRoutes.asset,
+                      args: {
+                        'categoryId': provider.selectedCategoryId,
+                        'subCategoryId': subCategory.id.toString(),
+                      },
                     );
                   },
                   child: Container(

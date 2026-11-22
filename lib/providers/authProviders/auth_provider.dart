@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../models/user_model.dart';
 import '../../repositories/auth_repository.dart';
 import '../../services/api_service.dart';
+import '../../routes/app_navigation.dart';
 import '../../routes/app_routes.dart';
 import '../../utils/api_exception.dart';
 
@@ -72,6 +73,8 @@ class AuthProvider extends ChangeNotifier {
   }
 
   void _navigateToSplash() {
+    // A new session must not be able to back into the last user's screens.
+    AppNavigation.reset();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final navigator = AppRoutes.navigatorKey.currentState;
       if (navigator == null) return;

@@ -164,8 +164,9 @@ optionally a tabbed details page). This is the exact sequence used to build the 
   function that maps a backend `(group, feature)` pair to a route constant (falls back to a generic
   `featureRoute()` composed path if no explicit case exists).
 - The sidebar (built inside `AppShell`, driven by `PermissionsProvider.features`) calls
-  `AppRoutes.resolveRoute(groupKey, featureName)` to get the route for each nav item and pushes it
-  with `Navigator.pushReplacementNamed`. You only need to add a `resolveRoute` case for
+  `AppRoutes.resolveRoute(groupKey, featureName)` to get the route for each nav item and opens it
+  with `AppNavigation.switchTo(route)` (never `pushReplacementNamed` / `pushNamed` — see
+  [Navigation history](#navigation-history-appnavigation)). You only need to add a `resolveRoute` case for
   sidebar-reachable screens.
 - Screens pushed by tapping something (a list card → its details screen) use
   `AppRoutes.navigatorKey.currentState?.pushNamed(AppRoutes.xDetails, arguments: item.id)` and the
@@ -178,6 +179,72 @@ optionally a tabbed details page). This is the exact sequence used to build the 
   ```
 - Back navigation from a details/standalone screen: `AppRoutes.navigatorKey.currentState?.pop()`,
   used both for the AppBar back button and after a successful delete.
+
+### Navigation history (`AppNavigation`)
+
+Top-level destinations (everything in the drawer, plus Settings / My Profile / Change Password) are **not**
+stacked on the Navigator. `lib/routes/app_navigation.dart` replaces the whole stack on each switch and records
+`(route, arguments)` in a `NavigationHistory` (`lib/routes/navigation_history.dart`, pure Dart, newest last,
+capped at 50). Back rebuilds the previous destination from that record; the exit-confirmation dialog appears
+only when no earlier destination is left, whichever screen that is.
+
+- **App start / sign-in:** `AppNavigation.launch()` resets the history to `[dashboard]`. Splash calls
+  `launch(useDevLaunchRoute: true)`: in **debug builds** that opens `AppNavigation.devLaunchRoute` (the feature
+  being worked on) with the dashboard seeded beneath it, so back behaves as in production. Release builds
+  always start on the dashboard. Change the constant, don't edit splash.
+- **Switching destinations:** `AppNavigation.switchTo(route, args: ...)`. Recorded chronologically — returning
+  to the dashboard does not clear anything, so earlier pages stay reachable. Switching to the destination
+  already shown (same route and equal args) is a no-op.
+- **A screen that finishes by handing over to another** (the add-employee form → the list, the not-found screen
+  → home): `AppNavigation.replaceCurrent(route)`, so back doesn't return to the finished screen.
+- **Never** use `pushReplacementNamed` / `pushNamedAndRemoveUntil` for a drawer-level move; it bypasses the
+  history. `pushReplacementNamed` is still right *within* a feature (details → details, e.g. opening a copy).
+- **Pushes inside a feature** (list → details → edit, hub → sub-view) stay plain `pushNamed` calls on the real
+  stack and pop normally; they are never recorded.
+- **How `AppShell` decides:** a screen that is first on the Navigator stack (`ModalRoute.isFirst`) is a
+  top-level destination, so back goes through `AppNavigation.goBack()` and, with nothing left, the exit dialog;
+  back first closes an open drawer. An `AppShell` screen pushed on top of another (the hierarchy / tax /
+  report sub-views) therefore needs no flag — there is no `canPop` parameter any more.
+- **Only the route name and arguments are rebuilt.** A restored screen is built fresh: scroll position and
+  unsaved local state are gone, and filters survive only if they live in a provider that outlives the screen.
+- **Logout** calls `AppNavigation.reset()` (in `AuthProvider`) so the next session can't back into the last
+  user's screens.
+- **Without a `BuildContext`:** every method goes through `AppRoutes.navigatorKey`, so it can be driven from a
+  push-notification tap handler. Tests swap the screens with `AppNavigation.routeTableOverride` and the history
+  with `AppNavigation.history`; `test/widgets/app_shell_navigation_test.dart` is the reference.
+
+### Push notifications → opening a screen (planned, not built)
+
+The backend and web use websockets for notifications; the app will get FCM. Opening a screen from a tap should
+reuse `AppNavigation`, not a second navigation mechanism. Design notes for when it is built:
+
+- **Payload contract, agreed with the backend before they ship it.** Send stable keys, not app route strings
+  (which can change). The backend already speaks `(group, feature)` pairs and `AppRoutes.resolveRoute(groupKey,
+  featureName)` maps them to routes, so a payload like `{group, feature, entity_id, company_id?}` covers most
+  cases. The app owns a *mapper* from payload → `(listRoute, detailsRoute?, args)`.
+- **Typed details arguments.** Many details routes take an `int` / `String` id, but some take an args object:
+  `LoanDetailsArgs`, `MyLoanDetailsArgs`, `SalaryIncrementDetailsArgs`, `TerminationDetailsArgs`,
+  `BonusRecordDetailsArgs`, `MyAdvanceDetailsArgs`, `SalaryAdvanceDetailsArgs`,
+  `EmployeeSalaryStructureDetailsArgs`, `WorkingLocationTransferDetailsArgs`, `EmployeePayItemDetailsArgs`. The
+  mapper has to construct these from payload fields, so check what each needs (often a `company_id` beside the
+  id) and put it in the payload.
+- **Opening.** For a details target: `AppNavigation.switchTo(listRoute)` then
+  `AppRoutes.navigatorKey.currentState?.pushNamed(detailsRoute, arguments: args)`. The stack is
+  `[list, details]`: back from details returns to the list, and back from the list returns to whatever the
+  user was doing before the tap (the list was recorded in the history). A cold start through a notification is
+  `[dashboard, list, details]`, which matches the "always start at the dashboard" rule.
+- **Three tap sources**, all funnelled into one handler: app terminated (`FirebaseMessaging.getInitialMessage`),
+  app in the background (`onMessageOpenedApp`), app in the foreground (the local-notification tap callback).
+- **A tap can arrive before the app is ready** (splash, auth, permissions still loading). Keep a *pending
+  target* slot on `AppNavigation` and consume it once the shell is up; if the user isn't authenticated, hold
+  it until sign-in or drop it. Don't navigate from inside the splash timer path.
+- **Check permission before opening** (look the feature up in `PermissionsProvider.features`). If the user has
+  lost access, fall back to the dashboard or `NotFoundScreen` instead of a screen the API will reject.
+- **Unsaved work.** `switchTo` clears the stack, so a tap while the user is mid-form discards that form. That
+  is acceptable for an explicit tap; for foreground messages show an in-app banner the user chooses to tap
+  rather than navigating automatically.
+- **History is in-memory only.** If the process is killed the trail is gone and the app starts at the
+  dashboard — expected, and a notification tap on a cold start rebuilds `[dashboard, list, details]`.
 
 ---
 
@@ -3252,7 +3319,7 @@ audit-view-model); sidebar entry existed. Backend: `HRM-API/employee/` (`employe
 
 - **Not one tabbed page.** The web's three tabs would put the actions in a FAB / app bar that changes per tab, and Analytics & Integrity are
   several paginated tables that cannot be stacked. The landing (`EmployeeHierarchyScreen`) is three tiles; each opens an
-  `AppShell(canPop: true)` screen with a back arrow (the reports catalogue's shape) and a provider of its own
+  `AppShell` screen pushed with `pushNamed` (it pops normally; the reports catalogue's shape) with a back arrow and a provider of its own
   (`HierarchyLinesProvider`, `HierarchyOrgChartProvider`, `HierarchyInsightsProvider`; the landing's only checks permissions). The
   Analytics tile needs `analysis`.
 - **Reporting Lines** is a plain paginated list (`HierarchyLineCard`): filter icon in the search bar, **Bulk Assign** and **Reassign

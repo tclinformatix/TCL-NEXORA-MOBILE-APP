@@ -152,7 +152,6 @@ class _HierarchyOrgChartScreenState extends State<HierarchyOrgChartScreen> {
     final provider = context.watch<HierarchyOrgChartProvider>();
 
     return AppShell(
-      canPop: true,
       currentRoute: AppRoutes.employeeHierarchy,
       endDrawer: _buildFilters(),
       child: Builder(

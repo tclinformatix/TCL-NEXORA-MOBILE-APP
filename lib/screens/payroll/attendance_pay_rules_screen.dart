@@ -305,7 +305,6 @@ class _AttendancePayRulesScreenState extends State<AttendancePayRulesScreen> {
     final provider = context.watch<AttendancePayRuleProvider>();
 
     return AppShell(
-      canPop: true,
       currentRoute: AppRoutes.payrollSettings,
       endDrawer: _buildFilters(),
       floatingActionButton: _buildFab(context, provider),

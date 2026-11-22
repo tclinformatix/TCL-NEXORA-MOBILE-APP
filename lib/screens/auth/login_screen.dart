@@ -3,6 +3,7 @@ import 'package:nexora/utils/form_validators.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/providers/authProviders/auth_provider.dart';
 import 'package:nexora/providers/common_properties_provider.dart';
+import 'package:nexora/routes/app_navigation.dart';
 import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/theme/app_theme.dart';
 
@@ -59,7 +60,7 @@ class _LoginScreenState extends State<LoginScreen> {
         'Signed in successfully',
         type: ToastType.success,
       );
-      Navigator.pushReplacementNamed(context, AppRoutes.dashboardsAnalytics);
+      AppNavigation.launch();
     } else if (mounted) {
       if (authProvider.errorMessage == 'Email not verified' && authProvider.pendingUserId != null) {
         CustomToast.showToast(

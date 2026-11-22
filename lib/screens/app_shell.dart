@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_app_minimizer_plus/flutter_app_minimizer_plus.dart';
 import 'package:nexora/providers/common_properties_provider.dart';
 import 'package:nexora/providers/permissions_provider.dart';
+import 'package:nexora/routes/app_navigation.dart';
 import 'package:nexora/theme/app_theme.dart';
 import 'package:nexora/utils/name_utils.dart';
 import 'package:nexora/widgets/dialogs/confirmation_dialogs.dart';
@@ -57,7 +58,6 @@ final selectedItemColor =  AppTheme.primaryColor.withAlpha(30);
 class AppShell extends StatefulWidget {
   final String currentRoute;
   final Widget child;
-  final bool canPop;
   final Widget? endDrawer;
   final Widget? floatingActionButton;
   final Widget? bottomNavBar;
@@ -66,7 +66,6 @@ class AppShell extends StatefulWidget {
     super.key,
     required this.currentRoute,
     required this.child,
-    this.canPop = false,
     this.endDrawer,
     this.floatingActionButton,
     this.bottomNavBar
@@ -77,6 +76,8 @@ class AppShell extends StatefulWidget {
 }
 
 class _AppShellState extends State<AppShell> {
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+
   Widget? _buildEndDrawer(BuildContext context) {
     return widget.endDrawer != null ? Drawer(
       child: BackdropFilter(
@@ -118,10 +119,28 @@ class _AppShellState extends State<AppShell> {
     //   Future.microtask(() => permissionsProvider.ensureLoaded(userId: userId, isSuperUser: isSuperUser));
     // }
 
+    // A screen that is first on the Navigator stack is a top-level
+    // destination (opened through AppNavigation): back retraces the
+    // navigation history, and only when that is used up asks to exit. A
+    // screen pushed on top of another (a sub-view of a hub) pops normally.
+    final isTopLevel = ModalRoute.of(context)?.isFirst ?? true;
+
     return PopScope(
-      canPop: widget.canPop,
+      canPop: !isTopLevel,
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) return;
+        // Back dismisses an open drawer first (a PopScope that blocks the pop
+        // also bypasses the drawer's own back handling).
+        final scaffold = _scaffoldKey.currentState;
+        if (scaffold != null && scaffold.isDrawerOpen) {
+          scaffold.closeDrawer();
+          return;
+        }
+        if (scaffold != null && scaffold.isEndDrawerOpen) {
+          scaffold.closeEndDrawer();
+          return;
+        }
+        if (AppNavigation.goBack()) return;
         final textButtonStyle = TextButton.styleFrom(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         );
@@ -156,6 +175,7 @@ class _AppShellState extends State<AppShell> {
         builder: (context, constraints) {
           if (permissionsProvider.featureDataUiStatus == DataUiStatus.error) {
             return Scaffold(
+              key: _scaffoldKey,
               onDrawerChanged: (isOpened) {
                 if (isOpened) {
                   FocusManager.instance.primaryFocus?.unfocus();
@@ -209,6 +229,7 @@ class _AppShellState extends State<AppShell> {
           }
           else if (permissionsProvider.featureDataUiStatus == DataUiStatus.initial || permissionsProvider.featureDataUiStatus == DataUiStatus.loading) {
             return Scaffold(
+              key: _scaffoldKey,
               onDrawerChanged: (isOpened) {
                 if (isOpened) {
                   FocusManager.instance.primaryFocus?.unfocus();
@@ -248,6 +269,7 @@ class _AppShellState extends State<AppShell> {
           }
           else if (permissionsProvider.featureDataUiStatus == DataUiStatus.loaded) {
             return Scaffold(
+              key: _scaffoldKey,
               onDrawerChanged: (isOpened) {
                 if (isOpened) {
                   FocusManager.instance.primaryFocus?.unfocus();
@@ -294,6 +316,7 @@ class _AppShellState extends State<AppShell> {
           }
           else {
             return Scaffold(
+              key: _scaffoldKey,
               drawer: AppDrawer(currentRoute: widget.currentRoute),
               onDrawerChanged: (isOpened) {
                 if (isOpened) {
@@ -551,12 +574,15 @@ class _AppDrawerState extends State<AppDrawer> {
   OverlayEntry? _accountMenuEntry;
   bool _isAccountMenuOpen = false;
 
-  void _navigate(BuildContext context, String route) {
+  /// Opens a top-level destination through [AppNavigation], which swaps the
+  /// stack and records the move in the navigation history. Picking the screen
+  /// already shown just closes the drawer.
+  void _navigate(BuildContext context, String route, {Object? args}) {
     if (route == widget.currentRoute) {
       Navigator.pop(context);
       return;
     }
-    Navigator.pushReplacementNamed(context, route);
+    AppNavigation.switchTo(route, args: args);
   }
 
   void _toggleAccountMenu() {
@@ -715,12 +741,15 @@ class _AppDrawerState extends State<AppDrawer> {
             label: childFeature.label ?? (childFeature.name ?? 'Feature'),
             selected: selected,
             onTap: () {
-              final args = {'title': childFeature.label};
-              if (AppRoutes.isUnknownRoute(route)) {
-                Navigator.pushReplacementNamed(context, route, arguments: args);
-                return;
-              }
-              _navigate(context, route);
+              // An unrouted feature opens the not-found screen, which reads
+              // its title from the arguments.
+              _navigate(
+                context,
+                route,
+                args: AppRoutes.isUnknownRoute(route)
+                    ? {'title': childFeature.label}
+                    : null,
+              );
             },
           );
         }).toList(),
@@ -732,7 +761,7 @@ class _AppDrawerState extends State<AppDrawer> {
         icon: Icons.settings,
         route: AppRoutes.settings,
         label: 'Settings',
-        onTap: () => Navigator.pushNamed(context, AppRoutes.settings)
+        onTap: () => _navigate(context, AppRoutes.settings)
       ),
       _buildGeneralItems(
         icon: Icons.info_outline_rounded,

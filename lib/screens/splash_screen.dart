@@ -5,6 +5,7 @@ import 'package:nexora/theme/app_theme.dart';
 import 'package:provider/provider.dart';
 import 'package:nexora/providers/authProviders/auth_provider.dart';
 import 'package:nexora/providers/common_properties_provider.dart';
+import 'package:nexora/routes/app_navigation.dart';
 import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/screens/auth/login_screen.dart';
 import 'package:shimmer/shimmer.dart';
@@ -46,7 +47,8 @@ class _SplashScreenState extends State<SplashScreen> {
     Timer(const Duration(seconds: 1), () {
       if (mounted) {
         if (authProvider.isAuthenticated) {
-          Navigator.pushReplacementNamed(context, AppRoutes.payrollRun);
+          // The dashboard, or AppNavigation.devLaunchRoute in debug builds.
+          AppNavigation.launch(useDevLaunchRoute: true);
         } else {
           // Slow fade so the shared logo Hero flight is clearly visible.
           Navigator.pushReplacement(
