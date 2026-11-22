@@ -14,6 +14,7 @@ import '../../providers/employeeProviders/employees_provider.dart';
 import '../../routes/app_routes.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/common_primitives.dart';
+import '../../utils/exit_date_utils.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
@@ -82,7 +83,9 @@ class _EmployeeDetailsScreenState extends State<EmployeeDetailsScreen>
       if (withReporting) EmployeeSection.reporting,
     ];
     final wanted = sections.indexOf(widget.initialSection);
-    if (sections.length == _sections.length && _tabs.index == 0 && wanted <= 0) {
+    if (sections.length == _sections.length &&
+        _tabs.index == 0 &&
+        wanted <= 0) {
       return;
     }
     final old = _tabs..removeListener(_onTabChanged);
@@ -515,8 +518,13 @@ class _EmployeeDetailsScreenState extends State<EmployeeDetailsScreen>
             label: 'Joining Date',
             value: formatEmployeeDate(employee.joiningDate),
           ),
-          if (exit != null && exitLabel != null)
+          if (exit != null && exitLabel != null) ...[
             EmployeeFactRow(label: exitLabel, value: formatEmployeeDate(exit)),
+            EmployeeFactRow(
+              label: 'Last Working Day',
+              value: formatEmployeeDate(lastWorkingDayForExitDate(exit)),
+            ),
+          ],
           EmployeeFactRow(label: 'Phone', value: employee.contactNumber),
           EmployeeFactRow(label: 'Office Email', value: employee.officeEmail),
         ],

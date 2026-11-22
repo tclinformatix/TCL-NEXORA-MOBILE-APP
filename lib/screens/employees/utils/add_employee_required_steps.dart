@@ -7,6 +7,7 @@ import '../../../models/employee/employee_details_models.dart';
 import '../../../models/employee/employee_list_models.dart';
 import '../../../providers/employeeProviders/add_employee_provider.dart';
 import '../../../theme/app_theme.dart';
+import '../../../utils/exit_date_utils.dart';
 import '../../../utils/input_formatting.dart';
 import '../../../widgets/filters/company_filter_dropdown.dart';
 import '../../../widgets/general/chips.dart';
@@ -282,8 +283,12 @@ class _BasicStepState extends State<BasicStep> {
             onChanged: (date) => provider.edit((d) => d.exitDate = date),
           ),
           Text(
-            'A ${provider.statuses[d.status] ?? d.status} employee needs the '
-            'date it took effect.',
+            d.exitDate == null
+                ? 'A ${provider.statuses[d.status] ?? d.status} employee needs '
+                      'the date it took effect.'
+                : 'Last working day: '
+                      '${formatEmployeeDate(lastWorkingDayForExitDate(d.exitDate!))} '
+                      '(the day before the $exitLabel).',
             style: textTheme.labelMedium,
           ),
         ],

@@ -517,6 +517,40 @@ void main() {
         expect(find.textContaining('ADV/2026/0001'), findsWidgets);
       },
     );
+
+    testWidgets('Bank Advices offers Generate, which opens the letter sheet', (
+      tester,
+    ) async {
+      final repo = FakePayrollDisbursementRepository(people: 3);
+      _tallPhone(tester);
+      await tester.pumpWidget(
+        _app(
+          repo: repo,
+          providers: [
+            Provider<BankAdviceRepository>.value(
+              value: FakeBankAdviceGenerateRepository(),
+            ),
+          ],
+          home: const PayrollDisbursementDetailsScreen(runId: 11),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await _openTab(tester, 'Bank Advices');
+
+      await tester.tap(find.text('Generate'));
+      await tester.pumpAndSettle();
+      expect(find.text('Generate Bank Advice'), findsWidgets);
+    });
+
+    testWidgets('Bank Advices hides Generate without the create permission', (
+      tester,
+    ) async {
+      final repo = FakePayrollDisbursementRepository(people: 3);
+      await _openRunPage(tester, repo, denied: {'create'});
+      await _openTab(tester, 'Bank Advices');
+
+      expect(find.text('Generate'), findsNothing);
+    });
   });
 
   group('the pay form', () {

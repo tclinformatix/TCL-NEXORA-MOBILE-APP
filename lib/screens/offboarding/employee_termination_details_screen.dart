@@ -11,6 +11,7 @@ import '../../repositories/offboardingRepositories/employee_termination_reposito
 import '../../routes/app_routes.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/common_primitives.dart';
+import '../../utils/exit_date_utils.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/cards/info_card.dart';
 import '../../widgets/general/chips.dart';
@@ -257,7 +258,10 @@ class _EmployeeTerminationDetailsScreenState
                   if (provider.detailsStatus == DataUiStatus.initial ||
                       provider.detailsStatus == DataUiStatus.loading)
                     const SliverFillRemaining(
-                      child: GenericSkeletonLoader(itemCount: 3, itemHeight: 170),
+                      child: GenericSkeletonLoader(
+                        itemCount: 3,
+                        itemHeight: 170,
+                      ),
                     )
                   else if (provider.detailsStatus == DataUiStatus.error)
                     OffboardingMessageSliver(
@@ -391,6 +395,16 @@ class _EmployeeTerminationDetailsScreenState
           value: details.lastWorkingDay == null
               ? 'To be determined'
               : formatOffboardingDate(details.lastWorkingDay),
+        ),
+        // The employee becomes Terminated the day after the last working day.
+        InfoRow(
+          icon: Icons.event_repeat_outlined,
+          label: 'Becomes Terminated On',
+          value: details.lastWorkingDay == null
+              ? 'To be determined'
+              : formatOffboardingDate(
+                  exitDateForLastWorkingDay(details.lastWorkingDay!),
+                ),
         ),
         InfoRow(
           icon: Icons.event_note_rounded,

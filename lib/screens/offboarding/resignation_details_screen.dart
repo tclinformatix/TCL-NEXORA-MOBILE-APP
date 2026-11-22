@@ -8,6 +8,7 @@ import '../../repositories/offboardingRepositories/offboarding_repository_base.d
 import '../../routes/app_routes.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/common_primitives.dart';
+import '../../utils/exit_date_utils.dart';
 import '../../utils/permission_registry.dart';
 import '../../widgets/cards/info_card.dart';
 import '../../widgets/general/chips.dart';
@@ -402,6 +403,16 @@ class _DetailsBody extends StatelessWidget {
           value: details.lastWorkingDay == null
               ? 'To be determined'
               : formatOffboardingDate(details.lastWorkingDay),
+        ),
+        // The employee becomes Resigned the day after the last working day.
+        InfoRow(
+          icon: Icons.event_repeat_outlined,
+          label: 'Becomes Resigned On',
+          value: details.lastWorkingDay == null
+              ? 'To be determined'
+              : formatOffboardingDate(
+                  exitDateForLastWorkingDay(details.lastWorkingDay!),
+                ),
         ),
         if (details.paymentInLieuAmount != null)
           InfoRow(

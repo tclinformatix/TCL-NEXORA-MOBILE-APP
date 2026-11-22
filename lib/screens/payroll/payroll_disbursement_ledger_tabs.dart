@@ -2,12 +2,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/payroll/payroll_disbursement_models.dart';
+import '../../models/payroll/payroll_run_models.dart' show BankAdviceGenerated;
 import '../../providers/payrollProviders/payroll_disbursement_details_provider.dart';
 import '../../routes/app_routes.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/common_primitives.dart';
 import '../../widgets/general/chips.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
+import 'modals/payroll_run_bank_advice_modal.dart';
 import 'payroll_disbursement_actions.dart';
 import 'utils/payroll_disbursement_cards.dart';
 import 'utils/payroll_disbursement_utils.dart';
@@ -117,8 +119,8 @@ class _PayrollPaymentsTabState extends State<PayrollPaymentsTab>
 
 /// The **Bank Advices** tab: the salary advice letters raised for the run. The
 /// voucher says what the ledger recorded; the advice says what the bank was
-/// told to do. An issued letter can be paid straight from here. Opening a
-/// letter, and raising one, belong to screens the app does not have yet.
+/// told to do. An issued letter can be paid straight from here, and a new one
+/// can be raised: the app then opens the letter it just raised, as the web does.
 class PayrollAdvicesTab extends StatefulWidget {
   const PayrollAdvicesTab({super.key});
 
@@ -148,69 +150,107 @@ class _PayrollAdvicesTabState extends State<PayrollAdvicesTab>
     super.build(context);
     final provider = context.watch<PayrollDisbursementDetailsProvider>();
     final status = provider.advicesStatus;
+    final canGenerate =
+        provider.run?.canDisburse == true && provider.canCreateAdvice;
 
-    return RefreshIndicator(
-      onRefresh: () => provider.fetchAdvices(silent: true),
-      child: CustomScrollView(
-        slivers: [
-          if (status == DataUiStatus.initial || status == DataUiStatus.loading)
-            const SliverFillRemaining(
-              child: GenericSkeletonLoader(itemCount: 4, itemHeight: 130),
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      floatingActionButton: canGenerate
+          ? FloatingActionButton.extended(
+              onPressed: () => _generate(provider),
+              icon: const Icon(Icons.add_rounded),
+              label: const Text('Generate'),
             )
-          else if (status == DataUiStatus.error)
-            PayrollListMessage(
-              icon: Icons.error_outline_rounded,
-              title: 'Could not load the bank advices',
-              message:
-                  provider.advicesError ?? 'Failed to load the bank advices',
-              action: OutlinedButton.icon(
-                onPressed: () => provider.fetchAdvices(),
-                icon: const Icon(Icons.refresh_rounded),
-                label: const Text('Retry'),
+          : null,
+      body: RefreshIndicator(
+        onRefresh: () => provider.fetchAdvices(silent: true),
+        child: CustomScrollView(
+          slivers: [
+            if (status == DataUiStatus.initial ||
+                status == DataUiStatus.loading)
+              const SliverFillRemaining(
+                child: GenericSkeletonLoader(itemCount: 4, itemHeight: 130),
+              )
+            else if (status == DataUiStatus.error)
+              PayrollListMessage(
+                icon: Icons.error_outline_rounded,
+                title: 'Could not load the bank advices',
+                message:
+                    provider.advicesError ?? 'Failed to load the bank advices',
+                action: OutlinedButton.icon(
+                  onPressed: () => provider.fetchAdvices(),
+                  icon: const Icon(Icons.refresh_rounded),
+                  label: const Text('Retry'),
+                ),
+              )
+            else if (status == DataUiStatus.empty)
+              const PayrollListMessage(
+                icon: Icons.mail_outline_rounded,
+                title: 'No Bank Advice',
+                message:
+                    'No salary advice has been raised for this run. Generate one '
+                    'per location, then hand it to the bank before disbursing.',
+              )
+            else
+              SliverPadding(
+                padding: const EdgeInsets.only(top: 8, bottom: 24),
+                sliver: SliverList.builder(
+                  itemCount: provider.advices.length,
+                  itemBuilder: (context, index) {
+                    final advice = provider.advices[index];
+                    return PayrollAdviceCard(
+                      advice: advice,
+                      onTap: () async {
+                        await AppRoutes.navigatorKey.currentState?.pushNamed(
+                          AppRoutes.bankAdviceDetails,
+                          arguments: advice.id,
+                        );
+                        // The letter may have been issued or cancelled over there,
+                        // which changes whether it can be paid against.
+                        if (context.mounted) {
+                          await provider.fetchAdvices(silent: true);
+                        }
+                      },
+                      onDisburse: provider.canPay && advice.isIssued
+                          ? () => openPayrollDisburseSheet(
+                              context,
+                              adviceId: advice.id,
+                              lockAdvice: true,
+                            )
+                          : null,
+                    );
+                  },
+                ),
               ),
-            )
-          else if (status == DataUiStatus.empty)
-            const PayrollListMessage(
-              icon: Icons.mail_outline_rounded,
-              title: 'No Bank Advice',
-              message:
-                  'No salary advice has been raised for this run. Generate one '
-                  'per location, then hand it to the bank before disbursing.',
-            )
-          else
-            SliverPadding(
-              padding: const EdgeInsets.only(top: 8, bottom: 24),
-              sliver: SliverList.builder(
-                itemCount: provider.advices.length,
-                itemBuilder: (context, index) {
-                  final advice = provider.advices[index];
-                  return PayrollAdviceCard(
-                    advice: advice,
-                    onTap: () async {
-                      await AppRoutes.navigatorKey.currentState?.pushNamed(
-                        AppRoutes.bankAdviceDetails,
-                        arguments: advice.id,
-                      );
-                      // The letter may have been issued or cancelled over there,
-                      // which changes whether it can be paid against.
-                      if (context.mounted) {
-                        await provider.fetchAdvices(silent: true);
-                      }
-                    },
-                    onDisburse: provider.canPay && advice.isIssued
-                        ? () => openPayrollDisburseSheet(
-                            context,
-                            adviceId: advice.id,
-                            lockAdvice: true,
-                          )
-                        : null,
-                  );
-                },
-              ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
+  }
+
+  /// Raises a letter for the run, then opens it. Falls back to a refresh when
+  /// the server did not say which letter it raised.
+  Future<void> _generate(PayrollDisbursementDetailsProvider provider) async {
+    final run = provider.run;
+    final runId = provider.runId;
+    if (run == null || runId == null) return;
+    final raised = await showModalBottomSheet<BankAdviceGenerated>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      requestFocus: false,
+      builder: (_) =>
+          PayrollRunBankAdviceModal(runId: runId, companyId: run.company),
+    );
+    if (raised == null || !mounted) return;
+    await provider.fetchAdvices(silent: true);
+    if (!mounted || raised.id == 0) return;
+    await AppRoutes.navigatorKey.currentState?.pushNamed(
+      AppRoutes.bankAdviceDetails,
+      arguments: raised.id,
+    );
+    // The letter may have been issued or cancelled over there.
+    if (mounted) await provider.fetchAdvices(silent: true);
   }
 }
 

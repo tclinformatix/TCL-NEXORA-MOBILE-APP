@@ -584,6 +584,9 @@ void main() {
       expect(find.text('Notice Period Policy'), findsOneWidget);
       expect(find.text('30 Days'), findsNWidgets(2));
       expect(find.text('24 Nov 2026'), findsOneWidget);
+      // The exit date is the day after the last working day.
+      expect(find.text('Becomes Resigned On'), findsOneWidget);
+      expect(find.text('25 Nov 2026'), findsOneWidget);
       expect(find.text('Employee'), findsOneWidget);
     });
 

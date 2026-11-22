@@ -1735,7 +1735,8 @@ disbursement_date}]}` — instead of a sentence naming `void_siblings`. Advances
 **Attendance.** My Regularization Request no longer offers *On Leave* or *Half Day* as the requested status in its create and
 edit forms (web `30dbf889f`; they come from a leave application): `myRegularizationRequestableChoices`. Only the two forms are
 filtered — the list filter and every label still use the full map, so an existing request holding one of them reads correctly.
-Backend `8e876542` (exit dates follow the last working day) is server-side: no app change.
+Backend `8e876542` (exit dates follow the last working day) is server-side — **but it is not what production does, and the app does not follow
+it**: see *Exit dates* under [Employee Offboarding](#employee-offboarding-libscreensoffboarding) (corrected 2026-11-22).
 
 **Not carried over:** the web's `StatusBadge` and shared `ActionConfirmModal.confirmDisabled` have no app counterpart (the
 status chip is `salaryAdvanceStatusColor`; the void dialog validates on confirm instead).
@@ -3096,6 +3097,20 @@ and `utils/`. Tests: `test/helpers/offboarding_{fixtures,app}.dart`, `test/model
   (`mutual_agreement`, `early_retirement`, `voluntary_redundancy`) need a settlement and the acknowledged agreement. The backend also refuses a
   second open resignation, a resignation while a termination is open (and the reverse), an inactive employee and a policy of another
   company — all arrive as toasts. The last working day is `start + days`; a termination's effective date is the day after (same day with 0).
+- **Exit dates (2026-11-22, web `7dbe25f2a`).** The date stored as the employee's exit date (`employee_resigned_date`, `…_termination_date`,
+  `…_retired_date`, `…_inactive_date`) is the **first day the employee is gone** — the **last working day + 1** — and the last working day is the
+  day before it. Production's `employee/tasks.py::_exit_date_after` writes it that way when the resignation / termination task runs, and
+  `authentication/employee_access.py` locks the employee out *from* that date. The web now shows both ends: **Becomes Resigned On /
+  Becomes Terminated On** (create and edit forms, details pages, the self-service resignation page) and, on the employee page, a **Last Working
+  Day** beside the exit date. The app mirrors it with `lib/utils/exit_date_utils.dart` (`exitDateForLastWorkingDay`, `lastWorkingDayForExitDate`,
+  calendar-day arithmetic so a DST change cannot shift it): *Becomes Resigned On* on the resignation details page (employee-facing and HR share
+  `ResignationDetailsScreen`) and a "Becomes Resigned on:" line under the form's "Last working day"; *Becomes Terminated On* the same way on the
+  termination details page and form; a **Last Working Day** fact on Employee Details (the Employment card and the header card) and, in the Edit
+  Employee Basic step, a helper line under the exit-date field that reads "Last working day: … (the day before the …)". The two dates are never
+  both stored: the app still sends and reads only the exit date. **Do not "fix" this to the backend's other variant:** HRM-API commit
+  `8e876542` (2026-11-10, `_exit_date_for`, migration `employee/0051_exit_dates_to_last_working_day`) stores the last working day itself and shifts
+  every stored date back a day, but it sits on a feature branch only — it is **not** in `origin/production` and the web's 11-19 commit documents
+  the production rule. If it is ever merged, the web and this app flip together (the helpers are one line each).
 - **Policies:** name ≤ 30 chars and unique per company, days 0–365, a policy's company can't change (edit shows it read-only), and delete is
   refused while records use it (the card shows "N Resignations / Terminations"). Deleting the last row of a later page steps back a page.
 - **Web quirks not copied:** the web's details page tests `notice_period_type === 'payment_in_lieu'` against an integer id, so it never shows
@@ -3191,6 +3206,9 @@ offered only to those who hold that grant — see [Employee Hierarchy](#employee
   Quirks: the emergency contacts list by *employee* id but read / change / delete / history by *contact* id; the work schedule reads by
   employee id but updates / deletes / histories by *schedule* id; salary structure has no delete route; an optional record the employee
   lacks answers 400/404 "No … matches the given query", which `employeeRecordIsMissing` turns into "not on file" (not an error).
+- **Exit date and last working day (2026-11-22).** For a Resigned / Terminated / Retired / Inactive employee the Employment card and the header
+  card show the exit date and, under it, **Last Working Day** (= the day before; web `7dbe25f2a`). The Basic step of Edit Employee shows the
+  same under the exit-date field. Only the exit date is stored — see *Exit dates* in [Employee Offboarding](#employee-offboarding-libscreensoffboarding).
 - **History menu.** Every record's `EmployeeSectionHeading` carries `EmployeeHistoryMenu` in `trailing` (a history-icon `PopupMenuButton`):
   **History** (`{id}/history/`, `audit-view`, via `AuditHistoryByIdModal` and `provider.fetchSectionHistory`) and **Audit History**
   (`model-history/`, `audit-view-model`, via `AuditHistoryModal`). Each entry shows only if permitted; no entry, no button. Each
@@ -4189,12 +4207,40 @@ hold_modals,pay_modal,pay_steps}.dart` (the existing `payroll_disbursement_modal
     read the manifest. HRM-SITE `15e09bb15`, `67e0417cb`, `9b5c8c175`, `d65ec2bcf` (inter-company relations, receipt approval chain, server PDFs for
     sales / production documents) are **ERP sales / production / inventory / accounting** pages — no such module exists in the app, so nothing mapped.
   - Web-only navigation tweaks: the letter page's back button returns to wherever the user came from, and generating from the web's *Disbursement* run
-    page opens the new letter. The app's navigator stack already does the first; its Disbursement run page has no generate button (raising is on the
-    Payroll Run page, which just refreshes its advices, and now on the pay form), so there is nothing to redirect.
+    page opens the new letter. The app's navigator stack already does the first. ~~Its Disbursement run page has no generate button~~ — **it
+    gained one on 2026-11-22** (see *Web / backend changes of 2026-11-19 → 11-22* below), which opens the new letter like the web's.
 
   Tests: 511 across the touched files, all passing; the pay form's widget tests cover attaching a draft / issued letter, the ×, a pinned letter, who
   may create, raising a letter from the batch with part-payments, and every cheque-page shape (one cheque, one each, none free, refused list,
   exception book). Not exercised against a live backend — shapes from the serializers and the web components.
+
+- **Web / backend changes of 2026-11-19 → 11-22 and where they landed** (checked 2026-11-22 across both whole repos plus ERP-API; this window
+  also re-verified the late 11-18 commits `1aacad327` / `3c83346c2` / `b254c57ac` against the code — they were already in). HRM-SITE
+  `7dbe25f2a` (resignation / exit dates), `535b27911`, `0e01f3536`, `a3e098169`; HRM-API `57f82ff7`, `cf246be3`, `429f6208`, `4d511f3e`;
+  ERP-API `b1d6d636`, `5b8f327e`. **Built:**
+  - **The Disbursement run page's Bank Advices tab can raise a letter** (the web's `BankAdvicesCard onGenerate`, `run.can_disburse &&
+    can.generateAdvice`). `PayrollAdvicesTab` is now a transparent `Scaffold` with a **Generate** extended FAB, shown when `run.canDisburse` and
+    `PayrollDisbursementDetailsProvider.canCreateAdvice` (the same `adviceCreate` permission as the pay form's *Create bank advice*). It opens
+    `PayrollRunBankAdviceModal(runId, companyId: run.company)` (no `initialSelection`, no `offerIssue` — the letter is a draft, as from the Payroll
+    Run page), then re-reads the advices and **pushes `AppRoutes.bankAdviceDetails` with the new id** (web `b254c57ac`; skipped when the server
+    answered no id), and re-reads once more on return because the letter may have been issued or cancelled there.
+  - **Exit dates:** *Becomes Resigned / Terminated On* and *Last Working Day* — see *Exit dates* under Employee Offboarding.
+  **Seen, nothing to build (and why):**
+  - **Permissions by WebSocket** (`4d511f3e` HRM-API, `a3e098169` / `0e01f3536` web, `429f6208`): `manage_permissions.cache.bump_version` now also
+    pushes `{"type": "permission_version", "version": N}` to the `perm_version` group of the notifications socket, and the socket sends the
+    current version on every (re)connect and answers a client `{"action": "ping"}` with `{"type": "pong"}` (a heartbeat so Cloudflare does not
+    close an idle socket and every tab re-fetch a `ws-ticket`). It replaces the web tabs' polling of `permission-check/version/`, which the
+    host's abuse filter flagged from one office address. **The app has no notifications socket and does not poll that endpoint** — it reads
+    permissions through `permission-check/feature-permissions/` (`PermissionsProvider`, `forceRefresh` after a change) — so there is nothing to
+    swap. If a notification socket is ever added: connect with a `ws-ticket`, ping on an interval well under ~100 s, and treat a pushed
+    `version` different from the cached one as "drop the permission cache".
+  - `535b27911` (web) + `b1d6d636` (ERP-API): the receipt **details** now carry `is_submitter` and the web hides *Approve* from the submitter
+    (maker–checker). ERP receipts are not in the app. `0e01f3536` also adds a shared `useDashboardQuery` and an `ApprovalCenterPanel` tweak in
+    the web dashboard — the app's dashboards do not use them.
+  - `57f82ff7` (payroll-record Django admin) and `cf246be3` (`0139_fix_tcl6012_august_2026_tax_first`, a one-off data migration for one employee's
+    August 2026 tax) — server-side only. ERP-API `0cfb996d` (`sync_consumer/hrm_payroll_views.py`, the cheque-leaf lookup the HRM payroll
+    proxy calls) was already covered by the 11-15 → 11-18 block's cheque pages.
+  Tests: `test/utils/exit_date_utils_test.dart` (new). Not exercised against a live backend.
 
 ### Bank Advice & Bank Advice Templates (`lib/screens/payroll/`)
 

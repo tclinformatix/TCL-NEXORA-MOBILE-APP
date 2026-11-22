@@ -10,6 +10,7 @@ import '../../../models/offboarding/termination_models.dart';
 import '../../../providers/offboardingProviders/offboarding_form_provider.dart';
 import '../../../repositories/offboardingRepositories/offboarding_repository_base.dart';
 import '../../../utils/common_primitives.dart';
+import '../../../utils/exit_date_utils.dart';
 import '../../../utils/input_formatting.dart';
 import '../../../widgets/filters/company_filter_dropdown.dart';
 import '../../../widgets/filters/entity_filter_dropdown.dart';
@@ -579,6 +580,7 @@ class _TerminationFormState extends State<_TerminationForm> {
           const SizedBox(height: 8),
           Text(
             'Last working day: ${formatOffboardingDate(lastDay)}\n'
+            'Becomes Terminated on: ${lastDay == null ? '—' : formatOffboardingDate(exitDateForLastWorkingDay(lastDay))}\n'
             'Effective date: ${formatOffboardingDate(effectiveDay)}',
             style: theme.textTheme.labelLarge?.copyWith(
               fontWeight: FontWeight.bold,

@@ -12,6 +12,7 @@ import '../../../services/api_service.dart';
 import '../../../services/download_manager.dart';
 import '../../../theme/app_theme.dart';
 import '../../../utils/common_primitives.dart';
+import '../../../utils/exit_date_utils.dart';
 import '../../../widgets/general/chips.dart';
 import '../../../widgets/general/show_toast_message.dart';
 import '../../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
@@ -150,8 +151,14 @@ class EmployeeProfileHeader extends StatelessWidget {
                     'Joined:',
                     formatEmployeeDate(employee.joiningDate),
                   ),
-                  if (exit != null && exitLabel != null)
+                  if (exit != null && exitLabel != null) ...[
                     _fact(context, '$exitLabel:', formatEmployeeDate(exit)),
+                    _fact(
+                      context,
+                      'Last Working Day:',
+                      formatEmployeeDate(lastWorkingDayForExitDate(exit)),
+                    ),
+                  ],
                   if (employee.contactNumber != null)
                     _fact(context, 'Phone:', employee.contactNumber!),
                 ],
