@@ -12,8 +12,10 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import '../../routes/navigation_restorable.dart';
 
-class OvertimeRecordProvider extends ChangeNotifier {
+class OvertimeRecordProvider extends ChangeNotifier
+    implements NavigationRestorable {
   final OvertimeRepository _repository;
 
   OvertimeRecordProvider({required OvertimeRepository repository})
@@ -723,6 +725,13 @@ class OvertimeRecordProvider extends ChangeNotifier {
   // ── List CRUD ─────────────────────────────────────────────────────────────
 
   Future<void> fetchRecords({int? page}) async {
+    final restoredPage = _takeRestoredPage();
+    if (page == null && restoredPage != null && restoredPage != 1) {
+      await fetchRecords(page: restoredPage);
+      // The data may have shrunk since the page was left.
+      if (_listStatus == DataUiStatus.error) await fetchRecords(page: 1);
+      return;
+    }
     if (_listStatus == DataUiStatus.loading) return;
     _listStatus = DataUiStatus.loading;
     _listError = null;
@@ -840,9 +849,45 @@ class OvertimeRecordProvider extends ChangeNotifier {
     _historyByIdError = null;
   }
 
+  // ── Back navigation ───────────────────────────────────────────────────────
+
+  /// The page the list was on, used once by the first list fetch after a
+  /// restore (a page that no longer exists falls back to the first).
+  int? _restoredPage;
+
+  int? _takeRestoredPage() {
+    final page = _restoredPage;
+    _restoredPage = null;
+    return page;
+  }
+
+  @override
+  Map<String, Object?>? captureNavigationState() {
+    return {
+      'page': _currentPage ?? _restoredPage,
+      'company': _selectedCompanyId,
+      'overtimeType': _selectedOvertimeTypeId,
+      'employee': _selectedEmployeeId,
+      'status': _selectedStatus,
+      'search': _searchQuery,
+    };
+  }
+
+  @override
+  void restoreNavigationState(Map<String, Object?> state) {
+    _selectedCompanyId = state['company'] as int?;
+    _selectedOvertimeTypeId = state['overtimeType'] as int?;
+    _selectedEmployeeId = state['employee'] as String?;
+    _selectedStatus = state['status'] as String?;
+    _searchQuery = state['search'] as String?;
+    _restoredPage = state['page'] as int?;
+    notifyListeners();
+  }
+
   // ── Reset ─────────────────────────────────────────────────────────────────
 
   void resetDataAndState() {
+    _restoredPage = null;
     _utilsStatus = DataUiStatus.initial;
     _listStatus = DataUiStatus.initial;
     _historyByIdStatus = DataUiStatus.initial;

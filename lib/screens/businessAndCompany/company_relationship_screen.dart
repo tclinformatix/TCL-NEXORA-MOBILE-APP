@@ -30,6 +30,7 @@ import 'modals/company_relationship_modals.dart';
 import 'utils/company_group_utils.dart';
 import 'utils/company_hierarchy_canvas.dart';
 import 'utils/company_relationship_utils.dart';
+import '../../routes/app_navigation.dart';
 
 /// Company Relationship (`company-relationship`): the relationships one company
 /// is part of — as the source or the target — on two tabs. **Inter-Company
@@ -122,6 +123,14 @@ class _CompanyRelationshipScreenState extends State<CompanyRelationshipScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final provider = context.read<CompanyRelationshipProvider>();
       provider.resetDataAndState();
+      // Back navigation returning here brings the user's filters back; any
+      // other visit starts fresh.
+      final restored = AppNavigation.bindRestorable(context, provider);
+      if (restored != null) {
+        provider.restoreNavigationState(restored);
+        _searchController.text = restored['search'] as String? ?? '';
+        setState(() {});
+      }
       await provider.checkActionPermissions(
         context: context,
         forceRefresh: true,

@@ -19,6 +19,7 @@ import '../authProviders/auth_provider.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
 import '../permissions_provider.dart';
 import 'payroll_paged_list.dart';
+import '../../routes/navigation_restorable.dart';
 
 const String _networkError =
     'Network error. Please check your connection and try again.';
@@ -196,7 +197,8 @@ class PayrollRunPermissions {
 /// The Payroll Run list: a company's runs, newest first, filtered by location /
 /// pay period / status / date range and searched by name, with the pipeline
 /// totals (runs and net pay per stage) for the same filters.
-class PayrollRunProvider extends ChangeNotifier {
+class PayrollRunProvider extends ChangeNotifier
+    implements NavigationRestorable {
   final PayrollRunRepository _repository;
   final PayrollCostCenterRepository _costCenterRepository;
 
@@ -308,6 +310,30 @@ class PayrollRunProvider extends ChangeNotifier {
   /// Employees of the company with no cost centre. Payroll journal lines need
   /// one, so they block a run from reaching the ledger.
   int get unassignedCostCenterCount => _unassignedCostCenterCount;
+  // ── Back navigation ───────────────────────────────────────────────────────
+
+  @override
+  Map<String, Object?>? captureNavigationState() {
+    return {
+      'company': _selectedCompanyId,
+      'location': _selectedLocationId,
+      'payPeriod': _selectedPayPeriodId,
+      'status': _selectedStatus,
+      'startDate': _startDate,
+      'endDate': _endDate,
+    };
+  }
+
+  @override
+  void restoreNavigationState(Map<String, Object?> state) {
+    _selectedCompanyId = state['company'] as int?;
+    _selectedLocationId = state['location'] as int?;
+    _selectedPayPeriodId = state['payPeriod'] as int?;
+    _selectedStatus = state['status'] as String?;
+    _startDate = state['startDate'] as DateTime?;
+    _endDate = state['endDate'] as DateTime?;
+    notifyListeners();
+  }
 
   void resetDataAndState() {
     permissions.clear();

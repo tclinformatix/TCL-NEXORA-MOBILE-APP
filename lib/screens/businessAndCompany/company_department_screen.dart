@@ -31,6 +31,7 @@ import 'modals/company_department_assign_modals.dart';
 import 'modals/company_department_modals.dart';
 import 'utils/company_department_utils.dart';
 import 'utils/company_group_utils.dart';
+import '../../routes/app_navigation.dart';
 
 /// Company Department (`company-department`): the departments of one company,
 /// with search (name, code, ID prefix, location and type) and location and
@@ -75,6 +76,27 @@ class _CompanyDepartmentScreenState extends State<CompanyDepartmentScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final provider = context.read<CompanyDepartmentProvider>();
       provider.resetDataAndState();
+      // Back navigation returning here brings the user's filters back; any
+      // other visit starts fresh.
+      final restored = AppNavigation.bindRestorable(
+        context,
+        provider,
+        extra: () => {
+          'picks': captureFilterPicks({
+            'location': _filterLocationSearchController,
+            'type': _filterTypeSearchController,
+          }),
+        },
+      );
+      if (restored != null) {
+        provider.restoreNavigationState(restored);
+        _searchController.text = restored['search'] as String? ?? '';
+        restoreFilterPicks(restored['picks'], {
+          'location': _filterLocationSearchController,
+          'type': _filterTypeSearchController,
+        });
+        setState(() {});
+      }
       await provider.checkActionPermissions(
         context: context,
         forceRefresh: true,

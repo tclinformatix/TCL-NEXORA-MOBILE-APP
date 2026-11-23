@@ -13,6 +13,7 @@ import '../authProviders/auth_provider.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
 import '../permissions_provider.dart';
 import 'emergency_advance_history_mixin.dart';
+import '../../routes/navigation_restorable.dart';
 
 /// State for the Emergency Advance & Early Payouts list screen: permissions
 /// (`view` / `create` / `audit-view` / `audit-view-model`), the Company /
@@ -27,7 +28,8 @@ import 'emergency_advance_history_mixin.dart';
 /// provider ([EmergencyAdvancePayoutFormProvider]); this one only refreshes the
 /// list afterwards. Resolving a record happens on the details page.
 class EmergencyAdvancePayoutsProvider extends ChangeNotifier
-    with EmergencyAdvanceHistoryMixin {
+    with EmergencyAdvanceHistoryMixin
+    implements NavigationRestorable {
   final EmergencyAdvancePayoutRepository _repository;
 
   EmergencyAdvancePayoutsProvider({
@@ -449,6 +451,13 @@ class EmergencyAdvancePayoutsProvider extends ChangeNotifier
   // ── List fetch + pagination ───────────────────────────────────────────────
 
   Future<void> fetchRecords({int? page}) async {
+    final restoredPage = _takeRestoredPage();
+    if (page == null && restoredPage != null && restoredPage != 1) {
+      await fetchRecords(page: restoredPage);
+      // The data may have shrunk since the page was left.
+      if (_listStatus == DataUiStatus.error) await fetchRecords(page: 1);
+      return;
+    }
     final companyId = _selectedCompanyId;
     if (companyId == null) {
       // The endpoint needs a company; an account without one has nothing to list.
@@ -522,9 +531,49 @@ class EmergencyAdvancePayoutsProvider extends ChangeNotifier
     await fetchRecords(page: 1);
   }
 
+  // ── Back navigation ───────────────────────────────────────────────────────
+
+  /// The page the list was on, used once by the first list fetch after a
+  /// restore (a page that no longer exists falls back to the first).
+  int? _restoredPage;
+
+  int? _takeRestoredPage() {
+    final page = _restoredPage;
+    _restoredPage = null;
+    return page;
+  }
+
+  @override
+  Map<String, Object?>? captureNavigationState() {
+    return {
+      'page': _currentPage ?? _restoredPage,
+      'company': _selectedCompanyId,
+      'employee': _selectedEmployeeId,
+      'payPeriod': _selectedPayPeriodId,
+      'status': _selectedStatus,
+      'route': _selectedRoute,
+      'nextAction': _selectedNextAction,
+      'search': _searchQuery,
+    };
+  }
+
+  @override
+  void restoreNavigationState(Map<String, Object?> state) {
+    _selectedCompanyId = state['company'] as int?;
+    _selectedEmployeeId = state['employee'] as String?;
+    _selectedPayPeriodId = state['payPeriod'] as int?;
+    _selectedStatus = state['status'] as String?;
+    _selectedRoute = state['route'] as String?;
+    _selectedNextAction = state['nextAction'] as String?;
+    _searchQuery = (state['search'] as String?) ?? '';
+    _restoredPage = state['page'] as int?;
+    notifyListeners();
+  }
+
   // ── Reset ─────────────────────────────────────────────────────────────────
 
   void resetDataAndState() {
+    _restoredPage = null;
     _permissions.clear();
     _permissionStatus = DataUiStatus.initial;
 

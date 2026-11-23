@@ -11,6 +11,7 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import '../../routes/navigation_restorable.dart';
 
 /// State shared by the two investment list screens (My Investment Requests and
 /// Employee Investment Management): permissions, the static utils (investment
@@ -24,7 +25,8 @@ import '../permissions_provider.dart';
 /// [onStaticUtilsLoaded] / [loadScopeFilterOptions] / [clearScopeFilters] hooks.
 /// Update / cancel / submit belong to the details provider
 /// ([InvestmentDetailsProviderBase]).
-abstract class InvestmentsProviderBase extends ChangeNotifier {
+abstract class InvestmentsProviderBase extends ChangeNotifier
+    implements NavigationRestorable {
   @protected
   final InvestmentRepositoryBase repository;
   final String permissionFeature;
@@ -251,6 +253,13 @@ abstract class InvestmentsProviderBase extends ChangeNotifier {
   // ── List fetch + pagination ───────────────────────────────────────────────
 
   Future<void> fetchInvestments({int? page}) async {
+    final restoredPage = _takeRestoredPage();
+    if (page == null && restoredPage != null && restoredPage != 1) {
+      await fetchInvestments(page: restoredPage);
+      // The data may have shrunk since the page was left.
+      if (_listStatus == DataUiStatus.error) await fetchInvestments(page: 1);
+      return;
+    }
     final serial = ++_listSerial;
     _listStatus = DataUiStatus.loading;
     _listError = null;
@@ -356,9 +365,43 @@ abstract class InvestmentsProviderBase extends ChangeNotifier {
 
   // ── Reset ─────────────────────────────────────────────────────────────────
 
+  // ── Back navigation ───────────────────────────────────────────────────────
+
+  /// The page the list was on, used once by the first list fetch after a
+  /// restore (a page that no longer exists falls back to the first).
+  int? _restoredPage;
+
+  int? _takeRestoredPage() {
+    final page = _restoredPage;
+    _restoredPage = null;
+    return page;
+  }
+
+  @override
+  Map<String, Object?>? captureNavigationState() {
+    return {
+      'page': _currentPage ?? _restoredPage,
+      'investmentType': _selectedInvestmentType,
+      'fiscalYear': _selectedFiscalYear,
+      'status': _selectedStatus,
+      'search': _searchQuery,
+    };
+  }
+
+  @override
+  void restoreNavigationState(Map<String, Object?> state) {
+    _selectedInvestmentType = state['investmentType'] as String?;
+    _selectedFiscalYear = state['fiscalYear'] as String?;
+    _selectedStatus = state['status'] as String?;
+    _searchQuery = (state['search'] as String?) ?? '';
+    _restoredPage = state['page'] as int?;
+    notifyListeners();
+  }
+
   /// Clears every field. A subclass resets its own state first, then calls this
   /// so listeners are notified once.
   void resetDataAndState() {
+    _restoredPage = null;
     _permissions.clear();
     _permissionStatus = DataUiStatus.initial;
 

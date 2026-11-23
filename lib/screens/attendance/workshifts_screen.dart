@@ -30,6 +30,7 @@ import '../../widgets/general/pagination_navigation_widget.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
+import '../../routes/app_navigation.dart';
 
 String _formatDate(DateTime? dt) {
   if (dt == null) return 'N/A';
@@ -93,6 +94,27 @@ class _WorkshiftsScreenState extends State<WorkshiftsScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final provider = context.read<WorkshiftsProvider>();
       provider.resetDataAndState();
+      // Back navigation returning here brings the user's filters back; any
+      // other visit starts fresh.
+      final restored = AppNavigation.bindRestorable(
+        context,
+        provider,
+        extra: () => {
+          'picks': captureFilterPicks({
+            'location': _filterLocationSearchController,
+            'department': _filterDepartmentSearchController,
+          }),
+        },
+      );
+      if (restored != null) {
+        provider.restoreNavigationState(restored);
+        _searchController.text = restored['search'] as String? ?? '';
+        restoreFilterPicks(restored['picks'], {
+          'location': _filterLocationSearchController,
+          'department': _filterDepartmentSearchController,
+        });
+        setState(() {});
+      }
       await provider.checkActionPermissions(
         context: context,
         forceRefresh: true,

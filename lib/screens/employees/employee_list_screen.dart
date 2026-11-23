@@ -10,6 +10,7 @@ import '../../models/employee/employee_list_models.dart';
 import '../../models/permission_models.dart';
 import '../../providers/attendanceProviders/employee_report_source.dart';
 import '../../providers/employeeProviders/employees_provider.dart';
+import '../../routes/app_navigation.dart';
 import '../../routes/app_routes.dart';
 import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
@@ -55,6 +56,13 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
   final _departmentSearchController = TextEditingController();
   final _designationSearchController = TextEditingController();
 
+  /// The dropdowns whose picks go into the navigation snapshot.
+  Map<String, TextEditingController> get _pickControllers => {
+    'location': _locationSearchController,
+    'department': _departmentSearchController,
+    'designation': _designationSearchController,
+  };
+
   Timer? _searchDebounce;
   Timer? _locationDebounce;
   Timer? _departmentDebounce;
@@ -90,6 +98,14 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
       if (!mounted) return;
       final provider = context.read<EmployeesProvider>();
       provider.resetDataAndState();
+      // Back navigation returning here brings the user's filters back; any
+      // other visit starts fresh.
+      final restored = AppNavigation.bindRestorable(
+        context,
+        provider,
+        extra: () => {'picks': captureFilterPicks(_pickControllers)},
+      );
+      if (restored != null) _restore(provider, restored);
       await provider.checkActionPermissions(
         context: context,
         forceRefresh: true,
@@ -97,6 +113,16 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
       if (!mounted || !provider.hasViewPermission) return;
       await provider.fetchUtils();
     });
+  }
+
+  /// Applies a snapshot: the provider takes the filters, the screen puts the
+  /// search text back in its box and re-seeds the dropdowns' remembered picks
+  /// (a server-searched pick is not among the loaded options).
+  void _restore(EmployeesProvider provider, Map<String, Object?> state) {
+    provider.restoreNavigationState(state);
+    _searchController.text = provider.searchQuery;
+    restoreFilterPicks(state['picks'], _pickControllers);
+    setState(() {});
   }
 
   @override

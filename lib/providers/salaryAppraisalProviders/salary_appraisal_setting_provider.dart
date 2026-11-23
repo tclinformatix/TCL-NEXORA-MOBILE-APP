@@ -13,6 +13,7 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import '../../routes/navigation_restorable.dart';
 
 /// The Company Salary Appraisal Settings list screen's state.
 ///
@@ -20,7 +21,8 @@ import '../permissions_provider.dart';
 /// company only (the backend has no search). Edit, delete and the exempted
 /// employees live on the details page; the list offers create and the audit
 /// trails.
-class SalaryAppraisalSettingProvider extends ChangeNotifier {
+class SalaryAppraisalSettingProvider extends ChangeNotifier
+    implements NavigationRestorable {
   final SalaryAppraisalSettingRepository _repository;
 
   SalaryAppraisalSettingProvider({
@@ -252,6 +254,13 @@ class SalaryAppraisalSettingProvider extends ChangeNotifier {
   // ── List ──────────────────────────────────────────────────────────────────
 
   Future<void> fetchSettings({int? page}) async {
+    final restoredPage = _takeRestoredPage();
+    if (page == null && restoredPage != null && restoredPage != 1) {
+      await fetchSettings(page: restoredPage);
+      // The data may have shrunk since the page was left.
+      if (_listStatus == DataUiStatus.error) await fetchSettings(page: 1);
+      return;
+    }
     final companyId = _selectedCompanyId;
     if (companyId == null) return;
 
@@ -369,9 +378,37 @@ class SalaryAppraisalSettingProvider extends ChangeNotifier {
     _lastHistoryByIdId = null;
   }
 
+  // ── Back navigation ───────────────────────────────────────────────────────
+
+  /// The page the list was on, used once by the first list fetch after a
+  /// restore (a page that no longer exists falls back to the first).
+  int? _restoredPage;
+
+  int? _takeRestoredPage() {
+    final page = _restoredPage;
+    _restoredPage = null;
+    return page;
+  }
+
+  @override
+  Map<String, Object?>? captureNavigationState() {
+    return {
+      'page': _currentPage ?? _restoredPage,
+      'company': _selectedCompanyId,
+    };
+  }
+
+  @override
+  void restoreNavigationState(Map<String, Object?> state) {
+    _selectedCompanyId = state['company'] as int?;
+    _restoredPage = state['page'] as int?;
+    notifyListeners();
+  }
+
   // ── Reset ─────────────────────────────────────────────────────────────────
 
   void resetDataAndState() {
+    _restoredPage = null;
     _listToken++;
 
     _permissionStatus = DataUiStatus.initial;

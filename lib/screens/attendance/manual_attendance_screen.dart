@@ -31,6 +31,7 @@ import 'modals/manual_attendance_bulk_update_modal.dart';
 import 'modals/manual_attendance_bulk_upload_modal.dart';
 import 'modals/manual_attendance_form_modal.dart';
 import 'utils/attendance_records_utils.dart';
+import '../../routes/app_navigation.dart';
 
 class ManualAttendanceScreen extends StatefulWidget {
   const ManualAttendanceScreen({super.key});
@@ -70,6 +71,29 @@ class _ManualAttendanceScreenState extends State<ManualAttendanceScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final provider = context.read<ManualAttendanceProvider>();
       provider.resetDataAndState();
+      // Back navigation returning here brings the user's filters back; any
+      // other visit starts fresh.
+      final restored = AppNavigation.bindRestorable(
+        context,
+        provider,
+        extra: () => {
+          'picks': captureFilterPicks({
+            'location': _filterLocationSearchController,
+            'department': _filterDepartmentSearchController,
+            'employee': _filterEmployeeSearchController,
+          }),
+        },
+      );
+      if (restored != null) {
+        provider.restoreNavigationState(restored);
+        _searchController.text = restored['search'] as String? ?? '';
+        restoreFilterPicks(restored['picks'], {
+          'location': _filterLocationSearchController,
+          'department': _filterDepartmentSearchController,
+          'employee': _filterEmployeeSearchController,
+        });
+        setState(() {});
+      }
       await provider.checkActionPermissions(
         context: context,
         forceRefresh: true,

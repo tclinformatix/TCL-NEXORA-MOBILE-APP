@@ -33,6 +33,7 @@ import 'modals/salary_structure_compare_modal.dart';
 import 'modals/salary_structure_form_modal.dart';
 import 'utils/salary_structure_utils.dart';
 import 'utils/salary_type_utils.dart';
+import '../../routes/app_navigation.dart';
 
 /// Salary Structures (`salary-structures`): a paginated list with a filter
 /// drawer and a search. A card opens the details page, where edit, delete, the
@@ -67,6 +68,23 @@ class _SalaryStructuresScreenState extends State<SalaryStructuresScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final provider = context.read<SalaryStructureProvider>();
       provider.resetDataAndState();
+      // Back navigation returning here brings the user's filters back; any
+      // other visit starts fresh.
+      final restored = AppNavigation.bindRestorable(
+        context,
+        provider,
+        extra: () => {
+          'picks': captureFilterPicks({'grade': _filterGradeSearchController}),
+        },
+      );
+      if (restored != null) {
+        provider.restoreNavigationState(restored);
+        _searchController.text = restored['search'] as String? ?? '';
+        restoreFilterPicks(restored['picks'], {
+          'grade': _filterGradeSearchController,
+        });
+        setState(() {});
+      }
       await provider.checkActionPermissions(
         context: context,
         forceRefresh: true,

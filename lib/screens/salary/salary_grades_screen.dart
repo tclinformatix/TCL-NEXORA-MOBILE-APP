@@ -30,6 +30,7 @@ import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import 'modals/salary_grade_modals.dart';
 import 'utils/salary_grade_utils.dart';
+import '../../routes/app_navigation.dart';
 
 /// Salary Grades (`salary-grade`): a paginated list with a filter drawer. There
 /// is no details page — the API has no details endpoint — so tapping a card
@@ -59,6 +60,16 @@ class _SalaryGradesScreenState extends State<SalaryGradesScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final provider = context.read<SalaryGradeProvider>();
       provider.resetDataAndState();
+      // Back navigation returning here brings the user's filters back; any
+      // other visit starts fresh.
+      final restored = AppNavigation.bindRestorable(context, provider);
+      if (restored != null) {
+        provider.restoreNavigationState(restored);
+        _searchController.text = restored['search'] as String? ?? '';
+        _minSalaryController.text = restored['minSalary'] as String? ?? '';
+        _maxSalaryController.text = restored['maxSalary'] as String? ?? '';
+        setState(() {});
+      }
       await provider.checkActionPermissions(
         context: context,
         forceRefresh: true,
@@ -754,25 +765,31 @@ class SalaryGradeListCard extends StatelessWidget {
                     ),
                   ),
 
-                  if (hasMenu)...[
+                  if (hasMenu) ...[
                     PopupMenuButton(
                       itemBuilder: (context) => [
-                        if (canEdit)...[
-                          PopupMenuItem(onTap: onEdit, child: const Text('Edit')),
+                        if (canEdit) ...[
+                          PopupMenuItem(
+                            onTap: onEdit,
+                            child: const Text('Edit'),
+                          ),
                         ],
 
-                        if (canClone)...[
-                          PopupMenuItem(onTap: onClone, child: const Text('Clone')),
+                        if (canClone) ...[
+                          PopupMenuItem(
+                            onTap: onClone,
+                            child: const Text('Clone'),
+                          ),
                         ],
 
-                        if (canDelete)...[
+                        if (canDelete) ...[
                           PopupMenuItem(
                             onTap: onDelete,
                             child: const Text('Delete'),
                           ),
                         ],
 
-                        if (canViewHistory)...[
+                        if (canViewHistory) ...[
                           PopupMenuItem(
                             onTap: onViewHistory,
                             child: const Text('View History'),
@@ -789,10 +806,10 @@ class SalaryGradeListCard extends StatelessWidget {
                 margin: const EdgeInsets.only(right: 8),
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                 decoration: ShapeDecoration(
-                    color: Colors.blueGrey.withAlpha(40),
-                    shape: RoundedSuperellipseBorder(
-                        borderRadius: BorderRadius.circular(8)
-                    )
+                  color: Colors.blueGrey.withAlpha(40),
+                  shape: RoundedSuperellipseBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
                 ),
                 child: Wrap(
                   spacing: 30,

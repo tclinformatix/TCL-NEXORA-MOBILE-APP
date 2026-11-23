@@ -35,6 +35,7 @@ import 'modals/salary_advance_form_modal.dart';
 import 'modals/salary_advance_overview_modal.dart';
 import 'modals/salary_advance_pay_period_modal.dart';
 import 'utils/salary_advance_utils.dart';
+import '../../routes/app_navigation.dart';
 
 class SalaryAdvanceManagement extends StatefulWidget {
   const SalaryAdvanceManagement({super.key});
@@ -82,6 +83,15 @@ class _SalaryAdvanceManagementState extends State<SalaryAdvanceManagement> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final provider = context.read<SalaryAdvanceManagementProvider>();
       provider.resetDataAndState();
+      // Back navigation returning here brings the user's filters back; any
+      // other visit starts fresh.
+      final restored = AppNavigation.bindRestorable(context, provider, extra: () => {'picks': captureFilterPicks({'employee': _filterEmployeeSearchController, 'payPeriod': _filterPayPeriodSearchController})});
+      if (restored != null) {
+        provider.restoreNavigationState(restored);
+        _searchController.text = restored['search'] as String? ?? '';
+        restoreFilterPicks(restored['picks'], {'employee': _filterEmployeeSearchController, 'payPeriod': _filterPayPeriodSearchController});
+        setState(() {});
+      }
       await provider.checkActionPermissions(
         context: context,
         forceRefresh: true,

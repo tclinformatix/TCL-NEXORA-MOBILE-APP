@@ -35,6 +35,7 @@ import 'modals/attendance_analytics_modal.dart';
 import 'modals/company_export_modals.dart';
 import 'modals/employee_report_modals.dart';
 import 'utils/attendance_records_utils.dart';
+import '../../routes/app_navigation.dart';
 
 class AttendanceRecordsScreen extends StatefulWidget {
   const AttendanceRecordsScreen({super.key});
@@ -72,6 +73,27 @@ class _AttendanceRecordsScreenState extends State<AttendanceRecordsScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final provider = context.read<AttendanceRecordProvider>();
       provider.resetDataAndState();
+      // Back navigation returning here brings the user's filters back; any
+      // other visit starts fresh.
+      final restored = AppNavigation.bindRestorable(
+        context,
+        provider,
+        extra: () => {
+          'picks': captureFilterPicks({
+            'location': _filterLocationSearchController,
+            'department': _filterDepartmentSearchController,
+          }),
+        },
+      );
+      if (restored != null) {
+        provider.restoreNavigationState(restored);
+        _searchController.text = restored['search'] as String? ?? '';
+        restoreFilterPicks(restored['picks'], {
+          'location': _filterLocationSearchController,
+          'department': _filterDepartmentSearchController,
+        });
+        setState(() {});
+      }
       await provider.checkActionPermissions(
         context: context,
         forceRefresh: true,
@@ -574,22 +596,24 @@ class _AttendanceRecordsScreenState extends State<AttendanceRecordsScreen> {
                         'Attendance sync is not running',
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           fontWeight: FontWeight.bold,
-                          color: badgeColor
+                          color: badgeColor,
                         ),
                       ),
                     ),
                     SolidColorChip(
                       label: company.severity.toUpperCase(),
                       color: badgeColor,
-                      fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
+                      fontSize: Theme.of(
+                        context,
+                      ).textTheme.labelLarge?.fontSize,
                     ),
                   ],
                 ),
                 Text(
                   company.detail ?? 'Tap for details.',
-                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    color: badgeColor
-                  ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.labelLarge?.copyWith(color: badgeColor),
                 ),
               ],
             ),
@@ -606,10 +630,7 @@ class _AttendanceRecordsScreenState extends State<AttendanceRecordsScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
-            child: Text(
-              label,
-              style: Theme.of(context).textTheme.labelLarge,
-            ),
+            child: Text(label, style: Theme.of(context).textTheme.labelLarge),
           ),
           Expanded(
             child: Text(
@@ -640,7 +661,7 @@ class _AttendanceRecordsScreenState extends State<AttendanceRecordsScreen> {
           'Attendance Sync Issues',
           style: Theme.of(context).textTheme.titleSmall?.copyWith(
             fontWeight: FontWeight.bold,
-            color: _ingestHealthSeverityColor(company.severity)
+            color: _ingestHealthSeverityColor(company.severity),
           ),
         ),
         content: SizedBox(
@@ -656,7 +677,9 @@ class _AttendanceRecordsScreenState extends State<AttendanceRecordsScreen> {
                     SolidColorChip(
                       label: company.severity.toUpperCase(),
                       color: _ingestHealthSeverityColor(company.severity),
-                      fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
+                      fontSize: Theme.of(
+                        context,
+                      ).textTheme.labelLarge?.fontSize,
                     ),
                   ],
                 ),
@@ -696,7 +719,9 @@ class _AttendanceRecordsScreenState extends State<AttendanceRecordsScreen> {
                                 color: _ingestHealthSeverityColor(
                                   issue.severity,
                                 ),
-                                fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
+                                fontSize: Theme.of(
+                                  context,
+                                ).textTheme.labelLarge?.fontSize,
                               ),
                               const SizedBox(width: 8),
                               Expanded(

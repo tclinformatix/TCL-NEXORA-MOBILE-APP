@@ -12,8 +12,9 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import '../../routes/navigation_restorable.dart';
 
-class IndustryProvider extends ChangeNotifier {
+class IndustryProvider extends ChangeNotifier implements NavigationRestorable {
   final IndustryRepository _repository;
 
   IndustryProvider({required IndustryRepository repository})
@@ -280,6 +281,13 @@ class IndustryProvider extends ChangeNotifier {
   // ── List ──────────────────────────────────────────────────────────────────
 
   Future<void> fetchIndustries({int? page}) async {
+    final restoredPage = _takeRestoredPage();
+    if (page == null && restoredPage != null && restoredPage != 1) {
+      await fetchIndustries(page: restoredPage);
+      // The data may have shrunk since the page was left.
+      if (_listStatus == DataUiStatus.error) await fetchIndustries(page: 1);
+      return;
+    }
     final token = ++_listToken;
     _listStatus = DataUiStatus.loading;
     _listError = null;
@@ -429,9 +437,39 @@ class IndustryProvider extends ChangeNotifier {
     _lastHistoryByIdId = null;
   }
 
+  // ── Back navigation ───────────────────────────────────────────────────────
+
+  /// The page the list was on, used once by the first list fetch after a
+  /// restore (a page that no longer exists falls back to the first).
+  int? _restoredPage;
+
+  int? _takeRestoredPage() {
+    final page = _restoredPage;
+    _restoredPage = null;
+    return page;
+  }
+
+  @override
+  Map<String, Object?>? captureNavigationState() {
+    return {
+      'page': _currentPage ?? _restoredPage,
+      'industryType': _selectedIndustryType,
+      'search': _searchQuery,
+    };
+  }
+
+  @override
+  void restoreNavigationState(Map<String, Object?> state) {
+    _selectedIndustryType = state['industryType'] as String?;
+    _searchQuery = state['search'] as String?;
+    _restoredPage = state['page'] as int?;
+    notifyListeners();
+  }
+
   // ── Reset ─────────────────────────────────────────────────────────────────
 
   void resetDataAndState() {
+    _restoredPage = null;
     _listToken++;
 
     _permissionStatus = DataUiStatus.initial;

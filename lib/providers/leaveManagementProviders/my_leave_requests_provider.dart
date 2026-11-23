@@ -14,6 +14,7 @@ import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import 'paged_option_list.dart';
+import '../../routes/navigation_restorable.dart';
 
 /// State for the "My Requests" list tab of My Leave Requests: permissions,
 /// company-scoped filter options, the paginated list and request creation.
@@ -27,7 +28,8 @@ import 'paged_option_list.dart';
 /// The create/edit form's own option state lives in
 /// `MyLeaveRequestFormProvider` so both modals behave identically wherever
 /// they are opened from.
-class MyLeaveRequestsProvider extends ChangeNotifier {
+class MyLeaveRequestsProvider extends ChangeNotifier
+    implements NavigationRestorable {
   final MyLeaveRequestRepository _repository;
 
   MyLeaveRequestsProvider({required MyLeaveRequestRepository repository})
@@ -307,6 +309,13 @@ class MyLeaveRequestsProvider extends ChangeNotifier {
   // ── List fetch + pagination ───────────────────────────────────────────────
 
   Future<void> fetchLeaveRequests({int? page}) async {
+    final restoredPage = _takeRestoredPage();
+    if (page == null && restoredPage != null && restoredPage != 1) {
+      await fetchLeaveRequests(page: restoredPage);
+      // The data may have shrunk since the page was left.
+      if (_listStatus == DataUiStatus.error) await fetchLeaveRequests(page: 1);
+      return;
+    }
     final requestSerial = ++_listRequestSerial;
     _listStatus = DataUiStatus.loading;
     _listError = null;
@@ -414,9 +423,47 @@ class MyLeaveRequestsProvider extends ChangeNotifier {
     }
   }
 
+  // ── Back navigation ───────────────────────────────────────────────────────
+
+  /// The page the list was on, used once by the first list fetch after a
+  /// restore (a page that no longer exists falls back to the first).
+  int? _restoredPage;
+
+  int? _takeRestoredPage() {
+    final page = _restoredPage;
+    _restoredPage = null;
+    return page;
+  }
+
+  @override
+  Map<String, Object?>? captureNavigationState() {
+    return {
+      'page': _currentPage ?? _restoredPage,
+      'company': _selectedCompanyId,
+      'leavePolicy': _selectedLeavePolicyId,
+      'status': _selectedStatus,
+      'startDate': _selectedStartDate,
+      'endDate': _selectedEndDate,
+      'search': _searchQuery,
+    };
+  }
+
+  @override
+  void restoreNavigationState(Map<String, Object?> state) {
+    _selectedCompanyId = state['company'] as int?;
+    _selectedLeavePolicyId = state['leavePolicy'] as int?;
+    _selectedStatus = state['status'] as String?;
+    _selectedStartDate = state['startDate'] as String?;
+    _selectedEndDate = state['endDate'] as String?;
+    _searchQuery = state['search'] as String?;
+    _restoredPage = state['page'] as int?;
+    notifyListeners();
+  }
+
   // ── Reset ─────────────────────────────────────────────────────────────────
 
   void resetDataAndState() {
+    _restoredPage = null;
     _hasViewPermission = false;
     _hasCreatePermission = false;
     _permissionStatus = DataUiStatus.initial;

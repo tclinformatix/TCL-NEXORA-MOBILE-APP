@@ -32,6 +32,7 @@ import 'modals/mess_fooding_bulk_action_modals.dart';
 import 'modals/mess_fooding_header_modals.dart';
 import 'utils/mess_fooding_utils.dart';
 import 'utils/mess_fooding_widgets.dart';
+import '../../routes/app_navigation.dart';
 
 /// Mess Fooding Management (`mess-fooding-management`): the headers — one per
 /// mess fooding and pay period — of a company, filtered by mess fooding, pay
@@ -73,6 +74,27 @@ class _MessFoodingManagementScreenState
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final provider = context.read<MessFoodingHeaderProvider>();
       provider.resetDataAndState();
+      // Back navigation returning here brings the user's filters back; any
+      // other visit starts fresh.
+      final restored = AppNavigation.bindRestorable(
+        context,
+        provider,
+        extra: () => {
+          'picks': captureFilterPicks({
+            'messFooding': _filterMessFoodingSearchController,
+            'payPeriod': _filterPayPeriodSearchController,
+          }),
+        },
+      );
+      if (restored != null) {
+        provider.restoreNavigationState(restored);
+        _searchController.text = restored['search'] as String? ?? '';
+        restoreFilterPicks(restored['picks'], {
+          'messFooding': _filterMessFoodingSearchController,
+          'payPeriod': _filterPayPeriodSearchController,
+        });
+        setState(() {});
+      }
       await provider.checkActionPermissions(
         context: context,
         forceRefresh: true,

@@ -17,6 +17,7 @@ import '../leaveManagementProviders/paged_option_list.dart';
 import '../permissions_provider.dart';
 import '../salaryAdvanceProviders/salary_advance_erp_pickers_mixin.dart';
 import '../selection_mode_mixin.dart';
+import '../../routes/navigation_restorable.dart';
 
 /// State of the Loan Management list: permissions, the company-scoped filters,
 /// the paginated list, selection mode for bulk disburse, the create form's
@@ -27,7 +28,8 @@ import '../selection_mode_mixin.dart';
 /// server-side, that there is a loan-type filter and form field, and that
 /// anything APPROVED, DISBURSED or ACTIVE can still be paid out.
 class LoanManagementProvider extends ChangeNotifier
-    with SelectionModeMixin<int>, SalaryAdvanceErpPickersMixin {
+    with SelectionModeMixin<int>, SalaryAdvanceErpPickersMixin
+    implements NavigationRestorable {
   final LoanManagementRepository _repository;
 
   LoanManagementProvider({required LoanManagementRepository repository})
@@ -793,6 +795,13 @@ class LoanManagementProvider extends ChangeNotifier
   // ── List CRUD ─────────────────────────────────────────────────────────────
 
   Future<void> fetchLoans({int? page}) async {
+    final restoredPage = _takeRestoredPage();
+    if (page == null && restoredPage != null && restoredPage != 1) {
+      await fetchLoans(page: restoredPage);
+      // The data may have shrunk since the page was left.
+      if (_listStatus == DataUiStatus.error) await fetchLoans(page: 1);
+      return;
+    }
     if (_listStatus == DataUiStatus.loading) return;
     _listStatus = DataUiStatus.loading;
     _listError = null;
@@ -889,9 +898,54 @@ class LoanManagementProvider extends ChangeNotifier
     return success;
   }
 
+  // ── Back navigation ───────────────────────────────────────────────────────
+
+  /// The page the list was on, used once by the first list fetch after a
+  /// restore (a page that no longer exists falls back to the first).
+  int? _restoredPage;
+
+  int? _takeRestoredPage() {
+    final page = _restoredPage;
+    _restoredPage = null;
+    return page;
+  }
+
+  @override
+  Map<String, Object?>? captureNavigationState() {
+    return {
+      'page': _currentPage ?? _restoredPage,
+      'company': _selectedCompanyId,
+      'employee': _selectedEmployeeId,
+      'loanType': _selectedLoanTypeId,
+      'payPeriod': _selectedPayPeriodId,
+      'payPeriodModel': _selectedPayPeriod,
+      'status': _selectedStatus,
+      'startDate': _selectedStartDate,
+      'endDate': _selectedEndDate,
+      'search': _searchQuery,
+    };
+  }
+
+  @override
+  void restoreNavigationState(Map<String, Object?> state) {
+    _selectedCompanyId = state['company'] as int?;
+    _selectedEmployeeId = state['employee'] as String?;
+    _selectedLoanTypeId = state['loanType'] as int?;
+    _selectedPayPeriodId = state['payPeriod'] as int?;
+    _selectedPayPeriod =
+        state['payPeriodModel'] as SalaryAdvancePayPeriodModel?;
+    _selectedStatus = state['status'] as String?;
+    _selectedStartDate = state['startDate'] as String?;
+    _selectedEndDate = state['endDate'] as String?;
+    _searchQuery = state['search'] as String?;
+    _restoredPage = state['page'] as int?;
+    notifyListeners();
+  }
+
   // ── Reset ─────────────────────────────────────────────────────────────────
 
   void resetDataAndState() {
+    _restoredPage = null;
     _utilsStatus = DataUiStatus.initial;
     _listStatus = DataUiStatus.initial;
     _historyByIdStatus = DataUiStatus.initial;

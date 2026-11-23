@@ -11,6 +11,7 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import '../../routes/navigation_restorable.dart';
 
 /// State for the My Encashment Requests list screen: permissions, the status
 /// filter choices, the year-scoped encashment summary, the paginated list and
@@ -20,7 +21,8 @@ import '../permissions_provider.dart';
 /// selected the list shows every year and the summary falls back to the
 /// backend's default (the current year). Update / submit / cancel belong to the
 /// details screen (`MyEncashmentRequestDetailsProvider`).
-class MyEncashmentRequestsProvider extends ChangeNotifier {
+class MyEncashmentRequestsProvider extends ChangeNotifier
+    implements NavigationRestorable {
   final MyEncashmentRequestRepository _repository;
 
   MyEncashmentRequestsProvider({
@@ -219,6 +221,13 @@ class MyEncashmentRequestsProvider extends ChangeNotifier {
   // ── List fetch + pagination ───────────────────────────────────────────────
 
   Future<void> fetchRequests({int? page}) async {
+    final restoredPage = _takeRestoredPage();
+    if (page == null && restoredPage != null && restoredPage != 1) {
+      await fetchRequests(page: restoredPage);
+      // The data may have shrunk since the page was left.
+      if (_listStatus == DataUiStatus.error) await fetchRequests(page: 1);
+      return;
+    }
     final serial = ++_listSerial;
     _listStatus = DataUiStatus.loading;
     _listError = null;
@@ -327,9 +336,39 @@ class MyEncashmentRequestsProvider extends ChangeNotifier {
     return null;
   }
 
+  // ── Back navigation ───────────────────────────────────────────────────────
+
+  /// The page the list was on, used once by the first list fetch after a
+  /// restore (a page that no longer exists falls back to the first).
+  int? _restoredPage;
+
+  int? _takeRestoredPage() {
+    final page = _restoredPage;
+    _restoredPage = null;
+    return page;
+  }
+
+  @override
+  Map<String, Object?>? captureNavigationState() {
+    return {
+      'page': _currentPage ?? _restoredPage,
+      'status': _selectedStatus,
+      'year': _selectedYear,
+    };
+  }
+
+  @override
+  void restoreNavigationState(Map<String, Object?> state) {
+    _selectedStatus = state['status'] as String?;
+    _selectedYear = state['year'] as int?;
+    _restoredPage = state['page'] as int?;
+    notifyListeners();
+  }
+
   // ── Reset ─────────────────────────────────────────────────────────────────
 
   void resetDataAndState() {
+    _restoredPage = null;
     _hasViewPermission = false;
     _hasCreatePermission = false;
     _permissionStatus = DataUiStatus.initial;

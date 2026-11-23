@@ -30,6 +30,7 @@ import 'modals/employee_id_settings_modals.dart';
 import 'modals/employee_id_settings_tool_modals.dart';
 import 'utils/company_group_utils.dart';
 import 'utils/employee_id_settings_utils.dart';
+import '../../routes/app_navigation.dart';
 
 /// Employee ID Settings (`employee-id-settings`): how a company builds its
 /// employee IDs — which prefixes, the format, the number's length and start.
@@ -64,6 +65,14 @@ class _EmployeeIdSettingsScreenState extends State<EmployeeIdSettingsScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final provider = context.read<EmployeeIdSettingsProvider>();
       provider.resetDataAndState();
+      // Back navigation returning here brings the user's filters back; any
+      // other visit starts fresh.
+      final restored = AppNavigation.bindRestorable(context, provider);
+      if (restored != null) {
+        provider.restoreNavigationState(restored);
+        _searchController.text = restored['search'] as String? ?? '';
+        setState(() {});
+      }
       await provider.checkActionPermissions(
         context: context,
         forceRefresh: true,

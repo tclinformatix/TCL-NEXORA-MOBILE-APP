@@ -38,6 +38,7 @@ import 'modals/loan_form_modal.dart';
 import 'modals/loan_overview_modal.dart';
 import 'modals/loan_pay_period_modal.dart';
 import 'utils/loan_utils.dart';
+import '../../routes/app_navigation.dart';
 
 /// Loan Management: every loan of a company — filtered, searched and paged —
 /// with create, delete, audit history, bulk disburse, the company's Loan
@@ -92,6 +93,29 @@ class _LoanManagementScreenState extends State<LoanManagementScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final provider = context.read<LoanManagementProvider>();
       provider.resetDataAndState();
+      // Back navigation returning here brings the user's filters back; any
+      // other visit starts fresh.
+      final restored = AppNavigation.bindRestorable(
+        context,
+        provider,
+        extra: () => {
+          'picks': captureFilterPicks({
+            'employee': _filterEmployeeSearchController,
+            'loanType': _filterLoanTypeSearchController,
+            'payPeriod': _filterPayPeriodSearchController,
+          }),
+        },
+      );
+      if (restored != null) {
+        provider.restoreNavigationState(restored);
+        _searchController.text = restored['search'] as String? ?? '';
+        restoreFilterPicks(restored['picks'], {
+          'employee': _filterEmployeeSearchController,
+          'loanType': _filterLoanTypeSearchController,
+          'payPeriod': _filterPayPeriodSearchController,
+        });
+        setState(() {});
+      }
       await provider.checkActionPermissions(
         context: context,
         forceRefresh: true,

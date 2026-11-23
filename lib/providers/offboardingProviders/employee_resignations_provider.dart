@@ -214,6 +214,27 @@ class EmployeeResignationsProvider extends ResignationsProviderBase
 
   // ── Reset ─────────────────────────────────────────────────────────────────
 
+  // ── Back navigation ───────────────────────────────────────────────────────
+
+  @override
+  Map<String, Object?>? captureNavigationState() {
+    return {
+      ...?super.captureNavigationState(),
+      'company': _selectedCompanyId,
+      'employee': _selectedEmployeeId,
+      'policy': _selectedPolicyId,
+    };
+  }
+
+  @override
+  void restoreNavigationState(Map<String, Object?> state) {
+    super.restoreNavigationState(state);
+    _selectedCompanyId = state['company'] as int?;
+    _selectedEmployeeId = state['employee'] as String?;
+    _selectedPolicyId = state['policy'] as int?;
+    notifyListeners();
+  }
+
   @override
   void resetDataAndState() {
     resetHistory();

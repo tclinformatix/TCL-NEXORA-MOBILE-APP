@@ -2,16 +2,25 @@
 /// the arguments it was opened with, which is everything `AppRoutes.routes`
 /// needs to rebuild the screen.
 class HistoryEntry {
-  const HistoryEntry(this.route, [this.arguments]);
+  const HistoryEntry(this.route, [this.arguments, this.state]);
 
   final String route;
   final Object? arguments;
 
+  /// What the screen chose to remember when it was left (its filters, search
+  /// text, page), handed back when back returns to it. Values only, never
+  /// data, widgets or controllers. In memory like the rest of the history.
+  /// Not part of the entry's identity: see [isSameAs].
+  final Map<String, Object?>? state;
+
   /// Same route opened with equal arguments. Maps and lists are compared by
   /// content (the screens pass fresh `{'projectTypeId': 3}` literals each
-  /// time); anything else by `==`.
+  /// time); anything else by `==`. [state] is ignored.
   bool isSameAs(HistoryEntry other) =>
       route == other.route && _argsEqual(arguments, other.arguments);
+
+  HistoryEntry withState(Map<String, Object?>? state) =>
+      HistoryEntry(route, arguments, state);
 
   @override
   String toString() => 'HistoryEntry($route, $arguments)';
@@ -88,6 +97,12 @@ class NavigationHistory {
     if (_entries.isNotEmpty && _entries.last.isSameAs(entry)) return;
     _entries.add(entry);
     _trim();
+  }
+
+  /// Stores [state] on the current entry, replacing what it had. Null clears.
+  void saveCurrentState(Map<String, Object?>? state) {
+    if (_entries.isEmpty) return;
+    _entries[_entries.length - 1] = _entries.last.withState(state);
   }
 
   /// Drops the current destination and returns the one now on top, or null

@@ -277,6 +277,29 @@ class EmployeeWorkingLocationTransfersProvider
 
   // ── Reset ─────────────────────────────────────────────────────────────────
 
+  // ── Back navigation ───────────────────────────────────────────────────────
+
+  @override
+  Map<String, Object?>? captureNavigationState() {
+    return {
+      ...?super.captureNavigationState(),
+      'company': _selectedCompanyId,
+      'employee': _selectedEmployeeId,
+      'currentLocation': _selectedCurrentLocationId,
+      'transferredLocation': _selectedTransferredLocationId,
+    };
+  }
+
+  @override
+  void restoreNavigationState(Map<String, Object?> state) {
+    super.restoreNavigationState(state);
+    _selectedCompanyId = state['company'] as int?;
+    _selectedEmployeeId = state['employee'] as String?;
+    _selectedCurrentLocationId = state['currentLocation'] as int?;
+    _selectedTransferredLocationId = state['transferredLocation'] as int?;
+    notifyListeners();
+  }
+
   @override
   void resetDataAndState() {
     resetHistory();

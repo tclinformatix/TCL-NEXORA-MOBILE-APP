@@ -11,13 +11,15 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import '../../routes/navigation_restorable.dart';
 
 /// The Payroll Settings screen: one record per company (`payroll-settings`).
 ///
 /// The Attendance Pay Rules list and the Disbursement Defaults form hang off
 /// the same screen but have providers of their own; this one owns the
 /// company, the settings record and its history.
-class PayrollSettingsProvider extends ChangeNotifier {
+class PayrollSettingsProvider extends ChangeNotifier
+    implements NavigationRestorable {
   final PayrollSettingsRepository _repository;
 
   PayrollSettingsProvider({required PayrollSettingsRepository repository})
@@ -147,6 +149,18 @@ class PayrollSettingsProvider extends ChangeNotifier {
   PayrollSettingsModel? get settings => _settings;
   AuditHistoryByIdResponse<PayrollSettingsHistoryByIdData>? get historyById =>
       _historyById;
+  // ── Back navigation ───────────────────────────────────────────────────────
+
+  @override
+  Map<String, Object?>? captureNavigationState() {
+    return {'company': _selectedCompanyId};
+  }
+
+  @override
+  void restoreNavigationState(Map<String, Object?> state) {
+    _selectedCompanyId = state['company'] as int?;
+    notifyListeners();
+  }
 
   void resetDataAndState() {
     _settingsToken++;

@@ -14,12 +14,14 @@ import '../leaveManagementProviders/paged_option_list.dart';
 import 'mess_fooding_history_mixin.dart';
 import 'mess_fooding_messages.dart';
 import 'mess_fooding_permissions_mixin.dart';
+import '../../routes/navigation_restorable.dart';
 
 /// Mess Fooding Config: the company + location pairs a mess is set up for. A
 /// paginated list filtered by company (always one) and location, with create,
 /// delete and the audit history.
 class MessFoodingConfigProvider extends ChangeNotifier
-    with MessFoodingPermissionsMixin, MessFoodingHistoryMixin {
+    with MessFoodingPermissionsMixin, MessFoodingHistoryMixin
+    implements NavigationRestorable {
   final MessFoodingConfigRepository _repository;
 
   MessFoodingConfigProvider({required MessFoodingConfigRepository repository})
@@ -276,6 +278,13 @@ class MessFoodingConfigProvider extends ChangeNotifier
   // ── List ──────────────────────────────────────────────────────────────────
 
   Future<void> fetchConfigs({int? page}) async {
+    final restoredPage = _takeRestoredPage();
+    if (page == null && restoredPage != null && restoredPage != 1) {
+      await fetchConfigs(page: restoredPage);
+      // The data may have shrunk since the page was left.
+      if (_listStatus == DataUiStatus.error) await fetchConfigs(page: 1);
+      return;
+    }
     final companyId = _selectedCompanyId;
     if (companyId == null) return;
 
@@ -370,9 +379,41 @@ class MessFoodingConfigProvider extends ChangeNotifier
   Future<AuditHistoryByIdResponse<MessFoodingHistoryByIdData>>
   requestHistoryById(int id) => _repository.fetchHistoryById(id);
 
+  // ── Back navigation ───────────────────────────────────────────────────────
+
+  /// The page the list was on, used once by the first list fetch after a
+  /// restore (a page that no longer exists falls back to the first).
+  int? _restoredPage;
+
+  int? _takeRestoredPage() {
+    final page = _restoredPage;
+    _restoredPage = null;
+    return page;
+  }
+
+  @override
+  Map<String, Object?>? captureNavigationState() {
+    return {
+      'page': _currentPage ?? _restoredPage,
+      'company': _selectedCompanyId,
+      'location': _selectedLocationId,
+      'search': _searchQuery,
+    };
+  }
+
+  @override
+  void restoreNavigationState(Map<String, Object?> state) {
+    _selectedCompanyId = state['company'] as int?;
+    _selectedLocationId = state['location'] as int?;
+    _searchQuery = state['search'] as String?;
+    _restoredPage = state['page'] as int?;
+    notifyListeners();
+  }
+
   // ── Reset ─────────────────────────────────────────────────────────────────
 
   void resetDataAndState() {
+    _restoredPage = null;
     _listToken++;
     resetPermissions();
     clearHistoryById();

@@ -21,6 +21,7 @@ import '../app_shell.dart';
 import 'utils/bank_advice_widgets.dart';
 import 'utils/payroll_disbursement_utils.dart';
 import 'utils/payroll_disbursement_widgets.dart';
+import '../../routes/app_navigation.dart';
 
 /// Bank Advice: every salary advice letter a company has raised.
 ///
@@ -53,6 +54,16 @@ class _BankAdviceScreenState extends State<BankAdviceScreen> {
       if (!mounted) return;
       final provider = context.read<BankAdviceProvider>();
       provider.resetDataAndState();
+      // Back navigation returning here brings the user's filters back; any
+      // other visit starts fresh.
+      final restored = AppNavigation.bindRestorable(context, provider);
+      if (restored != null) {
+        provider.restoreNavigationState(restored);
+        _searchController.text = restored['search'] as String? ?? '';
+        _fromController.text = restored['fromDate'] as String? ?? '';
+        _toController.text = restored['toDate'] as String? ?? '';
+        setState(() {});
+      }
       await provider.checkActionPermissions(
         context: context,
         forceRefresh: true,

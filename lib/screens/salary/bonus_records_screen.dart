@@ -32,6 +32,7 @@ import 'bonus_record_details_screen.dart';
 import 'modals/bonus_record_decision_modals.dart';
 import 'modals/bonus_record_form_modal.dart';
 import 'utils/bonus_utils.dart';
+import '../../routes/app_navigation.dart';
 
 /// A filter dropdown's server-side search: debounces what is typed into its
 /// search box and hands the text to [onSearch]. The box has no `onChanged` of
@@ -108,6 +109,33 @@ class _BonusRecordsScreenState extends State<BonusRecordsScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final provider = context.read<BonusRecordProvider>();
       provider.resetDataAndState();
+      // Back navigation returning here brings the user's filters back; any
+      // other visit starts fresh.
+      final restored = AppNavigation.bindRestorable(
+        context,
+        provider,
+        extra: () => {
+          'picks': captureFilterPicks({
+            'employee': _employeeSearch.controller,
+            'bonusType': _bonusTypeSearch.controller,
+            'payPeriod': _payPeriodSearch.controller,
+          }),
+        },
+      );
+      if (restored != null) {
+        provider.restoreNavigationState(restored);
+        _searchController.text = restored['search'] as String? ?? '';
+        final from = restored['dateFrom'] as DateTime?;
+        final to = restored['dateTo'] as DateTime?;
+        _dateFromController.text = from == null ? '' : formatBonusDate(from);
+        _dateToController.text = to == null ? '' : formatBonusDate(to);
+        restoreFilterPicks(restored['picks'], {
+          'employee': _employeeSearch.controller,
+          'bonusType': _bonusTypeSearch.controller,
+          'payPeriod': _payPeriodSearch.controller,
+        });
+        setState(() {});
+      }
       await provider.checkActionPermissions(
         context: context,
         forceRefresh: true,

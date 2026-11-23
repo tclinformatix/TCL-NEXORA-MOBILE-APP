@@ -40,7 +40,13 @@ class _MyAdvancesScreenState extends State<MyAdvancesScreen>
   void initState() {
     super.initState();
     _tabController = TabController(length: 3, vsync: this);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _refresh());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      // Start from nothing, so the last visit's (or the last user's) data
+      // is never shown while this one loads.
+      context.read<MyAdvancesProvider>().resetState();
+      _refresh();
+    });
   }
 
   @override

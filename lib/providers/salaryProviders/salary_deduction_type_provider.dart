@@ -13,11 +13,13 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import '../../routes/navigation_restorable.dart';
 
 /// The list screen's state. Edit and delete live on the details page, so this
 /// only checks what the list itself offers: view, create and the two audit
 /// trails.
-class SalaryDeductionTypeProvider extends ChangeNotifier {
+class SalaryDeductionTypeProvider extends ChangeNotifier
+    implements NavigationRestorable {
   final SalaryDeductionTypeRepository _repository;
 
   SalaryDeductionTypeProvider({
@@ -338,6 +340,13 @@ class SalaryDeductionTypeProvider extends ChangeNotifier {
   // ── List ──────────────────────────────────────────────────────────────────
 
   Future<void> fetchDeductionTypes({int? page}) async {
+    final restoredPage = _takeRestoredPage();
+    if (page == null && restoredPage != null && restoredPage != 1) {
+      await fetchDeductionTypes(page: restoredPage);
+      // The data may have shrunk since the page was left.
+      if (_listStatus == DataUiStatus.error) await fetchDeductionTypes(page: 1);
+      return;
+    }
     final companyId = _selectedCompanyId;
     if (companyId == null) return;
 
@@ -454,9 +463,47 @@ class SalaryDeductionTypeProvider extends ChangeNotifier {
     _lastHistoryByIdId = null;
   }
 
+  // ── Back navigation ───────────────────────────────────────────────────────
+
+  /// The page the list was on, used once by the first list fetch after a
+  /// restore (a page that no longer exists falls back to the first).
+  int? _restoredPage;
+
+  int? _takeRestoredPage() {
+    final page = _restoredPage;
+    _restoredPage = null;
+    return page;
+  }
+
+  @override
+  Map<String, Object?>? captureNavigationState() {
+    return {
+      'page': _currentPage ?? _restoredPage,
+      'company': _selectedCompanyId,
+      'category': _selectedCategory,
+      'calculationType': _selectedCalculationType,
+      'mandatory': _selectedMandatory,
+      'status': _selectedStatus,
+      'search': _searchQuery,
+    };
+  }
+
+  @override
+  void restoreNavigationState(Map<String, Object?> state) {
+    _selectedCompanyId = state['company'] as int?;
+    _selectedCategory = state['category'] as String?;
+    _selectedCalculationType = state['calculationType'] as String?;
+    _selectedMandatory = state['mandatory'] as bool?;
+    _selectedStatus = state['status'] as bool?;
+    _searchQuery = state['search'] as String?;
+    _restoredPage = state['page'] as int?;
+    notifyListeners();
+  }
+
   // ── Reset ─────────────────────────────────────────────────────────────────
 
   void resetDataAndState() {
+    _restoredPage = null;
     _listToken++;
 
     _permissionStatus = DataUiStatus.initial;

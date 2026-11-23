@@ -12,11 +12,13 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import '../../routes/navigation_restorable.dart';
 
 /// The department type list: scoped to one company, with search, pagination and
 /// create / edit / delete / history on the list itself (the API has no details
 /// endpoint, so there is no details page).
-class CompanyDepartmentTypeProvider extends ChangeNotifier {
+class CompanyDepartmentTypeProvider extends ChangeNotifier
+    implements NavigationRestorable {
   final CompanyDepartmentTypeRepository _repository;
 
   CompanyDepartmentTypeProvider({
@@ -257,6 +259,14 @@ class CompanyDepartmentTypeProvider extends ChangeNotifier {
   /// Fetches a page for the selected company. Without one (the user has no
   /// company, or utils failed) there is nothing to ask for.
   Future<void> fetchDepartmentTypes({int? page}) async {
+    final restoredPage = _takeRestoredPage();
+    if (page == null && restoredPage != null && restoredPage != 1) {
+      await fetchDepartmentTypes(page: restoredPage);
+      // The data may have shrunk since the page was left.
+      if (_listStatus == DataUiStatus.error)
+        await fetchDepartmentTypes(page: 1);
+      return;
+    }
     final companyId = _selectedCompanyId;
     if (companyId == null) return;
 
@@ -417,9 +427,39 @@ class CompanyDepartmentTypeProvider extends ChangeNotifier {
     _lastHistoryByIdId = null;
   }
 
+  // ── Back navigation ───────────────────────────────────────────────────────
+
+  /// The page the list was on, used once by the first list fetch after a
+  /// restore (a page that no longer exists falls back to the first).
+  int? _restoredPage;
+
+  int? _takeRestoredPage() {
+    final page = _restoredPage;
+    _restoredPage = null;
+    return page;
+  }
+
+  @override
+  Map<String, Object?>? captureNavigationState() {
+    return {
+      'page': _currentPage ?? _restoredPage,
+      'company': _selectedCompanyId,
+      'search': _searchQuery,
+    };
+  }
+
+  @override
+  void restoreNavigationState(Map<String, Object?> state) {
+    _selectedCompanyId = state['company'] as int?;
+    _searchQuery = state['search'] as String?;
+    _restoredPage = state['page'] as int?;
+    notifyListeners();
+  }
+
   // ── Reset ─────────────────────────────────────────────────────────────────
 
   void resetDataAndState() {
+    _restoredPage = null;
     _listToken++;
 
     _permissionStatus = DataUiStatus.initial;

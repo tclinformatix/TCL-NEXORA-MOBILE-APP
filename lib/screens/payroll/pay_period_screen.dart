@@ -30,6 +30,7 @@ import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import 'modals/pay_period_modals.dart';
 import 'utils/pay_period_utils.dart';
+import '../../routes/app_navigation.dart';
 
 /// Pay Periods (`pay-period`): a company's periods, newest first, with a filter
 /// drawer (company, status).
@@ -63,6 +64,14 @@ class _PayPeriodScreenState extends State<PayPeriodScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final provider = context.read<PayPeriodProvider>();
       provider.resetDataAndState();
+      // Back navigation returning here brings the user's filters back; any
+      // other visit starts fresh.
+      final restored = AppNavigation.bindRestorable(context, provider);
+      if (restored != null) {
+        provider.restoreNavigationState(restored);
+        _searchController.text = restored['search'] as String? ?? '';
+        setState(() {});
+      }
       await provider.checkActionPermissions(
         context: context,
         forceRefresh: true,

@@ -5,6 +5,7 @@ import '../../models/employee/employee_common_models.dart';
 import '../../models/employee/employee_list_models.dart';
 import '../../models/permission_models.dart';
 import '../../repositories/employeeRepositories/employee_repository.dart';
+import '../../routes/navigation_restorable.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
@@ -19,10 +20,8 @@ import 'employee_provider_mixins.dart';
 /// and the audit history. The list is per company, so an account with none has
 /// nothing to show.
 class EmployeesProvider extends ChangeNotifier
-    with
-        EmployeePermissionsMixin,
-        EmployeePaginationMixin,
-        EmployeeHistoryMixin {
+    with EmployeePermissionsMixin, EmployeePaginationMixin, EmployeeHistoryMixin
+    implements NavigationRestorable {
   final EmployeeRepository _repository;
 
   EmployeesProvider({required EmployeeRepository repository})
@@ -175,6 +174,16 @@ class EmployeesProvider extends ChangeNotifier
       final utils = await _repository.fetchStaticUtils();
       _companies = utils.companies;
       _statuses = utils.statuses;
+      // A restored company the account can no longer see falls back to the
+      // default, and takes the choices scoped to it along.
+      if (_selectedCompanyId != null &&
+          !_companies.any((company) => company.id == _selectedCompanyId)) {
+        _selectedCompanyId = null;
+        _selectedLocationId = null;
+        _selectedDepartmentId = null;
+        _selectedDesignationId = null;
+        _restoredPage = null;
+      }
       if (_selectedCompanyId == null && _companies.isNotEmpty) {
         _selectedCompanyId = _companies.first.id;
       }
@@ -191,7 +200,47 @@ class EmployeesProvider extends ChangeNotifier
       notifyListeners();
       return;
     }
-    await Future.wait([_loadScopeOptions(), fetchEmployees(page: 1)]);
+    final page = _restoredPage ?? 1;
+    _restoredPage = null;
+    await Future.wait([_loadScopeOptions(), fetchEmployees(page: page)]);
+    // The data may have shrunk since the page was left.
+    if (page != 1 && _listStatus == DataUiStatus.error) {
+      await fetchEmployees(page: 1);
+    }
+  }
+
+  // ── Back navigation ───────────────────────────────────────────────────────
+
+  /// The page a restored snapshot was on, used once by the next [fetchUtils].
+  int? _restoredPage;
+
+  @override
+  Map<String, Object?>? captureNavigationState() {
+    if (_selectedCompanyId == null) return null;
+    return {
+      'company': _selectedCompanyId,
+      'location': _selectedLocationId,
+      'department': _selectedDepartmentId,
+      'designation': _selectedDesignationId,
+      'status': _selectedStatus,
+      'search': _searchQuery,
+      'page': currentPage ?? _restoredPage,
+    };
+  }
+
+  @override
+  void restoreNavigationState(Map<String, Object?> state) {
+    _selectedCompanyId = state['company'] as int?;
+    _selectedLocationId = state['location'] as int?;
+    _selectedDepartmentId = state['department'] as int?;
+    _selectedDesignationId = state['designation'] as int?;
+    // A null status is "All statuses", which is a choice too.
+    _selectedStatus = state.containsKey('status')
+        ? state['status'] as String?
+        : employeeDefaultStatusFilter;
+    _searchQuery = (state['search'] as String?) ?? '';
+    _restoredPage = state['page'] as int?;
+    notifyListeners();
   }
 
   Future<void> _loadScopeOptions() async {
@@ -505,6 +554,7 @@ class EmployeesProvider extends ChangeNotifier
 
     _items = const [];
     resetPagination();
+    _restoredPage = null;
     _listSerial = 0;
     notifyListeners();
   }

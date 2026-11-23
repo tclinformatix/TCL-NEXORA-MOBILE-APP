@@ -29,6 +29,7 @@ import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import 'modals/salary_deduction_type_modals.dart';
 import 'utils/salary_type_utils.dart';
+import '../../routes/app_navigation.dart';
 
 /// Salary Deduction Types (`salary-deduction-type`): a paginated list with a
 /// filter drawer. A card opens the details page, where edit and delete live;
@@ -56,6 +57,14 @@ class _SalaryDeductionTypesScreenState
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final provider = context.read<SalaryDeductionTypeProvider>();
       provider.resetDataAndState();
+      // Back navigation returning here brings the user's filters back; any
+      // other visit starts fresh.
+      final restored = AppNavigation.bindRestorable(context, provider);
+      if (restored != null) {
+        provider.restoreNavigationState(restored);
+        _searchController.text = restored['search'] as String? ?? '';
+        setState(() {});
+      }
       await provider.checkActionPermissions(
         context: context,
         forceRefresh: true,

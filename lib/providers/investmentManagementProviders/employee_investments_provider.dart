@@ -244,6 +244,25 @@ class EmployeeInvestmentsProvider extends InvestmentsProviderBase
 
   // ── Reset ─────────────────────────────────────────────────────────────────
 
+  // ── Back navigation ───────────────────────────────────────────────────────
+
+  @override
+  Map<String, Object?>? captureNavigationState() {
+    return {
+      ...?super.captureNavigationState(),
+      'company': _selectedCompanyId,
+      'employee': _selectedEmployeeId,
+    };
+  }
+
+  @override
+  void restoreNavigationState(Map<String, Object?> state) {
+    super.restoreNavigationState(state);
+    _selectedCompanyId = state['company'] as int?;
+    _selectedEmployeeId = state['employee'] as String?;
+    notifyListeners();
+  }
+
   @override
   void resetDataAndState() {
     _formEmployees.reset();

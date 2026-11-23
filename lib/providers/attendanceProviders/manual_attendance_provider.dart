@@ -16,8 +16,10 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import '../../routes/navigation_restorable.dart';
 
-class ManualAttendanceProvider extends ChangeNotifier {
+class ManualAttendanceProvider extends ChangeNotifier
+    implements NavigationRestorable {
   final ManualAttendanceRepository _repository;
 
   ManualAttendanceProvider({required ManualAttendanceRepository repository})
@@ -892,6 +894,13 @@ class ManualAttendanceProvider extends ChangeNotifier {
   // ── List fetch ───────────────────────────────────────────────────────────
 
   Future<void> fetchList({int? page}) async {
+    final restoredPage = _takeRestoredPage();
+    if (page == null && restoredPage != null && restoredPage != 1) {
+      await fetchList(page: restoredPage);
+      // The data may have shrunk since the page was left.
+      if (_listStatus == DataUiStatus.error) await fetchList(page: 1);
+      return;
+    }
     if (_listStatus == DataUiStatus.loading) return;
     _listStatus = DataUiStatus.loading;
     _listError = null;
@@ -1221,9 +1230,49 @@ class ManualAttendanceProvider extends ChangeNotifier {
     return MultipartFile.fromFile(path, filename: filename);
   }
 
+  // ── Back navigation ───────────────────────────────────────────────────────
+
+  /// The page the list was on, used once by the first list fetch after a
+  /// restore (a page that no longer exists falls back to the first).
+  int? _restoredPage;
+
+  int? _takeRestoredPage() {
+    final page = _restoredPage;
+    _restoredPage = null;
+    return page;
+  }
+
+  @override
+  Map<String, Object?>? captureNavigationState() {
+    return {
+      'page': _currentPage ?? _restoredPage,
+      'company': _selectedCompanyId,
+      'location': _selectedLocationId,
+      'department': _selectedDepartmentId,
+      'employee': _selectedEmployeeId,
+      'status': _selectedStatus,
+      'date': _selectedDate,
+      'search': _searchQuery,
+    };
+  }
+
+  @override
+  void restoreNavigationState(Map<String, Object?> state) {
+    _selectedCompanyId = state['company'] as int?;
+    _selectedLocationId = state['location'] as int?;
+    _selectedDepartmentId = state['department'] as int?;
+    _selectedEmployeeId = state['employee'] as String?;
+    _selectedStatus = state['status'] as String?;
+    _selectedDate = (state['date'] as DateTime?) ?? DateTime.now();
+    _searchQuery = state['search'] as String?;
+    _restoredPage = state['page'] as int?;
+    notifyListeners();
+  }
+
   // ── Reset ────────────────────────────────────────────────────────────────
 
   void resetDataAndState() {
+    _restoredPage = null;
     _permissionStatus = DataUiStatus.initial;
     _utilsStatus = DataUiStatus.initial;
     _listStatus = DataUiStatus.initial;

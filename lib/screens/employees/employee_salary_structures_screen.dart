@@ -36,6 +36,7 @@ import 'employee_salary_structure_details_screen.dart';
 import 'modals/employee_salary_structure_form_modal.dart';
 import 'utils/employee_salary_structure_utils.dart';
 import 'utils/employee_widgets.dart';
+import '../../routes/app_navigation.dart';
 
 /// Employee Salary Structures (`employee-salary-structures`): which salary
 /// structure each employee is paid on. A paginated list with a filter drawer
@@ -88,6 +89,27 @@ class _EmployeeSalaryStructuresScreenState
       if (!mounted) return;
       final provider = context.read<EmployeeSalaryStructuresProvider>();
       provider.resetDataAndState();
+      // Back navigation returning here brings the user's filters back; any
+      // other visit starts fresh.
+      final restored = AppNavigation.bindRestorable(
+        context,
+        provider,
+        extra: () => {
+          'picks': captureFilterPicks({
+            'employee': _employeeSearchController,
+            'structure': _structureSearchController,
+          }),
+        },
+      );
+      if (restored != null) {
+        provider.restoreNavigationState(restored);
+        _searchController.text = restored['search'] as String? ?? '';
+        restoreFilterPicks(restored['picks'], {
+          'employee': _employeeSearchController,
+          'structure': _structureSearchController,
+        });
+        setState(() {});
+      }
       await provider.checkActionPermissions(
         context: context,
         forceRefresh: true,

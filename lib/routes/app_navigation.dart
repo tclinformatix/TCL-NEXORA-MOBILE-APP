@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/routes/navigation_history.dart';
+import 'package:nexora/routes/navigation_restorable.dart';
 
 /// Navigation between the app's top-level destinations (everything reachable
 /// from the drawer, plus the account-menu pages).
@@ -59,14 +60,19 @@ class AppNavigation {
 
   /// Forgets the trail, e.g. on sign-out. Does not touch the stack; the
   /// caller navigates away itself.
-  static void reset() => history.reset();
+  static void reset() {
+    history.reset();
+    _clearStateBindings();
+  }
 
   /// Opens a top-level destination, recording it so back can return to the
   /// current one. A no-op when [route] with [args] is already the current
   /// destination.
   static void switchTo(String route, {Object? args}) {
     final entry = _entry(route, args);
-    if (_navigator == null || !history.push(entry)) return;
+    if (_navigator == null) return;
+    _captureCurrentState();
+    if (!history.push(entry)) return;
     _show(entry);
   }
 
@@ -86,8 +92,160 @@ class AppNavigation {
     if (_navigator == null || !history.canGoBack) return false;
     final previous = history.popBack();
     if (previous == null) return false;
-    _show(previous);
+    _show(previous, restore: previous.state);
     return true;
+  }
+
+  // ── Screen state (filters) ────────────────────────────────────────────────
+
+  /// The route the registered sources belong to, and the sources by slot.
+  static String? _stateRoute;
+  static final Map<String, Map<String, Object?>? Function()> _stateSources = {};
+  static ({String route, Map<String, Object?> state})? _pendingState;
+
+  /// Key under which the snapshots of several slots are stored together.
+  static const String _slotsKey = '__slots';
+
+  static void _clearStateBindings() {
+    _stateRoute = null;
+    _stateSources.clear();
+    _pendingState = null;
+  }
+
+  /// Called by a list screen once it has run `resetDataAndState()` and before
+  /// its first fetch. Registers [capture], which is asked for the screen's
+  /// filters when the user navigates away, and returns the snapshot taken when
+  /// the user left this destination if back navigation is returning to it
+  /// (null on any other visit). Apply the result with
+  /// `restoreNavigationState`.
+  ///
+  /// A screen with several independent list tabs under one route binds each
+  /// with its own [slot] name; each gets back only its own snapshot.
+  ///
+  /// Holds only [capture] (normally a tear-off of a long-lived provider), not
+  /// the screen, and drops it on the next navigation, so nothing keeps a
+  /// disposed screen alive.
+  static Map<String, Object?>? bindState(
+    BuildContext context, {
+    required Map<String, Object?>? Function() capture,
+    String slot = '',
+  }) {
+    final route = ModalRoute.of(context)?.settings.name;
+    if (route == null) return null;
+    if (_stateRoute != route) {
+      _stateSources.clear();
+      _stateRoute = route;
+    }
+    _stateSources[slot] = capture;
+    final pending = _pendingState;
+    if (pending == null || pending.route != route) return null;
+    final slots = pending.state[_slotsKey];
+    if (slots is Map) {
+      // Hand over this slot's snapshot and keep the others for their tabs,
+      // without altering what the history entry holds.
+      final rest = Map<String, Object?>.of(slots.cast<String, Object?>());
+      final mine = rest.remove(slot);
+      _pendingState = rest.isEmpty
+          ? null
+          : (route: route, state: {_slotsKey: rest});
+      return mine is Map<String, Object?> ? mine : null;
+    }
+    if (slot != '') return null;
+    _pendingState = null;
+    return pending.state;
+  }
+
+  /// Convenience for the usual case: a screen whose filters live in [provider].
+  static Map<String, Object?>? bindRestorable(
+    BuildContext context,
+    NavigationRestorable provider, {
+    Map<String, Object?> Function()? extra,
+    String slot = '',
+  }) => bindState(
+    context,
+    slot: slot,
+    capture: () {
+      final state = provider.captureNavigationState();
+      if (state == null) return null;
+      return extra == null ? state : {...state, ...extra()};
+    },
+  );
+
+  /// Asks the screen on show for its snapshot and stores it on the current
+  /// history entry. A failing screen never blocks navigation.
+  static void _captureCurrentState() {
+    final route = _stateRoute;
+    final current = history.current;
+    if (route == null ||
+        _stateSources.isEmpty ||
+        current == null ||
+        route != current.route) {
+      return;
+    }
+    Map<String, Object?>? state;
+    try {
+      final named = {
+        for (final entry in _stateSources.entries) entry.key: entry.value(),
+      };
+      if (named.length == 1 && named.containsKey('')) {
+        state = named['']; // the usual case: one list, a flat snapshot
+      } else {
+        final slots = {
+          for (final entry in named.entries)
+            if (entry.value != null) entry.key: entry.value,
+        };
+        state = slots.isEmpty ? null : {_slotsKey: slots};
+      }
+      assert(_debugCheckState(state, route));
+    } on Object catch (error, stack) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'AppNavigation',
+          context: ErrorDescription('while capturing $route state'),
+        ),
+      );
+      state = null;
+    }
+    history.saveCurrentState(state);
+  }
+
+  /// Debug guard for the "values only" rule of [NavigationRestorable].
+  static bool _debugCheckState(Object? value, String route, [int depth = 0]) {
+    if (value is Widget ||
+        value is State ||
+        value is BuildContext ||
+        value is Listenable) {
+      throw FlutterError(
+        'The navigation state of $route holds a ${value.runtimeType}. A '
+        'snapshot must hold plain values only (ids, strings, dates, a few '
+        'selected option objects): anything else keeps a screen alive for as '
+        'long as the history entry.',
+      );
+    }
+    if (value is Map) {
+      _debugCheckSize(value.length, route);
+      for (final v in value.values) {
+        _debugCheckState(v, route, depth + 1);
+      }
+    } else if (value is Iterable) {
+      final items = value.toList();
+      _debugCheckSize(items.length, route);
+      for (final v in items) {
+        _debugCheckState(v, route, depth + 1);
+      }
+    }
+    return true;
+  }
+
+  static void _debugCheckSize(int length, String route) {
+    if (length > 100) {
+      throw FlutterError(
+        'The navigation state of $route holds a collection of $length items. '
+        'Keep the choices the user made, not loaded data.',
+      );
+    }
   }
 
   static NavigatorState? get _navigator => AppRoutes.navigatorKey.currentState;
@@ -99,7 +257,14 @@ class AppNavigation {
     args,
   );
 
-  static void _show(HistoryEntry entry) {
+  static void _show(HistoryEntry entry, {Map<String, Object?>? restore}) {
+    // The screen being replaced registered its source; the new one registers
+    // its own after it has built.
+    _stateRoute = null;
+    _stateSources.clear();
+    _pendingState = restore == null
+        ? null
+        : (route: entry.route, state: restore);
     _navigator?.pushAndRemoveUntil(_routeFor(entry), (_) => false);
   }
 

@@ -15,6 +15,7 @@ import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import 'paged_option_list.dart';
+import '../../routes/navigation_restorable.dart';
 
 /// State for the Employee Encashment Management list screen: permissions, the
 /// Company / Employee / Status / Year filters, the search, the paginated list,
@@ -26,7 +27,8 @@ import 'paged_option_list.dart';
 /// belongs to one employee, so it is only loaded by the create / edit form.
 /// Update / submit / cancel belong to the details screen
 /// (`EmployeeEncashmentDetailsProvider`).
-class EmployeeEncashmentManagementProvider extends ChangeNotifier {
+class EmployeeEncashmentManagementProvider extends ChangeNotifier
+    implements NavigationRestorable {
   final EmployeeEncashmentManagementRepository _repository;
 
   EmployeeEncashmentManagementProvider({
@@ -350,6 +352,13 @@ class EmployeeEncashmentManagementProvider extends ChangeNotifier {
   // ── List fetch + pagination ───────────────────────────────────────────────
 
   Future<void> fetchRequests({int? page}) async {
+    final restoredPage = _takeRestoredPage();
+    if (page == null && restoredPage != null && restoredPage != 1) {
+      await fetchRequests(page: restoredPage);
+      // The data may have shrunk since the page was left.
+      if (_listStatus == DataUiStatus.error) await fetchRequests(page: 1);
+      return;
+    }
     final serial = ++_listSerial;
     _listStatus = DataUiStatus.loading;
     _listError = null;
@@ -561,9 +570,45 @@ class EmployeeEncashmentManagementProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ── Back navigation ───────────────────────────────────────────────────────
+
+  /// The page the list was on, used once by the first list fetch after a
+  /// restore (a page that no longer exists falls back to the first).
+  int? _restoredPage;
+
+  int? _takeRestoredPage() {
+    final page = _restoredPage;
+    _restoredPage = null;
+    return page;
+  }
+
+  @override
+  Map<String, Object?>? captureNavigationState() {
+    return {
+      'page': _currentPage ?? _restoredPage,
+      'company': _selectedCompanyId,
+      'employee': _selectedEmployeeId,
+      'status': _selectedStatus,
+      'year': _selectedYear,
+      'search': _searchQuery,
+    };
+  }
+
+  @override
+  void restoreNavigationState(Map<String, Object?> state) {
+    _selectedCompanyId = state['company'] as int?;
+    _selectedEmployeeId = state['employee'] as String?;
+    _selectedStatus = state['status'] as String?;
+    _selectedYear = state['year'] as int?;
+    _searchQuery = state['search'] as String?;
+    _restoredPage = state['page'] as int?;
+    notifyListeners();
+  }
+
   // ── Reset ─────────────────────────────────────────────────────────────────
 
   void resetDataAndState() {
+    _restoredPage = null;
     _hasViewPermission = false;
     _hasCreatePermission = false;
     _hasAuditViewPermission = false;

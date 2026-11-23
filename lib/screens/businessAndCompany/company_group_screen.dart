@@ -25,6 +25,7 @@ import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import 'modals/company_group_modals.dart';
 import 'utils/company_group_utils.dart';
+import '../../routes/app_navigation.dart';
 
 /// Company Group (`company-group`): a paginated list with search (name or
 /// website). There are no filters, so no filter drawer and no utils call. A
@@ -48,6 +49,14 @@ class _CompanyGroupScreenState extends State<CompanyGroupScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final provider = context.read<CompanyGroupProvider>();
       provider.resetDataAndState();
+      // Back navigation returning here brings the user's filters back; any
+      // other visit starts fresh.
+      final restored = AppNavigation.bindRestorable(context, provider);
+      if (restored != null) {
+        provider.restoreNavigationState(restored);
+        _searchController.text = restored['search'] as String? ?? '';
+        setState(() {});
+      }
       await provider.checkActionPermissions(
         context: context,
         forceRefresh: true,

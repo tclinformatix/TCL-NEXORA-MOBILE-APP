@@ -27,6 +27,7 @@ import '../../widgets/general/pagination_navigation_widget.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import 'modals/mess_fooding_config_modals.dart';
+import '../../routes/app_navigation.dart';
 
 /// Mess Fooding Config (`mess-fooding-config`): the company + location pairs a
 /// mess is set up for. A paginated list with a filter drawer; tapping a card
@@ -59,6 +60,15 @@ class _MessFoodingConfigScreenState extends State<MessFoodingConfigScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final provider = context.read<MessFoodingConfigProvider>();
       provider.resetDataAndState();
+      // Back navigation returning here brings the user's filters back; any
+      // other visit starts fresh.
+      final restored = AppNavigation.bindRestorable(context, provider, extra: () => {'picks': captureFilterPicks({'location': _filterLocationSearchController})});
+      if (restored != null) {
+        provider.restoreNavigationState(restored);
+        _searchController.text = restored['search'] as String? ?? '';
+        restoreFilterPicks(restored['picks'], {'location': _filterLocationSearchController});
+        setState(() {});
+      }
       await provider.checkActionPermissions(
         context: context,
         forceRefresh: true,

@@ -28,6 +28,7 @@ import '../../widgets/general/pagination_navigation_widget.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import 'modals/leave_balance_modals.dart';
+import '../../routes/app_navigation.dart';
 
 String _formatBalance(double value) {
   if (value == value.truncateToDouble()) return value.toInt().toString();
@@ -60,6 +61,27 @@ class _LeaveBalanceScreenState extends State<LeaveBalanceScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final provider = context.read<LeaveBalanceProvider>();
       provider.resetDataAndState();
+      // Back navigation returning here brings the user's filters back; any
+      // other visit starts fresh.
+      final restored = AppNavigation.bindRestorable(
+        context,
+        provider,
+        extra: () => {
+          'picks': captureFilterPicks({
+            'policy': _policySearchController,
+            'employee': _employeeSearchController,
+          }),
+        },
+      );
+      if (restored != null) {
+        provider.restoreNavigationState(restored);
+        _searchController.text = restored['search'] as String? ?? '';
+        restoreFilterPicks(restored['picks'], {
+          'policy': _policySearchController,
+          'employee': _employeeSearchController,
+        });
+        setState(() {});
+      }
       await provider.checkActionPermissions(
         context: context,
         forceRefresh: true,
@@ -255,7 +277,8 @@ class _LeaveBalanceScreenState extends State<LeaveBalanceScreen> {
                   PopupMenuButton(
                     tooltip: 'More',
                     itemBuilder: (context) => [
-                      if (provider.hasUpdatePermission && provider.companies.isNotEmpty)...[
+                      if (provider.hasUpdatePermission &&
+                          provider.companies.isNotEmpty) ...[
                         PopupMenuItem(
                           onTap: () => _openBulkCarryForward(provider),
                           child: const Text('Bulk Carry Forward'),
@@ -263,7 +286,6 @@ class _LeaveBalanceScreenState extends State<LeaveBalanceScreen> {
                       ],
                     ],
                   ),
-
                 ],
               ),
               ..._body(provider),
@@ -324,31 +346,33 @@ class _LeaveBalanceScreenState extends State<LeaveBalanceScreen> {
               onTap: () => _openDetails(balance.id),
               child: LeaveBalanceListCard(
                 balance: balance,
-                onCarryForward: provider.hasUpdatePermission ? () async {
-                  await showDialog<void>(
-                    context: context,
-                    builder: (dialogContext) => ActionConfirmationDialog(
-                      icon: Icons.forward_rounded,
-                      primaryColor: Colors.deepOrange,
-                      title: 'Carry Forward Leave Balance',
-                      subtitle:
-                      'Carry ${balance.employee.fullName}’s unused '
-                          '${balance.leavePolicy.leaveType} balance from ${balance.year} '
-                          'to ${balance.year}?',
-                      isIrreversible: false,
-                      confirmLabel: 'Carry Forward',
-                      confirmIcon: Icons.forward_rounded,
-                      onConfirm: () async {
-                        Navigator.pop(dialogContext);
-                        final success = await provider.carryForward(balance.id);
-                        if (!context.mounted || !success) return;
-                        await provider.fetchLeaveBalances(
-                          force: true,
+                onCarryForward: provider.hasUpdatePermission
+                    ? () async {
+                        await showDialog<void>(
+                          context: context,
+                          builder: (dialogContext) => ActionConfirmationDialog(
+                            icon: Icons.forward_rounded,
+                            primaryColor: Colors.deepOrange,
+                            title: 'Carry Forward Leave Balance',
+                            subtitle:
+                                'Carry ${balance.employee.fullName}’s unused '
+                                '${balance.leavePolicy.leaveType} balance from ${balance.year} '
+                                'to ${balance.year}?',
+                            isIrreversible: false,
+                            confirmLabel: 'Carry Forward',
+                            confirmIcon: Icons.forward_rounded,
+                            onConfirm: () async {
+                              Navigator.pop(dialogContext);
+                              final success = await provider.carryForward(
+                                balance.id,
+                              );
+                              if (!context.mounted || !success) return;
+                              await provider.fetchLeaveBalances(force: true);
+                            },
+                          ),
                         );
-                      },
-                    ),
-                  );
-                } : null,
+                      }
+                    : null,
                 onHistory: provider.hasAuditViewPermission
                     ? () => _openHistory(balance)
                     : null,
@@ -567,7 +591,10 @@ class LeaveBalanceListCard extends StatelessWidget {
                               OutlinedChip(
                                 label: balance.employee.employeeId,
                                 color: AppTheme.secondaryColor,
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 1,
+                                ),
                               ),
 
                               GenericChip(
@@ -580,12 +607,14 @@ class LeaveBalanceListCard extends StatelessWidget {
 
                         Text(
                           balance.employee.fullName,
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: Theme.of(context).textTheme.bodyMedium?.color,
-                            fontWeight: FontWeight.bold,
-                          ),
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
+                                color: Theme.of(
+                                  context,
+                                ).textTheme.bodyMedium?.color,
+                                fontWeight: FontWeight.bold,
+                              ),
                         ),
-
                       ],
                     ),
                   ),
@@ -598,13 +627,18 @@ class LeaveBalanceListCard extends StatelessWidget {
                   },
                   itemBuilder: (_) => [
                     if (onCarryForward != null) ...[
-                      const PopupMenuItem(value: 'carry_forward', child: Text('Carry Forward')),
+                      const PopupMenuItem(
+                        value: 'carry_forward',
+                        child: Text('Carry Forward'),
+                      ),
                     ],
 
-                    if (onHistory != null)...[
-                      const PopupMenuItem(value: 'history', child: Text('View History')),
+                    if (onHistory != null) ...[
+                      const PopupMenuItem(
+                        value: 'history',
+                        child: Text('View History'),
+                      ),
                     ],
-
                   ],
                 ),
               ],
@@ -629,7 +663,10 @@ class LeaveBalanceListCard extends StatelessWidget {
 
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
                     decoration: ShapeDecoration(
                       color: Colors.blueGrey.withAlpha(40),
                       shape: RoundedSuperellipseBorder(
@@ -652,17 +689,20 @@ class LeaveBalanceListCard extends StatelessWidget {
                         ),
                         TitleValueText(
                           title: 'Available:',
-                          value: '${_formatBalance(balance.availableBalance)} days',
+                          value:
+                              '${_formatBalance(balance.availableBalance)} days',
                           style: Theme.of(context).textTheme.labelLarge,
                         ),
                         TitleValueText(
                           title: 'Used:',
-                          value: '${_formatBalance(balance.totalUsedDays)} days',
+                          value:
+                              '${_formatBalance(balance.totalUsedDays)} days',
                           style: Theme.of(context).textTheme.labelLarge,
                         ),
                         TitleValueText(
                           title: 'Carry Forward:',
-                          value: '${_formatBalance(balance.carryForwardBalance)} days',
+                          value:
+                              '${_formatBalance(balance.carryForwardBalance)} days',
                           style: Theme.of(context).textTheme.labelLarge,
                         ),
                       ],

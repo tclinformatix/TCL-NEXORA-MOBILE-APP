@@ -15,16 +15,18 @@ import '../../models/utils_company_model.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import '../../routes/navigation_restorable.dart';
 
-String _isoNow() =>
-    DateFormat("yyyy-MM-dd'T'HH:mm:ss").format(DateTime.now());
+String _isoNow() => DateFormat("yyyy-MM-dd'T'HH:mm:ss").format(DateTime.now());
 
-class ApprovedRequisitionListProvider extends ChangeNotifier {
+class ApprovedRequisitionListProvider extends ChangeNotifier
+    implements NavigationRestorable {
   final RequisitionListRepository _repository;
 
-  ApprovedRequisitionListProvider({required RequisitionListRepository repository})
-      : _repository = repository,
-        _approvalDateTo = _isoNow();
+  ApprovedRequisitionListProvider({
+    required RequisitionListRepository repository,
+  }) : _repository = repository,
+       _approvalDateTo = _isoNow();
 
   // ── Permissions ───────────────────────────────────────────────────────────
 
@@ -38,19 +40,40 @@ class ApprovedRequisitionListProvider extends ChangeNotifier {
   bool get hasAuditViewPermission => _hasAuditViewPermission;
   bool get hasAuditViewModelPermission => _hasAuditViewModelPermission;
   bool get hasDeletePermission => _hasDeletePermission;
-  bool get hasRaiseRequisitionForPoPermission => _hasRaiseRequisitionForPoPermission;
+  bool get hasRaiseRequisitionForPoPermission =>
+      _hasRaiseRequisitionForPoPermission;
 
-  Future<void> checkActionPermissions({bool? forceRefresh, required BuildContext context}) async {
+  Future<void> checkActionPermissions({
+    bool? forceRefresh,
+    required BuildContext context,
+  }) async {
     final permissionProvider = context.read<PermissionsProvider>();
     final results = await permissionProvider.bulkCheckPermissions(
       requests: [
-        PermissionCheckRequest(PermissionFeature.requisitionList, PermissionAction.view),
-        PermissionCheckRequest(PermissionFeature.requisitionList, PermissionAction.auditView),
-        PermissionCheckRequest(PermissionFeature.requisitionList, PermissionAction.auditViewModel),
-        PermissionCheckRequest(PermissionFeature.requisitionList, PermissionAction.delete),
-        PermissionCheckRequest(PermissionFeature.raisedRequisitionsForPurchase, PermissionAction.create),
+        PermissionCheckRequest(
+          PermissionFeature.requisitionList,
+          PermissionAction.view,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.requisitionList,
+          PermissionAction.auditView,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.requisitionList,
+          PermissionAction.auditViewModel,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.requisitionList,
+          PermissionAction.delete,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.raisedRequisitionsForPurchase,
+          PermissionAction.create,
+        ),
       ],
-      userId: permissionProvider.loadedUserId ?? context.read<AuthProvider>().currentUser!.username,
+      userId:
+          permissionProvider.loadedUserId ??
+          context.read<AuthProvider>().currentUser!.username,
       forceRefresh: forceRefresh ?? false,
     );
 
@@ -155,14 +178,18 @@ class ApprovedRequisitionListProvider extends ChangeNotifier {
   int get pageSize => _pageSize;
 
   bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
-  bool get canGoNext => _currentPage != null && _totalPages != null && _currentPage! < _totalPages!;
+  bool get canGoNext =>
+      _currentPage != null &&
+      _totalPages != null &&
+      _currentPage! < _totalPages!;
 
   // ── History ───────────────────────────────────────────────────────────────
 
   AuditHistoryByIdResponse<RequisitionHistoryByIdData>? _historyById;
   String? _lastHistoryByIdId;
 
-  AuditHistoryByIdResponse<RequisitionHistoryByIdData>? get historyById => _historyById;
+  AuditHistoryByIdResponse<RequisitionHistoryByIdData>? get historyById =>
+      _historyById;
 
   // ── Utils ─────────────────────────────────────────────────────────────────
 
@@ -173,7 +200,9 @@ class ApprovedRequisitionListProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final infoUtils = await _repository.fetchInformationUtils(companyId: _selectedCompanyId);
+      final infoUtils = await _repository.fetchInformationUtils(
+        companyId: _selectedCompanyId,
+      );
 
       _infoUtils = infoUtils;
       _filterCompanies = infoUtils.companies;
@@ -187,14 +216,18 @@ class ApprovedRequisitionListProvider extends ChangeNotifier {
       _utilsStatus = DataUiStatus.loaded;
       notifyListeners();
     } on ApiException catch (e) {
-      log(e.message ?? 'Failed to load utils', name: 'ApprovedRequisitionListProvider.fetchUtils');
+      log(
+        e.message ?? 'Failed to load utils',
+        name: 'ApprovedRequisitionListProvider.fetchUtils',
+      );
       _utilsStatus = DataUiStatus.error;
       _utilsError = e.message ?? 'Failed to load filter data';
       notifyListeners();
     } catch (e) {
       log(e.toString(), name: 'ApprovedRequisitionListProvider.fetchUtils');
       _utilsStatus = DataUiStatus.error;
-      _utilsError = 'Network error. Please check your connection and try again.';
+      _utilsError =
+          'Network error. Please check your connection and try again.';
       notifyListeners();
     }
   }
@@ -311,6 +344,14 @@ class ApprovedRequisitionListProvider extends ChangeNotifier {
   // ── Fetch ─────────────────────────────────────────────────────────────────
 
   Future<void> fetchRequisitions({String? searchQuery, int? page}) async {
+    final restoredPage = _takeRestoredPage();
+    if (page == null && restoredPage != null && restoredPage != 1) {
+      await fetchRequisitions(searchQuery: searchQuery, page: restoredPage);
+      // The data may have shrunk since the page was left.
+      if (_listStatus == DataUiStatus.error)
+        await fetchRequisitions(searchQuery: searchQuery, page: 1);
+      return;
+    }
     if (_listStatus == DataUiStatus.loading) return;
     _listStatus = DataUiStatus.loading;
     _listError = null;
@@ -332,15 +373,23 @@ class ApprovedRequisitionListProvider extends ChangeNotifier {
       _statistics = response.statistics;
       _currentPage = response.pagination.currentPage;
       _totalPages = response.pagination.totalPages;
-      _listStatus = response.results.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
+      _listStatus = response.results.isEmpty
+          ? DataUiStatus.empty
+          : DataUiStatus.loaded;
       notifyListeners();
     } on ApiException catch (e) {
-      log(e.message ?? 'Failed to load requisitions', name: 'ApprovedRequisitionListProvider.fetchRequisitions.ApiException');
+      log(
+        e.message ?? 'Failed to load requisitions',
+        name: 'ApprovedRequisitionListProvider.fetchRequisitions.ApiException',
+      );
       _listStatus = DataUiStatus.error;
       _listError = e.message ?? 'Failed to load requisitions';
       notifyListeners();
     } catch (e) {
-      log(e.toString(), name: 'ApprovedRequisitionListProvider.fetchRequisitions.Exception');
+      log(
+        e.toString(),
+        name: 'ApprovedRequisitionListProvider.fetchRequisitions.Exception',
+      );
       _listStatus = DataUiStatus.error;
       _listError = 'Network error. Please check your connection and try again.';
       notifyListeners();
@@ -357,23 +406,37 @@ class ApprovedRequisitionListProvider extends ChangeNotifier {
       _listStatus = DataUiStatus.loaded;
       await fetchRequisitions();
     } on ApiException catch (e) {
-      log(e.message ?? 'Failed to delete requisition', name: 'RequisitionListProvider.deleteRequisition');
+      log(
+        e.message ?? 'Failed to delete requisition',
+        name: 'RequisitionListProvider.deleteRequisition',
+      );
       _listStatus = DataUiStatus.loaded;
-      CustomToast.showToast(e.message ?? 'Failed to delete requisition', type: ToastType.error);
+      CustomToast.showToast(
+        e.message ?? 'Failed to delete requisition',
+        type: ToastType.error,
+      );
       notifyListeners();
     } catch (e) {
       log(e.toString(), name: 'RequisitionListProvider.deleteRequisition');
       _listStatus = DataUiStatus.loaded;
-      CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
+      CustomToast.showToast(
+        'Network error. Please check your connection and try again.',
+        type: ToastType.error,
+      );
       notifyListeners();
     }
   }
 
   // ── History ───────────────────────────────────────────────────────────────
 
-  Future<void> fetchHistoryById({required String id, bool force = false}) async {
-    if (!force && (_historyByIdStatus == DataUiStatus.loading ||
-        (_historyByIdStatus == DataUiStatus.loaded && _lastHistoryByIdId == id))) {
+  Future<void> fetchHistoryById({
+    required String id,
+    bool force = false,
+  }) async {
+    if (!force &&
+        (_historyByIdStatus == DataUiStatus.loading ||
+            (_historyByIdStatus == DataUiStatus.loaded &&
+                _lastHistoryByIdId == id))) {
       return;
     }
 
@@ -385,24 +448,66 @@ class ApprovedRequisitionListProvider extends ChangeNotifier {
     try {
       final result = await _repository.fetchRequisitionHistoryById(id);
       _historyById = result;
-      _historyByIdStatus = result.history.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
+      _historyByIdStatus = result.history.isEmpty
+          ? DataUiStatus.empty
+          : DataUiStatus.loaded;
       notifyListeners();
     } on ApiException catch (e) {
-      log(e.message ?? 'Failed to load history', name: 'ApprovedRequisitionListProvider.fetchHistoryById');
+      log(
+        e.message ?? 'Failed to load history',
+        name: 'ApprovedRequisitionListProvider.fetchHistoryById',
+      );
       _historyById = null;
       _historyByIdStatus = DataUiStatus.error;
       _historyByIdError = e.message ?? 'Failed to load history';
       notifyListeners();
     } catch (e) {
-      log(e.toString(), name: 'ApprovedRequisitionListProvider.fetchHistoryById');
+      log(
+        e.toString(),
+        name: 'ApprovedRequisitionListProvider.fetchHistoryById',
+      );
       _historyById = null;
       _historyByIdStatus = DataUiStatus.error;
-      _historyByIdError = 'Network error. Please check your connection and try again.';
+      _historyByIdError =
+          'Network error. Please check your connection and try again.';
       notifyListeners();
     }
   }
+  // ── Back navigation ───────────────────────────────────────────────────────
+
+  /// The page the list was on, used once by the first list fetch after a
+  /// restore (a page that no longer exists falls back to the first).
+  int? _restoredPage;
+
+  int? _takeRestoredPage() {
+    final page = _restoredPage;
+    _restoredPage = null;
+    return page;
+  }
+
+  @override
+  Map<String, Object?>? captureNavigationState() {
+    return {
+      'page': _currentPage ?? _restoredPage,
+      'company': _selectedCompanyId,
+      'project': _selectedProjectCode,
+      'priority': _selectedPriority,
+      'raisedForPo': _selectedRaisedForPo,
+    };
+  }
+
+  @override
+  void restoreNavigationState(Map<String, Object?> state) {
+    _selectedCompanyId = state['company'] as String?;
+    _selectedProjectCode = state['project'] as String?;
+    _selectedPriority = state['priority'] as String?;
+    _selectedRaisedForPo = state['raisedForPo'] as bool?;
+    _restoredPage = state['page'] as int?;
+    notifyListeners();
+  }
 
   void resetDataAndState() {
+    _restoredPage = null;
     _requisitions = const [];
     _statistics = null;
     _listStatus = DataUiStatus.initial;

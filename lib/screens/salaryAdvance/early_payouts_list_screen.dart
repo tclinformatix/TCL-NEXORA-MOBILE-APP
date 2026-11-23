@@ -23,6 +23,7 @@ import '../app_shell.dart';
 import 'modals/early_payout_form_modal.dart';
 import 'utils/early_payout_prefill.dart';
 import 'utils/my_early_payout_widgets.dart';
+import '../../routes/app_navigation.dart';
 
 /// The list screen both early-payout features are built on: a searchable,
 /// paginated list with Company / Payroll Run / Status filters and a create
@@ -69,6 +70,10 @@ class EarlyPayoutsListScreen extends StatefulWidget {
   final Future<int?> Function(EarlyPayoutFormResult result) createRequest;
 
   final List<Widget> Function(double width)? extraRunFilters;
+
+  /// The pick memory of the wrapper's own filter dropdowns, kept in the
+  /// navigation snapshot alongside the screen's.
+  final Map<String, TextEditingController> pickControllers;
   final VoidCallback? onRunScopeChanged;
   final List<ActionButton> extraFabActions;
   final void Function(MyEarlyPayoutListItemModel request)? onViewHistory;
@@ -87,6 +92,7 @@ class EarlyPayoutsListScreen extends StatefulWidget {
     this.prefill,
     this.showEmployee = false,
     this.extraRunFilters,
+    this.pickControllers = const {},
     this.onRunScopeChanged,
     this.extraFabActions = const [],
     this.onViewHistory,
@@ -117,6 +123,27 @@ class _EarlyPayoutsListScreenState extends State<EarlyPayoutsListScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       _provider.resetDataAndState();
+      // Back navigation returning here brings the user's filters back; any
+      // other visit starts fresh.
+      final restored = AppNavigation.bindRestorable(
+        context,
+        _provider,
+        extra: () => {
+          'picks': captureFilterPicks({
+            ...widget.pickControllers,
+            'run': _filterRunSearchController,
+          }),
+        },
+      );
+      if (restored != null) {
+        _provider.restoreNavigationState(restored);
+        _searchController.text = restored['search'] as String? ?? '';
+        restoreFilterPicks(restored['picks'], {
+          ...widget.pickControllers,
+          'run': _filterRunSearchController,
+        });
+        setState(() {});
+      }
       await _provider.checkActionPermissions(
         context: context,
         forceRefresh: true,

@@ -33,6 +33,7 @@ import 'modals/employee_leave_export_modal.dart';
 import 'modals/employee_leave_form_modal.dart';
 import 'utils/employee_leave_request_list_card.dart';
 import 'utils/leave_filter_date_field.dart';
+import '../../routes/app_navigation.dart';
 
 enum _EmployeeLeaveMenuAction { exportSummary, bulkApproveReject }
 
@@ -70,6 +71,33 @@ class _EmployeeLeaveManagementScreenState
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final provider = context.read<EmployeeLeaveManagementProvider>();
       provider.resetDataAndState();
+      // Back navigation returning here brings the user's filters back; any
+      // other visit starts fresh.
+      final restored = AppNavigation.bindRestorable(
+        context,
+        provider,
+        extra: () => {
+          'picks': captureFilterPicks({
+            'employee': _employeeSearchController,
+            'leavePolicy': _leavePolicySearchController,
+          }),
+        },
+      );
+      if (restored != null) {
+        provider.restoreNavigationState(restored);
+        _searchController.text = restored['search'] as String? ?? '';
+        final start = restored['startDate'] as String?;
+        final end = restored['endDate'] as String?;
+        _startDate = start == null ? null : DateTime.tryParse(start);
+        _endDate = end == null ? null : DateTime.tryParse(end);
+        _startDateController.text = start ?? '';
+        _endDateController.text = end ?? '';
+        restoreFilterPicks(restored['picks'], {
+          'employee': _employeeSearchController,
+          'leavePolicy': _leavePolicySearchController,
+        });
+        setState(() {});
+      }
       await provider.checkActionPermissions(
         context: context,
         forceRefresh: true,

@@ -32,6 +32,7 @@ import '../../widgets/general/pagination_navigation_widget.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import 'employee_regularization_screen.dart' show EmployeeRegularizationCard;
+import '../../routes/app_navigation.dart';
 
 String _dateDisplay(String? value) {
   final date = DateTime.tryParse(value ?? '');
@@ -82,6 +83,13 @@ class _MyRegularizationRequestScreenState
       if (!mounted) return;
       final provider = context.read<MyRegularizationRequestProvider>();
       provider.resetDataAndState();
+      // Back navigation returning here brings the user's filters back; any
+      // other visit starts fresh.
+      final restored = AppNavigation.bindRestorable(context, provider);
+      if (restored != null) {
+        provider.restoreNavigationState(restored);
+        setState(() {});
+      }
       await provider.checkActionPermissions(
         context: context,
         forceRefresh: true,
@@ -781,7 +789,8 @@ class _MyRegularizationCreateModalState
       return [
         OutlinedErrorCard(
           icon: Icons.error_outline_rounded,
-          message: provider.createAttendanceError ??
+          message:
+              provider.createAttendanceError ??
               'No attendance record exists on this date for the current employee.',
         ),
       ];
@@ -789,9 +798,9 @@ class _MyRegularizationCreateModalState
     if (attendance == null) return const [];
 
     const infoBannerColor = Colors.teal;
-    final infoBannerTextStyle = Theme.of(context).textTheme.labelLarge?.copyWith(
-      color: infoBannerColor
-    );
+    final infoBannerTextStyle = Theme.of(
+      context,
+    ).textTheme.labelLarge?.copyWith(color: infoBannerColor);
 
     return [
       Container(
@@ -817,13 +826,17 @@ class _MyRegularizationCreateModalState
                     'Current Attendance',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: infoBannerColor,
-                      fontWeight: FontWeight.bold
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
                   SolidColorChip(
-                    label: provider.attendanceChoices[attendance.status] ?? attendance.status,
+                    label:
+                        provider.attendanceChoices[attendance.status] ??
+                        attendance.status,
                     fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
-                    color: ColorResolver.attendanceStatusColor(attendance.status),
+                    color: ColorResolver.attendanceStatusColor(
+                      attendance.status,
+                    ),
                   ),
                 ],
               ),
@@ -831,7 +844,8 @@ class _MyRegularizationCreateModalState
             IconLeadingRow(
               icon: Icons.person_outline_rounded,
               iconColor: infoBannerColor,
-              textChild: '${attendance.employeeName} (${attendance.employeeId})',
+              textChild:
+                  '${attendance.employeeName} (${attendance.employeeId})',
               textStyle: infoBannerTextStyle,
             ),
             IconLeadingRow(

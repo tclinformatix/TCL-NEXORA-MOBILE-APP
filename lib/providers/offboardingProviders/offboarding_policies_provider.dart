@@ -12,6 +12,7 @@ import 'offboarding_history_mixin.dart';
 import 'offboarding_messages.dart';
 import 'offboarding_pagination_mixin.dart';
 import 'offboarding_permissions_mixin.dart';
+import '../../routes/navigation_restorable.dart';
 
 /// State of a notice-policy list screen — Resignation Policy and Termination
 /// Policy are the same feature under two names. Permissions, the company filter
@@ -24,7 +25,8 @@ abstract class OffboardingPoliciesProviderBase extends ChangeNotifier
     with
         OffboardingPermissionsMixin,
         OffboardingPaginationMixin,
-        OffboardingHistoryMixin {
+        OffboardingHistoryMixin
+    implements NavigationRestorable {
   final OffboardingPolicyRepositoryBase _repository;
   @override
   final String permissionFeature;
@@ -164,6 +166,13 @@ abstract class OffboardingPoliciesProviderBase extends ChangeNotifier
   Future<void> loadPage({int? page}) => fetchPolicies(page: page);
 
   Future<void> fetchPolicies({int? page}) async {
+    final restoredPage = _takeRestoredPage();
+    if (page == null && restoredPage != null && restoredPage != 1) {
+      await fetchPolicies(page: restoredPage);
+      // The data may have shrunk since the page was left.
+      if (_listStatus == DataUiStatus.error) await fetchPolicies(page: 1);
+      return;
+    }
     final companyId = _selectedCompanyId;
     // The list is per company; an account with none has nothing to list.
     if (companyId == null) {
@@ -299,9 +308,39 @@ abstract class OffboardingPoliciesProviderBase extends ChangeNotifier
   Future<AuditHistoryByIdResponse<OffboardingHistoryByIdData>>
   requestHistoryById(int id) => _repository.fetchHistoryById(id);
 
+  // ── Back navigation ───────────────────────────────────────────────────────
+
+  /// The page the list was on, used once by the first list fetch after a
+  /// restore (a page that no longer exists falls back to the first).
+  int? _restoredPage;
+
+  int? _takeRestoredPage() {
+    final page = _restoredPage;
+    _restoredPage = null;
+    return page;
+  }
+
+  @override
+  Map<String, Object?>? captureNavigationState() {
+    return {
+      'page': currentPage ?? _restoredPage,
+      'company': _selectedCompanyId,
+      'search': _searchQuery,
+    };
+  }
+
+  @override
+  void restoreNavigationState(Map<String, Object?> state) {
+    _selectedCompanyId = state['company'] as int?;
+    _searchQuery = (state['search'] as String?) ?? '';
+    _restoredPage = state['page'] as int?;
+    notifyListeners();
+  }
+
   // ── Reset ─────────────────────────────────────────────────────────────────
 
   void resetDataAndState() {
+    _restoredPage = null;
     resetPermissions();
     resetHistory();
 

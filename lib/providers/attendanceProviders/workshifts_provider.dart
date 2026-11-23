@@ -12,11 +12,14 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import '../../routes/navigation_restorable.dart';
 
-class WorkshiftsProvider extends ChangeNotifier {
+class WorkshiftsProvider extends ChangeNotifier
+    implements NavigationRestorable {
   final WorkshiftsRepository _repository;
 
-  WorkshiftsProvider({required WorkshiftsRepository repository}) : _repository = repository;
+  WorkshiftsProvider({required WorkshiftsRepository repository})
+    : _repository = repository;
 
   // ── Permissions ───────────────────────────────────────────────────────────
 
@@ -34,19 +37,42 @@ class WorkshiftsProvider extends ChangeNotifier {
   bool get hasAuditViewPermission => _hasAuditViewPermission;
   bool get hasAuditViewModelPermission => _hasAuditViewModelPermission;
 
-  Future<void> checkActionPermissions({required BuildContext context, bool forceRefresh = false}) async {
+  Future<void> checkActionPermissions({
+    required BuildContext context,
+    bool forceRefresh = false,
+  }) async {
     final permissionProvider = context.read<PermissionsProvider>();
 
     final results = await permissionProvider.bulkCheckPermissions(
       requests: [
-        PermissionCheckRequest(PermissionFeature.workshifts, PermissionAction.view),
-        PermissionCheckRequest(PermissionFeature.workshifts, PermissionAction.create),
-        PermissionCheckRequest(PermissionFeature.workshifts, PermissionAction.update),
-        PermissionCheckRequest(PermissionFeature.workshifts, PermissionAction.delete),
-        PermissionCheckRequest(PermissionFeature.workshifts, PermissionAction.auditView),
-        PermissionCheckRequest(PermissionFeature.workshifts, PermissionAction.auditViewModel),
+        PermissionCheckRequest(
+          PermissionFeature.workshifts,
+          PermissionAction.view,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.workshifts,
+          PermissionAction.create,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.workshifts,
+          PermissionAction.update,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.workshifts,
+          PermissionAction.delete,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.workshifts,
+          PermissionAction.auditView,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.workshifts,
+          PermissionAction.auditViewModel,
+        ),
       ],
-      userId: permissionProvider.loadedUserId ?? context.read<AuthProvider>().currentUser!.username,
+      userId:
+          permissionProvider.loadedUserId ??
+          context.read<AuthProvider>().currentUser!.username,
       forceRefresh: forceRefresh,
     );
 
@@ -112,24 +138,28 @@ class WorkshiftsProvider extends ChangeNotifier {
 
   // ── Filter locations (single-select, paginated) ──────────────────────────
 
-  UtilsPaginatedList<WorkshiftLocationModel> _filterLocationsPage = UtilsPaginatedList.initial();
+  UtilsPaginatedList<WorkshiftLocationModel> _filterLocationsPage =
+      UtilsPaginatedList.initial();
   bool _filterLocationsLoadingMore = false;
   String _filterLocationSearch = '';
   int? _selectedLocationId;
 
-  List<WorkshiftLocationModel> get filterLocations => _filterLocationsPage.results;
+  List<WorkshiftLocationModel> get filterLocations =>
+      _filterLocationsPage.results;
   bool get filterLocationsHasMore => _filterLocationsPage.hasMore;
   bool get filterLocationsLoadingMore => _filterLocationsLoadingMore;
   int? get selectedLocationId => _selectedLocationId;
 
   // ── Filter departments (single-select, paginated, scoped to selected location) ─
 
-  UtilsPaginatedList<WorkshiftDepartmentModel> _filterDepartmentsPage = UtilsPaginatedList.initial();
+  UtilsPaginatedList<WorkshiftDepartmentModel> _filterDepartmentsPage =
+      UtilsPaginatedList.initial();
   bool _filterDepartmentsLoadingMore = false;
   String _filterDepartmentSearch = '';
   int? _selectedDepartmentId;
 
-  List<WorkshiftDepartmentModel> get filterDepartments => _filterDepartmentsPage.results;
+  List<WorkshiftDepartmentModel> get filterDepartments =>
+      _filterDepartmentsPage.results;
   bool get filterDepartmentsHasMore => _filterDepartmentsPage.hasMore;
   bool get filterDepartmentsLoadingMore => _filterDepartmentsLoadingMore;
   int? get selectedDepartmentId => _selectedDepartmentId;
@@ -138,12 +168,14 @@ class WorkshiftsProvider extends ChangeNotifier {
   // only — NOT location-dependent, since the form allows multiple locations
   // at once so there's no single location to scope by) ─────────────────────
 
-  UtilsPaginatedList<WorkshiftLocationModel> _formLocationsPage = UtilsPaginatedList.initial();
+  UtilsPaginatedList<WorkshiftLocationModel> _formLocationsPage =
+      UtilsPaginatedList.initial();
   bool _formLocationsLoading = false;
   bool _formLocationsLoadingMore = false;
   String _formLocationSearch = '';
 
-  UtilsPaginatedList<WorkshiftDepartmentModel> _formDepartmentsPage = UtilsPaginatedList.initial();
+  UtilsPaginatedList<WorkshiftDepartmentModel> _formDepartmentsPage =
+      UtilsPaginatedList.initial();
   bool _formDepartmentsLoading = false;
   bool _formDepartmentsLoadingMore = false;
   String _formDepartmentSearch = '';
@@ -153,7 +185,8 @@ class WorkshiftsProvider extends ChangeNotifier {
   bool get formLocationsLoading => _formLocationsLoading;
   bool get formLocationsLoadingMore => _formLocationsLoadingMore;
 
-  List<WorkshiftDepartmentModel> get formDepartments => _formDepartmentsPage.results;
+  List<WorkshiftDepartmentModel> get formDepartments =>
+      _formDepartmentsPage.results;
   bool get formDepartmentsHasMore => _formDepartmentsPage.hasMore;
   bool get formDepartmentsLoading => _formDepartmentsLoading;
   bool get formDepartmentsLoadingMore => _formDepartmentsLoadingMore;
@@ -172,19 +205,26 @@ class WorkshiftsProvider extends ChangeNotifier {
   int get pageSize => _pageSize;
 
   bool get canGoPrevious => _currentPage != null && _currentPage! > 1;
-  bool get canGoNext => _currentPage != null && _totalPages != null && _currentPage! < _totalPages!;
+  bool get canGoNext =>
+      _currentPage != null &&
+      _totalPages != null &&
+      _currentPage! < _totalPages!;
 
   // ── History ───────────────────────────────────────────────────────────────
 
   AuditHistoryByIdResponse<WorkshiftsHistoryByIdData>? _historyById;
   int? _lastHistoryByIdId;
 
-  AuditHistoryByIdResponse<WorkshiftsHistoryByIdData>? get historyById => _historyById;
+  AuditHistoryByIdResponse<WorkshiftsHistoryByIdData>? get historyById =>
+      _historyById;
 
   // ── Utils / company selection ────────────────────────────────────────────
 
   Future<void> fetchUtils({bool force = false}) async {
-    if (!force && (_utilsStatus == DataUiStatus.loading || _utilsStatus == DataUiStatus.loaded)) return;
+    if (!force &&
+        (_utilsStatus == DataUiStatus.loading ||
+            _utilsStatus == DataUiStatus.loaded))
+      return;
 
     _utilsStatus = DataUiStatus.loading;
     _utilsError = null;
@@ -210,7 +250,8 @@ class WorkshiftsProvider extends ChangeNotifier {
       notifyListeners();
     } catch (_) {
       _utilsStatus = DataUiStatus.error;
-      _utilsError = 'Network error. Please check your connection and try again.';
+      _utilsError =
+          'Network error. Please check your connection and try again.';
       notifyListeners();
     }
   }
@@ -265,7 +306,10 @@ class WorkshiftsProvider extends ChangeNotifier {
 
   // ── Filter locations ──────────────────────────────────────────────────────
 
-  Future<void> _fetchFilterLocations({bool reset = false, bool loadMore = false}) async {
+  Future<void> _fetchFilterLocations({
+    bool reset = false,
+    bool loadMore = false,
+  }) async {
     final companyId = _selectedCompanyId;
     if (companyId == null) return;
 
@@ -281,11 +325,17 @@ class WorkshiftsProvider extends ChangeNotifier {
       final result = await _repository.fetchUtils(
         companyId: companyId,
         location: true,
-        locationSearch: _filterLocationSearch.isEmpty ? null : _filterLocationSearch,
+        locationSearch: _filterLocationSearch.isEmpty
+            ? null
+            : _filterLocationSearch,
         pageParams: loadMore ? _filterLocationsPage.nextPageQueryParams : null,
       );
-      final page = result.locations ?? UtilsPaginatedList<WorkshiftLocationModel>.initial();
-      _filterLocationsPage = loadMore ? _filterLocationsPage.appendPage(page) : page;
+      final page =
+          result.locations ??
+          UtilsPaginatedList<WorkshiftLocationModel>.initial();
+      _filterLocationsPage = loadMore
+          ? _filterLocationsPage.appendPage(page)
+          : page;
     } catch (_) {
       // Filter option loading failures are non-fatal; the field just shows fewer/no options.
     } finally {
@@ -311,16 +361,21 @@ class WorkshiftsProvider extends ChangeNotifier {
     await _fetchFilterLocations(reset: true);
   }
 
-  Future<void> loadMoreFilterLocations() => _fetchFilterLocations(loadMore: true);
+  Future<void> loadMoreFilterLocations() =>
+      _fetchFilterLocations(loadMore: true);
 
   // ── Filter departments ─────────────────────────────────────────────────────
 
-  Future<void> _fetchFilterDepartments({bool reset = false, bool loadMore = false}) async {
+  Future<void> _fetchFilterDepartments({
+    bool reset = false,
+    bool loadMore = false,
+  }) async {
     final companyId = _selectedCompanyId;
     if (companyId == null) return;
 
     if (loadMore) {
-      if (_filterDepartmentsLoadingMore || !_filterDepartmentsPage.hasMore) return;
+      if (_filterDepartmentsLoadingMore || !_filterDepartmentsPage.hasMore)
+        return;
       _filterDepartmentsLoadingMore = true;
       notifyListeners();
     } else if (reset) {
@@ -332,11 +387,19 @@ class WorkshiftsProvider extends ChangeNotifier {
         companyId: companyId,
         department: true,
         locationId: _selectedLocationId,
-        departmentSearch: _filterDepartmentSearch.isEmpty ? null : _filterDepartmentSearch,
-        pageParams: loadMore ? _filterDepartmentsPage.nextPageQueryParams : null,
+        departmentSearch: _filterDepartmentSearch.isEmpty
+            ? null
+            : _filterDepartmentSearch,
+        pageParams: loadMore
+            ? _filterDepartmentsPage.nextPageQueryParams
+            : null,
       );
-      final page = result.departments ?? UtilsPaginatedList<WorkshiftDepartmentModel>.initial();
-      _filterDepartmentsPage = loadMore ? _filterDepartmentsPage.appendPage(page) : page;
+      final page =
+          result.departments ??
+          UtilsPaginatedList<WorkshiftDepartmentModel>.initial();
+      _filterDepartmentsPage = loadMore
+          ? _filterDepartmentsPage.appendPage(page)
+          : page;
     } catch (_) {
       // Filter option loading failures are non-fatal; the field just shows fewer/no options.
     } finally {
@@ -357,7 +420,8 @@ class WorkshiftsProvider extends ChangeNotifier {
     await _fetchFilterDepartments(reset: true);
   }
 
-  Future<void> loadMoreFilterDepartments() => _fetchFilterDepartments(loadMore: true);
+  Future<void> loadMoreFilterDepartments() =>
+      _fetchFilterDepartments(loadMore: true);
 
   // ── Form (create/update) company/location/department ──────────────────────
   //
@@ -373,7 +437,10 @@ class WorkshiftsProvider extends ChangeNotifier {
   /// Loads both the location and department choices for the create/update
   /// form, scoped to [companyId] (and [locationId] for departments, if the
   /// form already has one selected — e.g. when prefilling an edit).
-  Future<void> loadFormEntities({required int companyId, int? locationId}) async {
+  Future<void> loadFormEntities({
+    required int companyId,
+    int? locationId,
+  }) async {
     _formLocationSearch = '';
     _formDepartmentSearch = '';
     _formLocationsPage = UtilsPaginatedList.initial();
@@ -400,7 +467,10 @@ class WorkshiftsProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> searchFormLocations({required int companyId, required String query}) async {
+  Future<void> searchFormLocations({
+    required int companyId,
+    required String query,
+  }) async {
     _formLocationSearch = query;
     _formLocationsLoading = true;
     _formLocationsPage = UtilsPaginatedList.initial();
@@ -430,10 +500,14 @@ class WorkshiftsProvider extends ChangeNotifier {
       final result = await _repository.fetchUtils(
         companyId: companyId,
         location: true,
-        locationSearch: _formLocationSearch.isEmpty ? null : _formLocationSearch,
+        locationSearch: _formLocationSearch.isEmpty
+            ? null
+            : _formLocationSearch,
         pageParams: _formLocationsPage.nextPageQueryParams,
       );
-      final page = result.locations ?? UtilsPaginatedList<WorkshiftLocationModel>.initial();
+      final page =
+          result.locations ??
+          UtilsPaginatedList<WorkshiftLocationModel>.initial();
       _formLocationsPage = _formLocationsPage.appendPage(page);
     } catch (_) {
     } finally {
@@ -445,14 +519,21 @@ class WorkshiftsProvider extends ChangeNotifier {
   /// Re-scopes the department list to [locationId] (or clears the scope
   /// back to the whole company when null) — call when the form's location
   /// selection changes.
-  Future<void> loadFormDepartments({required int companyId, int? locationId}) async {
+  Future<void> loadFormDepartments({
+    required int companyId,
+    int? locationId,
+  }) async {
     _formDepartmentSearch = '';
     _formDepartmentsPage = UtilsPaginatedList.initial();
     _formDepartmentsLoading = true;
     notifyListeners();
 
     try {
-      final result = await _repository.fetchUtils(companyId: companyId, department: true, locationId: locationId);
+      final result = await _repository.fetchUtils(
+        companyId: companyId,
+        department: true,
+        locationId: locationId,
+      );
       _formDepartmentsPage = result.departments ?? UtilsPaginatedList.initial();
     } catch (_) {
     } finally {
@@ -461,7 +542,11 @@ class WorkshiftsProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> searchFormDepartments({required int companyId, int? locationId, required String query}) async {
+  Future<void> searchFormDepartments({
+    required int companyId,
+    int? locationId,
+    required String query,
+  }) async {
     _formDepartmentSearch = query;
     _formDepartmentsLoading = true;
     _formDepartmentsPage = UtilsPaginatedList.initial();
@@ -482,7 +567,10 @@ class WorkshiftsProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> loadMoreFormDepartments({required int companyId, int? locationId}) async {
+  Future<void> loadMoreFormDepartments({
+    required int companyId,
+    int? locationId,
+  }) async {
     if (_formDepartmentsLoadingMore || !_formDepartmentsPage.hasMore) return;
 
     _formDepartmentsLoadingMore = true;
@@ -493,10 +581,14 @@ class WorkshiftsProvider extends ChangeNotifier {
         companyId: companyId,
         department: true,
         locationId: locationId,
-        departmentSearch: _formDepartmentSearch.isEmpty ? null : _formDepartmentSearch,
+        departmentSearch: _formDepartmentSearch.isEmpty
+            ? null
+            : _formDepartmentSearch,
         pageParams: _formDepartmentsPage.nextPageQueryParams,
       );
-      final page = result.departments ?? UtilsPaginatedList<WorkshiftDepartmentModel>.initial();
+      final page =
+          result.departments ??
+          UtilsPaginatedList<WorkshiftDepartmentModel>.initial();
       _formDepartmentsPage = _formDepartmentsPage.appendPage(page);
     } catch (_) {
     } finally {
@@ -554,6 +646,13 @@ class WorkshiftsProvider extends ChangeNotifier {
   // ── List CRUD ─────────────────────────────────────────────────────────────
 
   Future<void> fetchWorkshifts({int? page}) async {
+    final restoredPage = _takeRestoredPage();
+    if (page == null && restoredPage != null && restoredPage != 1) {
+      await fetchWorkshifts(page: restoredPage);
+      // The data may have shrunk since the page was left.
+      if (_listStatus == DataUiStatus.error) await fetchWorkshifts(page: 1);
+      return;
+    }
     if (_listStatus == DataUiStatus.loading) return;
     _listStatus = DataUiStatus.loading;
     _listError = null;
@@ -571,7 +670,9 @@ class WorkshiftsProvider extends ChangeNotifier {
       _workshifts = response.results;
       _currentPage = response.currentPage;
       _totalPages = response.totalPages;
-      _listStatus = response.results.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
+      _listStatus = response.results.isEmpty
+          ? DataUiStatus.empty
+          : DataUiStatus.loaded;
       notifyListeners();
     } on ApiException catch (e) {
       _listStatus = DataUiStatus.error;
@@ -588,12 +689,21 @@ class WorkshiftsProvider extends ChangeNotifier {
     bool success = false;
     try {
       await _repository.createWorkshift(data);
-      CustomToast.showToast('Workshift created successfully', type: ToastType.success);
+      CustomToast.showToast(
+        'Workshift created successfully',
+        type: ToastType.success,
+      );
       success = true;
     } on ApiException catch (e) {
-      CustomToast.showToast(e.message ?? 'Failed to create workshift', type: ToastType.error);
+      CustomToast.showToast(
+        e.message ?? 'Failed to create workshift',
+        type: ToastType.error,
+      );
     } catch (_) {
-      CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
+      CustomToast.showToast(
+        'Network error. Please check your connection and try again.',
+        type: ToastType.error,
+      );
     }
     if (success) await fetchWorkshifts();
     return success;
@@ -603,12 +713,21 @@ class WorkshiftsProvider extends ChangeNotifier {
     bool success = false;
     try {
       await _repository.updateWorkshift(id, data);
-      CustomToast.showToast('Workshift updated successfully', type: ToastType.success);
+      CustomToast.showToast(
+        'Workshift updated successfully',
+        type: ToastType.success,
+      );
       success = true;
     } on ApiException catch (e) {
-      CustomToast.showToast(e.message ?? 'Failed to update workshift', type: ToastType.error);
+      CustomToast.showToast(
+        e.message ?? 'Failed to update workshift',
+        type: ToastType.error,
+      );
     } catch (_) {
-      CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
+      CustomToast.showToast(
+        'Network error. Please check your connection and try again.',
+        type: ToastType.error,
+      );
     }
     if (success) await fetchWorkshifts();
     return success;
@@ -618,25 +737,36 @@ class WorkshiftsProvider extends ChangeNotifier {
     bool success = false;
     try {
       final message = await _repository.deleteWorkshift(id);
-      CustomToast.showToast(message ?? 'Workshift deleted successfully', type: ToastType.success);
+      CustomToast.showToast(
+        message ?? 'Workshift deleted successfully',
+        type: ToastType.success,
+      );
       success = true;
     } on ApiException catch (e) {
-      CustomToast.showToast(e.message ?? 'Failed to delete workshift', type: ToastType.error);
+      CustomToast.showToast(
+        e.message ?? 'Failed to delete workshift',
+        type: ToastType.error,
+      );
     } catch (_) {
-      CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
+      CustomToast.showToast(
+        'Network error. Please check your connection and try again.',
+        type: ToastType.error,
+      );
     }
     if (success) await fetchWorkshifts();
     return success;
   }
 
-  Future<WorkshiftDetailModel> fetchWorkshiftDetail(int id) => _repository.fetchWorkshiftDetail(id);
+  Future<WorkshiftDetailModel> fetchWorkshiftDetail(int id) =>
+      _repository.fetchWorkshiftDetail(id);
 
   // ── History ───────────────────────────────────────────────────────────────
 
   Future<void> fetchHistoryById({required int id, bool force = false}) async {
     if (!force &&
         (_historyByIdStatus == DataUiStatus.loading ||
-            (_historyByIdStatus == DataUiStatus.loaded && _lastHistoryByIdId == id))) {
+            (_historyByIdStatus == DataUiStatus.loaded &&
+                _lastHistoryByIdId == id))) {
       return;
     }
 
@@ -648,7 +778,9 @@ class WorkshiftsProvider extends ChangeNotifier {
     try {
       final result = await _repository.fetchHistoryById(id);
       _historyById = result;
-      _historyByIdStatus = result.history.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded;
+      _historyByIdStatus = result.history.isEmpty
+          ? DataUiStatus.empty
+          : DataUiStatus.loaded;
       notifyListeners();
     } on ApiException catch (e) {
       _historyById = null;
@@ -658,7 +790,8 @@ class WorkshiftsProvider extends ChangeNotifier {
     } catch (_) {
       _historyById = null;
       _historyByIdStatus = DataUiStatus.error;
-      _historyByIdError = 'Network error. Please check your connection and try again.';
+      _historyByIdError =
+          'Network error. Please check your connection and try again.';
       notifyListeners();
     }
   }
@@ -670,9 +803,43 @@ class WorkshiftsProvider extends ChangeNotifier {
     _lastHistoryByIdId = null;
   }
 
+  // ── Back navigation ───────────────────────────────────────────────────────
+
+  /// The page the list was on, used once by the first list fetch after a
+  /// restore (a page that no longer exists falls back to the first).
+  int? _restoredPage;
+
+  int? _takeRestoredPage() {
+    final page = _restoredPage;
+    _restoredPage = null;
+    return page;
+  }
+
+  @override
+  Map<String, Object?>? captureNavigationState() {
+    return {
+      'page': _currentPage ?? _restoredPage,
+      'company': _selectedCompanyId,
+      'location': _selectedLocationId,
+      'department': _selectedDepartmentId,
+      'search': _searchQuery,
+    };
+  }
+
+  @override
+  void restoreNavigationState(Map<String, Object?> state) {
+    _selectedCompanyId = state['company'] as int?;
+    _selectedLocationId = state['location'] as int?;
+    _selectedDepartmentId = state['department'] as int?;
+    _searchQuery = state['search'] as String?;
+    _restoredPage = state['page'] as int?;
+    notifyListeners();
+  }
+
   // ── Reset ─────────────────────────────────────────────────────────────────
 
   void resetDataAndState() {
+    _restoredPage = null;
     _utilsStatus = DataUiStatus.initial;
     _listStatus = DataUiStatus.initial;
     _historyByIdStatus = DataUiStatus.initial;

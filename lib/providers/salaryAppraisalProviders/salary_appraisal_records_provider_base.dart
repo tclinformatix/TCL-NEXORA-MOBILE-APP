@@ -15,6 +15,7 @@ import '../../utils/permission_registry.dart';
 import '../authProviders/auth_provider.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
 import '../permissions_provider.dart';
+import '../../routes/navigation_restorable.dart';
 
 /// State shared by the two salary appraisal list screens (Employee Salary
 /// Appraisal Management and Automated Salary Appraisals): permissions, the
@@ -24,7 +25,8 @@ import '../permissions_provider.dart';
 /// `company_id` is always sent, and the first company is selected on load. A
 /// subclass names the permission feature, the status filter's choices and adds
 /// what only its feature does (HR creates and exports).
-abstract class SalaryAppraisalRecordsProviderBase extends ChangeNotifier {
+abstract class SalaryAppraisalRecordsProviderBase extends ChangeNotifier
+    implements NavigationRestorable {
   final SalaryAppraisalRecordRepositoryBase _repository;
   final String _permissionFeature;
   final List<SalaryTypeChoice> _defaultStatuses;
@@ -357,6 +359,13 @@ abstract class SalaryAppraisalRecordsProviderBase extends ChangeNotifier {
   // ── List fetch + pagination ───────────────────────────────────────────────
 
   Future<void> fetchRecords({int? page}) async {
+    final restoredPage = _takeRestoredPage();
+    if (page == null && restoredPage != null && restoredPage != 1) {
+      await fetchRecords(page: restoredPage);
+      // The data may have shrunk since the page was left.
+      if (_listStatus == DataUiStatus.error) await fetchRecords(page: 1);
+      return;
+    }
     final companyId = _selectedCompanyId;
     if (companyId == null) return;
 
@@ -454,9 +463,45 @@ abstract class SalaryAppraisalRecordsProviderBase extends ChangeNotifier {
 
   // ── Reset ─────────────────────────────────────────────────────────────────
 
+  // ── Back navigation ───────────────────────────────────────────────────────
+
+  /// The page the list was on, used once by the first list fetch after a
+  /// restore (a page that no longer exists falls back to the first).
+  int? _restoredPage;
+
+  int? _takeRestoredPage() {
+    final page = _restoredPage;
+    _restoredPage = null;
+    return page;
+  }
+
+  @override
+  Map<String, Object?>? captureNavigationState() {
+    return {
+      'page': _currentPage ?? _restoredPage,
+      'company': _selectedCompanyId,
+      'employee': _selectedEmployeeId,
+      'appraisalType': _selectedAppraisalType,
+      'status': _selectedStatus,
+      'search': _searchQuery,
+    };
+  }
+
+  @override
+  void restoreNavigationState(Map<String, Object?> state) {
+    _selectedCompanyId = state['company'] as int?;
+    _selectedEmployeeId = state['employee'] as String?;
+    _selectedAppraisalType = state['appraisalType'] as String?;
+    _selectedStatus = state['status'] as String?;
+    _searchQuery = state['search'] as String?;
+    _restoredPage = state['page'] as int?;
+    notifyListeners();
+  }
+
   /// Clears every field. A subclass resets its own state first, then calls this
   /// so listeners are notified once.
   void resetDataAndState() {
+    _restoredPage = null;
     _listToken++;
 
     _permissionStatus = DataUiStatus.initial;

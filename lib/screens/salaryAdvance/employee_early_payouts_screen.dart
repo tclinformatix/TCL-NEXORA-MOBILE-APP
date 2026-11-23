@@ -116,6 +116,7 @@ class _EmployeeEarlyPayoutsScreenState
   Widget build(BuildContext context) {
     final provider = context.watch<EmployeeEarlyPayoutsProvider>();
     return EarlyPayoutsListScreen(
+      pickControllers: {'employee': _filterEmployeeSearchController},
       provider: provider,
       title: 'Employee Early Payouts',
       searchHint: 'Search early payouts...',

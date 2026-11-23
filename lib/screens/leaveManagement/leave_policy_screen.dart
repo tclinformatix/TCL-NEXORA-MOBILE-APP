@@ -28,6 +28,7 @@ import '../../widgets/general/pagination_navigation_widget.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import 'modals/leave_policy_form_modal.dart';
+import '../../routes/app_navigation.dart';
 
 class LeavePolicyScreen extends StatefulWidget {
   const LeavePolicyScreen({super.key});
@@ -48,6 +49,14 @@ class _LeavePolicyScreenState extends State<LeavePolicyScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final provider = context.read<LeavePolicyProvider>();
       provider.resetDataAndState();
+      // Back navigation returning here brings the user's filters back; any
+      // other visit starts fresh.
+      final restored = AppNavigation.bindRestorable(context, provider);
+      if (restored != null) {
+        provider.restoreNavigationState(restored);
+        _searchController.text = restored['search'] as String? ?? '';
+        setState(() {});
+      }
       await provider.checkActionPermissions(
         context: context,
         forceRefresh: true,
@@ -480,8 +489,12 @@ class LeavePolicyListCard extends StatelessWidget {
                             ),
                             SolidColorChip(
                               label: policy.isActive ? 'Active' : 'Inactive',
-                              color: policy.isActive ? Colors.green : Colors.grey,
-                              fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
+                              color: policy.isActive
+                                  ? Colors.green
+                                  : Colors.grey,
+                              fontSize: Theme.of(
+                                context,
+                              ).textTheme.labelLarge?.fontSize,
                             ),
                           ],
                         ),
@@ -498,13 +511,13 @@ class LeavePolicyListCard extends StatelessWidget {
                               label: policy.isPaid ? 'Paid' : 'Unpaid',
                               color: policy.isPaid ? Colors.green : Colors.grey,
                             ),
-                            if (policy.includeEarnedLeave)...[
+                            if (policy.includeEarnedLeave) ...[
                               const GenericChip(
                                 label: 'Earned Leave',
                                 color: Colors.cyan,
                               ),
                             ],
-                            if (policy.isSpecialLeave)...[
+                            if (policy.isSpecialLeave) ...[
                               const GenericChip(
                                 label: 'Special Leave',
                                 color: Colors.orange,
@@ -529,7 +542,10 @@ class LeavePolicyListCard extends StatelessWidget {
                           child: Text('View History'),
                         ),
                       if (onDelete != null)
-                        const PopupMenuItem(value: 'delete', child: Text('Delete')),
+                        const PopupMenuItem(
+                          value: 'delete',
+                          child: Text('Delete'),
+                        ),
                     ],
                   ),
               ],

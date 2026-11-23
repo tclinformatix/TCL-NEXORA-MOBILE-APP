@@ -27,6 +27,7 @@ import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import 'utils/salary_appraisal_record_utils.dart';
 import 'utils/salary_increment_widgets.dart' show SalaryIncrementMessageSliver;
+import '../../routes/app_navigation.dart';
 
 /// What differs between the two salary appraisal list screens: where they live,
 /// what they are called and what their status filter means.
@@ -120,6 +121,23 @@ class _SalaryAppraisalRecordsScreenState<
       if (!mounted) return;
       final provider = context.read<P>();
       provider.resetDataAndState();
+      // Back navigation returning here brings the user's filters back; any
+      // other visit starts fresh.
+      final restored = AppNavigation.bindRestorable(
+        context,
+        provider,
+        extra: () => {
+          'picks': captureFilterPicks({'employee': _employeeSearchController}),
+        },
+      );
+      if (restored != null) {
+        provider.restoreNavigationState(restored);
+        _searchController.text = restored['search'] as String? ?? '';
+        restoreFilterPicks(restored['picks'], {
+          'employee': _employeeSearchController,
+        });
+        setState(() {});
+      }
       await provider.checkActionPermissions(
         context: context,
         forceRefresh: true,

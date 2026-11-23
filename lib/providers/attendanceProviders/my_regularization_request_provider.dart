@@ -12,8 +12,10 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import '../../routes/navigation_restorable.dart';
 
-class MyRegularizationRequestProvider extends ChangeNotifier {
+class MyRegularizationRequestProvider extends ChangeNotifier
+    implements NavigationRestorable {
   final MyRegularizationRequestRepository _repository;
 
   MyRegularizationRequestProvider({
@@ -177,6 +179,13 @@ class MyRegularizationRequestProvider extends ChangeNotifier {
   }
 
   Future<void> fetchRequests({int? page}) async {
+    final restoredPage = _takeRestoredPage();
+    if (page == null && restoredPage != null && restoredPage != 1) {
+      await fetchRequests(page: restoredPage);
+      // The data may have shrunk since the page was left.
+      if (_listStatus == DataUiStatus.error) await fetchRequests(page: 1);
+      return;
+    }
     if (_listStatus == DataUiStatus.loading) return;
     _listStatus = DataUiStatus.loading;
     _listError = null;
@@ -466,8 +475,43 @@ class MyRegularizationRequestProvider extends ChangeNotifier {
     }
     return false;
   }
+  // ── Back navigation ───────────────────────────────────────────────────────
+
+  /// The page the list was on, used once by the first list fetch after a
+  /// restore (a page that no longer exists falls back to the first).
+  int? _restoredPage;
+
+  int? _takeRestoredPage() {
+    final page = _restoredPage;
+    _restoredPage = null;
+    return page;
+  }
+
+  @override
+  Map<String, Object?>? captureNavigationState() {
+    return {
+      'page': _currentPage ?? _restoredPage,
+      'company': _selectedCompanyId,
+      'requestedStatus': _selectedRequestedStatus,
+      'status': _selectedStatus,
+      'startDate': _selectedStartDate,
+      'endDate': _selectedEndDate,
+    };
+  }
+
+  @override
+  void restoreNavigationState(Map<String, Object?> state) {
+    _selectedCompanyId = state['company'] as int?;
+    _selectedRequestedStatus = state['requestedStatus'] as String?;
+    _selectedStatus = state['status'] as String?;
+    _selectedStartDate = state['startDate'] as DateTime?;
+    _selectedEndDate = state['endDate'] as DateTime?;
+    _restoredPage = state['page'] as int?;
+    notifyListeners();
+  }
 
   void resetDataAndState() {
+    _restoredPage = null;
     _permissionStatus = DataUiStatus.initial;
     _hasViewPermission = false;
     _hasCreatePermission = false;

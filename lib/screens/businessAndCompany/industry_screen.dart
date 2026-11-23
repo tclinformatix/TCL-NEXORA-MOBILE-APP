@@ -26,6 +26,7 @@ import '../../widgets/general/pagination_navigation_widget.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import 'modals/industry_modals.dart';
+import '../../routes/app_navigation.dart';
 
 /// Industry (`industry`): a paginated list with search and an industry-type
 /// filter. There is no details page (the API has no details endpoint): the card
@@ -52,6 +53,14 @@ class _IndustryScreenState extends State<IndustryScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final provider = context.read<IndustryProvider>();
       provider.resetDataAndState();
+      // Back navigation returning here brings the user's filters back; any
+      // other visit starts fresh.
+      final restored = AppNavigation.bindRestorable(context, provider);
+      if (restored != null) {
+        provider.restoreNavigationState(restored);
+        _searchController.text = restored['search'] as String? ?? '';
+        setState(() {});
+      }
       await provider.checkActionPermissions(
         context: context,
         forceRefresh: true,

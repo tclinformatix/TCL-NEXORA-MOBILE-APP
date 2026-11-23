@@ -21,6 +21,7 @@ import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'modals/my_leave_request_form_modal.dart';
 import 'utils/employee_leave_request_list_card.dart';
 import 'utils/leave_filter_date_field.dart';
+import '../../routes/app_navigation.dart';
 
 /// "My Requests" tab of My Leave Requests: the signed-in employee's own leave
 /// requests as a paginated list, each leading to the details page.
@@ -55,6 +56,28 @@ class _MyLeaveRequestsListTabState extends State<MyLeaveRequestsListTab> {
       if (!mounted) return;
       final provider = context.read<MyLeaveRequestsProvider>();
       provider.resetDataAndState();
+      // Back navigation returning here brings the user's filters back; any
+      // other visit starts fresh.
+      final restored = AppNavigation.bindRestorable(
+        context,
+        provider,
+        slot: 'requests',
+        extra: () => {
+          'picks': captureFilterPicks({
+            'leavePolicy': _leavePolicySearchController,
+          }),
+        },
+      );
+      if (restored != null) {
+        provider.restoreNavigationState(restored);
+        _searchController.text = restored['search'] as String? ?? '';
+        _startDateController.text = restored['startDate'] as String? ?? '';
+        _endDateController.text = restored['endDate'] as String? ?? '';
+        restoreFilterPicks(restored['picks'], {
+          'leavePolicy': _leavePolicySearchController,
+        });
+        setState(() {});
+      }
       await provider.checkActionPermissions(
         context: context,
         forceRefresh: true,

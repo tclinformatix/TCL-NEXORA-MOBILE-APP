@@ -31,6 +31,7 @@ import 'modals/company_designation_assign_modals.dart';
 import 'modals/company_designation_modals.dart';
 import 'utils/company_designation_utils.dart';
 import 'utils/company_group_utils.dart';
+import '../../routes/app_navigation.dart';
 
 /// Company Designation (`designation`): the designations of one company, with
 /// search (title, code and description) and department, management and
@@ -70,6 +71,25 @@ class _CompanyDesignationScreenState extends State<CompanyDesignationScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final provider = context.read<CompanyDesignationProvider>();
       provider.resetDataAndState();
+      // Back navigation returning here brings the user's filters back; any
+      // other visit starts fresh.
+      final restored = AppNavigation.bindRestorable(
+        context,
+        provider,
+        extra: () => {
+          'picks': captureFilterPicks({
+            'department': _filterDepartmentSearchController,
+          }),
+        },
+      );
+      if (restored != null) {
+        provider.restoreNavigationState(restored);
+        _searchController.text = restored['search'] as String? ?? '';
+        restoreFilterPicks(restored['picks'], {
+          'department': _filterDepartmentSearchController,
+        });
+        setState(() {});
+      }
       await provider.checkActionPermissions(
         context: context,
         forceRefresh: true,

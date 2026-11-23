@@ -19,6 +19,7 @@ import '../../widgets/general/pagination_navigation_widget.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import 'utils/investment_widgets.dart';
+import '../../routes/app_navigation.dart';
 
 /// The list screen both investment features are built on: a searchable,
 /// paginated list with Fiscal Year / Status filters and a create action. My
@@ -57,6 +58,10 @@ class InvestmentsListScreen extends StatefulWidget {
   final Future<int?> Function(InvestmentFormData data) createInvestment;
 
   final List<Widget> Function(double width)? leadingFilters;
+
+  /// The pick memory of the wrapper's own filter dropdowns, kept in the
+  /// navigation snapshot alongside the screen's.
+  final Map<String, TextEditingController> pickControllers;
   final VoidCallback? onFiltersReset;
   final List<ActionButton> extraFabActions;
   final void Function(InvestmentListItemModel investment)? onViewHistory;
@@ -76,6 +81,7 @@ class InvestmentsListScreen extends StatefulWidget {
     required this.createInvestment,
     this.showEmployee = false,
     this.leadingFilters,
+    this.pickControllers = const {},
     this.onFiltersReset,
     this.extraFabActions = const [],
     this.onViewHistory,
@@ -99,6 +105,21 @@ class _InvestmentsListScreenState extends State<InvestmentsListScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       _provider.resetDataAndState();
+      // Back navigation returning here brings the user's filters back; any
+      // other visit starts fresh.
+      final restored = AppNavigation.bindRestorable(
+        context,
+        _provider,
+        extra: () => {
+          'picks': captureFilterPicks({...widget.pickControllers}),
+        },
+      );
+      if (restored != null) {
+        _provider.restoreNavigationState(restored);
+        _searchController.text = restored['search'] as String? ?? '';
+        restoreFilterPicks(restored['picks'], {...widget.pickControllers});
+        setState(() {});
+      }
       await _provider.checkActionPermissions(
         context: context,
         forceRefresh: true,

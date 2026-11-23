@@ -14,6 +14,7 @@ import '../../widgets/general/kpi_grid.dart';
 import '../../widgets/general/no_permission.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'utils/my_leave_balance_widgets.dart';
+import '../../routes/app_navigation.dart';
 
 /// "Leave Balance" tab of My Leave Requests: the signed-in employee's leave
 /// quota for a year as a dashboard (KPI tiles, one card per policy and a
@@ -37,6 +38,17 @@ class _MyLeaveBalanceTabState extends State<MyLeaveBalanceTab> {
       if (!mounted) return;
       final provider = context.read<MyLeaveBalanceProvider>();
       provider.resetDataAndState();
+      // Back navigation returning here brings the user's filters back; any
+      // other visit starts fresh.
+      final restored = AppNavigation.bindRestorable(
+        context,
+        provider,
+        slot: 'balance',
+      );
+      if (restored != null) {
+        provider.restoreNavigationState(restored);
+        setState(() {});
+      }
       await provider.checkActionPermissions(
         context: context,
         forceRefresh: true,
@@ -223,11 +235,8 @@ class _MyLeaveBalanceTabState extends State<MyLeaveBalanceTab> {
                     'Calendar Year ${provider.selectedYear}',
                     style: textTheme.labelMedium,
                   ),
-                  if (company != null)...[
-                    Text(
-                      company,
-                      style: textTheme.labelMedium,
-                    ),
+                  if (company != null) ...[
+                    Text(company, style: textTheme.labelMedium),
                   ],
                 ],
               ),
@@ -252,7 +261,7 @@ class _MyLeaveBalanceTabState extends State<MyLeaveBalanceTab> {
         icon: Icons.account_balance_wallet_outlined,
         label: 'Usable Now',
         detail:
-        '${formatLeaveDays(provider.totalBalance)} days balance, '
+            '${formatLeaveDays(provider.totalBalance)} days balance, '
             '${formatLeaveDays(provider.totalPending)} held by pending requests',
         value: formatLeaveDaysLabel(provider.totalUsable),
         color: const Color(0xFF22C55E),
@@ -261,7 +270,7 @@ class _MyLeaveBalanceTabState extends State<MyLeaveBalanceTab> {
         icon: Icons.event_available_outlined,
         label: 'Total Utilized',
         detail:
-          '${provider.utilizationPercent.toStringAsFixed(1)}% utilized of quota',
+            '${provider.utilizationPercent.toStringAsFixed(1)}% utilized of quota',
         value: formatLeaveDaysLabel(provider.totalUtilized),
         color: const Color(0xFFF5B301),
       ),
@@ -277,7 +286,7 @@ class _MyLeaveBalanceTabState extends State<MyLeaveBalanceTab> {
         label: 'Leave Policies',
         detail: 'Active for Year $year',
         value:
-          '${balances.length} ${balances.length == 1 ? 'Policy' : 'Policies'}',
+            '${balances.length} ${balances.length == 1 ? 'Policy' : 'Policies'}',
         color: const Color(0xFF4A9BFF),
       ),
     ];
@@ -293,11 +302,7 @@ class _MyLeaveBalanceTabState extends State<MyLeaveBalanceTab> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: gap,
           children: [
-            KpiGrid(
-              spacing: gap,
-              baseRatio: 1.15,
-              tiles: tiles,
-            ),
+            KpiGrid(spacing: gap, baseRatio: 1.15, tiles: tiles),
             Wrap(
               spacing: gap,
               runSpacing: gap,
@@ -315,7 +320,7 @@ class _MyLeaveBalanceTabState extends State<MyLeaveBalanceTab> {
             LeaveBalanceMatrix(balances: balances, year: year),
           ],
         );
-      }
+      },
     );
   }
 }

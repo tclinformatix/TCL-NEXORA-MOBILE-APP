@@ -113,6 +113,7 @@ class _EmployeeInvestmentManagementScreenState
   Widget build(BuildContext context) {
     final provider = context.watch<EmployeeInvestmentsProvider>();
     return InvestmentsListScreen(
+      pickControllers: {'employee': _filterEmployeeSearchController},
       provider: provider,
       title: 'Employee Investment Management',
       subtitle: provider.selectedCompany?.name,

@@ -31,6 +31,7 @@ import '../../widgets/general/text_item_display_widgets.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import 'modals/holiday_modals.dart';
+import '../../routes/app_navigation.dart';
 
 String formatHolidayDate(DateTime? date) =>
     date == null ? 'N/A' : DateFormat('MMM dd, yyyy').format(date);
@@ -184,6 +185,24 @@ class _CompanyHolidayTabState extends State<CompanyHolidayTab> {
       if (!mounted) return;
       final provider = context.read<CompanyHolidayProvider>();
       provider.resetDataAndState();
+      // Back navigation returning here brings the user's filters back; any
+      // other visit starts fresh.
+      final restored = AppNavigation.bindRestorable(
+        context,
+        provider,
+        slot: 'company',
+        extra: () => {
+          'picks': captureFilterPicks({'location': _locationSearchController}),
+        },
+      );
+      if (restored != null) {
+        provider.restoreNavigationState(restored);
+        _searchController.text = restored['search'] as String? ?? '';
+        restoreFilterPicks(restored['picks'], {
+          'location': _locationSearchController,
+        });
+        setState(() {});
+      }
       await provider.checkActionPermissions(
         context: context,
         forceRefresh: true,
@@ -558,6 +577,32 @@ class _EmployeeSpecificHolidayTabState
       if (!mounted) return;
       final provider = context.read<EmployeeSpecificHolidayProvider>();
       provider.resetDataAndState();
+      // Back navigation returning here brings the user's filters back; any
+      // other visit starts fresh.
+      final restored = AppNavigation.bindRestorable(
+        context,
+        provider,
+        slot: 'employee',
+        extra: () => {
+          'picks': captureFilterPicks({
+            'location': _locationSearch,
+            'department': _departmentSearch,
+            'designation': _designationSearch,
+            'employee': _employeeSearch,
+          }),
+        },
+      );
+      if (restored != null) {
+        provider.restoreNavigationState(restored);
+        _searchController.text = restored['search'] as String? ?? '';
+        restoreFilterPicks(restored['picks'], {
+          'location': _locationSearch,
+          'department': _departmentSearch,
+          'designation': _designationSearch,
+          'employee': _employeeSearch,
+        });
+        setState(() {});
+      }
       await provider.checkActionPermissions(
         context: context,
         forceRefresh: true,

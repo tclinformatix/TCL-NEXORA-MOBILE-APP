@@ -30,6 +30,7 @@ import '../app_shell.dart';
 import 'modals/bonus_type_modals.dart';
 import 'utils/bonus_utils.dart';
 import 'utils/salary_type_utils.dart';
+import '../../routes/app_navigation.dart';
 
 /// Bonus Types (`bonus-types`): a paginated list with a filter drawer. A card
 /// opens the details page, where edit and delete live; the card's own menu only
@@ -55,6 +56,14 @@ class _BonusTypesScreenState extends State<BonusTypesScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final provider = context.read<BonusTypeProvider>();
       provider.resetDataAndState();
+      // Back navigation returning here brings the user's filters back; any
+      // other visit starts fresh.
+      final restored = AppNavigation.bindRestorable(context, provider);
+      if (restored != null) {
+        provider.restoreNavigationState(restored);
+        _searchController.text = restored['search'] as String? ?? '';
+        setState(() {});
+      }
       await provider.checkActionPermissions(
         context: context,
         forceRefresh: true,

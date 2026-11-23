@@ -27,6 +27,7 @@ import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import 'modals/company_department_type_modals.dart';
 import 'utils/company_group_utils.dart';
+import '../../routes/app_navigation.dart';
 
 /// Company Department Type (`company-department-type`): the department types of
 /// one company, with search. There is no details endpoint, so there is no
@@ -56,6 +57,14 @@ class _CompanyDepartmentTypeScreenState
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final provider = context.read<CompanyDepartmentTypeProvider>();
       provider.resetDataAndState();
+      // Back navigation returning here brings the user's filters back; any
+      // other visit starts fresh.
+      final restored = AppNavigation.bindRestorable(context, provider);
+      if (restored != null) {
+        provider.restoreNavigationState(restored);
+        _searchController.text = restored['search'] as String? ?? '';
+        setState(() {});
+      }
       await provider.checkActionPermissions(
         context: context,
         forceRefresh: true,

@@ -19,6 +19,51 @@ class _PickedItem {
   const _PickedItem(this.id, this.item);
 }
 
+/// The item last picked through the [EntityFilterDropdown] bound to
+/// [controller] and its id, or null. Lets a screen put the pick in its
+/// navigation snapshot: a server-searched pick is not in the loaded options, so
+/// the dropdown could not show it again from the id alone.
+({Object? id, Object item})? pickedFilterItem(
+  TextEditingController controller,
+) {
+  final picked = _pickedItems[controller];
+  return picked == null ? null : (id: picked.id, item: picked.item);
+}
+
+/// Seeds the pick of the dropdown bound to [controller], the counterpart of
+/// [pickedFilterItem] when a screen restores a snapshot.
+void rememberFilterPick(
+  TextEditingController controller,
+  Object? id,
+  Object item,
+) {
+  _pickedItems[controller] = _PickedItem(id, item);
+}
+
+/// The picks of several dropdowns for a navigation snapshot, keyed by the
+/// names the screen chooses. Null for a dropdown nothing was picked in.
+Map<String, Object?> captureFilterPicks(
+  Map<String, TextEditingController> controllers,
+) => {
+  for (final entry in controllers.entries)
+    entry.key: pickedFilterItem(entry.value),
+};
+
+/// The counterpart of [captureFilterPicks]: seeds each controller's pick from
+/// the `picks` entry of a restored snapshot (null or missing keys are skipped).
+void restoreFilterPicks(
+  Object? picks,
+  Map<String, TextEditingController> controllers,
+) {
+  if (picks is! Map) return;
+  for (final entry in controllers.entries) {
+    final pick = picks[entry.key];
+    if (pick is ({Object? id, Object item})) {
+      rememberFilterPick(entry.value, pick.id, pick.item);
+    }
+  }
+}
+
 /// Generic single-select filter field bound to a list of typed items.
 ///
 /// Consolidates the "match the picked display string back to the model /

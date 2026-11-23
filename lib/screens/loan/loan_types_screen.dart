@@ -30,6 +30,7 @@ import '../app_shell.dart';
 import '../salary/utils/salary_type_utils.dart';
 import 'modals/loan_type_modals.dart';
 import 'utils/loan_type_utils.dart';
+import '../../routes/app_navigation.dart';
 
 /// Loan Types (`loan-types`): a paginated list with a filter drawer. A card
 /// opens the details page, where edit and delete live; the card's own menu only
@@ -55,6 +56,14 @@ class _LoanTypesScreenState extends State<LoanTypesScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final provider = context.read<LoanTypeProvider>();
       provider.resetDataAndState();
+      // Back navigation returning here brings the user's filters back; any
+      // other visit starts fresh.
+      final restored = AppNavigation.bindRestorable(context, provider);
+      if (restored != null) {
+        provider.restoreNavigationState(restored);
+        _searchController.text = restored['search'] as String? ?? '';
+        setState(() {});
+      }
       await provider.checkActionPermissions(
         context: context,
         forceRefresh: true,

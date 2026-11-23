@@ -213,6 +213,73 @@ only when no earlier destination is left, whichever screen that is.
   push-notification tap handler. Tests swap the screens with `AppNavigation.routeTableOverride` and the history
   with `AppNavigation.history`; `test/widgets/app_shell_navigation_test.dart` is the reference.
 
+### Restoring a list's filters on back (opt-in)
+
+Back navigation rebuilds a top-level screen, and the screen still runs `resetDataAndState()` first (see
+[§9](#9-provider-patterns)), so filters would otherwise start from their defaults. A list can opt in to
+getting the **user's choices** back — company, filters, search text, a date range — while everything else
+(data, permissions) stays fresh. Built for the employee list first, then rolled out to the lists that reset
+on entry; a screen that never resets its provider (assets, accounting, project management, My Loans / My
+Advances) already keeps its filters and needs nothing.
+
+- **The provider** `implements NavigationRestorable` (`lib/routes/navigation_restorable.dart`):
+  `captureNavigationState()` returns a map of plain values, `restoreNavigationState(state)` sets the fields
+  (and `notifyListeners()`), nothing more. It runs after `resetDataAndState()` and before the first fetch,
+  so the fetch that follows uses the restored fields. Use the same keys in both; a nullable filter stays
+  null, a non-null one takes a default (`(state['x'] as String?) ?? ''`).
+- **The screen**, in the same post-frame callback, right after `provider.resetDataAndState()`:
+  ```dart
+  final restored = AppNavigation.bindRestorable(
+    context,
+    provider,
+    extra: () => {'picks': captureFilterPicks(_pickControllers)}, // only with server-searched dropdowns
+  );
+  if (restored != null) {
+    provider.restoreNavigationState(restored);
+    _searchController.text = restored['search'] as String? ?? '';  // seed what the screen owns
+    restoreFilterPicks(restored['picks'], _pickControllers);
+    setState(() {});
+  }
+  ```
+  `restored` is null on every visit that is not a back to this screen, so a normal drawer visit is
+  unchanged. `bindRestorable` also registers the capture, which `AppNavigation` calls just before it
+  replaces the screen, and forgets it on the next navigation (nothing keeps the screen alive).
+- **What goes in a snapshot:** ids, strings, enums, `DateTime`s, a tab index, and the few selected option
+  objects a dropdown needs. **Never** rows or other loaded data, widgets, `State`, `BuildContext`,
+  controllers or providers; debug builds throw (reported, navigation still proceeds) for those and for any
+  collection over 100 items. 50 history entries × a small map is negligible.
+- **Seed what the screen owns.** Search boxes and date text fields are screen state: put the restored text
+  back, or the list is filtered by something the box does not show. A filter that is derived from the
+  provider when the drawer builds (some date controllers) needs no seeding. If a date is kept on the screen
+  in a display format (the requisition lists), restore nothing for it rather than half of it.
+- **Server-searched dropdowns** (`EntityFilterDropdown` with a `searchController`) show a pick that is not
+  in the loaded page from a per-controller memory. Put it in the snapshot with `captureFilterPicks` /
+  `restoreFilterPicks` (`entity_filter_dropdown.dart`), keyed by the names you choose. Dropdowns over a list
+  that is loaded in full (companies, statuses) need nothing.
+- **Validate on load.** A restored company or option that no longer exists must fall back to the default
+  once the utils load (most `fetchUtils` already re-select the first company when the chosen one is not in
+  the list); the employee list also drops a page that no longer exists and retries page one.
+- **Several lists under one route** (tabs in one screen, the holidays and overtime pages) give each list its
+  own `slot: 'name'` in `bindRestorable`; each gets back only its own snapshot.
+- **Shared list screens** wrapped by an "employee" management screen (resignations, working-location
+  transfers, investments, early payouts) take `pickControllers:` from the wrapper, which owns the extra
+  dropdowns' controllers; the subclass provider overrides capture/restore and extends `super`'s map.
+- **Not worth it for** screens pushed on top of a hub (tax / hierarchy / report sub-views: back pops to the
+  hub, which is never rebuilt), forms, calculators, details pages and the signatory-layer wizard.
+- **Page number:** every paged list restores it. The snapshot carries `'page': currentPage ?? _restoredPage`;
+  `restoreNavigationState` stores it in `_restoredPage`; and the provider's list fetch
+  (`fetchX({int? page})`) starts with `final restoredPage = _takeRestoredPage();` and, when called with no
+  page, fetches the saved one first (once; every later fetch is an ordinary first page) and falls back to
+  page one if that fails (the data shrank). `resetDataAndState()` clears an unused `_restoredPage`. A list
+  that is not paged by a `fetchX(page:)` (payroll run / disbursement cards, bank advice) restores filters
+  only. Known edge: if the restored company no longer exists the provider falls back to its default company
+  and the saved page may land on a different list (the page-one fallback only covers a page that is gone).
+- **Screens that reset a personal portfolio** (My Loans, My Advances) call `resetState()` on entry, like
+  every other list, so the last visit's or last user's data is never shown while the new load runs.
+- **Tests:** `test/providers/navigation_restorable_providers_test.dart` (capture → reset → restore →
+  capture) and `test/widgets/employee_list_navigation_state_test.dart` (the whole back journey) are the
+  references; `test/widgets/navigation_state_test.dart` covers the mechanism.
+
 ### Push notifications → opening a screen (planned, not built)
 
 The backend and web use websockets for notifications; the app will get FCM. Opening a screen from a tap should
@@ -1011,7 +1078,12 @@ See the [Attendance Records case study](#attendance-records-file-split) and
 - **`resetDataAndState()` / `resetState()`:** every provider has one, called from the screen's
   `initState` before the first fetch — resets every field to its `initial` value. Keeps re-entering a
   screen (e.g. via bottom nav) from showing stale data from a previous visit while the fresh fetch is
-  in flight.
+  in flight. **Do not remove it to "keep filters":** it is also what stops one user's companies, rows and
+  cached permissions showing to the next user on the same device (logout does not clear screen providers),
+  what makes `fetchUtils()` (which returns early once `loaded`) run again, what re-checks permissions on
+  every entry, and what keeps the provider's filters in step with the screen's own empty search boxes. To
+  keep the user's *choices* across back navigation, opt in to the snapshot described in
+  [§4 → Restoring a list's filters](#restoring-a-lists-filters-on-back-opt-in).
 
 ---
 

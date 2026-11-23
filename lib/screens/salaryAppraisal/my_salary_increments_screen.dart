@@ -18,6 +18,7 @@ import '../app_shell.dart';
 import 'modals/salary_increment_form_modal.dart';
 import 'utils/salary_increment_utils.dart';
 import 'utils/salary_increment_widgets.dart';
+import '../../routes/app_navigation.dart';
 
 /// My Salary Increment Requests (`employee-salary-increment-request`): the
 /// signed-in employee's own requests, paginated and filtered by status, with a
@@ -46,6 +47,13 @@ class _MySalaryIncrementsScreenState extends State<MySalaryIncrementsScreen> {
       if (!mounted) return;
       final provider = context.read<MySalaryIncrementsProvider>();
       provider.resetDataAndState();
+      // Back navigation returning here brings the user's filters back; any
+      // other visit starts fresh.
+      final restored = AppNavigation.bindRestorable(context, provider);
+      if (restored != null) {
+        provider.restoreNavigationState(restored);
+        setState(() {});
+      }
       await provider.checkActionPermissions(
         context: context,
         forceRefresh: true,

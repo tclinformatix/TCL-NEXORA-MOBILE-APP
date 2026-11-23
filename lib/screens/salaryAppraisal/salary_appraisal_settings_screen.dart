@@ -26,6 +26,7 @@ import '../app_shell.dart';
 import 'modals/salary_appraisal_setting_modals.dart';
 import 'utils/salary_appraisal_utils.dart';
 import '../salary/utils/salary_structure_utils.dart';
+import '../../routes/app_navigation.dart';
 
 /// Company Salary Appraisal Settings (`company-salary-appraisal-settings`): one
 /// setting per company — the yearly policy, when it runs and how many employees
@@ -52,6 +53,13 @@ class _SalaryAppraisalSettingsScreenState
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final provider = context.read<SalaryAppraisalSettingProvider>();
       provider.resetDataAndState();
+      // Back navigation returning here brings the user's filters back; any
+      // other visit starts fresh.
+      final restored = AppNavigation.bindRestorable(context, provider);
+      if (restored != null) {
+        provider.restoreNavigationState(restored);
+        setState(() {});
+      }
       await provider.checkActionPermissions(
         context: context,
         forceRefresh: true,

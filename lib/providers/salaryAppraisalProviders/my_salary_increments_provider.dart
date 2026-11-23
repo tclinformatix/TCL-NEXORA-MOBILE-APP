@@ -12,6 +12,7 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import '../../routes/navigation_restorable.dart';
 
 /// State for the My Salary Increment Requests list screen: permissions, the
 /// Status filter, the employee's paginated list and request creation.
@@ -21,7 +22,8 @@ import '../permissions_provider.dart';
 /// whose designations, structures, locations and departments belong to one.
 /// Update / submit / cancel belong to the details screen
 /// (`MySalaryIncrementDetailsProvider`).
-class MySalaryIncrementsProvider extends ChangeNotifier {
+class MySalaryIncrementsProvider extends ChangeNotifier
+    implements NavigationRestorable {
   final MySalaryIncrementRepository _repository;
 
   MySalaryIncrementsProvider({required MySalaryIncrementRepository repository})
@@ -170,6 +172,13 @@ class MySalaryIncrementsProvider extends ChangeNotifier {
   // ── List fetch + pagination ───────────────────────────────────────────────
 
   Future<void> fetchRequests({int? page}) async {
+    final restoredPage = _takeRestoredPage();
+    if (page == null && restoredPage != null && restoredPage != 1) {
+      await fetchRequests(page: restoredPage);
+      // The data may have shrunk since the page was left.
+      if (_listStatus == DataUiStatus.error) await fetchRequests(page: 1);
+      return;
+    }
     final token = ++_listToken;
     _listStatus = DataUiStatus.loading;
     _listError = null;
@@ -260,9 +269,34 @@ class MySalaryIncrementsProvider extends ChangeNotifier {
     return null;
   }
 
+  // ── Back navigation ───────────────────────────────────────────────────────
+
+  /// The page the list was on, used once by the first list fetch after a
+  /// restore (a page that no longer exists falls back to the first).
+  int? _restoredPage;
+
+  int? _takeRestoredPage() {
+    final page = _restoredPage;
+    _restoredPage = null;
+    return page;
+  }
+
+  @override
+  Map<String, Object?>? captureNavigationState() {
+    return {'page': _currentPage ?? _restoredPage, 'status': _selectedStatus};
+  }
+
+  @override
+  void restoreNavigationState(Map<String, Object?> state) {
+    _selectedStatus = state['status'] as String?;
+    _restoredPage = state['page'] as int?;
+    notifyListeners();
+  }
+
   // ── Reset ─────────────────────────────────────────────────────────────────
 
   void resetDataAndState() {
+    _restoredPage = null;
     _listToken++;
 
     _permissionStatus = DataUiStatus.initial;

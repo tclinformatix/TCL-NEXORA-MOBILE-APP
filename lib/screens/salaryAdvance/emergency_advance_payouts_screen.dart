@@ -30,6 +30,7 @@ import 'modals/emergency_advance_payout_form_modal.dart';
 import 'modals/emergency_advance_summary_modal.dart';
 import 'utils/emergency_advance_payout_widgets.dart';
 import 'utils/my_early_payout_widgets.dart' show EarlyPayoutMessageSliver;
+import '../../routes/app_navigation.dart';
 
 /// Emergency Advance & Early Payouts: requests for money an employee needs
 /// before their salary is paid. A searchable, paginated list scoped to a company,
@@ -80,6 +81,27 @@ class _EmergencyAdvancePayoutsScreenState
       if (!mounted) return;
       final provider = _provider;
       provider.resetDataAndState();
+      // Back navigation returning here brings the user's filters back; any
+      // other visit starts fresh.
+      final restored = AppNavigation.bindRestorable(
+        context,
+        provider,
+        extra: () => {
+          'picks': captureFilterPicks({
+            'employee': _filterEmployeeSearchController,
+            'payPeriod': _filterPeriodSearchController,
+          }),
+        },
+      );
+      if (restored != null) {
+        provider.restoreNavigationState(restored);
+        _searchController.text = restored['search'] as String? ?? '';
+        restoreFilterPicks(restored['picks'], {
+          'employee': _filterEmployeeSearchController,
+          'payPeriod': _filterPeriodSearchController,
+        });
+        setState(() {});
+      }
       await provider.checkActionPermissions(
         context: context,
         forceRefresh: true,

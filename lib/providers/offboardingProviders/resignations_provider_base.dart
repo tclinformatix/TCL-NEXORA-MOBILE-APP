@@ -10,6 +10,7 @@ import '../../widgets/general/show_toast_message.dart';
 import 'offboarding_messages.dart';
 import 'offboarding_pagination_mixin.dart';
 import 'offboarding_permissions_mixin.dart';
+import '../../routes/navigation_restorable.dart';
 
 /// State shared by the two resignation list screens (My Resignation Requests and
 /// Employee Resignation Management): permissions, the static utils (reasons,
@@ -25,7 +26,8 @@ import 'offboarding_permissions_mixin.dart';
 /// only ever sends the status. Update / cancel / submit belong to the details
 /// provider ([ResignationDetailsProviderBase]).
 abstract class ResignationsProviderBase extends ChangeNotifier
-    with OffboardingPermissionsMixin, OffboardingPaginationMixin {
+    with OffboardingPermissionsMixin, OffboardingPaginationMixin
+    implements NavigationRestorable {
   @protected
   final ResignationRepositoryBase repository;
   @override
@@ -213,6 +215,13 @@ abstract class ResignationsProviderBase extends ChangeNotifier
   Future<void> loadPage({int? page}) => fetchResignations(page: page);
 
   Future<void> fetchResignations({int? page}) async {
+    final restoredPage = _takeRestoredPage();
+    if (page == null && restoredPage != null && restoredPage != 1) {
+      await fetchResignations(page: restoredPage);
+      // The data may have shrunk since the page was left.
+      if (_listStatus == DataUiStatus.error) await fetchResignations(page: 1);
+      return;
+    }
     final serial = ++_listSerial;
     _listStatus = DataUiStatus.loading;
     _listError = null;
@@ -291,9 +300,41 @@ abstract class ResignationsProviderBase extends ChangeNotifier
 
   // ── Reset ─────────────────────────────────────────────────────────────────
 
+  // ── Back navigation ───────────────────────────────────────────────────────
+
+  /// The page the list was on, used once by the first list fetch after a
+  /// restore (a page that no longer exists falls back to the first).
+  int? _restoredPage;
+
+  int? _takeRestoredPage() {
+    final page = _restoredPage;
+    _restoredPage = null;
+    return page;
+  }
+
+  @override
+  Map<String, Object?>? captureNavigationState() {
+    return {
+      'page': currentPage ?? _restoredPage,
+      'reason': _selectedReason,
+      'status': _selectedStatus,
+      'search': _searchQuery,
+    };
+  }
+
+  @override
+  void restoreNavigationState(Map<String, Object?> state) {
+    _selectedReason = state['reason'] as String?;
+    _selectedStatus = state['status'] as String?;
+    _searchQuery = (state['search'] as String?) ?? '';
+    _restoredPage = state['page'] as int?;
+    notifyListeners();
+  }
+
   /// Clears every field. A subclass resets its own state first, then calls this
   /// so listeners are notified once.
   void resetDataAndState() {
+    _restoredPage = null;
     resetPermissions();
 
     _utilsStatus = DataUiStatus.initial;

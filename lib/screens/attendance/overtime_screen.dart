@@ -33,6 +33,7 @@ import '../../widgets/general/text_item_display_widgets.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import 'overtime_record_tab.dart';
+import '../../routes/app_navigation.dart';
 
 String formatDateTime(DateTime? dt) {
   if (dt == null) return 'N/A';
@@ -158,6 +159,18 @@ class _OvertimeTypeTabState extends State<OvertimeTypeTab> {
       if (!mounted) return;
       final provider = context.read<OvertimeTypeProvider>();
       provider.resetDataAndState();
+      // Back navigation returning here brings the user's filters back; any
+      // other visit starts fresh.
+      final restored = AppNavigation.bindRestorable(
+        context,
+        provider,
+        slot: 'types',
+      );
+      if (restored != null) {
+        provider.restoreNavigationState(restored);
+        _searchController.text = restored['search'] as String? ?? '';
+        setState(() {});
+      }
       await provider.checkActionPermissions(
         context: context,
         forceRefresh: true,

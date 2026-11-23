@@ -12,8 +12,10 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import '../../routes/navigation_restorable.dart';
 
-class CompanyHolidayProvider extends ChangeNotifier {
+class CompanyHolidayProvider extends ChangeNotifier
+    implements NavigationRestorable {
   final HolidayRepository _repository;
 
   CompanyHolidayProvider({required HolidayRepository repository})
@@ -264,6 +266,14 @@ class CompanyHolidayProvider extends ChangeNotifier {
   }
 
   Future<void> fetchHolidays({int? page, bool force = false}) async {
+    final restoredPage = _takeRestoredPage();
+    if (page == null && restoredPage != null && restoredPage != 1) {
+      await fetchHolidays(force: force, page: restoredPage);
+      // The data may have shrunk since the page was left.
+      if (_listStatus == DataUiStatus.error)
+        await fetchHolidays(force: force, page: 1);
+      return;
+    }
     final companyId = _selectedCompanyId;
     if (companyId == null) return;
     if (!force && _listStatus == DataUiStatus.loading) return;
@@ -455,8 +465,39 @@ class CompanyHolidayProvider extends ChangeNotifier {
       notifyListeners();
     }
   }
+  // ── Back navigation ───────────────────────────────────────────────────────
+
+  /// The page the list was on, used once by the first list fetch after a
+  /// restore (a page that no longer exists falls back to the first).
+  int? _restoredPage;
+
+  int? _takeRestoredPage() {
+    final page = _restoredPage;
+    _restoredPage = null;
+    return page;
+  }
+
+  @override
+  Map<String, Object?>? captureNavigationState() {
+    return {
+      'page': _currentPage ?? _restoredPage,
+      'company': _selectedCompanyId,
+      'location': _selectedLocationId,
+      'search': _search,
+    };
+  }
+
+  @override
+  void restoreNavigationState(Map<String, Object?> state) {
+    _selectedCompanyId = state['company'] as int?;
+    _selectedLocationId = state['location'] as int?;
+    _search = state['search'] as String?;
+    _restoredPage = state['page'] as int?;
+    notifyListeners();
+  }
 
   void resetDataAndState() {
+    _restoredPage = null;
     _utilsStatus = DataUiStatus.initial;
     _listStatus = DataUiStatus.initial;
     _historyStatus = DataUiStatus.initial;

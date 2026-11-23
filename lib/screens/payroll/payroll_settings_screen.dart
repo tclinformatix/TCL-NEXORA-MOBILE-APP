@@ -25,6 +25,7 @@ import '../app_shell.dart';
 import 'modals/payroll_disbursement_modals.dart';
 import 'modals/payroll_settings_modals.dart';
 import 'utils/payroll_settings_utils.dart';
+import '../../routes/app_navigation.dart';
 
 /// Payroll Settings (`payroll-settings`): one record per company, shown as
 /// cards like Attendance Settings.
@@ -52,6 +53,13 @@ class _PayrollSettingsScreenState extends State<PayrollSettingsScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final provider = context.read<PayrollSettingsProvider>();
       provider.resetDataAndState();
+      // Back navigation returning here brings the user's filters back; any
+      // other visit starts fresh.
+      final restored = AppNavigation.bindRestorable(context, provider);
+      if (restored != null) {
+        provider.restoreNavigationState(restored);
+        setState(() {});
+      }
       await provider.checkActionPermissions(
         context: context,
         forceRefresh: true,

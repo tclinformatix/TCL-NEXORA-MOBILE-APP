@@ -15,13 +15,15 @@ import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
 import '../permissions_provider.dart';
+import '../../routes/navigation_restorable.dart';
 
 /// The Salary Structures list screen's state.
 ///
 /// Edit, delete, the components and the assigned employees live on the details
 /// page; the list offers create, clone, the company analytics and comparison
 /// (both need `analysis`) and the two audit trails.
-class SalaryStructureProvider extends ChangeNotifier {
+class SalaryStructureProvider extends ChangeNotifier
+    implements NavigationRestorable {
   final SalaryStructureRepository _repository;
 
   SalaryStructureProvider({required SalaryStructureRepository repository})
@@ -406,6 +408,13 @@ class SalaryStructureProvider extends ChangeNotifier {
   // ── List ──────────────────────────────────────────────────────────────────
 
   Future<void> fetchStructures({int? page}) async {
+    final restoredPage = _takeRestoredPage();
+    if (page == null && restoredPage != null && restoredPage != 1) {
+      await fetchStructures(page: restoredPage);
+      // The data may have shrunk since the page was left.
+      if (_listStatus == DataUiStatus.error) await fetchStructures(page: 1);
+      return;
+    }
     final companyId = _selectedCompanyId;
     if (companyId == null) return;
 
@@ -544,9 +553,45 @@ class SalaryStructureProvider extends ChangeNotifier {
     _lastHistoryByIdId = null;
   }
 
+  // ── Back navigation ───────────────────────────────────────────────────────
+
+  /// The page the list was on, used once by the first list fetch after a
+  /// restore (a page that no longer exists falls back to the first).
+  int? _restoredPage;
+
+  int? _takeRestoredPage() {
+    final page = _restoredPage;
+    _restoredPage = null;
+    return page;
+  }
+
+  @override
+  Map<String, Object?>? captureNavigationState() {
+    return {
+      'page': _currentPage ?? _restoredPage,
+      'company': _selectedCompanyId,
+      'grade': _selectedGradeId,
+      'salaryType': _selectedSalaryType,
+      'status': _selectedStatus,
+      'search': _searchQuery,
+    };
+  }
+
+  @override
+  void restoreNavigationState(Map<String, Object?> state) {
+    _selectedCompanyId = state['company'] as int?;
+    _selectedGradeId = state['grade'] as int?;
+    _selectedSalaryType = state['salaryType'] as String?;
+    _selectedStatus = state['status'] as bool?;
+    _searchQuery = state['search'] as String?;
+    _restoredPage = state['page'] as int?;
+    notifyListeners();
+  }
+
   // ── Reset ─────────────────────────────────────────────────────────────────
 
   void resetDataAndState() {
+    _restoredPage = null;
     _listToken++;
 
     _permissionStatus = DataUiStatus.initial;

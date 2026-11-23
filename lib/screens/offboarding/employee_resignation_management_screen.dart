@@ -128,6 +128,10 @@ class _EmployeeResignationManagementScreenState
     final provider = context.watch<EmployeeResignationsProvider>();
     final repository = context.read<EmployeeResignationRepository>();
     return ResignationsListScreen(
+      pickControllers: {
+        'employee': _filterEmployeeSearchController,
+        'policy': _filterPolicySearchController,
+      },
       provider: provider,
       title: 'Employee Resignation Management',
       subtitle: provider.selectedCompany?.name,

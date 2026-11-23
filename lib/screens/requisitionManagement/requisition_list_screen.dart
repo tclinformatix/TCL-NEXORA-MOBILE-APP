@@ -34,6 +34,7 @@ import '../../widgets/general/pagination_navigation_widget.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../../widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
+import '../../routes/app_navigation.dart';
 
 String _formatDate(String? dateStr) {
   if (dateStr == null || dateStr.isEmpty) return 'N/A';
@@ -53,9 +54,12 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
   final TextEditingController _jumpController = TextEditingController();
   final TextEditingController _searchController = TextEditingController();
 
-  final TextEditingController _filterProjectSearchController = TextEditingController();
-  final TextEditingController _filterCreatedBySearchController = TextEditingController();
-  final TextEditingController _filterDateFromController = TextEditingController();
+  final TextEditingController _filterProjectSearchController =
+      TextEditingController();
+  final TextEditingController _filterCreatedBySearchController =
+      TextEditingController();
+  final TextEditingController _filterDateFromController =
+      TextEditingController();
   final TextEditingController _filterDateToController = TextEditingController();
 
   DateTime? _filterDateFrom;
@@ -69,7 +73,17 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final provider = context.read<RequisitionListProvider>();
       provider.resetDataAndState();
-      await provider.checkActionPermissions(context: context, forceRefresh: true);
+      // Back navigation returning here brings the user's filters back; any
+      // other visit starts fresh.
+      final restored = AppNavigation.bindRestorable(context, provider);
+      if (restored != null) {
+        provider.restoreNavigationState(restored);
+        setState(() {});
+      }
+      await provider.checkActionPermissions(
+        context: context,
+        forceRefresh: true,
+      );
       if (!mounted) return;
       if (!provider.hasViewPermission) return;
       await provider.fetchUtils();
@@ -138,7 +152,10 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
       isScrollControlled: true,
       requestFocus: false,
       builder: (context) => RequisitionFormModal(
-        fetchUtils: ({String? projectCode}) => provider.fetchUtilsForModal(companyId: provider.selectedCompany?.id, projectCode: projectCode),
+        fetchUtils: ({String? projectCode}) => provider.fetchUtilsForModal(
+          companyId: provider.selectedCompany?.id,
+          projectCode: projectCode,
+        ),
       ),
     );
 
@@ -172,36 +189,39 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
           : null,
       floatingActionButton: provider.listStatus == DataUiStatus.loading
           ? null
-          : provider.requisitions.isNotEmpty && provider.listStatus == DataUiStatus.loaded
-              ? provider.hasCreatePermission || provider.hasAuditViewModelPermission
-                  ? ExpandableFab(
-                      distance: 112,
-                      children: [
-                        if (provider.hasAuditViewModelPermission)
-                          ActionButton(
-                            onPressed: () => _openModelHistoryModal(context),
-                            icon: Icons.history_rounded,
-                            color: AppTheme.secondaryColor,
-                            tooltip: 'View Requisition History',
-                          ),
-                        if (provider.hasCreatePermission)
-                          ActionButton(
-                            onPressed: () => _openCreateModal(context),
-                            icon: Icons.add_rounded,
-                            color: AppTheme.primaryColor,
-                            tooltip: 'Create Requisition',
-                          ),
-                      ],
-                    )
-                  : null
-              : provider.hasCreatePermission
-                  ? FloatingActionButton(
-                      shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
-                      onPressed: () => _openCreateModal(context),
-                      tooltip: 'Create Requisition',
-                      child: const Icon(Icons.add_rounded),
-                    )
-                  : null,
+          : provider.requisitions.isNotEmpty &&
+                provider.listStatus == DataUiStatus.loaded
+          ? provider.hasCreatePermission || provider.hasAuditViewModelPermission
+                ? ExpandableFab(
+                    distance: 112,
+                    children: [
+                      if (provider.hasAuditViewModelPermission)
+                        ActionButton(
+                          onPressed: () => _openModelHistoryModal(context),
+                          icon: Icons.history_rounded,
+                          color: AppTheme.secondaryColor,
+                          tooltip: 'View Requisition History',
+                        ),
+                      if (provider.hasCreatePermission)
+                        ActionButton(
+                          onPressed: () => _openCreateModal(context),
+                          icon: Icons.add_rounded,
+                          color: AppTheme.primaryColor,
+                          tooltip: 'Create Requisition',
+                        ),
+                    ],
+                  )
+                : null
+          : provider.hasCreatePermission
+          ? FloatingActionButton(
+              shape: RoundedSuperellipseBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              onPressed: () => _openCreateModal(context),
+              tooltip: 'Create Requisition',
+              child: const Icon(Icons.add_rounded),
+            )
+          : null,
       child: Builder(
         builder: (context) {
           return RefreshIndicator(
@@ -216,7 +236,12 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
                   appBarBottomWidget: PreferredSize(
                     preferredSize: const Size.fromHeight(kToolbarHeight + 6),
                     child: Padding(
-                      padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8, top: 6),
+                      padding: const EdgeInsets.only(
+                        left: 16,
+                        right: 16,
+                        bottom: 8,
+                        top: 6,
+                      ),
                       child: CustomTextFormField(
                         controller: _searchController,
                         hint: 'Search requisitions...',
@@ -248,12 +273,16 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
                                 requestFocus: false,
                                 enableDrag: false,
                                 scrollControlDisabledMaxHeightRatio: 0.6,
-                                builder: (context) => const RequisitionAnalyticsModal(
-                                  analyticsContext: RequisitionAnalyticsContext.list,
-                                ),
+                                builder: (context) =>
+                                    const RequisitionAnalyticsModal(
+                                      analyticsContext:
+                                          RequisitionAnalyticsContext.list,
+                                    ),
                               );
                             },
-                            icon: const Icon(Icons.insert_chart_outlined_rounded),
+                            icon: const Icon(
+                              Icons.insert_chart_outlined_rounded,
+                            ),
                           ),
                         ]
                       : null,
@@ -269,14 +298,19 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
                       ),
                     ),
                   ),
-                ] else if (provider.utilsStatus == DataUiStatus.loading || provider.listStatus == DataUiStatus.loading) ...[
-                  const SliverFillRemaining(child: GenericSkeletonLoader(itemCount: 7, itemHeight: 130)),
+                ] else if (provider.utilsStatus == DataUiStatus.loading ||
+                    provider.listStatus == DataUiStatus.loading) ...[
+                  const SliverFillRemaining(
+                    child: GenericSkeletonLoader(itemCount: 7, itemHeight: 130),
+                  ),
                 ] else if (provider.listStatus == DataUiStatus.error) ...[
                   SliverFillRemaining(
                     child: Center(
                       child: Padding(
                         padding: const EdgeInsets.all(16),
-                        child: Text(provider.listError ?? 'Failed to load requisitions'),
+                        child: Text(
+                          provider.listError ?? 'Failed to load requisitions',
+                        ),
                       ),
                     ),
                   ),
@@ -297,7 +331,10 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
     );
   }
 
-  Widget _buildListView(List<RequisitionListItemModel> items, RequisitionListProvider provider) {
+  Widget _buildListView(
+    List<RequisitionListItemModel> items,
+    RequisitionListProvider provider,
+  ) {
     return SliverPadding(
       padding: const EdgeInsets.only(bottom: 64),
       sliver: SliverList.builder(
@@ -324,9 +361,13 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
       builder: (context) => Consumer<RequisitionListProvider>(
         builder: (context, provider, _) {
           return AuditHistoryByIdModal(
-            fetchAuditHistory: () => provider.fetchHistoryById(id: id, force: true),
+            fetchAuditHistory: () =>
+                provider.fetchHistoryById(id: id, force: true),
             title: 'Requisition History',
-            moduleHeaderWidget: _historyHeader(context, provider.historyById?.moduleData),
+            moduleHeaderWidget: _historyHeader(
+              context,
+              provider.historyById?.moduleData,
+            ),
             data: provider.historyById,
             status: provider.historyByIdStatus,
             error: provider.historyByIdError,
@@ -336,7 +377,10 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
     );
   }
 
-  Widget _historyHeader(BuildContext context, RequisitionHistoryByIdData? data) {
+  Widget _historyHeader(
+    BuildContext context,
+    RequisitionHistoryByIdData? data,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -351,7 +395,9 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
           ),
         Text(
           data?.projectName ?? 'N/A',
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+          style: Theme.of(
+            context,
+          ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
         ),
@@ -362,10 +408,14 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
   Widget _buildFilters() {
     return LayoutBuilder(
       builder: (context, constraints) {
-        double filterWidth = constraints.maxWidth > 600 ? 300 : constraints.maxWidth;
+        double filterWidth = constraints.maxWidth > 600
+            ? 300
+            : constraints.maxWidth;
         return Consumer<RequisitionListProvider>(
           builder: (context, provider, _) {
-            final companyValues = provider.filterCompanies.map((e) => e.companyName).toList();
+            final companyValues = provider.filterCompanies
+                .map((e) => e.companyName)
+                .toList();
             final projectValues = provider.filterProjects
                 .map((e) => '${e.projectName} (${e.projectCode})')
                 .toList();
@@ -394,7 +444,10 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
                 .firstOrNull;
 
             return ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: constraints.maxHeight, maxWidth: filterWidth),
+              constraints: BoxConstraints(
+                maxHeight: constraints.maxHeight,
+                maxWidth: filterWidth,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -407,7 +460,8 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
                             children: [
                               const Expanded(child: Text('Filters')),
                               IconButton(
-                                onPressed: () => Scaffold.of(context).closeEndDrawer(),
+                                onPressed: () =>
+                                    Scaffold.of(context).closeEndDrawer(),
                                 icon: const Icon(Icons.close),
                               ),
                             ],
@@ -424,10 +478,13 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
                         children: [
                           if (provider.utilsStatus == DataUiStatus.loading) ...[
                             const FiltersListSkeletonLoader(itemCount: 5),
-                          ] else if (provider.utilsStatus == DataUiStatus.error) ...[
+                          ] else if (provider.utilsStatus ==
+                              DataUiStatus.error) ...[
                             OutlinedErrorCard(
                               title: 'Filter Data Error',
-                              message: provider.utilsError ?? 'Failed to load filter data',
+                              message:
+                                  provider.utilsError ??
+                                  'Failed to load filter data',
                               isExpanded: true,
                             ),
                           ] else ...[
@@ -440,8 +497,13 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
                               selectedValue: selectedCompanyName,
                               values: companyValues,
                               onChanged: (value) {
-                                if (value == null) { provider.selectCompany(null); return; }
-                                final match = provider.filterCompanies.where((c) => c.companyName == value).firstOrNull;
+                                if (value == null) {
+                                  provider.selectCompany(null);
+                                  return;
+                                }
+                                final match = provider.filterCompanies
+                                    .where((c) => c.companyName == value)
+                                    .firstOrNull;
                                 provider.selectCompany(match?.id);
                               },
                             ),
@@ -457,9 +519,16 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
                               selectedValue: selectedProjectDisplay,
                               values: projectValues,
                               onChanged: (value) {
-                                if (value == null) { provider.selectProject(null); return; }
+                                if (value == null) {
+                                  provider.selectProject(null);
+                                  return;
+                                }
                                 final match = provider.filterProjects
-                                    .where((p) => '${p.projectName} (${p.projectCode})' == value)
+                                    .where(
+                                      (p) =>
+                                          '${p.projectName} (${p.projectCode})' ==
+                                          value,
+                                    )
                                     .firstOrNull;
                                 provider.selectProject(match?.projectCode);
                               },
@@ -475,8 +544,13 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
                               selectedValue: selectedStatusDisplay,
                               values: statusValues,
                               onChanged: (value) {
-                                if (value == null) { provider.selectStatus(null); return; }
-                                final match = provider.statusMap.entries.where((e) => e.value == value).firstOrNull;
+                                if (value == null) {
+                                  provider.selectStatus(null);
+                                  return;
+                                }
+                                final match = provider.statusMap.entries
+                                    .where((e) => e.value == value)
+                                    .firstOrNull;
                                 provider.selectStatus(match?.key);
                               },
                             ),
@@ -491,8 +565,13 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
                               selectedValue: selectedPriorityDisplay,
                               values: priorityValues,
                               onChanged: (value) {
-                                if (value == null) { provider.selectPriority(null); return; }
-                                final match = provider.priorityMap.entries.where((e) => e.value == value).firstOrNull;
+                                if (value == null) {
+                                  provider.selectPriority(null);
+                                  return;
+                                }
+                                final match = provider.priorityMap.entries
+                                    .where((e) => e.value == value)
+                                    .firstOrNull;
                                 provider.selectPriority(match?.key);
                               },
                             ),
@@ -503,14 +582,22 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
                               label: 'Created By',
                               icon: Icons.person_outline_rounded,
                               width: filterWidth,
-                              searchController: _filterCreatedBySearchController,
+                              searchController:
+                                  _filterCreatedBySearchController,
                               defaultValue: 'All Creators',
                               selectedValue: selectedCreatedByDisplay,
                               values: createdByValues,
                               onChanged: (value) {
-                                if (value == null) { provider.selectCreatedBy(null); return; }
+                                if (value == null) {
+                                  provider.selectCreatedBy(null);
+                                  return;
+                                }
                                 final match = provider.filterEmployees
-                                    .where((e) => '${e.employeeName} (${e.employeeId})' == value)
+                                    .where(
+                                      (e) =>
+                                          '${e.employeeName} (${e.employeeId})' ==
+                                          value,
+                                    )
                                     .firstOrNull;
                                 provider.selectCreatedBy(match?.employeeId);
                               },
@@ -523,9 +610,13 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
                               label: 'Date From',
                               hint: 'Select date',
                               isReadOnly: true,
-                              suffixIcon: _filterDateFromController.text.isNotEmpty
+                              suffixIcon:
+                                  _filterDateFromController.text.isNotEmpty
                                   ? IconButton(
-                                      icon: const Icon(Icons.close_rounded, size: 18),
+                                      icon: const Icon(
+                                        Icons.close_rounded,
+                                        size: 18,
+                                      ),
                                       onPressed: () {
                                         setState(() {
                                           _filterDateFrom = null;
@@ -534,16 +625,22 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
                                         provider.selectDateFrom(null);
                                       },
                                     )
-                                  : const Icon(Icons.calendar_today_outlined, size: 18),
+                                  : const Icon(
+                                      Icons.calendar_today_outlined,
+                                      size: 18,
+                                    ),
                               onTap: () async {
                                 final picked = await showDatePicker(
                                   context: context,
-                                  initialDate: _filterDateFrom ?? DateTime.now(),
+                                  initialDate:
+                                      _filterDateFrom ?? DateTime.now(),
                                   firstDate: DateTime(2000),
                                   lastDate: DateTime(2100),
                                 );
                                 if (picked != null) {
-                                  final formatted = DateFormat('yyyy-MM-dd').format(picked);
+                                  final formatted = DateFormat(
+                                    'yyyy-MM-dd',
+                                  ).format(picked);
                                   setState(() {
                                     _filterDateFrom = picked;
                                     _filterDateFromController.text = formatted;
@@ -562,9 +659,13 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
                               label: 'Date To',
                               hint: 'Select date',
                               isReadOnly: true,
-                              suffixIcon: _filterDateToController.text.isNotEmpty
+                              suffixIcon:
+                                  _filterDateToController.text.isNotEmpty
                                   ? IconButton(
-                                      icon: const Icon(Icons.close_rounded, size: 18),
+                                      icon: const Icon(
+                                        Icons.close_rounded,
+                                        size: 18,
+                                      ),
                                       onPressed: () {
                                         setState(() {
                                           _filterDateTo = null;
@@ -573,7 +674,10 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
                                         provider.selectDateTo(null);
                                       },
                                     )
-                                  : const Icon(Icons.calendar_today_outlined, size: 18),
+                                  : const Icon(
+                                      Icons.calendar_today_outlined,
+                                      size: 18,
+                                    ),
                               onTap: () async {
                                 final picked = await showDatePicker(
                                   context: context,
@@ -582,7 +686,9 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
                                   lastDate: DateTime(2100),
                                 );
                                 if (picked != null) {
-                                  final formatted = DateFormat('yyyy-MM-dd').format(picked);
+                                  final formatted = DateFormat(
+                                    'yyyy-MM-dd',
+                                  ).format(picked);
                                   setState(() {
                                     _filterDateTo = picked;
                                     _filterDateToController.text = formatted;
@@ -630,7 +736,8 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
 
   Widget _noItemsView() {
     final provider = context.read<RequisitionListProvider>();
-    final isFiltered = _searchController.text.isNotEmpty ||
+    final isFiltered =
+        _searchController.text.isNotEmpty ||
         provider.selectedProjectCode != null ||
         provider.selectedStatus != null ||
         provider.selectedPriority != null ||
@@ -646,11 +753,18 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(isFiltered ? Icons.search_off_rounded : Icons.receipt_long_outlined, size: 60),
+              Icon(
+                isFiltered
+                    ? Icons.search_off_rounded
+                    : Icons.receipt_long_outlined,
+                size: 60,
+              ),
               const SizedBox(height: 12),
               Text(
                 isFiltered ? 'No Results Found' : 'No Requisitions Found',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+                style: Theme.of(
+                  context,
+                ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 8),
@@ -684,7 +798,9 @@ class _RequisitionListScreenState extends State<RequisitionListScreen> {
           padding: const EdgeInsets.all(16),
           child: Text(
             'No Company Selected.\nSelect a company from filters to load Requisitions.',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
             textAlign: TextAlign.center,
           ),
         ),
@@ -719,7 +835,8 @@ class RequisitionListCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDraft = item.requisitionStatus.toUpperCase() == 'DRAFT';
     final canDelete = hasDeletePermission && isDraft && deleteItem != null;
-    final canViewHistory = hasAuditViewPermission && openAuditHistoryModal != null;
+    final canViewHistory =
+        hasAuditViewPermission && openAuditHistoryModal != null;
 
     return InkWell(
       onTap: () {
@@ -751,27 +868,43 @@ class RequisitionListCard extends StatelessWidget {
                         children: [
                           GenericChip(
                             label: item.requisitionNumber,
-                            color: Theme.of(context).brightness == Brightness.dark
-                                ? AppTheme.secondaryColor.toMaterialColor.shade700
+                            color:
+                                Theme.of(context).brightness == Brightness.dark
+                                ? AppTheme
+                                      .secondaryColor
+                                      .toMaterialColor
+                                      .shade700
                                 : AppTheme.secondaryColor,
-                            fontSize: Theme.of(context).textTheme.labelMedium?.fontSize,
+                            fontSize: Theme.of(
+                              context,
+                            ).textTheme.labelMedium?.fontSize,
                           ),
                           SolidColorChip(
                             label: item.priorityDisplay,
-                            color: ColorResolver.requisitionPriorityColor(item.priority),
-                            fontSize: Theme.of(context).textTheme.labelMedium?.fontSize,
+                            color: ColorResolver.requisitionPriorityColor(
+                              item.priority,
+                            ),
+                            fontSize: Theme.of(
+                              context,
+                            ).textTheme.labelMedium?.fontSize,
                           ),
                           SolidColorChip(
                             label: item.statusDisplay,
-                            color: ColorResolver.requisitionStatusColor(item.requisitionStatus),
-                            fontSize: Theme.of(context).textTheme.labelMedium?.fontSize,
+                            color: ColorResolver.requisitionStatusColor(
+                              item.requisitionStatus,
+                            ),
+                            fontSize: Theme.of(
+                              context,
+                            ).textTheme.labelMedium?.fontSize,
                           ),
                         ],
                       ),
                     ),
                     Text(
                       '${item.projectName} (${item.projectCode})',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -781,7 +914,7 @@ class RequisitionListCard extends StatelessWidget {
 
               PopupMenuButton(
                 itemBuilder: (context) => [
-                  if (hasRaiseForPoPermission)...[
+                  if (hasRaiseForPoPermission) ...[
                     PopupMenuItem(
                       onTap: () {
                         if (item.canRaiseForPo.canRaiseForPo) {
@@ -795,25 +928,29 @@ class RequisitionListCard extends StatelessWidget {
                               onSuccess: onPoRaised,
                             ),
                           );
-                        }
-                        else if (item.canRaiseForPo.reason != null) {
-                          CustomToast.showToast(item.canRaiseForPo.reason!, type: ToastType.warning);
+                        } else if (item.canRaiseForPo.reason != null) {
+                          CustomToast.showToast(
+                            item.canRaiseForPo.reason!,
+                            type: ToastType.warning,
+                          );
                         }
                       },
                       child: const Text('Raise for PO'),
                     ),
                   ],
-                  if (canDelete)...[
+                  if (canDelete) ...[
                     PopupMenuItem(
                       onTap: () {
                         showDialog(
                           context: context,
                           builder: (context) => DeleteDialog(
                             title: 'Delete Requisition',
-                            subtitle: 'Are you sure you want to delete this requisition?',
+                            subtitle:
+                                'Are you sure you want to delete this requisition?',
                             content: Text(
                               item.requisitionNumber,
-                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+                              style: Theme.of(context).textTheme.bodyMedium
+                                  ?.copyWith(fontWeight: FontWeight.bold),
                             ),
                             isIrreversible: true,
                             onDelete: () {
@@ -829,7 +966,8 @@ class RequisitionListCard extends StatelessWidget {
                   ],
                   if (canViewHistory)
                     PopupMenuItem(
-                      onTap: () => openAuditHistoryModal?.call(context, item.id),
+                      onTap: () =>
+                          openAuditHistoryModal?.call(context, item.id),
                       child: const Text('View History'),
                     ),
                 ],
@@ -842,8 +980,12 @@ class RequisitionListCard extends StatelessWidget {
               margin: const EdgeInsets.only(top: 4, right: 10),
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
               decoration: ShapeDecoration(
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                color: Theme.of(context).colorScheme.surfaceContainerHighest.withAlpha(120),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                color: Theme.of(
+                  context,
+                ).colorScheme.surfaceContainerHighest.withAlpha(120),
               ),
               child: Wrap(
                 spacing: 24,
@@ -861,8 +1003,9 @@ class RequisitionListCard extends StatelessWidget {
                   ),
                   TitleValueText(
                     title: 'Total:',
-                    value: NumberFormat.decimalPatternDigits(decimalDigits: 2)
-                        .format(double.tryParse(item.totalAmount) ?? 0),
+                    value: NumberFormat.decimalPatternDigits(
+                      decimalDigits: 2,
+                    ).format(double.tryParse(item.totalAmount) ?? 0),
                     style: Theme.of(context).textTheme.labelLarge,
                   ),
                   TitleValueText(
@@ -888,13 +1031,19 @@ class RequisitionListCard extends StatelessWidget {
 class RaiseRequisitionForPoModal extends StatefulWidget {
   final RequisitionListItemModel requisition;
   final VoidCallback? onSuccess;
-  const RaiseRequisitionForPoModal({super.key, required this.requisition, this.onSuccess});
+  const RaiseRequisitionForPoModal({
+    super.key,
+    required this.requisition,
+    this.onSuccess,
+  });
 
   @override
-  State<RaiseRequisitionForPoModal> createState() => _RaiseRequisitionForPoModalState();
+  State<RaiseRequisitionForPoModal> createState() =>
+      _RaiseRequisitionForPoModalState();
 }
 
-class _RaiseRequisitionForPoModalState extends State<RaiseRequisitionForPoModal> {
+class _RaiseRequisitionForPoModalState
+    extends State<RaiseRequisitionForPoModal> {
   final TextEditingController _remarksController = TextEditingController();
   bool _isLoading = false;
   String? _error;
@@ -922,7 +1071,9 @@ class _RaiseRequisitionForPoModalState extends State<RaiseRequisitionForPoModal>
     });
     try {
       final repository = context.read<RequisitionListRepository>();
-      final data = await repository.fetchRequisitionLinesByRequisition(widget.requisition.id);
+      final data = await repository.fetchRequisitionLinesByRequisition(
+        widget.requisition.id,
+      );
       if (!mounted) return;
       setState(() {
         _linesData = data;
@@ -961,8 +1112,7 @@ class _RaiseRequisitionForPoModalState extends State<RaiseRequisitionForPoModal>
     setState(() {
       if (selected != null) {
         _selectedLineItemIds.addAll(_linesData!.lineItems.map((e) => e.id));
-      }
-      else {
+      } else {
         _selectedLineItemIds.clear();
       }
     });
@@ -980,7 +1130,10 @@ class _RaiseRequisitionForPoModalState extends State<RaiseRequisitionForPoModal>
 
   Future<void> _submit() async {
     if (_linesData == null || _selectedLineItemIds.isEmpty) {
-      CustomToast.showToast('Please select at least one line item', type: ToastType.warning);
+      CustomToast.showToast(
+        'Please select at least one line item',
+        type: ToastType.warning,
+      );
       return;
     }
 
@@ -991,7 +1144,8 @@ class _RaiseRequisitionForPoModalState extends State<RaiseRequisitionForPoModal>
 
     try {
       final repository = context.read<RequisitionListRepository>();
-      final raiseEntire = _selectedLineItemIds.length == _linesData!.lineItems.length;
+      final raiseEntire =
+          _selectedLineItemIds.length == _linesData!.lineItems.length;
       final lineIds = raiseEntire ? <String>[] : _selectedLineItemIds.toList();
 
       await repository.raiseRequisitionForPo(
@@ -1002,7 +1156,10 @@ class _RaiseRequisitionForPoModalState extends State<RaiseRequisitionForPoModal>
       );
 
       if (!mounted) return;
-      CustomToast.showToast('Successfully raised for PO', type: ToastType.success);
+      CustomToast.showToast(
+        'Successfully raised for PO',
+        type: ToastType.success,
+      );
       Navigator.pop(context);
       widget.onSuccess?.call();
     } on ApiException catch (e) {
@@ -1023,12 +1180,19 @@ class _RaiseRequisitionForPoModalState extends State<RaiseRequisitionForPoModal>
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final currencyFormat = NumberFormat.simpleCurrency(name: '৳', decimalDigits: 2);
+    final currencyFormat = NumberFormat.simpleCurrency(
+      name: '৳',
+      decimalDigits: 2,
+    );
 
     return SafeArea(
       child: Padding(
-        padding: EdgeInsets.only(left: 16, right: 16, top: 8,
-            bottom: MediaQuery.of(context).viewInsets.bottom + 8,),
+        padding: EdgeInsets.only(
+          left: 16,
+          right: 16,
+          top: 8,
+          bottom: MediaQuery.of(context).viewInsets.bottom + 8,
+        ),
         child: CustomScrollView(
           slivers: [
             ModalHeaderSliverAppBar(
@@ -1039,10 +1203,7 @@ class _RaiseRequisitionForPoModalState extends State<RaiseRequisitionForPoModal>
             SliverList.list(
               children: [
                 if (_error != null)
-                  OutlinedErrorCard(
-                    message: _error,
-                    isExpanded: true,
-                  ),
+                  OutlinedErrorCard(message: _error, isExpanded: true),
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   child: Text(
@@ -1052,11 +1213,21 @@ class _RaiseRequisitionForPoModalState extends State<RaiseRequisitionForPoModal>
                 ),
                 _buildDetailsCard(currencyFormat),
                 const SizedBox(height: 12),
-                Text('Requisition Line Items', style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold)),
+                Text(
+                  'Requisition Line Items',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
                 const SizedBox(height: 8),
                 _buildLineItemsSection(theme, currencyFormat),
                 const SizedBox(height: 12),
-                Text('Remarks', style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold)),
+                Text(
+                  'Remarks',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
                 const SizedBox(height: 8),
                 CustomTextFormField(
                   controller: _remarksController,
@@ -1065,7 +1236,6 @@ class _RaiseRequisitionForPoModalState extends State<RaiseRequisitionForPoModal>
                   maxLines: 5,
                 ),
                 const SizedBox(height: 16),
-
               ],
             ),
             SliverPadding(
@@ -1077,7 +1247,14 @@ class _RaiseRequisitionForPoModalState extends State<RaiseRequisitionForPoModal>
                   child: ElevatedButton.icon(
                     onPressed: _isSubmitLoading ? null : _submit,
                     icon: _isSubmitLoading
-                        ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
                         : const Icon(Icons.shopping_cart_checkout_rounded),
                     label: const Text('Raise for PO'),
                     style: ElevatedButton.styleFrom(
@@ -1086,7 +1263,7 @@ class _RaiseRequisitionForPoModalState extends State<RaiseRequisitionForPoModal>
                   ),
                 ),
               ),
-            )
+            ),
             // SliverToBoxAdapter(
             //   child: Column(
             //     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1113,8 +1290,17 @@ class _RaiseRequisitionForPoModalState extends State<RaiseRequisitionForPoModal>
         children: [
           _detailRow('Requisition No:', widget.requisition.requisitionNumber),
           _detailRow('Project Name:', widget.requisition.projectName),
-          _detailRow('Total Amount (Requisition):', currencyFormat.format(double.tryParse(widget.requisition.totalAmount) ?? 0)),
-          _detailRow('Total Amount (Selected Items):', currencyFormat.format(_selectedTotal), isBoldValue: true),
+          _detailRow(
+            'Total Amount (Requisition):',
+            currencyFormat.format(
+              double.tryParse(widget.requisition.totalAmount) ?? 0,
+            ),
+          ),
+          _detailRow(
+            'Total Amount (Selected Items):',
+            currencyFormat.format(_selectedTotal),
+            isBoldValue: true,
+          ),
         ],
       ),
     );
@@ -1124,10 +1310,7 @@ class _RaiseRequisitionForPoModalState extends State<RaiseRequisitionForPoModal>
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          label,
-          style: Theme.of(context).textTheme.labelLarge,
-        ),
+        Text(label, style: Theme.of(context).textTheme.labelLarge),
         Expanded(
           child: Text(
             value,
@@ -1143,7 +1326,12 @@ class _RaiseRequisitionForPoModalState extends State<RaiseRequisitionForPoModal>
 
   Widget _buildLineItemsSection(ThemeData theme, NumberFormat currencyFormat) {
     if (_isLoading) {
-      return const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()));
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(24),
+          child: CircularProgressIndicator(),
+        ),
+      );
     }
     if (_linesData == null || _linesData!.lineItems.isEmpty) {
       return Container(
@@ -1157,7 +1345,7 @@ class _RaiseRequisitionForPoModalState extends State<RaiseRequisitionForPoModal>
           'No items found for this requisition.',
           textAlign: TextAlign.center,
           style: theme.textTheme.bodySmall,
-        )
+        ),
       );
     }
 
@@ -1220,15 +1408,45 @@ class _RaiseRequisitionForPoModalState extends State<RaiseRequisitionForPoModal>
               visualDensity: VisualDensity.compact,
             ),
           ),
-          Expanded(flex: 3, child: Text('#  Item Name', style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.bold))),
-          Expanded(flex: 2, child: Text('Qty', textAlign: TextAlign.right, style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.bold))),
-          Expanded(flex: 2, child: Text('Total', textAlign: TextAlign.right, style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.bold))),
+          Expanded(
+            flex: 3,
+            child: Text(
+              '#  Item Name',
+              style: Theme.of(
+                context,
+              ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.bold),
+            ),
+          ),
+          Expanded(
+            flex: 2,
+            child: Text(
+              'Qty',
+              textAlign: TextAlign.right,
+              style: Theme.of(
+                context,
+              ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.bold),
+            ),
+          ),
+          Expanded(
+            flex: 2,
+            child: Text(
+              'Total',
+              textAlign: TextAlign.right,
+              style: Theme.of(
+                context,
+              ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.bold),
+            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildTableRow(RequisitionLineItemModel item, bool isSelected, NumberFormat currencyFormat) {
+  Widget _buildTableRow(
+    RequisitionLineItemModel item,
+    bool isSelected,
+    NumberFormat currencyFormat,
+  ) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       child: Row(
@@ -1248,8 +1466,18 @@ class _RaiseRequisitionForPoModalState extends State<RaiseRequisitionForPoModal>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('${item.lineNo}. ${item.itemName}', style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.bold)),
-                Text(item.itemSku, style: Theme.of(context).textTheme.labelMedium?.copyWith(color: Colors.grey)),
+                Text(
+                  '${item.lineNo}. ${item.itemName}',
+                  style: Theme.of(
+                    context,
+                  ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.bold),
+                ),
+                Text(
+                  item.itemSku,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.labelMedium?.copyWith(color: Colors.grey),
+                ),
               ],
             ),
           ),
@@ -1274,7 +1502,6 @@ class _RaiseRequisitionForPoModalState extends State<RaiseRequisitionForPoModal>
     );
   }
 }
-
 
 // ── Requisition Form Modal ────────────────────────────────────────────────────
 
@@ -1339,13 +1566,17 @@ class _RequisitionFormModalState extends State<RequisitionFormModal> {
       if (d.requiredByDate != null) {
         _requiredByDate = DateTime.tryParse(d.requiredByDate!);
         if (_requiredByDate != null) {
-          _requiredByDateController.text = DateFormat('yyyy-MM-dd').format(_requiredByDate!);
+          _requiredByDateController.text = DateFormat(
+            'yyyy-MM-dd',
+          ).format(_requiredByDate!);
         }
       }
       if (d.expectedDeliveryDate != null) {
         _expectedDeliveryDate = DateTime.tryParse(d.expectedDeliveryDate!);
         if (_expectedDeliveryDate != null) {
-          _expectedDeliveryDateController.text = DateFormat('yyyy-MM-dd').format(_expectedDeliveryDate!);
+          _expectedDeliveryDateController.text = DateFormat(
+            'yyyy-MM-dd',
+          ).format(_expectedDeliveryDate!);
         }
       }
     }
@@ -1379,8 +1610,7 @@ class _RequisitionFormModalState extends State<RequisitionFormModal> {
         _utils = utils;
         _loadingUtils = false;
       });
-    }
-    catch (e) {
+    } catch (e) {
       if (!mounted) return;
       setState(() {
         _loadingUtils = false;
@@ -1434,11 +1664,20 @@ class _RequisitionFormModalState extends State<RequisitionFormModal> {
       'to_store': _selectedToStoreId,
       'priority': _selectedPriority,
     };
-    if (_selectedCostCenterId != null) payload['cost_center'] = _selectedCostCenterId;
-    if (_descriptionController.text.trim().isNotEmpty) payload['description'] = _descriptionController.text.trim();
-    if (_remarksController.text.trim().isNotEmpty) payload['remarks'] = _remarksController.text.trim();
-    if (_requiredByDate != null) payload['required_by_date'] = DateFormat('yyyy-MM-dd').format(_requiredByDate!);
-    if (_expectedDeliveryDate != null) payload['expected_delivery_date'] = DateFormat('yyyy-MM-dd').format(_expectedDeliveryDate!);
+    if (_selectedCostCenterId != null)
+      payload['cost_center'] = _selectedCostCenterId;
+    if (_descriptionController.text.trim().isNotEmpty)
+      payload['description'] = _descriptionController.text.trim();
+    if (_remarksController.text.trim().isNotEmpty)
+      payload['remarks'] = _remarksController.text.trim();
+    if (_requiredByDate != null)
+      payload['required_by_date'] = DateFormat(
+        'yyyy-MM-dd',
+      ).format(_requiredByDate!);
+    if (_expectedDeliveryDate != null)
+      payload['expected_delivery_date'] = DateFormat(
+        'yyyy-MM-dd',
+      ).format(_expectedDeliveryDate!);
     return payload;
   }
 
@@ -1446,21 +1685,30 @@ class _RequisitionFormModalState extends State<RequisitionFormModal> {
   Widget build(BuildContext context) {
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsetsGeometry.symmetric(horizontal: 16, vertical: 8),
+        padding: const EdgeInsetsGeometry.symmetric(
+          horizontal: 16,
+          vertical: 8,
+        ),
         child: Form(
           key: _formKey,
           child: CustomScrollView(
             slivers: [
               ModalHeaderSliverAppBar(
-                icon: widget.isEdit ? Icons.edit_note_rounded : Icons.add_circle_outline_rounded,
-                title: widget.isEdit ? 'Edit Requisition' : 'Create Requisition',
+                icon: widget.isEdit
+                    ? Icons.edit_note_rounded
+                    : Icons.add_circle_outline_rounded,
+                title: widget.isEdit
+                    ? 'Edit Requisition'
+                    : 'Create Requisition',
                 onClose: () => Navigator.pop(context),
               ),
 
               if (_loadingUtils) ...[
                 const SliverPadding(
                   padding: EdgeInsets.symmetric(vertical: 16),
-                  sliver: SliverToBoxAdapter(child: FiltersListSkeletonLoader(itemCount: 6)),
+                  sliver: SliverToBoxAdapter(
+                    child: FiltersListSkeletonLoader(itemCount: 6),
+                  ),
                 ),
               ] else if (_utilsError != null) ...[
                 SliverFillRemaining(
@@ -1496,11 +1744,19 @@ class _RequisitionFormModalState extends State<RequisitionFormModal> {
     final employees = utils.employees;
     final priorityMap = utils.requisitionPriority;
 
-    final projectValues = projects.map((p) => '${p.projectName} (${p.projectCode})').toList();
-    final employeeValues = employees.map((e) => '${e.employeeName} (${e.employeeId})').toList();
-    final warehouseValues = warehouses.map((w) => '${w.name} (${w.code})').toList();
+    final projectValues = projects
+        .map((p) => '${p.projectName} (${p.projectCode})')
+        .toList();
+    final employeeValues = employees
+        .map((e) => '${e.employeeName} (${e.employeeId})')
+        .toList();
+    final warehouseValues = warehouses
+        .map((w) => '${w.name} (${w.code})')
+        .toList();
     final priorityValues = priorityMap.values.toList();
-    final costCenterValues = utils.costCenters.map((c) => c.costCenterName).toList();
+    final costCenterValues = utils.costCenters
+        .map((c) => c.costCenterName)
+        .toList();
 
     final selectedProjectDisplay = projects
         .where((p) => p.projectCode == _selectedProjectCode)
@@ -1541,8 +1797,13 @@ class _RequisitionFormModalState extends State<RequisitionFormModal> {
             selectedValue: selectedProjectDisplay,
             searchController: _projectSearchController,
             onChanged: (val) {
-              if (val == null) { _onProjectChanged(null); return; }
-              final match = projects.where((p) => '${p.projectName} (${p.projectCode})' == val).firstOrNull;
+              if (val == null) {
+                _onProjectChanged(null);
+                return;
+              }
+              final match = projects
+                  .where((p) => '${p.projectName} (${p.projectCode})' == val)
+                  .firstOrNull;
               _onProjectChanged(match?.projectCode);
               _projectSearchController.clear();
             },
@@ -1558,13 +1819,18 @@ class _RequisitionFormModalState extends State<RequisitionFormModal> {
             defaultValue: _selectedProjectCode == null
                 ? 'Select a project first'
                 : utils.costCenters.isEmpty && !_loadingProjectData
-                    ? 'No cost centers available'
-                    : 'Select Cost Center',
+                ? 'No cost centers available'
+                : 'Select Cost Center',
             selectedValue: selectedCostCenterName,
             searchController: _costCenterSearchController,
             onChanged: (val) {
-              if (val == null) { setState(() => _selectedCostCenterId = null); return; }
-              final match = utils.costCenters.where((c) => c.costCenterName == val).firstOrNull;
+              if (val == null) {
+                setState(() => _selectedCostCenterId = null);
+                return;
+              }
+              final match = utils.costCenters
+                  .where((c) => c.costCenterName == val)
+                  .firstOrNull;
               setState(() => _selectedCostCenterId = match?.id);
               _costCenterSearchController.clear();
             },
@@ -1581,12 +1847,15 @@ class _RequisitionFormModalState extends State<RequisitionFormModal> {
             defaultValue: _selectedProjectCode == null
                 ? 'Select a project first'
                 : warehouses.isEmpty && !_loadingProjectData
-                    ? 'No stores available'
-                    : 'Select From Store',
+                ? 'No stores available'
+                : 'Select From Store',
             selectedValue: selectedFromStoreName,
             searchController: _fromStoreSearchController,
             onChanged: (val) {
-              if (val == null) { setState(() => _selectedFromStoreId = null); return; }
+              if (val == null) {
+                setState(() => _selectedFromStoreId = null);
+                return;
+              }
               final match = warehouses
                   .where((w) => ('${w.name} (${w.code})') == val)
                   .firstOrNull;
@@ -1606,12 +1875,15 @@ class _RequisitionFormModalState extends State<RequisitionFormModal> {
             defaultValue: _selectedProjectCode == null
                 ? 'Select a project first'
                 : warehouses.isEmpty && !_loadingProjectData
-                    ? 'No stores available'
-                    : 'Select To Store',
+                ? 'No stores available'
+                : 'Select To Store',
             selectedValue: selectedToStoreName,
             searchController: _toStoreSearchController,
             onChanged: (val) {
-              if (val == null) { setState(() => _selectedToStoreId = null); return; }
+              if (val == null) {
+                setState(() => _selectedToStoreId = null);
+                return;
+              }
               final match = warehouses
                   .where((w) => ('${w.name} (${w.code})') == val)
                   .firstOrNull;
@@ -1629,8 +1901,13 @@ class _RequisitionFormModalState extends State<RequisitionFormModal> {
             defaultValue: 'Select Priority',
             selectedValue: selectedPriorityDisplay,
             onChanged: (val) {
-              if (val == null) { setState(() => _selectedPriority = null); return; }
-              final match = priorityMap.entries.where((e) => e.value == val).firstOrNull;
+              if (val == null) {
+                setState(() => _selectedPriority = null);
+                return;
+              }
+              final match = priorityMap.entries
+                  .where((e) => e.value == val)
+                  .firstOrNull;
               setState(() => _selectedPriority = match?.key);
             },
           ),
@@ -1645,8 +1922,13 @@ class _RequisitionFormModalState extends State<RequisitionFormModal> {
             selectedValue: selectedRequestedByDisplay,
             searchController: _requestedBySearchController,
             onChanged: (val) {
-              if (val == null) { setState(() => _selectedRequestedById = null); return; }
-              final match = employees.where((e) => '${e.employeeName} (${e.employeeId})' == val).firstOrNull;
+              if (val == null) {
+                setState(() => _selectedRequestedById = null);
+                return;
+              }
+              final match = employees
+                  .where((e) => '${e.employeeName} (${e.employeeId})' == val)
+                  .firstOrNull;
               setState(() => _selectedRequestedById = match?.employeeId);
               _requestedBySearchController.clear();
             },
@@ -1669,7 +1951,9 @@ class _RequisitionFormModalState extends State<RequisitionFormModal> {
               if (picked != null) {
                 setState(() {
                   _requiredByDate = picked;
-                  _requiredByDateController.text = DateFormat('yyyy-MM-dd').format(picked);
+                  _requiredByDateController.text = DateFormat(
+                    'yyyy-MM-dd',
+                  ).format(picked);
                 });
               }
             },
@@ -1692,7 +1976,9 @@ class _RequisitionFormModalState extends State<RequisitionFormModal> {
               if (picked != null) {
                 setState(() {
                   _expectedDeliveryDate = picked;
-                  _expectedDeliveryDateController.text = DateFormat('yyyy-MM-dd').format(picked);
+                  _expectedDeliveryDateController.text = DateFormat(
+                    'yyyy-MM-dd',
+                  ).format(picked);
                 });
               }
             },
@@ -1718,29 +2004,50 @@ class _RequisitionFormModalState extends State<RequisitionFormModal> {
           ElevatedButton.icon(
             onPressed: () {
               if (_selectedProjectCode == null) {
-                CustomToast.showToast('Please select a project', type: ToastType.warning);
+                CustomToast.showToast(
+                  'Please select a project',
+                  type: ToastType.warning,
+                );
                 return;
               }
               if (_selectedRequestedById == null) {
-                CustomToast.showToast('Please select who requested this', type: ToastType.warning);
+                CustomToast.showToast(
+                  'Please select who requested this',
+                  type: ToastType.warning,
+                );
                 return;
               }
               if (_selectedFromStoreId == null) {
-                CustomToast.showToast('Please select a from store', type: ToastType.warning);
+                CustomToast.showToast(
+                  'Please select a from store',
+                  type: ToastType.warning,
+                );
                 return;
               }
               if (_selectedToStoreId == null) {
-                CustomToast.showToast('Please select a to store', type: ToastType.warning);
+                CustomToast.showToast(
+                  'Please select a to store',
+                  type: ToastType.warning,
+                );
                 return;
               }
               if (_selectedPriority == null) {
-                CustomToast.showToast('Please select a priority', type: ToastType.warning);
+                CustomToast.showToast(
+                  'Please select a priority',
+                  type: ToastType.warning,
+                );
                 return;
               }
               Navigator.pop(context, _buildPayload());
             },
-            icon: Icon(widget.isEdit ? Icons.check_circle_outline_rounded : Icons.save_rounded),
-            label: Text(widget.isEdit ? 'Update Requisition' : 'Create Requisition'),
+            icon: Icon(
+              widget.isEdit
+                  ? Icons.check_circle_outline_rounded
+                  : Icons.save_rounded,
+            ),
+            label: Text(
+              widget.isEdit ? 'Update Requisition' : 'Create Requisition',
+            ),
           ),
         ],
       ),

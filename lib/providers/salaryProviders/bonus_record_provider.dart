@@ -17,6 +17,7 @@ import '../authProviders/auth_provider.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
 import '../permissions_provider.dart';
 import '../selection_mode_mixin.dart';
+import '../../routes/navigation_restorable.dart';
 
 /// The Bonus Records list screen's state.
 ///
@@ -26,7 +27,9 @@ import '../selection_mode_mixin.dart';
 /// selection set itself is [SelectionModeMixin]'s; this class decides which rows
 /// may be in it (the pending ones) and what happens to the selection when the
 /// page under it changes.
-class BonusRecordProvider extends ChangeNotifier with SelectionModeMixin<int> {
+class BonusRecordProvider extends ChangeNotifier
+    with SelectionModeMixin<int>
+    implements NavigationRestorable {
   final BonusRecordRepository _repository;
 
   BonusRecordProvider({required BonusRecordRepository repository})
@@ -589,6 +592,13 @@ class BonusRecordProvider extends ChangeNotifier with SelectionModeMixin<int> {
   // ── List ──────────────────────────────────────────────────────────────────
 
   Future<void> fetchBonusRecords({int? page}) async {
+    final restoredPage = _takeRestoredPage();
+    if (page == null && restoredPage != null && restoredPage != 1) {
+      await fetchBonusRecords(page: restoredPage);
+      // The data may have shrunk since the page was left.
+      if (_listStatus == DataUiStatus.error) await fetchBonusRecords(page: 1);
+      return;
+    }
     final companyId = _selectedCompanyId;
     if (companyId == null) return;
 
@@ -752,9 +762,51 @@ class BonusRecordProvider extends ChangeNotifier with SelectionModeMixin<int> {
     _lastHistoryByIdId = null;
   }
 
+  // ── Back navigation ───────────────────────────────────────────────────────
+
+  /// The page the list was on, used once by the first list fetch after a
+  /// restore (a page that no longer exists falls back to the first).
+  int? _restoredPage;
+
+  int? _takeRestoredPage() {
+    final page = _restoredPage;
+    _restoredPage = null;
+    return page;
+  }
+
+  @override
+  Map<String, Object?>? captureNavigationState() {
+    return {
+      'page': _currentPage ?? _restoredPage,
+      'company': _selectedCompanyId,
+      'employee': _selectedEmployeeId,
+      'bonusType': _selectedBonusTypeId,
+      'payPeriod': _selectedPayPeriodId,
+      'status': _selectedStatus,
+      'dateFrom': _dateFrom,
+      'dateTo': _dateTo,
+      'search': _searchQuery,
+    };
+  }
+
+  @override
+  void restoreNavigationState(Map<String, Object?> state) {
+    _selectedCompanyId = state['company'] as int?;
+    _selectedEmployeeId = state['employee'] as String?;
+    _selectedBonusTypeId = state['bonusType'] as int?;
+    _selectedPayPeriodId = state['payPeriod'] as int?;
+    _selectedStatus = state['status'] as String?;
+    _dateFrom = state['dateFrom'] as DateTime?;
+    _dateTo = state['dateTo'] as DateTime?;
+    _searchQuery = state['search'] as String?;
+    _restoredPage = state['page'] as int?;
+    notifyListeners();
+  }
+
   // ── Reset ─────────────────────────────────────────────────────────────────
 
   void resetDataAndState() {
+    _restoredPage = null;
     _listToken++;
 
     _permissionStatus = DataUiStatus.initial;

@@ -26,6 +26,7 @@ import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import 'modals/employee_encashment_form_modal.dart';
 import 'utils/my_encashment_widgets.dart';
+import '../../routes/app_navigation.dart';
 
 /// HR's view of every employee's leave-encashment requests in a company: a
 /// paginated list with a search, Company / Employee / Status / Year filters, a
@@ -59,6 +60,23 @@ class _EmployeeEncashmentManagementScreenState
       if (!mounted) return;
       final provider = context.read<EmployeeEncashmentManagementProvider>();
       provider.resetDataAndState();
+      // Back navigation returning here brings the user's filters back; any
+      // other visit starts fresh.
+      final restored = AppNavigation.bindRestorable(
+        context,
+        provider,
+        extra: () => {
+          'picks': captureFilterPicks({'employee': _employeeSearchController}),
+        },
+      );
+      if (restored != null) {
+        provider.restoreNavigationState(restored);
+        _searchController.text = restored['search'] as String? ?? '';
+        restoreFilterPicks(restored['picks'], {
+          'employee': _employeeSearchController,
+        });
+        setState(() {});
+      }
       await provider.checkActionPermissions(
         context: context,
         forceRefresh: true,

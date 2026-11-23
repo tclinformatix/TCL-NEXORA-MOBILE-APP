@@ -12,6 +12,7 @@ import '../authProviders/auth_provider.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
 import '../permissions_provider.dart';
 import 'payroll_paged_list.dart';
+import '../../routes/navigation_restorable.dart';
 
 /// The two features that open this page. `payroll-disbursement` is its own;
 /// `payroll-run-management` is where paying lived before the page existed, and
@@ -92,7 +93,8 @@ class PayrollDisbursementPermissions {
 /// The Payroll Disbursement queue: approved runs that still have somebody to
 /// pay, filtered by company / location / pay period, with the KPI totals for
 /// the same filters.
-class PayrollDisbursementProvider extends ChangeNotifier {
+class PayrollDisbursementProvider extends ChangeNotifier
+    implements NavigationRestorable {
   final PayrollDisbursementRepository _repository;
 
   PayrollDisbursementProvider({
@@ -187,6 +189,24 @@ class PayrollDisbursementProvider extends ChangeNotifier {
   String get searchQuery => _runs.search;
   bool get canGoPrevious => _runs.canGoPrevious;
   bool get canGoNext => _runs.canGoNext;
+  // ── Back navigation ───────────────────────────────────────────────────────
+
+  @override
+  Map<String, Object?>? captureNavigationState() {
+    return {
+      'company': _selectedCompanyId,
+      'location': _selectedLocationId,
+      'payPeriod': _selectedPayPeriodId,
+    };
+  }
+
+  @override
+  void restoreNavigationState(Map<String, Object?> state) {
+    _selectedCompanyId = state['company'] as int?;
+    _selectedLocationId = state['location'] as int?;
+    _selectedPayPeriodId = state['payPeriod'] as int?;
+    notifyListeners();
+  }
 
   void resetDataAndState() {
     _permissions

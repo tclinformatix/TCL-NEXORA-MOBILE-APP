@@ -7,6 +7,7 @@ import 'package:nexora/repositories/loanRepositories/my_loan_repository.dart';
 import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/screens/loan/my_loans_screen.dart';
 import 'package:nexora/screens/loan/utils/loan_utils.dart';
+import 'package:nexora/utils/common_primitives.dart';
 import 'package:nexora/utils/permission_registry.dart';
 import 'package:nexora/widgets/dialogs/confirmation_dialogs.dart';
 import 'package:provider/provider.dart';
@@ -351,5 +352,39 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Active (2)'), findsOneWidget);
+  });
+
+  testWidgets('entering starts from nothing, not from the last visit', (
+    tester,
+  ) async {
+    final repo = FakeMyLoanRepository();
+    final provider = MyLoansProvider(repository: repo);
+    await provider.fetchPortfolio(); // what the previous visit left behind
+    expect(provider.portfolio, isNotNull);
+
+    final seen = <DataUiStatus>[];
+    provider.addListener(() => seen.add(provider.portfolioStatus));
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          Provider<MyLoanRepository>.value(value: repo),
+          ChangeNotifierProvider<AuthProvider>.value(value: FakeAuthProvider()),
+          ChangeNotifierProvider<PermissionsProvider>.value(
+            value: FakePermissionsProvider(),
+          ),
+          ChangeNotifierProvider<MyLoansProvider>.value(value: provider),
+        ],
+        child: const ToastificationWrapper(
+          child: MaterialApp(home: MyLoansScreen()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // The first change the screen makes is the reset; without it the first
+    // thing the user (or the next user) sees is the old portfolio.
+    expect(seen.first, DataUiStatus.initial);
+    expect(provider.portfolioStatus, DataUiStatus.loaded);
   });
 }

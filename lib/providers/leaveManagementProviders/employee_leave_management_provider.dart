@@ -16,9 +16,11 @@ import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
 import '../selection_mode_mixin.dart';
+import '../../routes/navigation_restorable.dart';
 
 class EmployeeLeaveManagementProvider extends ChangeNotifier
-    with SelectionModeMixin<int> {
+    with SelectionModeMixin<int>
+    implements NavigationRestorable {
   final EmployeeLeaveManagementRepository _repository;
 
   EmployeeLeaveManagementProvider({
@@ -638,6 +640,13 @@ class EmployeeLeaveManagementProvider extends ChangeNotifier
   }
 
   Future<void> fetchLeaveRequests({int? page}) async {
+    final restoredPage = _takeRestoredPage();
+    if (page == null && restoredPage != null && restoredPage != 1) {
+      await fetchLeaveRequests(page: restoredPage);
+      // The data may have shrunk since the page was left.
+      if (_listStatus == DataUiStatus.error) await fetchLeaveRequests(page: 1);
+      return;
+    }
     final requestSerial = ++_listRequestSerial;
     _listStatus = DataUiStatus.loading;
     _listError = null;
@@ -1138,8 +1147,50 @@ class EmployeeLeaveManagementProvider extends ChangeNotifier
     _previewStatus = DataUiStatus.initial;
     _createStatus = DataUiStatus.initial;
   }
+  // ── Back navigation ───────────────────────────────────────────────────────
+
+  /// The page the list was on, used once by the first list fetch after a
+  /// restore (a page that no longer exists falls back to the first).
+  int? _restoredPage;
+
+  int? _takeRestoredPage() {
+    final page = _restoredPage;
+    _restoredPage = null;
+    return page;
+  }
+
+  @override
+  Map<String, Object?>? captureNavigationState() {
+    return {
+      'page': _currentPage ?? _restoredPage,
+      'company': _selectedCompanyId,
+      'locations': _selectedLocations,
+      'employee': _selectedEmployeeId,
+      'leavePolicy': _selectedLeavePolicyId,
+      'status': _selectedStatus,
+      'startDate': _selectedStartDate,
+      'endDate': _selectedEndDate,
+      'search': _searchQuery,
+    };
+  }
+
+  @override
+  void restoreNavigationState(Map<String, Object?> state) {
+    _selectedCompanyId = state['company'] as int?;
+    _selectedLocations =
+        (state['locations'] as List<EmployeeLeaveLocationModel>?) ?? const [];
+    _selectedEmployeeId = state['employee'] as String?;
+    _selectedLeavePolicyId = state['leavePolicy'] as int?;
+    _selectedStatus = state['status'] as String?;
+    _selectedStartDate = state['startDate'] as String?;
+    _selectedEndDate = state['endDate'] as String?;
+    _searchQuery = state['search'] as String?;
+    _restoredPage = state['page'] as int?;
+    notifyListeners();
+  }
 
   void resetDataAndState() {
+    _restoredPage = null;
     _hasViewPermission = false;
     _hasCreatePermission = false;
     _hasUpdatePermission = false;

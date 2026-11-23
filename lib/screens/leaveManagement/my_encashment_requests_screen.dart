@@ -15,6 +15,7 @@ import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import 'modals/my_encashment_request_form_modal.dart';
 import 'utils/my_encashment_widgets.dart';
+import '../../routes/app_navigation.dart';
 
 /// The signed-in employee's leave-encashment requests: a year summary card
 /// (what can be encashed, at what rate, why not) above the paginated list, with
@@ -41,6 +42,13 @@ class _MyEncashmentRequestsScreenState
       if (!mounted) return;
       final provider = context.read<MyEncashmentRequestsProvider>();
       provider.resetDataAndState();
+      // Back navigation returning here brings the user's filters back; any
+      // other visit starts fresh.
+      final restored = AppNavigation.bindRestorable(context, provider);
+      if (restored != null) {
+        provider.restoreNavigationState(restored);
+        setState(() {});
+      }
       await provider.checkActionPermissions(
         context: context,
         forceRefresh: true,

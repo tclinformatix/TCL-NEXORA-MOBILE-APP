@@ -10,13 +10,15 @@ import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import '../../routes/navigation_restorable.dart';
 
 /// State for the "Leave Balance" tab of My Leave Requests: permission, the
 /// company + year filters and the signed-in employee's per-policy balances.
 ///
 /// The tab is a dashboard, not a list — no search, no pagination — so the
 /// KPI totals are derived here from the fetched balances.
-class MyLeaveBalanceProvider extends ChangeNotifier {
+class MyLeaveBalanceProvider extends ChangeNotifier
+    implements NavigationRestorable {
   final MyLeaveRequestRepository _repository;
 
   MyLeaveBalanceProvider({required MyLeaveRequestRepository repository})
@@ -201,6 +203,19 @@ class MyLeaveBalanceProvider extends ChangeNotifier {
     _selectedCompanyId = _companies.firstOrNull?.id;
     _selectedYear = DateTime.now().year;
     await fetchBalances();
+  }
+  // ── Back navigation ───────────────────────────────────────────────────────
+
+  @override
+  Map<String, Object?>? captureNavigationState() {
+    return {'company': _selectedCompanyId, 'year': _selectedYear};
+  }
+
+  @override
+  void restoreNavigationState(Map<String, Object?> state) {
+    _selectedCompanyId = state['company'] as int?;
+    _selectedYear = (state['year'] as int?) ?? DateTime.now().year;
+    notifyListeners();
   }
 
   void resetDataAndState() {

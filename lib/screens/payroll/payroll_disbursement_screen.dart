@@ -22,6 +22,7 @@ import 'modals/payroll_disbursement_summary_modal.dart';
 import 'utils/payroll_disbursement_cards.dart';
 import 'utils/payroll_disbursement_utils.dart';
 import 'utils/payroll_disbursement_widgets.dart';
+import '../../routes/app_navigation.dart';
 
 /// Payroll Disbursement: the queue. Only runs that still have somebody to pay
 /// — approved, and not yet paid in full — so the list *is* the work left, and a
@@ -64,6 +65,26 @@ class _PayrollDisbursementScreenState extends State<PayrollDisbursementScreen> {
       if (!mounted) return;
       final provider = context.read<PayrollDisbursementProvider>();
       provider.resetDataAndState();
+      // Back navigation returning here brings the user's filters back; any
+      // other visit starts fresh.
+      final restored = AppNavigation.bindRestorable(
+        context,
+        provider,
+        extra: () => {
+          'picks': captureFilterPicks({
+            'location': _filterLocationSearchController,
+            'payPeriod': _filterPayPeriodSearchController,
+          }),
+        },
+      );
+      if (restored != null) {
+        provider.restoreNavigationState(restored);
+        restoreFilterPicks(restored['picks'], {
+          'location': _filterLocationSearchController,
+          'payPeriod': _filterPayPeriodSearchController,
+        });
+        setState(() {});
+      }
       await provider.checkActionPermissions(
         context: context,
         forceRefresh: true,

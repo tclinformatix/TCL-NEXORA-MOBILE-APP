@@ -33,6 +33,7 @@ import 'utils/payroll_disbursement_utils.dart';
 import 'utils/payroll_disbursement_widgets.dart';
 import 'utils/payroll_run_widgets.dart';
 import 'utils/tax_utils.dart' show TaxDateField;
+import '../../routes/app_navigation.dart';
 
 enum _RunMenu { costCenters, simulate, exportPayPeriod }
 
@@ -78,6 +79,26 @@ class _PayrollRunScreenState extends State<PayrollRunScreen> {
       if (!mounted) return;
       final provider = context.read<PayrollRunProvider>();
       provider.resetDataAndState();
+      // Back navigation returning here brings the user's filters back; any
+      // other visit starts fresh.
+      final restored = AppNavigation.bindRestorable(
+        context,
+        provider,
+        extra: () => {
+          'picks': captureFilterPicks({
+            'location': _filterLocationSearchController,
+            'payPeriod': _filterPayPeriodSearchController,
+          }),
+        },
+      );
+      if (restored != null) {
+        provider.restoreNavigationState(restored);
+        restoreFilterPicks(restored['picks'], {
+          'location': _filterLocationSearchController,
+          'payPeriod': _filterPayPeriodSearchController,
+        });
+        setState(() {});
+      }
       await provider.checkActionPermissions(
         context: context,
         forceRefresh: true,

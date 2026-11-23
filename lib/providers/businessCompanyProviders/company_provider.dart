@@ -13,11 +13,12 @@ import '../../utils/permission_registry.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import '../../routes/navigation_restorable.dart';
 
 /// The company list: search, two filters (company type, status), pagination,
 /// create and per-record history. Editing lives on the details page
 /// ([CompanyDetailsProvider]); there is no delete (the API has none).
-class CompanyProvider extends ChangeNotifier {
+class CompanyProvider extends ChangeNotifier implements NavigationRestorable {
   final CompanyRepository _repository;
   final GeoData _geo;
 
@@ -280,6 +281,13 @@ class CompanyProvider extends ChangeNotifier {
   }
 
   Future<void> fetchCompanies({int? page}) async {
+    final restoredPage = _takeRestoredPage();
+    if (page == null && restoredPage != null && restoredPage != 1) {
+      await fetchCompanies(page: restoredPage);
+      // The data may have shrunk since the page was left.
+      if (_listStatus == DataUiStatus.error) await fetchCompanies(page: 1);
+      return;
+    }
     final token = ++_listToken;
     _listStatus = DataUiStatus.loading;
     _listError = null;
@@ -392,9 +400,41 @@ class CompanyProvider extends ChangeNotifier {
     _lastHistoryByIdId = null;
   }
 
+  // ── Back navigation ───────────────────────────────────────────────────────
+
+  /// The page the list was on, used once by the first list fetch after a
+  /// restore (a page that no longer exists falls back to the first).
+  int? _restoredPage;
+
+  int? _takeRestoredPage() {
+    final page = _restoredPage;
+    _restoredPage = null;
+    return page;
+  }
+
+  @override
+  Map<String, Object?>? captureNavigationState() {
+    return {
+      'page': _currentPage ?? _restoredPage,
+      'companyType': _selectedCompanyType,
+      'status': _selectedStatus,
+      'search': _searchQuery,
+    };
+  }
+
+  @override
+  void restoreNavigationState(Map<String, Object?> state) {
+    _selectedCompanyType = state['companyType'] as String?;
+    _selectedStatus = state['status'] as String?;
+    _searchQuery = state['search'] as String?;
+    _restoredPage = state['page'] as int?;
+    notifyListeners();
+  }
+
   // ── Reset ─────────────────────────────────────────────────────────────────
 
   void resetDataAndState() {
+    _restoredPage = null;
     _listToken++;
 
     _permissionStatus = DataUiStatus.initial;

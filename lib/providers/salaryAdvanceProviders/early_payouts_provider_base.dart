@@ -12,6 +12,7 @@ import '../../widgets/general/show_toast_message.dart';
 import '../authProviders/auth_provider.dart';
 import '../leaveManagementProviders/paged_option_list.dart';
 import '../permissions_provider.dart';
+import '../../routes/navigation_restorable.dart';
 
 /// State shared by the two early-payout list screens (My Early Payouts and
 /// Employee Early Payouts): permissions, the Company / Payroll Run / Status
@@ -24,7 +25,8 @@ import '../permissions_provider.dart';
 /// the payroll run through [clearRunScopedFilters] / [loadRunScopedFilterOptions]
 /// and [employeeFilterId]. Update / submit / delete / PDF belong to the details
 /// provider ([EarlyPayoutDetailsProviderBase]).
-abstract class EarlyPayoutsProviderBase extends ChangeNotifier {
+abstract class EarlyPayoutsProviderBase extends ChangeNotifier
+    implements NavigationRestorable {
   @protected
   final EarlyPayoutRepositoryBase repository;
   final String permissionFeature;
@@ -328,6 +330,13 @@ abstract class EarlyPayoutsProviderBase extends ChangeNotifier {
   // ── List fetch + pagination ───────────────────────────────────────────────
 
   Future<void> fetchRequests({int? page}) async {
+    final restoredPage = _takeRestoredPage();
+    if (page == null && restoredPage != null && restoredPage != 1) {
+      await fetchRequests(page: restoredPage);
+      // The data may have shrunk since the page was left.
+      if (_listStatus == DataUiStatus.error) await fetchRequests(page: 1);
+      return;
+    }
     final serial = ++_listSerial;
     _listStatus = DataUiStatus.loading;
     _listError = null;
@@ -431,9 +440,43 @@ abstract class EarlyPayoutsProviderBase extends ChangeNotifier {
 
   // ── Reset ─────────────────────────────────────────────────────────────────
 
+  // ── Back navigation ───────────────────────────────────────────────────────
+
+  /// The page the list was on, used once by the first list fetch after a
+  /// restore (a page that no longer exists falls back to the first).
+  int? _restoredPage;
+
+  int? _takeRestoredPage() {
+    final page = _restoredPage;
+    _restoredPage = null;
+    return page;
+  }
+
+  @override
+  Map<String, Object?>? captureNavigationState() {
+    return {
+      'page': _currentPage ?? _restoredPage,
+      'company': _selectedCompanyId,
+      'run': _selectedRunId,
+      'status': _selectedStatus,
+      'search': _searchQuery,
+    };
+  }
+
+  @override
+  void restoreNavigationState(Map<String, Object?> state) {
+    _selectedCompanyId = state['company'] as int?;
+    _selectedRunId = state['run'] as int?;
+    _selectedStatus = state['status'] as String?;
+    _searchQuery = (state['search'] as String?) ?? '';
+    _restoredPage = state['page'] as int?;
+    notifyListeners();
+  }
+
   /// Clears every field. A subclass resets its own state first, then calls this
   /// so listeners are notified once.
   void resetDataAndState() {
+    _restoredPage = null;
     _permissions.clear();
     _permissionStatus = DataUiStatus.initial;
 

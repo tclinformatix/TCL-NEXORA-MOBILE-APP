@@ -28,6 +28,7 @@ import '../../widgets/general/no_permission.dart';
 import '../../widgets/general/pagination_navigation_widget.dart';
 import '../../widgets/loaders/skeleton/filters_list_skeleton_loader.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
+import '../../routes/app_navigation.dart';
 
 final _displayFmt = DateFormat('MMM dd, yyyy hh:mm a');
 final _isoFmt = DateFormat("yyyy-MM-dd'T'HH:mm:ss");
@@ -40,25 +41,27 @@ String _formatDate(String? dateStr) {
   return DateFormat('MMM dd, yyyy').format(dt.toLocal());
 }
 
-const _poStatusOptions = {
-  'true': 'PO Raised',
-  'false': 'Pending PO',
-};
+const _poStatusOptions = {'true': 'PO Raised', 'false': 'Pending PO'};
 
 class ApprovedRequisitionListScreen extends StatefulWidget {
   const ApprovedRequisitionListScreen({super.key});
 
   @override
-  State<ApprovedRequisitionListScreen> createState() => _ApprovedRequisitionListScreenState();
+  State<ApprovedRequisitionListScreen> createState() =>
+      _ApprovedRequisitionListScreenState();
 }
 
-class _ApprovedRequisitionListScreenState extends State<ApprovedRequisitionListScreen> {
+class _ApprovedRequisitionListScreenState
+    extends State<ApprovedRequisitionListScreen> {
   final TextEditingController _jumpController = TextEditingController();
   final TextEditingController _searchController = TextEditingController();
 
-  final TextEditingController _filterProjectSearchController = TextEditingController();
-  final TextEditingController _filterApprovalDateFromController = TextEditingController();
-  final TextEditingController _filterApprovalDateToController = TextEditingController();
+  final TextEditingController _filterProjectSearchController =
+      TextEditingController();
+  final TextEditingController _filterApprovalDateFromController =
+      TextEditingController();
+  final TextEditingController _filterApprovalDateToController =
+      TextEditingController();
 
   DateTime? _filterApprovalDateFrom;
   DateTime? _filterApprovalDateTo;
@@ -71,12 +74,24 @@ class _ApprovedRequisitionListScreenState extends State<ApprovedRequisitionListS
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final provider = context.read<ApprovedRequisitionListProvider>();
       provider.resetDataAndState();
+      // Back navigation returning here brings the user's filters back; any
+      // other visit starts fresh.
+      final restored = AppNavigation.bindRestorable(context, provider);
+      if (restored != null) {
+        provider.restoreNavigationState(restored);
+        setState(() {});
+      }
 
       final initialTo = DateTime.now();
       _filterApprovalDateTo = initialTo.toLocal();
-      _filterApprovalDateToController.text = _displayFmt.format(_filterApprovalDateTo!);
+      _filterApprovalDateToController.text = _displayFmt.format(
+        _filterApprovalDateTo!,
+      );
 
-      await provider.checkActionPermissions(context: context, forceRefresh: true);
+      await provider.checkActionPermissions(
+        context: context,
+        forceRefresh: true,
+      );
       if (!mounted) return;
       if (!provider.hasViewPermission) return;
       await provider.fetchUtils();
@@ -154,7 +169,11 @@ class _ApprovedRequisitionListScreenState extends State<ApprovedRequisitionListS
     if (pickedDate == null || !mounted) return null;
 
     final initDuration = initial != null
-        ? Duration(hours: initial.hour, minutes: initial.minute, seconds: initial.second)
+        ? Duration(
+            hours: initial.hour,
+            minutes: initial.minute,
+            seconds: initial.second,
+          )
         : Duration(hours: now.hour, minutes: now.minute, seconds: now.second);
 
     final pickedDuration = await showCustomTimePicker(
@@ -203,13 +222,15 @@ class _ApprovedRequisitionListScreenState extends State<ApprovedRequisitionListS
       floatingActionButton: provider.listStatus == DataUiStatus.loading
           ? null
           : provider.hasAuditViewModelPermission
-              ? FloatingActionButton(
-                  shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
-                  onPressed: () => _openModelHistoryModal(context),
-                  tooltip: 'View Requisition History',
-                  child: const Icon(Icons.history_rounded),
-                )
-              : null,
+          ? FloatingActionButton(
+              shape: RoundedSuperellipseBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              onPressed: () => _openModelHistoryModal(context),
+              tooltip: 'View Requisition History',
+              child: const Icon(Icons.history_rounded),
+            )
+          : null,
       child: Builder(
         builder: (context) {
           return RefreshIndicator(
@@ -224,7 +245,12 @@ class _ApprovedRequisitionListScreenState extends State<ApprovedRequisitionListS
                   appBarBottomWidget: PreferredSize(
                     preferredSize: const Size.fromHeight(kToolbarHeight + 6),
                     child: Padding(
-                      padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8, top: 6),
+                      padding: const EdgeInsets.only(
+                        left: 16,
+                        right: 16,
+                        bottom: 8,
+                        top: 6,
+                      ),
                       child: CustomTextFormField(
                         controller: _searchController,
                         hint: 'Search requisitions...',
@@ -256,12 +282,17 @@ class _ApprovedRequisitionListScreenState extends State<ApprovedRequisitionListS
                                 requestFocus: false,
                                 enableDrag: false,
                                 scrollControlDisabledMaxHeightRatio: 0.6,
-                                builder: (context) => const RequisitionAnalyticsModal(
-                                  analyticsContext: RequisitionAnalyticsContext.approvedList,
-                                ),
+                                builder: (context) =>
+                                    const RequisitionAnalyticsModal(
+                                      analyticsContext:
+                                          RequisitionAnalyticsContext
+                                              .approvedList,
+                                    ),
                               );
                             },
-                            icon: const Icon(Icons.insert_chart_outlined_rounded),
+                            icon: const Icon(
+                              Icons.insert_chart_outlined_rounded,
+                            ),
                           ),
                         ]
                       : null,
@@ -277,14 +308,19 @@ class _ApprovedRequisitionListScreenState extends State<ApprovedRequisitionListS
                       ),
                     ),
                   ),
-                ] else if (provider.utilsStatus == DataUiStatus.loading || provider.listStatus == DataUiStatus.loading) ...[
-                  const SliverFillRemaining(child: GenericSkeletonLoader(itemCount: 7, itemHeight: 130)),
+                ] else if (provider.utilsStatus == DataUiStatus.loading ||
+                    provider.listStatus == DataUiStatus.loading) ...[
+                  const SliverFillRemaining(
+                    child: GenericSkeletonLoader(itemCount: 7, itemHeight: 130),
+                  ),
                 ] else if (provider.listStatus == DataUiStatus.error) ...[
                   SliverFillRemaining(
                     child: Center(
                       child: Padding(
                         padding: const EdgeInsets.all(16),
-                        child: Text(provider.listError ?? 'Failed to load requisitions'),
+                        child: Text(
+                          provider.listError ?? 'Failed to load requisitions',
+                        ),
                       ),
                     ),
                   ),
@@ -314,9 +350,13 @@ class _ApprovedRequisitionListScreenState extends State<ApprovedRequisitionListS
       builder: (context) => Consumer<ApprovedRequisitionListProvider>(
         builder: (context, provider, _) {
           return AuditHistoryByIdModal(
-            fetchAuditHistory: () => provider.fetchHistoryById(id: id, force: true),
+            fetchAuditHistory: () =>
+                provider.fetchHistoryById(id: id, force: true),
             title: 'Requisition History',
-            moduleHeaderWidget: _historyHeader(context, provider.historyById?.moduleData),
+            moduleHeaderWidget: _historyHeader(
+              context,
+              provider.historyById?.moduleData,
+            ),
             data: provider.historyById,
             status: provider.historyByIdStatus,
             error: provider.historyByIdError,
@@ -326,7 +366,10 @@ class _ApprovedRequisitionListScreenState extends State<ApprovedRequisitionListS
     );
   }
 
-  Widget _historyHeader(BuildContext context, RequisitionHistoryByIdData? data) {
+  Widget _historyHeader(
+    BuildContext context,
+    RequisitionHistoryByIdData? data,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -341,7 +384,9 @@ class _ApprovedRequisitionListScreenState extends State<ApprovedRequisitionListS
           ),
         Text(
           data?.projectName ?? 'N/A',
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+          style: Theme.of(
+            context,
+          ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
         ),
@@ -349,7 +394,10 @@ class _ApprovedRequisitionListScreenState extends State<ApprovedRequisitionListS
     );
   }
 
-  Widget _buildListView(List<RequisitionListItemModel> items, ApprovedRequisitionListProvider provider) {
+  Widget _buildListView(
+    List<RequisitionListItemModel> items,
+    ApprovedRequisitionListProvider provider,
+  ) {
     return SliverPadding(
       padding: const EdgeInsets.only(bottom: 64),
       sliver: SliverList.builder(
@@ -373,10 +421,14 @@ class _ApprovedRequisitionListScreenState extends State<ApprovedRequisitionListS
   Widget _buildFilters() {
     return LayoutBuilder(
       builder: (context, constraints) {
-        double filterWidth = constraints.maxWidth > 600 ? 300 : constraints.maxWidth;
+        double filterWidth = constraints.maxWidth > 600
+            ? 300
+            : constraints.maxWidth;
         return Consumer<ApprovedRequisitionListProvider>(
           builder: (context, provider, _) {
-            final companyValues = provider.filterCompanies.map((e) => e.companyName).toList();
+            final companyValues = provider.filterCompanies
+                .map((e) => e.companyName)
+                .toList();
             final projectValues = provider.filterProjects
                 .map((e) => '${e.projectName} (${e.projectCode})')
                 .toList();
@@ -397,7 +449,10 @@ class _ApprovedRequisitionListScreenState extends State<ApprovedRequisitionListS
                 : _poStatusOptions[provider.selectedRaisedForPo.toString()];
 
             return ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: constraints.maxHeight, maxWidth: filterWidth),
+              constraints: BoxConstraints(
+                maxHeight: constraints.maxHeight,
+                maxWidth: filterWidth,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -410,7 +465,8 @@ class _ApprovedRequisitionListScreenState extends State<ApprovedRequisitionListS
                             children: [
                               const Expanded(child: Text('Filters')),
                               IconButton(
-                                onPressed: () => Scaffold.of(context).closeEndDrawer(),
+                                onPressed: () =>
+                                    Scaffold.of(context).closeEndDrawer(),
                                 icon: const Icon(Icons.close),
                               ),
                             ],
@@ -427,10 +483,13 @@ class _ApprovedRequisitionListScreenState extends State<ApprovedRequisitionListS
                         children: [
                           if (provider.utilsStatus == DataUiStatus.loading) ...[
                             const FiltersListSkeletonLoader(itemCount: 5),
-                          ] else if (provider.utilsStatus == DataUiStatus.error) ...[
+                          ] else if (provider.utilsStatus ==
+                              DataUiStatus.error) ...[
                             OutlinedErrorCard(
                               title: 'Filter Data Error',
-                              message: provider.utilsError ?? 'Failed to load filter data',
+                              message:
+                                  provider.utilsError ??
+                                  'Failed to load filter data',
                               isExpanded: true,
                             ),
                           ] else ...[
@@ -443,8 +502,13 @@ class _ApprovedRequisitionListScreenState extends State<ApprovedRequisitionListS
                               selectedValue: selectedCompanyName,
                               values: companyValues,
                               onChanged: (value) {
-                                if (value == null) { provider.selectCompany(null); return; }
-                                final match = provider.filterCompanies.where((c) => c.companyName == value).firstOrNull;
+                                if (value == null) {
+                                  provider.selectCompany(null);
+                                  return;
+                                }
+                                final match = provider.filterCompanies
+                                    .where((c) => c.companyName == value)
+                                    .firstOrNull;
                                 provider.selectCompany(match?.id);
                               },
                             ),
@@ -460,9 +524,16 @@ class _ApprovedRequisitionListScreenState extends State<ApprovedRequisitionListS
                               selectedValue: selectedProjectDisplay,
                               values: projectValues,
                               onChanged: (value) {
-                                if (value == null) { provider.selectProject(null); return; }
+                                if (value == null) {
+                                  provider.selectProject(null);
+                                  return;
+                                }
                                 final match = provider.filterProjects
-                                    .where((p) => '${p.projectName} (${p.projectCode})' == value)
+                                    .where(
+                                      (p) =>
+                                          '${p.projectName} (${p.projectCode})' ==
+                                          value,
+                                    )
                                     .firstOrNull;
                                 provider.selectProject(match?.projectCode);
                               },
@@ -478,8 +549,13 @@ class _ApprovedRequisitionListScreenState extends State<ApprovedRequisitionListS
                               selectedValue: selectedPriorityDisplay,
                               values: priorityValues,
                               onChanged: (value) {
-                                if (value == null) { provider.selectPriority(null); return; }
-                                final match = provider.priorityMap.entries.where((e) => e.value == value).firstOrNull;
+                                if (value == null) {
+                                  provider.selectPriority(null);
+                                  return;
+                                }
+                                final match = provider.priorityMap.entries
+                                    .where((e) => e.value == value)
+                                    .firstOrNull;
                                 provider.selectPriority(match?.key);
                               },
                             ),
@@ -494,8 +570,13 @@ class _ApprovedRequisitionListScreenState extends State<ApprovedRequisitionListS
                               selectedValue: selectedPoStatusDisplay,
                               values: poStatusValues,
                               onChanged: (value) {
-                                if (value == null) { provider.selectRaisedForPo(null); return; }
-                                final match = _poStatusOptions.entries.where((e) => e.value == value).firstOrNull;
+                                if (value == null) {
+                                  provider.selectRaisedForPo(null);
+                                  return;
+                                }
+                                final match = _poStatusOptions.entries
+                                    .where((e) => e.value == value)
+                                    .firstOrNull;
                                 if (match == null) return;
                                 provider.selectRaisedForPo(match.key == 'true');
                               },
@@ -507,26 +588,41 @@ class _ApprovedRequisitionListScreenState extends State<ApprovedRequisitionListS
                               label: 'Approval Date From',
                               hint: 'Select date & time',
                               isReadOnly: true,
-                              suffixIcon: _filterApprovalDateFromController.text.isNotEmpty
+                              suffixIcon:
+                                  _filterApprovalDateFromController
+                                      .text
+                                      .isNotEmpty
                                   ? IconButton(
-                                      icon: const Icon(Icons.close_rounded, size: 18),
+                                      icon: const Icon(
+                                        Icons.close_rounded,
+                                        size: 18,
+                                      ),
                                       onPressed: () {
                                         setState(() {
                                           _filterApprovalDateFrom = null;
-                                          _filterApprovalDateFromController.clear();
+                                          _filterApprovalDateFromController
+                                              .clear();
                                         });
                                         provider.selectApprovalDateFrom(null);
                                       },
                                     )
-                                  : const Icon(Icons.calendar_today_outlined, size: 18),
+                                  : const Icon(
+                                      Icons.calendar_today_outlined,
+                                      size: 18,
+                                    ),
                               onTap: () async {
-                                final picked = await _pickDateTime(initial: _filterApprovalDateFrom);
+                                final picked = await _pickDateTime(
+                                  initial: _filterApprovalDateFrom,
+                                );
                                 if (picked == null || !mounted) return;
                                 setState(() {
                                   _filterApprovalDateFrom = picked;
-                                  _filterApprovalDateFromController.text = _displayFmt.format(picked);
+                                  _filterApprovalDateFromController.text =
+                                      _displayFmt.format(picked);
                                 });
-                                provider.selectApprovalDateFrom(_isoFmt.format(picked));
+                                provider.selectApprovalDateFrom(
+                                  _isoFmt.format(picked),
+                                );
                               },
                             ),
 
@@ -536,7 +632,10 @@ class _ApprovedRequisitionListScreenState extends State<ApprovedRequisitionListS
                               label: 'Approval Date To',
                               hint: 'Select date & time',
                               isReadOnly: true,
-                              suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
+                              suffixIcon: const Icon(
+                                Icons.calendar_today_outlined,
+                                size: 18,
+                              ),
                               onTap: () async {
                                 final picked = await _pickDateTime(
                                   initial: _filterApprovalDateTo,
@@ -545,9 +644,12 @@ class _ApprovedRequisitionListScreenState extends State<ApprovedRequisitionListS
                                 if (picked == null || !mounted) return;
                                 setState(() {
                                   _filterApprovalDateTo = picked;
-                                  _filterApprovalDateToController.text = _displayFmt.format(picked);
+                                  _filterApprovalDateToController.text =
+                                      _displayFmt.format(picked);
                                 });
-                                provider.selectApprovalDateTo(_isoFmt.format(picked));
+                                provider.selectApprovalDateTo(
+                                  _isoFmt.format(picked),
+                                );
                               },
                             ),
 
@@ -564,7 +666,8 @@ class _ApprovedRequisitionListScreenState extends State<ApprovedRequisitionListS
                                     _filterApprovalDateTo = now;
                                     _filterProjectSearchController.clear();
                                     _filterApprovalDateFromController.clear();
-                                    _filterApprovalDateToController.text = _displayFmt.format(now);
+                                    _filterApprovalDateToController.text =
+                                        _displayFmt.format(now);
                                     _searchController.clear();
                                   });
                                 },
@@ -587,7 +690,8 @@ class _ApprovedRequisitionListScreenState extends State<ApprovedRequisitionListS
 
   Widget _noItemsView() {
     final provider = context.read<ApprovedRequisitionListProvider>();
-    final isFiltered = _searchController.text.isNotEmpty ||
+    final isFiltered =
+        _searchController.text.isNotEmpty ||
         provider.selectedProjectCode != null ||
         provider.selectedPriority != null ||
         provider.selectedRaisedForPo != null ||
@@ -601,11 +705,20 @@ class _ApprovedRequisitionListScreenState extends State<ApprovedRequisitionListS
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(isFiltered ? Icons.search_off_rounded : Icons.receipt_long_outlined, size: 60),
+              Icon(
+                isFiltered
+                    ? Icons.search_off_rounded
+                    : Icons.receipt_long_outlined,
+                size: 60,
+              ),
               const SizedBox(height: 12),
               Text(
-                isFiltered ? 'No Results Found' : 'No Approved Requisitions Found',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+                isFiltered
+                    ? 'No Results Found'
+                    : 'No Approved Requisitions Found',
+                style: Theme.of(
+                  context,
+                ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 8),
@@ -631,7 +744,9 @@ class _ApprovedRequisitionListScreenState extends State<ApprovedRequisitionListS
           padding: const EdgeInsets.all(16),
           child: Text(
             'No Company Selected.\nSelect a company from filters to load Requisitions.',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
             textAlign: TextAlign.center,
           ),
         ),

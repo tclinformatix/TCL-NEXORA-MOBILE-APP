@@ -20,6 +20,7 @@ import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import 'utils/employee_widgets.dart';
 import 'utils/working_location_transfer_widgets.dart';
+import '../../routes/app_navigation.dart';
 
 /// The list screen both transfer features are built on: a paginated list with a
 /// Status filter and a create action. My Working Location Transfer Requests and
@@ -67,6 +68,10 @@ class WorkingLocationTransfersListScreen extends StatefulWidget {
   final Object Function(int transferId)? detailsArguments;
 
   final List<Widget> Function(double width)? leadingFilters;
+
+  /// The pick memory of the wrapper's own filter dropdowns, kept in the
+  /// navigation snapshot alongside the screen's.
+  final Map<String, TextEditingController> pickControllers;
   final VoidCallback? onFiltersReset;
   final List<ActionButton> extraFabActions;
   final void Function(WorkingLocationTransferListItem transfer)? onViewHistory;
@@ -88,6 +93,7 @@ class WorkingLocationTransfersListScreen extends StatefulWidget {
     this.showEmployee = false,
     this.detailsArguments,
     this.leadingFilters,
+    this.pickControllers = const {},
     this.onFiltersReset,
     this.extraFabActions = const [],
     this.onViewHistory,
@@ -113,6 +119,21 @@ class _WorkingLocationTransfersListScreenState
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       _provider.resetDataAndState();
+      // Back navigation returning here brings the user's filters back; any
+      // other visit starts fresh.
+      final restored = AppNavigation.bindRestorable(
+        context,
+        _provider,
+        extra: () => {
+          'picks': captureFilterPicks({...widget.pickControllers}),
+        },
+      );
+      if (restored != null) {
+        _provider.restoreNavigationState(restored);
+        _searchController.text = restored['search'] as String? ?? '';
+        restoreFilterPicks(restored['picks'], {...widget.pickControllers});
+        setState(() {});
+      }
       await _provider.checkActionPermissions(
         context: context,
         forceRefresh: true,

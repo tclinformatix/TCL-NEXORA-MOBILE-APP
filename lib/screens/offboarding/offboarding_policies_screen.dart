@@ -25,6 +25,7 @@ import '../app_shell.dart';
 import 'modals/offboarding_policy_form_modal.dart';
 import 'utils/offboarding_policy_widgets.dart';
 import 'utils/offboarding_widgets.dart';
+import '../../routes/app_navigation.dart';
 
 /// The list screen both notice-policy features are built on — Resignation Policy
 /// and Termination Policy are the same feature under two names: a searchable,
@@ -81,6 +82,14 @@ class _OffboardingPoliciesScreenState extends State<OffboardingPoliciesScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       _provider.resetDataAndState();
+      // Back navigation returning here brings the user's filters back; any
+      // other visit starts fresh.
+      final restored = AppNavigation.bindRestorable(context, _provider);
+      if (restored != null) {
+        _provider.restoreNavigationState(restored);
+        _searchController.text = restored['search'] as String? ?? '';
+        setState(() {});
+      }
       await _provider.checkActionPermissions(
         context: context,
         forceRefresh: true,

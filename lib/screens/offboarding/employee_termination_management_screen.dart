@@ -29,6 +29,7 @@ import '../app_shell.dart';
 import 'modals/termination_form_modal.dart';
 import 'utils/offboarding_widgets.dart';
 import 'utils/termination_widgets.dart';
+import '../../routes/app_navigation.dart';
 
 /// Employee Termination Management: a company's terminations as HR files them. A
 /// searchable, paginated list with a Company filter that scopes the Employee and
@@ -75,6 +76,33 @@ class _EmployeeTerminationManagementScreenState
       if (!mounted) return;
       final provider = _provider;
       provider.resetDataAndState();
+      // Back navigation returning here brings the user's filters back; any
+      // other visit starts fresh.
+      final restored = AppNavigation.bindRestorable(
+        context,
+        provider,
+        extra: () => {
+          'picks': captureFilterPicks({
+            'employee': _employeeSearchController,
+            'policy': _policySearchController,
+            'type': _typeSearchController,
+            'reason': _reasonSearchController,
+            'initiatedBy': _initiatedBySearchController,
+          }),
+        },
+      );
+      if (restored != null) {
+        provider.restoreNavigationState(restored);
+        _searchController.text = restored['search'] as String? ?? '';
+        restoreFilterPicks(restored['picks'], {
+          'employee': _employeeSearchController,
+          'policy': _policySearchController,
+          'type': _typeSearchController,
+          'reason': _reasonSearchController,
+          'initiatedBy': _initiatedBySearchController,
+        });
+        setState(() {});
+      }
       await provider.checkActionPermissions(
         context: context,
         forceRefresh: true,

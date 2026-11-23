@@ -34,6 +34,7 @@ import 'modals/employee_pay_item_bulk_assign_modal.dart';
 import 'modals/employee_pay_item_form_modal.dart';
 import 'utils/employee_pay_item_utils.dart';
 import 'utils/employee_widgets.dart';
+import '../../routes/app_navigation.dart';
 
 /// The list of Employee Benefits or Employee Deductions: the allowances and
 /// deductions each employee carries. One screen for both, driven by [config]
@@ -93,6 +94,21 @@ class _EmployeePayItemsScreenState<P extends EmployeePayItemsProvider>
       if (!mounted) return;
       final provider = context.read<P>();
       provider.resetDataAndState();
+      // Back navigation returning here brings the user's filters back; any
+      // other visit starts fresh.
+      final restored = AppNavigation.bindRestorable(
+        context,
+        provider,
+        extra: () => {
+          'picks': captureFilterPicks({'type': _typeSearchController}),
+        },
+      );
+      if (restored != null) {
+        provider.restoreNavigationState(restored);
+        _searchController.text = restored['search'] as String? ?? '';
+        restoreFilterPicks(restored['picks'], {'type': _typeSearchController});
+        setState(() {});
+      }
       await provider.checkActionPermissions(
         context: context,
         forceRefresh: true,

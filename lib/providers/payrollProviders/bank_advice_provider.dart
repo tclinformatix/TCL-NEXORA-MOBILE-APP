@@ -10,6 +10,7 @@ import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import '../../routes/navigation_restorable.dart';
 
 const String _networkError =
     'Network error. Please check your connection and try again.';
@@ -96,7 +97,8 @@ class BankAdvicePermissions {
 /// Letters are *raised from a payroll run*, never here — the schedule has to
 /// come from what payroll calculated or the letter stops being evidence of it
 /// — so this lists, filters and opens.
-class BankAdviceProvider extends ChangeNotifier {
+class BankAdviceProvider extends ChangeNotifier
+    implements NavigationRestorable {
   final BankAdviceRepository _repository;
 
   BankAdviceProvider({
@@ -183,6 +185,28 @@ class BankAdviceProvider extends ChangeNotifier {
   DataUiStatus get listStatus => _listStatus;
   String? get listError => _listError;
   List<BankAdviceSummary> get advices => _advices;
+  // ── Back navigation ───────────────────────────────────────────────────────
+
+  @override
+  Map<String, Object?>? captureNavigationState() {
+    return {
+      'company': _selectedCompanyId,
+      'status': _status,
+      'fromDate': _fromDate,
+      'toDate': _toDate,
+      'search': _search,
+    };
+  }
+
+  @override
+  void restoreNavigationState(Map<String, Object?> state) {
+    _selectedCompanyId = state['company'] as int?;
+    _status = (state['status'] as String?) ?? '';
+    _fromDate = (state['fromDate'] as String?) ?? '';
+    _toDate = (state['toDate'] as String?) ?? '';
+    _search = (state['search'] as String?) ?? '';
+    notifyListeners();
+  }
 
   void resetDataAndState() {
     _listToken++;

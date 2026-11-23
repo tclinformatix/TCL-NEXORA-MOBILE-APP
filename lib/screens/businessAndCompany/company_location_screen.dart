@@ -29,6 +29,7 @@ import '../app_shell.dart';
 import 'modals/company_location_modals.dart';
 import 'utils/company_group_utils.dart';
 import 'utils/company_location_utils.dart';
+import '../../routes/app_navigation.dart';
 
 /// Company Location (`company-location`): the locations of one company, with
 /// search (name, code, short name, city, and the stored type / country codes)
@@ -57,6 +58,14 @@ class _CompanyLocationScreenState extends State<CompanyLocationScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final provider = context.read<CompanyLocationProvider>();
       provider.resetDataAndState();
+      // Back navigation returning here brings the user's filters back; any
+      // other visit starts fresh.
+      final restored = AppNavigation.bindRestorable(context, provider);
+      if (restored != null) {
+        provider.restoreNavigationState(restored);
+        _searchController.text = restored['search'] as String? ?? '';
+        setState(() {});
+      }
       await provider.checkActionPermissions(
         context: context,
         forceRefresh: true,

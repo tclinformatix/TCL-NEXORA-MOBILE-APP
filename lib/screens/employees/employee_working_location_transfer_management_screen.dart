@@ -144,6 +144,11 @@ class _EmployeeWorkingLocationTransferManagementScreenState
     final repository = context
         .read<EmployeeWorkingLocationTransferRepository>();
     return WorkingLocationTransfersListScreen(
+      pickControllers: {
+        'employee': _filterEmployeeSearchController,
+        'currentLocation': _filterCurrentLocationSearchController,
+        'transferredLocation': _filterTransferredLocationSearchController,
+      },
       provider: provider,
       title: 'Working Location Transfers',
       subtitle: provider.selectedCompany?.name,
