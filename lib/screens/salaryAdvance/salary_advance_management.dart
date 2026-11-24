@@ -85,11 +85,23 @@ class _SalaryAdvanceManagementState extends State<SalaryAdvanceManagement> {
       provider.resetDataAndState();
       // Back navigation returning here brings the user's filters back; any
       // other visit starts fresh.
-      final restored = AppNavigation.bindRestorable(context, provider, extra: () => {'picks': captureFilterPicks({'employee': _filterEmployeeSearchController, 'payPeriod': _filterPayPeriodSearchController})});
+      final restored = AppNavigation.bindRestorable(
+        context,
+        provider,
+        extra: () => {
+          'picks': captureFilterPicks({
+            'employee': _filterEmployeeSearchController,
+            'payPeriod': _filterPayPeriodSearchController,
+          }),
+        },
+      );
       if (restored != null) {
         provider.restoreNavigationState(restored);
         _searchController.text = restored['search'] as String? ?? '';
-        restoreFilterPicks(restored['picks'], {'employee': _filterEmployeeSearchController, 'payPeriod': _filterPayPeriodSearchController});
+        restoreFilterPicks(restored['picks'], {
+          'employee': _filterEmployeeSearchController,
+          'payPeriod': _filterPayPeriodSearchController,
+        });
         setState(() {});
       }
       await provider.checkActionPermissions(
@@ -475,7 +487,9 @@ class _SalaryAdvanceManagementState extends State<SalaryAdvanceManagement> {
                               provider.hasExportPermission)
                             PopupMenuButton(
                               tooltip: 'More',
-                              style: IconButton.styleFrom(visualDensity: VisualDensity.compact),
+                              style: IconButton.styleFrom(
+                                visualDensity: VisualDensity.compact,
+                              ),
                               itemBuilder: (context) => [
                                 if (provider.hasDisbursePermission)
                                   PopupMenuItem(
@@ -957,6 +971,16 @@ class SalaryAdvanceListCard extends StatelessWidget {
                                   context,
                                 ).textTheme.labelLarge?.fontSize,
                               ),
+                              // Its period's payroll is approved: open it to
+                              // pay it as part of the salary.
+                              if (item.canConvert)
+                                GenericChip(
+                                  label: 'Convert to salary',
+                                  color: Colors.blue,
+                                  fontSize: Theme.of(
+                                    context,
+                                  ).textTheme.labelLarge?.fontSize,
+                                ),
                             ],
                           ),
                         ),

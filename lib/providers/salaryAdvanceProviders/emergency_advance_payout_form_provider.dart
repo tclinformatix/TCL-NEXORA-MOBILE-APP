@@ -310,12 +310,14 @@ class EmergencyAdvancePayoutFormProvider extends ChangeNotifier {
   String? get submitError => _submitError;
 
   /// Records the request and returns the saved record (null on failure — see
-  /// [submitError]). Nothing is paid; the record starts unresolved. [amount] is
-  /// held to the creation state's maximum here and again on the server.
+  /// [submitError]). Nothing is paid; the record starts unresolved. [amount]
+  /// above the creation state's predicted maximum is recorded only with
+  /// [acknowledgeOverCap] (the user confirmed it).
   Future<EmergencyAdvancePayoutDetail?> submit({
     required double amount,
     required String reason,
     required String remarks,
+    bool acknowledgeOverCap = false,
   }) async {
     final companyId = _companyId;
     final employeeId = _employeeId;
@@ -340,6 +342,7 @@ class EmergencyAdvancePayoutFormProvider extends ChangeNotifier {
         amount: amount,
         reason: reason,
         remarks: remarks,
+        acknowledgeOverCap: acknowledgeOverCap,
       );
       _submitStatus = DataUiStatus.loaded;
       notifyListeners();

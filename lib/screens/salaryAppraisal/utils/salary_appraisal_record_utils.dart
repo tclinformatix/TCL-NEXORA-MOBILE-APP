@@ -14,6 +14,8 @@ import 'salary_increment_utils.dart';
 Color salaryAppraisalTypeColor(String type) => switch (type.toLowerCase()) {
   salaryAppraisalIncrement => Colors.green,
   salaryAppraisalDecrement => AppTheme.dangerColor,
+  // The salary stays (a promotion or demotion on the same pay).
+  salaryAppraisalNoChange => Colors.blueGrey,
   _ => Colors.grey,
 };
 
@@ -281,6 +283,13 @@ class SalaryAppraisalListCard extends StatelessWidget {
                   spacing: 8,
                   runSpacing: 4,
                   children: [
+                    // A promotion or demotion says what changes beyond the pay.
+                    if (salaryActionChangesDesignation(record.actionType))
+                      GenericChip(
+                        label: record.actionTypeDisplay,
+                        color: Colors.indigo,
+                        fontSize: chipFontSize,
+                      ),
                     GenericChip(
                       label: record.appraisalTypeDisplay.isEmpty
                           ? 'Appraisal'

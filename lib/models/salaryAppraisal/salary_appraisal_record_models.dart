@@ -39,6 +39,44 @@ List<Map<String, dynamic>> _maps(dynamic raw) =>
 const String salaryAppraisalIncrement = 'increment';
 const String salaryAppraisalDecrement = 'decrement';
 
+/// The salary stays as it is - a promotion or demotion that only moves the
+/// designation. The server derives it when the final salary equals the current
+/// one.
+const String salaryAppraisalNoChange = 'no_change';
+
+/// What an appraisal applies (`action_type`): a promotion or demotion must move
+/// the employee to another designation (the salary may stay); a salary change
+/// must change the salary.
+const String salaryActionSalaryChange = 'salary_change';
+const String salaryActionPromotion = 'promotion';
+const String salaryActionDemotion = 'demotion';
+
+/// The action types, used until (and unless) the utils endpoint sends the list.
+const List<SalaryTypeChoice> defaultSalaryAppraisalActionTypes = [
+  SalaryTypeChoice(salaryActionSalaryChange, 'Salary Change'),
+  SalaryTypeChoice(salaryActionPromotion, 'Promotion'),
+  SalaryTypeChoice(salaryActionDemotion, 'Demotion'),
+];
+
+/// Whether [actionType] moves the employee to another designation.
+bool salaryActionChangesDesignation(String actionType) =>
+    actionType == salaryActionPromotion || actionType == salaryActionDemotion;
+
+/// "salary_change" -> "Salary Change", for an action the server sent no label for.
+String salaryAppraisalActionLabel(String actionType) {
+  for (final choice in defaultSalaryAppraisalActionTypes) {
+    if (choice.value == actionType) return choice.label;
+  }
+  return actionType.isEmpty
+      ? ''
+      : actionType
+            .split('_')
+            .map(
+              (w) => w.isEmpty ? w : '${w[0].toUpperCase()}${w.substring(1)}',
+            )
+            .join(' ');
+}
+
 /// The percentage an approval may set (the web's input `max`). HR's create /
 /// edit form no longer takes a percentage: it sends the final salary.
 const double salaryAppraisalMaxPercentage = 1000;
@@ -51,6 +89,7 @@ const double salaryAppraisalMaxDecrement = 100;
 const List<SalaryTypeChoice> defaultSalaryAppraisalTypes = [
   SalaryTypeChoice(salaryAppraisalIncrement, 'Increment'),
   SalaryTypeChoice(salaryAppraisalDecrement, 'Decrement'),
+  SalaryTypeChoice(salaryAppraisalNoChange, 'No Change'),
 ];
 
 const String salaryAppraisalPending = 'Pending';
@@ -92,6 +131,14 @@ class SalaryAppraisalListItem {
   final SalaryIncrementEmployee? employee;
   final String appraisalType;
   final String appraisalTypeDisplay;
+
+  /// What the appraisal applies: a promotion, a demotion or a salary change.
+  final String actionType;
+  final String actionTypeDisplay;
+
+  /// The designation titles the list row shows for a promotion or demotion.
+  final String? currentDesignationTitle;
+  final String? finalDesignationTitle;
   final double currentSalary;
   final double changeBy;
   final double finalSalary;
@@ -110,6 +157,10 @@ class SalaryAppraisalListItem {
     required this.employee,
     required this.appraisalType,
     required this.appraisalTypeDisplay,
+    this.actionType = salaryActionSalaryChange,
+    this.actionTypeDisplay = 'Salary Change',
+    this.currentDesignationTitle,
+    this.finalDesignationTitle,
     required this.currentSalary,
     required this.changeBy,
     required this.finalSalary,
@@ -124,6 +175,10 @@ class SalaryAppraisalListItem {
   factory SalaryAppraisalListItem.fromJson(Map<String, dynamic> json) {
     final employee = json['employee_details'];
     final type = (json['appraisal_type'] as String? ?? '').toLowerCase();
+    // Servers that predate promotions send none: a plain salary change.
+    final actionType =
+        (json['action_type'] as String?)?.toLowerCase() ??
+        salaryActionSalaryChange;
     return SalaryAppraisalListItem(
       id: _asInt(json['id']),
       employee: employee is Map<String, dynamic>
@@ -133,6 +188,13 @@ class SalaryAppraisalListItem {
       appraisalTypeDisplay: salaryAppraisalTypeLabel(
         json['appraisal_type_display'] as String? ?? type,
       ),
+      actionType: actionType,
+      actionTypeDisplay:
+          (json['action_type_display'] as String?)?.trim().isNotEmpty == true
+          ? json['action_type_display'] as String
+          : salaryAppraisalActionLabel(actionType),
+      currentDesignationTitle: json['current_designation_title'] as String?,
+      finalDesignationTitle: json['final_designation_title'] as String?,
       currentSalary: _asDouble(json['current_salary']),
       changeBy: _asDouble(json['change_by']),
       finalSalary: _asDouble(json['final_salary']),
@@ -191,6 +253,8 @@ class SalaryAppraisalDetail {
   final SalaryIncrementEmployee? employee;
   final String appraisalType;
   final String appraisalTypeDisplay;
+  final String actionType;
+  final String actionTypeDisplay;
   final double currentSalary;
   final double changeBy;
   final double finalSalary;
@@ -230,6 +294,8 @@ class SalaryAppraisalDetail {
     required this.employee,
     required this.appraisalType,
     required this.appraisalTypeDisplay,
+    this.actionType = salaryActionSalaryChange,
+    this.actionTypeDisplay = 'Salary Change',
     required this.currentSalary,
     required this.changeBy,
     required this.finalSalary,
@@ -260,6 +326,9 @@ class SalaryAppraisalDetail {
     final employee = json['employee_details'];
     final company = json['company_details'];
     final type = (json['appraisal_type'] as String? ?? '').toLowerCase();
+    final actionType =
+        (json['action_type'] as String?)?.toLowerCase() ??
+        salaryActionSalaryChange;
     return SalaryAppraisalDetail(
       id: _asInt(json['id']),
       companyId: company is Map<String, dynamic> ? _asInt(company['id']) : null,
@@ -273,6 +342,11 @@ class SalaryAppraisalDetail {
       appraisalTypeDisplay: salaryAppraisalTypeLabel(
         json['appraisal_type_display'] as String? ?? type,
       ),
+      actionType: actionType,
+      actionTypeDisplay:
+          (json['action_type_display'] as String?)?.trim().isNotEmpty == true
+          ? json['action_type_display'] as String
+          : salaryAppraisalActionLabel(actionType),
       currentSalary: _asDouble(json['current_salary']),
       changeBy: _asDouble(json['change_by']),
       finalSalary: _asDouble(json['final_salary']),

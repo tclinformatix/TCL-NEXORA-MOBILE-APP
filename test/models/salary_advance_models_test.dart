@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show Colors;
 import 'package:nexora/models/salaryAdvance/emergency_advance_payout_models.dart';
 import 'package:nexora/models/salaryAdvance/salary_advance_details_models.dart';
 import 'package:nexora/models/salaryAdvance/salary_advance_management_models.dart';
@@ -136,6 +137,107 @@ void main() {
       expect(isSinglePeriodAdvance(3), isFalse);
       expect(recoveryPlanLabel(1), 'Single period');
       expect(recoveryPlanLabel(3), '3 installments');
+    });
+  });
+
+  group('conversion to a salary payment', () {
+    Map<String, dynamic> conversion({
+      bool available = true,
+      String amount = '20000.00',
+      String undisbursed = '30000.00',
+    }) => {
+      'available': available,
+      'reason': available ? null : 'The salary for this period has been paid.',
+      'amount': amount,
+      'outstanding': '20000.00',
+      'undisbursed': undisbursed,
+      'run': {
+        'id': 9,
+        'name': 'November Payroll',
+        'period': 'November 2026',
+        'net_salary': '60000.00',
+        'amount_paid': '40000.00',
+      },
+    };
+
+    Map<String, dynamic> listRow(Map<String, dynamic>? conversion) => {
+      'id': 5,
+      'employee_id': 'TCL10126',
+      'employee_name': 'Syed Niloy',
+      'advance_amount': '30000.00',
+      'status': 'APPROVED',
+      if (conversion != null) 'conversion': conversion,
+    };
+
+    test('reads what the conversion pays and the run it pays through', () {
+      final parsed = SalaryAdvanceConversion.tryParse(conversion())!;
+
+      expect(parsed.available, isTrue);
+      expect(parsed.amount, 20000);
+      expect(parsed.undisbursed, 30000);
+      expect(parsed.runId, 9);
+      expect(parsed.runName, 'November Payroll');
+      expect(parsed.period, 'November 2026');
+      // The salary owes less than is left of the advance.
+      expect(parsed.isCapped, isTrue);
+    });
+
+    test('a conversion that pays all of what is left is not capped', () {
+      final parsed = SalaryAdvanceConversion.tryParse(
+        conversion(amount: '30000.00'),
+      )!;
+      expect(parsed.isCapped, isFalse);
+    });
+
+    test('no conversion block, no conversion', () {
+      expect(SalaryAdvanceConversion.tryParse(null), isNull);
+      expect(SalaryAdvanceConversion.tryParse('x'), isNull);
+    });
+
+    test('a list row to convert is not disbursable in a batch', () {
+      final open = SalaryAdvanceListItemModel.fromJson(listRow(null));
+      expect(open.canConvert, isFalse);
+      expect(open.isDisbursable, isTrue);
+
+      final toConvert = SalaryAdvanceListItemModel.fromJson(
+        listRow(conversion()),
+      );
+      expect(toConvert.canConvert, isTrue);
+      expect(toConvert.isDisbursable, isFalse);
+
+      // A conversion that is not on offer does not block the batch.
+      final notAvailable = SalaryAdvanceListItemModel.fromJson(
+        listRow(conversion(available: false)),
+      );
+      expect(notAvailable.canConvert, isFalse);
+      expect(notAvailable.isDisbursable, isTrue);
+    });
+
+    test('the answer of a conversion carries the note about a remainder', () {
+      final result = SalaryAdvanceConvertResult.fromJson({
+        'advance_id': 5,
+        'status': 'APPROVED',
+        'converted_amount': '20000.00',
+        'left_on_advance': '10000.00',
+        'note': '10,000.00 was more than the salary still owed.',
+      });
+
+      expect(result.convertedAmount, 20000);
+      expect(result.leftOnAdvance, 10000);
+      expect(result.note, contains('more than the salary'));
+
+      final plain = SalaryAdvanceConvertResult.fromJson({
+        'status': 'CONVERTED',
+        'converted_amount': '30000.00',
+        'left_on_advance': '0.00',
+        'note': null,
+      });
+      expect(plain.note, isNull);
+    });
+
+    test('CONVERTED reads as a status of its own', () {
+      expect(salaryAdvanceStatusLabel('CONVERTED'), 'Converted to Salary');
+      expect(salaryAdvanceStatusColor('CONVERTED'), isNot(Colors.grey));
     });
   });
 

@@ -75,6 +75,7 @@ class SalaryAdvanceVoidAttempt {
       ],
     );
   }
+
   const SalaryAdvanceVoidAttempt.failed()
     : this._(SalaryAdvanceVoidStatus.failed);
 }
@@ -334,6 +335,42 @@ class SalaryAdvanceDetailsProvider extends ChangeNotifier
     );
   }
 
+  /// Pays what is left of the advance as part of its approved salary (see
+  /// `SalaryAdvanceConversion`). On a refusal nothing was paid and the server's
+  /// message is toasted; a note about a remainder that stayed on the advance is
+  /// shown as a warning.
+  Future<bool> convertToSalaryPayment(int id) async {
+    var success = false;
+    try {
+      final result = await _repository.convertToSalaryPayment(id);
+      CustomToast.showToast(
+        result.note ??
+            'Paid ৳${result.convertedAmount.toStringAsFixed(2)} as part of '
+                'the salary.',
+        type: result.note == null ? ToastType.success : ToastType.warning,
+      );
+      success = true;
+    } on ApiException catch (e) {
+      CustomToast.showToast(
+        e.message ?? 'The conversion did not go through. Nothing was paid.',
+        type: ToastType.error,
+      );
+    } catch (_) {
+      CustomToast.showToast(
+        'Network error. Please check your connection and try again.',
+        type: ToastType.error,
+      );
+    }
+    if (success) {
+      await Future.wait([
+        fetchDetails(id, force: true),
+        fetchDisbursements(id, force: true),
+        fetchStats(id, force: true),
+      ]);
+    }
+    return success;
+  }
+
   /// Posts the ERP voucher first and records the disbursement only if it
   /// succeeds; on a refusal nothing changes and ERP's message is toasted.
   Future<bool> disburseAdvance(int id, Map<String, dynamic> payload) async {
@@ -398,7 +435,9 @@ class SalaryAdvanceDetailsProvider extends ChangeNotifier
       CustomToast.showToast(result.summary, type: ToastType.success);
       attempt = SalaryAdvanceVoidAttempt.success(result);
     } on ApiException catch (e) {
-      final shared = voidSiblings ? null : SalaryAdvanceVoidAttempt.fromRefusal(e);
+      final shared = voidSiblings
+          ? null
+          : SalaryAdvanceVoidAttempt.fromRefusal(e);
       if (shared != null) {
         attempt = shared;
       } else {

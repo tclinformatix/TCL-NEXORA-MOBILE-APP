@@ -52,6 +52,7 @@ Color emergencyAdvanceNextActionColor(String key) => switch (key) {
   EmergencyAdvanceNextAction.submitAdvance => Colors.blue,
   EmergencyAdvanceNextAction.awaitApproval => Colors.cyan,
   EmergencyAdvanceNextAction.disburseAdvance => Colors.green,
+  EmergencyAdvanceNextAction.convertAdvance => Colors.teal,
   EmergencyAdvanceNextAction.blocked => Colors.red,
   _ => Colors.grey,
 };
@@ -62,6 +63,7 @@ IconData emergencyAdvanceNextActionIcon(String key) => switch (key) {
   EmergencyAdvanceNextAction.submitAdvance => Icons.send_rounded,
   EmergencyAdvanceNextAction.awaitApproval => Icons.hourglass_top_rounded,
   EmergencyAdvanceNextAction.disburseAdvance => Icons.price_check_rounded,
+  EmergencyAdvanceNextAction.convertAdvance => Icons.swap_horiz_rounded,
   EmergencyAdvanceNextAction.blocked => Icons.block_rounded,
   _ => Icons.check_circle_outline_rounded,
 };
@@ -518,7 +520,7 @@ class _FigureHeader extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [color.withAlpha(30), Colors.blueGrey.withAlpha(40)],
-        )
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -882,19 +884,23 @@ class _EmergencyAdvanceHeadroomCardState
                       if (figures.pendingSamePeriodAdvances > 0)
                         _LedgerRow(
                           label: 'Other advances recovering from it',
-                          value: formatPayrollAmount(figures.pendingSamePeriodAdvances),
+                          value: formatPayrollAmount(
+                            figures.pendingSamePeriodAdvances,
+                          ),
                         ),
                       for (final loan in figures.adjustedLoans)
                         _LedgerRow(
                           label: '${loan.name}: installment adjusted by HR',
                           value:
-                          '${formatPayrollAmount(loan.scheduledAmount)} → '
+                              '${formatPayrollAmount(loan.scheduledAmount)} → '
                               '${formatPayrollAmount(loan.adjustedAmount!)}',
                         ),
                       if (figures.skippedOutstanding > 0)
                         _LedgerRow(
                           label: 'Outstanding not counted in this limit',
-                          value: formatPayrollAmount(figures.skippedOutstanding),
+                          value: formatPayrollAmount(
+                            figures.skippedOutstanding,
+                          ),
                         ),
                       if (figures.carriedForward > 0)
                         _LedgerRow(
@@ -930,7 +936,7 @@ class _EmergencyAdvanceHeadroomCardState
                       isExpanded: true,
                       visualDensity: VisualDensity.compact,
                     ),
-                  if (breakdown != null)...[
+                  if (breakdown != null) ...[
                     const SizedBox(height: 8),
                     Align(
                       alignment: AlignmentDirectional.centerStart,
@@ -1000,8 +1006,8 @@ class _ProjectedPayslipSection extends StatelessWidget {
       decoration: ShapeDecoration(
         shape: RoundedSuperellipseBorder(
           borderRadius: BorderRadius.circular(8),
-          side: BorderSide(color: Theme.of(context).dividerColor.withAlpha(60))
-        )
+          side: BorderSide(color: Theme.of(context).dividerColor.withAlpha(60)),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1027,7 +1033,9 @@ class _ProjectedPayslipSection extends StatelessWidget {
               ),
               IconButton(
                 onPressed: onClose,
-                style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                ),
                 icon: const Icon(Icons.close_rounded, size: 18),
                 tooltip: 'Close',
               ),

@@ -110,6 +110,8 @@ class EmergencyAdvancePayoutDetailsProvider extends ChangeNotifier
     EmergencyAdvanceNextAction.startAdvance => canStartAdvance,
     EmergencyAdvanceNextAction.submitAdvance => canSubmitAdvance,
     EmergencyAdvanceNextAction.disburseAdvance => canDisburseAdvance,
+    // Only opens the advance, where the conversion itself is checked.
+    EmergencyAdvanceNextAction.convertAdvance => canDisburseAdvance,
     _ => false,
   };
 
@@ -202,6 +204,7 @@ class EmergencyAdvancePayoutDetailsProvider extends ChangeNotifier
     double? amount,
     String? reason,
     String? remarks,
+    bool acknowledgeOverCap = false,
   }) async {
     try {
       _details = await _repository.update(
@@ -209,6 +212,7 @@ class EmergencyAdvancePayoutDetailsProvider extends ChangeNotifier
         amount: amount,
         reason: reason,
         remarks: remarks,
+        acknowledgeOverCap: acknowledgeOverCap,
       );
       _detailsStatus = DataUiStatus.loaded;
       CustomToast.showToast(
@@ -261,14 +265,19 @@ class EmergencyAdvancePayoutDetailsProvider extends ChangeNotifier
     Future<EmergencyAdvancePayoutDetail> Function() action, {
     required String successMessage,
     required String failureMessage,
+    String Function(EmergencyAdvancePayoutDetail result)? messageFor,
   }) async {
     if (_acting) return false;
     _setActing(true);
     var success = false;
     try {
-      _details = await action();
+      final result = await action();
+      _details = result;
       _detailsStatus = DataUiStatus.loaded;
-      CustomToast.showToast(successMessage, type: ToastType.success);
+      CustomToast.showToast(
+        messageFor?.call(result) ?? successMessage,
+        type: ToastType.success,
+      );
       success = true;
     } on ApiException catch (e) {
       CustomToast.showToast(e.message ?? failureMessage, type: ToastType.error);
@@ -284,11 +293,20 @@ class EmergencyAdvancePayoutDetailsProvider extends ChangeNotifier
 
   /// Pays the record from the employee's approved payroll (what
   /// `resolution.payAmount` names), posting the payment voucher. The record is
-  /// resolved when this returns true.
+  /// resolved when this returns true — unless the amount confirmed above the
+  /// salary owed left an advance for the rest, which is then still to be
+  /// disbursed.
   Future<bool> payFromPayroll(int id) => _resolve(
     () => _repository.resolveViaPayroll(id),
     successMessage: 'Paid from payroll — the record is resolved',
     failureMessage: 'The payment did not go through. Nothing was paid.',
+    messageFor: (result) {
+      if (result.isResolved)
+        return 'Paid from payroll — the record is resolved';
+      final excess = result.resolution.advance?.id ?? result.excessAdvanceId;
+      return 'Salary paid. Disburse the advance for the rest'
+          '${excess == null ? '' : ' (#$excess)'} to finish the record';
+    },
   );
 
   /// Raises the salary advance that will resolve the record and, with
@@ -321,10 +339,10 @@ class EmergencyAdvancePayoutDetailsProvider extends ChangeNotifier
           type: ToastType.warning,
         );
       } else {
+        // An emergency skips the approval workflow: the server approves the
+        // advance as it is raised, so it is ready to disburse.
         CustomToast.showToast(
-          submitNow
-              ? 'Advance raised and sent for approval'
-              : 'Advance raised as a draft',
+          'Advance raised and approved — disburse it to finish the record',
           type: ToastType.success,
         );
       }

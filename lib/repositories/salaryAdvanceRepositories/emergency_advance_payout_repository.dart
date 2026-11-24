@@ -225,6 +225,7 @@ class EmergencyAdvancePayoutRepository extends SalaryAdvanceRepositoryBase {
     required double amount,
     required String reason,
     String remarks = '',
+    bool acknowledgeOverCap = false,
   }) async {
     final response = await apiService.post(
       ApiEndpoints.emergencyAdvancePayoutCreate,
@@ -235,6 +236,8 @@ class EmergencyAdvancePayoutRepository extends SalaryAdvanceRepositoryBase {
         'amount': _amountParam(amount),
         'reason': reason,
         'remarks': remarks,
+        // An amount above the predicted maximum is refused without it.
+        if (acknowledgeOverCap) 'acknowledge_over_cap': true,
       },
       requiresAuth: true,
       backend: backend,
@@ -297,11 +300,14 @@ class EmergencyAdvancePayoutRepository extends SalaryAdvanceRepositoryBase {
     double? amount,
     String? reason,
     String? remarks,
+    bool acknowledgeOverCap = false,
   }) async {
     final response = await apiService.patch(
       ApiEndpoints.emergencyAdvancePayoutUpdate(id.toString()),
       data: {
         if (amount != null) 'amount': _amountParam(amount),
+        // Needed for an amount above the predicted maximum.
+        if (amount != null && acknowledgeOverCap) 'acknowledge_over_cap': true,
         if (reason != null) 'reason': reason,
         if (remarks != null) 'remarks': remarks,
       },

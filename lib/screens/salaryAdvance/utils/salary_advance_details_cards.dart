@@ -167,7 +167,8 @@ class SalaryAdvanceDetailsCards extends StatelessWidget {
   }
 
   Widget _recoveryCard(BuildContext context, SalaryAdvanceDetailModel details) {
-    final progress = details.recoveredFraction;
+    // A converted advance was paid as salary: it is settled, not recovered.
+    final progress = details.isConverted ? 1.0 : details.recoveredFraction;
     final cleared = (double.tryParse(details.remainingBalance) ?? 0) <= 0;
     final singlePeriod = isSinglePeriodAdvance(details.recoveryInstallments);
     return InfoCardDetailed(
@@ -197,7 +198,11 @@ class SalaryAdvanceDetailsCards extends StatelessWidget {
         InfoRow(
           icon: Icons.playlist_add_check_rounded,
           label: singlePeriod ? 'Recovery Status' : 'Recovered Installments',
-          value: singlePeriod
+          value: details.isConverted
+              ? 'Paid as salary'
+                    '${details.convertedAmount > 0 ? ' (${formatAmount(details.convertedAmount.toString())})' : ''}'
+                    ' — nothing to recover'
+              : singlePeriod
               ? (cleared ? 'Recovered' : 'Awaiting payroll')
               : '${details.recoveredInstallments} / ${details.recoveryInstallments}',
         ),
@@ -236,7 +241,10 @@ class SalaryAdvanceDetailsCards extends StatelessWidget {
                 borderRadius: BorderRadius.circular(6),
                 value: progress,
                 minHeight: 8,
-                color: cleared || details.status == 'RECOVERED'
+                color:
+                    cleared ||
+                        details.isConverted ||
+                        details.status == 'RECOVERED'
                     ? Colors.green
                     : AppTheme.primaryColor,
               ),

@@ -728,6 +728,7 @@ class FakeEmergencyAdvanceRepository
     required double amount,
     required String reason,
     String remarks = '',
+    bool acknowledgeOverCap = false,
   }) {
     createCalls.add({
       'companyId': companyId,
@@ -736,6 +737,7 @@ class FakeEmergencyAdvanceRepository
       'amount': amount,
       'reason': reason,
       'remarks': remarks,
+      'acknowledgeOverCap': acknowledgeOverCap,
     });
     return createResponder?.call() ??
         Future.value(
@@ -775,9 +777,8 @@ class FakeEmergencyAdvanceRepository
           EmergencyAdvancePayoutDetail.fromJson(
             emergencyRecordJson(
               id: id,
-              scenario: submitNow
-                  ? EmergencyScenario.advancePending
-                  : EmergencyScenario.advanceDraft,
+              // An emergency advance is approved as it is raised.
+              scenario: EmergencyScenario.advanceApproved,
             ),
           ),
         );
@@ -789,12 +790,14 @@ class FakeEmergencyAdvanceRepository
     double? amount,
     String? reason,
     String? remarks,
+    bool acknowledgeOverCap = false,
   }) async {
     updateCalls.add({
       'id': id,
       'amount': amount,
       'reason': reason,
       'remarks': remarks,
+      'acknowledgeOverCap': acknowledgeOverCap,
     });
     final error = updateError;
     if (error != null) throw error;

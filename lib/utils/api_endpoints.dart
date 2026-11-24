@@ -1337,6 +1337,9 @@ class ApiEndpoints {
       '$salaryAdvanceManagementBaseUrl/$pk/disbursements/';
   static String salaryAdvanceManagementDisburse(String pk) =>
       '$salaryAdvanceManagementBaseUrl/$pk/disburse/';
+  // Pays what is left of an advance as part of its period's approved salary.
+  static String salaryAdvanceManagementConvertToSalaryPayment(String pk) =>
+      '$salaryAdvanceManagementBaseUrl/$pk/convert-to-salary-payment/';
   // `pk` is the AdvanceDisbursement id, not the salary advance's.
   static String salaryAdvanceManagementVoidDisbursement(String pk) =>
       '$salaryAdvanceManagementBaseUrl/$pk/void-disbursement/';
@@ -2460,6 +2463,10 @@ class ApiEndpoints {
       '$payrollDisbursementBaseUrl/settings/';
   static const String payrollDisbursementHoldCategories =
       '$payrollDisbursementBaseUrl/hold-categories/';
+  // Active payroll groups of a company with their member pks - what the To Pay
+  // and Paid group filter lists (`payroll-groups`, service_payroll).
+  static const String payrollGroupOptions =
+      '/service_payroll/payroll-groups/options/';
   static const String payrollDisbursementHolds =
       '$payrollDisbursementBaseUrl/holds/';
   static const String payrollDisbursementReleaseHolds =

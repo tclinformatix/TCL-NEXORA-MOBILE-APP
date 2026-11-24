@@ -285,7 +285,11 @@ class _AmountRow extends StatelessWidget {
             style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
           ),
           Text(
-            '${item.employeeId}  •  Left to disburse: ${formatAmount(item.outstandingToDisburse)}',
+            // One employee can have an advance in several periods, often for
+            // the same amount: the period tells the rows apart.
+            '${item.employeeId}'
+            '${item.recoveryPeriodName.isEmpty ? '' : '  •  ${item.recoveryPeriodName}'}'
+            '  •  Left to disburse: ${formatAmount(item.outstandingToDisburse)}',
             style: textTheme.labelLarge,
           ),
           CustomTextFormField(

@@ -322,6 +322,7 @@ void main() {
         'amount': null,
         'reason': 'Surgery',
         'remarks': null,
+        'acknowledgeOverCap': false,
       });
       // The update response is the full record; no second fetch is needed.
       expect(details.details?.reason, 'Surgery');
@@ -395,7 +396,7 @@ void main() {
         expect(details.isActing, isFalse);
       });
 
-      testWidgets('raising an advance submits it and shows the new state', (
+      testWidgets('raising an advance approves it and shows the new state', (
         tester,
       ) async {
         await pumpToasts(tester);
@@ -422,7 +423,8 @@ void main() {
           'submitNow': true,
         });
         expect(details.details?.status, 'IN_PROGRESS');
-        expect(details.details?.nextAction.key, 'AWAIT_APPROVAL');
+        // An emergency advance is approved as it is raised: ready to disburse.
+        expect(details.details?.nextAction.key, 'DISBURSE_ADVANCE');
         expect(details.details?.resolution.advance?.id, 103);
       });
 

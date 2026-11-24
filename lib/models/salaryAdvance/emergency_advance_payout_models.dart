@@ -85,6 +85,10 @@ abstract final class EmergencyAdvanceNextAction {
   static const submitAdvance = 'SUBMIT_ADVANCE';
   static const awaitApproval = 'AWAIT_APPROVAL';
   static const disburseAdvance = 'DISBURSE_ADVANCE';
+
+  /// The advance's own pay period has an approved payroll: the advance is paid
+  /// as part of that salary instead, from the advance's page.
+  static const convertAdvance = 'CONVERT_ADVANCE';
   static const blocked = 'BLOCKED';
   static const none = 'NONE';
 }
@@ -882,14 +886,30 @@ class EmergencyAdvanceCreationState {
   /// One of [EmergencyAdvanceRoute]; null when [blockedReason] is set.
   final String? route;
 
-  /// What the route can pay: the outstanding net salary for payroll, the advance
-  /// headroom for an advance. [maxAmount] is also the most that may be recorded.
+  /// What the route is predicted to pay: the outstanding net salary for payroll,
+  /// the advance headroom for an advance. [maxAmount] (also `cap`) is no longer
+  /// a ceiling: an emergency may go above it once the user confirms, payroll
+  /// recovers the excess and carries forward what does not fit.
   final double? suggestedAmount;
   final double? maxAmount;
+
+  /// Where [suggestedAmount] came from: `ADVANCE` when it starts from an
+  /// advance the employee already applied for, null when it is the predicted
+  /// maximum.
+  final String? suggestedFrom;
   final String? amountBasis;
   final EmergencyAdvanceHeadroomEvaluation? headroom;
   final List<String> warnings;
   final String? blockedReason;
+
+  /// A salary advance already open for this employee and period. Recording the
+  /// emergency takes it over: it is linked, approved on the spot and set to the
+  /// recorded amount.
+  final EmergencyAdvanceAdoptableAdvance? adoptAdvance;
+
+  /// The pay period an advance for this request recovers from, which can be a
+  /// later one than the request's own; null on the payroll route.
+  final String? recoveryPeriodName;
 
   /// The open record that already covers this employee and period, when that is
   /// why nothing can be recorded.
@@ -902,10 +922,13 @@ class EmergencyAdvanceCreationState {
     required this.route,
     required this.suggestedAmount,
     required this.maxAmount,
+    this.suggestedFrom,
     required this.amountBasis,
     required this.headroom,
     required this.warnings,
     required this.blockedReason,
+    this.adoptAdvance,
+    this.recoveryPeriodName,
     required this.existingRecordId,
   });
 
@@ -919,7 +942,9 @@ class EmergencyAdvanceCreationState {
       ),
       route: _nullableString(json['route']),
       suggestedAmount: _asNullableDouble(json['suggested_amount']),
-      maxAmount: _asNullableDouble(json['max_amount']),
+      // `cap` is the newer name for `max_amount`; either may be absent.
+      maxAmount: _asNullableDouble(json['cap'] ?? json['max_amount']),
+      suggestedFrom: _nullableString(json['suggested_from']),
       amountBasis: _nullableString(json['amount_basis']),
       headroom: EmergencyAdvanceHeadroomEvaluation.tryParse(
         json['headroom_evaluation'],
@@ -930,6 +955,12 @@ class EmergencyAdvanceCreationState {
             if (_nullableString(item) != null) _nullableString(item)!,
       ],
       blockedReason: _nullableString(json['blocked_reason']),
+      adoptAdvance: EmergencyAdvanceAdoptableAdvance.tryParse(
+        json['adopt_advance'],
+      ),
+      recoveryPeriodName: _nullableString(
+        _asMap(json['recovery_period'])['period_name'],
+      ),
       existingRecordId: _asNullableInt(json['existing_record_id']),
     );
   }
@@ -937,6 +968,43 @@ class EmergencyAdvanceCreationState {
   bool get isBlocked => blockedReason != null || route == null;
   bool get isPayroll => !isBlocked && route == EmergencyAdvanceRoute.payroll;
   bool get isAdvance => !isBlocked && route == EmergencyAdvanceRoute.advance;
+
+  /// How far [amount] is above the predicted maximum (0 when it is not, or
+  /// when no maximum is known).
+  double overCapBy(double amount) {
+    final cap = maxAmount;
+    if (cap == null) return 0;
+    final excess = amount - cap;
+    return excess > 0.005 ? excess : 0;
+  }
+}
+
+/// A salary advance already open for the period (`adopt_advance` of
+/// `creation-state/`), taken over by the record that is being created.
+class EmergencyAdvanceAdoptableAdvance {
+  final int id;
+  final String status;
+  final String statusDisplay;
+  final double advanceAmount;
+
+  const EmergencyAdvanceAdoptableAdvance({
+    required this.id,
+    required this.status,
+    required this.statusDisplay,
+    required this.advanceAmount,
+  });
+
+  static EmergencyAdvanceAdoptableAdvance? tryParse(Object? json) {
+    if (json is! Map<String, dynamic>) return null;
+    final id = _asNullableInt(json['id']);
+    if (id == null) return null;
+    return EmergencyAdvanceAdoptableAdvance(
+      id: id,
+      status: _asString(json['status']),
+      statusDisplay: _asString(json['status_display']),
+      advanceAmount: _asDouble(json['advance_amount']),
+    );
+  }
 }
 
 // ── Summary (KPI tiles) ───────────────────────────────────────────────────────
@@ -1038,6 +1106,14 @@ class EmergencyAdvancePayoutListItem {
   final int? salaryAdvanceId;
   final String? salaryAdvanceStatus;
 
+  /// The amount was confirmed above the predicted maximum when it was recorded.
+  final bool overCapAcknowledged;
+
+  /// The advance raised for the part above the salary owed when the record was
+  /// paid from payroll; null otherwise.
+  final int? excessAdvanceId;
+  final String? excessAdvanceStatus;
+
   /// The employee's payroll for the period, as the list query saw it.
   final String payrollStatus;
   final String? payrollRunName;
@@ -1075,6 +1151,9 @@ class EmergencyAdvancePayoutListItem {
       remarks = _asString(json['remarks']),
       salaryAdvanceId = _asNullableInt(json['salary_advance_id']),
       salaryAdvanceStatus = _nullableString(json['salary_advance_status']),
+      overCapAcknowledged = json['over_cap_acknowledged'] as bool? ?? false,
+      excessAdvanceId = _asNullableInt(json['excess_advance_id']),
+      excessAdvanceStatus = _nullableString(json['excess_advance_status']),
       // The list's `payroll` is `{run_id, run_name, status, is_paid}`; the
       // details' is the fuller snapshot (`run: {id, run_name}`, …). Both carry
       // the three things read here.

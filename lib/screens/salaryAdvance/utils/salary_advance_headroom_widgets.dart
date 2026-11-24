@@ -243,6 +243,11 @@ class AdvanceAmountField extends StatelessWidget {
   /// (what is left of an approved salary, say).
   final String? capMessage;
 
+  /// The limit is a prediction rather than a ceiling (an emergency record may go
+  /// above it once confirmed): an amount over it is not marked as an error here,
+  /// the form around the field asks for the confirmation.
+  final bool allowOver;
+
   static const _quickPicks = [25, 50, 75, 100];
 
   const AdvanceAmountField({
@@ -253,6 +258,7 @@ class AdvanceAmountField extends StatelessWidget {
     this.enabled = true,
     this.label = 'Advance Amount',
     this.capMessage,
+    this.allowOver = false,
   });
 
   /// A slider step that keeps the handle useful at any limit.
@@ -308,7 +314,7 @@ class AdvanceAmountField extends StatelessWidget {
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-              errorText: over
+              errorText: over && !allowOver
                   ? capMessage ??
                         'Up to ${formatPayrollAmount(max!)} — limited by '
                             '${netBinding ? 'projected net pay' : 'basic salary'}.'

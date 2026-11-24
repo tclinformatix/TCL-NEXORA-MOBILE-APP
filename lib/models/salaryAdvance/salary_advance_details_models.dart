@@ -24,6 +24,61 @@ List<String> _stringList(dynamic raw) {
   return raw.map((e) => e.toString()).toList(growable: false);
 }
 
+// ── Conversion to a salary payment ────────────────────────────────────────────
+
+/// `conversion` of an advance still to be paid out (APPROVED / PARTIALLY_DISBURSED).
+///
+/// When the advance's own pay period has an approved payroll, the advance can
+/// no longer be disbursed and recovered from that salary: what is left of it is
+/// paid as part of the salary instead. [available] says so, and [amount] is what
+/// the conversion pays — the advance's remainder, capped at what the salary
+/// still owes.
+class SalaryAdvanceConversion {
+  final bool available;
+
+  /// Why it is not available; null when it is.
+  final String? reason;
+  final double amount;
+  final double outstanding;
+  final double undisbursed;
+
+  /// The approved payroll the conversion pays through.
+  final int? runId;
+  final String runName;
+  final String period;
+
+  const SalaryAdvanceConversion({
+    required this.available,
+    required this.reason,
+    required this.amount,
+    required this.outstanding,
+    required this.undisbursed,
+    required this.runId,
+    required this.runName,
+    required this.period,
+  });
+
+  /// Null when the server sent none (an advance that is not payable any more).
+  static SalaryAdvanceConversion? tryParse(Object? json) {
+    if (json is! Map<String, dynamic>) return null;
+    final run = _asMap(json['run']);
+    return SalaryAdvanceConversion(
+      available: json['available'] as bool? ?? false,
+      reason: _nullableString(json['reason']),
+      amount: _asDouble(json['amount']),
+      outstanding: _asDouble(json['outstanding']),
+      undisbursed: _asDouble(json['undisbursed']),
+      runId: run['id'] == null ? null : _asInt(run['id']),
+      runName: run['name']?.toString() ?? '',
+      period: run['period']?.toString() ?? '',
+    );
+  }
+
+  /// The conversion pays less than what is left of the advance, because that is
+  /// all the salary still owes.
+  bool get isCapped => amount < undisbursed - 0.005;
+}
+
 // ── Advance details (`fetch-advance`) ─────────────────────────────────────────
 
 class SalaryAdvanceEmployeeDetails {
@@ -195,8 +250,17 @@ class SalaryAdvanceDetailModel {
   final bool canEdit;
   final bool canDelete;
 
-  /// "Can be disbursed" — true for an APPROVED advance.
+  /// "Can be disbursed" — true for an APPROVED advance whose period's payroll is
+  /// not yet approved (otherwise [conversion] says what to do instead).
   final bool canMarkAsPaid;
+
+  /// Present while the advance is still to be paid out; see
+  /// [SalaryAdvanceConversion.available].
+  final SalaryAdvanceConversion? conversion;
+
+  /// What a conversion paid as salary (CONVERTED, or the converted part of an
+  /// advance that was partly disbursed first); 0 when nothing was converted.
+  final double convertedAmount;
   final HrmSignatoryDetails? signatoryDetails;
   final SignatoryHistory? signatoryHistory;
   final SalaryAdvanceActor? createdBy;
@@ -253,10 +317,20 @@ class SalaryAdvanceDetailModel {
     this.outstandingSkips = const [],
     this.disbursedTotal = '0',
     this.outstandingToDisburse = '0',
+    this.conversion,
+    this.convertedAmount = 0,
   });
 
   /// Some, but not all, of the advance has been paid out.
-  bool get isPartiallyDisbursed => status.toUpperCase() == 'PARTIALLY_DISBURSED';
+  bool get isPartiallyDisbursed =>
+      status.toUpperCase() == 'PARTIALLY_DISBURSED';
+
+  /// Paid as part of an approved salary instead: nothing to disburse or recover.
+  bool get isConverted => status.toUpperCase() == 'CONVERTED';
+
+  /// The conversion is on offer: the period's payroll is approved and some of
+  /// the salary is still owed.
+  bool get canConvert => conversion?.available == true;
 
   /// Shown on the details card only once money has gone out or is due.
   bool get hasDisbursement =>
@@ -337,6 +411,8 @@ class SalaryAdvanceDetailModel {
       ],
       disbursedTotal: json['disbursed_total']?.toString() ?? '0',
       outstandingToDisburse: json['outstanding_to_disburse']?.toString() ?? '0',
+      conversion: SalaryAdvanceConversion.tryParse(json['conversion']),
+      convertedAmount: _asDouble(json['converted_amount']),
     );
   }
 }
@@ -734,6 +810,33 @@ class SalaryAdvanceDisburseResult {
       disbursementId: _asInt(json['disbursement_id']),
       disbursedAmount: json['disbursed_amount']?.toString() ?? '0',
       voucherNo: _nullableString(json['voucher_no']),
+    );
+  }
+}
+
+/// `POST .../{pk}/convert-to-salary-payment/` response.
+class SalaryAdvanceConvertResult {
+  final String status;
+  final double convertedAmount;
+  final double leftOnAdvance;
+
+  /// Set when part of the advance was more than the salary still owed and stayed
+  /// on the advance; worth showing as a warning.
+  final String? note;
+
+  const SalaryAdvanceConvertResult({
+    required this.status,
+    required this.convertedAmount,
+    required this.leftOnAdvance,
+    required this.note,
+  });
+
+  factory SalaryAdvanceConvertResult.fromJson(Map<String, dynamic> json) {
+    return SalaryAdvanceConvertResult(
+      status: json['status']?.toString() ?? '',
+      convertedAmount: _asDouble(json['converted_amount']),
+      leftOnAdvance: _asDouble(json['left_on_advance']),
+      note: _nullableString(json['note']),
     );
   }
 }

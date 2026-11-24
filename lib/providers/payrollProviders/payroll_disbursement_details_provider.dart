@@ -131,14 +131,22 @@ class PayrollDisbursementDetailsProvider extends ChangeNotifier
   Map<String, int> _counts = const {};
   Map<String, int> get counts => _counts;
 
+  // Payroll groups of the run's company, for the group filter on both lists.
+  // A screen filter only: the counts stay the whole run's.
+  int? _groupsCompanyId;
+  List<PayrollGroupOption> _payrollGroups = const [];
+  List<PayrollGroupOption> get payrollGroups => _payrollGroups;
+
   // To Pay filters.
   String _toPayState = PayrollRecordState.payable;
   int? _toPayLocationId;
+  int? _toPayGroupId;
 
   // Paid filters (`YYYY-MM-DD`, inclusive).
   String _paidStart = '';
   String _paidEnd = '';
   int? _paidLocationId;
+  int? _paidGroupId;
 
   PayrollPagedList<PayrollDisbursementRecord> get toPay => _toPay;
   PayrollPagedList<PayrollDisbursementRecord> get paid => _paid;
@@ -146,17 +154,21 @@ class PayrollDisbursementDetailsProvider extends ChangeNotifier
 
   String get toPayState => _toPayState;
   int? get toPayLocationId => _toPayLocationId;
+  int? get toPayGroupId => _toPayGroupId;
   int get toPayFilterCount =>
       (_toPayState != PayrollRecordState.payable ? 1 : 0) +
-      (_toPayLocationId != null ? 1 : 0);
+      (_toPayLocationId != null ? 1 : 0) +
+      (_toPayGroupId != null ? 1 : 0);
 
   String get paidStart => _paidStart;
   String get paidEnd => _paidEnd;
   int? get paidLocationId => _paidLocationId;
+  int? get paidGroupId => _paidGroupId;
   int get paidFilterCount =>
       (_paidStart.isNotEmpty ? 1 : 0) +
       (_paidEnd.isNotEmpty ? 1 : 0) +
-      (_paidLocationId != null ? 1 : 0);
+      (_paidLocationId != null ? 1 : 0) +
+      (_paidGroupId != null ? 1 : 0);
 
   void resetDataAndState() {
     _permissions
@@ -173,6 +185,10 @@ class PayrollDisbursementDetailsProvider extends ChangeNotifier
     _settings = null;
     _erpReadiness = null;
     _extrasCompanyId = null;
+    _groupsCompanyId = null;
+    _payrollGroups = const [];
+    _toPayGroupId = null;
+    _paidGroupId = null;
     _advicesStatus = DataUiStatus.initial;
     _advicesError = null;
     _advices = const [];
@@ -217,7 +233,10 @@ class PayrollDisbursementDetailsProvider extends ChangeNotifier
       _run = await _repository.fetchRun(runId);
       _runStatus = DataUiStatus.loaded;
       notifyListeners();
-      await _loadCompanyExtras(_run!.company);
+      await Future.wait([
+        _loadCompanyExtras(_run!.company),
+        _loadPayrollGroups(_run!.company),
+      ]);
       return;
     } on ApiException catch (e) {
       _runStatus = DataUiStatus.error;
@@ -225,6 +244,19 @@ class PayrollDisbursementDetailsProvider extends ChangeNotifier
     } catch (_) {
       _runStatus = DataUiStatus.error;
       _runError = 'Network error. Please check your connection and try again.';
+    }
+    notifyListeners();
+  }
+
+  /// The company's payroll groups, once per visit. Nothing depends on them: a
+  /// failure (no permission to read them, say) just leaves the filter out.
+  Future<void> _loadPayrollGroups(int companyId) async {
+    if (_groupsCompanyId == companyId) return;
+    _groupsCompanyId = companyId;
+    try {
+      _payrollGroups = await _repository.fetchPayrollGroups(companyId);
+    } catch (_) {
+      _payrollGroups = const [];
     }
     notifyListeners();
   }
@@ -303,6 +335,7 @@ class PayrollDisbursementDetailsProvider extends ChangeNotifier
       _runId!,
       state: _toPayState,
       locationId: _toPayLocationId,
+      payrollGroupId: _toPayGroupId,
       search: search,
       page: page,
       pageSize: pageSize,
@@ -333,9 +366,15 @@ class PayrollDisbursementDetailsProvider extends ChangeNotifier
     await fetchToPay(page: 1);
   }
 
+  Future<void> setToPayGroup(int? id) async {
+    _toPayGroupId = id;
+    await fetchToPay(page: 1);
+  }
+
   Future<void> resetToPayFilters() async {
     _toPayState = PayrollRecordState.payable;
     _toPayLocationId = null;
+    _toPayGroupId = null;
     _toPay.search = '';
     await fetchToPay(page: 1);
   }
@@ -361,6 +400,7 @@ class PayrollDisbursementDetailsProvider extends ChangeNotifier
       _runId!,
       state: PayrollRecordState.paid,
       locationId: _paidLocationId,
+      payrollGroupId: _paidGroupId,
       startDate: _paidStart,
       endDate: _paidEnd,
       search: search,
@@ -398,10 +438,16 @@ class PayrollDisbursementDetailsProvider extends ChangeNotifier
     await fetchPaid(page: 1);
   }
 
+  Future<void> setPaidGroup(int? id) async {
+    _paidGroupId = id;
+    await fetchPaid(page: 1);
+  }
+
   Future<void> resetPaidFilters() async {
     _paidStart = '';
     _paidEnd = '';
     _paidLocationId = null;
+    _paidGroupId = null;
     _paid.search = '';
     await fetchPaid(page: 1);
   }

@@ -158,11 +158,26 @@ void main() {
         'amount': 15000.0,
         'reason': 'Medical',
         'remarks': 'urgent',
+        'acknowledgeOverCap': false,
       });
       expect(provider.submitStatus, DataUiStatus.loaded);
       // Recording pays nothing: there is no resolving call.
       expect(repository.payrollCalls, isEmpty);
       expect(repository.advanceCalls, isEmpty);
+    });
+
+    test('an amount above the prediction goes with its confirmation', () async {
+      await pickEverything();
+
+      await provider.submit(
+        amount: 90000,
+        reason: 'Medical',
+        remarks: '',
+        acknowledgeOverCap: true,
+      );
+
+      expect(repository.createCalls.single['amount'], 90000.0);
+      expect(repository.createCalls.single['acknowledgeOverCap'], isTrue);
     });
 
     test('a refusal keeps the form open with the backend message', () async {

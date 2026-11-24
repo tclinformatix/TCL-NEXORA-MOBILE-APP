@@ -349,11 +349,19 @@ class FakePayrollDisbursementRepository extends Fake
   @override
   Future<PayrollDisbursementRun> fetchRun(int runId) async => run;
 
+  /// The company's active payroll groups (the records filter).
+  List<PayrollGroupOption> payrollGroups = const [];
+
+  @override
+  Future<List<PayrollGroupOption>> fetchPayrollGroups(int companyId) async =>
+      payrollGroups;
+
   @override
   Future<PayrollRecordsPage> fetchRecords(
     int runId, {
     String state = PayrollRecordState.all,
     int? locationId,
+    int? payrollGroupId,
     String? startDate,
     String? endDate,
     String? search,
@@ -363,6 +371,7 @@ class FakePayrollDisbursementRepository extends Fake
     recordRequests.add({
       'state': state,
       'location': locationId,
+      'group': payrollGroupId,
       'search': search,
       'page': page,
     });

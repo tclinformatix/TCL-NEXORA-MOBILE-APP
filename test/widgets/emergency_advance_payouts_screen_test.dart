@@ -400,16 +400,16 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Raise Salary Advance'), findsOneWidget);
 
-        await tester.tap(find.text('Raise & Submit'));
+        await tester.tap(find.text('Raise Advance'));
         await tester.pumpAndSettle();
         await _settleToasts(tester);
 
         expect(repo.advanceCalls.single['id'], 8);
         // The request was for 20,000; the limit allows 15,000.
         expect(repo.advanceCalls.single['amount'], 15000.0);
-        expect(repo.advanceCalls.single['submitNow'], true);
-        // The page follows the new state: the advance is with the approvers.
-        expect(find.text('Awaiting approval'), findsWidgets);
+        // The page follows the new state: an emergency advance is approved as
+        // it is raised, so the next step is to disburse it.
+        expect(find.textContaining('Disburse'), findsWidgets);
         expect(find.textContaining('Advance #103'), findsWidgets);
       });
 
@@ -574,6 +574,7 @@ void main() {
         'amount': null,
         'reason': 'Surgery',
         'remarks': null,
+        'acknowledgeOverCap': false,
       });
       expect(find.text('Surgery'), findsOneWidget);
     });

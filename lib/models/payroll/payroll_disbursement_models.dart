@@ -143,6 +143,36 @@ class PayrollDisbursementScopedUtils {
   }
 }
 
+// ── Payroll groups ──────────────────────────────────────────────────────────
+
+/// An active payroll group ("Operators", "Drivers") of `payroll-groups/options/`:
+/// a named set of employees to filter the payroll screens by. A working aid only
+/// - nothing in calculation, accounting or reports reads it.
+class PayrollGroupOption {
+  final int id;
+  final String name;
+
+  /// How many employees the group holds.
+  final int memberCount;
+
+  const PayrollGroupOption({
+    required this.id,
+    required this.name,
+    required this.memberCount,
+  });
+
+  factory PayrollGroupOption.fromJson(Map<String, dynamic> json) {
+    final members = json['employee_ids'];
+    return PayrollGroupOption(
+      id: json['id'] is int
+          ? json['id'] as int
+          : int.tryParse('${json['id']}') ?? 0,
+      name: json['name']?.toString() ?? '',
+      memberCount: members is List ? members.length : 0,
+    );
+  }
+}
+
 // ── Paging ──────────────────────────────────────────────────────────────────
 
 /// The paging half of a paginated answer (`count`, `total_pages`, ...).

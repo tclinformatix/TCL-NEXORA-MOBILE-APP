@@ -241,6 +241,13 @@ class _DetailsBody extends StatelessWidget {
           ),
         ),
         InfoRow(
+          icon: Icons.workspace_premium_outlined,
+          label: 'Action',
+          value: details.actionTypeDisplay.isEmpty
+              ? '—'
+              : details.actionTypeDisplay,
+        ),
+        InfoRow(
           icon: salaryAppraisalTypeIcon(details.appraisalType),
           iconColor: typeColor,
           label: 'Appraisal Type',

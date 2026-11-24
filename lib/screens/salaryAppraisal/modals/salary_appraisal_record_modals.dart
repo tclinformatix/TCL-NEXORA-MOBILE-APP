@@ -379,6 +379,9 @@ class _AppraisalFormState extends State<_AppraisalForm>
   int? _companyId;
   BonusEmployeeOption? _employee;
   String _appraisalType = salaryAppraisalIncrement;
+
+  /// What the appraisal applies (a promotion, a demotion or a salary change).
+  String _actionType = salaryActionSalaryChange;
   DateTime? _effectiveFrom;
   DateTime? _effectiveTo;
   bool _exclude = false;
@@ -401,6 +404,7 @@ class _AppraisalFormState extends State<_AppraisalForm>
     } else {
       _companyId = record.companyId;
       _appraisalType = record.appraisalType;
+      _actionType = record.actionType;
       _finalSalaryController.text = record.finalSalary.toStringAsFixed(2);
       takePlacementFrom(record);
       _setFrom(record.effectiveFrom);
@@ -520,11 +524,39 @@ class _AppraisalFormState extends State<_AppraisalForm>
         finalSalary: double.tryParse(_finalSalaryController.text.trim()),
       );
 
+  /// The designation the employee holds now: the one the appraisal was raised
+  /// on (edit), else the one loaded for the picked employee.
+  int? _currentDesignationId(SalaryIncrementFormProvider provider) =>
+      widget.initial != null
+      ? widget.initial!.currentDesignation?.id
+      : provider.currentSalary?.placement?.designation?.id;
+
+  /// A promotion or demotion may keep the salary as it is; a salary change may
+  /// not.
+  bool get _movesDesignation => salaryActionChangesDesignation(_actionType);
+
+  /// The typed final salary equals the current one.
+  bool _keepsSalary(SalaryIncrementFormProvider provider) {
+    final current = _currentSalary(provider);
+    final typed = double.tryParse(_finalSalaryController.text.trim());
+    return current != null &&
+        current > 0 &&
+        typed != null &&
+        (typed - current).abs() < 0.005;
+  }
+
   /// A final salary above or below the current one decides the type, as on the
-  /// web; the dropdown stays editable but a contradicting pick is refused.
+  /// web; the dropdown stays editable but a contradicting pick is refused. The
+  /// same salary is "no change" - only a promotion or demotion may keep it.
   void _syncTypeToFinalSalary() {
-    final preview = _preview(context.read<SalaryIncrementFormProvider>());
-    if (preview == null) return;
+    final provider = context.read<SalaryIncrementFormProvider>();
+    final preview = _preview(provider);
+    if (preview == null) {
+      if (_keepsSalary(provider)) {
+        setState(() => _appraisalType = salaryAppraisalNoChange);
+      }
+      return;
+    }
     setState(
       () => _appraisalType = preview.decrement
           ? salaryAppraisalDecrement
@@ -544,6 +576,8 @@ class _AppraisalFormState extends State<_AppraisalForm>
     if (current == null || current <= 0) return null;
     final preview = _preview(provider);
     if (preview == null) {
+      // A promotion or demotion may leave the salary where it is.
+      if (_movesDesignation && _keepsSalary(provider)) return null;
       return 'Final salary must differ from the current salary';
     }
     if (preview.decrement != _isDecrement) {
@@ -575,6 +609,12 @@ class _AppraisalFormState extends State<_AppraisalForm>
       problem = _finalSalaryProblem(provider);
     } else if (placementProblem() != null) {
       problem = placementProblem();
+    } else if (_movesDesignation &&
+        designationId != null &&
+        designationId == _currentDesignationId(provider)) {
+      problem =
+          'A ${_actionType == salaryActionPromotion ? 'promotion' : 'demotion'} '
+          'must change the designation';
     } else if (from == null) {
       problem = 'Please select the effective date';
     } else if (to != null && to.isBefore(from)) {
@@ -586,11 +626,15 @@ class _AppraisalFormState extends State<_AppraisalForm>
     }
 
     // The server keeps the final salary exactly and derives the percentage and
-    // the type from it; both are sent as the web does.
+    // the type from it; both are sent as the web does. A promotion or demotion
+    // that keeps the salary has no change to measure.
     Navigator.pop(context, <String, dynamic>{
       if (!_isEdit) 'employee': _employee!.employeeId,
-      'appraisal_type': _appraisalType,
-      'change_by': preview!.percentage.toStringAsFixed(2),
+      'action_type': _actionType,
+      'appraisal_type': preview == null
+          ? salaryAppraisalNoChange
+          : _appraisalType,
+      'change_by': (preview?.percentage ?? 0).toStringAsFixed(2),
       'final_salary': finalSalary!.toStringAsFixed(2),
       ...placementPayload(),
       'effective_from': _dateParam(from!),
@@ -672,6 +716,22 @@ class _AppraisalFormState extends State<_AppraisalForm>
           ],
 
           _salaryCard(context, provider),
+          const SizedBox(height: 16),
+
+          EntityFilterDropdown<SalaryTypeChoice>(
+            isRequired: true,
+            label: 'Action',
+            icon: Icons.workspace_premium_outlined,
+            defaultValue: 'Select Action',
+            items: defaultSalaryAppraisalActionTypes,
+            displayText: (t) => t.label,
+            idOf: (t) => t.value,
+            selectedId: _actionType,
+            onChanged: (value) {
+              if (value == null) return;
+              setState(() => _actionType = value as String);
+            },
+          ),
           const SizedBox(height: 16),
 
           EntityFilterDropdown<SalaryTypeChoice>(

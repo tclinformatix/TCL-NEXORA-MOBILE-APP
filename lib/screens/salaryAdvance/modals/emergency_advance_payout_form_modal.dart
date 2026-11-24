@@ -41,10 +41,15 @@ class EmergencyAdvanceEditResult {
   final String reason;
   final String remarks;
 
+  /// The amount is above what the record's flow is predicted to pay and the
+  /// user confirmed keeping it.
+  final bool acknowledgeOverCap;
+
   const EmergencyAdvanceEditResult({
     required this.amount,
     required this.reason,
     required this.remarks,
+    this.acknowledgeOverCap = false,
   });
 }
 
@@ -64,6 +69,53 @@ const _amountPrefix = Padding(
 /// Whether [amount] is a valid request up to [max] (cent-rounding tolerant).
 bool _withinMax(double amount, double? max) =>
     max == null || amount <= max + 0.005;
+
+/// The "above the predicted maximum" notice and its confirmation. An emergency
+/// may be recorded for more than the system predicts can be paid; payroll then
+/// recovers the excess and carries forward what does not fit, so the user has to
+/// say they mean it.
+class _OverCapConfirmation extends StatelessWidget {
+  final double excess;
+  final double cap;
+  final bool isPayroll;
+  final bool confirmed;
+  final ValueChanged<bool> onChanged;
+
+  const _OverCapConfirmation({
+    required this.excess,
+    required this.cap,
+    required this.isPayroll,
+    required this.confirmed,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        OutlinedInfoCard(
+          icon: Icons.warning_amber_rounded,
+          color: Colors.orange,
+          isExpanded: true,
+          message:
+              '${formatPayrollAmount(excess)} above the '
+              '${formatPayrollAmount(cap)} the system predicts '
+              '${isPayroll ? 'is left of the salary' : 'can be advanced'}. '
+              'Payroll recovers the excess and carries forward what does not '
+              'fit.',
+        ),
+        CheckboxListTile(
+          contentPadding: EdgeInsets.zero,
+          controlAffinity: ListTileControlAffinity.leading,
+          value: confirmed,
+          onChanged: (value) => onChanged(value ?? false),
+          title: const Text('Record this amount anyway'),
+        ),
+      ],
+    );
+  }
+}
 
 // ── Create ────────────────────────────────────────────────────────────────────
 
@@ -171,8 +223,12 @@ class _CreateFormState extends State<_CreateForm> {
     });
   }
 
+  /// The user confirmed recording an amount above the predicted maximum.
+  bool _acknowledgedOverCap = false;
+
   Future<void> _onCompanyChanged(int? id) async {
     _amountController.clear();
+    _acknowledgedOverCap = false;
     _employeeSearchController.clear();
     _periodSearchController.clear();
     await _provider.selectCompany(id);
@@ -180,6 +236,7 @@ class _CreateFormState extends State<_CreateForm> {
 
   Future<void> _onEmployeeChanged(String? id) async {
     _amountController.clear();
+    _acknowledgedOverCap = false;
     _periodSearchController.clear();
     _employeeSearchController.clear();
     await _provider.selectEmployee(id);
@@ -188,6 +245,7 @@ class _CreateFormState extends State<_CreateForm> {
   Future<void> _onPeriodChanged(int? id) async {
     final provider = _provider;
     _amountController.clear();
+    _acknowledgedOverCap = false;
     _periodSearchController.clear();
     await provider.selectPeriod(id);
     // A newer pick (or a changed employee) may have landed while this loaded.
@@ -202,9 +260,11 @@ class _CreateFormState extends State<_CreateForm> {
     return value != null && value > 0 ? value : null;
   }
 
+  /// Above the predicted maximum is allowed once the user confirms it.
   bool _amountOk(EmergencyAdvanceCreationState state) {
     final amount = _amount;
-    return amount != null && _withinMax(amount, state.maxAmount);
+    return amount != null &&
+        (state.overCapBy(amount) == 0 || _acknowledgedOverCap);
   }
 
   bool _canSubmit(EmergencyAdvancePayoutFormProvider provider) {
@@ -225,6 +285,9 @@ class _CreateFormState extends State<_CreateForm> {
       amount: amount,
       reason: _reasonController.text.trim(),
       remarks: _remarksController.text.trim(),
+      acknowledgeOverCap:
+          _acknowledgedOverCap &&
+          (provider.creationState?.overCapBy(amount) ?? 0) > 0,
     );
     if (record == null || !mounted) return;
     Navigator.pop(context, EmergencyAdvanceCreateResult.saved(record));
@@ -491,15 +554,50 @@ class _CreateFormState extends State<_CreateForm> {
   /// slider and quick picks once the route's limit is known.
   Widget _amountField(EmergencyAdvanceCreationState state) {
     final max = state.maxAmount;
-    return AdvanceAmountField(
-      label: 'Amount Needed',
-      controller: _amountController,
-      maxRequestable: max,
-      netBinding: state.headroom?.figures?.isNetBinding ?? false,
-      // Payroll's limit is what is left of the approved salary, not an advance cap.
-      capMessage: state.isPayroll && max != null
-          ? 'Up to ${formatPayrollAmount(max)} — what is left of the approved salary.'
-          : null,
+    final amount = _amount;
+    final excess = amount == null ? 0.0 : state.overCapBy(amount);
+    final adopt = state.adoptAdvance;
+    final textTheme = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 8,
+      children: [
+        if (adopt != null && state.isAdvance)
+          OutlinedInfoCard(
+            icon: Icons.link_rounded,
+            isExpanded: true,
+            message:
+                'Salary advance #${adopt.id} '
+                '(${adopt.statusDisplay.toLowerCase()}) is already open for '
+                'this period. Recording this takes it over: it is linked here, '
+                'approved straight away and set to the recorded amount.',
+          ),
+        // An advance the employee applied for is what they asked for, so the
+        // amount starts from it rather than from the predicted maximum.
+        if (state.suggestedFrom == 'ADVANCE' && max != null)
+          Text(
+            'Starts from the advance the employee applied for. The predicted '
+            'maximum is ${formatPayrollAmount(max)}.',
+            style: textTheme.labelLarge,
+          ),
+        AdvanceAmountField(
+          label: 'Amount Needed',
+          controller: _amountController,
+          maxRequestable: max,
+          netBinding: state.headroom?.figures?.isNetBinding ?? false,
+          // The predicted maximum is not a ceiling for an emergency: above it
+          // the amount is confirmed below instead of being refused.
+          allowOver: true,
+        ),
+        if (excess > 0)
+          _OverCapConfirmation(
+            excess: excess,
+            cap: max!,
+            isPayroll: state.isPayroll,
+            confirmed: _acknowledgedOverCap,
+            onChanged: (value) => setState(() => _acknowledgedOverCap = value),
+          ),
+      ],
     );
   }
 }
@@ -571,10 +669,18 @@ class _EmergencyAdvancePayoutEditModalState
         : null;
   }
 
+  /// A record already confirmed above the maximum keeps that confirmation.
+  late bool _acknowledgedOverCap = widget.details.overCapAcknowledged;
+
+  bool get _isOver {
+    final amount = _amount;
+    return amount != null && !_withinMax(amount, _max);
+  }
+
   bool get _valid {
     final amount = _amount;
     return amount != null &&
-        _withinMax(amount, _max) &&
+        (!_isOver || _acknowledgedOverCap) &&
         _reasonController.text.trim().isNotEmpty;
   }
 
@@ -587,6 +693,7 @@ class _EmergencyAdvancePayoutEditModalState
         amount: amount,
         reason: _reasonController.text.trim(),
         remarks: _remarksController.text.trim(),
+        acknowledgeOverCap: _isOver && _acknowledgedOverCap,
       ),
     );
   }
@@ -629,10 +736,17 @@ class _EmergencyAdvancePayoutEditModalState
                     controller: _amountController,
                     maxRequestable: _max,
                     netBinding: _headroom?.figures?.isNetBinding ?? false,
-                    capMessage: _headroom?.figures == null && _max != null
-                        ? 'Up to ${formatPayrollAmount(_max!)} — what is left of the approved salary.'
-                        : null,
+                    allowOver: true,
                   ),
+                  if (_isOver && _max != null)
+                    _OverCapConfirmation(
+                      excess: (_amount ?? 0) - _max!,
+                      cap: _max!,
+                      isPayroll: _headroom?.figures == null,
+                      confirmed: _acknowledgedOverCap,
+                      onChanged: (value) =>
+                          setState(() => _acknowledgedOverCap = value),
+                    ),
                   if (details.suggestedAmount != null) ...[
                     const SizedBox(height: 6),
                     Text(
@@ -721,9 +835,10 @@ class _EmergencyAdvancePayoutEditModalState
 
 /// Raises the salary advance that resolves a request whose payroll is not
 /// approved. The advance is created exactly as Salary Advance Management creates
-/// one — same caps, repaid in full from the request's pay period — and, unless
-/// switched off, sent for approval straight away. The request then follows it:
-/// approved, disbursed, resolved.
+/// one — same caps, repaid in full from the request's pay period (or the first
+/// later one that can still take a deduction) — and approved as it is raised:
+/// an emergency skips the approval workflow. The request then follows it:
+/// disbursed, resolved.
 ///
 /// [onSubmit] makes the call and returns the reason it was refused (null on
 /// success); a refusal stays in the sheet so it can be corrected.
@@ -751,7 +866,6 @@ class _EmergencyAdvanceStartAdvanceModalState
     extends State<EmergencyAdvanceStartAdvanceModal> {
   late final TextEditingController _amountController;
   late final TextEditingController _remarksController;
-  bool _submitNow = true;
   bool _submitting = false;
   String? _error;
 
@@ -759,8 +873,11 @@ class _EmergencyAdvanceStartAdvanceModalState
       widget.details.resolution.headroom;
 
   /// The most the employee can take against the period now; null when the
-  /// server sent no limit (the server still enforces one).
-  double? get _max => _headroom?.figures?.maxRequestable;
+  /// server sent no limit, or when the record's amount was confirmed above it
+  /// (the server then skips the cap).
+  double? get _max => widget.details.overCapAcknowledged
+      ? null
+      : _headroom?.figures?.maxRequestable;
 
   @override
   void initState() {
@@ -807,7 +924,8 @@ class _EmergencyAdvanceStartAdvanceModalState
     final error = await widget.onSubmit(
       amount: amount,
       remarks: _remarksController.text.trim(),
-      submitNow: _submitNow,
+      // Nothing is submitted any more; kept for the call's shape.
+      submitNow: false,
     );
     if (!mounted) return;
     if (error == null) {
@@ -900,22 +1018,14 @@ class _EmergencyAdvanceStartAdvanceModalState
                     maxLines: 5,
                   ),
                   const SizedBox(height: 8),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    value: _submitNow,
-                    onChanged: _submitting
-                        ? null
-                        : (value) => setState(() => _submitNow = value),
-                    title: const Text('Submit for approval now'),
-                    subtitle: Text(
-                      _submitNow
-                          ? 'It goes straight to the approvers. Disburse it '
-                                'here once it is approved.'
-                          : 'It is saved as a draft linked to this request; '
-                                'submit it from here when ready.',
-                      style: textTheme.labelMedium,
-                    ),
+                  // An emergency skips the approval workflow: the advance is
+                  // approved as it is raised, ready to disburse.
+                  Text(
+                    'It is approved as soon as it is raised. Disburse it here '
+                    'to pay the employee and finish the request.',
+                    style: textTheme.labelMedium,
                   ),
+                  const SizedBox(height: 8),
                   if (_error != null)
                     OutlinedErrorCard(
                       icon: Icons.error_outline_rounded,
@@ -931,9 +1041,7 @@ class _EmergencyAdvanceStartAdvanceModalState
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : const Icon(Icons.request_quote_outlined),
-                    label: Text(
-                      _submitNow ? 'Raise & Submit' : 'Raise as Draft',
-                    ),
+                    label: const Text('Raise Advance'),
                   ),
                 ],
               ),

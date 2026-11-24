@@ -27,9 +27,27 @@ String _left(String status) => switch (status) {
   _ => '0.00',
 };
 
+/// The advance's period has an approved payroll: it is converted to a salary
+/// payment instead of being disbursed.
+const _conversionJson = {
+  'available': true,
+  'reason': null,
+  'amount': '3000.00',
+  'outstanding': '3000.00',
+  'undisbursed': '5000.00',
+  'run': {
+    'id': 9,
+    'name': 'November Payroll',
+    'period': 'November 2026',
+    'net_salary': '60000.00',
+    'amount_paid': '57000.00',
+  },
+};
+
 Map<String, dynamic> _detailsJson({
   String status = 'DRAFT',
   bool canMarkAsPaid = false,
+  Map<String, dynamic>? conversion,
 }) => {
   'id': 105,
   'employee': 'TCL10125',
@@ -59,19 +77,42 @@ Map<String, dynamic> _detailsJson({
   'can_mark_as_paid': canMarkAsPaid,
   'disbursed_total': _paid(status),
   'outstanding_to_disburse': _left(status),
+  if (conversion != null) 'conversion': conversion,
 };
 
 class _FakeRepository implements SalaryAdvanceManagementRepository {
   final String status;
   final bool canMarkAsPaid;
+  final Map<String, dynamic>? conversion;
+  final List<int> convertCalls = [];
 
-  _FakeRepository({this.status = 'DRAFT', this.canMarkAsPaid = false});
+  _FakeRepository({
+    this.status = 'DRAFT',
+    this.canMarkAsPaid = false,
+    this.conversion,
+  });
 
   @override
   Future<SalaryAdvanceDetailModel> fetchDetails(int id) async =>
       SalaryAdvanceDetailModel.fromJson(
-        _detailsJson(status: status, canMarkAsPaid: canMarkAsPaid),
+        _detailsJson(
+          status: status,
+          canMarkAsPaid: canMarkAsPaid,
+          conversion: conversion,
+        ),
       );
+
+  @override
+  Future<SalaryAdvanceConvertResult> convertToSalaryPayment(int id) async {
+    convertCalls.add(id);
+    return SalaryAdvanceConvertResult.fromJson({
+      'advance_id': id,
+      'status': 'CONVERTED',
+      'converted_amount': '3000.00',
+      'left_on_advance': '0.00',
+      'note': null,
+    });
+  }
 
   @override
   Future<SalaryAdvanceEmployeeStatistics> fetchEmployeeStatistics(
@@ -341,6 +382,55 @@ void main() {
       expect(find.textContaining('Still to disburse'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'an advance whose payroll is approved is converted, not disbursed',
+    (tester) async {
+      final repo = _FakeRepository(
+        status: 'APPROVED',
+        // The server withholds can_mark_as_paid for it.
+        canMarkAsPaid: false,
+        conversion: _conversionJson,
+      );
+      await _open(tester, repository: repo);
+
+      expect(find.byTooltip('Disburse'), findsNothing);
+      expect(
+        find.textContaining('was approved before this advance'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('November Payroll'), findsWidgets);
+      // The salary owes 3,000 of the 5,000 left, and says so.
+      expect(
+        find.textContaining('as that is all the salary still owes'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byTooltip('Convert to Salary Payment'));
+      await tester.pumpAndSettle();
+      expect(find.text('Convert to Salary Payment'), findsWidgets);
+      expect(repo.convertCalls, isEmpty);
+
+      await tester.tap(find.text('Convert'));
+      await tester.pumpAndSettle();
+      expect(repo.convertCalls, [105]);
+    },
+  );
+
+  testWidgets('without the disburse permission there is no Convert either', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      repository: _FakeRepository(
+        status: 'APPROVED',
+        conversion: _conversionJson,
+      ),
+      denied: {PermissionAction.disburse},
+    );
+
+    expect(find.byTooltip('Convert to Salary Payment'), findsNothing);
+  });
 
   testWidgets(
     'a part-paid advance shows what has gone out and what is left, and can be '

@@ -196,7 +196,7 @@ void main() {
       },
     );
 
-    testWidgets('an amount over what the route can pay cannot be recorded', (
+    testWidgets('an amount over the prediction needs a confirmation', (
       tester,
     ) async {
       await _open<EmergencyAdvanceCreateResult>(tester, _createModal());
@@ -206,11 +206,57 @@ void main() {
       await tester.enterText(_reasonField(), 'Medical bill');
       await tester.pump();
 
-      expect(
-        find.textContaining('what is left of the approved salary'),
-        findsOneWidget,
-      );
+      // Not an error any more: the notice names the excess and asks.
+      expect(find.textContaining('above the'), findsOneWidget);
+      expect(find.text('Record this amount anyway'), findsOneWidget);
       expect(_button(tester, 'Record Request').onPressed, isNull);
+
+      await tester.tap(find.text('Record this amount anyway'));
+      await tester.pump();
+      expect(_button(tester, 'Record Request').onPressed, isNotNull);
+    });
+
+    testWidgets('a confirmed amount over the prediction is sent as such', (
+      tester,
+    ) async {
+      final repository = FakeEmergencyAdvanceRepository();
+      await _open<EmergencyAdvanceCreateResult>(
+        tester,
+        _createModal(),
+        repository: repository,
+      );
+      await _pickEmployeeAndPeriod(tester);
+
+      await tester.enterText(find.text('48500'), '90000');
+      await tester.enterText(_reasonField(), 'Medical bill');
+      await tester.pump();
+      await tester.tap(find.text('Record this amount anyway'));
+      await tester.pump();
+      await tester.tap(find.text('Record Request'));
+      await tester.pumpAndSettle();
+
+      expect(repository.createCalls.single['amount'], 90000.0);
+      expect(repository.createCalls.single['acknowledgeOverCap'], isTrue);
+    });
+
+    testWidgets('an amount within the prediction sends no confirmation', (
+      tester,
+    ) async {
+      final repository = FakeEmergencyAdvanceRepository();
+      await _open<EmergencyAdvanceCreateResult>(
+        tester,
+        _createModal(),
+        repository: repository,
+      );
+      await _pickEmployeeAndPeriod(tester);
+
+      expect(find.text('Record this amount anyway'), findsNothing);
+      await tester.enterText(_reasonField(), 'Medical bill');
+      await tester.pump();
+      await tester.tap(find.text('Record Request'));
+      await tester.pumpAndSettle();
+
+      expect(repository.createCalls.single['acknowledgeOverCap'], isFalse);
     });
 
     testWidgets('the amount has a slider and quick picks up to the limit', (
@@ -470,7 +516,7 @@ void main() {
       },
     );
 
-    testWidgets('an amount over what can be paid today cannot be saved', (
+    testWidgets('an amount over what can be paid today needs a confirmation', (
       tester,
     ) async {
       await _open<EmergencyAdvanceEditResult>(
@@ -481,11 +527,17 @@ void main() {
       await tester.enterText(find.text('20000'), '60000');
       await tester.pump();
 
-      expect(
-        find.textContaining('what is left of the approved salary'),
-        findsOneWidget,
-      );
+      expect(find.text('Record this amount anyway'), findsOneWidget);
       expect(_button(tester, 'Save Changes').onPressed, isNull);
+
+      await tester.tap(find.text('Record this amount anyway'));
+      await tester.pump();
+      await tester.tap(find.text('Save Changes'));
+      await tester.pumpAndSettle();
+
+      final result = _result<EmergencyAdvanceEditResult>(tester)!;
+      expect(result.amount, 60000.0);
+      expect(result.acknowledgeOverCap, isTrue);
     });
 
     testWidgets('a record waiting for an advance shows the advance limit', (
@@ -560,35 +612,30 @@ void main() {
       expect(find.text('15000'), findsOneWidget);
       expect(find.textContaining('so the amount was reduced'), findsOneWidget);
       expect(find.text('STILL AVAILABLE'), findsOneWidget);
-      expect(find.text('Raise & Submit'), findsOneWidget);
+      expect(find.text('Raise Advance'), findsOneWidget);
     });
 
-    testWidgets('raises and submits by default, then closes', (tester) async {
+    testWidgets('raises the advance - approved as it is raised - and closes', (
+      tester,
+    ) async {
       final calls = <Map<String, Object?>>[];
       await _open<bool>(tester, modal(calls));
 
-      await tester.tap(find.text('Raise & Submit'));
+      // An emergency skips the approval workflow: nothing to switch.
+      expect(find.byType(Switch), findsNothing);
+      expect(
+        find.textContaining('approved as soon as it is raised'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Raise Advance'));
       await tester.pumpAndSettle();
 
       expect(calls.single, {
         'amount': 15000.0,
         'remarks': '',
-        'submitNow': true,
+        'submitNow': false,
       });
       expect(_result<bool>(tester), isTrue);
-    });
-
-    testWidgets('switching off "submit now" raises a draft', (tester) async {
-      final calls = <Map<String, Object?>>[];
-      await _open<bool>(tester, modal(calls));
-
-      await tester.tap(find.byType(Switch));
-      await tester.pump();
-      expect(find.text('Raise as Draft'), findsOneWidget);
-      await tester.tap(find.text('Raise as Draft'));
-      await tester.pumpAndSettle();
-
-      expect(calls.single['submitNow'], false);
     });
 
     testWidgets('an amount over the limit cannot be raised', (tester) async {
@@ -599,7 +646,7 @@ void main() {
       await tester.pump();
 
       expect(find.textContaining('At most'), findsWidgets);
-      expect(_button(tester, 'Raise & Submit').onPressed, isNull);
+      expect(_button(tester, 'Raise Advance').onPressed, isNull);
       expect(calls, isEmpty);
     });
 
@@ -610,7 +657,7 @@ void main() {
         modal(calls, refusalText: 'No approval workflow is configured.'),
       );
 
-      await tester.tap(find.text('Raise & Submit'));
+      await tester.tap(find.text('Raise Advance'));
       await tester.pumpAndSettle();
 
       expect(find.text('No approval workflow is configured.'), findsOneWidget);

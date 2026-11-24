@@ -113,6 +113,7 @@ class _EmergencyAdvancePayoutDetailsScreenState
       amount: amountChanged ? result.amount : null,
       reason: reasonChanged ? result.reason : null,
       remarks: remarksChanged ? result.remarks : null,
+      acknowledgeOverCap: amountChanged && result.acknowledgeOverCap,
     );
     if (!success) return;
     await _syncList(listProvider);
@@ -260,7 +261,8 @@ class _EmergencyAdvancePayoutDetailsScreenState
         employeeName: details.employeeName,
         employeeId: details.employeeId,
         outstanding: advance.toDisburse.toStringAsFixed(2),
-        recoveryNote: 'Payroll recovers what has been disbursed so far, from the recovery period on',
+        recoveryNote:
+            'Payroll recovers what has been disbursed so far, from the recovery period on',
         pickers: provider,
         onSubmit: (payload) async {
           disbursed = await provider.disburseAdvance(
@@ -281,6 +283,11 @@ class _EmergencyAdvancePayoutDetailsScreenState
         EmergencyAdvanceNextAction.startAdvance => _startAdvance(details),
         EmergencyAdvanceNextAction.submitAdvance => _submitAdvance(details),
         EmergencyAdvanceNextAction.disburseAdvance => _disburseAdvance(details),
+        // Converting is the advance's own action (it pays through payroll).
+        EmergencyAdvanceNextAction.convertAdvance => _openAdvance(
+          details.resolution.advance?.id ?? details.salaryAdvanceId ?? 0,
+          companyId: details.companyId,
+        ),
         _ => null,
       };
 
@@ -890,6 +897,7 @@ class _NextStepPanel extends StatelessWidget {
     EmergencyAdvanceNextAction.startAdvance,
     EmergencyAdvanceNextAction.submitAdvance,
     EmergencyAdvanceNextAction.disburseAdvance,
+    EmergencyAdvanceNextAction.convertAdvance,
   };
 
   String _buttonLabel(
@@ -901,6 +909,7 @@ class _NextStepPanel extends StatelessWidget {
     EmergencyAdvanceNextAction.submitAdvance => 'Submit for approval',
     EmergencyAdvanceNextAction.disburseAdvance =>
       'Disburse ${formatPayrollAmount(resolution.advance?.advanceAmount ?? 0)}',
+    EmergencyAdvanceNextAction.convertAdvance => 'Open advance to convert',
     _ => resolution.nextAction.displayLabel,
   };
 

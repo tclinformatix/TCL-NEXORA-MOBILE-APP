@@ -431,6 +431,7 @@ void main() {
       final today = DateFormat('yyyy-MM-dd').format(DateTime.now());
       expect(repos.hr.created.single, {
         'employee': 'TCL001',
+        'action_type': 'salary_change',
         'appraisal_type': 'increment',
         'change_by': '10.00',
         'final_salary': '44000.00',
@@ -500,6 +501,63 @@ void main() {
 
       expect(repos.hr.created.single['final_designation'], 2);
       expect(repos.hr.created.single['final_salary_structure'], 5);
+      await _settleToasts(tester);
+    });
+
+    testWidgets('a promotion may keep the salary as it is', (tester) async {
+      _ignoreRenderOverflow();
+      final hr = FakeHrSalaryAppraisalRepository()
+        ..salary = currentSalary(placement: true);
+      final repos = await _open(
+        tester,
+        const HrSalaryAppraisalScreen(),
+        hr: hr,
+      );
+      await _openCreateForm(tester);
+      await _pick(tester, 'Select Employee', 'TCL001 - Amina Rahman');
+
+      await _pick(tester, 'Salary Change', 'Promotion');
+      await _pick(tester, 'Engineer', 'Senior Engineer');
+      // The same salary: no error for a promotion.
+      await tester.enterText(_field('Final Salary (৳)'), '40000');
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Final salary must differ from the current salary'),
+        findsNothing,
+      );
+      await _pickEffectiveDate(tester);
+      await tester.tap(_hrFormSubmit());
+      await tester.pumpAndSettle();
+
+      final sent = repos.hr.created.single;
+      expect(sent['action_type'], 'promotion');
+      expect(sent['appraisal_type'], 'no_change');
+      expect(sent['change_by'], '0.00');
+      expect(sent['final_salary'], '40000.00');
+      expect(sent['final_designation'], 2);
+      await _settleToasts(tester);
+    });
+
+    testWidgets('a promotion must change the designation', (tester) async {
+      _ignoreRenderOverflow();
+      final hr = FakeHrSalaryAppraisalRepository()
+        ..salary = currentSalary(placement: true);
+      final repos = await _open(
+        tester,
+        const HrSalaryAppraisalScreen(),
+        hr: hr,
+      );
+      await _openCreateForm(tester);
+      await _pick(tester, 'Select Employee', 'TCL001 - Amina Rahman');
+
+      await _pick(tester, 'Salary Change', 'Promotion');
+      // The designation stays the one the employee holds today.
+      await tester.enterText(_field('Final Salary (৳)'), '44000');
+      await _pickEffectiveDate(tester);
+      await tester.tap(_hrFormSubmit());
+      await tester.pumpAndSettle();
+
+      expect(repos.hr.created, isEmpty);
       await _settleToasts(tester);
     });
 
@@ -714,6 +772,7 @@ void main() {
 
       expect(repos.hr.updated.single.id, 21);
       expect(repos.hr.updated.single.data, {
+        'action_type': 'salary_change',
         'appraisal_type': 'increment',
         'change_by': '12.00',
         'final_salary': '44800.00',

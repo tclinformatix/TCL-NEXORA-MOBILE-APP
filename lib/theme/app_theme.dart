@@ -497,6 +497,10 @@ class AppTheme {
     selectedColor: Colors.blue.shade800.withAlpha(60),
   );
 
+  static BadgeThemeData defaultBadgeTheme = BadgeThemeData(
+    textStyle: defaultTextTheme.labelMedium,
+  );
+
   static DatePickerThemeData defaultDatePickerTheme = DatePickerThemeData(
     headerBackgroundColor: primaryColor,
     headerForegroundColor: Colors.white,
@@ -552,6 +556,7 @@ class AppTheme {
     checkboxTheme: defaultCheckboxTheme,
     switchTheme: defaultSwitchTheme,
     chipTheme: defaultChipTheme,
+    badgeTheme: defaultBadgeTheme,
 
     textSelectionTheme: TextSelectionThemeData(
       cursorColor: primaryForegroundColorDark,
@@ -628,6 +633,7 @@ class AppTheme {
       backgroundColor: ThemeData.dark().colorScheme.surfaceContainer,
       selectedColor: Colors.blue.shade300.withAlpha(60),
     ),
+    badgeTheme: defaultBadgeTheme,
 
     textSelectionTheme: TextSelectionThemeData(
       cursorColor: primaryForegroundColorDark,

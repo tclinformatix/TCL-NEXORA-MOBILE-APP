@@ -1,4 +1,5 @@
 import '../utils_paginated_list_model.dart';
+import 'salary_advance_details_models.dart' show SalaryAdvanceConversion;
 
 int _asInt(dynamic v, [int fallback = 0]) {
   if (v is int) return v;
@@ -308,6 +309,10 @@ class SalaryAdvanceListItemModel {
   final String disbursedTotal;
   final String outstandingToDisburse;
 
+  /// Set while the advance is still to be paid out; when its period's payroll is
+  /// approved the advance is converted to a salary payment instead of disbursed.
+  final SalaryAdvanceConversion? conversion;
+
   SalaryAdvanceListItemModel({
     required this.id,
     required this.employeeId,
@@ -324,14 +329,21 @@ class SalaryAdvanceListItemModel {
     this.createdAt,
     this.disbursedTotal = '0',
     String? outstandingToDisburse,
+    this.conversion,
   }) : outstandingToDisburse = outstandingToDisburse ?? advanceAmount;
 
   /// Some, but not all, of the advance has been paid out.
-  bool get isPartiallyDisbursed => status.toUpperCase() == 'PARTIALLY_DISBURSED';
+  bool get isPartiallyDisbursed =>
+      status.toUpperCase() == 'PARTIALLY_DISBURSED';
 
-  /// What a disbursement may pay: approved, or part-paid with a balance left.
+  /// The advance is paid as part of its approved salary instead; it is
+  /// converted from its own page, and a batch disbursement refuses it.
+  bool get canConvert => conversion?.available == true;
+
+  /// What a disbursement may pay: approved, or part-paid with a balance left —
+  /// unless its payroll is already approved (see [canConvert]).
   bool get isDisbursable =>
-      status == 'APPROVED' || status == 'PARTIALLY_DISBURSED';
+      (status == 'APPROVED' || status == 'PARTIALLY_DISBURSED') && !canConvert;
 
   /// Recovered fraction of the advance, clamped to `0..1`, for the list
   /// card's `LinearProgressIndicator`. `0` when the advance amount is `0`.
@@ -363,6 +375,7 @@ class SalaryAdvanceListItemModel {
           : DateTime.tryParse(json['created_at'].toString()),
       disbursedTotal: json['disbursed_total']?.toString() ?? '0',
       outstandingToDisburse: json['outstanding_to_disburse']?.toString(),
+      conversion: SalaryAdvanceConversion.tryParse(json['conversion']),
     );
   }
 }

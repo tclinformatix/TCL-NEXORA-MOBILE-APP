@@ -102,6 +102,19 @@ class _PayrollToPayTabState extends State<PayrollToPayTab>
                     _locationSearch.clear();
                   },
                 ),
+              if (provider.payrollGroups.isNotEmpty)
+                EntityFilterDropdown<PayrollGroupOption>(
+                  isDense: true,
+                  label: 'Payroll Group',
+                  icon: Icons.workspaces_outline,
+                  defaultValue: 'All Groups',
+                  items: provider.payrollGroups,
+                  displayText: (g) => '${g.name} (${g.memberCount})',
+                  idOf: (g) => g.id,
+                  selectedId: provider.toPayGroupId,
+                  filterLocally: true,
+                  onChanged: (id) => provider.setToPayGroup(id as int?),
+                ),
             ],
           );
         },
@@ -466,6 +479,19 @@ class _PayrollPaidTabState extends State<PayrollPaidTab>
                     );
                     _locationSearch.clear();
                   },
+                ),
+              if (provider.payrollGroups.isNotEmpty)
+                EntityFilterDropdown<PayrollGroupOption>(
+                  isDense: true,
+                  label: 'Payroll Group',
+                  icon: Icons.workspaces_outline,
+                  defaultValue: 'All Groups',
+                  items: provider.payrollGroups,
+                  displayText: (g) => '${g.name} (${g.memberCount})',
+                  idOf: (g) => g.id,
+                  selectedId: provider.paidGroupId,
+                  filterLocally: true,
+                  onChanged: (id) => provider.setPaidGroup(id as int?),
                 ),
             ],
           );

@@ -197,6 +197,7 @@ class PayrollDisbursementRepository implements ErpDisbursementLookups {
     int runId, {
     String state = PayrollRecordState.all,
     int? locationId,
+    int? payrollGroupId,
     String? startDate,
     String? endDate,
     String? search,
@@ -209,6 +210,8 @@ class PayrollDisbursementRepository implements ErpDisbursementLookups {
       query: _query({
         'state': state,
         'location_id': locationId,
+        // Members of the payroll group (a screen filter only).
+        'payroll_group_id': payrollGroupId,
         'start_date': startDate,
         'end_date': endDate,
         'search': search,
@@ -260,6 +263,20 @@ class PayrollDisbursementRepository implements ErpDisbursementLookups {
       }),
     );
     return PayrollHoldsPage.fromJson(decoded, pageSize);
+  }
+
+  /// The company's active payroll groups, for the records filter.
+  Future<List<PayrollGroupOption>> fetchPayrollGroups(int companyId) async {
+    final decoded = await _get(
+      ApiEndpoints.payrollGroupOptions,
+      'Failed to load the payroll groups',
+      query: _query({'company_id': companyId}),
+    );
+    if (decoded is! List) return const [];
+    return decoded
+        .whereType<Map<String, dynamic>>()
+        .map(PayrollGroupOption.fromJson)
+        .toList(growable: false);
   }
 
   Future<List<PayrollHoldCategory>> fetchHoldCategories() async {

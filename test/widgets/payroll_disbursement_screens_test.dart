@@ -378,6 +378,43 @@ void main() {
       expect(find.text('Reset Filters'), findsOneWidget);
     });
 
+    testWidgets('the owed list can be narrowed to a payroll group', (
+      tester,
+    ) async {
+      final repo = FakePayrollDisbursementRepository()
+        ..payrollGroups = const [
+          PayrollGroupOption(id: 3, name: 'Operators', memberCount: 12),
+          PayrollGroupOption(id: 4, name: 'Drivers', memberCount: 4),
+        ];
+      await _openRunPage(tester, repo);
+      await _openTab(tester, 'To Pay');
+
+      await tester.tap(find.byTooltip('Who is owed filters'));
+      await tester.pumpAndSettle();
+      expect(find.text('Payroll Group', findRichText: true), findsWidgets);
+
+      await tester.tap(find.text('All Groups'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Operators (12)').last);
+      await tester.pumpAndSettle();
+
+      expect(repo.recordRequests.last['group'], 3);
+      expect(repo.recordRequests.last['page'], 1);
+    });
+
+    testWidgets('a company with no payroll group has no group filter', (
+      tester,
+    ) async {
+      final repo = FakePayrollDisbursementRepository();
+      await _openRunPage(tester, repo);
+      await _openTab(tester, 'To Pay');
+
+      await tester.tap(find.byTooltip('Who is owed filters'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Payroll Group', findRichText: true), findsNothing);
+    });
+
     testWidgets('nobody left to pay says so', (tester) async {
       final repo = FakePayrollDisbursementRepository(people: 0);
       await _openRunPage(tester, repo);

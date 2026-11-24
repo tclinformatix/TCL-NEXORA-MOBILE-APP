@@ -1501,6 +1501,10 @@ features again — not required reading for unrelated feature work.
 
 ### Salary Advance Management (`lib/screens/salaryAdvance/`)
 
+> **2026-11-24 update:** an advance whose pay period already has an **approved payroll** is converted to a salary payment instead of disbursed
+> (`conversion` on the list and details, `CONVERTED` status, *Convert to Salary Payment*, batch disbursement refuses it) — see *Web / backend changes of
+> 2026-11-22 (midday) → 11-23* under Payroll Disbursement.
+
 Built in four passes. Pass 1 was the plain list screen (filters/search/pagination/create/delete/
 audit history), with Update, the details/tabbed screen, Selection Mode, Bulk Disburse, and Export
 Reports all explicitly deferred per the task. Pass 2 added Selection Mode + Bulk Disburse and an
@@ -2483,6 +2487,11 @@ and can be passed in.
 
 ### Emergency Advance & Early Payouts (`lib/screens/salaryAdvance/emergency_advance_payouts_screen.dart`, `emergency_advance_payout_details_screen.dart`)
 
+> **2026-11-24 update — the maximum is a prediction, not a ceiling.** Above it the sheets ask for a confirmation (`acknowledge_over_cap`), a raised
+> advance is approved on the spot (no *Submit for approval now*), paying from payroll can leave an excess advance, and `CONVERT_ADVANCE` is a new next
+> action. The bullets below that describe an amount "held to the maximum" or "Raise & Submit" are superseded; see *Web / backend changes of
+> 2026-11-22 (midday) → 11-23* under Payroll Disbursement.
+
 Requests for money an employee needs before payday (`emergency-advance-payouts/` endpoints, HRM backend, permission feature
 `emergency-advance-payout` = `PermissionFeature.emergencyAdvancePayout`, sidebar entry under `salary-advance`, priority 8). **Record first,
 resolve after.** Creating a request moves no money; it starts `UNRESOLVED`. It is resolved from its own page by one of the two real payment
@@ -3045,6 +3054,9 @@ shared `modals/salary_increment_form_modal.dart`, `utils/salary_increment_detail
 - Not exercised against a live backend: shapes are read from the serializers and the web pages.
 
 ### Employee Salary Appraisal Management & Automated Salary Appraisals (`lib/screens/salaryAppraisal/`)
+
+> **2026-11-24 update:** appraisals carry an `action_type` (salary change / promotion / demotion) and a salary-neutral `no_change` type — see *Web /
+> backend changes of 2026-11-22 (midday) → 11-23* under Payroll Disbursement.
 
 HR's own appraisals (`salary_appraisal/hr-salary-appraisal/`, permission feature `hr-salary-appraisal` =
 `PermissionFeature.hrSalaryAppraisal`, sidebar priority 4) and the ones the yearly policy creates
@@ -4196,6 +4208,9 @@ Tests: `test/helpers/payroll_settings_fixtures.dart` (three fake repositories), 
 
 ### Payroll Disbursement (`lib/screens/payroll/`)
 
+> **2026-11-24 update:** the To Pay and Paid filters gained a *Payroll Group* dropdown, and Salary Advance / Emergency changes landed with it — see the
+> block *Web / backend changes of 2026-11-22 (midday) → 11-23* at the end of this section.
+
 Feature key `payroll-disbursement` = `PermissionFeature.payrollDisbursement`, group `payroll` (sidebar priority 4; the registry and
 `featurePriorities` entries existed, the route did not — `resolveRoute` gained a case). Built from
 `service_payroll/views/payroll/payroll_disbursement.py`, `utils_payroll_disbursement_workspace.py`, `PayrollUtils.mark_as_paid` and the web's
@@ -4402,6 +4417,74 @@ hold_modals,pay_modal,pay_steps}.dart` (the existing `payroll_disbursement_modal
     August 2026 tax) — server-side only. ERP-API `0cfb996d` (`sync_consumer/hrm_payroll_views.py`, the cheque-leaf lookup the HRM payroll
     proxy calls) was already covered by the 11-15 → 11-18 block's cheque pages.
   Tests: `test/utils/exit_date_utils_test.dart` (new). Not exercised against a live backend.
+
+- **Web / backend changes of 2026-11-22 (midday) → 11-23 and where they landed** (checked 2026-11-24; nothing was committed on 11-24 itself —
+  these were the newest commits, all in `origin/production`, and the 11-22 block above had stopped just before them). HRM-SITE `8ba143bc1`,
+  `8c138593b`, `83e3ff6b8`, `2aa517f03`, `c26ad4ea8`, `d47a60f61`; HRM-API `1b693e4a`, `970659b1`, `8ab15d94`, `f4722e73`, `882e8fa6`,
+  `bcb92e62`; ERP-API `ce71c61a`, `ba3525be`. **Built:**
+  - **Emergency records no longer have a ceiling** (`1b693e4a`, `970659b1`; *Emergency Advance & Early Payouts* section). `creation-state/` now
+    answers `cap` (`max_amount` kept as its older name — the app reads `cap ?? max_amount`) as a **prediction**, not a limit: an amount above it is
+    refused with `{amount, code: 'over_cap'}` unless the body carries `acknowledge_over_cap: true`. The create and edit sheets therefore stop marking
+    an amount over the cap as an error (`AdvanceAmountField(allowOver: true)`) and show an orange `_OverCapConfirmation` ("N above the M the system
+    predicts…") with a **Record this amount anyway** checkbox; submit needs it, and sends `acknowledge_over_cap` only when the amount really is
+    over. A record already confirmed (`over_cap_acknowledged`) keeps its confirmation on edit and the *Raise Salary Advance* sheet drops its own cap
+    (the server skips the headroom check for it). `creation-state/` also carries `adopt_advance` (an advance already open for the period is **taken
+    over** — linked, approved on the spot, set to the recorded amount; the create sheet says so), `suggested_from: 'ADVANCE'` (the amount starts from
+    what the employee applied for, with the predicted maximum named) and `recovery_period` (an advance may recover from a later period than the
+    record's own).
+  - **Emergency advances are approved as they are raised** (no approval workflow): the *Raise Salary Advance* sheet lost its *Submit for approval now*
+    switch and its button reads **Raise Advance**; the toast says "raised and approved — disburse it to finish the record". `submit_now` is still
+    sent (as `false`) for the call's shape — the server ignores it and answers `submit_error: null`.
+  - **Paying from payroll can leave an excess advance.** When the record was confirmed above the salary owed, `resolve/payroll/` pays the salary
+    and raises the rest as an **approved advance** recovered from the next period (`excess_advance`), and the record stays *In progress* until that
+    advance is disbursed. `resolution.advance` is that excess advance in that state (and next to the payment once resolved), so the existing
+    *Disburse* step works unchanged; the toast after paying says "Salary paid. Disburse the advance for the rest (#N)" instead of "resolved".
+    The list rows carry `over_cap_acknowledged`, `excess_advance_id`, `excess_advance_status` (parsed, not yet shown).
+  - **New next action `CONVERT_ADVANCE`** (the record's advance has an approved payroll for its own period). It is not a step taken from the record:
+    the panel's button opens the advance's page (where *Convert* lives), with the same `disburse` permission check.
+  - **Salary advance → salary payment** (`convert-to-salary-payment/`; *Salary Advance Management* section). Once an advance's period has an
+    **approved payroll** it can no longer be disbursed and recovered from that salary, so the serializers answer `conversion {available, reason,
+    amount, outstanding, undisbursed, run {id, name, period, net_salary, amount_paid}}` and `can_mark_as_paid` is `false` for it. The details page
+    shows an info banner and a **Convert to Salary Payment** app-bar action (gated on `disburse`), which confirms and POSTs an empty body — the
+    company's disbursement settings choose the method and accounts, as when an emergency record is paid from payroll (the web opens its pay window
+    instead; the app's pay sheet is bound to a run, so the defaults are used) — then re-reads. The list shows a **Convert to salary** chip and such a
+    row is **not selectable** for batch disbursement (the server refuses it in a batch); the batch sheet's rows now show the recovery period
+    (web `bulkRows.js`). New status `CONVERTED` ("Converted to Salary", blue): *Recovery Status* reads "Paid as salary (N) — nothing to recover"
+    with a full progress bar. A note in the answer (the remainder that stayed on the advance) is toasted as a warning.
+  - **Salary appraisal action type** (`bcb92e62`; *Employee Salary Appraisal Management*). `action_type` = `salary_change` (default) / `promotion` /
+    `demotion` says what is applied; a promotion or demotion must **change the designation** but may keep the salary, a salary change must change the
+    salary. A final salary equal to the current one is now `appraisal_type: 'no_change'` (`change_by` 0) instead of a refusal. The create / edit form
+    gained an **Action** dropdown (constants, not the utils `action_types`), a designation-must-change check, the "may keep the salary" rule, and
+    sends `action_type`; the list row shows an indigo chip for a promotion or demotion, the details card an *Action* row. `appraisal_types` gained
+    `No Change`. Not built: the list's `action_type` filter, the list rows' designation titles (parsed as `current/finalDesignationTitle`), and
+    `SalaryChangeHistory.change_type` (the employee's history screen).
+  - **Payroll group filter** (`8ba143bc1`, `1b693e4a`). The Disbursement run page's *To Pay* and *Paid* filters gained a **Payroll Group** dropdown
+    (`payroll-groups/options/?company_id=` → `{id, name, employee_ids}`, shown only when the company has an active group; `records/` takes
+    `payroll_group_id`, comma-separated — the app sends one). A screen filter only: the tab counts stay the whole run's. Loaded once per visit and
+    non-fatal (a failure just leaves the filter out).
+  **Seen, not built (and why):**
+  - **Payroll Groups screen** (`payroll-groups/` CRUD: `fetch-all`, `<id>`, `create`, `<id>/update`, `<id>/delete`, `employees` picker with the group
+    each employee is in, `utils`; one group per employee — adding someone already in another group answers `{code: 'members_in_other_groups',
+    conflicts: [...]}` and is resent with `move_existing: true` after the user agrees). The app has no screen to create or edit groups, so they are
+    set up on the web. Also not built: the groups filter on the **Payroll Run records sheet** (the web filters client-side on the member ids of
+    `options/`).
+  - **Emergency bulk create** (`bulk-create/` with `preview=true` and per-row `acknowledge_over_cap`, max 200 rows, all-or-nothing, failures reported
+    by index), the **open-records banner** on the advance and payout pages, and the **Emergency payout register report** (`reports/…emergency_payout_register`).
+  - **Payroll top-sheet lock** (`1b693e4a`, migration `0140`, command `backfill_payroll_payment_snapshot`) — the cash / bank split is frozen when a
+    run is approved; server-side, the top sheet and report just read it. **Cheque payments no longer send a cost centre** and ERP-API `ce71c61a`
+    splits the bank side per cost centre and allocates cheques (server-side; the web removed its cost-centre field, the app never had one).
+    **Same-period advances:** a new advance is blocked only while another for the same period is *not yet disbursed*
+    (`recovery_start_period` error) — the form shows the server's message already.
+  - `83e3ff6b8` / `8ab15d94` / `f4722e73` mess fooding debited (modal fix, metadata, bulk upload spec), `2aa517f03` (profile card), `ba3525be` /
+    `dc390316` (ERP-API R2 object store; `aade21ef` / `e36023d3` HRM-API's), `882e8fa6` (leave request notification text) — server-side or web-only.
+  Tests: model tests for the creation state (`cap`, `adopt_advance`, `suggested_from`, `overCapBy`), the record's over-cap fields and the
+  conversion (list `isDisbursable`, `SalaryAdvanceConvertResult`); widget tests for the over-cap confirmation (create sends
+  `acknowledge_over_cap`, edit returns it), the Convert action and banner (and its permission), a promotion that keeps the salary / must change the
+  designation, and the Payroll Group filter (`payroll_group_id` sent, no filter without groups). Existing tests that asserted the old behaviour
+  (amount held to the maximum, *Raise & Submit*, an advance "awaiting approval" after raising) were rewritten. The fakes
+  (`FakeEmergencyAdvanceRepository.create/update`, `FakePayrollDisbursementRepository.fetchRecords/fetchPayrollGroups`) take the new parameters.
+  Pre-existing failures unchanged (`emergency_advance_headroom_card_test` "projected payslip", `employee_id_settings` sample ID). Not exercised
+  against a live backend — shapes from the serializers, the state module and the web components.
 
 ### Bank Advice & Bank Advice Templates (`lib/screens/payroll/`)
 

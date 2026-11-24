@@ -602,6 +602,78 @@ void main() {
       expect(detail.payrollPayment, isNull);
     });
 
+    test(
+      'a creation state reads the prediction, the takeover and the source',
+      () {
+        final state = EmergencyAdvanceCreationState.fromJson({
+          ...creationStateJson(route: 'ADVANCE', suggested: 30000, max: 15000),
+          // `cap` is the newer name for `max_amount`.
+          'cap': 16000,
+          'suggested_from': 'ADVANCE',
+          'adopt_advance': {
+            'id': 77,
+            'status': 'PENDING',
+            'status_display': 'Pending',
+            'advance_amount': '30000.00',
+            'disbursed_amount': '0.00',
+          },
+          'recovery_period': {'id': 27, 'period_name': 'December 2026'},
+        });
+
+        expect(state.maxAmount, 16000);
+        expect(state.suggestedAmount, 30000);
+        expect(state.suggestedFrom, 'ADVANCE');
+        expect(state.adoptAdvance?.id, 77);
+        expect(state.adoptAdvance?.statusDisplay, 'Pending');
+        expect(state.adoptAdvance?.advanceAmount, 30000);
+        expect(state.recoveryPeriodName, 'December 2026');
+      },
+    );
+
+    test('an older creation state still reads max_amount', () {
+      final state = EmergencyAdvanceCreationState.fromJson(creationStateJson());
+
+      expect(state.maxAmount, 48500);
+      expect(state.suggestedFrom, isNull);
+      expect(state.adoptAdvance, isNull);
+      expect(state.recoveryPeriodName, isNull);
+    });
+
+    test('overCapBy measures how far an amount is above the prediction', () {
+      final state = EmergencyAdvanceCreationState.fromJson(
+        creationStateJson(max: 48500),
+      );
+
+      expect(state.overCapBy(48500), 0);
+      // Cent rounding does not count as over.
+      expect(state.overCapBy(48500.004), 0);
+      expect(state.overCapBy(50000), 1500);
+
+      // No prediction (the limit could not be worked out): nothing is over.
+      final unknown = EmergencyAdvanceCreationState.fromJson(
+        creationStateJson(route: 'ADVANCE', max: null),
+      );
+      expect(unknown.overCapBy(1e9), 0);
+    });
+
+    test('a record carries its over-cap confirmation and excess advance', () {
+      final plain = EmergencyAdvancePayoutDetail.fromJson(
+        emergencyRecordJson(),
+      );
+      expect(plain.overCapAcknowledged, isFalse);
+      expect(plain.excessAdvanceId, isNull);
+
+      final over = EmergencyAdvancePayoutDetail.fromJson({
+        ...emergencyRecordJson(),
+        'over_cap_acknowledged': true,
+        'excess_advance_id': 91,
+        'excess_advance_status': 'APPROVED',
+      });
+      expect(over.overCapAcknowledged, isTrue);
+      expect(over.excessAdvanceId, 91);
+      expect(over.excessAdvanceStatus, 'APPROVED');
+    });
+
     test('the answer to raising an advance can carry a submit error', () {
       final plain = EmergencyAdvancePayoutDetail.fromJson(
         emergencyRecordJson(scenario: EmergencyScenario.advanceDraft),

@@ -11,6 +11,7 @@ import '../../routes/app_routes.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
+import '../../widgets/cards/outlined_cards.dart';
 import '../../widgets/dialogs/confirmation_dialogs.dart';
 import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/details_app_bar_actions.dart';
@@ -197,6 +198,36 @@ class _SalaryAdvanceDetailsViewState extends State<_SalaryAdvanceDetailsView> {
     await list.fetchSalaryAdvances(page: list.currentPage);
   }
 
+  /// Pays what is left of the advance as part of its period's approved salary.
+  /// The payment goes through payroll's own mark-as-paid with the company's
+  /// disbursement settings (like paying an emergency record from payroll).
+  Future<void> _confirmConvert(SalaryAdvanceDetailModel details) async {
+    final conversion = details.conversion;
+    if (conversion == null || !conversion.available) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => ActionConfirmationDialog(
+        icon: Icons.swap_horiz_rounded,
+        primaryColor: Colors.teal,
+        title: 'Convert to Salary Payment',
+        subtitle:
+            'Pay ${formatAmount(conversion.amount.toString())} to '
+            '${details.displayName} as part of the ${conversion.period} '
+            'salary (${conversion.runName})? The payroll record is marked '
+            'paid and the payment voucher is posted to accounting.',
+        isIrreversible: true,
+        confirmLabel: 'Convert',
+        confirmIcon: Icons.swap_horiz_rounded,
+        onConfirm: () => Navigator.pop(dialogContext, true),
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final provider = context.read<SalaryAdvanceDetailsProvider>();
+    if (await provider.convertToSalaryPayment(_id) && mounted) {
+      await _refreshList();
+    }
+  }
+
   Future<void> _openDisburseModal(SalaryAdvanceDetailModel details) async {
     final provider = context.read<SalaryAdvanceDetailsProvider>();
     final companyId = provider.companyId;
@@ -220,7 +251,8 @@ class _SalaryAdvanceDetailsViewState extends State<_SalaryAdvanceDetailsView> {
             provider.disbursements?.outstandingToDisburse ??
             details.advanceAmount,
         initialMethod: SalaryAdvancePaymentMethod.cash,
-        recoveryNote: 'Payroll recovers what has been disbursed so far, from the recovery period on',
+        recoveryNote:
+            'Payroll recovers what has been disbursed so far, from the recovery period on',
         pickers: provider,
         onSubmit: (payload) => provider.disburseAdvance(_id, payload),
       ),
@@ -312,6 +344,10 @@ class _SalaryAdvanceDetailsViewState extends State<_SalaryAdvanceDetailsView> {
         details.canMarkAsPaid &&
         provider.hasDisbursePermission;
     final disburseReady = canDisburse && provider.disbursementsReady;
+    // The period's payroll is approved: the advance is paid as part of that
+    // salary instead of being disbursed (the server hides Disburse then).
+    final canConvert =
+        details != null && details.canConvert && provider.hasDisbursePermission;
 
     return DefaultTabController(
       length: 4,
@@ -352,6 +388,12 @@ class _SalaryAdvanceDetailsViewState extends State<_SalaryAdvanceDetailsView> {
                           ? () => _openDisburseModal(details)
                           : null,
                     ),
+                  if (canConvert)
+                    DetailsBarAction(
+                      label: 'Convert to Salary Payment',
+                      icon: Icons.swap_horiz_rounded,
+                      onPressed: () => _confirmConvert(details),
+                    ),
                   if (details != null) _pdfAction(provider),
                 ],
               ),
@@ -373,10 +415,7 @@ class _SalaryAdvanceDetailsViewState extends State<_SalaryAdvanceDetailsView> {
                       title: 'Disbursements',
                       icon: Icons.payments_outlined,
                     ),
-                    TabHeader(
-                      title: 'History',
-                      icon: Icons.history_rounded,
-                    ),
+                    TabHeader(title: 'History', icon: Icons.history_rounded),
                   ],
                 ),
               ),
@@ -410,7 +449,8 @@ class _SalaryAdvanceDetailsViewState extends State<_SalaryAdvanceDetailsView> {
                   onDisburse: disburseReady
                       ? () => _openDisburseModal(details)
                       : null,
-                  onRefresh: () => provider.fetchDisbursements(_id, force: true),
+                  onRefresh: () =>
+                      provider.fetchDisbursements(_id, force: true),
                   onVoid: _voidDisbursement,
                   onOpenVoucher: _openVoucher,
                 ),
@@ -553,12 +593,34 @@ class _DetailsTab extends StatelessWidget {
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
                 sliver: SliverToBoxAdapter(
-                  child: SalaryAdvanceDetailsCards(details: details),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 12,
+                    children: [
+                      if (details.canConvert)
+                        _conversionBanner(details.conversion!),
+                      SalaryAdvanceDetailsCards(details: details),
+                    ],
+                  ),
                 ),
               ),
           ],
         ),
       ),
+    );
+  }
+
+  /// Why Disburse is gone and Convert is offered instead.
+  Widget _conversionBanner(SalaryAdvanceConversion conversion) {
+    return OutlinedInfoCard(
+      icon: Icons.info_outline_rounded,
+      isExpanded: true,
+      message:
+          'The ${conversion.period} payroll (${conversion.runName}) was '
+          'approved before this advance was paid out, so it can no longer be '
+          'disbursed and recovered from that salary. It is paid as part of the '
+          'salary instead: ${formatAmount(conversion.amount.toString())}'
+          '${conversion.isCapped ? ' of the ${formatAmount(conversion.undisbursed.toString())} left, as that is all the salary still owes.' : '.'}',
     );
   }
 
