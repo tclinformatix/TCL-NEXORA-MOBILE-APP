@@ -76,6 +76,10 @@ class ProjectWorksProvider extends ChangeNotifier {
 
   List<ProjectWorkListItem> get works => _localSearchResults ?? _works;
   String? get selectedStatus => _selectedStatus;
+
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  int get activeFilterCount => (_selectedStatus != null ? 1 : 0);
   DataUiStatus get worksStatus => _worksStatus;
   String? get worksError => _worksError;
   int? get currentPage => _currentPage;

@@ -137,6 +137,14 @@ class MyLeaveRequestsProvider extends ChangeNotifier
       _selectedStartDate != null ||
       _selectedEndDate != null;
 
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  int get activeFilterCount =>
+      (_selectedLeavePolicyId != null ? 1 : 0) +
+      (_selectedStatus != null ? 1 : 0) +
+      (_selectedStartDate != null ? 1 : 0) +
+      (_selectedEndDate != null ? 1 : 0);
+
   // ── List ──────────────────────────────────────────────────────────────────
 
   List<EmployeeLeaveRequestListItemModel> _leaveRequests = const [];

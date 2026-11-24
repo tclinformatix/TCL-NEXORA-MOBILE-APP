@@ -160,6 +160,14 @@ class AttendancePayRuleProvider extends ChangeNotifier {
       _selectedActive != null ||
       _searchQuery != null;
 
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  int get activeFilterCount =>
+      (_selectedStatus != null ? 1 : 0) +
+      (_selectedLocationId != null ? 1 : 0) +
+      (_selectedDepartmentId != null ? 1 : 0) +
+      (_selectedActive != null ? 1 : 0);
+
   // ── Scope pickers ─────────────────────────────────────────────────────────
   //
   // Locations and departments are searched on the server (20 a page — a

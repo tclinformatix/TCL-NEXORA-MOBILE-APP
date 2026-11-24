@@ -504,19 +504,19 @@ class _CompanyRelationshipDetailsScreenState
           color: AppTheme.secondaryColor,
           tooltip: 'Audit History',
         ),
-      if (provider.hasUpdatePermission)
-        ActionButton(
-          onPressed: () => _openEdit(details),
-          icon: Icons.edit_rounded,
-          color: AppTheme.primaryColor,
-          tooltip: 'Edit Company Relationship',
-        ),
       if (provider.hasDeletePermission)
         ActionButton(
           onPressed: () => _confirmDelete(details),
           icon: Icons.delete_rounded,
           color: AppTheme.dangerColor,
           tooltip: 'Delete Company Relationship',
+        ),
+      if (provider.hasUpdatePermission)
+        ActionButton(
+          onPressed: () => _openEdit(details),
+          icon: Icons.edit_rounded,
+          color: AppTheme.primaryColor,
+          tooltip: 'Edit Company Relationship',
         ),
     ];
     if (actions.isEmpty) return null;

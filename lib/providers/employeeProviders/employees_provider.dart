@@ -146,6 +146,14 @@ class EmployeesProvider extends ChangeNotifier
       _selectedDesignationId != null ||
       _selectedStatus != employeeDefaultStatusFilter;
 
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  int get activeFilterCount =>
+      (_selectedLocationId != null ? 1 : 0) +
+      (_selectedDepartmentId != null ? 1 : 0) +
+      (_selectedDesignationId != null ? 1 : 0) +
+      (_selectedStatus != employeeDefaultStatusFilter ? 1 : 0);
+
   bool get isSearching => _searchQuery.isNotEmpty;
 
   // ── List ──────────────────────────────────────────────────────────────────

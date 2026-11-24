@@ -381,8 +381,8 @@ class _SalaryStructureEmployeesTabState
                 : _filterController.expand(),
             color: expanded || statusActive ? AppTheme.primaryColor : null,
             icon: Badge(
-              smallSize: 8,
               isLabelVisible: statusActive,
+              label: const Text('1'),
               child: Icon(
                 expanded
                     ? Icons.filter_alt_off_rounded

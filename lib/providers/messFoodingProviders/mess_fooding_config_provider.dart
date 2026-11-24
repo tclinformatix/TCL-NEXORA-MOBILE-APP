@@ -94,6 +94,10 @@ class MessFoodingConfigProvider extends ChangeNotifier
   bool get hasActiveFilters =>
       _selectedLocationId != null || _searchQuery != null;
 
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  int get activeFilterCount => (_selectedLocationId != null ? 1 : 0);
+
   // ── List data ─────────────────────────────────────────────────────────────
 
   List<MessFoodingConfigModel> _configs = const [];

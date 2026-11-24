@@ -251,7 +251,11 @@ class _ResignationsListScreenState extends State<ResignationsListScreen> {
                             tooltip: widget.filtersTooltip,
                             onPressed: () =>
                                 Scaffold.of(context).openEndDrawer(),
-                            icon: const Icon(Icons.filter_alt_rounded),
+                            icon: Badge(
+                              isLabelVisible: _provider.activeFilterCount > 0,
+                              label: Text('${_provider.activeFilterCount}'),
+                              child: const Icon(Icons.filter_alt_rounded),
+                            ),
                           ),
                         ],
                   appBarBottomWidget: searchHint == null
@@ -281,7 +285,12 @@ class _ResignationsListScreenState extends State<ResignationsListScreen> {
                                 tooltip: widget.filtersTooltip,
                                 onPressed: () =>
                                     Scaffold.of(context).openEndDrawer(),
-                                icon: const Icon(Icons.filter_alt_rounded),
+                                icon: Badge(
+                                  isLabelVisible:
+                                      _provider.activeFilterCount > 0,
+                                  label: Text('${_provider.activeFilterCount}'),
+                                  child: const Icon(Icons.filter_alt_rounded),
+                                ),
                               ),
                               onChanged: (value) =>
                                   _onSearchChanged(value ?? ''),

@@ -136,6 +136,11 @@ abstract class MessFoodingEntryProviderBase<T> extends ChangeNotifier
   bool get hasActiveFilters =>
       _searchQuery != null || _startDate != null || _endDate != null;
 
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  int get activeFilterCount =>
+      (_startDate != null ? 1 : 0) + (_endDate != null ? 1 : 0);
+
   // ── Filters ───────────────────────────────────────────────────────────────
 
   Future<void> handleSearch(String query) async {

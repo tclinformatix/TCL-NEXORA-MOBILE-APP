@@ -160,6 +160,13 @@ abstract class SalaryAppraisalRecordsProviderBase extends ChangeNotifier
       _selectedStatus != null ||
       (_searchQuery?.isNotEmpty ?? false);
 
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  int get activeFilterCount =>
+      (_selectedEmployeeId != null ? 1 : 0) +
+      (_selectedAppraisalType != null ? 1 : 0) +
+      (_selectedStatus != null ? 1 : 0);
+
   /// The status choices the utils answer carries, if the feature's status
   /// filter comes from them (the automated appraisals' approval statuses).
   /// Null keeps the built-in choices.

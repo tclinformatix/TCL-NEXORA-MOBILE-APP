@@ -61,6 +61,15 @@ class BudgetItemsProvider extends ChangeNotifier {
 
   String? _selectedProjectCode;
   String? get selectedProjectCode => _selectedProjectCode;
+
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  int get activeFilterCount =>
+      (_selectedProjectCode != null ? 1 : 0) +
+      (_selectedBoqHeaderPk != null ? 1 : 0) +
+      (_selectedBoqItemPk != null ? 1 : 0) +
+      (_selectedBudgetHeaderPk != null ? 1 : 0) +
+      (_selectedVersionPk != null ? 1 : 0);
   BudgetLineUtilsProject? get selectedProject {
     final code = _selectedProjectCode;
     if (code == null) return null;

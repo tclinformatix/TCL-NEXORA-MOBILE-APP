@@ -362,7 +362,7 @@ class _MessFoodingEntryTabState<T, P extends MessFoodingEntryProviderBase<T>>
         onRefresh: _refresh,
         child: CustomScrollView(
           slivers: [
-            SliverToBoxAdapter(child: _searchField(context)),
+            SliverToBoxAdapter(child: _searchField(context, provider)),
             if (provider.permissionStatus == DataUiStatus.initial ||
                 provider.permissionStatus == DataUiStatus.loading)
               const SliverFillRemaining(
@@ -430,7 +430,7 @@ class _MessFoodingEntryTabState<T, P extends MessFoodingEntryProviderBase<T>>
     );
   }
 
-  Widget _searchField(BuildContext context) {
+  Widget _searchField(BuildContext context, P provider) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
       child: CustomTextFormField(
@@ -446,7 +446,11 @@ class _MessFoodingEntryTabState<T, P extends MessFoodingEntryProviderBase<T>>
         suffixIcon: IconButton(
           tooltip: '${widget.title} Filters',
           onPressed: _openFilters,
-          icon: const Icon(Icons.filter_alt_rounded),
+          icon: Badge(
+            isLabelVisible: provider.activeFilterCount > 0,
+            label: Text('${provider.activeFilterCount}'),
+            child: const Icon(Icons.filter_alt_rounded),
+          ),
         ),
         onChanged: (v) => _onSearchChanged(v ?? ''),
         maxLines: 1,

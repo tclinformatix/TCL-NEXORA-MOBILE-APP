@@ -367,6 +367,10 @@ class SignatoryLayersProvider extends ChangeNotifier {
   String? get filterError => _filterError;
   int? get selectedDepartmentId => _selectedDepartmentId;
 
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  int get activeFilterCount => (_selectedDepartmentId != null ? 1 : 0);
+
   /// Loaded departments, plus the selected one when a search has pushed it
   /// out of the loaded pages (so the dropdown can still display it).
   List<SignatoryLayerDepartmentModel> get filterDepartments {

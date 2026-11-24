@@ -599,7 +599,11 @@ appBarBottomWidget: PreferredSize(
       suffixIcon: IconButton(
         tooltip: 'X Filters',
         onPressed: () => Scaffold.of(context).openEndDrawer(),
-        icon: const Icon(Icons.filter_alt_rounded),
+        icon: Badge(
+          isLabelVisible: provider.activeFilterCount > 0,
+          label: Text('${provider.activeFilterCount}'),
+          child: const Icon(Icons.filter_alt_rounded),
+        ),
       ),
       onChanged: (v) => _onSearchChanged(v ?? ''),
       maxLines: 1,
@@ -612,6 +616,24 @@ appBarBottomWidget: PreferredSize(
 both can be present at once, see `custom_text_form_field.dart`. `actions` on the `CustomSliverAppBar`
 is then reserved for whatever else the screen needs (analytics, overview, a `PopupMenuButton`, …), or
 dropped entirely if the filter icon was the only thing in it.
+
+**Every filter button carries a count badge** (the `Badge` above — also on the app-bar, bottom-sheet
+and inline expand/collapse variants). The provider exposes `int get activeFilterCount`, one per
+filter that is set, and the screen shows it; hidden at 0. Rules:
+- **Count only what the drawer can reset.** Search is not counted (the search field shows it), and
+  neither is the company picker (a required scope that always has a value) — nor any other filter
+  that always holds a default (a default status, the latest budget version). A filter whose default
+  is a real value counts only when it differs (`employees_provider.dart`: status ≠
+  `employeeDefaultStatusFilter`; `my_leave_balance_provider.dart`: year ≠ this year).
+- A screen whose drawer holds nothing but the company picker (`voucher_type_management.dart`,
+  `asset_category_screen.dart`, `project_types_screen.dart`, `payroll_settings_screen.dart`, …) has
+  **no badge** — keep the plain icon.
+- Write it next to `hasActiveFilters` as a sum of `(_x != null ? 1 : 0)` terms; keep the two
+  consistent (`hasActiveFilters` is the count above zero, or a search). A subclass provider adds to
+  `super.activeFilterCount` (`@override`). A list widget shared by several features reads it off its
+  base provider (`_provider.activeFilterCount`). Filters kept in widget state (the pay-period picker
+  modals' location) use a local test instead — `isLabelVisible: _location != null`, label `'1'`.
+- Don't signal "filtered" some other way (tinting the icon, a bare dot with no count): use the badge.
 
 This applies to a **single standalone paginated list with no tabs**. Other shapes keep filters
 elsewhere, on purpose:

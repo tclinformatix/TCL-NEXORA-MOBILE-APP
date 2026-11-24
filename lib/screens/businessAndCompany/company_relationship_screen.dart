@@ -445,7 +445,7 @@ class _CompanyRelationshipScreenState extends State<CompanyRelationshipScreen>
                                   heightFactor: search,
                                   child: Opacity(
                                     opacity: search,
-                                    child: _searchField(context),
+                                    child: _searchField(context, provider),
                                   ),
                                 ),
                               ),
@@ -474,7 +474,7 @@ class _CompanyRelationshipScreenState extends State<CompanyRelationshipScreen>
 
   /// The search field with its filter button, [_searchHeight] tall: what the app
   /// bar's bottom grows by on the list tab.
-  Widget _searchField(BuildContext context) {
+  Widget _searchField(BuildContext context, CompanyRelationshipProvider provider) {
     return SizedBox(
       height: _searchHeight,
       child: Padding(
@@ -492,7 +492,11 @@ class _CompanyRelationshipScreenState extends State<CompanyRelationshipScreen>
           suffixIcon: IconButton(
             tooltip: 'Company Relationship Filters',
             onPressed: () => Scaffold.of(context).openEndDrawer(),
-            icon: const Icon(Icons.filter_alt_rounded),
+            icon: Badge(
+              isLabelVisible: provider.activeFilterCount > 0,
+              label: Text('${provider.activeFilterCount}'),
+              child: const Icon(Icons.filter_alt_rounded),
+            ),
           ),
           onChanged: (v) => _onSearchChanged(v ?? ''),
           maxLines: 1,

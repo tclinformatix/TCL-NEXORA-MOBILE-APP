@@ -181,6 +181,10 @@ class AccountingConfigurationProvider extends ChangeNotifier {
 
   CurrencyModel? get selectedCurrencyFilter => _selectedCurrencyFilter;
 
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  int get activeFilterCount => (_selectedCurrencyFilter != null ? 1 : 0);
+
   List<CurrencyModel> get currencies => _currencies;
   List<FxRateModel> get fxRates => _fxRates;
   List<FiscalYearModel> get fiscalYearsByCompany => _fiscalYears;

@@ -161,6 +161,13 @@ class CompanyDesignationProvider extends ChangeNotifier
       _isExecutive != null ||
       _searchQuery != null;
 
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  int get activeFilterCount =>
+      (_selectedDepartmentId != null ? 1 : 0) +
+      (_isManagement != null ? 1 : 0) +
+      (_isExecutive != null ? 1 : 0);
+
   // ── Utils ─────────────────────────────────────────────────────────────────
 
   /// The companies. The list needs one, so the first is selected when none is

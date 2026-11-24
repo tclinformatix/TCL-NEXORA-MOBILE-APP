@@ -266,7 +266,11 @@ class _LeaveBalanceScreenState extends State<LeaveBalanceScreen> {
                       suffixIcon: IconButton(
                         tooltip: 'Leave Balance Filters',
                         onPressed: () => Scaffold.of(context).openEndDrawer(),
-                        icon: const Icon(Icons.filter_alt_rounded),
+                        icon: Badge(
+                          isLabelVisible: provider.activeFilterCount > 0,
+                          label: Text('${provider.activeFilterCount}'),
+                          child: const Icon(Icons.filter_alt_rounded),
+                        ),
                       ),
                       onChanged: (value) =>
                           _onSearchChanged(value?.trim() ?? ''),

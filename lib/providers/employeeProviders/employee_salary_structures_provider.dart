@@ -129,6 +129,13 @@ class EmployeeSalaryStructuresProvider extends ChangeNotifier
       _selectedStatus != null ||
       _searchQuery.isNotEmpty;
 
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  int get activeFilterCount =>
+      (_selectedEmployeeId != null ? 1 : 0) +
+      (_selectedStructureId != null ? 1 : 0) +
+      (_selectedStatus != null ? 1 : 0);
+
   // ── List data ─────────────────────────────────────────────────────────────
 
   List<EmployeeSalaryStructureModel> _assignments = const [];

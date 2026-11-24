@@ -181,6 +181,16 @@ class EmployeeLeaveManagementProvider extends ChangeNotifier
   bool get filterEmployeesLoadingMore => _filterEmployeesLoadingMore;
   bool get filterLeavePoliciesLoadingMore => _filterLeavePoliciesLoadingMore;
   List<EmployeeLeaveLocationModel> get selectedLocations => _selectedLocations;
+
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  int get activeFilterCount =>
+      (_selectedLocations.isNotEmpty ? 1 : 0) +
+      (_selectedEmployeeId != null ? 1 : 0) +
+      (_selectedLeavePolicyId != null ? 1 : 0) +
+      (_selectedStatus != null ? 1 : 0) +
+      (_selectedStartDate != null ? 1 : 0) +
+      (_selectedEndDate != null ? 1 : 0);
   List<int> get selectedLocationIds =>
       _selectedLocations.map((location) => location.id).toList(growable: false);
   String? get selectedEmployeeId => _selectedEmployeeId;

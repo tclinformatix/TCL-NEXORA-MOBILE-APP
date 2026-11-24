@@ -161,6 +161,13 @@ class OvertimeRecordProvider extends ChangeNotifier
   bool get filterOvertimeTypesLoadingMore => _filterOvertimeTypesLoadingMore;
   int? get selectedOvertimeTypeId => _selectedOvertimeTypeId;
 
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  int get activeFilterCount =>
+      (_selectedOvertimeTypeId != null ? 1 : 0) +
+      (_selectedEmployeeId != null ? 1 : 0) +
+      (_selectedStatus != null ? 1 : 0);
+
   UtilsPaginatedList<OvertimeEmployeeOptionModel> _filterEmployeesPage =
       UtilsPaginatedList.initial();
   bool _filterEmployeesLoadingMore = false;

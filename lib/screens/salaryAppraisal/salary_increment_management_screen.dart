@@ -267,7 +267,11 @@ class _SalaryIncrementManagementScreenState
                       suffixIcon: IconButton(
                         tooltip: 'Salary Increment Filters',
                         onPressed: () => Scaffold.of(context).openEndDrawer(),
-                        icon: const Icon(Icons.filter_alt_rounded),
+                        icon: Badge(
+                          isLabelVisible: provider.activeFilterCount > 0,
+                          label: Text('${provider.activeFilterCount}'),
+                          child: const Icon(Icons.filter_alt_rounded),
+                        ),
                       ),
                       onChanged: (value) => _onSearchChanged(value ?? ''),
                       maxLines: 1,

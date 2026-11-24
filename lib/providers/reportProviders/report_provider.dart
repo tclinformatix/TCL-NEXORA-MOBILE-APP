@@ -74,6 +74,11 @@ class ReportProvider extends ChangeNotifier {
       Map<String, dynamic>.unmodifiable(_selectedFilters);
   dynamic filterValue(String key) => _selectedFilters[key];
 
+  /// How many drawer filters hold a value (search and company excluded; a
+  /// boolean is kept only while it differs from its default); the filter
+  /// button's badge shows it.
+  int get activeFilterCount => _selectedFilters.length;
+
   /// Required drawer filters (never the company/search ones, which the page
   /// handles itself, nor booleans, which always have a value) that have no
   /// selection yet. While any exist the report can't run — the API would

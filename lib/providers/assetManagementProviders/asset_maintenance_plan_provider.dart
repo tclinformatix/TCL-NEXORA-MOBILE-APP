@@ -105,6 +105,13 @@ class AssetMaintenancePlanProvider extends ChangeNotifier {
 
   String? get selectedCompanyId => _selectedCompanyId;
   int? get selectedAssetId => _selectedAssetId;
+
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  int get activeFilterCount =>
+      (_selectedAssetId != null ? 1 : 0) +
+      (_selectedStatus != null ? 1 : 0) +
+      (_selectedActive != null ? 1 : 0);
   String? get selectedStatus => _selectedStatus;
   bool? get selectedActive => _selectedActive;
 

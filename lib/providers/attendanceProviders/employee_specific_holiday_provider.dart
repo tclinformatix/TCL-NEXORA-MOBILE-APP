@@ -112,6 +112,14 @@ class EmployeeSpecificHolidayProvider extends ChangeNotifier
   Map<String, String> get dayChoices => _dayChoices;
   int? get selectedCompanyId => _selectedCompanyId;
   int? get selectedLocationId => _selectedLocationId;
+
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  int get activeFilterCount =>
+      (_selectedLocationId != null ? 1 : 0) +
+      (_selectedDepartmentId != null ? 1 : 0) +
+      (_selectedDesignationId != null ? 1 : 0) +
+      (_selectedEmployeeId != null ? 1 : 0);
   int? get selectedDepartmentId => _selectedDepartmentId;
   int? get selectedDesignationId => _selectedDesignationId;
   String? get selectedEmployeeId => _selectedEmployeeId;

@@ -160,6 +160,15 @@ class LoanTypeProvider extends ChangeNotifier implements NavigationRestorable {
       _selectedStatus != null ||
       _searchQuery != null;
 
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  int get activeFilterCount =>
+      (_selectedRepaymentType != null ? 1 : 0) +
+      (_selectedLimitType != null ? 1 : 0) +
+      (_selectedInterestMethod != null ? 1 : 0) +
+      (_selectedAllowMultiple != null ? 1 : 0) +
+      (_selectedStatus != null ? 1 : 0);
+
   // ── List data ─────────────────────────────────────────────────────────────
 
   List<LoanTypeModel> _loanTypes = const [];

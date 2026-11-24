@@ -86,6 +86,13 @@ class BoqManagementProvider extends ChangeNotifier {
 
   String? get selectedCompanyId => _selectedCompanyId;
   String? get selectedProjectCode => _selectedProjectCode;
+
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  int get activeFilterCount =>
+      (_selectedProjectCode != null ? 1 : 0) +
+      (_selectedProjectWorkId != null ? 1 : 0) +
+      (_selectedStatus != null ? 1 : 0);
   String? get selectedProjectWorkId => _selectedProjectWorkId;
   String? get selectedStatus => _selectedStatus;
 

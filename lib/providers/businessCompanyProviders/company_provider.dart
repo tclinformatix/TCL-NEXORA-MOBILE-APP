@@ -126,6 +126,12 @@ class CompanyProvider extends ChangeNotifier implements NavigationRestorable {
       _selectedStatus != null ||
       _searchQuery != null;
 
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  int get activeFilterCount =>
+      (_selectedCompanyType != null ? 1 : 0) +
+      (_selectedStatus != null ? 1 : 0);
+
   // ── Utils ─────────────────────────────────────────────────────────────────
 
   /// The company types and statuses, for the two filters. The list does not

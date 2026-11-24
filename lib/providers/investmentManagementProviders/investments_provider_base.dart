@@ -126,6 +126,13 @@ abstract class InvestmentsProviderBase extends ChangeNotifier
       _selectedStatus != null ||
       _searchQuery.isNotEmpty;
 
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  int get activeFilterCount =>
+      (_selectedInvestmentType != null ? 1 : 0) +
+      (_selectedFiscalYear != null ? 1 : 0) +
+      (_selectedStatus != null ? 1 : 0);
+
   /// The company the list is scoped to, sent as `company_id`. Only the HR
   /// feature has one.
   @protected

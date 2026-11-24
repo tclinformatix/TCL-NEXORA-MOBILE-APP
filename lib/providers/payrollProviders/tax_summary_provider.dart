@@ -147,6 +147,13 @@ class TaxSummaryProvider extends ChangeNotifier {
       _fiscalEnd != null ||
       _searchQuery != null;
 
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  int get activeFilterCount =>
+      (_selectedLocationId != null ? 1 : 0) +
+      (_fiscalStart != null ? 1 : 0) +
+      (_fiscalEnd != null ? 1 : 0);
+
   // ── List data ─────────────────────────────────────────────────────────────
 
   List<TaxPayrollRunModel> _runs = const [];

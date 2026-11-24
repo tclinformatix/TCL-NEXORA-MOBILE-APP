@@ -139,6 +139,10 @@ class TaxBracketProvider extends ChangeNotifier {
   /// Whether the list is narrowed by anything but the company.
   bool get hasActiveFilters => _selectedGender != null || _searchQuery != null;
 
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  int get activeFilterCount => (_selectedGender != null ? 1 : 0);
+
   // ── List data ─────────────────────────────────────────────────────────────
 
   List<TaxBracketModel> _brackets = const [];

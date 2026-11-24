@@ -156,6 +156,14 @@ class SalaryDeductionTypeProvider extends ChangeNotifier
       _selectedStatus != null ||
       _searchQuery != null;
 
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  int get activeFilterCount =>
+      (_selectedCategory != null ? 1 : 0) +
+      (_selectedCalculationType != null ? 1 : 0) +
+      (_selectedMandatory != null ? 1 : 0) +
+      (_selectedStatus != null ? 1 : 0);
+
   // ── List data ─────────────────────────────────────────────────────────────
 
   List<SalaryDeductionTypeModel> _deductionTypes = const [];

@@ -399,11 +399,14 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
                         ),
                       IconButton(
                         onPressed: () => setState(() => _filtersExpanded = !_filtersExpanded),
-                        icon: Icon(
-                          _filtersExpanded ? Icons.filter_alt_rounded : Icons.filter_alt_outlined,
-                          color: provider.selectedStatus != null
-                              ? AppTheme.primaryColor
-                              : null,
+                        icon: Badge(
+                          isLabelVisible: provider.activeFilterCount > 0,
+                          label: Text('${provider.activeFilterCount}'),
+                          child: Icon(
+                            _filtersExpanded
+                                ? Icons.filter_alt_rounded
+                                : Icons.filter_alt_outlined,
+                          ),
                         ),
                         tooltip: _filtersExpanded ? 'Hide Filters' : 'Open Filters',
                       ),

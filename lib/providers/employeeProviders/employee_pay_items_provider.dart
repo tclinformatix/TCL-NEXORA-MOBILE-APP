@@ -143,6 +143,12 @@ class EmployeePayItemsProvider extends ChangeNotifier
       _selectedStatus != null ||
       _searchQuery.isNotEmpty;
 
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  int get activeFilterCount =>
+      (_selectedTypeId != null ? 1 : 0) +
+      (_selectedStatus != null ? 1 : 0);
+
   // ── List data ─────────────────────────────────────────────────────────────
 
   List<EmployeePayItem> _items = const [];

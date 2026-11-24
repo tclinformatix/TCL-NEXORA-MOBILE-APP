@@ -100,6 +100,14 @@ class AccountingVoucherManagementProvider extends ChangeNotifier {
 
   String? get selectedCompanyUuid => _selectedCompanyUuid;
   String? get selectedVoucherUuid => _selectedVoucherTypeUuid;
+
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  int get activeFilterCount =>
+      (_selectedVoucherTypeUuid != null ? 1 : 0) +
+      (_selectedVoucherEntryStatus != null ? 1 : 0) +
+      (_selectedDateFrom != null ? 1 : 0) +
+      (_selectedDateTo != null ? 1 : 0);
   DateTime? get selectedDateFrom => _selectedDateFrom;
   DateTime? get selectedDateTo => _selectedDateTo;
   String? get selectedVoucherStatus => _selectedVoucherEntryStatus;

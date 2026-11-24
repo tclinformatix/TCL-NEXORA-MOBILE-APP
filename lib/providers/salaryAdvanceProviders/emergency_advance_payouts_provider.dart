@@ -165,6 +165,15 @@ class EmergencyAdvancePayoutsProvider extends ChangeNotifier
       _selectedNextAction != null ||
       _searchQuery.isNotEmpty;
 
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  int get activeFilterCount =>
+      (_selectedEmployeeId != null ? 1 : 0) +
+      (_selectedPayPeriodId != null ? 1 : 0) +
+      (_selectedStatus != null ? 1 : 0) +
+      (_selectedRoute != null ? 1 : 0) +
+      (_selectedNextAction != null ? 1 : 0);
+
   // ── List ──────────────────────────────────────────────────────────────────
 
   List<EmergencyAdvancePayoutListItem> _items = const [];

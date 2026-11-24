@@ -219,7 +219,11 @@ class _LoanPayPeriodModalState extends State<LoanPayPeriodModal> {
                           _expansibleController.expand();
                         }
                       },
-                      icon: const Icon(Icons.filter_alt_rounded),
+                      icon: Badge(
+                        isLabelVisible: _location != null,
+                        label: const Text('1'),
+                        child: const Icon(Icons.filter_alt_rounded),
+                      ),
                     )
                   : null,
               onChanged: (v) => setState(() => _search = v ?? ''),

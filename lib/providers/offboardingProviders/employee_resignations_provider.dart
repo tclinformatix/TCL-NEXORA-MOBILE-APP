@@ -77,6 +77,14 @@ class EmployeeResignationsProvider extends ResignationsProviderBase
       _selectedEmployeeId != null ||
       _selectedPolicyId != null;
 
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  @override
+  int get activeFilterCount =>
+      super.activeFilterCount +
+      (_selectedEmployeeId != null ? 1 : 0) +
+      (_selectedPolicyId != null ? 1 : 0);
+
   /// The company-filter convention: auto-select the first company.
   @override
   void onStaticUtilsLoaded() {

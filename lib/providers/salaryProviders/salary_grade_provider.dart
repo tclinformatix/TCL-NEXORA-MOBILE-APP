@@ -168,6 +168,13 @@ class SalaryGradeProvider extends ChangeNotifier
       _maxSalary.isNotEmpty ||
       _searchQuery != null;
 
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  int get activeFilterCount =>
+      (_selectedStatus != null ? 1 : 0) +
+      (_minSalary.isNotEmpty ? 1 : 0) +
+      (_maxSalary.isNotEmpty ? 1 : 0);
+
   // ── List data ─────────────────────────────────────────────────────────────
 
   List<SalaryGradeModel> _salaryGrades = const [];

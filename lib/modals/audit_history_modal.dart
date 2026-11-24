@@ -578,8 +578,8 @@ class _EndpointAuditHistoryModalState extends State<_EndpointAuditHistoryModal> 
         onPressed: _openDateFilterDialog,
         tooltip: 'Filter by date',
         icon: Badge(
-          backgroundColor: Colors.red,
           isLabelVisible: hasDateFilter,
+          label: Text('${(_startDate != null ? 1 : 0) + (_endDate != null ? 1 : 0)}'),
           child: const Icon(
             Icons.filter_alt_rounded,
           ),

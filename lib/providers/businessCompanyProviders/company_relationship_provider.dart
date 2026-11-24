@@ -152,6 +152,11 @@ class CompanyRelationshipProvider extends ChangeNotifier
       _selectedIsActive != null ||
       _searchQuery != null;
 
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  int get activeFilterCount =>
+      (_selectedType != null ? 1 : 0) + (_selectedIsActive != null ? 1 : 0);
+
   // ── View mode ─────────────────────────────────────────────────────────────
 
   CompanyRelationshipViewMode _viewMode = CompanyRelationshipViewMode.table;

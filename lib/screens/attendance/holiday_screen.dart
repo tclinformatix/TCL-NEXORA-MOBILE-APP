@@ -379,6 +379,7 @@ class _CompanyHolidayTabState extends State<CompanyHolidayTab> {
                 _onSearch('');
               },
               onFilter: _openFilters,
+              filterCount: provider.activeFilterCount,
             ),
             ..._statusSlivers(provider),
           ],
@@ -786,6 +787,7 @@ class _EmployeeSpecificHolidayTabState
                 _onSearch('');
               },
               onFilter: _openFilters,
+              filterCount: provider.activeFilterCount,
             ),
             ..._statusSlivers(provider),
           ],
@@ -1257,6 +1259,7 @@ SliverToBoxAdapter _searchField({
   required ValueChanged<String> onChanged,
   required VoidCallback onClear,
   required VoidCallback onFilter,
+  int filterCount = 0,
 }) {
   return SliverToBoxAdapter(
     child: Padding(
@@ -1276,7 +1279,11 @@ SliverToBoxAdapter _searchField({
               ),
             IconButton(
               onPressed: onFilter,
-              icon: const Icon(Icons.filter_alt_rounded),
+              icon: Badge(
+                isLabelVisible: filterCount > 0,
+                label: Text('$filterCount'),
+                child: const Icon(Icons.filter_alt_rounded),
+              ),
             ),
           ],
         ),

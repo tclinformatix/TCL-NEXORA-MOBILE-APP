@@ -157,6 +157,14 @@ class BonusTypeProvider extends ChangeNotifier implements NavigationRestorable {
       _selectedStatus != null ||
       _searchQuery != null;
 
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  int get activeFilterCount =>
+      (_selectedCalculationType != null ? 1 : 0) +
+      (_selectedTaxable != null ? 1 : 0) +
+      (_selectedRecurring != null ? 1 : 0) +
+      (_selectedStatus != null ? 1 : 0);
+
   // ── List data ─────────────────────────────────────────────────────────────
 
   List<BonusTypeModel> _bonusTypes = const [];

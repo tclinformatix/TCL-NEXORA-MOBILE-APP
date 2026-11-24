@@ -252,7 +252,11 @@ class _ReportViewState extends State<_ReportView> {
                       tooltip: 'Report filters',
                       onPressed: () =>
                           Scaffold.of(scaffoldContext).openEndDrawer(),
-                      icon: const Icon(Icons.filter_alt_rounded),
+                      icon: Badge(
+                        isLabelVisible: provider.activeFilterCount > 0,
+                        label: Text('${provider.activeFilterCount}'),
+                        child: const Icon(Icons.filter_alt_rounded),
+                      ),
                     ),
                   if (provider.hasExportPermission)
                     _ExportMenu(provider: provider),
@@ -284,7 +288,11 @@ class _ReportViewState extends State<_ReportView> {
                               tooltip: 'Report filters',
                               onPressed: () =>
                                   Scaffold.of(scaffoldContext).openEndDrawer(),
-                              icon: const Icon(Icons.filter_alt_rounded),
+                              icon: Badge(
+                                isLabelVisible: provider.activeFilterCount > 0,
+                                label: Text('${provider.activeFilterCount}'),
+                                child: const Icon(Icons.filter_alt_rounded),
+                              ),
                             ),
                             onChanged: (value) => _onSearchChanged(value ?? ''),
                           ),

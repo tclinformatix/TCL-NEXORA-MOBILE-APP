@@ -57,6 +57,12 @@ class EmployeeEarlyPayoutsProvider extends EarlyPayoutsProviderBase
   bool get hasActiveFilters =>
       super.hasActiveFilters || _selectedEmployeeId != null;
 
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  @override
+  int get activeFilterCount =>
+      super.activeFilterCount + (_selectedEmployeeId != null ? 1 : 0);
+
   @override
   void clearRunScopedFilters() {
     _selectedEmployeeId = null;

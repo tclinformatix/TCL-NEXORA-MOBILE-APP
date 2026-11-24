@@ -111,6 +111,14 @@ class HierarchyOrgChartProvider extends ChangeNotifier
       isFocused ||
       graphOptionsChanged;
 
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  int get activeFilterCount =>
+      (_selectedLocationId != null ? 1 : 0) +
+      (_selectedDepartmentId != null ? 1 : 0) +
+      (isFocused ? 1 : 0) +
+      (graphOptionsChanged ? 1 : 0);
+
   /// What the chart is of, for the app bar and the scope bar.
   String get scopeLabel {
     final focus = focusId;

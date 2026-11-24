@@ -186,6 +186,16 @@ class LoanManagementProvider extends ChangeNotifier
   bool get filterPayPeriodsLoadingMore => _filterPayPeriods.isLoadingMore;
 
   String? get selectedEmployeeId => _selectedEmployeeId;
+
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  int get activeFilterCount =>
+      (_selectedEmployeeId != null ? 1 : 0) +
+      (_selectedLoanTypeId != null ? 1 : 0) +
+      (_selectedPayPeriodId != null ? 1 : 0) +
+      (_selectedStatus != null ? 1 : 0) +
+      (_selectedStartDate != null ? 1 : 0) +
+      (_selectedEndDate != null ? 1 : 0);
   int? get selectedLoanTypeId => _selectedLoanTypeId;
   int? get selectedPayPeriodId => _selectedPayPeriodId;
 

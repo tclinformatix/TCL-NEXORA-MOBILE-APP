@@ -135,6 +135,13 @@ class BoqHeaderLineItemsProvider extends ChangeNotifier {
   String? _selectedUnitIdForModal;
 
   String? get selectedProjectCode => _selectedProjectCode;
+
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  int get activeFilterCount =>
+      (_selectedProjectCode != null ? 1 : 0) +
+      (_selectedBoqHeaderId != null ? 1 : 0) +
+      (_selectedWorkBreakdownId != null ? 1 : 0);
   String? get selectedProjectCodeForModal => _selectedProjectCodeForModal;
 
   BoqLineItemProject? get selectedProject {

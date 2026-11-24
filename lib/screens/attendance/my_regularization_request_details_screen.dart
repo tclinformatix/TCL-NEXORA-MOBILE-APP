@@ -207,46 +207,48 @@ class _MyRegularizationRequestDetailsScreenState
     final signatories = details?.signatoryDetails;
     final hasSignatories = signatories?.layers.isNotEmpty == true;
     return Scaffold(
-      body: NestedScrollView(
-        headerSliverBuilder: (context, innerBoxIsScrolled) => [
-          CustomSliverAppBar(
-            floating: true,
-            pinned: true,
-            leading: IconButton(
-              onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
-              icon: const Icon(Icons.arrow_back_ios_new_rounded),
-            ),
-            title: 'Regularization Request Details',
-            subtitle: details == null
-                ? null
-                : _requestDate(details.regularizationDetails.date),
-            actions: buildDetailsAppBarActions(
-              signatories: hasSignatories && signatories != null
-                  ? DetailsBarAction(
-                      label: 'Signatories',
-                      icon: Icons.groups_rounded,
-                      // The requester follows the chain; deciding on it is the
-                      // approvers' page (Employee Regularization).
-                      onPressed: () => showSignatoryModal(
-                        context,
-                        SignatoryDetailsSection.viewOnly(
-                          title: 'Regularization Signatories',
-                          signatories: signatories.layers,
-                          reportedStatus: signatories.overallStatus,
-                          history: details?.signatoryHistory,
+      body: SafeArea(
+        child: NestedScrollView(
+          headerSliverBuilder: (context, innerBoxIsScrolled) => [
+            CustomSliverAppBar(
+              floating: true,
+              pinned: true,
+              leading: IconButton(
+                onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
+                icon: const Icon(Icons.arrow_back_ios_new_rounded),
+              ),
+              title: 'Regularization Request Details',
+              subtitle: details == null
+                  ? null
+                  : _requestDate(details.regularizationDetails.date),
+              actions: buildDetailsAppBarActions(
+                signatories: hasSignatories && signatories != null
+                    ? DetailsBarAction(
+                        label: 'Signatories',
+                        icon: Icons.groups_rounded,
+                        // The requester follows the chain; deciding on it is the
+                        // approvers' page (Employee Regularization).
+                        onPressed: () => showSignatoryModal(
+                          context,
+                          SignatoryDetailsSection.viewOnly(
+                            title: 'Regularization Signatories',
+                            signatories: signatories.layers,
+                            reportedStatus: signatories.overallStatus,
+                            history: details?.signatoryHistory,
+                          ),
                         ),
-                      ),
-                    )
-                  : null,
+                      )
+                    : null,
+              ),
             ),
+          ],
+          body: _MyRegularizationRequestDetailsTab(
+            requestId: widget.requestId,
+            openEditModal: _openEditModal,
+            openHistory: _openHistory,
+            confirmSubmit: _confirmSubmit,
+            confirmDelete: _confirmDelete,
           ),
-        ],
-        body: _MyRegularizationRequestDetailsTab(
-          requestId: widget.requestId,
-          openEditModal: _openEditModal,
-          openHistory: _openHistory,
-          confirmSubmit: _confirmSubmit,
-          confirmDelete: _confirmDelete,
         ),
       ),
     );
@@ -276,8 +278,7 @@ class _MyRegularizationRequestDetailsTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final provider = context.watch<MyRegularizationRequestDetailsProvider>();
     final details = provider.details;
-    return SafeArea(
-      child: Scaffold(
+    return Scaffold(
         resizeToAvoidBottomInset: false,
         floatingActionButton: _buildFab(context, provider, details),
         body: RefreshIndicator(
@@ -325,8 +326,7 @@ class _MyRegularizationRequestDetailsTab extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
+      );
   }
 
   bool _hasApprovalActivity(EmployeeRegularizationDetailModel details) {

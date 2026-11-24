@@ -133,6 +133,10 @@ class CompanyLocationProvider extends ChangeNotifier
   bool get hasActiveFilters =>
       _selectedLocationType != null || _searchQuery != null;
 
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  int get activeFilterCount => (_selectedLocationType != null ? 1 : 0);
+
   // ── Utils ─────────────────────────────────────────────────────────────────
 
   /// The companies and location types. The list needs a company, so the first

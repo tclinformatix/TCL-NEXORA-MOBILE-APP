@@ -85,6 +85,13 @@ class ProjectsProvider extends ChangeNotifier {
 
   String? get selectedCompanyId => _selectedCompanyId;
   String? get selectedProjectTypeId => _selectedProjectTypeId;
+
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  int get activeFilterCount =>
+      (_selectedProjectTypeId != null ? 1 : 0) +
+      (_selectedLocationId != null ? 1 : 0) +
+      (_selectedManagerId != null ? 1 : 0);
   String? get selectedLocationId => _selectedLocationId;
   String? get selectedManagerId => _selectedManagerId;
 

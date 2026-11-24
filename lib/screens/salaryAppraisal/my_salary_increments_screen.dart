@@ -147,8 +147,8 @@ class _MySalaryIncrementsScreenState extends State<MySalaryIncrementsScreen> {
                       tooltip: 'Salary Increment Filters',
                       onPressed: () => Scaffold.of(context).openEndDrawer(),
                       icon: Badge(
-                        smallSize: 8,
-                        isLabelVisible: provider.selectedStatus != null,
+                        isLabelVisible: provider.activeFilterCount > 0,
+                        label: Text('${provider.activeFilterCount}'),
                         child: const Icon(Icons.filter_alt_rounded),
                       ),
                     ),

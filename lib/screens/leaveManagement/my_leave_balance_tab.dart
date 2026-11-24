@@ -244,7 +244,11 @@ class _MyLeaveBalanceTabState extends State<MyLeaveBalanceTab> {
             IconButton(
               tooltip: 'Leave Balance Filters',
               onPressed: _openFiltersSheet,
-              icon: const Icon(Icons.filter_alt_rounded),
+              icon: Badge(
+                isLabelVisible: provider.activeFilterCount > 0,
+                label: Text('${provider.activeFilterCount}'),
+                child: const Icon(Icons.filter_alt_rounded),
+              ),
             ),
           ],
         ),

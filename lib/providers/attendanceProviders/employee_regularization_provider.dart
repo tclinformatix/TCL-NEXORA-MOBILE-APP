@@ -96,6 +96,14 @@ class EmployeeRegularizationProvider extends ChangeNotifier
 
   int? get selectedCompanyId => _selectedCompanyId;
   String? get selectedRequestedStatus => _selectedRequestedStatus;
+
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  int get activeFilterCount =>
+      (_selectedRequestedStatus != null ? 1 : 0) +
+      (_selectedStatus != null ? 1 : 0) +
+      (_selectedStartDate != null ? 1 : 0) +
+      (_selectedEndDate != null ? 1 : 0);
   String? get selectedStatus => _selectedStatus;
   DateTime? get selectedStartDate => _selectedStartDate;
   DateTime? get selectedEndDate => _selectedEndDate;

@@ -109,6 +109,9 @@ class MySalaryIncrementsProvider extends ChangeNotifier
   List<SalaryTypeChoice> get statuses => _statuses;
   String? get selectedStatus => _selectedStatus;
 
+  /// How many filters the drawer has set; the filter button's badge shows it.
+  int get activeFilterCount => _selectedStatus != null ? 1 : 0;
+
   // ── List ──────────────────────────────────────────────────────────────────
 
   List<SalaryIncrementListItem> _items = const [];

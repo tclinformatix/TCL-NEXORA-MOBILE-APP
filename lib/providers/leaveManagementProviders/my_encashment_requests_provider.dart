@@ -106,6 +106,11 @@ class MyEncashmentRequestsProvider extends ChangeNotifier
 
   bool get hasActiveFilters => _selectedStatus != null || _selectedYear != null;
 
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  int get activeFilterCount =>
+      (_selectedStatus != null ? 1 : 0) + (_selectedYear != null ? 1 : 0);
+
   // ── Summary ───────────────────────────────────────────────────────────────
 
   MyEncashableModel? _encashable;

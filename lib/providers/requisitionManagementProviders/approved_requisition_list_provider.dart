@@ -147,6 +147,13 @@ class ApprovedRequisitionListProvider extends ChangeNotifier
 
   String? get selectedCompanyId => _selectedCompanyId;
   String? get selectedProjectCode => _selectedProjectCode;
+
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  int get activeFilterCount =>
+      (_selectedProjectCode != null ? 1 : 0) +
+      (_selectedPriority != null ? 1 : 0) +
+      (_selectedRaisedForPo != null ? 1 : 0);
   String? get selectedPriority => _selectedPriority;
   bool? get selectedRaisedForPo => _selectedRaisedForPo;
   String? get approvalDateFrom => _approvalDateFrom;

@@ -150,6 +150,12 @@ class WorkshiftsProvider extends ChangeNotifier
   bool get filterLocationsLoadingMore => _filterLocationsLoadingMore;
   int? get selectedLocationId => _selectedLocationId;
 
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  int get activeFilterCount =>
+      (_selectedLocationId != null ? 1 : 0) +
+      (_selectedDepartmentId != null ? 1 : 0);
+
   // ── Filter departments (single-select, paginated, scoped to selected location) ─
 
   UtilsPaginatedList<WorkshiftDepartmentModel> _filterDepartmentsPage =

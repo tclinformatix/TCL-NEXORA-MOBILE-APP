@@ -157,6 +157,13 @@ class EmployeeEncashmentManagementProvider extends ChangeNotifier
       _selectedYear != null ||
       (_searchQuery?.isNotEmpty ?? false);
 
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  int get activeFilterCount =>
+      (_selectedEmployeeId != null ? 1 : 0) +
+      (_selectedStatus != null ? 1 : 0) +
+      (_selectedYear != null ? 1 : 0);
+
   // ── List ──────────────────────────────────────────────────────────────────
 
   List<MyEncashmentListItemModel> _items = const [];

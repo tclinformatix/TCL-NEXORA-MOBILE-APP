@@ -146,6 +146,11 @@ class EmployeeIdSettingsProvider extends ChangeNotifier
       _selectedIsActive != null ||
       _searchQuery != null;
 
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  int get activeFilterCount =>
+      (_selectedIdFormat != null ? 1 : 0) + (_selectedIsActive != null ? 1 : 0);
+
   // ── Utils ─────────────────────────────────────────────────────────────────
 
   /// The companies and choice lists. The list needs a company, so the first one

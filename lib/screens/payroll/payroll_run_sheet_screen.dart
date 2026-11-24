@@ -573,7 +573,7 @@ class _PayrollRunSheetViewState extends State<_PayrollRunSheetView> {
                                 onPressed: _openLocationFilter,
                                 icon: Badge(
                                   isLabelVisible: sheet.locationFilter != null,
-                                  smallSize: 8,
+                                  label: const Text('1'),
                                   child: const Icon(Icons.filter_alt_rounded),
                                 ),
                               )

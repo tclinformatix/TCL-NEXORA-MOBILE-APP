@@ -123,6 +123,13 @@ class LeaveBalanceProvider extends ChangeNotifier
   bool get filterEmployeesLoadingMore => _filterEmployeesLoadingMore;
   int? get selectedCompanyId => _selectedCompanyId;
   int? get selectedYear => _selectedYear;
+
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  int get activeFilterCount =>
+      (_selectedYear != null ? 1 : 0) +
+      (_selectedLeavePolicyId != null ? 1 : 0) +
+      (_selectedEmployeeId != null ? 1 : 0);
   int? get selectedLeavePolicyId => _selectedLeavePolicyId;
   String? get selectedEmployeeId => _selectedEmployeeId;
 

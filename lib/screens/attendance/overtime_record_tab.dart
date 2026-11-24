@@ -327,7 +327,11 @@ class _OvertimeRecordTabState extends State<OvertimeRecordTab> {
                       IconButton(
                         tooltip: 'Overtime Record Filters',
                         onPressed: () => _openFiltersSheet(context),
-                        icon: const Icon(Icons.filter_alt_rounded),
+                        icon: Badge(
+                          isLabelVisible: provider.activeFilterCount > 0,
+                          label: Text('${provider.activeFilterCount}'),
+                          child: const Icon(Icons.filter_alt_rounded),
+                        ),
                       ),
                     ],
                   ),

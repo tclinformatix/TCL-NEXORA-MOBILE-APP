@@ -160,6 +160,11 @@ class SalaryIncrementManagementProvider extends ChangeNotifier
       _selectedStatus != null ||
       (_searchQuery?.isNotEmpty ?? false);
 
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  int get activeFilterCount =>
+      (_selectedEmployeeId != null ? 1 : 0) + (_selectedStatus != null ? 1 : 0);
+
   // ── List ──────────────────────────────────────────────────────────────────
 
   List<SalaryIncrementListItem> _items = const [];

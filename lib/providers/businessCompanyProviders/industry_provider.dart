@@ -150,6 +150,10 @@ class IndustryProvider extends ChangeNotifier implements NavigationRestorable {
   bool get hasActiveFilters =>
       _selectedIndustryType != null || _searchQuery != null;
 
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  int get activeFilterCount => (_selectedIndustryType != null ? 1 : 0);
+
   // ── List data ─────────────────────────────────────────────────────────────
 
   List<IndustryModel> _industries = const [];

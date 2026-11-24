@@ -115,6 +115,10 @@ class CompanyHolidayProvider extends ChangeNotifier
   List<HolidayCompanyModel> get companies => _companies;
   int? get selectedCompanyId => _selectedCompanyId;
   int? get selectedLocationId => _selectedLocationId;
+
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  int get activeFilterCount => (_selectedLocationId != null ? 1 : 0);
   List<HolidayLocationModel> get locations => _locations.results;
   bool get locationsHasMore => _locations.hasMore;
   bool get locationsLoadingMore => _locationsLoadingMore;

@@ -105,6 +105,14 @@ class HierarchyLinesProvider extends ChangeNotifier
       _selectedEmployeeId != null ||
       _searchQuery.isNotEmpty;
 
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  int get activeFilterCount =>
+      (_selectedLocationId != null ? 1 : 0) +
+      (_selectedDepartmentId != null ? 1 : 0) +
+      (_selectedDesignationId != null ? 1 : 0) +
+      (_selectedEmployeeId != null ? 1 : 0);
+
   // ── List data ─────────────────────────────────────────────────────────────
 
   List<HierarchyLine> _lines = const [];

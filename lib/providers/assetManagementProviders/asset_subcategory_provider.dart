@@ -105,6 +105,10 @@ class AssetSubCategoryProvider extends ChangeNotifier {
   String? get selectedCompanyId => _selectedCompanyId;
   String? get selectedCategoryId => _selectedCategoryId;
 
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  int get activeFilterCount => (_selectedCategoryId != null ? 1 : 0);
+
   UtilsCompanyModel? get selectedCompany {
     final id = _selectedCompanyId;
     if (id == null) return null;

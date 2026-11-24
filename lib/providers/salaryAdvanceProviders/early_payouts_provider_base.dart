@@ -131,6 +131,11 @@ abstract class EarlyPayoutsProviderBase extends ChangeNotifier
       _selectedStatus != null ||
       _searchQuery.isNotEmpty;
 
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  int get activeFilterCount =>
+      (_selectedRunId != null ? 1 : 0) + (_selectedStatus != null ? 1 : 0);
+
   /// The employee the list is narrowed to, sent as `employee_id`. Only the
   /// employee-facing feature has one.
   @protected

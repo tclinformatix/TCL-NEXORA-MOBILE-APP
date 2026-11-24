@@ -100,6 +100,14 @@ class AssetFuelLogProvider extends ChangeNotifier {
 
   String? get selectedCompanyId => _selectedCompanyId;
   int? get selectedAssetId => _selectedAssetId;
+
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  int get activeFilterCount =>
+      (_selectedAssetId != null ? 1 : 0) +
+      (_selectedFuelType != null ? 1 : 0) +
+      (_dateFrom != null ? 1 : 0) +
+      (_dateTo != null ? 1 : 0);
   String? get selectedFuelType => _selectedFuelType;
   DateTime? get dateFrom => _dateFrom;
   DateTime? get dateTo => _dateTo;

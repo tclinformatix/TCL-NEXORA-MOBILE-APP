@@ -111,6 +111,15 @@ class AssetWorkLogProvider extends ChangeNotifier {
 
   String? get selectedCompanyId => _selectedCompanyId;
   int? get selectedAssetId => _selectedAssetId;
+
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  int get activeFilterCount =>
+      (_selectedAssetId != null ? 1 : 0) +
+      (_selectedProjectCode != null ? 1 : 0) +
+      (_selectedOperatorId != null ? 1 : 0) +
+      (_dateFrom != null ? 1 : 0) +
+      (_dateTo != null ? 1 : 0);
   String? get selectedProjectCode => _selectedProjectCode;
   String? get selectedOperatorId => _selectedOperatorId;
   DateTime? get dateFrom => _dateFrom;

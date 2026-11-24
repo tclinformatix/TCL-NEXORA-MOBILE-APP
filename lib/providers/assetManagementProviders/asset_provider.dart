@@ -127,6 +127,16 @@ class AssetProvider extends ChangeNotifier {
 
   String? get selectedCompanyId => _selectedCompanyId;
   String? get selectedCategoryId => _selectedCategoryId;
+
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  int get activeFilterCount =>
+      (_selectedCategoryId != null ? 1 : 0) +
+      (_selectedSubCategoryId != null ? 1 : 0) +
+      (_selectedLocationId != null ? 1 : 0) +
+      (_selectedProjectCode != null ? 1 : 0) +
+      (_selectedCustodianId != null ? 1 : 0) +
+      (_selectedStatus != null ? 1 : 0);
   String? get selectedSubCategoryId => _selectedSubCategoryId;
   String? get selectedLocationId => _selectedLocationId;
   String? get selectedProjectCode => _selectedProjectCode;

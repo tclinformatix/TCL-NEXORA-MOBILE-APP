@@ -240,11 +240,15 @@ class _FxRatesState extends State<FxRates> {
                             _filterExpansibleController.expand();
                           }
                         },
-                        icon: Icon(
-                          _filterExpansibleController.isExpanded
-                              ? Icons.filter_alt_off_rounded
-                              : Icons.filter_alt_rounded,
-                          size: 20,
+                        icon: Badge(
+                          isLabelVisible: context.read<AccountingConfigurationProvider>().activeFilterCount > 0,
+                          label: Text('${context.read<AccountingConfigurationProvider>().activeFilterCount}'),
+                          child: Icon(
+                            _filterExpansibleController.isExpanded
+                                ? Icons.filter_alt_off_rounded
+                                : Icons.filter_alt_rounded,
+                            size: 20,
+                          ),
                         ),
                       ),
                     ),

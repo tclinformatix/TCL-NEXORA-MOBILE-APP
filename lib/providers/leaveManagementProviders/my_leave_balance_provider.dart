@@ -76,6 +76,10 @@ class MyLeaveBalanceProvider extends ChangeNotifier
   int? get selectedCompanyId => _selectedCompanyId;
   int get selectedYear => _selectedYear;
 
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  int get activeFilterCount => (_selectedYear != DateTime.now().year ? 1 : 0);
+
   EmployeeLeaveCompanyModel? get selectedCompany {
     final id = _selectedCompanyId;
     if (id == null) return null;

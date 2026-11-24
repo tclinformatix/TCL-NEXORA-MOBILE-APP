@@ -207,11 +207,15 @@ class _FiscalYearState extends State<FiscalYear> {
                             _filterExpansibleController.expand();
                           }
                         },
-                        icon: Icon(
-                          _filterExpansibleController.isExpanded
-                              ? Icons.filter_alt_off_rounded
-                              : Icons.filter_alt_rounded,
-                          size: 20,
+                        icon: Badge(
+                          isLabelVisible: const {'Active', 'Inactive', 'Closed'}.contains(_statusFilter),
+                          label: Text('1'),
+                          child: Icon(
+                            _filterExpansibleController.isExpanded
+                                ? Icons.filter_alt_off_rounded
+                                : Icons.filter_alt_rounded,
+                            size: 20,
+                          ),
                         ),
                       ),
                     ),

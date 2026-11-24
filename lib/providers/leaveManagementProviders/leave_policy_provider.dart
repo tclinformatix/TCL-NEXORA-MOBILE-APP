@@ -104,6 +104,10 @@ class LeavePolicyProvider extends ChangeNotifier
   List<LeavePolicyCompanyModel> get companies => _companies;
   int? get selectedCompanyId => _selectedCompanyId;
   bool? get selectedStatus => _selectedStatus;
+
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  int get activeFilterCount => (_selectedStatus != null ? 1 : 0);
   List<LeavePolicyStatusOption> get statusOptions => const [
     LeavePolicyStatusOption(true, 'Active'),
     LeavePolicyStatusOption(false, 'Inactive'),

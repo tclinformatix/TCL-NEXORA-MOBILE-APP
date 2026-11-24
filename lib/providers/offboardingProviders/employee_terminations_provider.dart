@@ -137,6 +137,16 @@ class EmployeeTerminationsProvider extends ChangeNotifier
       _selectedStatus != null ||
       _searchQuery.isNotEmpty;
 
+  /// How many filters the drawer has set (search excluded); the filter
+  /// button's badge shows it.
+  int get activeFilterCount =>
+      (_selectedEmployeeId != null ? 1 : 0) +
+      (_selectedPolicyId != null ? 1 : 0) +
+      (_selectedType != null ? 1 : 0) +
+      (_selectedReason != null ? 1 : 0) +
+      (_selectedInitiatedBy != null ? 1 : 0) +
+      (_selectedStatus != null ? 1 : 0);
+
   // ── List ──────────────────────────────────────────────────────────────────
 
   List<TerminationListItemModel> _items = const [];
