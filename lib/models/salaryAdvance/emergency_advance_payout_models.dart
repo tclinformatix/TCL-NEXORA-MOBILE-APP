@@ -987,11 +987,16 @@ class EmergencyAdvanceAdoptableAdvance {
   final String statusDisplay;
   final double advanceAmount;
 
+  /// What the advance has already paid out; a record taking it over cannot be
+  /// for less.
+  final double disbursedAmount;
+
   const EmergencyAdvanceAdoptableAdvance({
     required this.id,
     required this.status,
     required this.statusDisplay,
     required this.advanceAmount,
+    this.disbursedAmount = 0,
   });
 
   static EmergencyAdvanceAdoptableAdvance? tryParse(Object? json) {
@@ -1003,7 +1008,168 @@ class EmergencyAdvanceAdoptableAdvance {
       status: _asString(json['status']),
       statusDisplay: _asString(json['status_display']),
       advanceAmount: _asDouble(json['advance_amount']),
+      disbursedAmount: _asDouble(json['disbursed_amount']),
     );
+  }
+}
+
+// ── Bulk create ───────────────────────────────────────────────────────────────
+
+/// One line of a bulk create: an employee and the pay period the request is
+/// against. An empty [amount] takes the suggested one.
+class EmergencyAdvanceBulkRow {
+  final String employeeId;
+  final int payPeriodId;
+  final String amount;
+  final String remarks;
+
+  /// The user confirmed an amount above the row's predicted maximum.
+  final bool acknowledgeOverCap;
+
+  const EmergencyAdvanceBulkRow({
+    required this.employeeId,
+    required this.payPeriodId,
+    this.amount = '',
+    this.remarks = '',
+    this.acknowledgeOverCap = false,
+  });
+
+  Map<String, dynamic> toJson() => {
+    'employee': employeeId,
+    'pay_period': payPeriodId,
+    if (amount.trim().isNotEmpty) 'amount': amount.trim(),
+    if (remarks.trim().isNotEmpty) 'remarks': remarks.trim(),
+    'acknowledge_over_cap': acknowledgeOverCap,
+  };
+}
+
+/// What one row of a bulk create would become (`preview=true`): its route, the
+/// suggested amount and the predicted maximum, warnings - or why it cannot be
+/// recorded ([blockedReason]).
+class EmergencyAdvanceBulkPreviewRow {
+  final int index;
+  final String employeeName;
+  final String payPeriodName;
+
+  /// One of [EmergencyAdvanceRoute]; null when blocked.
+  final String? route;
+  final double? suggestedAmount;
+  final double? cap;
+  final double? amount;
+
+  /// How far the row's amount is above [cap] (0 when it is not).
+  final double overCap;
+  final EmergencyAdvanceAdoptableAdvance? adoptAdvance;
+  final String? suggestedFrom;
+  final String? recoveryPeriodName;
+  final List<String> warnings;
+  final String? blockedReason;
+
+  const EmergencyAdvanceBulkPreviewRow({
+    required this.index,
+    this.employeeName = '',
+    this.payPeriodName = '',
+    this.route,
+    this.suggestedAmount,
+    this.cap,
+    this.amount,
+    this.overCap = 0,
+    this.adoptAdvance,
+    this.suggestedFrom,
+    this.recoveryPeriodName,
+    this.warnings = const [],
+    this.blockedReason,
+  });
+
+  factory EmergencyAdvanceBulkPreviewRow.fromJson(Map<String, dynamic> json) {
+    return EmergencyAdvanceBulkPreviewRow(
+      index: _asInt(json['index']),
+      employeeName: _asString(json['employee_name']),
+      payPeriodName: _asString(json['pay_period_name']),
+      route: _nullableString(json['route']),
+      suggestedAmount: _asNullableDouble(json['suggested_amount']),
+      cap: _asNullableDouble(json['cap']),
+      amount: _asNullableDouble(json['amount']),
+      overCap: _asDouble(json['over_cap']),
+      adoptAdvance: EmergencyAdvanceAdoptableAdvance.tryParse(
+        json['adopt_advance'],
+      ),
+      suggestedFrom: _nullableString(json['suggested_from']),
+      recoveryPeriodName: _nullableString(
+        _asMap(json['recovery_period'])['period_name'],
+      ),
+      warnings: [
+        if (json['warnings'] is List)
+          for (final item in json['warnings'] as List)
+            if (_nullableString(item) != null) _nullableString(item)!,
+      ],
+      blockedReason: _nullableString(json['blocked_reason']),
+    );
+  }
+
+  bool get isBlocked => blockedReason != null;
+  bool get isOverCap => overCap > 0.005;
+}
+
+/// The answer to a bulk preview: one entry per row, and whether all of them can
+/// be recorded as they stand.
+class EmergencyAdvanceBulkPreview {
+  final List<EmergencyAdvanceBulkPreviewRow> rows;
+  final bool ok;
+
+  const EmergencyAdvanceBulkPreview({required this.rows, required this.ok});
+
+  factory EmergencyAdvanceBulkPreview.fromJson(Map<String, dynamic> json) {
+    final rows = [
+      if (json['rows'] is List)
+        for (final row in json['rows'] as List)
+          if (row is Map<String, dynamic>)
+            EmergencyAdvanceBulkPreviewRow.fromJson(row),
+    ];
+    return EmergencyAdvanceBulkPreview(
+      rows: rows,
+      ok: json['ok'] as bool? ?? rows.every((r) => !r.isBlocked),
+    );
+  }
+}
+
+/// A bulk create that recorded every row.
+class EmergencyAdvanceBulkResult {
+  final List<int> createdIds;
+  final int count;
+  final double total;
+
+  const EmergencyAdvanceBulkResult({
+    required this.createdIds,
+    required this.count,
+    required this.total,
+  });
+
+  factory EmergencyAdvanceBulkResult.fromJson(Map<String, dynamic> json) {
+    return EmergencyAdvanceBulkResult(
+      createdIds: [
+        if (json['created'] is List)
+          for (final id in json['created'] as List)
+            if (_asNullableInt(id) != null) _asNullableInt(id)!,
+      ],
+      count: _asInt(json['count']),
+      total: _asDouble(json['total']),
+    );
+  }
+}
+
+/// The rows a refused bulk create names (`rows[]` of the 400: nothing was
+/// saved), by row index.
+abstract final class EmergencyAdvanceBulkRowError {
+  static Map<int, String> byIndexFrom(Object? body) {
+    if (body is! Map<String, dynamic>) return const {};
+    final rows = body['rows'];
+    if (rows is! List) return const {};
+    return {
+      for (final row in rows)
+        if (row is Map<String, dynamic>)
+          _asInt(row['index']): _asString(row['error']),
+    };
   }
 }
 
@@ -1023,6 +1189,9 @@ class EmergencyAdvanceSummary {
   /// Unresolved, and payroll is not approved: only an advance can meet it.
   final int needsAdvance;
 
+  /// In progress with an approved advance that still has money to disburse.
+  final int toDisburse;
+
   const EmergencyAdvanceSummary({
     required this.total,
     required this.unresolved,
@@ -1030,6 +1199,7 @@ class EmergencyAdvanceSummary {
     required this.resolved,
     required this.payableNow,
     required this.needsAdvance,
+    this.toDisburse = 0,
   });
 
   factory EmergencyAdvanceSummary.fromJson(Map<String, dynamic> json) {
@@ -1040,6 +1210,7 @@ class EmergencyAdvanceSummary {
       resolved: _asInt(json['resolved']),
       payableNow: _asInt(json['payable_now']),
       needsAdvance: _asInt(json['needs_advance']),
+      toDisburse: _asInt(json['to_disburse']),
     );
   }
 }

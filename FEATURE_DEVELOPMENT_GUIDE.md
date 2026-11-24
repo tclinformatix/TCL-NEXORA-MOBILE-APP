@@ -3053,7 +3053,7 @@ shared `modals/salary_increment_form_modal.dart`, `utils/salary_increment_detail
   dialog's `OK` (today); an `EntityFilterDropdown` panel overflows by a fraction in the test font (`_ignoreRenderOverflow()`).
 - Not exercised against a live backend: shapes are read from the serializers and the web pages.
 
-### Employee Salary Appraisal Management & Automated Salary Appraisals (`lib/screens/salaryAppraisal/`)
+### Employee Promotion and Appraisals & Automated Salary Appraisals (`lib/screens/salaryAppraisal/`)
 
 > **2026-11-24 update:** appraisals carry an `action_type` (salary change / promotion / demotion) and a salary-neutral `no_change` type — see *Web /
 > backend changes of 2026-11-22 (midday) → 11-23* under Payroll Disbursement.
@@ -3063,7 +3063,7 @@ HR's own appraisals (`salary_appraisal/hr-salary-appraisal/`, permission feature
 (`salary_appraisal/company-salary-appraisal/`, feature **`auto-created-appraisals`** =
 `PermissionFeature.automatedSalaryAppraisals`, priority 5 — the web route is `automated-salary-appraisal` and the URL is
 `company-salary-appraisal`, but the permission and the sidebar key are `auto-created-appraisals`). Sidebar labels are the web titles
-("Employee Salary Appraisal Management", "Automated Salary Appraisals"). Built from `salary_appraisal/urls.py`,
+("Employee Promotion and Appraisals", "Automated Salary Appraisals"). Built from `salary_appraisal/urls.py`,
 `views/hr_salary_appraisal_viewset.py`, `views/company_salary_appraisal_viewset.py`, `utils/utils_salary_appraisal.py`,
 `serializers/salary_appraisal_serializer.py`, the report viewset and the web's two pages. The responses are one shape, so the two
 share everything below the permission key — the [Encashment](#employee-encashment-management-libscreensleavemanagementemployee_encashment_management_screendart-employee_encashment_details_screendart) /
@@ -4451,7 +4451,7 @@ hold_modals,pay_modal,pay_steps}.dart` (the existing `payroll_disbursement_modal
     row is **not selectable** for batch disbursement (the server refuses it in a batch); the batch sheet's rows now show the recovery period
     (web `bulkRows.js`). New status `CONVERTED` ("Converted to Salary", blue): *Recovery Status* reads "Paid as salary (N) — nothing to recover"
     with a full progress bar. A note in the answer (the remainder that stayed on the advance) is toasted as a warning.
-  - **Salary appraisal action type** (`bcb92e62`; *Employee Salary Appraisal Management*). `action_type` = `salary_change` (default) / `promotion` /
+  - **Salary appraisal action type** (`bcb92e62`; *Employee Promotion and Appraisals*). `action_type` = `salary_change` (default) / `promotion` /
     `demotion` says what is applied; a promotion or demotion must **change the designation** but may keep the salary, a salary change must change the
     salary. A final salary equal to the current one is now `appraisal_type: 'no_change'` (`change_by` 0) instead of a refusal. The create / edit form
     gained an **Action** dropdown (constants, not the utils `action_types`), a designation-must-change check, the "may keep the salary" rule, and
@@ -4462,14 +4462,11 @@ hold_modals,pay_modal,pay_steps}.dart` (the existing `payroll_disbursement_modal
     (`payroll-groups/options/?company_id=` → `{id, name, employee_ids}`, shown only when the company has an active group; `records/` takes
     `payroll_group_id`, comma-separated — the app sends one). A screen filter only: the tab counts stay the whole run's. Loaded once per visit and
     non-fatal (a failure just leaves the filter out).
+  - **Payroll Groups** — its own screen, built in a second pass on 2026-11-24 (*Payroll Groups* section below), and the group filter on the **Payroll
+    Run records sheet** (client-side on the member ids of `options/`, a **Filter** sheet that now holds the location *and* the groups).
+  - **Emergency bulk create** (*Record Several Requests*), the **open-records banner** on Salary Advance Management and the **Emergency Payout
+    Reports** page — see *Emergency bulk create, banner and reports* below.
   **Seen, not built (and why):**
-  - **Payroll Groups screen** (`payroll-groups/` CRUD: `fetch-all`, `<id>`, `create`, `<id>/update`, `<id>/delete`, `employees` picker with the group
-    each employee is in, `utils`; one group per employee — adding someone already in another group answers `{code: 'members_in_other_groups',
-    conflicts: [...]}` and is resent with `move_existing: true` after the user agrees). The app has no screen to create or edit groups, so they are
-    set up on the web. Also not built: the groups filter on the **Payroll Run records sheet** (the web filters client-side on the member ids of
-    `options/`).
-  - **Emergency bulk create** (`bulk-create/` with `preview=true` and per-row `acknowledge_over_cap`, max 200 rows, all-or-nothing, failures reported
-    by index), the **open-records banner** on the advance and payout pages, and the **Emergency payout register report** (`reports/…emergency_payout_register`).
   - **Payroll top-sheet lock** (`1b693e4a`, migration `0140`, command `backfill_payroll_payment_snapshot`) — the cash / bank split is frozen when a
     run is approved; server-side, the top sheet and report just read it. **Cheque payments no longer send a cost centre** and ERP-API `ce71c61a`
     splits the bank side per cost centre and allocates cheques (server-side; the web removed its cost-centre field, the app never had one).
@@ -4477,7 +4474,7 @@ hold_modals,pay_modal,pay_steps}.dart` (the existing `payroll_disbursement_modal
     (`recovery_start_period` error) — the form shows the server's message already.
   - `83e3ff6b8` / `8ab15d94` / `f4722e73` mess fooding debited (modal fix, metadata, bulk upload spec), `2aa517f03` (profile card), `ba3525be` /
     `dc390316` (ERP-API R2 object store; `aade21ef` / `e36023d3` HRM-API's), `882e8fa6` (leave request notification text) — server-side or web-only.
-  Tests: model tests for the creation state (`cap`, `adopt_advance`, `suggested_from`, `overCapBy`), the record's over-cap fields and the
+  Tests (first pass; the second pass's are under *Payroll Groups* and *Emergency bulk create, banner and reports*): model tests for the creation state (`cap`, `adopt_advance`, `suggested_from`, `overCapBy`), the record's over-cap fields and the
   conversion (list `isDisbursable`, `SalaryAdvanceConvertResult`); widget tests for the over-cap confirmation (create sends
   `acknowledge_over_cap`, edit returns it), the Convert action and banner (and its permission), a promotion that keeps the salary / must change the
   designation, and the Payroll Group filter (`payroll_group_id` sent, no filter without groups). Existing tests that asserted the old behaviour
@@ -4485,6 +4482,85 @@ hold_modals,pay_modal,pay_steps}.dart` (the existing `payroll_disbursement_modal
   (`FakeEmergencyAdvanceRepository.create/update`, `FakePayrollDisbursementRepository.fetchRecords/fetchPayrollGroups`) take the new parameters.
   Pre-existing failures unchanged (`emergency_advance_headroom_card_test` "projected payslip", `employee_id_settings` sample ID). Not exercised
   against a live backend — shapes from the serializers, the state module and the web components.
+
+### Payroll Groups (`lib/screens/payroll/payroll_group_screen.dart`)
+
+Feature key `payroll-group` = `PermissionFeature.payrollGroup`, group `payroll` (sidebar priority 9, route `AppRoutes.payrollGroup`
+`/payroll/payroll-groups`, `resolveRoute` case added). Built 2026-11-24 from `service_payroll/views/salary/payroll_group.py`,
+`utils/utils_payroll_group/utils_payroll_group.py` and the web's `payroll/payroll-groups/` page, form modal and API. A **group** is a named set of
+employees ("Operators", "Drivers") that the Payroll Run records sheet and the Disbursement To Pay / Paid lists can be **filtered** by — a working aid;
+nothing in calculation, accounting, reports or exports reads it. **One group per employee.**
+
+**Files:** `models/payroll/payroll_group_models.dart` (`PayrollGroupCompany`, `PayrollGroupModel` + `PayrollGroupMember`, the list response,
+`PayrollGroupEmployeeOption`, `PayrollGroupConflict`, `PayrollGroupFormData`, the history data), `repositories/payrollRepositories/payroll_group_repository.dart`
+(+ `PayrollGroupConflictException`), `providers/payrollProviders/payroll_group_provider.dart` (list) and `payroll_group_form_provider.dart` (the form
+sheet's own), `screens/payroll/payroll_group_screen.dart` (+ `PayrollGroupListCard`), `screens/payroll/modals/payroll_group_modals.dart`
+(`PayrollGroupDetailsModal`, `PayrollGroupFormModal`). Modelled on **Company Department Type** (company-scoped list, no details page): same
+company-as-scope drawer, search, pagination, restorable state; plus a **Status** filter (`is_active`).
+
+- **Tap = the members.** The list row carries only `member_count` (`members` is null there), so the read-only sheet fetches `{pk}/` for the people.
+  Edit / Delete / History are the card's menu; the FAB holds model history and Create. Search matches the name, the description *and members'
+  employee ids*.
+- **Create / edit is the sheet's own provider *and* call** (§7's exception — a refusal has to stay next to the form that can answer it).
+  `PayrollGroupFormProvider` loads `employees/?company_id=` (a plain, unpaged list: `{id, employee_id, name, location, department, group}`),
+  and on an edit `{pk}/` for the members; the picker is a searchable checkbox list (name, id, location, department) with *Select shown / Clear shown*.
+  The picked ids are **employee primary keys as text** (`id`, not `employee_id`). Create takes `company`; an update never does (a group cannot move).
+- **The 409.** A save that would take someone from another group answers **HTTP 409** `{error, code: 'members_in_other_groups', conflicts: [{id,
+  employee_id, name, group_id, group}]}` — *not* a 400. The repository turns it into `PayrollGroupConflictException`; the provider keeps the list
+  in `conflicts`, the sheet shows an orange card ("N employees are already in another group …"), the button becomes **Move N & Save** and the next
+  `save` sends `move_existing: true`. Changing who is picked forgets the conflicts (the list of who moves would be stale). Rows already in
+  another group carry an *In <group>* chip before any save.
+- **Permissions.** `view` for the list and `{pk}/`, `create` / `update` for `employees/`, `delete`, `audit-view`, `audit-view-model`. The **`options/`**
+  endpoint (the filters' source) is readable with `payroll-group`, `payroll-run-management` *or* `payroll-disbursement`, so the filters work for
+  people who cannot manage groups.
+- **The filters** (the second half of this feature): *Disbursement* To Pay / Paid send `payroll_group_id` (one id); the *Payroll Run records sheet*
+  filters its loaded rows by the group's `employee_ids` against the row's `employeeId` (the `employee_id_display`, else `employee` — what the web
+  uses). `PayrollGroupOption` therefore keeps `employeeIds`. Both are loaded once per visit, **non-fatal** (a failure leaves the filter out), and shown
+  only when the company has an active group. On the sheet the filter button now reads **Filter** with a badge counting the location and each picked group;
+  `canFilter` = more than one location *or* any group. Groups combine as "any of".
+- **Tests:** `test/models/payroll_group_models_test.dart`, `test/providers/payroll_group_providers_test.dart` (the form provider: loads, picks,
+  conflict then move, company change drops the picks, edit starts from the members), `test/widgets/payroll_group_screen_test.dart`
+  (list, permissions, members sheet, delete, create, search, the conflict flow, a refusal, edit), `test/helpers/payroll_group_fixtures.dart`
+  (`FakePayrollGroupRepository`), plus the sheet-filter group in `payroll_run_records_screens_test.dart` and the Disbursement group-filter tests.
+  A widget test must `pump()` after `enterText` before tapping a button that the typed text enables, and the FAB is an `ExpandableFab` (expand it first).
+
+### Emergency bulk create, banner and reports (`lib/screens/salaryAdvance/`)
+
+Built 2026-11-24 with the payroll groups, from `bulk_create` / `for_run` in `utils_emergency_advance_payout/emergency_advance_payout.py`, the web's
+`BulkEmergencyForm.jsx`, `EmergencyOpenRecordsBanner.jsx` and `emergency-advance-payouts/reports/page.jsx`.
+
+- **Record Several Requests** (FAB item on the emergency list, with `create`, tooltip `Record Several Requests`). `EmergencyAdvanceBulkModal` owns an
+  `EmergencyAdvanceBulkProvider`: one **company** (the list's), one shared **reason**, and up to 200 **lines** (employee, pay period, optional amount and
+  remarks). The employee list is the company's, shared by every line (paged, server-searched); each line owns the employee's **pay-period list**
+  (`scope=create`, so only periods a record can still be raised against). **Two steps:** *Check Requests* calls `bulk-create/?preview=true` and shows,
+  per line, the route, the predicted maximum, the takeover of an open advance, the recovery period, warnings — or *Cannot be recorded* with the reason;
+  *Record N Requests* then saves **all lines or none**. Any edit of who / which period / how much makes the check stale (remarks and the over-cap
+  confirmation do not — they answer the check). Recording needs: a check, no blocked line, **every over-cap line confirmed** (the same
+  `EmergencyAdvanceOverCapConfirmation` as the single form, now public) and a reason. One employee + period twice is refused in the sheet before the
+  server sees it. Lines are named to the server by **position in the sent list**; a refusal is `400 {error, rows: [{index, employee, pay_period,
+  error}]}`, kept in `ApiException.details` and mapped back to the lines (`EmergencyAdvanceBulkRowError.byIndexFrom`).
+- **Open-records banner** (`EmergencyOpenRecordsBanner`, `utils/emergency_open_records_banner.dart`): the company's `summary/` counts — *to pay from
+  payroll* (`payable_now`), *advances to disburse* (`to_disburse`, parsed since this pass), *waiting for an advance* (`needs_advance`) — as an orange card
+  above the **Salary Advance Management** list (focus `advance`: leaves the payroll one out; a `payroll` focus exists for a payroll page). **Silent**
+  without the emergency permission (the summary is refused), while loading, on any failure, or when nothing is open. A chip opens the emergency list
+  **on that next step**: `EmergencyAdvancePayoutsArgs(companyId, nextAction)` is the route argument, and the list calls
+  `EmergencyAdvancePayoutsProvider.preselect` before its first load (a back-navigation restore wins over it). The run-scoped banner of the Disbursement
+  run page (`for_run/`) is not built.
+- **Emergency Payout Reports** (`EmergencyPayoutReportsScreen`, route `/salary-advance/emergency-advance-payout-reports`; app-bar **Reports** icon on
+  the emergency list): the Emergency Payout Register (`slug emergency-payout-register`) out of the **salary advance report catalogue**, behind the
+  emergency module's own permission (the backend lets either module's permission open the catalogue, the utils and that report). It is the generic
+  `ReportCatalogueScreen` with a new **`reportFilter`** (kept on `ReportCatalogueProvider`; groups left empty are dropped) and the generic
+  `ReportScreen` — the register's filters (`emergency_statuses`, `emergency_routes`, `emergency_date_bases`, employee, pay period) come from the
+  catalogue's utils, so no report-specific UI exists. PDF / Excel use the advance report endpoints.
+- **Files:** `providers/salaryAdvanceProviders/emergency_advance_bulk_provider.dart`, `screens/salaryAdvance/modals/emergency_advance_bulk_modal.dart`,
+  `screens/salaryAdvance/utils/emergency_open_records_banner.dart`; models `EmergencyAdvanceBulkRow` / `…PreviewRow` / `…Preview` / `…Result` /
+  `…RowError`; repository `previewBulkCreate` / `bulkCreate`; `EmergencyPayoutReportsScreen` / `EmergencyPayoutReportScreen` in
+  `salary_advance_reports_screen.dart`.
+- **Tests:** `test/providers/emergency_advance_bulk_provider_test.dart` (lines, periods per employee, stale check, blocked, over-cap, refusal by row, a
+  failed check), `test/widgets/emergency_advance_bulk_screens_test.dart` (the sheet end to end, the banner's counts / focus / link / silence),
+  `test/providers/report_catalogue_provider_test.dart` (the filter), list-screen tests (bulk / reports entries, the banner's args start the list on
+  its company and next step), bulk models in `emergency_advance_payout_models_test.dart`; `FakeEmergencyAdvanceRepository` gained
+  `previewBulkCreate` / `bulkCreate` (`bulkBlockedEmployees`, `bulkCreateError`).
 
 ### Bank Advice & Bank Advice Templates (`lib/screens/payroll/`)
 

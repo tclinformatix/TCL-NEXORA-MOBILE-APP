@@ -6,7 +6,7 @@ import 'salary_increment_models.dart'
 import '../salary/salary_type_common_models.dart';
 
 // The models of the two salary appraisal record features, which share their
-// responses: Employee Salary Appraisal Management (`hr-salary-appraisal/`, the
+// responses: Employee Promotion and Appraisals (`hr-salary-appraisal/`, the
 // appraisals HR raises) and Automated Salary Appraisals (`company-salary-
 // appraisal/`, the ones the yearly policy creates and HR approves or rejects).
 // Employees, references, options and the current salary are the salary

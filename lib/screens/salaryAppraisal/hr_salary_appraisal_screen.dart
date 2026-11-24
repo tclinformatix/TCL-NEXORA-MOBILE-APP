@@ -11,7 +11,7 @@ import '../../widgets/general/expandable_fab.dart';
 import 'modals/salary_appraisal_record_modals.dart';
 import 'salary_appraisal_records_screen.dart';
 
-/// Employee Salary Appraisal Management (`hr-salary-appraisal`): every
+/// Employee Promotion and Appraisals (`hr-salary-appraisal`): every
 /// appraisal HR raised for an employee in a company — a paginated list with a
 /// search and Company / Employee / Appraisal Type / Status filters, a create
 /// action, the PDF / Excel report and the audit history.
@@ -24,15 +24,15 @@ class HrSalaryAppraisalScreen extends StatelessWidget {
   const HrSalaryAppraisalScreen({super.key});
 
   static const _config = SalaryAppraisalRecordsConfig(
-    title: 'Employee Salary Appraisal Management',
+    title: 'Employee Promotion and Appraisals',
     route: AppRoutes.hrSalaryAppraisal,
     detailsRoute: AppRoutes.hrSalaryAppraisalDetails,
     modelHistoryEndpoint: ApiEndpoints.hrSalaryAppraisalModelHistory,
-    historyTitle: 'Salary Appraisal',
+    historyTitle: 'Employee Promotion and Appraisal',
     statusFilterLabel: 'Status',
     statusFilterDefault: 'All Statuses',
     automated: false,
-    emptyMessage: 'There are no salary appraisals for this company.',
+    emptyMessage: 'There are no promotion/appraisalss for this company.',
   );
 
   @override
@@ -46,14 +46,14 @@ class HrSalaryAppraisalScreen extends StatelessWidget {
             onPressed: () => _openCreate(context, provider),
             icon: Icons.add_rounded,
             color: AppTheme.primaryColor,
-            tooltip: 'Create Salary Appraisal',
+            tooltip: 'Create Employee Promotion and Appraisal',
           ),
       ],
       emptyAction: (context, provider) => _canCreate(provider)
           ? ElevatedButton.icon(
               onPressed: () => _openCreate(context, provider),
               icon: const Icon(Icons.add_rounded),
-              label: const Text('Create Salary Appraisal'),
+              label: const Text('Create Employee Promotion and Appraisal'),
             )
           : null,
     );

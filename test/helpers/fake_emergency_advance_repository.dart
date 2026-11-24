@@ -551,6 +551,14 @@ class FakeEmergencyAdvanceRepository
 
   Future<EmergencyAdvanceCreationState> Function(int periodId)? stateResponder;
   Future<EmergencyAdvancePayoutDetail> Function()? createResponder;
+
+  /// Bulk create: the calls made, employees whose lines the preview blocks, and
+  /// a refusal the next real save answers with (nothing saved).
+  final List<Map<String, dynamic>> bulkPreviewCalls = [];
+  final List<Map<String, dynamic>> bulkCreateCalls = [];
+  Set<String> bulkBlockedEmployees = {};
+  ApiException? bulkCreateError;
+  double bulkCap = 48500;
   Future<EmergencyAdvancePayoutDetail> Function()? payrollResponder;
   Future<EmergencyAdvancePayoutDetail> Function()? advanceResponder;
   Object? summaryError;
@@ -743,6 +751,74 @@ class FakeEmergencyAdvanceRepository
         Future.value(
           EmergencyAdvancePayoutDetail.fromJson(emergencyRecordJson(id: 42)),
         );
+  }
+
+  Map<String, dynamic> _bulkCall(
+    int companyId,
+    String reason,
+    List<EmergencyAdvanceBulkRow> rows,
+  ) => {
+    'companyId': companyId,
+    'reason': reason,
+    'rows': [for (final r in rows) r.toJson()],
+  };
+
+  @override
+  Future<EmergencyAdvanceBulkPreview> previewBulkCreate({
+    required int companyId,
+    required String reason,
+    required List<EmergencyAdvanceBulkRow> rows,
+  }) async {
+    bulkPreviewCalls.add(_bulkCall(companyId, reason, rows));
+    return EmergencyAdvanceBulkPreview.fromJson({
+      'preview': true,
+      'ok': !rows.any((r) => bulkBlockedEmployees.contains(r.employeeId)),
+      'rows': [
+        for (var i = 0; i < rows.length; i++)
+          if (bulkBlockedEmployees.contains(rows[i].employeeId))
+            {
+              'index': i,
+              'employee_name': 'Syed Niloy',
+              'pay_period_name': 'November 2026',
+              'blocked_reason': 'Nothing is left to pay on this salary.',
+            }
+          else
+            {
+              'index': i,
+              'employee_name': 'Syed Niloy',
+              'pay_period_name': 'November 2026',
+              'route': 'PAYROLL',
+              'suggested_amount': bulkCap,
+              'cap': bulkCap,
+              'amount': double.tryParse(rows[i].amount.trim()) ?? bulkCap,
+              'over_cap': (() {
+                final typed = double.tryParse(rows[i].amount.trim());
+                return typed == null || typed <= bulkCap ? 0 : typed - bulkCap;
+              })(),
+              'warnings': <String>[],
+              'blocked_reason': null,
+            },
+      ],
+    });
+  }
+
+  @override
+  Future<EmergencyAdvanceBulkResult> bulkCreate({
+    required int companyId,
+    required String reason,
+    required List<EmergencyAdvanceBulkRow> rows,
+  }) async {
+    bulkCreateCalls.add(_bulkCall(companyId, reason, rows));
+    final error = bulkCreateError;
+    if (error != null) throw error;
+    return EmergencyAdvanceBulkResult(
+      createdIds: [for (var i = 0; i < rows.length; i++) 200 + i],
+      count: rows.length,
+      total: rows.fold<double>(
+        0,
+        (sum, r) => sum + (double.tryParse(r.amount.trim()) ?? bulkCap),
+      ),
+    );
   }
 
   @override

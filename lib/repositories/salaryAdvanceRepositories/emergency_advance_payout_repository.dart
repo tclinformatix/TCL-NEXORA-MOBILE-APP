@@ -247,6 +247,55 @@ class EmergencyAdvancePayoutRepository extends SalaryAdvanceRepositoryBase {
     );
   }
 
+  /// `bulk-create/?preview=true` — checks every row and answers what each would
+  /// become (route, suggested amount, predicted maximum, warnings, or why it
+  /// cannot be recorded) without saving anything.
+  Future<EmergencyAdvanceBulkPreview> previewBulkCreate({
+    required int companyId,
+    required String reason,
+    required List<EmergencyAdvanceBulkRow> rows,
+  }) async {
+    final response = await apiService.post(
+      ApiEndpoints.emergencyAdvancePayoutBulkCreate,
+      queryParams: const {'preview': 'true'},
+      data: _bulkBody(companyId, reason, rows),
+      requiresAuth: true,
+      backend: backend,
+    );
+    return EmergencyAdvanceBulkPreview.fromJson(
+      decodeOrThrow(response, 'Failed to check the requests'),
+    );
+  }
+
+  /// `bulk-create/` — records every row, or none: any row that fails is named by
+  /// index in the refusal's `details['rows']` (see
+  /// [EmergencyAdvanceBulkRowError.byIndexFrom]) and nothing is saved.
+  Future<EmergencyAdvanceBulkResult> bulkCreate({
+    required int companyId,
+    required String reason,
+    required List<EmergencyAdvanceBulkRow> rows,
+  }) async {
+    final response = await apiService.post(
+      ApiEndpoints.emergencyAdvancePayoutBulkCreate,
+      data: _bulkBody(companyId, reason, rows),
+      requiresAuth: true,
+      backend: backend,
+    );
+    return EmergencyAdvanceBulkResult.fromJson(
+      decodeOrThrow(response, 'Failed to record the requests'),
+    );
+  }
+
+  Map<String, dynamic> _bulkBody(
+    int companyId,
+    String reason,
+    List<EmergencyAdvanceBulkRow> rows,
+  ) => {
+    'company_id': companyId,
+    'reason': reason,
+    'rows': [for (final row in rows) row.toJson()],
+  };
+
   /// `{id}/resolve/payroll/` — pays the record from the employee's approved
   /// payroll (the amount the resolution's `pay_amount` names), through payroll's
   /// own mark-as-paid, which posts the accounting voucher first.

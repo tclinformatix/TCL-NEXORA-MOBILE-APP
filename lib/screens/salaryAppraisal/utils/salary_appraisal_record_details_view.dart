@@ -51,7 +51,7 @@ void showSalaryAppraisalRecordHistory<
   );
 }
 
-/// The details page shared by Employee Salary Appraisal Management and
+/// The details page shared by Employee Promotion and Appraisals and
 /// Automated Salary Appraisals. Both screens own their provider and the
 /// reactions to an action (refreshing their own list); everything that is
 /// rendered lives here.

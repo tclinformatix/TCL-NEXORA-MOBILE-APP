@@ -34,6 +34,7 @@ import 'modals/salary_advance_disburse_modal.dart';
 import 'modals/salary_advance_form_modal.dart';
 import 'modals/salary_advance_overview_modal.dart';
 import 'modals/salary_advance_pay_period_modal.dart';
+import 'utils/emergency_open_records_banner.dart';
 import 'utils/salary_advance_utils.dart';
 import '../../routes/app_navigation.dart';
 
@@ -505,6 +506,19 @@ class _SalaryAdvanceManagementState extends State<SalaryAdvanceManagement> {
                             ),
                         ],
                 ),
+
+                // Emergency requests waiting for an advance to be raised or
+                // disbursed, with a way to them. Silent without the emergency
+                // permission or when nothing is open.
+                if (provider.hasViewPermission &&
+                    provider.selectedCompanyId != null &&
+                    provider.listStatus != DataUiStatus.loading)
+                  SliverToBoxAdapter(
+                    child: EmergencyOpenRecordsBanner(
+                      companyId: provider.selectedCompanyId!,
+                      focus: EmergencyBannerFocus.advance,
+                    ),
+                  ),
 
                 if (provider.actionPermissionStatus == DataUiStatus.initial ||
                     provider.actionPermissionStatus == DataUiStatus.loading ||

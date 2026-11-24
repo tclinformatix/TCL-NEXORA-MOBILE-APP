@@ -74,14 +74,14 @@ bool _withinMax(double amount, double? max) =>
 /// may be recorded for more than the system predicts can be paid; payroll then
 /// recovers the excess and carries forward what does not fit, so the user has to
 /// say they mean it.
-class _OverCapConfirmation extends StatelessWidget {
+class EmergencyAdvanceOverCapConfirmation extends StatelessWidget {
   final double excess;
   final double cap;
   final bool isPayroll;
   final bool confirmed;
   final ValueChanged<bool> onChanged;
 
-  const _OverCapConfirmation({
+  const EmergencyAdvanceOverCapConfirmation({
     required this.excess,
     required this.cap,
     required this.isPayroll,
@@ -590,7 +590,7 @@ class _CreateFormState extends State<_CreateForm> {
           allowOver: true,
         ),
         if (excess > 0)
-          _OverCapConfirmation(
+          EmergencyAdvanceOverCapConfirmation(
             excess: excess,
             cap: max!,
             isPayroll: state.isPayroll,
@@ -739,7 +739,7 @@ class _EmergencyAdvancePayoutEditModalState
                     allowOver: true,
                   ),
                   if (_isOver && _max != null)
-                    _OverCapConfirmation(
+                    EmergencyAdvanceOverCapConfirmation(
                       excess: (_amount ?? 0) - _max!,
                       cap: _max!,
                       isPayroll: _headroom?.figures == null,

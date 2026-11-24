@@ -8,7 +8,7 @@ import '../../../widgets/general/text_item_display_widgets.dart';
 import '../../salary/utils/salary_type_utils.dart';
 import 'salary_increment_utils.dart';
 
-/// Helpers shared by the Employee Salary Appraisal Management and Automated
+/// Helpers shared by the Employee Promotion and Appraisals and Automated
 /// Salary Appraisals screens, sheets and cards.
 
 Color salaryAppraisalTypeColor(String type) => switch (type.toLowerCase()) {

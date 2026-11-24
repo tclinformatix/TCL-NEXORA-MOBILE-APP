@@ -11,7 +11,7 @@ import 'salary_appraisal_records_provider_base.dart';
 const String _networkError =
     'Network error. Please check your connection and try again.';
 
-/// The Employee Salary Appraisal Management list (HR): the shared list state
+/// The Employee Promotion and Appraisals list (HR): the shared list state
 /// plus creating an appraisal for an employee and the PDF / Excel report.
 ///
 /// Update and delete belong to the details screen
@@ -53,7 +53,7 @@ class HrSalaryAppraisalProvider extends SalaryAppraisalRecordsProviderBase {
       final created = await _hrRepository.createRecord(data);
       _createStatus = DataUiStatus.loaded;
       CustomToast.showToast(
-        'Salary appraisal created successfully',
+        'Promotion/Appraisal created successfully',
         type: ToastType.success,
       );
       notifyListeners();
@@ -62,7 +62,7 @@ class HrSalaryAppraisalProvider extends SalaryAppraisalRecordsProviderBase {
     } on ApiException catch (e) {
       _createStatus = DataUiStatus.error;
       CustomToast.showToast(
-        e.message ?? 'Failed to create salary appraisal',
+        e.message ?? 'Failed to create Promotion/Appraisal',
         type: ToastType.error,
       );
     } catch (_) {

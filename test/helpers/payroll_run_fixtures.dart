@@ -758,6 +758,17 @@ class FakePayrollRunRepository extends Fake implements PayrollRunRepository {
     return readiness;
   }
 
+  /// The company's active payroll groups (the records sheet's group filter);
+  /// none by default, which hides the filter.
+  List<PayrollGroupOption> payrollGroups = const [];
+  final List<int> payrollGroupRequests = [];
+
+  @override
+  Future<List<PayrollGroupOption>> fetchPayrollGroups(int companyId) async {
+    payrollGroupRequests.add(companyId);
+    return payrollGroups;
+  }
+
   @override
   Future<List<PayrollBankAdvice>> fetchAdvices(int pk) async {
     _guard('fetchAdvices');

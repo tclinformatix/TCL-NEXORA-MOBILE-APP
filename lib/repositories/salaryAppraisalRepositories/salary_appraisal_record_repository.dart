@@ -250,7 +250,7 @@ abstract class SalaryAppraisalRecordRepositoryBase
       statusCode != null && statusCode >= 200 && statusCode < 300;
 }
 
-/// Employee Salary Appraisal Management (`hr-salary-appraisal`): the
+/// Employee Promotion and Appraisals (`hr-salary-appraisal`): the
 /// appraisals HR raises directly. Each is applied on its effective date as soon
 /// as it is saved — there is no signatory chain.
 class HrSalaryAppraisalRepository extends SalaryAppraisalRecordRepositoryBase

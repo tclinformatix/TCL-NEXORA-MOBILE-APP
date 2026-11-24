@@ -155,10 +155,15 @@ class PayrollGroupOption {
   /// How many employees the group holds.
   final int memberCount;
 
+  /// The members' employee primary keys (what a payroll record's `employee`
+  /// carries): the run records sheet filters its loaded rows by them.
+  final Set<String> employeeIds;
+
   const PayrollGroupOption({
     required this.id,
     required this.name,
     required this.memberCount,
+    this.employeeIds = const {},
   });
 
   factory PayrollGroupOption.fromJson(Map<String, dynamic> json) {
@@ -169,6 +174,9 @@ class PayrollGroupOption {
           : int.tryParse('${json['id']}') ?? 0,
       name: json['name']?.toString() ?? '',
       memberCount: members is List ? members.length : 0,
+      employeeIds: members is List
+          ? {for (final m in members) m.toString()}
+          : const {},
     );
   }
 }

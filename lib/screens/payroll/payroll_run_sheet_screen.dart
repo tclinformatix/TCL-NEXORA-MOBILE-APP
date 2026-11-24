@@ -91,6 +91,13 @@ class _PayrollRunSheetViewState extends State<_PayrollRunSheetView> {
     _details = context.read<PayrollRunDetailsProvider>();
     _wasCalculating = _details.details?.isCalculating ?? false;
     _details.addListener(_onDetails);
+    // The group filter needs the run's company; the Records page has loaded it.
+    final companyId = _details.details?.companyId;
+    if (companyId != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _sheet.loadPayrollGroups(companyId);
+      });
+    }
   }
 
   @override
@@ -567,13 +574,13 @@ class _PayrollRunSheetViewState extends State<_PayrollRunSheetView> {
                                 icon: const Icon(Icons.close_rounded),
                               )
                             : null,
-                        suffixIcon: sheet.canFilterByLocation
+                        suffixIcon: sheet.canFilter
                             ? IconButton(
-                                tooltip: 'Filter by location',
+                                tooltip: 'Filter',
                                 onPressed: _openLocationFilter,
                                 icon: Badge(
-                                  isLabelVisible: sheet.locationFilter != null,
-                                  label: const Text('1'),
+                                  isLabelVisible: sheet.filterCount > 0,
+                                  label: Text('${sheet.filterCount}'),
                                   child: const Icon(Icons.filter_alt_rounded),
                                 ),
                               )
@@ -652,7 +659,7 @@ class _DisbursementSheet extends StatelessWidget {
                   ),
                 ],
               ),
-              const Divider(height: 1,),
+              const Divider(height: 1),
               ListTile(
                 dense: true,
                 leading: const Icon(Icons.payments_outlined),

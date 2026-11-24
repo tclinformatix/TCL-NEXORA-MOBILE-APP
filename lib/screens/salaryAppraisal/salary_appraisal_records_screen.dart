@@ -66,7 +66,7 @@ class SalaryAppraisalRecordsConfig {
   });
 }
 
-/// The list screen of Employee Salary Appraisal Management and Automated Salary
+/// The list screen of Employee Promotion and Appraisals and Automated Salary
 /// Appraisals: a paginated list with a search and Company / Employee /
 /// Appraisal Type / Status filters, and the audit history. Both features list
 /// the same rows, so one screen serves both; [config] names what differs and the

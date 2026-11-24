@@ -446,6 +446,23 @@ class PayrollRunRepository {
     );
   }
 
+  /// The company's active payroll groups with their members, for the records
+  /// sheet's group filter (`payroll-groups/options/`, which the run permission
+  /// may read). A screen filter only: nothing the server computes or exports
+  /// depends on it.
+  Future<List<PayrollGroupOption>> fetchPayrollGroups(int companyId) async {
+    final decoded = await _get(
+      ApiEndpoints.payrollGroupOptions,
+      'Failed to load the payroll groups',
+      query: {'company_id': companyId},
+    );
+    if (decoded is! List) return const [];
+    return [
+      for (final entry in decoded)
+        if (entry is Map<String, dynamic>) PayrollGroupOption.fromJson(entry),
+    ];
+  }
+
   Future<PayrollErpReadiness> fetchErpReadiness(int companyId) async {
     return PayrollErpReadiness.fromJson(
       await _getMap(

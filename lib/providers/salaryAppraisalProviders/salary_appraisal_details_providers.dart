@@ -114,7 +114,7 @@ abstract class SalaryAppraisalDetailsProviderBase extends ChangeNotifier {
     } on ApiException catch (e) {
       if (silent && _details != null) return;
       _detailsStatus = DataUiStatus.error;
-      _detailsError = e.message ?? 'Failed to load salary appraisal';
+      _detailsError = e.message ?? 'Failed to load Promotion/Appraisal';
     } catch (_) {
       if (silent && _details != null) return;
       _detailsStatus = DataUiStatus.error;
@@ -132,13 +132,13 @@ abstract class SalaryAppraisalDetailsProviderBase extends ChangeNotifier {
     try {
       await _repository.deleteRecord(id);
       CustomToast.showToast(
-        'Salary appraisal deleted successfully',
+        'Promotion/Appraisal deleted successfully',
         type: ToastType.success,
       );
       return true;
     } on ApiException catch (e) {
       CustomToast.showToast(
-        e.message ?? 'Failed to delete salary appraisal',
+        e.message ?? 'Failed to delete Promotion/Appraisal',
         type: ToastType.error,
       );
     } catch (_) {
@@ -224,7 +224,7 @@ abstract class SalaryAppraisalDetailsProviderBase extends ChangeNotifier {
   }
 }
 
-/// The details page of Employee Salary Appraisal Management (HR): the shared
+/// The details page of Employee Promotion and Appraisals (HR): the shared
 /// actions plus editing the appraisal until it is applied.
 class HrSalaryAppraisalDetailsProvider
     extends SalaryAppraisalDetailsProviderBase {
@@ -245,8 +245,8 @@ class HrSalaryAppraisalDetailsProvider
     return runMutation(
       id,
       () => _hrRepository.updateRecord(id, data),
-      successMessage: 'Salary appraisal updated successfully',
-      failureMessage: 'Failed to update salary appraisal',
+      successMessage: 'Promotion/Appraisal updated successfully',
+      failureMessage: 'Failed to update Promotion/Appraisal',
     );
   }
 }
@@ -278,8 +278,8 @@ class AutoSalaryAppraisalDetailsProvider
     return runMutation(
       id,
       () => _autoRepository.approveRecord(id, data),
-      successMessage: 'Salary appraisal approved successfully',
-      failureMessage: 'Failed to approve salary appraisal',
+      successMessage: 'Promotion/Appraisal approved successfully',
+      failureMessage: 'Failed to approve Promotion/Appraisal',
     );
   }
 
@@ -287,8 +287,8 @@ class AutoSalaryAppraisalDetailsProvider
     return runMutation(
       id,
       () => _autoRepository.rejectRecord(id),
-      successMessage: 'Salary appraisal rejected successfully',
-      failureMessage: 'Failed to reject salary appraisal',
+      successMessage: 'Promotion/Appraisal rejected successfully',
+      failureMessage: 'Failed to reject Promotion/Appraisal',
     );
   }
 }

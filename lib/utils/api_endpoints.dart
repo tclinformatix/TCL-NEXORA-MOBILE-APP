@@ -1240,7 +1240,7 @@ class ApiEndpoints {
   static String mySalaryIncrementSubmit(String pk) =>
       '$mySalaryIncrementBaseUrl/$pk/submit/';
 
-  // Employee Salary Appraisal Management (`hr-salary-appraisal`): the
+  // Employee Promotion and Appraisals (`hr-salary-appraisal`): the
   // appraisals HR raises directly. Its PDF / Excel report belongs to the same
   // permission feature and lists the salary change history.
   static const String hrSalaryAppraisalBaseUrl =
@@ -1450,6 +1450,9 @@ class ApiEndpoints {
       '$emergencyAdvancePayoutBaseUrl/$pk/fetch/';
   static const String emergencyAdvancePayoutCreate =
       '$emergencyAdvancePayoutBaseUrl/create/';
+  // Several employees and pay periods at once; `?preview=true` checks without saving.
+  static const String emergencyAdvancePayoutBulkCreate =
+      '$emergencyAdvancePayoutBaseUrl/bulk-create/';
   static String emergencyAdvancePayoutResolvePayroll(String pk) =>
       '$emergencyAdvancePayoutBaseUrl/$pk/resolve/payroll/';
   static String emergencyAdvancePayoutResolveAdvance(String pk) =>
@@ -2465,8 +2468,21 @@ class ApiEndpoints {
       '$payrollDisbursementBaseUrl/hold-categories/';
   // Active payroll groups of a company with their member pks - what the To Pay
   // and Paid group filter lists (`payroll-groups`, service_payroll).
-  static const String payrollGroupOptions =
-      '/service_payroll/payroll-groups/options/';
+  static const String payrollGroupBaseUrl = '/service_payroll/payroll-groups';
+  static const String payrollGroupOptions = '$payrollGroupBaseUrl/options/';
+  static const String payrollGroupUtils = '$payrollGroupBaseUrl/utils/';
+  static const String payrollGroupFetch = '$payrollGroupBaseUrl/fetch-all/';
+  static const String payrollGroupEmployees = '$payrollGroupBaseUrl/employees/';
+  static const String payrollGroupCreate = '$payrollGroupBaseUrl/create/';
+  static String payrollGroupDetail(String pk) => '$payrollGroupBaseUrl/$pk/';
+  static String payrollGroupUpdate(String pk) =>
+      '$payrollGroupBaseUrl/$pk/update/';
+  static String payrollGroupDelete(String pk) =>
+      '$payrollGroupBaseUrl/$pk/delete/';
+  static const String payrollGroupModelHistory =
+      '$payrollGroupBaseUrl/model-history/';
+  static String payrollGroupHistoryById(String pk) =>
+      '$payrollGroupBaseUrl/$pk/history/';
   static const String payrollDisbursementHolds =
       '$payrollDisbursementBaseUrl/holds/';
   static const String payrollDisbursementReleaseHolds =

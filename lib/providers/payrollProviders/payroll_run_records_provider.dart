@@ -298,31 +298,94 @@ class PayrollRunSheetProvider extends ChangeNotifier {
   void setLocation(String? name) {
     if (name == _location) return;
     _location = name;
+    _invalidateRows();
+    _notify();
+  }
+
+  void _invalidateRows() {
     _visible = null;
     _totals = null;
     _breakdown = null;
+  }
+
+  // ── Payroll group filter ──
+
+  /// The company's active payroll groups ("Operators", "Drivers"). A screen
+  /// filter only, applied in the app to the rows already loaded — exports and
+  /// the reports never see it.
+  List<PayrollGroupOption> _payrollGroups = const [];
+  final Set<int> _groupIds = {};
+
+  /// The groups the sheet can be narrowed to; empty when the company has none
+  /// (or they could not be read), which hides the filter.
+  List<PayrollGroupOption> get payrollGroups => _payrollGroups;
+
+  /// The groups picked; a row stays when its employee is in any of them.
+  Set<int> get groupFilter => Set.unmodifiable(_groupIds);
+
+  /// Non-fatal: a failure leaves the filter out rather than the sheet broken.
+  Future<void> loadPayrollGroups(int companyId) async {
+    try {
+      _payrollGroups = await _repository.fetchPayrollGroups(companyId);
+    } catch (_) {
+      _payrollGroups = const [];
+    }
+    _groupIds.removeWhere((id) => !_payrollGroups.any((g) => g.id == id));
+    _invalidateRows();
     _notify();
   }
+
+  void toggleGroup(int id) {
+    if (!_groupIds.remove(id)) _groupIds.add(id);
+    _invalidateRows();
+    _notify();
+  }
+
+  void clearGroups() {
+    if (_groupIds.isEmpty) return;
+    _groupIds.clear();
+    _invalidateRows();
+    _notify();
+  }
+
+  /// Employees in any picked group, or null when no group is picked.
+  Set<String>? get _groupMembers {
+    if (_groupIds.isEmpty) return null;
+    return {
+      for (final g in _payrollGroups)
+        if (_groupIds.contains(g.id)) ...g.employeeIds,
+    };
+  }
+
+  /// Worth offering when there is a location or a group to choose.
+  bool get canFilter => canFilterByLocation || _payrollGroups.isNotEmpty;
+
+  /// How many filters are on (the location, and each picked group).
+  int get filterCount => (_location != null ? 1 : 0) + _groupIds.length;
 
   void search(String value) {
     if (value == _query) return;
     _query = value;
-    _visible = null;
-    _totals = null;
-    _breakdown = null;
+    _invalidateRows();
     _notify();
   }
 
-  List<PayrollSheetRecord> get visibleRows =>
-      _visible ??= (_query.trim().isEmpty && _location == null)
-      ? _rows
-      : _rows
-            .where(
-              (r) =>
-                  (_location == null || r.payrollLocation == _location) &&
-                  r.matches(_query),
-            )
-            .toList(growable: false);
+  List<PayrollSheetRecord> get visibleRows {
+    final cached = _visible;
+    if (cached != null) return cached;
+    final members = _groupMembers;
+    return _visible =
+        (_query.trim().isEmpty && _location == null && members == null)
+        ? _rows
+        : _rows
+              .where(
+                (r) =>
+                    (_location == null || r.payrollLocation == _location) &&
+                    (members == null || members.contains(r.employeeId)) &&
+                    r.matches(_query),
+              )
+              .toList(growable: false);
+  }
 
   /// Over the rows on screen, so a search narrows the figures with it.
   PayrollSheetTotals get totals =>

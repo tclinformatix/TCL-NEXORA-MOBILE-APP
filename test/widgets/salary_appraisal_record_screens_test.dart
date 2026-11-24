@@ -206,11 +206,11 @@ Future<void> _fillRest(
 }
 
 void main() {
-  group('Employee Salary Appraisal Management list', () {
+  group('Employee Promotion and Appraisals list', () {
     testWidgets('shows every appraisal HR raised as a card', (tester) async {
       await _open(tester, const HrSalaryAppraisalScreen());
 
-      expect(find.text('Employee Salary Appraisal Management'), findsOneWidget);
+      expect(find.text('Employee Promotion and Appraisals'), findsOneWidget);
       expect(find.text('Amina Rahman'), findsOneWidget);
       expect(find.text('Bilal Hossain'), findsOneWidget);
       expect(find.text('TCL001'), findsOneWidget);
@@ -666,7 +666,7 @@ void main() {
     });
   });
 
-  group('Employee Salary Appraisal Management details', () {
+  group('Employee Promotion and Appraisals details', () {
     Widget details() => const HrSalaryAppraisalDetailsScreen(recordId: 21);
 
     testWidgets('shows the figures, the comparison and the employee', (

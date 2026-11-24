@@ -17,11 +17,17 @@ class ReportCatalogueProvider extends ChangeNotifier {
   final String catalogueEndpoint;
   final BackendSource backend;
 
+  /// Keeps only the reports it accepts, for a page that shows part of a shared
+  /// catalogue (Emergency Payouts shows the one emergency report from the
+  /// salary advance catalogue). Groups left empty are dropped.
+  final bool Function(ReportCatalogueItem report)? reportFilter;
+
   ReportCatalogueProvider({
     required ReportCatalogueRepository repository,
     required this.permissionFeature,
     required this.catalogueEndpoint,
     required this.backend,
+    this.reportFilter,
   }) : _repository = repository;
 
   DataUiStatus _permissionStatus = DataUiStatus.initial;
@@ -98,10 +104,11 @@ class ReportCatalogueProvider extends ChangeNotifier {
     _catalogueError = null;
     notifyListeners();
     try {
-      _catalogue = await _repository.fetchCatalogue(
+      final fetched = await _repository.fetchCatalogue(
         endpoint: catalogueEndpoint,
         backend: backend,
       );
+      _catalogue = _filtered(fetched);
       _catalogueStatus = reportCount == 0
           ? DataUiStatus.empty
           : DataUiStatus.loaded;
@@ -115,6 +122,26 @@ class ReportCatalogueProvider extends ChangeNotifier {
     } finally {
       notifyListeners();
     }
+  }
+
+  ReportCatalogueResponse _filtered(ReportCatalogueResponse response) {
+    final accept = reportFilter;
+    if (accept == null) return response;
+    final groups = <ReportCatalogueGroup>[
+      for (final group in response.groups)
+        if (group.reports.any(accept))
+          ReportCatalogueGroup(
+            key: group.key,
+            label: group.label,
+            description: group.description,
+            icon: group.icon,
+            reports: group.reports.where(accept).toList(growable: false),
+          ),
+    ];
+    return ReportCatalogueResponse(
+      groups: groups,
+      reportCount: groups.fold<int>(0, (n, g) => n + g.reports.length),
+    );
   }
 
   void resetDataAndState() {

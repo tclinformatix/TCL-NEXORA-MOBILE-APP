@@ -76,6 +76,7 @@ import '../screens/payroll/pay_period_details_screen.dart';
 import '../screens/payroll/pay_period_screen.dart';
 import '../screens/payroll/payroll_disbursement_details_screen.dart';
 import '../screens/payroll/payroll_disbursement_screen.dart';
+import '../screens/payroll/payroll_group_screen.dart';
 import '../screens/payroll/payroll_reports_screen.dart';
 import '../screens/payroll/payroll_run_details_screen.dart';
 import '../screens/payroll/payroll_run_records_screen.dart';
@@ -285,6 +286,7 @@ class AppRoutes {
   static const String payrollRunRecords =
       '/payroll/payroll-run-management-records';
   static const String payrollDisbursement = '/payroll/payroll-disbursement';
+  static const String payrollGroup = '/payroll/payroll-groups';
   static const String payrollDisbursementDetails =
       '/payroll/payroll-disbursement-details';
   static const String bankAdvice = '/payroll/bank-advice';
@@ -391,6 +393,10 @@ class AppRoutes {
       '/salary-advance/employee-payroll-payment-collection-request';
   static const String employeeEarlyPayoutDetails =
       '/salary-advance/employee-early-payout-details';
+  static const String emergencyAdvancePayoutReports =
+      '/salary-advance/emergency-advance-payout-reports';
+  static const String emergencyAdvancePayoutReport =
+      '/salary-advance/emergency-advance-payout-report';
   static const String emergencyAdvancePayouts =
       '/salary-advance/emergency-advance-payout';
   static const String emergencyAdvancePayoutDetails =
@@ -603,6 +609,7 @@ class AppRoutes {
         'pay-period' => AppRoutes.payPeriod,
         'payroll-run-management' => AppRoutes.payrollRun,
         'payroll-disbursement' => AppRoutes.payrollDisbursement,
+        'payroll-group' => AppRoutes.payrollGroup,
         'bank-advice' => AppRoutes.bankAdvice,
         'payroll-reports' => AppRoutes.payrollReports,
         'payroll-report' => AppRoutes.payrollReport,
@@ -918,6 +925,7 @@ class AppRoutes {
       return PayrollRunRecordsScreen(runId: args);
     },
     payrollDisbursement: (context) => const PayrollDisbursementScreen(),
+    payrollGroup: (context) => const PayrollGroupScreen(),
     payrollDisbursementDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return PayrollDisbursementDetailsScreen(runId: args);
@@ -1080,6 +1088,10 @@ class AppRoutes {
     },
     salaryAdvanceReports: (context) => const SalaryAdvanceReportsScreen(),
     salaryAdvanceReport: (context) => const SalaryAdvanceReportScreen(),
+    emergencyAdvancePayoutReports: (context) =>
+        const EmergencyPayoutReportsScreen(),
+    emergencyAdvancePayoutReport: (context) =>
+        const EmergencyPayoutReportScreen(),
     myEarlyPayouts: (context) {
       final args = ModalRoute.of(context)?.settings.arguments;
       return MyEarlyPayoutsScreen(
@@ -1100,7 +1112,13 @@ class AppRoutes {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return EmployeeEarlyPayoutDetailsScreen(requestId: args);
     },
-    emergencyAdvancePayouts: (context) => const EmergencyAdvancePayoutsScreen(),
+    emergencyAdvancePayouts: (context) => EmergencyAdvancePayoutsScreen(
+      args: ModalRoute.of(context)?.settings.arguments
+          is EmergencyAdvancePayoutsArgs
+          ? ModalRoute.of(context)!.settings.arguments
+                as EmergencyAdvancePayoutsArgs
+          : null,
+    ),
     emergencyAdvancePayoutDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return EmergencyAdvancePayoutDetailsScreen(recordId: args);

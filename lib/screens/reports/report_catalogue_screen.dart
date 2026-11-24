@@ -26,6 +26,9 @@ class ReportCatalogueScreen extends StatelessWidget {
   final BackendSource backend;
   final ReportCatalogueSelection? onReportSelected;
 
+  /// Shows part of the catalogue only (see [ReportCatalogueProvider.reportFilter]).
+  final bool Function(ReportCatalogueItem report)? reportFilter;
+
   const ReportCatalogueScreen({
     super.key,
     required this.title,
@@ -34,6 +37,7 @@ class ReportCatalogueScreen extends StatelessWidget {
     required this.catalogueEndpoint,
     required this.backend,
     this.onReportSelected,
+    this.reportFilter,
   });
 
   @override
@@ -44,6 +48,7 @@ class ReportCatalogueScreen extends StatelessWidget {
         permissionFeature: permissionFeature,
         catalogueEndpoint: catalogueEndpoint,
         backend: backend,
+        reportFilter: reportFilter,
       ),
       child: _ReportCatalogueView(
         title: title,

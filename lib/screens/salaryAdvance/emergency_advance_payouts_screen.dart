@@ -26,11 +26,21 @@ import '../../widgets/general/pagination_navigation_widget.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
+import 'modals/emergency_advance_bulk_modal.dart';
 import 'modals/emergency_advance_payout_form_modal.dart';
 import 'modals/emergency_advance_summary_modal.dart';
 import 'utils/emergency_advance_payout_widgets.dart';
 import 'utils/my_early_payout_widgets.dart' show EarlyPayoutMessageSliver;
 import '../../routes/app_navigation.dart';
+
+/// Route arguments of [EmergencyAdvancePayoutsScreen]: the company and the next
+/// step ([EmergencyAdvanceNextAction]) the list starts on.
+class EmergencyAdvancePayoutsArgs {
+  final int? companyId;
+  final String? nextAction;
+
+  const EmergencyAdvancePayoutsArgs({this.companyId, this.nextAction});
+}
 
 /// Emergency Advance & Early Payouts: requests for money an employee needs
 /// before their salary is paid. A searchable, paginated list scoped to a company,
@@ -44,7 +54,11 @@ import '../../routes/app_navigation.dart';
 /// details page; a card's menu offers the record's audit history (`audit-view`)
 /// and the FAB the model-wide one (`audit-view-model`).
 class EmergencyAdvancePayoutsScreen extends StatefulWidget {
-  const EmergencyAdvancePayoutsScreen({super.key});
+  /// Where a banner on another page sent the user: a company and a next step to
+  /// start the list on. Null for a plain visit.
+  final EmergencyAdvancePayoutsArgs? args;
+
+  const EmergencyAdvancePayoutsScreen({super.key, this.args});
 
   @override
   State<EmergencyAdvancePayoutsScreen> createState() =>
@@ -69,6 +83,37 @@ class _EmergencyAdvancePayoutsScreenState
   EmergencyAdvancePayoutsProvider get _provider =>
       context.read<EmergencyAdvancePayoutsProvider>();
 
+  /// Opens the one-sheet bulk recorder; the list shows the new requests after.
+  Future<void> _openBulkModal() async {
+    final provider = _provider;
+    final companyId = provider.selectedCompanyId;
+    if (companyId == null) return;
+    final result = await showModalBottomSheet<EmergencyAdvanceBulkResult>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      requestFocus: false,
+      builder: (_) => EmergencyAdvanceBulkModal(
+        companyId: companyId,
+        companyName: provider.selectedCompany?.name ?? '',
+      ),
+    );
+    if (result == null || !mounted) return;
+    CustomToast.showToast(
+      'Recorded ${result.count} request${result.count == 1 ? '' : 's'} — '
+      'waiting to be resolved. Nothing has been paid yet.',
+      type: ToastType.success,
+    );
+    // Newest first, so the new requests are on page one.
+    unawaited(provider.goToFirstPage());
+  }
+
+  void _openReports() {
+    AppRoutes.navigatorKey.currentState?.pushNamed(
+      AppRoutes.emergencyAdvancePayoutReports,
+    );
+  }
+
   @override
   void initState() {
     super.initState();
@@ -81,6 +126,14 @@ class _EmergencyAdvancePayoutsScreenState
       if (!mounted) return;
       final provider = _provider;
       provider.resetDataAndState();
+      // A banner on another page links here with a company and a next step.
+      final args = widget.args;
+      if (args != null) {
+        provider.preselect(
+          companyId: args.companyId,
+          nextAction: args.nextAction,
+        );
+      }
       // Back navigation returning here brings the user's filters back; any
       // other visit starts fresh.
       final restored = AppNavigation.bindRestorable(
@@ -297,6 +350,12 @@ class _EmergencyAdvancePayoutsScreenState
                         onPressed: _openSummary,
                         icon: const Icon(Icons.insights_rounded),
                       ),
+                    if (provider.hasViewPermission)
+                      IconButton(
+                        tooltip: 'Reports',
+                        onPressed: _openReports,
+                        icon: const Icon(Icons.assessment_outlined),
+                      ),
                   ],
                   appBarBottomWidget: PreferredSize(
                     preferredSize: const Size.fromHeight(kToolbarHeight + 6),
@@ -357,6 +416,13 @@ class _EmergencyAdvancePayoutsScreenState
           icon: Icons.history_rounded,
           color: AppTheme.secondaryColor,
           tooltip: 'View Emergency Advance Audit History',
+        ),
+      if (canCreate && provider.selectedCompanyId != null)
+        ActionButton(
+          onPressed: _openBulkModal,
+          icon: Icons.playlist_add_rounded,
+          color: Colors.teal,
+          tooltip: 'Record Several Requests',
         ),
       if (canCreate)
         ActionButton(

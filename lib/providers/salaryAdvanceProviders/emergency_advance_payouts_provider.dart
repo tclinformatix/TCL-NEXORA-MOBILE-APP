@@ -248,6 +248,14 @@ class EmergencyAdvancePayoutsProvider extends ChangeNotifier
     notifyListeners();
   }
 
+  /// Starts the list on a company and a next step, before the first load: what
+  /// a banner on another page links to ("3 to pay from payroll"). Without a
+  /// company the first one is chosen as usual.
+  void preselect({int? companyId, String? nextAction}) {
+    if (companyId != null) _selectedCompanyId = companyId;
+    _selectedNextAction = nextAction;
+  }
+
   Future<void> selectCompany(int? id) async {
     if (id == _selectedCompanyId) return;
     _selectedCompanyId = id;

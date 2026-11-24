@@ -402,30 +402,35 @@ const Map<String, dynamic> featurePriorities = {
         'priority': 2,
         'label': 'Pay Period',
       },
-      'payroll-run-management': {
+      'payroll-group': {
         'priority': 3,
+        'label': 'Payroll Groups',
+      },
+      'payroll-run-management': {
+        'priority': 4,
         'label': 'Payroll Run Management',
       },
       'payroll-disbursement': {
-        'priority': 4,
+        'priority': 5,
         'label': 'Payroll Disbursement',
       },
       'payroll-record-management': {
-        'priority': 5,
+        'priority': 6,
         'label': 'Payroll Record Management',
       },
       'bank-advice': {
-        'priority': 6,
+        'priority': 7,
         'label': 'Bank Advice',
       },
       'payroll-reports': {
-        'priority': 7,
+        'priority': 8,
         'label': 'Payroll Reports',
       },
       'tax-management': {
-        'priority': 8,
+        'priority': 9,
         'label': 'Tax Management',
       },
+
       // 'payment-method-management': {
       //   'priority': 2,
       //   'label': 'Payment Method Management',
@@ -487,7 +492,7 @@ const Map<String, dynamic> featurePriorities = {
   'salary-appraisal': {
     'priority': 11,
     'icon': Icons.money,
-    'label': 'Salary Appraisal',
+    'label': 'Promotion and Appraisal',
     'children': {
       'company-salary-appraisal-settings': {
         'priority': 1,
@@ -503,7 +508,7 @@ const Map<String, dynamic> featurePriorities = {
       },
       'hr-salary-appraisal': {
         'priority': 4,
-        'label': 'Employee Salary Appraisal Management',
+        'label': 'Employee Promotion and Appraisals',
       },
       'auto-created-appraisals': {
         'priority': 5,

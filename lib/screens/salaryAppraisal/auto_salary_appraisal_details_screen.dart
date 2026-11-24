@@ -19,7 +19,7 @@ import 'utils/salary_appraisal_record_details_view.dart';
 /// and delete one that has not been applied. Each is gated on its permission
 /// *and* the response's `can_*` flag, alongside the per-record audit history
 /// (`audit-view`). What is rendered lives in [SalaryAppraisalRecordDetailsView],
-/// shared with Employee Salary Appraisal Management.
+/// shared with Employee Promotion and Appraisals.
 class AutoSalaryAppraisalDetailsScreen extends StatefulWidget {
   final int recordId;
 

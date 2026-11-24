@@ -90,9 +90,9 @@ class _HrSalaryAppraisalDetailsScreenState
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => DeleteDialog(
-        title: 'Delete Salary Appraisal',
+        title: 'Delete Employee Promotion and Appraisal',
         subtitle:
-            'Are you sure you want to delete this salary appraisal? A '
+            'Are you sure you want to delete this employee promotion and appraisal? A '
             'scheduled change to the salary will not happen.',
         content: Text(
           details.employee == null
@@ -134,7 +134,7 @@ class _HrSalaryAppraisalDetailsScreenState
                   onPressed: () =>
                       showSalaryAppraisalRecordHistory<
                         HrSalaryAppraisalDetailsProvider
-                      >(context, recordId: _id, title: 'Salary Appraisal'),
+                      >(context, recordId: _id, title: 'Employee Promotion and Appraisal'),
                   icon: Icons.history_rounded,
                   color: AppTheme.secondaryColor,
                   tooltip: 'View Audit History',

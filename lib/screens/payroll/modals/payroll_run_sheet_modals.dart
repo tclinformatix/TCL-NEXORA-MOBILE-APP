@@ -142,10 +142,12 @@ class PayrollRunColumnsModal extends StatelessWidget {
   }
 }
 
-// ── Location filter ─────────────────────────────────────────────────────────
+// ── Location and group filter ───────────────────────────────────────────────
 
 /// Narrows the sheet (and its search, totals and breakdown) to one salary
-/// location. The choice applies as it is made.
+/// location and to the employees of any picked payroll group ("Operators",
+/// "Drivers"). A group only narrows what is on screen: calculations, exports
+/// and reports never see it. Each choice applies as it is made.
 class PayrollRunLocationFilterModal extends StatelessWidget {
   final PayrollRunSheetProvider provider;
 
@@ -179,18 +181,54 @@ class PayrollRunLocationFilterModal extends StatelessWidget {
             Navigator.pop(context);
           },
         );
+        final groups = provider.payrollGroups;
+        final pickedGroups = provider.groupFilter;
         return PayrollRunSheet(
           icon: Icons.filter_alt_outlined,
-          title: 'Filter by Location',
+          title: 'Filter',
           shrinkWrap: true,
           children: [
-            Text(
-              'The location each employee is paid against.',
-              style: theme.textTheme.labelLarge,
-            ),
-            const SizedBox(height: 8),
-            tile(null, 'All Locations', provider.rows.length),
-            for (final e in counts.entries) tile(e.key, e.key, e.value),
+            if (counts.length > 1) ...[
+              Text(
+                'Location — the one each employee is paid against.',
+                style: theme.textTheme.labelLarge,
+              ),
+              const SizedBox(height: 8),
+              tile(null, 'All Locations', provider.rows.length),
+              for (final e in counts.entries) tile(e.key, e.key, e.value),
+            ],
+            if (groups.isNotEmpty) ...[
+              if (counts.length > 1) const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Payroll group — narrows this screen only.',
+                      style: theme.textTheme.labelLarge,
+                    ),
+                  ),
+                  if (pickedGroups.isNotEmpty)
+                    TextButton(
+                      onPressed: provider.clearGroups,
+                      child: const Text('All Groups'),
+                    ),
+                ],
+              ),
+              for (final group in groups)
+                CheckboxListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  value: pickedGroups.contains(group.id),
+                  onChanged: (_) => provider.toggleGroup(group.id),
+                  title: Text(group.name, style: theme.textTheme.bodySmall),
+                  subtitle: Text(
+                    '${group.memberCount} employee'
+                    '${group.memberCount == 1 ? '' : 's'}',
+                    style: theme.textTheme.labelLarge,
+                  ),
+                ),
+            ],
           ],
         );
       },

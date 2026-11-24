@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/models/salaryAdvance/emergency_advance_payout_models.dart';
 import 'package:nexora/providers/authProviders/auth_provider.dart';
 import 'package:nexora/providers/permissions_provider.dart';
 import 'package:nexora/providers/salaryAdvanceProviders/emergency_advance_payout_details_provider.dart';
@@ -23,6 +24,7 @@ Future<FakeEmergencyAdvanceRepository> _openList(
   WidgetTester tester, {
   FakeEmergencyAdvanceRepository? repository,
   Set<String> denied = const {},
+  EmergencyAdvancePayoutsArgs? args,
 }) async {
   // A phone's pixel ratio: the KPI grid's tile proportions scale with it.
   tester.view.physicalSize = const Size(420, 1000) * 2.875;
@@ -52,7 +54,7 @@ Future<FakeEmergencyAdvanceRepository> _openList(
               return const Scaffold(body: Text('details page'));
             },
           },
-          home: const EmergencyAdvancePayoutsScreen(),
+          home: EmergencyAdvancePayoutsScreen(args: args),
         ),
       ),
     ),
@@ -265,6 +267,49 @@ void main() {
         find.byTooltip('Create Emergency Advance / Early Payout'),
         findsOneWidget,
       );
+    });
+
+    testWidgets('several requests can be recorded at once, with create', (
+      tester,
+    ) async {
+      await _openList(tester);
+      expect(find.byTooltip('Record Several Requests'), findsOneWidget);
+    });
+
+    testWidgets('without create there is no bulk recorder either', (
+      tester,
+    ) async {
+      await _openList(tester, denied: {PermissionAction.create});
+      expect(find.byTooltip('Record Several Requests'), findsNothing);
+    });
+
+    testWidgets('the reports page is one tap away with view', (tester) async {
+      await _openList(tester);
+      expect(find.byTooltip('Reports'), findsOneWidget);
+    });
+
+    testWidgets('a banner link starts the list on its company and next step', (
+      tester,
+    ) async {
+      final repo = await _openList(
+        tester,
+        args: const EmergencyAdvancePayoutsArgs(
+          companyId: 2,
+          nextAction: EmergencyAdvanceNextAction.disburseAdvance,
+        ),
+      );
+
+      expect(repo.listCalls.first['companyId'], 2);
+      expect(repo.listCalls.first['nextAction'], 'DISBURSE_ADVANCE');
+    });
+
+    testWidgets('a plain visit starts on the first company with no filter', (
+      tester,
+    ) async {
+      final repo = await _openList(tester);
+
+      expect(repo.listCalls.first['companyId'], 1);
+      expect(repo.listCalls.first['nextAction'], isNull);
     });
 
     testWidgets('without create the FAB is gone', (tester) async {

@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/models/payroll/payroll_disbursement_models.dart'
+    show PayrollGroupOption;
 import 'package:nexora/models/payroll/payroll_run_models.dart';
 import 'package:nexora/models/payroll/payroll_run_records_models.dart';
 import 'package:nexora/providers/authProviders/auth_provider.dart';
@@ -589,7 +591,7 @@ void main() {
     });
 
     group('location filter', () {
-      Finder filterButton() => find.byTooltip('Filter by location');
+      Finder filterButton() => find.byTooltip('Filter');
 
       testWidgets('a filter icon in the search bar opens a sheet', (
         tester,
@@ -597,7 +599,7 @@ void main() {
         await _openSheet(tester);
         await tester.tap(filterButton());
         await tester.pumpAndSettle();
-        expect(find.text('Filter by Location'), findsOneWidget);
+        expect(find.text('Filter'), findsWidgets);
         expect(find.text('All Locations'), findsOneWidget);
         expect(find.text('Head Office'), findsWidgets);
         expect(find.text('Plant 2'), findsWidgets);
@@ -650,6 +652,113 @@ void main() {
         await tester.tap(find.text('Payroll Spreadsheet View'));
         await tester.pumpAndSettle();
         expect(filterButton(), findsNothing);
+      });
+    });
+
+    group('payroll group filter', () {
+      Finder filterButton() => find.byTooltip('Filter');
+
+      /// Operators holds EMP-002 only; Drivers holds nobody on the sheet.
+      List<PayrollGroupOption> groups() => const [
+        PayrollGroupOption(
+          id: 3,
+          name: 'Operators',
+          memberCount: 1,
+          employeeIds: {'EMP-002'},
+        ),
+        PayrollGroupOption(
+          id: 4,
+          name: 'Drivers',
+          memberCount: 1,
+          employeeIds: {'EMP-900'},
+        ),
+      ];
+
+      Future<FakePayrollRunRepository> open(
+        WidgetTester tester, {
+        List<PayrollGroupOption>? payrollGroups,
+      }) async {
+        final repo = FakePayrollRunRepository(
+          detailJson: payrollRunDetailJson(),
+        )..payrollGroups = payrollGroups ?? groups();
+        await _pump(tester, repo, size: const Size(2400, 900));
+        await tester.tap(find.text('Payroll Spreadsheet View'));
+        await tester.pumpAndSettle();
+        return repo;
+      }
+
+      testWidgets('asks for the run\'s company groups', (tester) async {
+        final repo = await open(tester);
+        expect(repo.payrollGroupRequests, [7]);
+      });
+
+      testWidgets('picking a group keeps only its employees', (tester) async {
+        await open(tester);
+        await tester.tap(filterButton());
+        await tester.pumpAndSettle();
+        expect(
+          find.text('Payroll group — narrows this screen only.'),
+          findsOneWidget,
+        );
+
+        await tester.tap(find.text('Operators'));
+        await tester.pumpAndSettle();
+        await tester.tapAt(const Offset(10, 10));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Anika Rahman'), findsNothing);
+        expect(find.text('Babul Mia'), findsOneWidget);
+      });
+
+      testWidgets('All Groups brings everyone back', (tester) async {
+        await open(tester);
+        await tester.tap(filterButton());
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Operators'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('All Groups'));
+        await tester.pumpAndSettle();
+        await tester.tapAt(const Offset(10, 10));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Anika Rahman'), findsOneWidget);
+        expect(find.text('Babul Mia'), findsOneWidget);
+      });
+
+      testWidgets('a company with no group has no group section', (
+        tester,
+      ) async {
+        await open(tester, payrollGroups: const []);
+        await tester.tap(filterButton());
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text('Payroll group — narrows this screen only.'),
+          findsNothing,
+        );
+        expect(find.text('All Locations'), findsOneWidget);
+      });
+
+      testWidgets('groups alone are enough to offer the filter', (
+        tester,
+      ) async {
+        final repo = FakePayrollRunRepository(
+          detailJson: payrollRunDetailJson(),
+        )..payrollGroups = groups();
+        repo.sheetRows = [
+          sheetRecordJson(),
+          sheetRecordJson(id: 12, employeeId: 'EMP-002', name: 'Babul Mia'),
+        ];
+        await _pump(tester, repo);
+        await tester.tap(find.text('Payroll Spreadsheet View'));
+        await tester.pumpAndSettle();
+
+        // Everyone is at one location, so only the groups are on offer.
+        expect(filterButton(), findsOneWidget);
+        await tester.tap(filterButton());
+        await tester.pumpAndSettle();
+        expect(find.text('All Locations'), findsNothing);
+        expect(find.text('Operators'), findsOneWidget);
       });
     });
 

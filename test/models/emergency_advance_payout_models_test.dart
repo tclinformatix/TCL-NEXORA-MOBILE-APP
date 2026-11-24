@@ -674,6 +674,104 @@ void main() {
       expect(over.excessAdvanceStatus, 'APPROVED');
     });
 
+    test('a bulk preview row says what a line would become', () {
+      final preview = EmergencyAdvanceBulkPreview.fromJson({
+        'preview': true,
+        'ok': false,
+        'rows': [
+          {
+            'index': 0,
+            'employee_name': 'Syed Niloy',
+            'pay_period_name': 'November 2026',
+            'route': 'ADVANCE',
+            'suggested_amount': 15000,
+            'cap': 15000,
+            'amount': 20000,
+            'over_cap': 5000,
+            'adopt_advance': {
+              'id': 9,
+              'status': 'PENDING',
+              'status_display': 'Pending',
+              'advance_amount': '20000.00',
+              'disbursed_amount': '1000.00',
+            },
+            'recovery_period': {'id': 27, 'period_name': 'December 2026'},
+            'warnings': ['Heads up'],
+            'blocked_reason': null,
+          },
+          {'index': 1, 'blocked_reason': 'Nothing is left to pay.'},
+        ],
+      });
+
+      expect(preview.ok, isFalse);
+      final first = preview.rows.first;
+      expect(first.route, 'ADVANCE');
+      expect(first.isOverCap, isTrue);
+      expect(first.overCap, 5000);
+      expect(first.adoptAdvance?.disbursedAmount, 1000);
+      expect(first.recoveryPeriodName, 'December 2026');
+      expect(first.warnings, ['Heads up']);
+      expect(first.isBlocked, isFalse);
+      expect(preview.rows.last.isBlocked, isTrue);
+    });
+
+    test('a bulk row sends only what was filled in', () {
+      expect(
+        const EmergencyAdvanceBulkRow(
+          employeeId: 'TCL1',
+          payPeriodId: 26,
+        ).toJson(),
+        {'employee': 'TCL1', 'pay_period': 26, 'acknowledge_over_cap': false},
+      );
+      expect(
+        const EmergencyAdvanceBulkRow(
+          employeeId: 'TCL1',
+          payPeriodId: 26,
+          amount: ' 500 ',
+          remarks: 'urgent',
+          acknowledgeOverCap: true,
+        ).toJson(),
+        {
+          'employee': 'TCL1',
+          'pay_period': 26,
+          'amount': '500',
+          'remarks': 'urgent',
+          'acknowledge_over_cap': true,
+        },
+      );
+    });
+
+    test('a bulk result and a refusal that names rows', () {
+      final result = EmergencyAdvanceBulkResult.fromJson({
+        'created': [7, 8],
+        'count': 2,
+        'total': '30000.00',
+      });
+      expect(result.createdIds, [7, 8]);
+      expect(result.count, 2);
+      expect(result.total, 30000);
+
+      final byIndex = EmergencyAdvanceBulkRowError.byIndexFrom({
+        'error': '1 of 2 rows could not be recorded, so none was.',
+        'rows': [
+          {'index': 1, 'employee': 'TCL2', 'error': 'Already open.'},
+        ],
+      });
+      expect(byIndex, {1: 'Already open.'});
+      expect(EmergencyAdvanceBulkRowError.byIndexFrom({'error': 'x'}), isEmpty);
+    });
+
+    test('the summary counts advances still to disburse', () {
+      final summary = EmergencyAdvanceSummary.fromJson({
+        'total': 12,
+        'payable_now': 3,
+        'needs_advance': 2,
+        'to_disburse': 1,
+      });
+      expect(summary.toDisburse, 1);
+      expect(EmergencyAdvanceSummary.fromJson({'total': 1}).toDisburse, 0);
+    });
+
     test('the answer to raising an advance can carry a submit error', () {
       final plain = EmergencyAdvancePayoutDetail.fromJson(
         emergencyRecordJson(scenario: EmergencyScenario.advanceDraft),
