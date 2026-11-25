@@ -8,6 +8,7 @@ import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/screens/payroll/modals/payroll_group_modals.dart';
 import 'package:nexora/screens/payroll/payroll_group_screen.dart';
 import 'package:nexora/utils/api_exception.dart';
+import 'package:nexora/widgets/filters/multi_select_searchable_dropdown.dart';
 import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:nexora/widgets/general/expandable_fab.dart';
 import 'package:nexora/widgets/general/no_permission.dart';
@@ -46,7 +47,8 @@ Future<FakePayrollGroupRepository> _open(
   FakePayrollGroupRepository? repository,
   Set<String> denied = const {},
 }) async {
-  tester.view.physicalSize = const Size(420, 2800);
+  // Wide enough for the dropdown's panel header in the test font.
+  tester.view.physicalSize = const Size(600, 2800);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final repo = repository ?? FakePayrollGroupRepository();
@@ -87,6 +89,40 @@ Future<void> _openCreateForm(WidgetTester tester) async {
   await tester.pumpAndSettle();
   await tester.tap(find.byTooltip('Create Payroll Group'));
   await tester.pumpAndSettle();
+}
+
+final _employeeField = find.byWidgetPredicate(
+  (w) => w is MultiSelectSearchableDropdown<PayrollGroupEmployeeOption>,
+);
+
+/// What the dropdown holds now (its "Selected: N" badge).
+int _pickedCount(WidgetTester tester) => tester
+    .widget<MultiSelectSearchableDropdown<PayrollGroupEmployeeOption>>(
+      _employeeField,
+    )
+    .selectedItems
+    .length;
+
+Future<void> _openEmployees(WidgetTester tester) async {
+  await tester.tap(
+    find.descendant(of: _employeeField, matching: find.byType(InputDecorator)),
+  );
+  await tester.pumpAndSettle();
+}
+
+/// A tap outside the open panel closes it (it would cover the submit button).
+Future<void> _closeEmployees(WidgetTester tester) async {
+  await tester.tapAt(const Offset(5, 5));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _pickEmployees(WidgetTester tester, List<String> options) async {
+  await _openEmployees(tester);
+  for (final option in options) {
+    await tester.tap(find.text(option));
+    await tester.pumpAndSettle();
+  }
+  await _closeEmployees(tester);
 }
 
 Future<void> _openMenu(
@@ -175,14 +211,14 @@ void main() {
 
       await _openCreateForm(tester);
       expect(find.text('Create Payroll Group'), findsWidgets);
-      expect(find.text('Employees (0 selected)'), findsOneWidget);
+      expect(_pickedCount(tester), 0);
 
       await tester.enterText(_field('Group Name'), 'Night shift');
-      await tester.tap(find.text('Amina Rahman (TCL001)'));
-      await tester.pump();
-      await tester.tap(find.text('Bilal Hossain (TCL002)'));
-      await tester.pump();
-      expect(find.text('Employees (2 selected)'), findsOneWidget);
+      await _pickEmployees(tester, [
+        'Amina Rahman (TCL001)',
+        'Bilal Hossain (TCL002)',
+      ]);
+      expect(_pickedCount(tester), 2);
 
       await tester.tap(_formSubmit);
       await tester.pumpAndSettle();
@@ -207,6 +243,7 @@ void main() {
       await _open(tester);
 
       await _openCreateForm(tester);
+      await _openEmployees(tester);
 
       expect(find.text('In Drivers'), findsOneWidget);
     });
@@ -215,6 +252,7 @@ void main() {
       await _open(tester);
 
       await _openCreateForm(tester);
+      await _openEmployees(tester);
       await tester.enterText(
         find.byWidgetPredicate(
           (w) =>
@@ -223,7 +261,7 @@ void main() {
         ),
         'chattogram',
       );
-      await tester.pump();
+      await tester.pumpAndSettle();
 
       expect(find.text('Dana Karim (TCL003)'), findsOneWidget);
       expect(find.text('Amina Rahman (TCL001)'), findsNothing);
@@ -246,8 +284,11 @@ void main() {
 
       await _openCreateForm(tester);
       await tester.enterText(_field('Group Name'), 'Night shift');
-      await tester.tap(find.text('Dana Karim (TCL003)'));
-      await tester.pump();
+      await _pickEmployees(tester, ['Dana Karim (TCL003)']);
+      expect(
+        find.text('1 picked employee is in another group now.'),
+        findsOneWidget,
+      );
       await tester.tap(_formSubmit);
       await tester.pumpAndSettle();
 
@@ -303,14 +344,24 @@ void main() {
         tester.widget<TextField>(_field('Group Name')).controller!.text,
         'Operators',
       );
-      expect(find.text('Employees (2 selected)'), findsOneWidget);
+      expect(_pickedCount(tester), 2);
+      // The members show as chips.
+      expect(find.text('Amina Rahman (TCL001)'), findsOneWidget);
     });
 
     testWidgets('saves a changed member list as an update', (tester) async {
       final repo = await _open(tester);
 
       await _openMenu(tester, 'Edit');
-      await tester.tap(find.text('Bilal Hossain (TCL002)'));
+      // Take Bilal out with the × on their chip (the second one).
+      await tester.tap(
+        find
+            .descendant(
+              of: _employeeField,
+              matching: find.byIcon(Icons.close_rounded),
+            )
+            .at(1),
+      );
       await tester.pump();
       await tester.tap(_formSubmit);
       await tester.pumpAndSettle();

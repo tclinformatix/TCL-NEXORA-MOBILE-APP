@@ -53,6 +53,12 @@ class BackendConfig {
     if (endpoint.startsWith('/')) return '$base$endpoint';
     return '$base/$endpoint';
   }
+
+  /// Whether [url] is a signed object-store link (the backend's media files on
+  /// R2 in production). The signature covers the whole query string and is the
+  /// only credential: such a link must not be edited (no cache-buster) and must
+  /// not carry the app's `Authorization` header, which the store refuses.
+  static bool isPresignedUrl(Uri url) => url.query.contains('X-Amz-Signature=');
 }
 
 /// ApiService class for making HTTP requests to the API.
@@ -295,7 +301,8 @@ class _AuthInterceptor extends Interceptor {
     }
 
     final requiresAuth = options.extra['requiresAuth'] == true;
-    if (!requiresAuth) {
+    // A signed file link authorises itself; the token stays with our servers.
+    if (!requiresAuth || BackendConfig.isPresignedUrl(options.uri)) {
       handler.next(options);
       return;
     }

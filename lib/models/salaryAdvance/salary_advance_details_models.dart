@@ -47,6 +47,10 @@ class SalaryAdvanceConversion {
   final String runName;
   final String period;
 
+  /// The employee's net salary in that run and what of it is already paid.
+  final double netSalary;
+  final double amountPaid;
+
   const SalaryAdvanceConversion({
     required this.available,
     required this.reason,
@@ -56,6 +60,8 @@ class SalaryAdvanceConversion {
     required this.runId,
     required this.runName,
     required this.period,
+    this.netSalary = 0,
+    this.amountPaid = 0,
   });
 
   /// Null when the server sent none (an advance that is not payable any more).
@@ -71,6 +77,8 @@ class SalaryAdvanceConversion {
       runId: run['id'] == null ? null : _asInt(run['id']),
       runName: run['name']?.toString() ?? '',
       period: run['period']?.toString() ?? '',
+      netSalary: _asDouble(run['net_salary']),
+      amountPaid: _asDouble(run['amount_paid']),
     );
   }
 

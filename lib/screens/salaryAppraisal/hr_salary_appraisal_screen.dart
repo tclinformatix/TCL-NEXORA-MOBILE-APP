@@ -75,7 +75,6 @@ class HrSalaryAppraisalScreen extends StatelessWidget {
       builder: (_) => SalaryAppraisalFormModal(
         repository: repository,
         companies: provider.companies,
-        appraisalTypes: provider.appraisalTypes,
         defaultCompanyId: provider.selectedCompanyId,
       ),
     );

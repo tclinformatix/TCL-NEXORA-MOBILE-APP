@@ -17,6 +17,7 @@ import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/no_permission.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
+import '../salaryAdvance/utils/emergency_open_records_banner.dart';
 import 'modals/payroll_disbursement_hold_modals.dart';
 import 'modals/payroll_disbursement_summary_modal.dart';
 import 'utils/payroll_disbursement_cards.dart';
@@ -263,6 +264,15 @@ class _PayrollDisbursementScreenState extends State<PayrollDisbursementScreen> {
                   ),
                 ),
               ),
+              // Salaries that would settle an emergency request.
+              if (provider.hasViewPermission &&
+                  provider.selectedCompanyId != null)
+                SliverToBoxAdapter(
+                  child: EmergencyOpenRecordsBanner(
+                    companyId: provider.selectedCompanyId!,
+                    focus: EmergencyBannerFocus.payroll,
+                  ),
+                ),
               ..._statusSlivers(provider),
             ],
           ),

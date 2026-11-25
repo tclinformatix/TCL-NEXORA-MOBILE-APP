@@ -11,6 +11,7 @@ import '../../../utils/common_primitives.dart';
 import '../../../widgets/cards/info_card.dart';
 import '../../../widgets/cards/outlined_cards.dart';
 import '../../../widgets/filters/company_filter_dropdown.dart';
+import '../../../widgets/filters/multi_select_searchable_dropdown.dart';
 import '../../../widgets/forms/custom_text_form_field.dart';
 import '../../../widgets/general/chips.dart';
 import '../../../widgets/general/modal_header_sliver_app_bar.dart';
@@ -406,7 +407,7 @@ class _PayrollGroupFormState extends State<_PayrollGroupForm> {
                     title: Text(_isActive ? 'Active' : 'Inactive'),
                     subtitle: Text(
                       'Only active groups are offered as a payroll filter.',
-                      style: theme.textTheme.labelMedium,
+                      style: theme.textTheme.labelLarge,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -427,7 +428,7 @@ class _PayrollGroupFormState extends State<_PayrollGroupForm> {
                     'disbursement lists. They never change calculations, '
                     'vouchers or reports. An employee can be in one group at '
                     'a time.',
-                    style: theme.textTheme.labelMedium,
+                    style: theme.textTheme.labelLarge,
                   ),
                   const SizedBox(height: 16),
 
@@ -485,112 +486,106 @@ class _PayrollGroupFormState extends State<_PayrollGroupForm> {
   Widget _members(BuildContext context, PayrollGroupFormProvider provider) {
     final theme = Theme.of(context);
     final status = provider.employeesStatus;
-    final matches = _matching(provider.employees);
-    final matchIds = [for (final e in matches) e.id];
-    final allMatched =
-        matchIds.isNotEmpty && matchIds.every(provider.isSelected);
+    final hasCompany = provider.companyId != null;
+    final loadingRecord =
+        _isEdit &&
+        (provider.recordStatus == DataUiStatus.initial ||
+            provider.recordStatus == DataUiStatus.loading);
+    final loading =
+        hasCompany &&
+        (loadingRecord ||
+            status == DataUiStatus.initial ||
+            status == DataUiStatus.loading);
 
-    Widget body;
-    if (provider.companyId == null) {
-      body = const _MembersMessage('Pick a company first.');
-    } else if (status == DataUiStatus.initial ||
-        status == DataUiStatus.loading ||
-        (_isEdit &&
-            (provider.recordStatus == DataUiStatus.initial ||
-                provider.recordStatus == DataUiStatus.loading))) {
-      body = const Center(child: CircularProgressIndicator.adaptive());
-    } else if (status == DataUiStatus.error) {
-      body = _MembersMessage(
-        provider.employeesError ?? 'Failed to load the employees',
-        onRetry: provider.loadEmployees,
-      );
+    final String? error;
+    final VoidCallback retry;
+    if (status == DataUiStatus.error) {
+      error = provider.employeesError ?? 'Failed to load the employees';
+      retry = provider.loadEmployees;
     } else if (_isEdit && provider.recordStatus == DataUiStatus.error) {
-      body = _MembersMessage(
-        provider.recordError ?? 'Failed to load the group',
-        onRetry: provider.load,
-      );
-    } else if (provider.employees.isEmpty) {
-      body = const _MembersMessage('No active employees found.');
-    } else if (matches.isEmpty) {
-      body = const _MembersMessage('No employee matches the search.');
+      error = provider.recordError ?? 'Failed to load the group';
+      retry = provider.load;
     } else {
-      body = ListView.builder(
-        itemCount: matches.length,
-        itemBuilder: (context, index) {
-          final employee = matches[index];
-          final elsewhere = employee.inAnotherGroup(widget.initial?.id);
-          return CheckboxListTile(
-            dense: true,
-            controlAffinity: ListTileControlAffinity.leading,
-            contentPadding: EdgeInsets.zero,
-            value: provider.isSelected(employee.id),
-            onChanged: (_) => provider.toggle(employee.id),
-            title: Text(
-              '${employee.name} (${employee.employeeId})',
-              style: theme.textTheme.bodySmall?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            subtitle: Wrap(
-              spacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                if (employee.subtitle.isNotEmpty)
-                  Text(employee.subtitle, style: theme.textTheme.labelMedium),
-                // Saving moves them out of the group they are in.
-                if (elsewhere)
-                  GenericChip(
-                    label: 'In ${employee.groupName}',
-                    color: Colors.orange,
-                    fontSize: theme.textTheme.labelMedium?.fontSize,
-                  ),
-              ],
-            ),
-          );
-        },
-      );
+      error = null;
+      retry = provider.load;
     }
+    final moving = provider.pickedFromOtherGroups;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 8,
+      spacing: 4,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'Employees (${provider.selectedCount} selected)',
+        MultiSelectSearchableDropdown<PayrollGroupEmployeeOption>(
+          label: 'Employees',
+          icon: Icons.people_alt_outlined,
+          hint: status == DataUiStatus.empty
+              ? 'No active employees found'
+              : loading
+              ? 'Loading employees…'
+              : 'Select employees',
+          searchHint: 'Search by name, ID, location…',
+          // Picks made before the members arrive would be overwritten.
+          enabled: hasCompany && error == null && !loadingRecord,
+          disabledHint: hasCompany ? null : 'Pick a company first.',
+          isLoading: loading,
+          options: _matching(provider.employees),
+          selectedItems: provider.selectedEmployees,
+          idOf: (e) => e.id,
+          chipLabel: (e) => '${e.name} (${e.employeeId})',
+          searchController: _searchController,
+          onChanged: (next) => provider.setSelected(next.map((e) => e.id)),
+          optionBuilder: (context, employee, _) => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${employee.name} (${employee.employeeId})',
                 style: theme.textTheme.bodySmall?.copyWith(
                   fontWeight: FontWeight.bold,
                 ),
               ),
-            ),
-            if (matchIds.isNotEmpty)
-              TextButton(
-                onPressed: () =>
-                    provider.setMany(matchIds, selected: !allMatched),
-                child: Text(allMatched ? 'Clear shown' : 'Select shown'),
+              Wrap(
+                spacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  if (employee.subtitle.isNotEmpty)
+                    Text(employee.subtitle, style: theme.textTheme.labelMedium),
+                  // Saving moves them out of the group they are in.
+                  if (employee.inAnotherGroup(widget.initial?.id))
+                    GenericChip(
+                      label: 'In ${employee.groupName}',
+                      color: Colors.orange,
+                      fontSize: theme.textTheme.labelMedium?.fontSize,
+                    ),
+                ],
               ),
-          ],
-        ),
-        CustomTextFormField(
-          controller: _searchController,
-          hint: 'Search by name, ID, location…',
-          prefixIcon: const Icon(Icons.search_rounded),
-          isDense: true,
-          maxLines: 1,
-        ),
-        Container(
-          height: 300,
-          decoration: ShapeDecoration(
-            shape: RoundedSuperellipseBorder(
-              borderRadius: BorderRadius.circular(12),
-              side: BorderSide(color: theme.dividerColor),
-            ),
+            ],
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: body,
         ),
+        if (moving > 0)
+          Text(
+            '$moving picked ${moving == 1 ? 'employee is' : 'employees are'} '
+            'in another group now.',
+            style: theme.textTheme.labelMedium?.copyWith(color: Colors.orange),
+          ),
+        if (error != null)
+          Row(
+            spacing: 8,
+            children: [
+              Expanded(
+                child: Text(
+                  error,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: theme.colorScheme.error,
+                  ),
+                ),
+              ),
+              TextButton.icon(
+                onPressed: retry,
+                icon: const Icon(Icons.refresh_rounded),
+                label: const Text('Try again'),
+              ),
+            ],
+          ),
       ],
     );
   }
@@ -630,32 +625,6 @@ class _PayrollGroupFormState extends State<_PayrollGroupForm> {
             'Saving again moves them to this group.',
             style: theme.textTheme.labelLarge,
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _MembersMessage extends StatelessWidget {
-  final String message;
-  final VoidCallback? onRetry;
-
-  const _MembersMessage(this.message, {this.onRetry});
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        spacing: 8,
-        children: [
-          Text(message, textAlign: TextAlign.center),
-          if (onRetry != null)
-            TextButton.icon(
-              onPressed: onRetry,
-              icon: const Icon(Icons.refresh_rounded),
-              label: const Text('Try again'),
-            ),
         ],
       ),
     );

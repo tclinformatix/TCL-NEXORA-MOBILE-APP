@@ -1,3 +1,5 @@
+import '../salaryAdvance/salary_advance_details_models.dart'
+    show SalaryAdvanceVoucher;
 import '../utils_paginated_list_model.dart';
 
 // Payroll Disbursement (`payroll/disbursement/`): the queue of approved runs
@@ -520,6 +522,10 @@ class PayrollDisbursementRecord {
   final String branchName;
   final String accountNumber;
 
+  /// The vouchers this salary was paid against, oldest first: one per batch,
+  /// so a salary paid in parts lists each. Reversed payments are left out.
+  final List<SalaryAdvanceVoucher> vouchers;
+
   const PayrollDisbursementRecord({
     required this.id,
     required this.employeeId,
@@ -542,6 +548,7 @@ class PayrollDisbursementRecord {
     this.bankName = '',
     this.branchName = '',
     this.accountNumber = '',
+    this.vouchers = const [],
   });
 
   factory PayrollDisbursementRecord.fromJson(Map<String, dynamic> json) {
@@ -572,6 +579,10 @@ class PayrollDisbursementRecord {
       bankName: _asString(json['bank_name']),
       branchName: _asString(json['branch_name']),
       accountNumber: _asString(json['account_number']),
+      vouchers: [
+        for (final voucher in _maps(json['vouchers']))
+          ?SalaryAdvanceVoucher.tryParse(voucher),
+      ],
     );
   }
 

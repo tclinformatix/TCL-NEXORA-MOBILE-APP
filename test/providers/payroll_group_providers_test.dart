@@ -38,24 +38,23 @@ void main() {
       },
     );
 
-    test('toggling and selecting many keep a set', () async {
+    test('the dropdown\'s selection replaces the picks', () async {
       await provider.load();
 
-      provider.toggle('E1');
-      provider.toggle('E2');
-      provider.toggle('E1');
-      expect(provider.selectedIds, {'E2'});
+      provider.setSelected(['E2', 'E1']);
+      expect(provider.selectedIds, {'E1', 'E2'});
+      expect(provider.selectedEmployees.map((e) => e.name), [
+        'Bilal Hossain',
+        'Amina Rahman',
+      ]);
 
-      provider.setMany(['E1', 'E3'], selected: true);
-      expect(provider.selectedIds, {'E1', 'E2', 'E3'});
-
-      provider.setMany(['E2', 'E3'], selected: false);
+      provider.setSelected(['E1']);
       expect(provider.selectedIds, {'E1'});
     });
 
     test('counts the picked people who sit in another group', () async {
       await provider.load();
-      provider.setMany(['E1', 'E3'], selected: true);
+      provider.setSelected(['E1', 'E3']);
 
       // Dana (E3) is in Drivers; saving moves her.
       expect(provider.pickedFromOtherGroups, 1);
@@ -63,7 +62,7 @@ void main() {
 
     test('saves the picked ids, sorted, without moving anybody', () async {
       await provider.load();
-      provider.setMany(['E2', 'E1'], selected: true);
+      provider.setSelected(['E2', 'E1']);
 
       final saved = await provider.save(
         name: 'Operators',
@@ -81,7 +80,7 @@ void main() {
       'changing the company drops the picks and loads that company',
       () async {
         await provider.load();
-        provider.toggle('E1');
+        provider.setSelected(['E1']);
 
         await provider.selectCompany(2);
 
@@ -96,7 +95,7 @@ void main() {
       () async {
         repo.conflictForNextSave = [_conflict];
         await provider.load();
-        provider.toggle('E3');
+        provider.setSelected(['E3']);
 
         final first = await provider.save(
           name: 'Operators',
@@ -127,12 +126,12 @@ void main() {
     test('changing who is picked forgets the confirmation', () async {
       repo.conflictForNextSave = [_conflict];
       await provider.load();
-      provider.toggle('E3');
+      provider.setSelected(['E3']);
       await provider.save(name: 'Operators', description: '', isActive: true);
       expect(provider.hasConflicts, isTrue);
 
       // The user changed their mind: the list of who moves is stale.
-      provider.toggle('E3');
+      provider.setSelected(const []);
 
       expect(provider.hasConflicts, isFalse);
     });
@@ -196,6 +195,23 @@ void main() {
       expect(provider.pickedFromOtherGroups, 0);
     });
 
+    test('a member the list no longer offers stays picked', () async {
+      final repo = FakePayrollGroupRepository();
+      repo.membersByGroup = {
+        2: const [
+          PayrollGroupMember(id: 'E9', employeeId: 'TCL009', name: 'Left One'),
+        ],
+      };
+      final provider = PayrollGroupFormProvider(
+        repository: repo,
+        initial: groupRow(id: 2),
+      );
+      await provider.load();
+
+      expect(provider.selectedEmployees.single.name, 'Left One');
+      expect(provider.selectedEmployees.single.employeeId, 'TCL009');
+    });
+
     test('saves with an update that keeps the group\'s company', () async {
       final repo = FakePayrollGroupRepository();
       final provider = PayrollGroupFormProvider(
@@ -203,7 +219,7 @@ void main() {
         initial: groupRow(id: 2),
       );
       await provider.load();
-      provider.toggle('E2');
+      provider.setSelected(['E1']);
 
       await provider.save(
         name: 'Operators B',

@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../models/payroll/payroll_disbursement_models.dart';
 import '../../models/payroll/payroll_disbursement_settings_models.dart';
+import '../../models/payroll/payroll_run_models.dart'
+    show PayrollEmergencyRecords;
 import '../../repositories/payrollRepositories/payroll_disbursement_repository.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
@@ -137,6 +139,16 @@ class PayrollDisbursementDetailsProvider extends ChangeNotifier
   List<PayrollGroupOption> _payrollGroups = const [];
   List<PayrollGroupOption> get payrollGroups => _payrollGroups;
 
+  /// Emergency requests open for this run's people and period; null when there
+  /// is nothing to say (none, or no emergency permission).
+  PayrollEmergencyRecords? _emergency;
+  Set<String> _emergencyEmployeeIds = const {};
+  PayrollEmergencyRecords? get emergency => _emergency;
+
+  /// Whether paying this person's salary would settle an emergency request.
+  bool hasEmergencyRequest(String employeeId) =>
+      _emergencyEmployeeIds.contains(employeeId);
+
   // To Pay filters.
   String _toPayState = PayrollRecordState.payable;
   int? _toPayLocationId;
@@ -187,6 +199,8 @@ class PayrollDisbursementDetailsProvider extends ChangeNotifier
     _extrasCompanyId = null;
     _groupsCompanyId = null;
     _payrollGroups = const [];
+    _emergency = null;
+    _emergencyEmployeeIds = const {};
     _toPayGroupId = null;
     _paidGroupId = null;
     _advicesStatus = DataUiStatus.initial;
@@ -236,6 +250,8 @@ class PayrollDisbursementDetailsProvider extends ChangeNotifier
       await Future.wait([
         _loadCompanyExtras(_run!.company),
         _loadPayrollGroups(_run!.company),
+        // Re-read each time: paying a salary resolves its request.
+        _loadEmergency(runId),
       ]);
       return;
     } on ApiException catch (e) {
@@ -245,6 +261,22 @@ class PayrollDisbursementDetailsProvider extends ChangeNotifier
       _runStatus = DataUiStatus.error;
       _runError = 'Network error. Please check your connection and try again.';
     }
+    notifyListeners();
+  }
+
+  Future<void> _loadEmergency(int runId) async {
+    PayrollEmergencyRecords? records;
+    try {
+      records = await _repository.fetchEmergencyRecords(runId);
+    } catch (_) {
+      records = null;
+    }
+    if (runId != _runId) return;
+    _emergency = records == null || records.isEmpty ? null : records;
+    _emergencyEmployeeIds = {
+      for (final group in _emergency?.groups ?? const [])
+        for (final row in group.employees) row.employeeId,
+    };
     notifyListeners();
   }
 

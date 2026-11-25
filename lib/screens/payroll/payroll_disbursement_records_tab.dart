@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../models/payroll/payroll_disbursement_models.dart';
 import '../../providers/payrollProviders/payroll_disbursement_details_provider.dart';
+import '../../routes/app_routes.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/common_primitives.dart';
 import '../../widgets/filters/entity_filter_dropdown.dart';
@@ -12,6 +13,7 @@ import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/selection_mode_widgets.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'payroll_disbursement_actions.dart';
+import 'payroll_run_overview_tab.dart' show PayrollEmergencyBanner;
 import 'utils/payroll_disbursement_cards.dart';
 import 'utils/payroll_disbursement_utils.dart';
 import 'utils/payroll_disbursement_widgets.dart';
@@ -254,6 +256,13 @@ class _PayrollToPayTabState extends State<PayrollToPayTab>
                 filterTooltip: 'Who is owed filters',
               ),
             ),
+            if (provider.emergency != null && !provider.isSelectionMode)
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                sliver: SliverToBoxAdapter(
+                  child: PayrollEmergencyBanner(records: provider.emergency!),
+                ),
+              ),
             if (provider.isSelectionMode) ...[
               SliverToBoxAdapter(
                 child: SelectionModeBar(
@@ -324,7 +333,12 @@ class _PayrollToPayTabState extends State<PayrollToPayTab>
                           ? () => provider.beginSelection(record)
                           : null,
                       onToggleSelected: () => provider.toggleRow(record),
-                      child: PayrollRecordCard(record: record),
+                      child: PayrollRecordCard(
+                        record: record,
+                        hasEmergencyRequest: provider.hasEmergencyRequest(
+                          record.employeeId,
+                        ),
+                      ),
                     );
                   },
                 ),
@@ -405,6 +419,13 @@ class _PayrollPaidTabState extends State<PayrollPaidTab>
     } else {
       provider.setPaidFilters(end: '');
     }
+  }
+
+  void _openVoucher(String journalEntryId) {
+    AppRoutes.navigatorKey.currentState?.pushNamed(
+      AppRoutes.accountingVoucherDetails,
+      arguments: journalEntryId,
+    );
   }
 
   void _openFilters() {
@@ -570,6 +591,8 @@ class _PayrollPaidTabState extends State<PayrollPaidTab>
                     record: list.items[index],
                     showOwed: false,
                     showPaymentDate: true,
+                    showVouchers: true,
+                    onOpenVoucher: _openVoucher,
                   ),
                 ),
               ),

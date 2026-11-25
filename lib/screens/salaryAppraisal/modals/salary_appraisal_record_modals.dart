@@ -25,9 +25,10 @@ import '../../salary/utils/salary_type_utils.dart';
 import '../utils/salary_increment_utils.dart';
 
 // The two forms of the salary appraisal records: HR's create / edit form and
-// the approval form of an automated appraisal. HR's form takes the final
-// salary (the server derives the percentage and the type from it), the approval
-// form a percentage; both choose the designation, salary structure, working location and department the
+// the approval form of an automated appraisal. HR's form takes the action type
+// and the final salary (the server derives the percentage and whether it is an
+// increment, a decrement or no change), the approval form a percentage; both
+// choose the designation, salary structure, working location and department the
 // employee holds once the appraisal is applied, from a company's paged,
 // server-searched lists that live in a provider each form owns
 // ([SalaryIncrementFormProvider], shared with the salary increment form).
@@ -181,6 +182,7 @@ mixin _PlacementState<T extends StatefulWidget> on State<T> {
     SalaryIncrementFormProvider provider, {
     required bool noCompany,
     SalaryAppraisalDetail? record,
+    String? designationError,
   }) {
     final loading =
         provider.status == DataUiStatus.initial ||
@@ -240,6 +242,16 @@ mixin _PlacementState<T extends StatefulWidget> on State<T> {
         onLoadMore: provider.loadMoreDesignations,
         onPicked: (id) => designationId = id,
       ),
+      if (designationError != null)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: Text(
+            designationError,
+            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+              color: Theme.of(context).colorScheme.error,
+            ),
+          ),
+        ),
       dropdown(
         label: 'Final Salary Structure',
         icon: Icons.layers_outlined,
@@ -316,7 +328,6 @@ mixin _PlacementState<T extends StatefulWidget> on State<T> {
 class SalaryAppraisalFormModal extends StatelessWidget {
   final HrSalaryAppraisalRepository repository;
   final List<SalaryTypeCompanyModel> companies;
-  final List<SalaryTypeChoice> appraisalTypes;
   final int? defaultCompanyId;
   final SalaryAppraisalDetail? initial;
 
@@ -324,7 +335,6 @@ class SalaryAppraisalFormModal extends StatelessWidget {
     super.key,
     required this.repository,
     this.companies = const [],
-    this.appraisalTypes = defaultSalaryAppraisalTypes,
     this.defaultCompanyId,
     this.initial,
   });
@@ -341,9 +351,6 @@ class SalaryAppraisalFormModal extends StatelessWidget {
       ),
       child: _AppraisalForm(
         companies: companies,
-        appraisalTypes: appraisalTypes.isEmpty
-            ? defaultSalaryAppraisalTypes
-            : appraisalTypes,
         defaultCompanyId: defaultCompanyId,
         initial: initial,
       ),
@@ -353,13 +360,11 @@ class SalaryAppraisalFormModal extends StatelessWidget {
 
 class _AppraisalForm extends StatefulWidget {
   final List<SalaryTypeCompanyModel> companies;
-  final List<SalaryTypeChoice> appraisalTypes;
   final int? defaultCompanyId;
   final SalaryAppraisalDetail? initial;
 
   const _AppraisalForm({
     required this.companies,
-    required this.appraisalTypes,
     required this.defaultCompanyId,
     required this.initial,
   });
@@ -378,7 +383,6 @@ class _AppraisalFormState extends State<_AppraisalForm>
 
   int? _companyId;
   BonusEmployeeOption? _employee;
-  String _appraisalType = salaryAppraisalIncrement;
 
   /// What the appraisal applies (a promotion, a demotion or a salary change).
   String _actionType = salaryActionSalaryChange;
@@ -403,7 +407,6 @@ class _AppraisalFormState extends State<_AppraisalForm>
       _companyId = widget.defaultCompanyId;
     } else {
       _companyId = record.companyId;
-      _appraisalType = record.appraisalType;
       _actionType = record.actionType;
       _finalSalaryController.text = record.finalSalary.toStringAsFixed(2);
       takePlacementFrom(record);
@@ -447,6 +450,7 @@ class _AppraisalFormState extends State<_AppraisalForm>
       _employee = null;
       clearPlacement();
     });
+    _finalSalaryController.clear();
     _companySearchController.clear();
     context.read<SalaryIncrementFormProvider>()
       ..clearCurrentSalary()
@@ -463,6 +467,8 @@ class _AppraisalFormState extends State<_AppraisalForm>
       // The last employee's placement is not this one's.
       clearPlacement();
     });
+    // Nor is their salary.
+    _finalSalaryController.clear();
     _employeeSearchController.clear();
     if (id == null) {
       provider.clearCurrentSalary();
@@ -471,9 +477,10 @@ class _AppraisalFormState extends State<_AppraisalForm>
     }
   }
 
-  /// Loads the employee's salary, then defaults the final placement to where
-  /// they are today. A slow answer for an employee already swapped out is
-  /// ignored, and a failure leaves the four fields empty.
+  /// Loads the employee's salary, then defaults the final salary and placement
+  /// to what they have today, as the web does: HR changes only what moves. A
+  /// slow answer for an employee already swapped out is ignored, and a failure
+  /// leaves the fields empty.
   Future<void> _loadSalaryAndPlacement(
     SalaryIncrementFormProvider provider,
     String employeeId,
@@ -481,6 +488,10 @@ class _AppraisalFormState extends State<_AppraisalForm>
     await provider.loadCurrentSalary(employeeId: employeeId);
     if (!mounted || _employee?.employeeId != employeeId) return;
     setState(() => takeCurrentPlacement(provider.currentSalary?.placement));
+    final amount = provider.currentSalary?.amount;
+    if (amount != null && amount > 0) {
+      _finalSalaryController.text = amount.toStringAsFixed(2);
+    }
   }
 
   Future<void> _pickFrom() async {
@@ -510,8 +521,6 @@ class _AppraisalFormState extends State<_AppraisalForm>
     if (picked == null) return;
     setState(() => _setTo(picked));
   }
-
-  bool get _isDecrement => _appraisalType == salaryAppraisalDecrement;
 
   /// What the employee is paid now: the salary the appraisal was raised on
   /// (edit), else the one loaded for the picked employee.
@@ -545,23 +554,15 @@ class _AppraisalFormState extends State<_AppraisalForm>
         (typed - current).abs() < 0.005;
   }
 
-  /// A final salary above or below the current one decides the type, as on the
-  /// web; the dropdown stays editable but a contradicting pick is refused. The
-  /// same salary is "no change" - only a promotion or demotion may keep it.
-  void _syncTypeToFinalSalary() {
-    final provider = context.read<SalaryIncrementFormProvider>();
-    final preview = _preview(provider);
-    if (preview == null) {
-      if (_keepsSalary(provider)) {
-        setState(() => _appraisalType = salaryAppraisalNoChange);
-      }
-      return;
-    }
-    setState(
-      () => _appraisalType = preview.decrement
-          ? salaryAppraisalDecrement
-          : salaryAppraisalIncrement,
-    );
+  /// Why the picked designation can't be saved: a promotion or demotion has to
+  /// move the employee.
+  String? _designationRuleProblem(SalaryIncrementFormProvider provider) {
+    if (!_movesDesignation || designationId == null) return null;
+    if (designationId != _currentDesignationId(provider)) return null;
+    final action = _actionType == salaryActionPromotion
+        ? 'promotion'
+        : 'demotion';
+    return 'Select a new designation for this $action.';
   }
 
   /// Why the typed final salary can't be saved, or null when it can.
@@ -574,16 +575,9 @@ class _AppraisalFormState extends State<_AppraisalForm>
       return 'Enter a final salary of 0 or more';
     }
     if (current == null || current <= 0) return null;
-    final preview = _preview(provider);
-    if (preview == null) {
-      // A promotion or demotion may leave the salary where it is.
-      if (_movesDesignation && _keepsSalary(provider)) return null;
-      return 'Final salary must differ from the current salary';
-    }
-    if (preview.decrement != _isDecrement) {
-      return 'Final salary is ${preview.decrement ? 'lower' : 'higher'} than '
-          'the current salary; the appraisal type must be '
-          '${preview.decrement ? 'decrement' : 'increment'}';
+    if (_keepsSalary(provider) && !_movesDesignation) {
+      return 'Final salary must differ from the current salary for a salary '
+          'change.';
     }
     return null;
   }
@@ -592,7 +586,6 @@ class _AppraisalFormState extends State<_AppraisalForm>
     final provider = context.read<SalaryIncrementFormProvider>();
     final finalSalary = double.tryParse(_finalSalaryController.text.trim());
     final current = _currentSalary(provider);
-    final preview = _preview(provider);
     final from = _effectiveFrom;
     final to = _effectiveTo;
 
@@ -609,12 +602,8 @@ class _AppraisalFormState extends State<_AppraisalForm>
       problem = _finalSalaryProblem(provider);
     } else if (placementProblem() != null) {
       problem = placementProblem();
-    } else if (_movesDesignation &&
-        designationId != null &&
-        designationId == _currentDesignationId(provider)) {
-      problem =
-          'A ${_actionType == salaryActionPromotion ? 'promotion' : 'demotion'} '
-          'must change the designation';
+    } else if (_designationRuleProblem(provider) != null) {
+      problem = _designationRuleProblem(provider);
     } else if (from == null) {
       problem = 'Please select the effective date';
     } else if (to != null && to.isBefore(from)) {
@@ -626,15 +615,10 @@ class _AppraisalFormState extends State<_AppraisalForm>
     }
 
     // The server keeps the final salary exactly and derives the percentage and
-    // the type from it; both are sent as the web does. A promotion or demotion
-    // that keeps the salary has no change to measure.
+    // the direction from it (it ignores both if sent).
     Navigator.pop(context, <String, dynamic>{
       if (!_isEdit) 'employee': _employee!.employeeId,
       'action_type': _actionType,
-      'appraisal_type': preview == null
-          ? salaryAppraisalNoChange
-          : _appraisalType,
-      'change_by': (preview?.percentage ?? 0).toStringAsFixed(2),
       'final_salary': finalSalary!.toStringAsFixed(2),
       ...placementPayload(),
       'effective_from': _dateParam(from!),
@@ -660,8 +644,8 @@ class _AppraisalFormState extends State<_AppraisalForm>
                   ? Icons.edit_note_rounded
                   : Icons.add_circle_outline_rounded,
               title: _isEdit
-                  ? 'Edit Salary Appraisal'
-                  : 'Create Salary Appraisal',
+                  ? 'Edit Promotion / Appraisal'
+                  : 'Create Promotion / Appraisal',
               onClose: () => Navigator.pop(context),
             ),
             _buildFormBody(context),
@@ -720,7 +704,7 @@ class _AppraisalFormState extends State<_AppraisalForm>
 
           EntityFilterDropdown<SalaryTypeChoice>(
             isRequired: true,
-            label: 'Action',
+            label: 'Action Type',
             icon: Icons.workspace_premium_outlined,
             defaultValue: 'Select Action',
             items: defaultSalaryAppraisalActionTypes,
@@ -732,21 +716,14 @@ class _AppraisalFormState extends State<_AppraisalForm>
               setState(() => _actionType = value as String);
             },
           ),
-          const SizedBox(height: 16),
-
-          EntityFilterDropdown<SalaryTypeChoice>(
-            isRequired: true,
-            label: 'Appraisal Type',
-            icon: Icons.compare_arrows_rounded,
-            defaultValue: 'Select Type',
-            items: widget.appraisalTypes,
-            displayText: (t) => t.label,
-            idOf: (t) => t.value,
-            selectedId: _appraisalType,
-            onChanged: (value) {
-              if (value == null) return;
-              setState(() => _appraisalType = value as String);
-            },
+          const SizedBox(height: 4),
+          Text(
+            _movesDesignation
+                ? 'Choose the new designation below. Keep the final salary as '
+                      'it is to leave the salary unchanged.'
+                : 'Only the salary changes. Placement fields stay as they are '
+                      'unless you change them.',
+            style: Theme.of(context).textTheme.labelLarge,
           ),
           const SizedBox(height: 16),
 
@@ -762,7 +739,6 @@ class _AppraisalFormState extends State<_AppraisalForm>
             errorText: _finalSalaryProblem(provider),
             textInputType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: [InputFormatting.toDecimalPlaces()],
-            onChanged: (_) => _syncTypeToFinalSalary(),
           ),
           const SizedBox(height: 16),
 
@@ -770,6 +746,7 @@ class _AppraisalFormState extends State<_AppraisalForm>
             provider,
             noCompany: noCompany,
             record: widget.initial,
+            designationError: _designationRuleProblem(provider),
           ),
 
           CustomTextFormField(
@@ -850,6 +827,8 @@ class _AppraisalFormState extends State<_AppraisalForm>
         salary: record.currentSalary,
         hourly: false,
         preview: preview,
+        unchanged: _keepsSalary(provider),
+        showPercentage: true,
         note: 'The salary is read again when the appraisal is saved.',
       );
     }
@@ -885,6 +864,8 @@ class _AppraisalFormState extends State<_AppraisalForm>
           hourly: salary.isHourly,
           since: salary.effectiveFrom,
           preview: preview,
+          unchanged: _keepsSalary(provider),
+          showPercentage: true,
         );
     }
   }
@@ -1134,6 +1115,13 @@ class _SalaryFrame extends StatelessWidget {
   final SalaryAppraisalPreview? preview;
   final String? note;
 
+  /// The final salary typed is the current one.
+  final bool unchanged;
+
+  /// Name the change as a percentage too (HR's form, where the salary is
+  /// typed; the approval form types the percentage itself).
+  final bool showPercentage;
+
   const _SalaryFrame({
     required this.title,
     required this.code,
@@ -1144,6 +1132,8 @@ class _SalaryFrame extends StatelessWidget {
     required this.preview,
     this.since,
     this.note,
+    this.unchanged = false,
+    this.showPercentage = false,
   });
 
   @override
@@ -1200,13 +1190,15 @@ class _SalaryFrame extends StatelessWidget {
                 hourly ? 'Current Rate' : 'Current Salary',
                 formatIncrementAmount(salary, hourly: hourly),
               ),
+              if (unchanged) _figure(context, 'Adjustment', 'No salary change'),
               if (preview != null) ...[
                 _figure(
                   context,
                   preview.decrement ? 'Decrement' : 'Increment',
                   '${preview.decrement ? '-' : '+'}'
                   '${formatSalaryTypeAmount(preview.changeAmount)}'
-                  '${hourly ? ' / hr' : ''}',
+                  '${hourly ? ' / hr' : ''}'
+                  '${showPercentage ? ' (${preview.percentage.toStringAsFixed(2)}%)' : ''}',
                   color: changeColor,
                 ),
                 _figure(

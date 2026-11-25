@@ -7,11 +7,17 @@ import 'package:nexora/providers/payrollProviders/payroll_disbursement_provider.
 import 'package:nexora/providers/permissions_provider.dart';
 import 'package:nexora/repositories/payrollRepositories/bank_advice_repository.dart';
 import 'package:nexora/repositories/payrollRepositories/payroll_disbursement_repository.dart';
+import 'package:nexora/models/payroll/payroll_run_models.dart'
+    show PayrollEmergencyGroup, PayrollEmergencyRecords, PayrollEmergencyRow;
+import 'package:nexora/repositories/salaryAdvanceRepositories/emergency_advance_payout_repository.dart';
 import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/utils/api_exception.dart';
 import 'package:nexora/screens/payroll/modals/payroll_disbursement_pay_modal.dart';
 import 'package:nexora/screens/payroll/payroll_disbursement_details_screen.dart';
 import 'package:nexora/screens/payroll/payroll_disbursement_screen.dart';
+import 'package:nexora/screens/payroll/utils/payroll_disbursement_cards.dart';
+import 'package:nexora/screens/payroll/payroll_run_overview_tab.dart'
+    show PayrollEmergencyBanner;
 import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:nexora/widgets/general/no_permission.dart';
 import 'package:nexora/widgets/general/pagination_navigation_widget.dart';
@@ -19,6 +25,8 @@ import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 import 'package:toastification/toastification.dart';
 
+import '../helpers/fake_emergency_advance_repository.dart'
+    show FakeEmergencyAdvanceRepository;
 import '../helpers/my_advance_fixtures.dart'
     show FakeAuthProvider, FakePermissionsProvider;
 import '../helpers/payroll_disbursement_fixtures.dart';
@@ -216,6 +224,35 @@ void main() {
     });
   });
 
+  group('the queue and emergency requests', () {
+    testWidgets('salaries that would settle a request are announced', (
+      tester,
+    ) async {
+      _tallPhone(tester);
+      final emergency = FakeEmergencyAdvanceRepository();
+      emergency.summaryJson = {
+        'total': 4,
+        'payable_now': 2,
+        'needs_advance': 1,
+        'to_disburse': 1,
+      };
+      await tester.pumpWidget(
+        _app(
+          repo: FakePayrollDisbursementRepository(),
+          providers: [
+            Provider<EmergencyAdvancePayoutRepository>.value(value: emergency),
+          ],
+          home: const PayrollDisbursementScreen(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Only what is paid from here; the advance steps belong elsewhere.
+      expect(find.text('2 to pay from payroll'), findsOneWidget);
+      expect(find.textContaining('to disburse'), findsNothing);
+    });
+  });
+
   group('a run', () {
     testWidgets(
       'opens on an overview of everything the web shows above its tabs',
@@ -306,6 +343,65 @@ void main() {
       expect(find.text('12,600.75'), findsOneWidget);
     });
 
+    testWidgets('a paid salary lists every voucher it was paid against', (
+      tester,
+    ) async {
+      final repo = FakePayrollDisbursementRepository(
+        records: [
+          PayrollDisbursementRecord.fromJson({
+            ...disbursementRecordJson('E001', isPaid: true),
+            'vouchers': [
+              {
+                'voucher_no': 'BPV-2611-0001',
+                'journal_entry_id': 'je-1',
+                'status': 'SUBMITTED',
+              },
+              {
+                'voucher_no': 'CPV-2611-0002',
+                'journal_entry_id': 'je-2',
+                'status': 'POSTED',
+              },
+            ],
+          }),
+        ],
+      );
+      await _openRunPage(tester, repo);
+      await _openTab(tester, 'Paid');
+
+      expect(find.text('Voucher:'), findsOneWidget);
+      expect(find.text('BPV-2611-0001'), findsOneWidget);
+      expect(find.text('Awaiting posting'), findsOneWidget);
+      expect(find.text('CPV-2611-0002'), findsOneWidget);
+    });
+
+    testWidgets('a voucher chip opens its journal entry', (tester) async {
+      final opened = <String>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: PayrollRecordCard(
+              record: PayrollDisbursementRecord.fromJson({
+                ...disbursementRecordJson('E001', isPaid: true),
+                'vouchers': [
+                  {
+                    'voucher_no': 'BPV-2611-0001',
+                    'journal_entry_id': 'je-1',
+                    'status': 'POSTED',
+                  },
+                ],
+              }),
+              showVouchers: true,
+              onOpenVoucher: opened.add,
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('BPV-2611-0001'));
+
+      expect(opened, ['je-1']);
+    });
+
     testWidgets(
       'a long press starts the selection; the bulk bar holds or pays',
       (tester) async {
@@ -376,6 +472,52 @@ void main() {
       expect(find.text('Who is owed', findRichText: true), findsWidgets);
       expect(find.text('Location', findRichText: true), findsWidgets);
       expect(find.text('Reset Filters'), findsOneWidget);
+    });
+
+    testWidgets('an open emergency request is announced and badged', (
+      tester,
+    ) async {
+      final repo = FakePayrollDisbursementRepository()
+        ..emergencyRecords = const PayrollEmergencyRecords(
+          recordCount: 1,
+          payPeriodName: 'October 2026',
+          groups: [
+            PayrollEmergencyGroup(
+              key: 'payable_now',
+              severity: 'warning',
+              title: 'Emergency requests payable from this payroll',
+              count: 1,
+              employees: [
+                PayrollEmergencyRow(
+                  recordId: 5,
+                  employeeId: 'E001',
+                  employeeName: 'Person One',
+                  amount: 5000,
+                ),
+              ],
+            ),
+          ],
+        );
+      await _openRunPage(tester, repo);
+      const title = '1 emergency request for October 2026 needs attention';
+      // On the Overview …
+      expect(find.text(title), findsOneWidget);
+
+      await _openTab(tester, 'To Pay');
+
+      // … and over the working list, with the person marked.
+      expect(find.text(title), findsOneWidget);
+      expect(find.text('Emergency request'), findsOneWidget);
+    });
+
+    testWidgets('no open request, no emergency banner or badge', (
+      tester,
+    ) async {
+      await _openRunPage(tester, FakePayrollDisbursementRepository());
+      await _openTab(tester, 'To Pay');
+
+      expect(find.byType(PayrollEmergencyBanner), findsNothing);
+      expect(find.text('Emergency request'), findsNothing);
     });
 
     testWidgets('the owed list can be narrowed to a payroll group', (

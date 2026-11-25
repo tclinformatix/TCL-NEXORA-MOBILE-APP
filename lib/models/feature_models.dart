@@ -151,17 +151,17 @@ const Map<String, dynamic> featurePriorities = {
       },
     },
   },
-  'core-hr': {
-    'priority': 3,
-    'icon': Icons.badge_outlined,
-    'label': 'Core HR',
-    'children': {
-      'generate-documents': {
-        'priority': 1,
-        'label': 'Generate Documents',
-      },
-    },
-  },
+  // 'core-hr': {
+  //   'priority': 3,
+  //   'icon': Icons.badge_outlined,
+  //   'label': 'Core HR',
+  //   'children': {
+  //     'generate-documents': {
+  //       'priority': 1,
+  //       'label': 'Generate Documents',
+  //     },
+  //   },
+  // },
   'employees': {
     'priority': 4,
     'icon': Icons.groups_rounded,
@@ -621,129 +621,129 @@ const Map<String, dynamic> featurePriorities = {
       },
     },
   },
-  'accounting': {
-    'priority': 15,
-    'icon': Icons.account_balance_wallet_outlined,
-    'label': 'Accounting',
-    'children': {
-      'accounting-configuration': {
-        'priority': 1,
-        'label': 'Accounting Configuration'
-      },
-      'chart-of-accounts': {
-        'priority': 2,
-        'label': 'Chart of Accounts'
-      },
-      'voucher-type-management': {
-        'priority': 3,
-        'label': 'Voucher Types'
-      },
-      'voucher-management': {
-        'priority': 4,
-        'label': 'Voucher Management'
-      },
-    }
-  },
-  'project-management': {
-    'priority': 16,
-    'icon': Icons.maps_home_work_outlined,
-    'label': 'Project Management',
-    'children': {
-      'project-types': {
-        'priority': 1,
-        'label': 'Project Types',
-      },
-      'project': {
-        'priority': 2,
-        'label': 'Project',
-      },
-      'boq-management': {
-        'priority': 3,
-        'label': 'BOQ Management',
-      },
-      'boq-items': {
-        'priority': 4,
-        'label': 'BOQ Items',
-      },
-      'budget-management': {
-        'priority': 5,
-        'label': 'Budget Management',
-      },
-      'budget-items': {
-        'priority': 6,
-        'label': 'Budget Items',
-      },
-    },
-  },
-  'requisition-management': {
-    'priority': 17,
-    'icon': Icons.request_page_outlined,
-    'label': 'Requisition Management',
-    'children': {
-      'requisition-list': {
-        'priority': 1,
-        'label': 'Requisition List',
-      },
-      'approved-requisitions': {
-        'priority': 2,
-        'label': 'Approved Requisitions',
-      },
-      'requisition-summarizer': {
-        'priority': 3,
-        'label': 'Requisition Summarizer',
-      },
-    },
-  },
-  'asset-management': {
-    'priority': 18,
-    'icon': Icons.inventory_2_outlined,
-    'label': 'Asset Management',
-    'children': {
-      'asset-category': {
-        'priority': 1,
-        'label': 'Asset Category',
-      },
-      'asset-sub-category': {
-        'priority': 2,
-        'label': 'Asset Sub Category',
-      },
-      'asset': {
-        'priority': 3,
-        'label': 'Assets',
-      },
-      'asset-meter-reading': {
-        'priority': 4,
-        'label': 'Asset Meter Readings',
-      },
-      'asset-fuel-log': {
-        'priority': 5,
-        'label': 'Asset Fuel Logs',
-      },
-      'asset-work-log': {
-        'priority': 6,
-        'label': 'Asset Work Logs',
-      },
-      'asset-maintenance-plan': {
-        'priority': 7,
-        'label': 'Asset Maintenance Plans',
-      },
-    },
-  },
-  'erp-signatory': {
-    'priority': 19,
-    'icon': Icons.admin_panel_settings_outlined,
-    'label': 'ERP Signatory',
-    'children': {
-      'erp-signatory-engine': {
-        'priority': 1,
-        'label': 'Engine',
-      },
-      'erp-signatory-layers': {
-        'priority': 2,
-        'label': 'Layers',
-      },
-    },
-  },
+  // 'accounting': {
+  //   'priority': 15,
+  //   'icon': Icons.account_balance_wallet_outlined,
+  //   'label': 'Accounting',
+  //   'children': {
+  //     'accounting-configuration': {
+  //       'priority': 1,
+  //       'label': 'Accounting Configuration'
+  //     },
+  //     'chart-of-accounts': {
+  //       'priority': 2,
+  //       'label': 'Chart of Accounts'
+  //     },
+  //     'voucher-type-management': {
+  //       'priority': 3,
+  //       'label': 'Voucher Types'
+  //     },
+  //     'voucher-management': {
+  //       'priority': 4,
+  //       'label': 'Voucher Management'
+  //     },
+  //   }
+  // },
+  // 'project-management': {
+  //   'priority': 16,
+  //   'icon': Icons.maps_home_work_outlined,
+  //   'label': 'Project Management',
+  //   'children': {
+  //     'project-types': {
+  //       'priority': 1,
+  //       'label': 'Project Types',
+  //     },
+  //     'project': {
+  //       'priority': 2,
+  //       'label': 'Project',
+  //     },
+  //     'boq-management': {
+  //       'priority': 3,
+  //       'label': 'BOQ Management',
+  //     },
+  //     'boq-items': {
+  //       'priority': 4,
+  //       'label': 'BOQ Items',
+  //     },
+  //     'budget-management': {
+  //       'priority': 5,
+  //       'label': 'Budget Management',
+  //     },
+  //     'budget-items': {
+  //       'priority': 6,
+  //       'label': 'Budget Items',
+  //     },
+  //   },
+  // },
+  // 'requisition-management': {
+  //   'priority': 17,
+  //   'icon': Icons.request_page_outlined,
+  //   'label': 'Requisition Management',
+  //   'children': {
+  //     'requisition-list': {
+  //       'priority': 1,
+  //       'label': 'Requisition List',
+  //     },
+  //     'approved-requisitions': {
+  //       'priority': 2,
+  //       'label': 'Approved Requisitions',
+  //     },
+  //     'requisition-summarizer': {
+  //       'priority': 3,
+  //       'label': 'Requisition Summarizer',
+  //     },
+  //   },
+  // },
+  // 'asset-management': {
+  //   'priority': 18,
+  //   'icon': Icons.inventory_2_outlined,
+  //   'label': 'Asset Management',
+  //   'children': {
+  //     'asset-category': {
+  //       'priority': 1,
+  //       'label': 'Asset Category',
+  //     },
+  //     'asset-sub-category': {
+  //       'priority': 2,
+  //       'label': 'Asset Sub Category',
+  //     },
+  //     'asset': {
+  //       'priority': 3,
+  //       'label': 'Assets',
+  //     },
+  //     'asset-meter-reading': {
+  //       'priority': 4,
+  //       'label': 'Asset Meter Readings',
+  //     },
+  //     'asset-fuel-log': {
+  //       'priority': 5,
+  //       'label': 'Asset Fuel Logs',
+  //     },
+  //     'asset-work-log': {
+  //       'priority': 6,
+  //       'label': 'Asset Work Logs',
+  //     },
+  //     'asset-maintenance-plan': {
+  //       'priority': 7,
+  //       'label': 'Asset Maintenance Plans',
+  //     },
+  //   },
+  // },
+  // 'erp-signatory': {
+  //   'priority': 19,
+  //   'icon': Icons.admin_panel_settings_outlined,
+  //   'label': 'ERP Signatory',
+  //   'children': {
+  //     'erp-signatory-engine': {
+  //       'priority': 1,
+  //       'label': 'Engine',
+  //     },
+  //     'erp-signatory-layers': {
+  //       'priority': 2,
+  //       'label': 'Layers',
+  //     },
+  //   },
+  // },
   'permissions': {
     'priority': 20,
     'icon': Icons.lock_outline_rounded,

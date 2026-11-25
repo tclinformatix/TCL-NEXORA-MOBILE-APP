@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../models/payroll/payroll_disbursement_models.dart'
+    show PayrollDisbursementRecord;
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../models/permission_models.dart';
 import '../../models/salaryAdvance/salary_advance_details_models.dart';
@@ -28,6 +30,7 @@ import 'utils/salary_advance_details_cards.dart';
 import 'utils/salary_advance_payment_section.dart';
 import 'utils/salary_advance_details_tabs.dart';
 import 'utils/salary_advance_utils.dart';
+import '../payroll/modals/payroll_single_pay_modal.dart';
 
 /// Details page for one salary advance.
 ///
@@ -201,31 +204,46 @@ class _SalaryAdvanceDetailsViewState extends State<_SalaryAdvanceDetailsView> {
   /// Pays what is left of the advance as part of its period's approved salary.
   /// The payment goes through payroll's own mark-as-paid with the company's
   /// disbursement settings (like paying an emergency record from payroll).
-  Future<void> _confirmConvert(SalaryAdvanceDetailModel details) async {
+  /// The pay window for the conversion: the server fixes what is paid (the
+  /// advance's remainder, up to what the salary still owes), the user says
+  /// when and how.
+  Future<void> _openConvertModal(SalaryAdvanceDetailModel details) async {
     final conversion = details.conversion;
     if (conversion == null || !conversion.available) return;
-    final confirmed = await showDialog<bool>(
+    final provider = context.read<SalaryAdvanceDetailsProvider>();
+    final companyId = provider.companyId;
+    if (companyId == null) {
+      CustomToast.showToast(
+        'Could not work out this advance\'s company. Pull down to refresh and try again.',
+        type: ToastType.warning,
+      );
+      return;
+    }
+    final paid = await showModalBottomSheet<bool>(
       context: context,
-      builder: (dialogContext) => ActionConfirmationDialog(
-        icon: Icons.swap_horiz_rounded,
-        primaryColor: Colors.teal,
+      useSafeArea: true,
+      isScrollControlled: true,
+      requestFocus: false,
+      builder: (_) => PayrollSinglePayModal(
         title: 'Convert to Salary Payment',
-        subtitle:
-            'Pay ${formatAmount(conversion.amount.toString())} to '
-            '${details.displayName} as part of the ${conversion.period} '
-            'salary (${conversion.runName})? The payroll record is marked '
-            'paid and the payment voucher is posted to accounting.',
-        isIrreversible: true,
-        confirmLabel: 'Convert',
-        confirmIcon: Icons.swap_horiz_rounded,
-        onConfirm: () => Navigator.pop(dialogContext, true),
+        companyId: companyId,
+        record: PayrollDisbursementRecord(
+          id: 0,
+          employeeId: details.employeeId,
+          employeeFullName: details.displayName,
+          netSalary: conversion.netSalary,
+          amountPaid: conversion.amountPaid,
+          outstanding: conversion.amount,
+        ),
+        periodLabel: [
+          conversion.period,
+          conversion.runName,
+        ].where((part) => part.isNotEmpty).join(' · '),
+        onSubmit: (payment) =>
+            provider.convertToSalaryPayment(_id, payment: payment),
       ),
     );
-    if (confirmed != true || !mounted) return;
-    final provider = context.read<SalaryAdvanceDetailsProvider>();
-    if (await provider.convertToSalaryPayment(_id) && mounted) {
-      await _refreshList();
-    }
+    if (paid == true && mounted) await _refreshList();
   }
 
   Future<void> _openDisburseModal(SalaryAdvanceDetailModel details) async {
@@ -392,7 +410,7 @@ class _SalaryAdvanceDetailsViewState extends State<_SalaryAdvanceDetailsView> {
                     DetailsBarAction(
                       label: 'Convert to Salary Payment',
                       icon: Icons.swap_horiz_rounded,
-                      onPressed: () => _confirmConvert(details),
+                      onPressed: () => _openConvertModal(details),
                     ),
                   if (details != null) _pdfAction(provider),
                 ],

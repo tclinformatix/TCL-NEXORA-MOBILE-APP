@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../models/payroll/payroll_disbursement_models.dart'
+    show PayrollDisbursementRecord;
 import '../../modals/audit_history_by_id_modal.dart';
 import '../../models/permission_models.dart';
 import '../../models/salaryAdvance/emergency_advance_payout_models.dart';
@@ -26,6 +28,7 @@ import 'utils/emergency_advance_payout_widgets.dart';
 import 'utils/my_early_payout_widgets.dart'
     show EarlyPayoutMessageSliver, formatEarlyPayoutDateTime;
 import 'utils/salary_advance_utils.dart' show SalaryAdvanceDetailsArgs;
+import '../payroll/modals/payroll_single_pay_modal.dart';
 
 /// Details page for one Emergency Advance / Early Payout request — and the place
 /// it gets resolved.
@@ -184,31 +187,35 @@ class _EmergencyAdvancePayoutDetailsScreenState
   // ── Resolving steps ──────────────────────────────────────────────────────
 
   Future<void> _payFromPayroll(EmergencyAdvancePayoutDetail details) async {
-    final amount = details.resolution.payAmount ?? details.amount;
-    final runName = details.resolution.payroll.runName;
-    final confirmed = await showDialog<bool>(
+    final payroll = details.resolution.payroll;
+    final provider = _provider;
+    final listProvider = context.read<EmergencyAdvancePayoutsProvider>();
+    final paid = await showModalBottomSheet<bool>(
       context: context,
-      builder: (dialogContext) => ActionConfirmationDialog(
-        icon: Icons.payments_outlined,
-        primaryColor: Colors.green,
+      useSafeArea: true,
+      isScrollControlled: true,
+      requestFocus: false,
+      builder: (_) => PayrollSinglePayModal(
         title: 'Pay From Payroll',
-        subtitle:
-            'Pay ${formatPayrollAmount(amount)} to ${details.employeeName} '
-            'for ${details.payPeriodName}'
-            '${runName == null ? '' : ' from $runName'} now? The payroll '
-            'record is marked paid and the payment voucher is posted to '
-            'accounting.',
-        isIrreversible: true,
-        confirmLabel: 'Pay',
-        confirmIcon: Icons.payments_outlined,
-        onConfirm: () => Navigator.pop(dialogContext, true),
+        companyId: details.companyId,
+        record: PayrollDisbursementRecord(
+          id: payroll.payrollRecordId ?? 0,
+          employeeId: details.employeeId,
+          employeeFullName: details.employeeName,
+          netSalary: payroll.netSalary ?? 0,
+          amountPaid: payroll.amountPaid ?? 0,
+          // What the server will pay: the record, up to what is still owed.
+          outstanding: details.resolution.payAmount ?? details.amount,
+        ),
+        periodLabel: [
+          details.payPeriodName,
+          ?payroll.runName,
+        ].where((part) => part.isNotEmpty).join(' · '),
+        onSubmit: (payment) =>
+            provider.payFromPayroll(widget.recordId, payment: payment),
       ),
     );
-    if (confirmed != true || !mounted) return;
-    final listProvider = context.read<EmergencyAdvancePayoutsProvider>();
-    if (await _provider.payFromPayroll(widget.recordId)) {
-      await _syncList(listProvider);
-    }
+    if (paid == true && mounted) await _syncList(listProvider);
   }
 
   Future<void> _startAdvance(EmergencyAdvancePayoutDetail details) async {

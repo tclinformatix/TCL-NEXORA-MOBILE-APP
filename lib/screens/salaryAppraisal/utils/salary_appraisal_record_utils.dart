@@ -123,6 +123,14 @@ class SalaryAppraisalEmptySliver extends StatelessWidget {
 /// One salary appraisal in a list: whose it is, what it does to the salary and
 /// when it applies. [automated] swaps HR's Applied / Scheduled status for the
 /// approval status the policy's appraisals wait on.
+/// "Engineer → Senior Engineer", or null when the appraisal moves nobody.
+String? _designationMove(SalaryAppraisalListItem record) {
+  final next = record.finalDesignationTitle?.trim() ?? '';
+  final current = record.currentDesignationTitle?.trim() ?? '';
+  if (next.isEmpty || next == current) return null;
+  return '${current.isEmpty ? '—' : current} → $next';
+}
+
 class SalaryAppraisalListCard extends StatelessWidget {
   final SalaryAppraisalListItem record;
   final List<SalaryTypeChoice> approvalStatuses;
@@ -276,6 +284,16 @@ class SalaryAppraisalListCard extends StatelessWidget {
                   ],
                 ),
               ),
+
+              if (_designationMove(record) != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4, right: 8),
+                  child: TitleValueText(
+                    title: 'Designation:',
+                    value: _designationMove(record)!,
+                    style: theme.textTheme.labelLarge,
+                  ),
+                ),
 
               Padding(
                 padding: const EdgeInsets.only(top: 4, right: 8),

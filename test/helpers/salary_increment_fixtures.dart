@@ -120,7 +120,14 @@ Map<String, dynamic> currentSalaryJson({
   bool hourly = false,
   bool placement = false,
 }) => {
-  'employee': 'TCL001',
+  // The server nests the employee (the assignment's detail serializer).
+  'employee': {
+    'employee_id': 'TCL001',
+    'employee_first_name': 'Amina',
+    'employee_last_name': 'Rahman',
+    'full_name': 'Amina Rahman',
+    'employee_status': 'Active',
+  },
   'employee_full_name': 'Amina Rahman',
   'structure_name': 'Junior',
   'base_salary': hourly ? null : '40000.00',

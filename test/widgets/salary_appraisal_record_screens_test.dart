@@ -1,7 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:nexora/models/salary/salary_type_common_models.dart';
+import 'package:nexora/models/salaryAppraisal/salary_appraisal_record_models.dart';
+import 'package:nexora/models/salaryAppraisal/salary_increment_models.dart';
 import 'package:nexora/providers/authProviders/auth_provider.dart';
 import 'package:nexora/providers/permissions_provider.dart';
 import 'package:nexora/providers/salaryAppraisalProviders/salary_appraisal_details_providers.dart';
@@ -13,13 +14,13 @@ import 'package:nexora/screens/salaryAppraisal/auto_salary_appraisal_screen.dart
 import 'package:nexora/screens/salaryAppraisal/hr_salary_appraisal_details_screen.dart';
 import 'package:nexora/screens/salaryAppraisal/hr_salary_appraisal_screen.dart';
 import 'package:nexora/screens/salaryAppraisal/modals/salary_appraisal_record_modals.dart';
-import 'package:nexora/widgets/filters/entity_filter_dropdown.dart';
 import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:nexora/widgets/general/expandable_fab.dart';
 import 'package:nexora/widgets/general/no_permission.dart';
 import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
 
+import '../helpers/salary_increment_fixtures.dart' show currentSalaryJson;
 import '../helpers/my_advance_fixtures.dart'
     show FakeAuthProvider, FakePermissionsProvider;
 import '../helpers/salary_appraisal_record_fixtures.dart';
@@ -167,21 +168,7 @@ Future<void> _expandFab(WidgetTester tester) async {
 
 Future<void> _openCreateForm(WidgetTester tester) async {
   await _expandFab(tester);
-  await tester.tap(find.byTooltip('Create Salary Appraisal'));
-  await tester.pumpAndSettle();
-}
-
-/// Switches the open form's type to Decrement (the type dropdown's own
-/// "Increment", not the preview's label).
-Future<void> _pickDecrement(WidgetTester tester) async {
-  await tester.tap(
-    find.descendant(
-      of: find.byType(EntityFilterDropdown<SalaryTypeChoice>),
-      matching: find.text('Increment'),
-    ),
-  );
-  await tester.pumpAndSettle();
-  await tester.tap(find.text('Decrement').last);
+  await tester.tap(find.byTooltip('Create Employee Promotion and Appraisal'));
   await tester.pumpAndSettle();
 }
 
@@ -222,6 +209,26 @@ void main() {
       expect(find.text('Decrement'), findsOneWidget);
     });
 
+    testWidgets('a promotion names the designation it moves to', (
+      tester,
+    ) async {
+      final hr = FakeHrSalaryAppraisalRepository();
+      hr.records = [
+        SalaryAppraisalListItem.fromJson({
+          ...appraisalListJson(),
+          'action_type': 'promotion',
+          'current_designation_title': 'Engineer',
+          'final_designation_title': 'Senior Engineer',
+        }),
+      ];
+      await _open(tester, const HrSalaryAppraisalScreen(), hr: hr);
+
+      expect(
+        find.textContaining('Engineer → Senior Engineer', findRichText: true),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('without view permission it says so', (tester) async {
       await _open(tester, const HrSalaryAppraisalScreen(), denied: {'view'});
 
@@ -234,7 +241,10 @@ void main() {
       await _open(tester, const HrSalaryAppraisalScreen(), hr: hr);
 
       expect(find.text('No Salary Appraisals'), findsOneWidget);
-      expect(find.text('Create Salary Appraisal'), findsWidgets);
+      expect(
+        find.text('Create Employee Promotion and Appraisal'),
+        findsWidgets,
+      );
     });
 
     testWidgets('without create there is no create action', (tester) async {
@@ -242,9 +252,12 @@ void main() {
 
       // Only the audit history is left, so the FAB is a plain one.
       expect(find.byType(ExpandableFab), findsNothing);
-      expect(find.byTooltip('Create Salary Appraisal'), findsNothing);
       expect(
-        find.byTooltip('View Salary Appraisal Audit History'),
+        find.byTooltip('Create Employee Promotion and Appraisal'),
+        findsNothing,
+      );
+      expect(
+        find.byTooltip('View Employee Promotion and Appraisal Audit History'),
         findsOneWidget,
       );
     });
@@ -353,7 +366,7 @@ void main() {
       await tester.enterText(_field('Final Salary (৳)'), '44000');
       await tester.pumpAndSettle();
 
-      expect(find.text('+৳4,000.00'), findsOneWidget);
+      expect(find.text('+৳4,000.00 (10.00%)'), findsOneWidget);
       expect(find.text('৳44,000.00'), findsOneWidget);
     });
 
@@ -363,19 +376,11 @@ void main() {
       await _openCreateForm(tester);
       await _pick(tester, 'Select Employee', 'TCL001 - Amina Rahman');
 
-      // A lower final salary turns the type to Decrement by itself.
       await tester.enterText(_field('Final Salary (৳)'), '30000');
       await tester.pumpAndSettle();
 
-      expect(find.text('-৳10,000.00'), findsOneWidget);
+      expect(find.text('-৳10,000.00 (25.00%)'), findsOneWidget);
       expect(find.text('৳30,000.00'), findsOneWidget);
-      expect(
-        find.descendant(
-          of: find.byType(EntityFilterDropdown<SalaryTypeChoice>),
-          matching: find.text('Decrement'),
-        ),
-        findsOneWidget,
-      );
     });
 
     testWidgets('a final salary equal to the current one is refused', (
@@ -388,7 +393,10 @@ void main() {
       await _fillRest(tester, finalSalary: '40000');
 
       expect(
-        find.text('Final salary must differ from the current salary'),
+        find.text(
+          'Final salary must differ from the current salary for a salary '
+          'change.',
+        ),
         findsOneWidget,
       );
       await tester.tap(_hrFormSubmit());
@@ -398,22 +406,56 @@ void main() {
       await _settleToasts(tester);
     });
 
-    testWidgets('a type that contradicts the final salary is refused', (
+    testWidgets('the form asks for the action type, as the web does', (
       tester,
     ) async {
       _ignoreRenderOverflow();
-      final repos = await _open(tester, const HrSalaryAppraisalScreen());
+      await _open(tester, const HrSalaryAppraisalScreen());
+      await _openCreateForm(tester);
+
+      expect(
+        find.textContaining('Action Type', findRichText: true),
+        findsWidgets,
+      );
+      // Increment or decrement follows from the final salary; nobody picks it.
+      expect(
+        find.textContaining('Appraisal Type', findRichText: true),
+        findsNothing,
+      );
+      expect(find.textContaining('Only the salary changes.'), findsOneWidget);
+    });
+
+    testWidgets('picking an employee starts from what they have now', (
+      tester,
+    ) async {
+      _ignoreRenderOverflow();
+      final hr = FakeHrSalaryAppraisalRepository()
+        // HR's endpoint names the placement only in `current_placement`.
+        ..salary = SalaryIncrementCurrentSalary.fromJson(
+          currentSalaryJson(placement: true)
+            ..remove('employee_department')
+            ..remove('employee_designation'),
+        );
+      await _open(tester, const HrSalaryAppraisalScreen(), hr: hr);
       await _openCreateForm(tester);
       await _pick(tester, 'Select Employee', 'TCL001 - Amina Rahman');
-      await _fillRest(tester);
-      await _pickDecrement(tester);
 
-      expect(find.textContaining('must be increment'), findsOneWidget);
-      await tester.tap(_hrFormSubmit());
-      await tester.pumpAndSettle();
-
-      expect(repos.hr.created, isEmpty);
-      await _settleToasts(tester);
+      // The card names the employee; nothing of the raw answer shows.
+      expect(find.text('TCL001'), findsWidgets);
+      expect(find.textContaining('employee_id'), findsNothing);
+      expect(find.textContaining('{'), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(SalaryAppraisalFormModal),
+          matching: find.text('Engineer • Civil'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester.widget<TextField>(_field('Final Salary (৳)')).controller!.text,
+        '40000.00',
+      );
+      expect(find.text('No salary change'), findsOneWidget);
     });
 
     testWidgets('creating sends the employee, the figures and the dates', (
@@ -432,8 +474,6 @@ void main() {
       expect(repos.hr.created.single, {
         'employee': 'TCL001',
         'action_type': 'salary_change',
-        'appraisal_type': 'increment',
-        'change_by': '10.00',
         'final_salary': '44000.00',
         'final_designation': 2,
         'final_salary_structure': 6,
@@ -521,18 +561,16 @@ void main() {
       // The same salary: no error for a promotion.
       await tester.enterText(_field('Final Salary (৳)'), '40000');
       await tester.pumpAndSettle();
-      expect(
-        find.text('Final salary must differ from the current salary'),
-        findsNothing,
-      );
+      expect(find.textContaining('Final salary must differ'), findsNothing);
       await _pickEffectiveDate(tester);
       await tester.tap(_hrFormSubmit());
       await tester.pumpAndSettle();
 
       final sent = repos.hr.created.single;
       expect(sent['action_type'], 'promotion');
-      expect(sent['appraisal_type'], 'no_change');
-      expect(sent['change_by'], '0.00');
+      // The server derives these from the final salary.
+      expect(sent, isNot(contains('appraisal_type')));
+      expect(sent, isNot(contains('change_by')));
       expect(sent['final_salary'], '40000.00');
       expect(sent['final_designation'], 2);
       await _settleToasts(tester);
@@ -552,6 +590,10 @@ void main() {
 
       await _pick(tester, 'Salary Change', 'Promotion');
       // The designation stays the one the employee holds today.
+      expect(
+        find.text('Select a new designation for this promotion.'),
+        findsOneWidget,
+      );
       await tester.enterText(_field('Final Salary (৳)'), '44000');
       await _pickEffectiveDate(tester);
       await tester.tap(_hrFormSubmit());
@@ -611,6 +653,55 @@ void main() {
     });
   });
 
+  group('the names of the appraisal type', () {
+    Future<void> openFilters(WidgetTester tester) async {
+      tester.firstState<ScaffoldState>(find.byType(Scaffold)).openEndDrawer();
+      await tester.pumpAndSettle();
+    }
+
+    Finder label(String text) => find.descendant(
+      of: find.byType(Drawer),
+      matching: find.textContaining(text, findRichText: true),
+    );
+
+    testWidgets('HR\'s filter calls it Salary Change', (tester) async {
+      _ignoreRenderOverflow();
+      await _open(tester, const HrSalaryAppraisalScreen());
+      await openFilters(tester);
+
+      expect(label('All Salary Changes'), findsOneWidget);
+      expect(label('Appraisal Type'), findsNothing);
+    });
+
+    testWidgets('the automated filter keeps Appraisal Type', (tester) async {
+      _ignoreRenderOverflow();
+      await _open(tester, const AutoSalaryAppraisalScreen());
+      await openFilters(tester);
+
+      expect(label('All Appraisal Types'), findsOneWidget);
+      expect(label('Salary Change'), findsNothing);
+    });
+
+    testWidgets('and so do the two details pages', (tester) async {
+      _ignoreRenderOverflow();
+      await _open(
+        tester,
+        const HrSalaryAppraisalDetailsScreen(recordId: 21),
+        push: true,
+      );
+      expect(find.text('Appraisal Type'), findsNothing);
+      expect(find.text('Action Type'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+      await _open(
+        tester,
+        const AutoSalaryAppraisalDetailsScreen(recordId: 21),
+        push: true,
+      );
+      expect(find.text('Appraisal Type'), findsOneWidget);
+    });
+  });
+
   group('Automated Salary Appraisals list', () {
     testWidgets('shows the policy\'s appraisals with their approval', (
       tester,
@@ -632,7 +723,10 @@ void main() {
       await _open(tester, const AutoSalaryAppraisalScreen());
 
       expect(find.byType(ExpandableFab), findsNothing);
-      expect(find.byTooltip('Create Salary Appraisal'), findsNothing);
+      expect(
+        find.byTooltip('Create Employee Promotion and Appraisal'),
+        findsNothing,
+      );
       expect(find.byTooltip('Export Report'), findsNothing);
       expect(
         find.byTooltip('View Automated Salary Appraisal Audit History'),
@@ -759,7 +853,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // The salary it was raised on, and its own values.
-      expect(find.text('Edit Salary Appraisal'), findsOneWidget);
+      expect(find.text('Edit Promotion / Appraisal'), findsOneWidget);
       expect(
         tester.widget<TextField>(_field('Final Salary (৳)')).controller!.text,
         '44000.00',
@@ -773,8 +867,6 @@ void main() {
       expect(repos.hr.updated.single.id, 21);
       expect(repos.hr.updated.single.data, {
         'action_type': 'salary_change',
-        'appraisal_type': 'increment',
-        'change_by': '12.00',
         'final_salary': '44800.00',
         'final_designation': 2,
         'final_salary_structure': 5,

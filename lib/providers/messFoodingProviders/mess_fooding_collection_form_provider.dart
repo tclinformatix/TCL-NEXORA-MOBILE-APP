@@ -9,15 +9,17 @@ import '../leaveManagementProviders/paged_option_list.dart';
 import 'mess_fooding_messages.dart';
 
 /// The employee options of the collection form: the company's active
-/// employees, paged and server-searched. Owned by the form modal (created with
-/// it, disposed with it).
+/// employees and whoever left during the header's pay period, paged and
+/// server-searched. Owned by the form modal (created with it, disposed with it).
 class MessFoodingCollectionFormProvider extends ChangeNotifier {
   final MessFoodingCollectionRepository _repository;
   final int companyId;
+  final int? payPeriodId;
 
   MessFoodingCollectionFormProvider({
     required MessFoodingCollectionRepository repository,
     required this.companyId,
+    this.payPeriodId,
   }) : _repository = repository;
 
   final PagedOptionList<MessFoodingEmployeeOption> _employees =
@@ -45,6 +47,7 @@ class MessFoodingCollectionFormProvider extends ChangeNotifier {
     try {
       final response = await _repository.fetchEmployees(
         companyId: companyId,
+        payPeriodId: payPeriodId,
         search: search,
         pageParams: pageParams,
       );

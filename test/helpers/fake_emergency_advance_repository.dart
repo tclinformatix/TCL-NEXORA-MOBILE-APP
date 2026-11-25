@@ -519,6 +519,9 @@ const emergencyPayPeriod = EmergencyAdvancePayPeriodOption(
 /// what comes back (or to delay / fail a response).
 class FakeEmergencyAdvanceRepository
     implements EmergencyAdvancePayoutRepository {
+  /// The pay window's payload of each payroll payment.
+  final List<Map<String, dynamic>?> payrollPayments = [];
+
   final List<Map<String, dynamic>> listCalls = [];
   final List<Map<String, dynamic>> summaryCalls = [];
   final List<Map<String, dynamic>> scopedCalls = [];
@@ -822,8 +825,12 @@ class FakeEmergencyAdvanceRepository
   }
 
   @override
-  Future<EmergencyAdvancePayoutDetail> resolveViaPayroll(int id) {
+  Future<EmergencyAdvancePayoutDetail> resolveViaPayroll(
+    int id, {
+    Map<String, dynamic>? payment,
+  }) {
     payrollCalls.add(id);
+    payrollPayments.add(payment);
     return payrollResponder?.call() ??
         Future.value(
           EmergencyAdvancePayoutDetail.fromJson(

@@ -126,22 +126,32 @@ class PayrollGroupFormProvider extends ChangeNotifier {
 
   Set<String> get selectedIds => Set.unmodifiable(_selected);
   int get selectedCount => _selected.length;
-  bool isSelected(String id) => _selected.contains(id);
 
-  void toggle(String id) {
-    if (!_selected.remove(id)) _selected.add(id);
-    // What the user chose has changed, so the list of who moves is stale.
-    _conflicts = const [];
-    notifyListeners();
+  /// The picked people as options, in the order picked, for the dropdown's
+  /// chips. A member the employee list no longer offers (somebody who has left)
+  /// stays visible, so they can be seen and taken out.
+  List<PayrollGroupEmployeeOption> get selectedEmployees {
+    final byId = {for (final e in _employees) e.id: e};
+    final members = {
+      for (final m in _record?.members ?? const <PayrollGroupMember>[]) m.id: m,
+    };
+    return [
+      for (final id in _selected)
+        byId[id] ??
+            PayrollGroupEmployeeOption(
+              id: id,
+              employeeId: members[id]?.employeeId ?? id,
+              name: members[id]?.name ?? 'Employee',
+            ),
+    ];
   }
 
-  /// Selects or clears every one of [ids] (the search's current matches).
-  void setMany(Iterable<String> ids, {required bool selected}) {
-    if (selected) {
-      _selected.addAll(ids);
-    } else {
-      _selected.removeAll(ids);
-    }
+  /// Takes the dropdown's whole next selection.
+  void setSelected(Iterable<String> ids) {
+    _selected
+      ..clear()
+      ..addAll(ids);
+    // What the user chose has changed, so the list of who moves is stale.
     _conflicts = const [];
     notifyListeners();
   }

@@ -134,6 +134,7 @@ abstract class SalaryAppraisalRecordRepositoryBase
     required int companyId,
     String? employeeId,
     String? appraisalType,
+    String? actionType,
     String? status,
     String? search,
     int? page,
@@ -148,6 +149,8 @@ abstract class SalaryAppraisalRecordRepositoryBase
             'employee_id': employeeId,
           if (appraisalType != null && appraisalType.isNotEmpty)
             'appraisal_type': appraisalType,
+          if (actionType != null && actionType.isNotEmpty)
+            'action_type': actionType,
           if (status != null && status.isNotEmpty)
             endpoints.statusParam: status,
           if (search != null && search.isNotEmpty) 'search': search,

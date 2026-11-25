@@ -7,6 +7,8 @@ import 'package:nexora/providers/salaryAdvanceProviders/emergency_advance_payout
 import 'package:nexora/providers/salaryAdvanceProviders/emergency_advance_payouts_provider.dart';
 import 'package:nexora/repositories/salaryAdvanceRepositories/emergency_advance_payout_repository.dart';
 import 'package:nexora/routes/app_routes.dart';
+import 'package:nexora/repositories/payrollRepositories/payroll_disbursement_repository.dart';
+import 'package:nexora/screens/payroll/modals/payroll_single_pay_modal.dart';
 import 'package:nexora/screens/salaryAdvance/emergency_advance_payout_details_screen.dart';
 import 'package:nexora/screens/salaryAdvance/emergency_advance_payouts_screen.dart';
 import 'package:nexora/utils/permission_registry.dart';
@@ -16,6 +18,8 @@ import 'package:toastification/toastification.dart';
 import '../helpers/fake_emergency_advance_repository.dart';
 import '../helpers/my_advance_fixtures.dart'
     show FakeAuthProvider, FakePermissionsProvider;
+import '../helpers/payroll_disbursement_fixtures.dart'
+    show FakePayrollDisbursementRepository;
 
 /// The id the details route was opened with.
 Object? _openedWith;
@@ -88,6 +92,10 @@ Future<FakeEmergencyAdvanceRepository> _openDetails(
     MultiProvider(
       providers: [
         Provider<EmergencyAdvancePayoutRepository>.value(value: repo),
+        // The pay window reads payroll's settings.
+        Provider<PayrollDisbursementRepository>.value(
+          value: FakePayrollDisbursementRepository(),
+        ),
         ChangeNotifierProvider<AuthProvider>.value(value: FakeAuthProvider()),
         ChangeNotifierProvider<PermissionsProvider>.value(
           value: FakePermissionsProvider(denied: denied),
@@ -365,7 +373,7 @@ void main() {
 
     group('next step', () {
       testWidgets(
-        'an approved payroll offers paying from it, after a confirmation',
+        'an approved payroll offers paying from it, through the pay window',
         (tester) async {
           final repo = await _openDetails(tester);
 
@@ -374,20 +382,25 @@ void main() {
 
           await tester.tap(find.byType(ElevatedButton));
           await tester.pumpAndSettle();
-          // Nothing is paid until the dialog is confirmed.
+          // Nothing is paid until it is sent from the window.
+          expect(find.byType(PayrollSinglePayModal), findsOneWidget);
           expect(find.text('Pay From Payroll'), findsOneWidget);
           expect(repo.payrollCalls, isEmpty);
 
           await tester.tap(
             find.descendant(
-              of: find.byType(AlertDialog),
-              matching: find.text('Pay'),
+              of: find.byType(PayrollSinglePayModal),
+              matching: find.bySubtype<ElevatedButton>(),
             ),
           );
           await tester.pumpAndSettle();
           await _settleToasts(tester);
 
           expect(repo.payrollCalls, [8]);
+          expect(
+            repo.payrollPayments.single!.keys,
+            containsAll(['payment_date', 'disbursement']),
+          );
           // The page now shows the record resolved.
           expect(find.text('NEXT STEP'), findsNothing);
           expect(find.text('Paid from payroll on this record'), findsOneWidget);
@@ -395,14 +408,20 @@ void main() {
         },
       );
 
-      testWidgets('cancelling the confirmation pays nothing', (tester) async {
+      testWidgets('closing the pay window pays nothing', (tester) async {
         final repo = await _openDetails(tester);
 
         await tester.tap(find.byType(ElevatedButton));
         await tester.pumpAndSettle();
-        await tester.tapAt(const Offset(5, 5)); // the barrier
+        await tester.tap(
+          find.descendant(
+            of: find.byType(PayrollSinglePayModal),
+            matching: find.byIcon(Icons.close),
+          ),
+        );
         await tester.pumpAndSettle();
 
+        expect(find.byType(PayrollSinglePayModal), findsNothing);
         expect(repo.payrollCalls, isEmpty);
       });
 

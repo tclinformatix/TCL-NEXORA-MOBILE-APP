@@ -15,12 +15,17 @@ import '../utils/payroll_cheque_leaf_picker.dart';
 import '../utils/payroll_disbursement_utils.dart';
 import '../utils/payroll_disbursement_widgets.dart';
 
-Future<DateTime?> _pickDate(BuildContext context, DateTime initial) {
+Future<DateTime?> _pickDate(
+  BuildContext context,
+  DateTime initial, {
+  DateTime? lastDate,
+}) {
+  final last = lastDate ?? DateTime(2100);
   return showDatePicker(
     context: context,
-    initialDate: initial,
+    initialDate: initial.isAfter(last) ? last : initial,
     firstDate: DateTime(2000),
-    lastDate: DateTime(2100),
+    lastDate: last,
   );
 }
 
@@ -105,6 +110,10 @@ class PayrollPaymentStep extends StatefulWidget {
   /// permission, or a batch that is already a letter).
   final VoidCallback? onCreateAdvice;
 
+  /// One salary being paid (the single pay window): no bank advice and no
+  /// choice between one cheque and one each.
+  final bool singlePayee;
+
   const PayrollPaymentStep({
     super.key,
     required this.controller,
@@ -115,6 +124,7 @@ class PayrollPaymentStep extends StatefulWidget {
     this.onAttachAdvice,
     this.onDetachAdvice,
     this.onCreateAdvice,
+    this.singlePayee = false,
   });
 
   @override
@@ -230,7 +240,13 @@ class _PayrollPaymentStepState extends State<PayrollPaymentStep> {
               isReadOnly: true,
               suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
               onTap: () async {
-                final picked = await _pickDate(context, c.paymentDate);
+                // The voucher date: never later than today. A cheque's own
+                // date may be (post-dated).
+                final picked = await _pickDate(
+                  context,
+                  c.paymentDate,
+                  lastDate: DateTime.now(),
+                );
                 if (picked != null) c.setPaymentDate(picked);
               },
             ),
@@ -240,8 +256,10 @@ class _PayrollPaymentStepState extends State<PayrollPaymentStep> {
               'voucher posts on, and the month its voucher number is issued in.',
             ),
             const SizedBox(height: 16),
-            ..._adviceSection(context),
-            const SizedBox(height: 16),
+            if (!widget.singlePayee) ...[
+              ..._adviceSection(context),
+              const SizedBox(height: 16),
+            ],
             Text(
               'Payment Method',
               style: Theme.of(context).textTheme.labelLarge,
@@ -257,11 +275,13 @@ class _PayrollPaymentStepState extends State<PayrollPaymentStep> {
             ),
             _help(
               context,
-              enabled
-                  ? 'Applies to everyone in this batch except the exceptions '
-                        'added on the next step.'
-                  : 'This company requires payroll to be disbursed by the '
-                        'configured method.',
+              !enabled
+                  ? 'This company requires payroll to be disbursed by the '
+                        'configured method.'
+                  : widget.singlePayee
+                  ? 'How this salary is paid.'
+                  : 'Applies to everyone in this batch except the exceptions '
+                        'added on the next step.',
             ),
             const SizedBox(height: 16),
             if (c.method == SalaryAdvancePaymentMethod.cash) ...[
@@ -501,25 +521,27 @@ class _PayrollPaymentStepState extends State<PayrollPaymentStep> {
     final pickers = widget.pickers;
     final enabled = c.allowOverride;
     return [
-      Text('Cheque Scope', style: Theme.of(context).textTheme.labelLarge),
-      const SizedBox(height: 8),
-      Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          ChoiceChip(
-            label: const Text('One cheque for the batch'),
-            selected: c.chequeMode == payrollChequeConsolidated,
-            onSelected: (_) => c.setChequeMode(payrollChequeConsolidated),
-          ),
-          ChoiceChip(
-            label: const Text('One cheque per employee'),
-            selected: c.chequeMode == payrollChequePerEmployee,
-            onSelected: (_) => c.setChequeMode(payrollChequePerEmployee),
-          ),
-        ],
-      ),
-      const SizedBox(height: 16),
+      if (!widget.singlePayee) ...[
+        Text('Cheque Scope', style: Theme.of(context).textTheme.labelLarge),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            ChoiceChip(
+              label: const Text('One cheque for the batch'),
+              selected: c.chequeMode == payrollChequeConsolidated,
+              onSelected: (_) => c.setChequeMode(payrollChequeConsolidated),
+            ),
+            ChoiceChip(
+              label: const Text('One cheque per employee'),
+              selected: c.chequeMode == payrollChequePerEmployee,
+              onSelected: (_) => c.setChequeMode(payrollChequePerEmployee),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+      ],
       EntityFilterDropdown<SalaryAdvanceErpChequeBookModel>(
         isRequired: true,
         label: 'Cheque Book',

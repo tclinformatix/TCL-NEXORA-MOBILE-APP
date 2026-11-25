@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../models/profile_model.dart';
 import '../repositories/profile_repository.dart';
+import '../services/api_service.dart';
 import '../utils/api_exception.dart';
 import '../utils/common_primitives.dart';
 
@@ -53,6 +54,16 @@ class ProfileProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// [url] with a cache-buster, so a photo stored under the same name is
+  /// re-read. A signed link is returned untouched: it is new on every answer,
+  /// and any added parameter breaks its signature.
+  static String freshPictureUrl(String url, {DateTime? now}) {
+    final uri = Uri.tryParse(url);
+    if (uri == null || BackendConfig.isPresignedUrl(uri)) return url;
+    final stamp = (now ?? DateTime.now()).millisecondsSinceEpoch;
+    return '$url${uri.hasQuery ? '&' : '?'}v=$stamp';
+  }
+
   /// Uploads [file] as the new profile picture, then refreshes the full
   /// profile so every derived field stays in sync with the backend.
   Future<bool> uploadProfilePicture(PlatformFile file) async {
@@ -62,10 +73,8 @@ class ProfileProvider extends ChangeNotifier {
 
     try {
       final pictureUrl = await _repository.uploadProfilePicture(file);
-      final cacheBusted =
-          '$pictureUrl?v=${DateTime.now().millisecondsSinceEpoch}';
       if (_profile != null) {
-        _profile = _profile!.copyWithPicture(cacheBusted);
+        _profile = _profile!.copyWithPicture(freshPictureUrl(pictureUrl));
       }
       _pictureUploadStatus = DataUiStatus.loaded;
       notifyListeners();

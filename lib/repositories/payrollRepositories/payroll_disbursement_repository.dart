@@ -1,5 +1,7 @@
 import '../../models/payroll/payroll_disbursement_models.dart';
 import '../../models/payroll/payroll_disbursement_settings_models.dart';
+import '../../models/payroll/payroll_run_models.dart'
+    show PayrollEmergencyRecords;
 import '../../models/salaryAdvance/salary_advance_management_models.dart';
 import '../../providers/salaryAdvanceProviders/salary_advance_erp_pickers_mixin.dart';
 import '../../services/api_service.dart';
@@ -187,6 +189,19 @@ class PayrollDisbursementRepository implements ErpDisbursementLookups {
       'Failed to load the payroll run',
     );
     return PayrollDisbursementRun.fromJson(
+      decoded is Map<String, dynamic> ? decoded : {},
+    );
+  }
+
+  /// The emergency requests open for this run's people and period
+  /// (`emergency-advance-payouts/for-run/`). Needs the emergency permission.
+  Future<PayrollEmergencyRecords> fetchEmergencyRecords(int runId) async {
+    final decoded = await _get(
+      ApiEndpoints.emergencyAdvancePayoutForRun,
+      'Failed to load the emergency requests',
+      query: {'payroll_run_id': runId},
+    );
+    return PayrollEmergencyRecords.fromJson(
       decoded is Map<String, dynamic> ? decoded : {},
     );
   }

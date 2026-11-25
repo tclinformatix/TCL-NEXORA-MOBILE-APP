@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/screens/payroll/utils/payroll_batch_controller.dart';
 import 'package:nexora/models/payroll/payroll_disbursement_models.dart';
 import 'package:nexora/providers/payrollProviders/payroll_disbursement_details_provider.dart';
 import 'package:nexora/providers/payrollProviders/payroll_disbursement_provider.dart';
@@ -51,6 +52,62 @@ Future<PayrollDisbursementDetailsProvider> _openRun(
 }
 
 void main() {
+  group('the payment date', () {
+    PayrollBatchController controller() => PayrollBatchController(
+      companyId: 7,
+      roster: const [
+        PayrollDisbursementRecord(
+          id: 1,
+          employeeId: 'E001',
+          employeeFullName: 'Person One',
+          netSalary: 1000,
+          outstanding: 1000,
+        ),
+      ],
+    );
+
+    test('cannot be in the future', () {
+      final c = controller()
+        ..setPaymentDate(DateTime.now().add(const Duration(days: 1)));
+
+      expect(c.blockingReason, 'The payment date cannot be in the future.');
+    });
+
+    test('today and earlier are fine', () {
+      final c = controller();
+      expect(c.blockingReason, isNull);
+
+      c.setPaymentDate(DateTime.now().subtract(const Duration(days: 3)));
+      expect(c.blockingReason, isNull);
+    });
+  });
+
+  group('the vouchers of a paid salary', () {
+    test('are read from the row, one per batch', () {
+      final record = PayrollDisbursementRecord.fromJson({
+        'id': 1,
+        'employee_id': 'E001',
+        'vouchers': [
+          {
+            'voucher_no': 'BPV-2611-0001',
+            'journal_entry_id': 'je-1',
+            'status': 'SUBMITTED',
+            'amount': '500.00',
+          },
+          {'voucher_no': 'BPV-2611-0002', 'status': 'POSTED'},
+        ],
+      });
+
+      expect(record.vouchers.map((v) => v.voucherNo), [
+        'BPV-2611-0001',
+        'BPV-2611-0002',
+      ]);
+      expect(record.vouchers.first.journalEntryId, 'je-1');
+      expect(record.vouchers.last.journalEntryId, isNull);
+      expect(PayrollDisbursementRecord.fromJson({'id': 2}).vouchers, isEmpty);
+    });
+  });
+
   group('PayrollDisbursementProvider (the queue)', () {
     test('selects the first company, then loads its runs and totals', () async {
       final repo = FakePayrollDisbursementRepository();

@@ -7,12 +7,17 @@ import 'package:nexora/providers/salaryAdvanceProviders/salary_advance_managemen
 import 'package:nexora/repositories/permissions_repository.dart';
 import 'package:nexora/repositories/salaryAdvanceRepositories/salary_advance_management_repository.dart';
 import 'package:nexora/routes/app_routes.dart';
+import 'package:nexora/repositories/payrollRepositories/payroll_disbursement_repository.dart';
+import 'package:nexora/screens/payroll/modals/payroll_single_pay_modal.dart';
 import 'package:nexora/screens/salaryAdvance/salary_advance_details_screen.dart';
 import 'package:nexora/screens/salaryAdvance/utils/salary_advance_utils.dart';
 import 'package:nexora/utils/permission_registry.dart';
 import 'package:nexora/widgets/general/expandable_fab.dart';
 import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
+
+import '../helpers/payroll_disbursement_fixtures.dart'
+    show FakePayrollDisbursementRepository;
 
 /// What has been paid out of the 5,000 advance, by status.
 String _paid(String status) => switch (status) {
@@ -85,6 +90,7 @@ class _FakeRepository implements SalaryAdvanceManagementRepository {
   final bool canMarkAsPaid;
   final Map<String, dynamic>? conversion;
   final List<int> convertCalls = [];
+  final List<Map<String, dynamic>?> convertPayments = [];
 
   _FakeRepository({
     this.status = 'DRAFT',
@@ -103,8 +109,12 @@ class _FakeRepository implements SalaryAdvanceManagementRepository {
       );
 
   @override
-  Future<SalaryAdvanceConvertResult> convertToSalaryPayment(int id) async {
+  Future<SalaryAdvanceConvertResult> convertToSalaryPayment(
+    int id, {
+    Map<String, dynamic>? payment,
+  }) async {
     convertCalls.add(id);
+    convertPayments.add(payment);
     return SalaryAdvanceConvertResult.fromJson({
       'advance_id': id,
       'status': 'CONVERTED',
@@ -266,6 +276,10 @@ Future<void> _open(
     MultiProvider(
       providers: [
         Provider<SalaryAdvanceManagementRepository>.value(value: repo),
+        // The pay window of a conversion reads payroll's settings.
+        Provider<PayrollDisbursementRepository>.value(
+          value: FakePayrollDisbursementRepository(),
+        ),
         ChangeNotifierProvider<PermissionsProvider>.value(
           value: _FakePermissionsProvider(denied: denied),
         ),
@@ -408,12 +422,35 @@ void main() {
 
       await tester.tap(find.byTooltip('Convert to Salary Payment'));
       await tester.pumpAndSettle();
-      expect(find.text('Convert to Salary Payment'), findsWidgets);
+      // The pay window: nothing is paid until it is sent from there.
+      expect(find.byType(PayrollSinglePayModal), findsOneWidget);
+      expect(
+        find.textContaining('Payment Date', findRichText: true),
+        findsWidgets,
+      );
+      expect(find.text('Payment Method'), findsOneWidget);
+      // One salary: no letter to attach and no cheque scope.
+      expect(find.text('Bank Advice'), findsNothing);
       expect(repo.convertCalls, isEmpty);
 
-      await tester.tap(find.text('Convert'));
+      await tester.tap(
+        find.descendant(
+          of: find.byType(PayrollSinglePayModal),
+          matching: find.bySubtype<ElevatedButton>(),
+        ),
+      );
       await tester.pumpAndSettle();
+      // The toast manager is global: let the result toast expire.
+      await tester.pump(const Duration(seconds: 10));
+      await tester.pump(const Duration(seconds: 1));
+
       expect(repo.convertCalls, [105]);
+      final payment = repo.convertPayments.single!;
+      expect(payment.keys, containsAll(['payment_date', 'disbursement']));
+      // Who and how much are the server's to say.
+      expect(payment.keys, isNot(contains('employee_ids')));
+      expect((payment['disbursement'] as Map)['method'], 'BANK');
+      expect(find.byType(PayrollSinglePayModal), findsNothing);
     },
   );
 

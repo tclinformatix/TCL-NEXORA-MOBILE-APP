@@ -296,18 +296,20 @@ class EmergencyAdvancePayoutDetailsProvider extends ChangeNotifier
   /// resolved when this returns true — unless the amount confirmed above the
   /// salary owed left an advance for the rest, which is then still to be
   /// disbursed.
-  Future<bool> payFromPayroll(int id) => _resolve(
-    () => _repository.resolveViaPayroll(id),
-    successMessage: 'Paid from payroll — the record is resolved',
-    failureMessage: 'The payment did not go through. Nothing was paid.',
-    messageFor: (result) {
-      if (result.isResolved)
-        return 'Paid from payroll — the record is resolved';
-      final excess = result.resolution.advance?.id ?? result.excessAdvanceId;
-      return 'Salary paid. Disburse the advance for the rest'
-          '${excess == null ? '' : ' (#$excess)'} to finish the record';
-    },
-  );
+  Future<bool> payFromPayroll(int id, {Map<String, dynamic>? payment}) =>
+      _resolve(
+        () => _repository.resolveViaPayroll(id, payment: payment),
+        successMessage: 'Paid from payroll — the record is resolved',
+        failureMessage: 'The payment did not go through. Nothing was paid.',
+        messageFor: (result) {
+          if (result.isResolved)
+            return 'Paid from payroll — the record is resolved';
+          final excess =
+              result.resolution.advance?.id ?? result.excessAdvanceId;
+          return 'Salary paid. Disburse the advance for the rest'
+              '${excess == null ? '' : ' (#$excess)'} to finish the record';
+        },
+      );
 
   /// Raises the salary advance that will resolve the record and, with
   /// [submitNow], sends it for approval. Returns the reason it failed, or null

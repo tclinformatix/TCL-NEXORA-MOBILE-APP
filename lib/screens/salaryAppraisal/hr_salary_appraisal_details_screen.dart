@@ -62,19 +62,13 @@ class _HrSalaryAppraisalDetailsScreenState
   ) async {
     final provider = context.read<HrSalaryAppraisalDetailsProvider>();
     final repository = context.read<HrSalaryAppraisalRepository>();
-    final appraisalTypes = context
-        .read<HrSalaryAppraisalProvider>()
-        .appraisalTypes;
     final result = await showModalBottomSheet<Map<String, dynamic>>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
       requestFocus: false,
-      builder: (_) => SalaryAppraisalFormModal(
-        repository: repository,
-        appraisalTypes: appraisalTypes,
-        initial: details,
-      ),
+      builder: (_) =>
+          SalaryAppraisalFormModal(repository: repository, initial: details),
     );
     if (result == null || !context.mounted) return;
     final success = await provider.updateRecord(_id, result);
@@ -134,7 +128,11 @@ class _HrSalaryAppraisalDetailsScreenState
                   onPressed: () =>
                       showSalaryAppraisalRecordHistory<
                         HrSalaryAppraisalDetailsProvider
-                      >(context, recordId: _id, title: 'Employee Promotion and Appraisal'),
+                      >(
+                        context,
+                        recordId: _id,
+                        title: 'Employee Promotion and Appraisal',
+                      ),
                   icon: Icons.history_rounded,
                   color: AppTheme.secondaryColor,
                   tooltip: 'View Audit History',

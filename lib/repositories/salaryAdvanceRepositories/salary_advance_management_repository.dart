@@ -518,14 +518,17 @@ class SalaryAdvanceManagementRepository extends SalaryAdvanceRepositoryBase
   }
 
   /// Pays what is left of the advance as part of its period's approved salary,
-  /// through payroll's own mark-as-paid. Like paying an emergency record from
-  /// payroll, no `disbursement` instruction is sent, so the company's
-  /// disbursement settings choose the payment method and accounts; the payment
-  /// date defaults to today. Nothing is paid when this throws.
-  Future<SalaryAdvanceConvertResult> convertToSalaryPayment(int id) async {
+  /// through payroll's own mark-as-paid. [payment] is the pay window's
+  /// `{payment_date, disbursement}`; without it the company's disbursement
+  /// settings choose the method and accounts and it is dated today. Nothing is
+  /// paid when this throws.
+  Future<SalaryAdvanceConvertResult> convertToSalaryPayment(
+    int id, {
+    Map<String, dynamic>? payment,
+  }) async {
     final response = await apiService.post(
       ApiEndpoints.salaryAdvanceManagementConvertToSalaryPayment(id.toString()),
-      data: const <String, dynamic>{},
+      data: payment ?? const <String, dynamic>{},
       requiresAuth: true,
       backend: backend,
     );

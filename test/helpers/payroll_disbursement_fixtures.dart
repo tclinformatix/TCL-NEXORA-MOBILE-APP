@@ -4,6 +4,8 @@ import 'package:nexora/models/payroll/payroll_disbursement_settings_models.dart'
 import 'package:nexora/models/salaryAdvance/salary_advance_management_models.dart';
 import 'package:nexora/repositories/payrollRepositories/payroll_disbursement_repository.dart';
 import 'package:nexora/utils/api_exception.dart';
+import 'package:nexora/models/payroll/payroll_run_models.dart'
+    show PayrollEmergencyRecords;
 
 // ── JSON, in the shapes `payroll/disbursement/` sends ───────────────────────
 
@@ -348,6 +350,13 @@ class FakePayrollDisbursementRepository extends Fake
 
   @override
   Future<PayrollDisbursementRun> fetchRun(int runId) async => run;
+
+  /// The run's open emergency requests; empty says nothing.
+  PayrollEmergencyRecords emergencyRecords = const PayrollEmergencyRecords();
+
+  @override
+  Future<PayrollEmergencyRecords> fetchEmergencyRecords(int runId) async =>
+      emergencyRecords;
 
   /// The company's active payroll groups (the records filter).
   List<PayrollGroupOption> payrollGroups = const [];

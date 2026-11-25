@@ -2541,9 +2541,9 @@ KPI summary), `EmergencyAdvancePayoutDetailsProvider` (resolving steps), `Emerge
 - **Edit sends only what changed.** The server re-checks a sent `amount` against what the route can pay today, so an unchanged amount could
   refuse an edit to the reason alone. The screen diffs against the loaded record and does nothing if nothing changed. Edit and delete stay
   details-page-only, gated by their permission **and** `can_edit` / `can_delete` (true only while unresolved with no live advance).
-- **Resolving steps live on the details page** and follow `resolution.next_action.key`: `PAY_FROM_PAYROLL` → confirm dialog, then
-  `resolve/payroll/` (pays `resolution.pay_amount`; **no `disbursement` instruction and no payment date are sent**, so the company's settings
-  decide the method and accounts, and the date is today — there is no payroll disbursement screen in the app); `START_ADVANCE` → sheet
+- **Resolving steps live on the details page** and follow `resolution.next_action.key`: `PAY_FROM_PAYROLL` → the **single pay window**
+  (`PayrollSinglePayModal`, see *The single pay window* under Payroll Disbursement), then `resolve/payroll/` with its `{payment_date,
+  disbursement}` — no amount is sent, so the server pays `resolution.pay_amount`; `START_ADVANCE` → sheet
   (`EmergencyAdvanceStartAdvanceModal`: amount reduced to the headroom, remarks, "submit now" switch; the sheet calls `onSubmit`, which returns
   the refusal text, so errors stay in it) → `resolve/advance/`; `SUBMIT_ADVANCE` / `DISBURSE_ADVANCE` → the **Salary Advance Management**
   calls (`submitSalaryAdvance`, and `disburseSalaryAdvance` through the shared `SalaryAdvanceDisburseModal`, so the details provider mixes in
@@ -3032,6 +3032,9 @@ shared `modals/salary_increment_form_modal.dart`, `utils/salary_increment_detail
   `locations`, `departments` (with `location__name` — a department name alone repeats), `employees`. The edit form adds the record's own
   final refs to the options (they may be inactive or on a later page). HR picks company → employee; the employee's own form only the
   company (`CompanyFilterDropdown` disables itself with one) and loads their salary on open.
+- **`current-salary/` nests the employee** (`employee: {employee_id, full_name, …}` — the assignment's detail serializer, on all three
+  appraisal / increment endpoints); only HR's increment management adds `employee_department` / `employee_designation` names. A test fixture
+  with a string `employee` hid a raw-map-in-the-UI bug until 2026-11-25 — keep fixtures in the server's shape.
 - **`current-salary/` is the salary the request starts from**: HR passes `employee_id`; the employee's own takes nothing. A custom
   figure on the assignment wins over the structure's. An hourly employee has `hourly_rate` and no `base_salary`, so the card and the
   live preview speak in rates ("৳250.00 / hr"); the percentage is the same either way. An employee with no active structure is an error
@@ -3115,18 +3118,19 @@ Tests: `test/helpers/salary_appraisal_record_fixtures.dart` (a `FakeAppraisalApi
   picked one** (a slow response for the last employee must not fill the next one's form); picking another employee, clearing, changing company or a
   failed load all `clearPlacement()` first. The picks stay editable. Only the HR create form: edit and the automated *approve* form start from the
   record, and the increment endpoints send no `current_placement` (the model then has `placement == null`).
-- **HR's create / edit form takes a *Final Salary*, not a percentage** (web change of 2026-11-01, backend `final_salary` on
-  `SalaryAppraisalWriteSerializer`, write-only). The form is `Final Salary (৳)` (enabled once a salary > 0 is known, starts from the record's
-  `final_salary` on edit) and `SalaryAppraisalPreview.toward(salary, finalSalary)` derives direction, amount and `percentage` (2 dp, as the
-  server rounds). Typing a final salary **sets the Appraisal Type dropdown** to the direction (it stays editable; a contradicting pick is
-  refused with an inline error, as on the web). The payload sends `appraisal_type`, `change_by` (the derived percentage) **and**
-  `final_salary` like the web; the server then ignores the first two, derives them again, and keeps `final_salary` **exactly** (a percentage
-  would be re-rounded). An edit that sends none of them keeps the stored final salary; create with neither `change_by` nor `final_salary` is a
-  400. The **approve** form is unchanged: it still sends `change_by` (`Adjustment Rate (%)`).
-- **Validation mirrors the serializer, not the web:** create / edit — final salary ≥ 0 (a 0 is a 100% decrement), **different from the current
-  salary**, change ≥ 0.01% (the server's "too small" refusal), current salary > 0; there is no percentage cap and no separate decrement-≤-100
-  check (a final salary ≥ 0 implies it). Approve — `change_by` **> 0** (the web's approve form allows 0; the backend refuses it) and ≤ 1000
-  (the web's `max`), a decrement ≤ 100. Always: effective-to not before effective-from. Unlike increments, **a past effective date is allowed**.
+- **HR's create / edit form takes an *Action Type* and a *Final Salary*** — there is **no Appraisal Type field** (web `d47a60f61`; the app
+  caught up 2026-11-25). The server derives `change_by` and `appraisal_type` (`increment` / `decrement` / `no_change`) from `final_salary`
+  and **ignores both if sent**, so the payload carries neither: `action_type`, `final_salary`, the four finals, the dates, `exclude`.
+  Create prefills the final salary with the current one (changing employee or company clears it); edit starts from the record's. A line
+  under *Action Type* says what the action changes. The card shows `+৳4,000.00 (10.00%)` or *No salary change*.
+  The **approve** form is unchanged: it still sends `change_by` (`Adjustment Rate (%)`).
+- **Validation:** create / edit — final salary ≥ 0, current salary > 0; a **salary change** must differ from the current salary, a
+  **promotion / demotion** may keep it but must pick a **different designation** (both shown inline under their fields). Approve —
+  `change_by` **> 0** (the web's approve form allows 0; the backend refuses it) and ≤ 1000 (the web's `max`), a decrement ≤ 100. Always:
+  effective-to not before effective-from. Unlike increments, **a past effective date is allowed**.
+- **Labels follow the web per page:** `appraisal_type` (increment / decrement / no change) is **Salary Change** on HR's list filter and
+  details, and **Appraisal Type** on the automated pages (`config.automated` / the details view's `automated`). `action_type` is **Action
+  Type** (HR only in the filter).
 - **`exclude` is the company's skip list**, not an eligibility check (the web's helper text says otherwise): `true` adds the employee to
   `CompanySalaryAppraisalSettings.skip_employees` (a 400 if the company has no settings), `false` removes them. Create and update both send it;
   edit starts from the detail's `is_skipped_from_policy`.
@@ -4445,19 +4449,19 @@ hold_modals,pay_modal,pay_steps}.dart` (the existing `payroll_disbursement_modal
   - **Salary advance → salary payment** (`convert-to-salary-payment/`; *Salary Advance Management* section). Once an advance's period has an
     **approved payroll** it can no longer be disbursed and recovered from that salary, so the serializers answer `conversion {available, reason,
     amount, outstanding, undisbursed, run {id, name, period, net_salary, amount_paid}}` and `can_mark_as_paid` is `false` for it. The details page
-    shows an info banner and a **Convert to Salary Payment** app-bar action (gated on `disburse`), which confirms and POSTs an empty body — the
-    company's disbursement settings choose the method and accounts, as when an emergency record is paid from payroll (the web opens its pay window
-    instead; the app's pay sheet is bound to a run, so the defaults are used) — then re-reads. The list shows a **Convert to salary** chip and such a
-    row is **not selectable** for batch disbursement (the server refuses it in a batch); the batch sheet's rows now show the recovery period
+    shows an info banner and a **Convert to Salary Payment** app-bar action (gated on `disburse`), which opens the **single pay window** (below;
+    until 2026-11-25 it confirmed and POSTed an empty body) and sends its `{payment_date, disbursement}`, then re-reads. The list shows a
+    **Convert to salary** chip and such a row is **not selectable** for batch disbursement (the server refuses it in a batch); the batch sheet's rows now show the recovery period
     (web `bulkRows.js`). New status `CONVERTED` ("Converted to Salary", blue): *Recovery Status* reads "Paid as salary (N) — nothing to recover"
     with a full progress bar. A note in the answer (the remainder that stayed on the advance) is toasted as a warning.
   - **Salary appraisal action type** (`bcb92e62`; *Employee Promotion and Appraisals*). `action_type` = `salary_change` (default) / `promotion` /
     `demotion` says what is applied; a promotion or demotion must **change the designation** but may keep the salary, a salary change must change the
     salary. A final salary equal to the current one is now `appraisal_type: 'no_change'` (`change_by` 0) instead of a refusal. The create / edit form
-    gained an **Action** dropdown (constants, not the utils `action_types`), a designation-must-change check, the "may keep the salary" rule, and
-    sends `action_type`; the list row shows an indigo chip for a promotion or demotion, the details card an *Action* row. `appraisal_types` gained
-    `No Change`. Not built: the list's `action_type` filter, the list rows' designation titles (parsed as `current/finalDesignationTitle`), and
-    `SalaryChangeHistory.change_type` (the employee's history screen).
+    gained an **Action Type** dropdown (constants, not the utils `action_types`), a designation-must-change check, the "may keep the salary" rule, and
+    sends `action_type`; the list row shows an indigo chip for a promotion or demotion, the details card an *Action Type* row. `appraisal_types` gained
+    `No Change`. Built 2026-11-25: HR's list has an **Action Type** drawer filter (`action_type`; not on the automated list — a policy only
+    raises salaries) and a card names the move (*Designation: Engineer → Senior Engineer*) when the two titles differ.
+    `SalaryChangeHistory.change_type` is only a column and filter of the server's report; no web or app screen lists the history.
   - **Payroll group filter** (`8ba143bc1`, `1b693e4a`). The Disbursement run page's *To Pay* and *Paid* filters gained a **Payroll Group** dropdown
     (`payroll-groups/options/?company_id=` → `{id, name, employee_ids}`, shown only when the company has an active group; `records/` takes
     `payroll_group_id`, comma-separated — the app sends one). A screen filter only: the tab counts stay the whole run's. Loaded once per visit and
@@ -4466,14 +4470,22 @@ hold_modals,pay_modal,pay_steps}.dart` (the existing `payroll_disbursement_modal
     Run records sheet** (client-side on the member ids of `options/`, a **Filter** sheet that now holds the location *and* the groups).
   - **Emergency bulk create** (*Record Several Requests*), the **open-records banner** on Salary Advance Management and the **Emergency Payout
     Reports** page — see *Emergency bulk create, banner and reports* below.
-  **Seen, not built (and why):**
-  - **Payroll top-sheet lock** (`1b693e4a`, migration `0140`, command `backfill_payroll_payment_snapshot`) — the cash / bank split is frozen when a
-    run is approved; server-side, the top sheet and report just read it. **Cheque payments no longer send a cost centre** and ERP-API `ce71c61a`
-    splits the bank side per cost centre and allocates cheques (server-side; the web removed its cost-centre field, the app never had one).
-    **Same-period advances:** a new advance is blocked only while another for the same period is *not yet disbursed*
-    (`recovery_start_period` error) — the form shows the server's message already.
-  - `83e3ff6b8` / `8ab15d94` / `f4722e73` mess fooding debited (modal fix, metadata, bulk upload spec), `2aa517f03` (profile card), `ba3525be` /
-    `dc390316` (ERP-API R2 object store; `aade21ef` / `e36023d3` HRM-API's), `882e8fa6` (leave request notification text) — server-side or web-only.
+  **Third pass (2026-11-25) — the rest that applies to the app:**
+  - **Emergency banners on payroll pages:** the Disbursement **run page** shows the run-scoped banner (`for-run/`, the same
+    `PayrollEmergencyBanner` as the Payroll Run pages) on its Overview and To Pay tabs and badges the people with an open request
+    (*Emergency request*; `PayrollDisbursementDetailsProvider.emergency` / `hasEmergencyRequest`, re-read with every run fetch, silent on a
+    refusal); the Disbursement **list** shows `EmergencyOpenRecordsBanner(focus: payroll)`.
+  - **Pay window** for emergency records paid from payroll and for conversions — *The single pay window* below.
+  - **Mess fooding collections** (`83e3ff6b8`, `8ab15d94`): the collection form's employee lookup sends the header's `pay_period_id`, so people
+    who left during it are offered. The bulk template's reference sheet (`f4722e73`) is server-side.
+  - **R2 media storage** (`aade21ef`, `2aa517f03`): in production a file URL is a **signed link** (expires in an hour). Such a link
+    (`BackendConfig.isPresignedUrl`, `X-Amz-Signature`) gets **no `Authorization` header** — the auth interceptor skips it, which matters for
+    `DownloadManager` opening documents — and **no cache-buster** (`ProfileProvider.freshPictureUrl`). Never add a query parameter or header
+    to a media URL.
+  **Seen, nothing to build:** the **payroll top-sheet lock** (`1b693e4a`, migration `0140` — the cash / bank split is frozen at approval, server
+  side); **cheques no longer send a cost centre** and ERP-API `ce71c61a` splits the bank side per cost centre (the app only ever sent null);
+  the **same-period advances** rule (the form shows the server's message); ERP-API's own R2 move (`ba3525be` / `dc390316`) and HRM's
+  `e36023d3`; the leave request **notification text** (`882e8fa6`).
   Tests (first pass; the second pass's are under *Payroll Groups* and *Emergency bulk create, banner and reports*): model tests for the creation state (`cap`, `adopt_advance`, `suggested_from`, `overCapBy`), the record's over-cap fields and the
   conversion (list `isDisbursable`, `SalaryAdvanceConvertResult`); widget tests for the over-cap confirmation (create sends
   `acknowledge_over_cap`, edit returns it), the Convert action and banner (and its permission), a promotion that keeps the salary / must change the
@@ -4482,6 +4494,26 @@ hold_modals,pay_modal,pay_steps}.dart` (the existing `payroll_disbursement_modal
   (`FakeEmergencyAdvanceRepository.create/update`, `FakePayrollDisbursementRepository.fetchRecords/fetchPayrollGroups`) take the new parameters.
   Pre-existing failures unchanged (`emergency_advance_headroom_card_test` "projected payslip", `employee_id_settings` sample ID). Not exercised
   against a live backend — shapes from the serializers, the state module and the web components.
+
+- **Web / backend changes of 2026-11-24 and where they landed** (HRM-SITE `626fda240`, HRM-API `5d7142b1`, both *fix: disbursement page*;
+  built 2026-11-25):
+  - **Vouchers on the Paid tab:** `records/` rows carry `vouchers` (one per payment batch, oldest first, reversed payments left out; `[]`
+    while unpaid). `PayrollDisbursementRecord.vouchers` reuses `SalaryAdvanceVoucher`; `PayrollRecordCard(showVouchers:, onOpenVoucher:)`
+    draws a `SalaryAdvanceVoucherLink` per voucher, which opens `AppRoutes.accountingVoucherDetails` by journal entry id. The Payments and
+    Vouchers tabs still show numbers as plain text.
+  - **No future payment date:** the pay form's date picker stops at today and `PayrollBatchController.blockingReason` refuses a later date
+    (a cheque's own date may still be later — post-dated). It covers the batch form and the single pay window, as the web's one modal does.
+    The server checks only `payroll/disbursement/<run>/disburse/`; `resolve/payroll/` and `convert-to-salary-payment/` do not.
+
+### The single pay window (`lib/screens/payroll/modals/payroll_single_pay_modal.dart`)
+
+`PayrollSinglePayModal` pays **one** salary a fixed amount: an emergency record paid from payroll and an advance converted to a salary
+payment (the web opens its disbursement window with the one employee locked). It reuses `PayrollBatchController` (roster of one,
+`allowPartial: false`) and `PayrollPaymentStep(singlePayee: true)` — no bank advice and no cheque scope — seeded from the company's
+disbursement settings, with its own ERP pickers over **`PayrollDisbursementRepository`** (so the sheet needs only that repository provided).
+`onSubmit` gets `buildPayload()` **without `employee_ids` / `amounts`** — who and how much are the server's — and returns whether it went
+through; a refusal keeps the sheet open. Not offered: attaching a bank advice (the run's pay form does that). A widget test of a page that
+opens it must provide a `FakePayrollDisbursementRepository`.
 
 ### Payroll Groups (`lib/screens/payroll/payroll_group_screen.dart`)
 
@@ -4503,13 +4535,14 @@ company-as-scope drawer, search, pagination, restorable state; plus a **Status**
   employee ids*.
 - **Create / edit is the sheet's own provider *and* call** (§7's exception — a refusal has to stay next to the form that can answer it).
   `PayrollGroupFormProvider` loads `employees/?company_id=` (a plain, unpaged list: `{id, employee_id, name, location, department, group}`),
-  and on an edit `{pk}/` for the members; the picker is a searchable checkbox list (name, id, location, department) with *Select shown / Clear shown*.
+  and on an edit `{pk}/` for the members; the picker is the shared **`MultiSelectSearchableDropdown`** (chips; the sheet filters the loaded list by
+  name, id, location and department; disabled until an edit's members arrive; a member the list no longer offers stays as a chip).
   The picked ids are **employee primary keys as text** (`id`, not `employee_id`). Create takes `company`; an update never does (a group cannot move).
 - **The 409.** A save that would take someone from another group answers **HTTP 409** `{error, code: 'members_in_other_groups', conflicts: [{id,
   employee_id, name, group_id, group}]}` — *not* a 400. The repository turns it into `PayrollGroupConflictException`; the provider keeps the list
   in `conflicts`, the sheet shows an orange card ("N employees are already in another group …"), the button becomes **Move N & Save** and the next
-  `save` sends `move_existing: true`. Changing who is picked forgets the conflicts (the list of who moves would be stale). Rows already in
-  another group carry an *In <group>* chip before any save.
+  `save` sends `move_existing: true`. Changing who is picked forgets the conflicts (the list of who moves would be stale). Options already in
+  another group carry an *In <group>* chip, and a line under the field counts the picked ones.
 - **Permissions.** `view` for the list and `{pk}/`, `create` / `update` for `employees/`, `delete`, `audit-view`, `audit-view-model`. The **`options/`**
   endpoint (the filters' source) is readable with `payroll-group`, `payroll-run-management` *or* `payroll-disbursement`, so the filters work for
   people who cannot manage groups.
@@ -4541,11 +4574,12 @@ Built 2026-11-24 with the payroll groups, from `bulk_create` / `for_run` in `uti
   error}]}`, kept in `ApiException.details` and mapped back to the lines (`EmergencyAdvanceBulkRowError.byIndexFrom`).
 - **Open-records banner** (`EmergencyOpenRecordsBanner`, `utils/emergency_open_records_banner.dart`): the company's `summary/` counts — *to pay from
   payroll* (`payable_now`), *advances to disburse* (`to_disburse`, parsed since this pass), *waiting for an advance* (`needs_advance`) — as an orange card
-  above the **Salary Advance Management** list (focus `advance`: leaves the payroll one out; a `payroll` focus exists for a payroll page). **Silent**
+  above the **Salary Advance Management** list (focus `advance`: leaves the payroll one out) and the **Payroll Disbursement** list (focus
+  `payroll`). **Silent**
   without the emergency permission (the summary is refused), while loading, on any failure, or when nothing is open. A chip opens the emergency list
   **on that next step**: `EmergencyAdvancePayoutsArgs(companyId, nextAction)` is the route argument, and the list calls
-  `EmergencyAdvancePayoutsProvider.preselect` before its first load (a back-navigation restore wins over it). The run-scoped banner of the Disbursement
-  run page (`for_run/`) is not built.
+  `EmergencyAdvancePayoutsProvider.preselect` before its first load (a back-navigation restore wins over it). Run pages use the run-scoped
+  `PayrollEmergencyBanner` (`for-run/`) instead.
 - **Emergency Payout Reports** (`EmergencyPayoutReportsScreen`, route `/salary-advance/emergency-advance-payout-reports`; app-bar **Reports** icon on
   the emergency list): the Emergency Payout Register (`slug emergency-payout-register`) out of the **salary advance report catalogue**, behind the
   emergency module's own permission (the backend lets either module's permission open the catalogue, the utils and that report). It is the generic

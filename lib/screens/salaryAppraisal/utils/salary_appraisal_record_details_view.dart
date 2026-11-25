@@ -242,7 +242,7 @@ class _DetailsBody extends StatelessWidget {
         ),
         InfoRow(
           icon: Icons.workspace_premium_outlined,
-          label: 'Action',
+          label: 'Action Type',
           value: details.actionTypeDisplay.isEmpty
               ? '—'
               : details.actionTypeDisplay,
@@ -250,7 +250,7 @@ class _DetailsBody extends StatelessWidget {
         InfoRow(
           icon: salaryAppraisalTypeIcon(details.appraisalType),
           iconColor: typeColor,
-          label: 'Appraisal Type',
+          label: automated ? 'Appraisal Type' : 'Salary Change',
           valueWidget: GenericChip(
             label: details.appraisalTypeDisplay.isEmpty
                 ? '—'

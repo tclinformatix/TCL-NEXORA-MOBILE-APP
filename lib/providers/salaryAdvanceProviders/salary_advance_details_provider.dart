@@ -339,10 +339,16 @@ class SalaryAdvanceDetailsProvider extends ChangeNotifier
   /// `SalaryAdvanceConversion`). On a refusal nothing was paid and the server's
   /// message is toasted; a note about a remainder that stayed on the advance is
   /// shown as a warning.
-  Future<bool> convertToSalaryPayment(int id) async {
+  Future<bool> convertToSalaryPayment(
+    int id, {
+    Map<String, dynamic>? payment,
+  }) async {
     var success = false;
     try {
-      final result = await _repository.convertToSalaryPayment(id);
+      final result = await _repository.convertToSalaryPayment(
+        id,
+        payment: payment,
+      );
       CustomToast.showToast(
         result.note ??
             'Paid ৳${result.convertedAmount.toStringAsFixed(2)} as part of '

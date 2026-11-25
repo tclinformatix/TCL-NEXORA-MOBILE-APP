@@ -983,6 +983,9 @@ class PayrollBatchController extends ChangeNotifier {
       return '${stale.length} line(s) on this advice ask for more than is '
           'still owed. Cancel the advice and raise a new one for what is left.';
     }
+    if (_date(paymentDate).compareTo(_date(DateTime.now())) > 0) {
+      return 'The payment date cannot be in the future.';
+    }
     if (needsChequeBook) {
       return 'This batch pays someone by cheque, so a cheque book is needed '
           'on the Payment step — the cheque number comes off its next free '

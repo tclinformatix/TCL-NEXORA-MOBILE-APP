@@ -118,6 +118,7 @@ abstract class SalaryAppraisalRecordsProviderBase extends ChangeNotifier
   int? _selectedCompanyId;
   String? _selectedEmployeeId;
   String? _selectedAppraisalType;
+  String? _selectedActionType;
   String? _selectedStatus;
   String? _searchQuery;
 
@@ -135,6 +136,9 @@ abstract class SalaryAppraisalRecordsProviderBase extends ChangeNotifier
   int? get selectedCompanyId => _selectedCompanyId;
   String? get selectedEmployeeId => _selectedEmployeeId;
   String? get selectedAppraisalType => _selectedAppraisalType;
+
+  /// Promotion / demotion / salary change (HR's list offers it).
+  String? get selectedActionType => _selectedActionType;
   String? get selectedStatus => _selectedStatus;
   String? get searchQuery => _searchQuery;
 
@@ -157,6 +161,7 @@ abstract class SalaryAppraisalRecordsProviderBase extends ChangeNotifier
   bool get hasActiveFilters =>
       _selectedEmployeeId != null ||
       _selectedAppraisalType != null ||
+      _selectedActionType != null ||
       _selectedStatus != null ||
       (_searchQuery?.isNotEmpty ?? false);
 
@@ -165,6 +170,7 @@ abstract class SalaryAppraisalRecordsProviderBase extends ChangeNotifier
   int get activeFilterCount =>
       (_selectedEmployeeId != null ? 1 : 0) +
       (_selectedAppraisalType != null ? 1 : 0) +
+      (_selectedActionType != null ? 1 : 0) +
       (_selectedStatus != null ? 1 : 0);
 
   /// The status choices the utils answer carries, if the feature's status
@@ -299,6 +305,13 @@ abstract class SalaryAppraisalRecordsProviderBase extends ChangeNotifier
     await fetchRecords(page: 1);
   }
 
+  Future<void> selectActionType(String? type) async {
+    if (type == _selectedActionType) return;
+    _selectedActionType = type;
+    notifyListeners();
+    await fetchRecords(page: 1);
+  }
+
   Future<void> selectStatus(String? status) async {
     if (status == _selectedStatus) return;
     _selectedStatus = status;
@@ -311,6 +324,7 @@ abstract class SalaryAppraisalRecordsProviderBase extends ChangeNotifier
     _selectedCompanyId = _companies.firstOrNull?.id;
     _selectedEmployeeId = null;
     _selectedAppraisalType = null;
+    _selectedActionType = null;
     _selectedStatus = null;
     _searchQuery = null;
     _filterEmployees.reset();
@@ -385,6 +399,7 @@ abstract class SalaryAppraisalRecordsProviderBase extends ChangeNotifier
         companyId: companyId,
         employeeId: _selectedEmployeeId,
         appraisalType: _selectedAppraisalType,
+        actionType: _selectedActionType,
         status: _selectedStatus,
         search: _searchQuery,
         page: page,
@@ -489,6 +504,7 @@ abstract class SalaryAppraisalRecordsProviderBase extends ChangeNotifier
       'company': _selectedCompanyId,
       'employee': _selectedEmployeeId,
       'appraisalType': _selectedAppraisalType,
+      'actionType': _selectedActionType,
       'status': _selectedStatus,
       'search': _searchQuery,
     };
@@ -499,6 +515,7 @@ abstract class SalaryAppraisalRecordsProviderBase extends ChangeNotifier
     _selectedCompanyId = state['company'] as int?;
     _selectedEmployeeId = state['employee'] as String?;
     _selectedAppraisalType = state['appraisalType'] as String?;
+    _selectedActionType = state['actionType'] as String?;
     _selectedStatus = state['status'] as String?;
     _searchQuery = state['search'] as String?;
     _restoredPage = state['page'] as int?;
@@ -527,6 +544,7 @@ abstract class SalaryAppraisalRecordsProviderBase extends ChangeNotifier
     _selectedCompanyId = null;
     _selectedEmployeeId = null;
     _selectedAppraisalType = null;
+    _selectedActionType = null;
     _selectedStatus = null;
     _searchQuery = null;
     _filterEmployees.reset();

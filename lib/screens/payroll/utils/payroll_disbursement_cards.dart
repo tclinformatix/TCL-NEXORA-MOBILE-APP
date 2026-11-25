@@ -6,6 +6,8 @@ import '../../../widgets/general/chips.dart';
 import '../../../widgets/general/text_item_display_widgets.dart';
 import 'payroll_disbursement_utils.dart';
 import 'payroll_disbursement_widgets.dart';
+import '../../salaryAdvance/utils/salary_advance_details_tabs.dart'
+    show SalaryAdvanceVoucherLink;
 
 const _cardShape = RoundedSuperellipseBorder(
   borderRadius: BorderRadius.all(Radius.circular(16)),
@@ -156,11 +158,23 @@ class PayrollRecordCard extends StatelessWidget {
   final bool showOwed;
   final bool showPaymentDate;
 
+  /// An emergency request is open for this salary; paying it settles it.
+  final bool hasEmergencyRequest;
+
+  /// The vouchers the salary was paid against (the Paid tab).
+  final bool showVouchers;
+
+  /// Opens a voucher in Accounting, by its journal entry id.
+  final ValueChanged<String>? onOpenVoucher;
+
   const PayrollRecordCard({
     super.key,
     required this.record,
     this.showOwed = true,
     this.showPaymentDate = false,
+    this.hasEmergencyRequest = false,
+    this.showVouchers = false,
+    this.onOpenVoucher,
   });
 
   @override
@@ -189,6 +203,12 @@ class PayrollRecordCard extends StatelessWidget {
                   fontSize: labelStyle?.fontSize,
                 ),
                 PayrollSalaryStateChip(record: record),
+                if (hasEmergencyRequest)
+                  GenericChip(
+                    label: 'Emergency request',
+                    color: Colors.orange,
+                    fontSize: labelStyle?.fontSize,
+                  ),
               ],
             ),
             Text(
@@ -245,6 +265,29 @@ class PayrollRecordCard extends StatelessWidget {
                   ),
               ],
             ),
+            if (showVouchers)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 6,
+                children: [
+                  Text('Voucher:', style: labelStyle),
+                  Expanded(
+                    child: record.vouchers.isEmpty
+                        ? Text('—', style: labelStyle)
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            spacing: 4,
+                            children: [
+                              for (final voucher in record.vouchers)
+                                SalaryAdvanceVoucherLink(
+                                  voucher: voucher,
+                                  onOpen: onOpenVoucher,
+                                ),
+                            ],
+                          ),
+                  ),
+                ],
+              ),
             if (record.hasBankAccount)
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,

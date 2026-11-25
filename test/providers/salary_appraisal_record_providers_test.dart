@@ -220,12 +220,14 @@ void main() {
 
       await provider.selectEmployee('TCL002');
       await provider.selectAppraisalType('decrement');
+      await provider.selectActionType('promotion');
       await provider.selectStatus('true');
       await provider.handleSearch(' bilal ');
 
       final last = repo.listQueries.last;
       expect(last['employee_id'], 'TCL002');
       expect(last['appraisal_type'], 'decrement');
+      expect(last['action_type'], 'promotion');
       expect(last['status'], 'true');
       expect(last['search'], 'bilal');
       expect(provider.hasActiveFilters, isTrue);

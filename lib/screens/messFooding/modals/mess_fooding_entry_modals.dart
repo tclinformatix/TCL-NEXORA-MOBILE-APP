@@ -330,6 +330,7 @@ class MessFoodingCollectionFormModal extends StatelessWidget {
       create: (context) => MessFoodingCollectionFormProvider(
         repository: context.read<MessFoodingCollectionRepository>(),
         companyId: companyId,
+        payPeriodId: entryContext.payPeriod?.id,
       ),
       child: _MessFoodingCollectionForm(
         entryContext: entryContext,

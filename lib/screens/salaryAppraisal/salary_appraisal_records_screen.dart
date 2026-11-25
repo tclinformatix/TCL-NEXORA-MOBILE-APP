@@ -507,12 +507,32 @@ class _SalaryAppraisalRecordsScreenState<
                     _employeeSearchController.clear();
                   },
                 ),
+                // A policy only raises salaries, so there is no action to
+                // filter an automated appraisal by.
+                if (!_config.automated)
+                  EntityFilterDropdown<SalaryTypeChoice>(
+                    isDense: true,
+                    label: 'Action Type',
+                    icon: Icons.work_history_outlined,
+                    width: width,
+                    defaultValue: 'All Actions',
+                    items: defaultSalaryAppraisalActionTypes,
+                    displayText: (type) => type.label,
+                    idOf: (type) => type.value,
+                    selectedId: provider.selectedActionType,
+                    onChanged: (value) =>
+                        provider.selectActionType(value as String?),
+                  ),
                 EntityFilterDropdown<SalaryTypeChoice>(
                   isDense: true,
-                  label: 'Appraisal Type',
+                  // The web's names: HR's list calls it Salary Change (it
+                  // also has an Action Type), the automated one does not.
+                  label: _config.automated ? 'Appraisal Type' : 'Salary Change',
                   icon: Icons.compare_arrows_rounded,
                   width: width,
-                  defaultValue: 'All Appraisal Types',
+                  defaultValue: _config.automated
+                      ? 'All Appraisal Types'
+                      : 'All Salary Changes',
                   items: provider.appraisalTypes,
                   displayText: (type) => type.label,
                   idOf: (type) => type.value,

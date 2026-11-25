@@ -263,8 +263,7 @@ class _PayrollAdvicesTabState extends State<PayrollAdvicesTab>
 /// The accrual recognises the salary expense and is posted once, on approval;
 /// a disbursement voucher settles it and there is one per payment batch. A
 /// voucher is raised Submitted and moves no ledger balance until finance posts
-/// it. Retrying a failed posting, and opening a voucher in accounting, belong
-/// to screens the app does not have yet.
+/// it. Voucher numbers are plain text here; the Paid tab's chips open them.
 class PayrollVouchersTab extends StatelessWidget {
   const PayrollVouchersTab({super.key});
 

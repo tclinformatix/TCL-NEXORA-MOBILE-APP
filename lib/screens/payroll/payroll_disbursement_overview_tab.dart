@@ -10,6 +10,7 @@ import '../../widgets/forms/custom_text_form_field.dart';
 import '../../widgets/general/chips.dart';
 import '../../widgets/general/modal_header_sliver_app_bar.dart';
 import '../attendance/widgets/analytics_kpi_tile.dart';
+import 'payroll_run_overview_tab.dart' show PayrollEmergencyBanner;
 import 'utils/payroll_disbursement_utils.dart';
 import 'utils/payroll_disbursement_widgets.dart';
 
@@ -61,6 +62,10 @@ class PayrollDisbursementOverviewTab extends StatelessWidget {
                   'This run is ${run.statusDisplay}. Only an approved run can '
                   'be paid; its history is shown in the tabs.',
             ),
+            const SizedBox(height: 12),
+          ],
+          if (provider.emergency != null) ...[
+            PayrollEmergencyBanner(records: provider.emergency!),
             const SizedBox(height: 12),
           ],
           _runCard(context, run),

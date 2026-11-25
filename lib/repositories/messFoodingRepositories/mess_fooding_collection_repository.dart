@@ -13,9 +13,12 @@ class MessFoodingCollectionRepository extends MessFoodingRepositoryBase {
 
   /// `GET …/mess-fooding-debited-util/?company_id=X&employee=true` — the
   /// company's active employees, paged and searchable with `employee_search`.
+  /// With [payPeriodId] those who left during that period are offered too (they
+  /// still ate); without one the server uses every open period.
   /// [pageParams] is a previous page's `nextPageQueryParams`.
   Future<MessFoodingCollectionUtilsResponse> fetchEmployees({
     required int companyId,
+    int? payPeriodId,
     String? search,
     Map<String, dynamic>? pageParams,
   }) async {
@@ -25,6 +28,7 @@ class MessFoodingCollectionRepository extends MessFoodingRepositoryBase {
         queryParams: {
           'company_id': companyId,
           'employee': true,
+          'pay_period_id': ?payPeriodId,
           if (search != null && search.isNotEmpty) 'employee_search': search,
           ...?pageParams,
         },

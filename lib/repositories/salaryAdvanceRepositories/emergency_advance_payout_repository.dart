@@ -300,14 +300,17 @@ class EmergencyAdvancePayoutRepository extends SalaryAdvanceRepositoryBase {
   /// payroll (the amount the resolution's `pay_amount` names), through payroll's
   /// own mark-as-paid, which posts the accounting voucher first.
   ///
-  /// Like the web client when nothing is overridden, no `disbursement`
-  /// instruction is sent, so the company's disbursement settings decide the
-  /// payment method and accounts; the payment date defaults to today and the
-  /// payslip e-mail to on. Nothing is paid when this throws.
-  Future<EmergencyAdvancePayoutDetail> resolveViaPayroll(int id) async {
+  /// [payment] is the pay window's `{payment_date, disbursement}`. Without it
+  /// the company's disbursement settings decide the method and accounts and
+  /// the payment is dated today; the payslip e-mail defaults to on. Nothing is
+  /// paid when this throws.
+  Future<EmergencyAdvancePayoutDetail> resolveViaPayroll(
+    int id, {
+    Map<String, dynamic>? payment,
+  }) async {
     final response = await apiService.post(
       ApiEndpoints.emergencyAdvancePayoutResolvePayroll(id.toString()),
-      data: const <String, dynamic>{},
+      data: payment ?? const <String, dynamic>{},
       requiresAuth: true,
       backend: backend,
     );

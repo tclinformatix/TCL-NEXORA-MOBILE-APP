@@ -481,22 +481,33 @@ class SalaryIncrementCurrentSalary {
     this.placement,
   });
 
+  /// All three `current-salary/` endpoints answer with the salary assignment's
+  /// detail, where `employee` is an object (`{employee_id, full_name, …}`).
+  /// Only HR's increment management adds the department and designation names;
+  /// HR's appraisals carry them in `current_placement` instead.
   factory SalaryIncrementCurrentSalary.fromJson(Map<String, dynamic> json) {
     final structure = _map(json['salary_structure']);
+    final employee = json['employee'];
+    final placement = json['current_placement'] is Map<String, dynamic>
+        ? SalaryIncrementCurrentPlacement.fromJson(
+            json['current_placement'] as Map<String, dynamic>,
+            // The assignment's own structure stands in when the placement
+            // names none.
+            fallbackStructure: SalaryIncrementRef.tryParse(
+              json['salary_structure'],
+              'structure_name',
+            ),
+          )
+        : null;
     return SalaryIncrementCurrentSalary(
-      placement: json['current_placement'] is Map<String, dynamic>
-          ? SalaryIncrementCurrentPlacement.fromJson(
-              json['current_placement'] as Map<String, dynamic>,
-              // The assignment's own structure stands in when the placement
-              // names none.
-              fallbackStructure: SalaryIncrementRef.tryParse(
-                json['salary_structure'],
-                'structure_name',
-              ),
-            )
-          : null,
-      employeeName: json['employee_full_name'] as String? ?? '',
-      employeeId: json['employee']?.toString(),
+      placement: placement,
+      employeeName:
+          json['employee_full_name'] as String? ??
+          _map(employee)['full_name']?.toString() ??
+          '',
+      employeeId: employee is Map
+          ? _map(employee)['employee_id']?.toString()
+          : employee?.toString(),
       structureName:
           json['structure_name'] as String? ??
           structure['structure_name'] as String? ??
@@ -508,8 +519,12 @@ class SalaryIncrementCurrentSalary {
       hourlyRate: _asNullableDouble(json['hourly_rate']),
       salaryType: json['salary_type']?.toString() ?? '',
       effectiveFrom: _asDate(json['effective_from']),
-      department: json['employee_department']?.toString(),
-      designation: json['employee_designation']?.toString(),
+      department:
+          json['employee_department']?.toString() ??
+          placement?.department?.label,
+      designation:
+          json['employee_designation']?.toString() ??
+          placement?.designation?.label,
     );
   }
 

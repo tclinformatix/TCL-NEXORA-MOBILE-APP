@@ -1237,6 +1237,11 @@ void main() {
           find.text('Remaining disbursement budget: ৳10,000.00'),
           findsOneWidget,
         );
+        // The header's period is named, so people who left in it are offered.
+        expect(
+          fakes.collection.employeeQueries.single['pay_period_id'],
+          isNotNull,
+        );
 
         await _pick(tester, 'Select Employee', 'EMP-002 - John Roe');
         await tester.enterText(_field('Amount (৳)'), '75.5');
