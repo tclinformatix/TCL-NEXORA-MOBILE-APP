@@ -761,10 +761,10 @@ const Map<String, dynamic> featurePriorities = {
         'priority': 3,
         'label': 'Role Management',
       },
-      'role-permissions': {
-        'priority': 4,
-        'label': 'Role Permissions',
-      },
+      // 'role-permissions': {
+      //   'priority': 4,
+      //   'label': 'Role Permissions',
+      // },
     },
   },
 };

@@ -118,6 +118,8 @@ import '../screens/businessAndCompany/company_designation_details_screen.dart';
 import '../screens/businessAndCompany/company_designation_screen.dart';
 import '../screens/businessAndCompany/company_relationship_details_screen.dart';
 import '../screens/businessAndCompany/company_relationship_screen.dart';
+import '../screens/permissions/role_details_screen.dart';
+import '../screens/permissions/role_management_screen.dart';
 import '../screens/businessAndCompany/employee_id_settings_details_screen.dart';
 import '../screens/businessAndCompany/employee_id_settings_screen.dart';
 import '../screens/businessAndCompany/company_location_details_screen.dart';
@@ -239,6 +241,10 @@ class AppRoutes {
       '/business-company/employee-id-settings/details';
   static const String companyRelationship =
       '/business-company/company-relationship';
+  // Permissions
+  static const String roleManagement = '/permissions/role-management';
+  static const String roleDetails = '/permissions/role-management/details';
+
   static const String companyRelationshipDetails =
       '/business-company/company-relationship/details';
 
@@ -585,6 +591,14 @@ class AppRoutes {
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
       };
     }
+    if (groupKey == 'permissions') {
+      return switch (featureName) {
+        // A role's permissions live on its page, as on the web, so both
+        // entries open the role list.
+        'role-management' || 'role-permissions' => AppRoutes.roleManagement,
+        _ => featureRoute(groupKey: groupKey, featureName: featureName),
+      };
+    }
     if (groupKey == 'employees') {
       return switch (featureName) {
         'employee-list' => AppRoutes.employeesEmployeeList,
@@ -855,6 +869,12 @@ class AppRoutes {
     companyRelationshipDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments as int;
       return CompanyRelationshipDetailsScreen(relationshipId: args);
+    },
+    roleManagement: (context) => const RoleManagementScreen(),
+    roleDetails: (context) {
+      final args =
+          ModalRoute.of(context)?.settings.arguments as RoleDetailsArgs;
+      return RoleDetailsScreen(args: args);
     },
     dashboardApprovalReports: (context) =>
         const DashboardApprovalReportsScreen(),

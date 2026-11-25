@@ -49,6 +49,45 @@ class ApiEndpoints {
   static const String checkBulkPermissions =
       '$permissionCheckBaseUrl/bulk-check/';
 
+  // Role management (`role-management` for the record, `role-permissions` for
+  // what a role grants, its data scope and bulk access).
+  static const String roleBaseUrl = '$permissionBaseUrl/role';
+  static const String roleFetch = '$roleBaseUrl/fetch-all/';
+  static const String roleCreate = '$roleBaseUrl/create/';
+  static String roleUpdate(int pk) => '$roleBaseUrl/$pk/update/';
+  static String roleDelete(int pk) => '$roleBaseUrl/$pk/delete/';
+  static String roleDeleteImpact(int pk) => '$roleBaseUrl/$pk/delete-impact/';
+  static String roleHistoryById(int pk) => '$roleBaseUrl/$pk/get-history/';
+  static const String roleModelHistory = '$roleBaseUrl/get-model-history/';
+
+  static const String permissionMatrix =
+      '$permissionBaseUrl/permission/matrix/';
+  static const String rolePermissionSetMatrix =
+      '$permissionBaseUrl/role-permission/set-matrix/';
+  static const String rolePermissionGrantAll =
+      '$permissionBaseUrl/role-permission/grant-all/';
+  static const String rolePermissionRevokeAll =
+      '$permissionBaseUrl/role-permission/revoke-all/';
+  static const String permissionBulkOperationFetch =
+      '$permissionBaseUrl/bulk-operation/fetch-all/';
+  static String permissionBulkOperationUndo(int pk) =>
+      '$permissionBaseUrl/bulk-operation/$pk/undo/';
+  static const String permissionAccessLog =
+      '$permissionCheckBaseUrl/access-log/';
+
+  static const String permissionDirectory =
+      '$permissionBaseUrl/permission/directory/';
+  static const String permissionScopeOptions =
+      '$permissionBaseUrl/permission/scope-options/';
+  static const String userRoleBulkAssign =
+      '$permissionBaseUrl/user-role/bulk-assign/';
+  static String roleScopeByRole(int roleId) =>
+      '$permissionBaseUrl/role-extended-permission/by-role/$roleId/';
+  static const String roleScopeAssign =
+      '$permissionBaseUrl/role-extended-permission/assign/';
+  static const String roleScopeRemove =
+      '$permissionBaseUrl/role-extended-permission/remove/';
+
   // Dashboard endpoints
 
   // Approval Reports

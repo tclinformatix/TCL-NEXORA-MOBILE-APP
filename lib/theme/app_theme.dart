@@ -371,6 +371,13 @@ class AppTheme {
     })
   );
 
+  static final ListTileThemeData defaultListTileThemeData = ListTileThemeData(
+    visualDensity: VisualDensity.compact,
+    leadingAndTrailingTextStyle: defaultTextTheme.labelLarge,
+    titleTextStyle: defaultTextTheme.bodyMedium,
+    subtitleTextStyle: defaultTextTheme.labelLarge
+  );
+
   static final SwitchThemeData defaultSwitchTheme = SwitchThemeData(
     trackOutlineWidth: WidgetStateProperty.resolveWith<double?>((Set<WidgetState> states) {
       if (states.contains(WidgetState.disabled)) {
@@ -569,9 +576,7 @@ class AppTheme {
       textStyle: defaultTextTheme.bodySmall,
     ),
 
-    listTileTheme: const ListTileThemeData(
-      visualDensity: VisualDensity.compact,
-    ),
+    listTileTheme: defaultListTileThemeData,
 
     cardTheme: defaultCardTheme,
     dialogTheme: defaultDialogTheme,
@@ -649,9 +654,7 @@ class AppTheme {
       ),
     ),
 
-    listTileTheme: const ListTileThemeData(
-      visualDensity: VisualDensity.compact,
-    ),
+    listTileTheme: defaultListTileThemeData,
 
     cardTheme: defaultCardTheme.copyWith(
       color: secondaryBackgroundColorDark,

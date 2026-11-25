@@ -209,6 +209,7 @@ import 'providers/businessCompanyProviders/company_designation_provider.dart';
 import 'providers/businessCompanyProviders/company_location_details_provider.dart';
 import 'providers/businessCompanyProviders/company_relationship_details_provider.dart';
 import 'providers/businessCompanyProviders/company_relationship_provider.dart';
+import 'providers/permissionProviders/role_management_provider.dart';
 import 'providers/businessCompanyProviders/company_location_provider.dart';
 import 'providers/businessCompanyProviders/company_provider.dart';
 import 'providers/businessCompanyProviders/employee_id_settings_details_provider.dart';
@@ -220,6 +221,7 @@ import 'repositories/businessCompanyRepositories/company_department_type_reposit
 import 'repositories/businessCompanyRepositories/company_designation_repository.dart';
 import 'repositories/businessCompanyRepositories/company_location_repository.dart';
 import 'repositories/businessCompanyRepositories/company_relationship_repository.dart';
+import 'repositories/permissionRepositories/role_management_repository.dart';
 import 'repositories/businessCompanyRepositories/company_repository.dart';
 import 'repositories/businessCompanyRepositories/employee_id_settings_repository.dart';
 import 'repositories/businessCompanyRepositories/industry_repository.dart';
@@ -560,6 +562,11 @@ Future<void> main() async {
           create: (context) => CompanyDepartmentBulkRepository(
             apiService: context.read<ApiService>(),
             downloadManager: context.read<DownloadManager>(),
+          ),
+        ),
+        Provider(
+          create: (context) => RoleManagementRepository(
+            apiService: context.read<ApiService>(),
           ),
         ),
         Provider(
@@ -1142,6 +1149,11 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => CompanyDepartmentDetailsProvider(
             repository: context.read<CompanyDepartmentRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => RoleManagementProvider(
+            repository: context.read<RoleManagementRepository>(),
           ),
         ),
         ChangeNotifierProvider(

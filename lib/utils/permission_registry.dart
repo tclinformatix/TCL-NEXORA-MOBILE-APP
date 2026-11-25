@@ -243,6 +243,10 @@ class PermissionAction {
   static const lockUnlockAttendance = "lock_unlock_attendance";
   static const createHRMUser = "create_hrm_user";
   static const locationPermission = "location-permission";
+
+  /// Handing out, or stripping, the whole catalogue at once (roles and users).
+  static const grantAll = "grant-all";
+  static const revokeAll = "revoke-all";
   static const auditView = "audit-view";
   static const auditViewModel = "audit-view-model";
   static const disburse = "disburse";

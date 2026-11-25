@@ -4918,6 +4918,40 @@ one file, then was broken up into:
 
 ---
 
+### Role Management (`lib/screens/permissions/`)
+
+Feature key `role-management` for the record; **what a role grants is `role-permissions`** (web: one page, two keys). Built
+from the web's `permissions/role-management/` pages and `permissions/components/`, and `HRM-API/manage_permissions/`.
+
+- **Two permission keys, split per action.** List, create, edit, delete: `role-management`. The role page is gated on
+  `role-permissions:view`; its tabs on `role-permissions` (`create|update` for the grid, `location-permission` to *add*
+  scope, `delete` to *remove* it, `grant-all` / `revoke-all`), members on `employee-role-assign:create`, and the access
+  log on `role-permissions|employee-permissions:audit-view-model`. The web gates two of these more loosely and gets 403s.
+- **The `role-permissions` sidebar entry opens the same list**, as the web's redirect page does.
+- **No details route a role manager may call** (`fetch-role` is restricted): the page reads
+  `role/fetch-all/?include_inactive=true` and finds its id. With `page`, the same route answers one page plus `summary`
+  totals that ignore the filters (the KPI tiles, which double as filters).
+- **Staged edits, applied together** (grid, members, scope): a tab holds a diff, shows `RoleStagedChangesBar`, confirms, then
+  writes; `PopScope` on the page asks before discarding. Its back button must call `maybePop()`, since `pop()` skips
+  `PopScope`. `PermissionDraft` keeps each cell's starting state, so a search that hides a feature keeps its change.
+- **A grid on a phone**: module headings that open onto feature cards with one toggle per available action; the web's column
+  toggles are a menu sheet. `permission/matrix/?compact=1` omits unavailable cells. The summary tab reads the same answer.
+- **A details page with pinned search fields and bottom bars** needs a header that never collapses
+  (`CustomSliverAppBar(floating: false, snap: false, pinned: true, isTitleCollapsible: false)`), or they slide under it.
+- **Route-scoped providers** (details, matrix, members, scope) are created by the screen; only the repository and list
+  provider are in `main.dart`. Sheets are handed the repository.
+- **Bulk grant / revoke** always dry-runs first; "every role" needs the server's phrase typed; revoke needs a reason. Each
+  run is a restore point; undo answers 409 with `conflicts` when later runs touched the same roles, and `force` overrides.
+- **Delete** reads `delete-impact/` first and asks for the role's name when someone would lose access. System roles offer
+  neither edit nor delete; system and inactive roles refuse scope changes.
+- **`bulk-assign` succeeds with `failures`** (an employee with no login, say) — report them.
+- **Backend gap (2026-11-25):** `role/get-model-history/` passes `request` to `audit.utils.get_model_class_history`, whose
+  signature no longer takes it (commit `b234988a`), so the model history sheet will show an error until fixed server-side.
+
+**Files:** `models/permissions/`, `repositories/permissionRepositories/role_management_repository.dart`,
+`providers/permissionProviders/`, `screens/permissions/`. Tests: `test/{models,providers,widgets}/role_management_*`,
+`test/helpers/role_management_fixtures.dart`.
+
 ## 13. Exemplar File Map
 
 For a grouped, API-driven reports landing page shared across features, use
