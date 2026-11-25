@@ -139,8 +139,8 @@ optionally a tabbed details page). This is the exact sequence used to build the 
   call with a `PermissionCheckRequest(feature, action)` per action needed, then a `switch` over the
   results setting one bool field per permission, then `notifyListeners()`.
 - Screens call this in `initState`'s post-frame callback, `await`ed, before fetching any data — and
-  again in pull-to-refresh. Always pass `forceRefresh: true` from screens (permissions can change
-  server-side between visits).
+  again in pull-to-refresh. Always pass `forceRefresh: true` from screens: with the live channel up (below)
+  it is served from the cache, and without it it asks the server.
 - Gate the UI on `hasViewPermission`, rendering `NoPermissionDialog(requiredPermission: PermissionCheckRequest(feature, PermissionAction.view))`
   when false. `NoPermissionDialog` is a plain `AlertDialog`-shaped widget — render it directly as a
   child (inside a `SliverFillRemaining`/`Center`), not via `showDialog`.
@@ -154,6 +154,25 @@ optionally a tabbed details page). This is the exact sequence used to build the 
   older list screens (`WorkshiftsScreen`, `AttendanceSettingsScreen`, `RequisitionListScreen`) still
   have the un-gated version and *may* exhibit the same flash; fix it if you touch one of them, don't
   go out of your way to fix others proactively.
+
+### Live permission sync (built 2026-11-25)
+
+- **The server pushes, the app doesn't ask.** `PermissionVersionSocket` (`lib/services/permission_version_socket.dart`, `dart:io`
+  WebSocket) opens HRM's notifications socket — `ws(s)://<hrm host>/ws/notifications/?ticket=…`, the ticket from `POST
+  /auth/ws-ticket/` (single use, 60 s; never the access token in the URL) — and reads only `{"type": "permission_version",
+  "version": N}`, sent on every (re)connect and on any role / grant edit. It pings `{"action": "ping"}` every 25 s, drops a silent
+  connection and reconnects with a growing, jittered delay (2 → 60 s). The same socket carries notifications, if the app ever wants them.
+- **`PermissionSync`** (`widgets/general/`, wraps `MaterialApp`) runs it while someone is signed in and the app is in front; a
+  superuser gets none.
+- **`PermissionsProvider`** trusts its cache while the socket is up *and* the cache was read at the version last pushed *and* it is
+  under 15 minutes old (a dated grant starts or ends without any write, so nothing is pushed). Then `forceRefresh` checks and
+  `AppShell`'s `ensureLoaded(force: true)` make **no request**. A new version re-reads the feature list and every cached pair in the
+  background (no `loading` state), after a 0.3 – 1 s random wait. **Not live ⇒ the old behaviour**, so a server or network without
+  websockets loses nothing.
+- **Open screens**: providers copy answers into their own flags, so `PermissionReload` (wrapped round every signed-in route in
+  `AppRoutes.routes`) rebuilds a screen from scratch when a pair *it asked about* changed — after any sheet / dialog over it closes,
+  keeping the filters it bound with `AppNavigation.bindState`. Screens pushed with a bare `MaterialPageRoute` aren't wrapped.
+- **Tests**: `test/helpers/permission_sync_fixtures.dart` (`FakeGrants`, `LivePermissions` — `refreshDelay: Duration.zero`).
 
 ---
 
@@ -1168,8 +1187,8 @@ See the [Attendance Records case study](#attendance-records-file-split) and
   a row (or tapping outside) closes it. For multi-select that appends live, see
   `MultiSelectSearchableDropdown` / `MultiSelectPickerSheet` (wrap the sheet's `builder` in a
   `Consumer<YourProvider>`).
-- **A list screen loses its scroll position after you push a detail page and come back.** Every new `AppShell`
-  forces a permissions reload (`ensureLoaded(force: true)` in its `initState`), which flips
+- **A list screen loses its scroll position after you push a detail page and come back.** Without the live permission
+  channel (§3), every new `AppShell` forces a permissions reload (`ensureLoaded(force: true)` in its `initState`), which flips
   `featureDataUiStatus` to loading; every `AppShell` underneath is watching it and swaps its body for the
   "Loading permissions..." spinner, disposing the list's `CustomScrollView` and its offset. Give the scroll view
   a `PageStorageKey` (`key: PageStorageKey('<feature>_<route>')`) so the offset is saved in the route's
@@ -4410,7 +4429,8 @@ hold_modals,pay_modal,pay_steps}.dart` (the existing `payroll_disbursement_modal
     pushes `{"type": "permission_version", "version": N}` to the `perm_version` group of the notifications socket, and the socket sends the
     current version on every (re)connect and answers a client `{"action": "ping"}` with `{"type": "pong"}` (a heartbeat so Cloudflare does not
     close an idle socket and every tab re-fetch a `ws-ticket`). It replaces the web tabs' polling of `permission-check/version/`, which the
-    host's abuse filter flagged from one office address. **The app has no notifications socket and does not poll that endpoint** — it reads
+    host's abuse filter flagged from one office address. *Superseded the same week: the app now listens too — §3, Live permission sync.*
+    At the time it had no notifications socket and did not poll that endpoint — it read
     permissions through `permission-check/feature-permissions/` (`PermissionsProvider`, `forceRefresh` after a change) — so there is nothing to
     swap. If a notification socket is ever added: connect with a `ws-ticket`, ping on an interval well under ~100 s, and treat a pushed
     `version` different from the cached one as "drop the permission cache".

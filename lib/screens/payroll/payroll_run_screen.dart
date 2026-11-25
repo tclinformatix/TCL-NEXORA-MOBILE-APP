@@ -600,7 +600,7 @@ class _PayrollRunScreenState extends State<PayrollRunScreen> {
     return [
       ?alert,
       SliverPadding(
-        padding: const EdgeInsets.only(top: 6, bottom: 72),
+        padding: const EdgeInsets.only(bottom: 72),
         sliver: SliverList.builder(
           itemCount: provider.runs.length,
           itemBuilder: (context, index) {

@@ -1,3 +1,4 @@
+import 'package:nexora/widgets/general/permission_reload.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/screens/accounting/accounting_configuration.dart';
 import 'package:nexora/screens/accounting/chart_of_accounts.dart';
@@ -788,7 +789,25 @@ class AppRoutes {
     return 'Feature';
   }
 
+  /// Pages that are reached signed out and ask about no permissions.
+  static const Set<String> _signedOutRoutes = {
+    splash,
+    login,
+    signup,
+    verifyEmail,
+    resetPassword,
+  };
+
+  /// Every named route. A signed-in screen is wrapped so that it is rebuilt
+  /// when a permission it asked about changes while it is open.
   static Map<String, WidgetBuilder> get routes => {
+    for (final entry in _screens.entries)
+      entry.key: _signedOutRoutes.contains(entry.key)
+          ? entry.value
+          : (context) => PermissionReload(builder: entry.value),
+  };
+
+  static Map<String, WidgetBuilder> get _screens => {
     splash: (context) => const SplashScreen(),
     login: (context) => const LoginScreen(),
     signup: (context) => const SignupScreen(),

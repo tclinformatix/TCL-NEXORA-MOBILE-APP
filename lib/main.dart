@@ -22,6 +22,7 @@ import 'package:nexora/repositories/assetManagementRepositories/asset_maintenanc
 import 'package:nexora/repositories/assetManagementRepositories/asset_meter_reading_repository.dart';
 import 'package:nexora/repositories/assetManagementRepositories/asset_repository.dart';
 import 'package:nexora/providers/permissions_provider.dart';
+import 'package:nexora/widgets/general/permission_sync.dart';
 import 'package:nexora/providers/common_properties_provider.dart';
 import 'package:nexora/providers/profile_provider.dart';
 import 'package:nexora/repositories/profile_repository.dart';
@@ -1653,22 +1654,24 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final themeProvider = context.watch<ThemeProvider>();
 
-    return ToastificationWrapper(
-      child: MaterialApp(
-        title: 'Nexora',
-        debugShowCheckedModeBanner: false,
-        navigatorKey: AppRoutes.navigatorKey,
-        navigatorObservers: [ClearFocusObserver()],
-        themeMode: themeProvider.themeMode,
-        theme: AppTheme.lightTheme,
-        themeAnimationCurve: Curves.easeInOut,
-        themeAnimationDuration: const Duration(milliseconds: 400),
-        darkTheme: AppTheme.darkTheme,
-        initialRoute: AppRoutes.splash,
-        routes: AppRoutes.routes,
-        onGenerateRoute: AppRoutes.onGenerateRoute,
-        builder: (context, child) =>
-            _TextScaleOverride(child: _KeyboardAvoider(child: child)),
+    return PermissionSync(
+      child: ToastificationWrapper(
+        child: MaterialApp(
+          title: 'Nexora',
+          debugShowCheckedModeBanner: false,
+          navigatorKey: AppRoutes.navigatorKey,
+          navigatorObservers: [ClearFocusObserver()],
+          themeMode: themeProvider.themeMode,
+          theme: AppTheme.lightTheme,
+          themeAnimationCurve: Curves.easeInOut,
+          themeAnimationDuration: const Duration(milliseconds: 400),
+          darkTheme: AppTheme.darkTheme,
+          initialRoute: AppRoutes.splash,
+          routes: AppRoutes.routes,
+          onGenerateRoute: AppRoutes.onGenerateRoute,
+          builder: (context, child) =>
+              _TextScaleOverride(child: _KeyboardAvoider(child: child)),
+        ),
       ),
     );
   }

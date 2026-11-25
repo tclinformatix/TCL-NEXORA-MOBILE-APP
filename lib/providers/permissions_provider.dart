@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:developer';
+import 'dart:math' show Random;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/repositories/permissions_repository.dart';
@@ -30,7 +32,180 @@ class PermissionsProvider extends ChangeNotifier {
   static const int _maxAutoRetries = 3;
   static const Duration _retryCooldown = Duration(seconds: 8);
 
-  PermissionsProvider({required PermissionsRepository repository}) : _repository = repository;
+  PermissionsProvider({
+    required PermissionsRepository repository,
+    DateTime Function()? clock,
+    Duration? refreshDelay,
+  }) : _repository = repository,
+       _clock = clock ?? DateTime.now,
+       _fixedRefreshDelay = refreshDelay;
+
+  // ── Live sync ──────────────────────────────────────────────────────────────
+  //
+  // The server pushes its permission version over a WebSocket
+  // (`PermissionVersionSocket`). While that channel works and the cached
+  // answers belong to the version it last reported, they are the truth:
+  // `forceRefresh` checks are served from the cache and opening a screen asks
+  // the server nothing. A new version re-reads everything cached, in the
+  // background. Without the channel the provider behaves as if this didn't
+  // exist.
+
+  /// A grant with a start or end date takes effect without any write, so no
+  /// version is pushed for it; answers older than this are read again. The
+  /// server's own cache has the same backstop.
+  static const Duration _trustFor = Duration(minutes: 15);
+  static const Duration _refreshRetry = Duration(seconds: 15);
+
+  final DateTime Function() _clock;
+  final Duration? _fixedRefreshDelay;
+
+  /// The server's version as last pushed; null while the channel is down.
+  int? _liveVersion;
+
+  /// The version the cached answers were read at, and when.
+  int? _syncedVersion;
+  DateTime? _syncedAt;
+
+  /// Bumped when the version moves, so an answer already on its way is not
+  /// cached over a newer one.
+  int _generation = 0;
+
+  Timer? _refreshTimer;
+  bool _isRefreshing = false;
+
+  int _revision = 0;
+  Set<String> _changed = const {};
+  int _querySequence = 0;
+  final Map<String, int> _queriedAt = <String, int>{};
+
+  bool get isLive => _liveVersion != null;
+
+  bool get _isExpired {
+    final at = _syncedAt;
+    return at == null || _clock().difference(at) >= _trustFor;
+  }
+
+  bool get _isCurrent => isLive && _syncedVersion == _liveVersion && !_isExpired;
+
+  /// Counts the times a live refresh found that answers had changed.
+  int get revision => _revision;
+
+  /// A point in the sequence of permission questions, for [changeAffects].
+  int get queryMark => _querySequence;
+
+  /// Whether the latest change touched anything asked about since [mark], i.e.
+  /// whether a screen opened then has something to redraw.
+  bool changeAffects(int mark) => _changed.any((key) => (_queriedAt[key] ?? 0) > mark);
+
+  static String _pairKey(String feature, String action) => '$feature:$action';
+
+  void _markQueried(String feature, String action) {
+    _queriedAt[_pairKey(feature, action)] = ++_querySequence;
+  }
+
+  /// The channel reported [version]: on connecting, and on every change.
+  void applyPermissionVersion(int version) {
+    if (_liveVersion != null && _liveVersion != version) _generation++;
+    _liveVersion = version;
+    if (_syncedVersion == version && !_isExpired) return;
+    _scheduleRefresh();
+  }
+
+  /// The channel is gone: changes would be missed, so ask the server again.
+  void endLiveSync() {
+    _liveVersion = null;
+    _refreshTimer?.cancel();
+  }
+
+  void _scheduleRefresh([Duration? delay]) {
+    _refreshTimer?.cancel();
+    _refreshTimer = Timer(
+      // A short random wait: one edit can push several versions, and every
+      // phone hears of it at the same moment.
+      delay ??
+          _fixedRefreshDelay ??
+          Duration(milliseconds: 300 + Random().nextInt(700)),
+      () => unawaited(_refreshFromServer()),
+    );
+  }
+
+  /// Reads the feature list and every cached answer again without leaving the
+  /// loaded state, so the screens on show stay up.
+  Future<void> _refreshFromServer() async {
+    final version = _liveVersion;
+    if (version == null || _isRefreshing) return;
+
+    final userId = _loadedUserId;
+    if (_isSuperUser) {
+      _syncedVersion = version;
+      _syncedAt = _clock();
+      return;
+    }
+    // Nothing loaded yet: the load itself compares versions when it ends.
+    if (userId == null || _featureDataUiStatus != DataUiStatus.loaded) return;
+
+    _isRefreshing = true;
+    var failed = false;
+    try {
+      final features = await _repository.fetchAllFeaturePermissions(userId: userId);
+      final pairs = <String, PermissionCheckRequest>{
+        for (final feature in _collectAllowedFeatureKeys(features))
+          _pairKey(feature, PermissionAction.view): PermissionCheckRequest(
+            feature,
+            PermissionAction.view,
+          ),
+        for (final entry in _featureActionCache.entries)
+          for (final action in entry.value.keys)
+            _pairKey(entry.key, action): PermissionCheckRequest(entry.key, action),
+      };
+      final results = pairs.isEmpty
+          ? const <PermissionResult>[]
+          : await _repository.bulkCheckPermissions(
+              requests: pairs.values.toList(growable: false),
+              userId: userId,
+              companyId: _permissionCacheCompanyId,
+            );
+      // Signed out, or someone else signed in, meanwhile.
+      if (_loadedUserId != userId) return;
+
+      final changed = <String>{};
+      for (final result in results) {
+        final before = _getCachedPermission(feature: result.feature, action: result.action);
+        if (before != null && before != result.allowed) {
+          changed.add(_pairKey(result.feature, result.action));
+        }
+        _cachePermissionResult(result);
+      }
+      _features = features;
+      _syncedVersion = version;
+      _syncedAt = _clock();
+      if (changed.isNotEmpty) {
+        _changed = changed;
+        _revision++;
+      }
+      notifyListeners();
+    } catch (e) {
+      // The answers already held stay; until this succeeds they aren't
+      // trusted, so screens go on asking the server.
+      failed = true;
+      log(e.toString(), name: 'PermissionsProvider.refreshFromServer');
+    } finally {
+      _isRefreshing = false;
+    }
+
+    if (_liveVersion == null) return;
+    if (failed) {
+      _scheduleRefresh(_refreshRetry);
+    } else if (_liveVersion != _syncedVersion) {
+      _scheduleRefresh();
+    }
+  }
+
+  @override
+  void dispose() {
+    _refreshTimer?.cancel();
+    super.dispose();
+  }
 
   DataUiStatus get featureDataUiStatus => _featureDataUiStatus;
 
@@ -146,17 +321,19 @@ class PermissionsProvider extends ChangeNotifier {
       return true;
     }
 
-    if (!forceRefresh) {
+    _markQueried(feature, action);
+    if (!forceRefresh || _isCurrent) {
       final cached = _getCachedPermission(feature: feature, action: action);
       if (cached != null) return cached;
     }
 
+    final generation = _generation;
     final result = await _repository.checkPermission(
       request: PermissionCheckRequest(feature, action),
       userId: userId,
       companyId: companyId,
     );
-    _cachePermissionResult(result);
+    if (generation == _generation) _cachePermissionResult(result);
     return result.allowed;
   }
 
@@ -199,8 +376,9 @@ class PermissionsProvider extends ChangeNotifier {
 
     for (var i = 0; i < requests.length; i++) {
       final req = requests[i];
+      _markQueried(req.feature, req.action);
 
-      if (!forceRefresh) {
+      if (!forceRefresh || _isCurrent) {
         final cached = _getCachedPermission(feature: req.feature, action: req.action);
         if (cached != null) {
           results[i] = PermissionResult(
@@ -224,6 +402,7 @@ class PermissionsProvider extends ChangeNotifier {
     }
 
     if (missing.isNotEmpty) {
+      final generation = _generation;
       final fetched = await _repository.bulkCheckPermissions(
         requests: missing,
         userId: userId,
@@ -232,7 +411,7 @@ class PermissionsProvider extends ChangeNotifier {
 
       for (var i = 0; i < fetched.length && i < missingIndexes.length; i++) {
         final r = fetched[i];
-        _cachePermissionResult(r);
+        if (generation == _generation) _cachePermissionResult(r);
         results[missingIndexes[i]] = r;
       }
     }
@@ -263,6 +442,17 @@ class PermissionsProvider extends ChangeNotifier {
 
   Future<void> ensureLoaded({required bool isSuperUser, required String userId, bool force = false}) async {
     _isSuperUser = isSuperUser;
+
+    // Every screen asks for a reload as it opens. With nothing that could have
+    // changed unnoticed, what is loaded stands.
+    if (force &&
+        _featureDataUiStatus == DataUiStatus.loaded &&
+        _loadedUserId == userId &&
+        (isSuperUser || isLive)) {
+      if (!isSuperUser && !_isCurrent) _scheduleRefresh();
+      return;
+    }
+
     if (isSuperUser) {
       _featureDataUiStatus = DataUiStatus.loading;
       _featurePermissionsErrorMessage = null;
@@ -329,6 +519,7 @@ class PermissionsProvider extends ChangeNotifier {
     _loadedUserId = userId;
     notifyListeners();
 
+    final versionAtStart = _liveVersion;
     try {
       final list = await _repository.fetchAllFeaturePermissions(userId: userId);
       // log(
@@ -345,6 +536,9 @@ class PermissionsProvider extends ChangeNotifier {
       _featurePermissionsRetryCount = 0;
       _featurePermissionsLastFailureAt = null;
       _featureDataUiStatus = DataUiStatus.loaded;
+      _syncedVersion = versionAtStart;
+      _syncedAt = _clock();
+      if (isLive && _liveVersion != versionAtStart) _scheduleRefresh();
       notifyListeners();
     } on ApiException catch (e) {
       _featureDataUiStatus = DataUiStatus.error;
@@ -382,6 +576,11 @@ class PermissionsProvider extends ChangeNotifier {
     _permissionCacheCompanyId = null;
     _featurePermissionsRetryCount = 0;
     _featurePermissionsLastFailureAt = null;
+    endLiveSync();
+    _syncedVersion = null;
+    _syncedAt = null;
+    _changed = const {};
+    _queriedAt.clear();
     notifyListeners();
   }
 }

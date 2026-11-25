@@ -11,6 +11,9 @@ class ApiEndpoints {
   static const String resendVerification = '$authBaseUrl/resend-verification/';
   static const String tokenRefresh = '$authBaseUrl/token/refresh/';
 
+  /// A one-minute, single-use ticket to open the HRM WebSocket with.
+  static const String websocketTicket = '$authBaseUrl/ws-ticket/';
+
   static const String passwordResetRequest =
       '$authBaseUrl/password-reset/request/';
   static const String passwordResetConfirm =

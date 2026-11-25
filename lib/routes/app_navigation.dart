@@ -112,6 +112,19 @@ class AppNavigation {
     _pendingState = null;
   }
 
+  /// For a screen about to be rebuilt in place (its permissions changed):
+  /// takes its filters now, so that its next [bindState] gets them back as it
+  /// would on back navigation. Does nothing for a screen that bound none.
+  static void keepStateForReload(String route) {
+    if (_stateRoute != route) return;
+    _captureCurrentState();
+    final current = history.current;
+    final state = current?.route == route ? current?.state : null;
+    _stateRoute = null;
+    _stateSources.clear();
+    _pendingState = state == null ? null : (route: route, state: state);
+  }
+
   /// Called by a list screen once it has run `resetDataAndState()` and before
   /// its first fetch. Registers [capture], which is asked for the screen's
   /// filters when the user navigates away, and returns the snapshot taken when

@@ -395,7 +395,7 @@ class _PayrollDisbursementScreenState extends State<PayrollDisbursementScreen> {
     }
     return [
       SliverPadding(
-        padding: const EdgeInsets.only(top: 6, bottom: 24),
+        padding: const EdgeInsets.only(bottom: 24),
         sliver: SliverList.builder(
           itemCount: provider.runs.length,
           itemBuilder: (context, index) {
