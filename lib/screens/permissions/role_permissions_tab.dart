@@ -135,29 +135,44 @@ class _RolePermissionsTabState extends State<RolePermissionsTab>
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
-      builder: (sheetContext) => ListenableBuilder(
-        listenable: matrix,
-        builder: (context, _) => CustomScrollView(
-          shrinkWrap: true,
-          slivers: [
-            ModalHeaderSliverAppBar(
-              icon: Icons.checklist_rounded,
-              title: 'An action on all listed features',
-              onClose: () => Navigator.pop(sheetContext),
-            ),
-            SliverList.list(
-              children: [
-                for (final action in matrix.shown?.actions ?? const [])
-                  CheckboxListTile(
-                    dense: true,
-                    title: Text(action.label),
-                    value: matrix.isActionFullyGranted(action.name),
-                    onChanged: (value) =>
-                        matrix.setAction(action.name, value == true),
+      requestFocus: false,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: EdgeInsets.only(
+            left: 16,
+            right: 16,
+            top: 8,
+            bottom: MediaQuery.of(sheetContext).viewInsets.bottom + 8,
+          ),
+          child: ListenableBuilder(
+            listenable: matrix,
+            builder: (context, _) => CustomScrollView(
+              shrinkWrap: true,
+              slivers: [
+                ModalHeaderSliverAppBar(
+                  icon: Icons.checklist_rounded,
+                  title: 'An action on all listed features',
+                  onClose: () => Navigator.pop(sheetContext),
+                ),
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  sliver: SliverList.list(
+                    children: [
+                      for (final action in matrix.shown?.actions ?? const [])
+                        CheckboxListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(action.label),
+                          value: matrix.isActionFullyGranted(action.name),
+                          onChanged: (value) =>
+                              matrix.setAction(action.name, value == true),
+                        ),
+                    ],
                   ),
+                ),
               ],
             ),
-          ],
+          ),
         ),
       ),
     );

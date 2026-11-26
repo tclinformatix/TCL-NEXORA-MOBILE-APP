@@ -89,22 +89,15 @@ class AuditHistoryTimelineList extends StatelessWidget {
   }
 }
 
-class _AuditHistoryTimelineTile extends StatelessWidget {
-  final AuditHistoryTimelineItem item;
-  final bool isLast;
+/// The field-level changes of one audit entry: field, old value and new value,
+/// in a tinted box with a divider between changes. Shared so that any list of
+/// changes reads the same as the audit history.
+class AuditHistoryChangesTable extends StatelessWidget {
+  final List<AuditHistoryChange> changes;
 
-  const _AuditHistoryTimelineTile({required this.item, required this.isLast});
+  const AuditHistoryChangesTable({super.key, required this.changes});
 
-  String getPrettyJson(String unformattedText) {
-    try {
-      final decodedJson = jsonDecode(unformattedText);
-      return const JsonEncoder.withIndent("    ").convert(decodedJson);
-    } catch (e) {
-      return unformattedText;
-    }
-  }
-
-  Widget getValueDisplay({
+  Widget _valueDisplay({
     required String label,
     required String unformattedValue,
     required TextStyle labelStyle,
@@ -172,14 +165,14 @@ class _AuditHistoryTimelineTile extends StatelessWidget {
             valueStyle: valueStyle,
           ),
           const SizedBox(width: 10),
-          getValueDisplay(
+          _valueDisplay(
             label: 'Old Value',
             unformattedValue: oldValue,
             labelStyle: labelStyle!,
             valueStyle: valueStyle!.copyWith(color: AppTheme.dangerColor),
           ),
           const SizedBox(width: 10),
-          getValueDisplay(
+          _valueDisplay(
             label: 'New Value',
             unformattedValue: newValue,
             labelStyle: labelStyle,
@@ -194,7 +187,8 @@ class _AuditHistoryTimelineTile extends StatelessWidget {
     );
   }
 
-  Widget _changesTable(BuildContext context, List<AuditHistoryChange> changes) {
+  @override
+  Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.only(top: 4),
@@ -217,6 +211,13 @@ class _AuditHistoryTimelineTile extends StatelessWidget {
             ),
     );
   }
+}
+
+class _AuditHistoryTimelineTile extends StatelessWidget {
+  final AuditHistoryTimelineItem item;
+  final bool isLast;
+
+  const _AuditHistoryTimelineTile({required this.item, required this.isLast});
 
   @override
   Widget build(BuildContext context) {
@@ -279,7 +280,7 @@ class _AuditHistoryTimelineTile extends StatelessWidget {
               Text(item.summary!, style: textTheme.labelLarge),
               const SizedBox(height: 6),
             ],
-            _changesTable(context, item.changesMade),
+            AuditHistoryChangesTable(changes: item.changesMade),
           ],
         ),
       ),

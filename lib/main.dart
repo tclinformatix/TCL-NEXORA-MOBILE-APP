@@ -209,6 +209,8 @@ import 'providers/businessCompanyProviders/company_designation_provider.dart';
 import 'providers/businessCompanyProviders/company_location_details_provider.dart';
 import 'providers/businessCompanyProviders/company_relationship_details_provider.dart';
 import 'providers/businessCompanyProviders/company_relationship_provider.dart';
+import 'providers/permissionProviders/role_access_log_provider.dart';
+import 'providers/permissionProviders/role_bulk_operations_provider.dart';
 import 'providers/permissionProviders/role_management_provider.dart';
 import 'providers/businessCompanyProviders/company_location_provider.dart';
 import 'providers/businessCompanyProviders/company_provider.dart';
@@ -1153,6 +1155,16 @@ Future<void> main() async {
         ),
         ChangeNotifierProvider(
           create: (context) => RoleManagementProvider(
+            repository: context.read<RoleManagementRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => RoleBulkOperationsProvider(
+            repository: context.read<RoleManagementRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => RoleAccessLogProvider(
             repository: context.read<RoleManagementRepository>(),
           ),
         ),

@@ -216,16 +216,19 @@ class _RoleManagementScreenState extends State<RoleManagementScreen> {
     await provider.refreshList();
   }
 
+  /// An undo there changes what roles grant, so the list is re-read on the way
+  /// back.
   Future<void> _openOperations() async {
     final provider = context.read<RoleManagementProvider>();
-    final changed = await showRoleBulkOperationsModal(
-      context,
-      repository: provider.repository,
-      canUndo: (kind) => kind == 'REVOKE_ALL'
-          ? provider.hasRevokeAllPermission
-          : provider.hasGrantAllPermission,
+    await AppRoutes.navigatorKey.currentState?.pushNamed(
+      AppRoutes.roleBulkOperations,
     );
-    if (changed && mounted) await provider.refreshList();
+    if (!mounted || provider.listStatus == DataUiStatus.initial) return;
+    await provider.refreshList();
+  }
+
+  void _openAccessLog() {
+    AppRoutes.navigatorKey.currentState?.pushNamed(AppRoutes.roleAccessLog);
   }
 
   // ── Build ─────────────────────────────────────────────────────────────────
@@ -464,7 +467,7 @@ class _RoleManagementScreenState extends State<RoleManagementScreen> {
     const system = RoleManagementProvider.systemType;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
       child: Column(
         spacing: 8,
         children: [
@@ -557,8 +560,7 @@ class _RoleManagementScreenState extends State<RoleManagementScreen> {
         ),
       if (provider.hasAccessLogPermission)
         PopupMenuItem(
-          onTap: () =>
-              showAccessLogModal(context, repository: provider.repository),
+          onTap: _openAccessLog,
           child: const _MenuRow(
             icon: Icons.fact_check_outlined,
             label: 'Access Change Log',
@@ -723,10 +725,9 @@ class RoleListCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final color = roleColor(role);
 
     return Card(
-      margin: const EdgeInsets.symmetric(vertical: 4),
+      margin: const EdgeInsets.symmetric(vertical: 6),
       shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(14)),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
@@ -734,16 +735,6 @@ class RoleListCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 10,
           children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: ShapeDecoration(
-                color: color.withAlpha(35),
-                shape: RoundedSuperellipseBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-              child: Icon(roleIcon(role), size: 20, color: color),
-            ),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -761,7 +752,7 @@ class RoleListCard extends StatelessWidget {
                     role.description.trim().isEmpty
                         ? 'No description'
                         : role.description,
-                    maxLines: 2,
+                    maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.labelLarge,
                   ),
@@ -843,22 +834,17 @@ class _SummaryTile extends StatelessWidget {
               children: [
                 Icon(icon, size: 20, color: color),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '$value',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.labelMedium,
-                      ),
-                    ],
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelLarge,
+                  ),
+                ),
+                Text(
+                  '$value',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
               ],

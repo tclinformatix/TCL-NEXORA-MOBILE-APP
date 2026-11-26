@@ -823,6 +823,13 @@ permission/data-driven *dynamic* tabs instead of a fixed set):
 - Each tab is its **own** `Scaffold` (its own `floatingActionButton`/`bottomNavigationBar`) nested
   inside the `TabBarView` — this is the standard, working pattern for per-tab FABs/pagination bars in
   this codebase, not a hack.
+- **A tab with a fixed search field or controls above its list can't sit under that `NestedScrollView`:**
+  it has no overlap handling, so the body (search field and all) scrolls under the pinned header, and a
+  non-collapsing header does not prevent it. Use `CustomScrollView(primary: false, physics:
+  NeverScrollableScrollPhysics(), slivers: [CustomSliverAppBar(...), SliverLayoutBuilder → SliverToBoxAdapter(
+  SizedBox(height: viewportMainAxisExtent - precedingScrollExtent, child: TabBarView))])`. Not
+  `SliverFillRemaining`, which keeps a scroll range that focusing a field can move. Reference:
+  `role_details_screen.dart`; test it by scrolling a long list and asserting the field has not moved.
 - "Details" tab: read-only `InfoCard`/`InfoRow` sections + a FAB for Edit/Delete/Audit History (each
   gated on its own permission). Edit reuses the list screen's create/update form modal.
 - A paginated related-list tab (e.g. "Assigned Employees"): identical shape to a list screen's body —
@@ -942,7 +949,10 @@ Shape (see `WorkshiftFormModal` in `workshifts_screen.dart`, `AttendanceSettings
 - `isEdit` + optional `xId`/`initialData` constructor params select create vs. edit mode. Edit mode
   fetches its own full detail on open if the list/caller only has summary data (see the Workshifts
   case study for the tradeoff here).
-- `SafeArea(child: Padding(bottom: MediaQuery.of(context).viewInsets.bottom + 8, child: CustomScrollView(slivers: [ModalHeaderSliverAppBar(...), ...form fields...])))`.
+- **The frame of every sheet** (forms, confirmations, pickers): `SafeArea(child: Padding(padding:
+  EdgeInsets.only(left: 16, right: 16, top: 8, bottom: MediaQuery.of(context).viewInsets.bottom + 8), child:
+  CustomScrollView(slivers: [ModalHeaderSliverAppBar(...), ...])))`. The frame owns the side padding, so
+  slivers inside add only vertical padding (usually `symmetric(vertical: 16)`).
 - Submit button calls a local `_submit()` that does field-by-field validation via
   `CustomToast.showToast(msg, type: ToastType.warning)` + early return (not a `Form`/`FormState`
   validator chain, for these multi-section modals — though `Form`+`GlobalKey<FormState>` is used
@@ -4927,7 +4937,8 @@ from the web's `permissions/role-management/` pages and `permissions/components/
   `role-permissions:view`; its tabs on `role-permissions` (`create|update` for the grid, `location-permission` to *add*
   scope, `delete` to *remove* it, `grant-all` / `revoke-all`), members on `employee-role-assign:create`, and the access
   log on `role-permissions|employee-permissions:audit-view-model`. The web gates two of these more loosely and gets 403s.
-- **The `role-permissions` sidebar entry opens the same list**, as the web's redirect page does.
+- **No `role-permissions` sidebar entry** (commented out in `featurePriorities`); `resolveRoute` still maps it to the
+  role list, as the web's redirect page does.
 - **No details route a role manager may call** (`fetch-role` is restricted): the page reads
   `role/fetch-all/?include_inactive=true` and finds its id. With `page`, the same route answers one page plus `summary`
   totals that ignore the filters (the KPI tiles, which double as filters).
@@ -4936,10 +4947,15 @@ from the web's `permissions/role-management/` pages and `permissions/components/
   `PopScope`. `PermissionDraft` keeps each cell's starting state, so a search that hides a feature keeps its change.
 - **A grid on a phone**: module headings that open onto feature cards with one toggle per available action; the web's column
   toggles are a menu sheet. `permission/matrix/?compact=1` omits unavailable cells. The summary tab reads the same answer.
-- **A details page with pinned search fields and bottom bars** needs a header that never collapses
-  (`CustomSliverAppBar(floating: false, snap: false, pinned: true, isTitleCollapsible: false)`), or they slide under it.
-- **Route-scoped providers** (details, matrix, members, scope) are created by the screen; only the repository and list
-  provider are in `main.dart`. Sheets are handed the repository.
+- **Role page:** tabs Summary, Permissions, Members, Data Scope, pinned search fields and apply bars (see the header
+  pitfall under [Details screen](#details-screen-with-tabs)). History is the usual `AuditHistoryByIdModal`, opened from
+  the summary's expandable FAB. No refresh button: each tab pulls to refresh. Grant all is green, revoke all red.
+- **Bulk Operations and Access Change Log are screens**, pushed from the list's app bar menu and shaped like list screens
+  (`AppShell`, back arrow, `PaginationNavigationWidget`, own permission check). The log has search, and its action
+  dropdown and "Changed By" field are in the end drawer. The operations endpoint has no search or filters.
+- **Field changes outside audit history** use `AuditHistoryChangesTable` (`widgets/general/audit_history_timeline_list.dart`).
+- **Route-scoped providers** (details, matrix, members, scope) are created by the screen; the repository and the three
+  list providers (roles, operations, access log) are in `main.dart`. Sheets are handed the repository.
 - **Bulk grant / revoke** always dry-runs first; "every role" needs the server's phrase typed; revoke needs a reason. Each
   run is a restore point; undo answers 409 with `conflicts` when later runs touched the same roles, and `force` overrides.
 - **Delete** reads `delete-impact/` first and asks for the role's name when someone would lose access. System roles offer

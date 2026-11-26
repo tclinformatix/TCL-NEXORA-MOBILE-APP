@@ -1,16 +1,26 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/models/permissions/role_access_models.dart';
 import 'package:nexora/models/permissions/role_models.dart';
 import 'package:nexora/providers/authProviders/auth_provider.dart';
+import 'package:nexora/providers/permissionProviders/role_access_log_provider.dart';
+import 'package:nexora/providers/permissionProviders/role_bulk_operations_provider.dart';
 import 'package:nexora/providers/permissionProviders/role_management_provider.dart';
 import 'package:nexora/providers/permissions_provider.dart';
 import 'package:nexora/repositories/permissionRepositories/role_management_repository.dart';
 import 'package:nexora/routes/app_routes.dart';
+import 'package:nexora/screens/permissions/role_access_log_screen.dart';
+import 'package:nexora/screens/permissions/role_bulk_operations_screen.dart';
 import 'package:nexora/screens/permissions/role_details_screen.dart';
 import 'package:nexora/screens/permissions/role_management_screen.dart';
+import 'package:nexora/utils/api_exception.dart';
 import 'package:nexora/utils/permission_registry.dart';
+import 'package:nexora/widgets/filters/entity_filter_dropdown.dart';
+import 'package:nexora/widgets/forms/custom_text_form_field.dart';
+import 'package:nexora/widgets/general/audit_history_timeline_list.dart';
 import 'package:nexora/widgets/general/expandable_fab.dart';
 import 'package:nexora/widgets/general/no_permission.dart';
+import 'package:nexora/widgets/general/pagination_navigation_widget.dart';
 import 'package:nexora/widgets/general/timeline_entry.dart';
 import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
@@ -35,6 +45,12 @@ Widget _app({
       Provider<RoleManagementRepository>.value(value: repo),
       ChangeNotifierProvider(
         create: (_) => RoleManagementProvider(repository: repo),
+      ),
+      ChangeNotifierProvider(
+        create: (_) => RoleBulkOperationsProvider(repository: repo),
+      ),
+      ChangeNotifierProvider(
+        create: (_) => RoleAccessLogProvider(repository: repo),
       ),
     ],
     child: ToastificationWrapper(
@@ -108,6 +124,29 @@ void _ignoreRenderOverflow() {
   };
   addTearDown(() => FlutterError.onError = original);
 }
+
+/// One of the pushed log screens, over a blank page so back has somewhere to go.
+Future<FakeRoleRepository> _openScreen(
+  WidgetTester tester,
+  Widget screen, {
+  FakeRoleRepository? repository,
+  Set<String> denied = const {},
+}) async {
+  _window(tester);
+  final repo = repository ?? FakeRoleRepository();
+  await tester.pumpWidget(
+    _app(repo: repo, denied: denied, home: const Scaffold()),
+  );
+  AppRoutes.navigatorKey.currentState!.push(
+    MaterialPageRoute<void>(builder: (_) => screen),
+  );
+  await tester.pumpAndSettle();
+  return repo;
+}
+
+/// The field a hint belongs to.
+Finder _field(String hint) =>
+    find.byWidgetPredicate((w) => w is CustomTextFormField && w.hint == hint);
 
 Future<void> _settleToasts(WidgetTester tester) async {
   await tester.pump();
@@ -221,41 +260,28 @@ void main() {
       await _settleToasts(tester);
     });
 
-    testWidgets('the operations log undoes a change', (tester) async {
+    testWidgets('the logs are screens of their own', (tester) async {
       final repo = await _openList(tester);
 
-      await tester.tap(find.byTooltip('Access actions'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Bulk Operations'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(OutlinedButton, 'Undo'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(ElevatedButton, 'Undo'));
-      await tester.pumpAndSettle();
-
-      expect(repo.calls, contains('undo 7'));
-
-      // Closing the sheet re-reads the list behind it.
-      final reads = repo.listQueries.length;
-      await tester.tap(find.byTooltip('Close'));
-      await tester.pumpAndSettle();
-      expect(repo.listQueries.length, reads + 1);
-      await _settleToasts(tester);
-    });
-
-    testWidgets('the access log lists changes', (tester) async {
-      final repo = await _openList(tester);
-
-      await tester.tap(find.byTooltip('Access actions'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Access Change Log'));
-      await tester.pumpAndSettle();
-
-      expect(find.textContaining("Granted 'view'"), findsOneWidget);
-
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Revoked'));
-      await tester.pumpAndSettle();
-      expect(repo.calls.last, 'log 1 REVOKE');
+      for (final (label, route) in [
+        ('Bulk Operations', AppRoutes.roleBulkOperations),
+        ('Access Change Log', AppRoutes.roleAccessLog),
+      ]) {
+        _opened.clear();
+        final reads = repo.listQueries.length;
+        await tester.tap(find.byTooltip('Access actions'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+        expect(_opened.single.name, route);
+        AppRoutes.navigatorKey.currentState!.pop();
+        await tester.pumpAndSettle();
+        // Only an undo can change the roles behind.
+        expect(
+          repo.listQueries.length,
+          route == AppRoutes.roleBulkOperations ? reads + 1 : reads,
+        );
+      }
     });
 
     testWidgets('without view there is only the notice', (tester) async {
@@ -280,6 +306,8 @@ void main() {
 
       expect(find.textContaining('This is a system role'), findsOneWidget);
       expect(find.byType(ExpandableFab), findsNothing);
+      expect(find.byTooltip('View Role History'), findsOneWidget);
+      expect(find.byTooltip('Edit Role'), findsNothing);
     });
 
     testWidgets('a role that is gone says so', (tester) async {
@@ -371,14 +399,91 @@ void main() {
       await _settleToasts(tester);
     });
 
-    testWidgets('history is read when its tab opens', (tester) async {
-      await _openDetails(tester, tab: RoleDetailsTab.history);
+    testWidgets('history opens in a sheet from the summary', (tester) async {
+      await _openDetails(tester);
+      expect(
+        find.descendant(
+          of: find.byType(TabBar),
+          matching: find.text('History'),
+        ),
+        findsNothing,
+      );
 
+      // The expandable FAB: open it, then take the history action.
+      await tester.tap(find.byType(FloatingActionButton).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('View Role History'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Role History'), findsOneWidget);
       // The shared timeline keeps an entry's headline behind a tap.
       await tester.tap(find.byType(TimelineEntry));
       await tester.pumpAndSettle();
       expect(find.text('Role created'), findsOneWidget);
     });
+
+    testWidgets('the app bar has no refresh and a green grant all', (
+      tester,
+    ) async {
+      await _openDetails(tester);
+
+      expect(find.byTooltip('Refresh'), findsNothing);
+      final grant = tester.widget<IconButton>(
+        find.widgetWithIcon(IconButton, Icons.verified_user_outlined),
+      );
+      expect(grant.color, Colors.green);
+    });
+
+    for (final (tab, hint, row) in [
+      (RoleDetailsTab.members, 'Search by name, ID or department…', 'Person 4'),
+      (RoleDetailsTab.scope, 'Search companies and locations…', 'Company 4'),
+    ]) {
+      testWidgets('the ${tab.label} list scrolls under a fixed search field', (
+        tester,
+      ) async {
+        final repo = FakeRoleRepository()
+          ..directory = [
+            for (var i = 0; i < 60; i++) employee('E$i', 'Person $i'),
+          ]
+          ..scopeOptions = ScopeOptions(
+            companies: [
+              for (var i = 0; i < 60; i++)
+                ScopeCompany(id: i, name: 'Company $i'),
+            ],
+          );
+        // From a scrolled summary too: nothing may carry over to the header.
+        await _openDetails(tester, repository: repo);
+        tester.view.physicalSize = const Size(420, 700);
+        await tester.pumpAndSettle();
+        await tester.drag(find.text('Overview'), const Offset(0, -300));
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(
+          find.descendant(
+            of: find.byType(TabBar),
+            matching: find.text(tab.label),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.descendant(
+            of: find.byType(TabBar),
+            matching: find.text(tab.label),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final field = _field(hint);
+        final before = tester.getTopLeft(field).dy;
+        final tabsBottom = tester.getBottomLeft(find.byType(TabBar)).dy;
+        expect(before, greaterThanOrEqualTo(tabsBottom));
+
+        await tester.drag(find.text(row), const Offset(0, -500));
+        await tester.pumpAndSettle();
+
+        expect(find.text(row), findsNothing);
+        expect(tester.getTopLeft(field).dy, before);
+      });
+    }
 
     testWidgets('an inactive role keeps its scope read-only', (tester) async {
       final repo = FakeRoleRepository()
@@ -389,6 +494,142 @@ void main() {
       await tester.tap(find.text('Globex'));
       await tester.pump();
       expect(find.widgetWithText(ElevatedButton, 'Apply'), findsNothing);
+    });
+  });
+
+  group('bulk operations screen', () {
+    testWidgets('lists the runs with the pagination bar and undoes one', (
+      tester,
+    ) async {
+      final repo = await _openScreen(tester, const RoleBulkOperationsScreen());
+
+      expect(find.text('#7'), findsOneWidget);
+      expect(find.text('Reason: Cleanup'), findsOneWidget);
+      expect(find.byType(PaginationNavigationWidget), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Undo'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Undo'));
+      await tester.pumpAndSettle();
+
+      expect(repo.calls, contains('undo 7'));
+      await _settleToasts(tester);
+    });
+
+    testWidgets('a conflicting undo can be forced', (tester) async {
+      final repo = FakeRoleRepository()
+        ..undoConflict = ApiException(
+          statusCode: 409,
+          message: 'Later changes',
+          details: {
+            'conflicts': [
+              {'id': 8, 'operation': 'GRANT_ALL'},
+            ],
+          },
+        );
+      await _openScreen(
+        tester,
+        const RoleBulkOperationsScreen(),
+        repository: repo,
+      );
+
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Undo'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Undo'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('#8 grant all'), findsOneWidget);
+      await tester.tap(find.text('Force undo'));
+      await tester.pumpAndSettle();
+
+      expect(repo.calls, contains('undo 7 force'));
+      await _settleToasts(tester);
+    });
+
+    testWidgets('without a bulk permission there is only the notice', (
+      tester,
+    ) async {
+      final repo = await _openScreen(
+        tester,
+        const RoleBulkOperationsScreen(),
+        denied: {PermissionAction.grantAll, PermissionAction.revokeAll},
+      );
+
+      expect(find.byType(NoPermissionDialog), findsOneWidget);
+      expect(repo.calls, isEmpty);
+    });
+  });
+
+  group('access log screen', () {
+    testWidgets('a card opens its changes as audit history shows them', (
+      tester,
+    ) async {
+      await _openScreen(tester, const RoleAccessLogScreen());
+
+      expect(find.textContaining("Granted 'view'"), findsOneWidget);
+      expect(find.byType(PaginationNavigationWidget), findsOneWidget);
+      expect(find.byType(ChoiceChip), findsNothing);
+      expect(find.byType(AuditHistoryChangesTable), findsNothing);
+
+      await tester.tap(find.textContaining("Granted 'view'"));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AuditHistoryChangesTable), findsOneWidget);
+      for (final text in ['Field: ', 'Old Value: ', 'New Value: ']) {
+        expect(
+          find.textContaining(text, findRichText: true),
+          findsWidgets,
+          reason: text,
+        );
+      }
+    });
+
+    testWidgets('action and changed-by are filtered in the drawer', (
+      tester,
+    ) async {
+      final repo = await _openScreen(tester, const RoleAccessLogScreen());
+
+      await tester.tap(find.byTooltip('Access Log Filters'));
+      await tester.pumpAndSettle();
+      expect(find.byType(EntityFilterDropdown<String>), findsOneWidget);
+
+      await tester.tap(find.text('All Actions'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Revoked').last);
+      await tester.pumpAndSettle();
+      expect(repo.logQueries.last['action'], 'REVOKE');
+
+      await tester.enterText(
+        find.descendant(
+          of: _field('Name of who changed it...'),
+          matching: find.byType(TextField),
+        ),
+        'Admin',
+      );
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(repo.logQueries.last['actor'], 'Admin');
+      expect(repo.logQueries.last['action'], 'REVOKE');
+    });
+
+    testWidgets('the search bar searches the log', (tester) async {
+      final repo = await _openScreen(tester, const RoleAccessLogScreen());
+
+      await tester.enterText(find.byType(TextField).first, 'payroll');
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+
+      expect(repo.logQueries.last['search'], 'payroll');
+    });
+
+    testWidgets('without audit view there is only the notice', (tester) async {
+      final repo = await _openScreen(
+        tester,
+        const RoleAccessLogScreen(),
+        denied: {PermissionAction.auditViewModel},
+      );
+
+      expect(find.byType(NoPermissionDialog), findsOneWidget);
+      expect(repo.logQueries, isEmpty);
     });
   });
 }

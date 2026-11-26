@@ -2,7 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/models/permissions/role_access_models.dart';
 import 'package:nexora/models/permissions/role_models.dart';
-import 'package:nexora/providers/permissionProviders/role_bulk_providers.dart';
+import 'package:nexora/providers/permissionProviders/role_access_log_provider.dart';
+import 'package:nexora/providers/permissionProviders/role_bulk_access_controller.dart';
+import 'package:nexora/providers/permissionProviders/role_bulk_operations_provider.dart';
 import 'package:nexora/providers/permissionProviders/role_management_provider.dart';
 import 'package:nexora/providers/permissionProviders/role_matrix_provider.dart';
 import 'package:nexora/providers/permissionProviders/role_members_provider.dart';
@@ -267,6 +269,23 @@ void main() {
       expect(controller.canSubmit, isTrue);
       controller.dispose();
     });
+  });
+
+  group('operations log', () {
+    test('pages by the total the server reports', () async {
+      repo.operationCount = 45;
+      final provider = RoleBulkOperationsProvider(repository: repo);
+
+      await provider.fetchOperations();
+      expect(provider.totalPages, 3);
+      await provider.goToLastPage();
+      expect(repo.calls.last, 'operations 3 20');
+      expect(provider.canGoNext, isFalse);
+
+      await provider.changePageSize(50);
+      expect(repo.calls.last, 'operations 1 50');
+      expect(provider.totalPages, 1);
+    });
 
     testWidgets('an undo that would discard later work asks first', (
       tester,
@@ -281,16 +300,54 @@ void main() {
           ],
         },
       );
-      final controller = RoleBulkOperationsController(repository: repo);
+      final provider = RoleBulkOperationsProvider(repository: repo);
 
-      final first = await controller.undo(7);
+      final first = await provider.undo(7);
       expect(first.undone, isFalse);
       expect(first.conflicts.single.id, 8);
 
-      final second = await controller.undo(7, force: true);
+      final second = await provider.undo(7, force: true);
       expect(second.undone, isTrue);
-      controller.dispose();
+      // The undo is the newest operation, so the first page is read again.
+      expect(repo.calls.last, 'operations 1 20');
       await _settleToasts(tester);
+    });
+  });
+
+  group('access log', () {
+    test('filters and search start from page one', () async {
+      repo.logCount = 45;
+      final provider = RoleAccessLogProvider(repository: repo);
+      await provider.fetchEntries(page: 3);
+
+      await provider.selectAction('REVOKE');
+      await provider.setActor('  Admin ');
+      await provider.handleSearch('payroll');
+
+      expect(repo.logQueries.last, {
+        'page': 1,
+        'pageSize': 20,
+        'action': 'REVOKE',
+        'actor': 'Admin',
+        'search': 'payroll',
+      });
+      expect(provider.activeFilterCount, 2);
+      expect(provider.totalPages, 3);
+
+      await provider.resetFilters();
+      expect(repo.logQueries.last['action'], isNull);
+      expect(repo.logQueries.last['actor'], isNull);
+      expect(provider.hasActiveFilters, isFalse);
+    });
+
+    test('a failure is reported', () async {
+      repo.readError = ApiException(statusCode: 500, message: 'Boom');
+      final provider = RoleAccessLogProvider(repository: repo);
+
+      await provider.fetchEntries();
+
+      expect(provider.listStatus, DataUiStatus.error);
+      expect(provider.listError, 'Boom');
     });
   });
 }

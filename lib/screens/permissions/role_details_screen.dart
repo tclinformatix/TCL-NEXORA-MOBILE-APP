@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../modals/audit_history_by_id_modal.dart';
 import '../../models/permission_models.dart';
 import '../../models/permissions/role_access_models.dart';
 import '../../models/permissions/role_models.dart';
@@ -20,7 +23,6 @@ import '../../widgets/general/no_permission.dart';
 import '../../widgets/general/text_item_display_widgets.dart';
 import 'modals/role_bulk_modals.dart';
 import 'modals/role_modals.dart';
-import 'role_history_tab.dart';
 import 'role_members_tab.dart';
 import 'role_permissions_tab.dart';
 import 'role_scope_tab.dart';
@@ -31,8 +33,7 @@ enum RoleDetailsTab {
   summary('Summary', Icons.assignment_outlined),
   permissions('Permissions', Icons.verified_user_outlined),
   members('Members', Icons.groups_2_outlined),
-  scope('Data Scope', Icons.location_on_outlined),
-  history('History', Icons.history_rounded);
+  scope('Data Scope', Icons.location_on_outlined);
 
   final String label;
   final IconData icon;
@@ -50,8 +51,8 @@ class RoleDetailsArgs {
   });
 }
 
-/// One role, with what it grants, who holds it, its data scope and its history
-/// as tabs. Its providers live and die with the page.
+/// One role, with what it grants, who holds it and its data scope as tabs; its
+/// history opens from the summary. Its providers live and die with the page.
 class RoleDetailsScreen extends StatelessWidget {
   final RoleDetailsArgs args;
 
@@ -93,21 +94,25 @@ class _RoleDetailsView extends StatefulWidget {
 }
 
 class _RoleDetailsViewState extends State<_RoleDetailsView>
-    with TickerProviderStateMixin {
-  TabController? _tabController;
-  List<RoleDetailsTab> _tabs = const [];
+    with SingleTickerProviderStateMixin {
+  late final TabController _tabController;
 
   RoleDetailsProvider get _details => context.read<RoleDetailsProvider>();
 
   @override
   void initState() {
     super.initState();
+    _tabController = TabController(
+      length: RoleDetailsTab.values.length,
+      initialIndex: widget.args.tab.index,
+      vsync: this,
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
   @override
   void dispose() {
-    _tabController?.dispose();
+    _tabController.dispose();
     super.dispose();
   }
 
@@ -117,43 +122,36 @@ class _RoleDetailsViewState extends State<_RoleDetailsView>
     final matrix = context.read<RoleMatrixProvider>();
     await details.checkPermissions(context: context, forceRefresh: true);
     if (!mounted || !details.hasViewPermission) return;
-    _buildTabs(details);
     await Future.wait([details.fetchRole(), matrix.load()]);
   }
 
-  void _buildTabs(RoleDetailsProvider details) {
-    final tabs = [
-      for (final tab in RoleDetailsTab.values)
-        if (tab != RoleDetailsTab.history || details.canViewHistory) tab,
-    ];
-    final initial = tabs.indexOf(widget.args.tab);
-    _tabController?.dispose();
-    setState(() {
-      _tabs = tabs;
-      _tabController = TabController(
-        length: tabs.length,
-        initialIndex: initial < 0 ? 0 : initial,
-        vsync: this,
-      );
-    });
-  }
+  /// After anything that changes the role: its counts are stale.
+  Future<void> _onChanged() => _details.fetchRole();
 
-  /// After anything that changes the role: its counts and history are stale.
-  Future<void> _onChanged() {
-    _details.invalidateHistory();
-    return _details.fetchRole();
-  }
-
-  Future<void> _refresh() async {
-    final matrix = context.read<RoleMatrixProvider>();
-    final members = context.read<RoleMembersProvider>();
-    final scope = context.read<RoleScopeProvider>();
-    await Future.wait([
-      _onChanged(),
-      matrix.load(),
-      if (members.status != DataUiStatus.initial) members.load(),
-      if (scope.status != DataUiStatus.initial) scope.load(),
-    ]);
+  void _openHistory(RoleModel role) {
+    final details = _details;
+    showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      requestFocus: false,
+      builder: (_) => ListenableBuilder(
+        listenable: details,
+        builder: (context, _) => AuditHistoryByIdModal(
+          fetchAuditHistory: details.fetchHistory,
+          title: 'Role History',
+          moduleHeaderWidget: Text(
+            role.name,
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+          ),
+          data: details.history,
+          status: details.historyStatus,
+          error: details.historyError,
+        ),
+      ),
+    );
   }
 
   Future<void> _bulkAccess(BulkAccessMode mode, RoleModel role) async {
@@ -261,7 +259,6 @@ class _RoleDetailsViewState extends State<_RoleDetailsView>
     }
 
     final role = provider.role;
-    final controller = _tabController;
     if (provider.status == DataUiStatus.empty) {
       return _plain(
         const RoleMessageView(
@@ -269,7 +266,7 @@ class _RoleDetailsViewState extends State<_RoleDetailsView>
         ),
       );
     }
-    if (role == null || controller == null) {
+    if (role == null) {
       return _plain(
         provider.status == DataUiStatus.error
             ? RoleMessageView(
@@ -282,15 +279,18 @@ class _RoleDetailsViewState extends State<_RoleDetailsView>
 
     return Scaffold(
       body: SafeArea(
-        child: NestedScrollView(
-          headerSliverBuilder: (context, _) => [
-            // The header never collapses: the tabs pin search fields and apply
-            // bars of their own, which must not slide under it.
+        // The header never moves and the tabs get exactly the room left under
+        // it, so only a tab's own list scrolls: its search field, switches and
+        // apply bar stay where they are.
+        child: CustomScrollView(
+          // Left to the tabs' lists.
+          primary: false,
+          physics: const NeverScrollableScrollPhysics(),
+          slivers: [
             CustomSliverAppBar(
               floating: false,
               snap: false,
               pinned: true,
-              isTitleCollapsible: false,
               leading: _backButton(),
               title: role.name,
               subtitle:
@@ -302,6 +302,7 @@ class _RoleDetailsViewState extends State<_RoleDetailsView>
                     DetailsBarAction(
                       label: 'Grant all',
                       icon: Icons.verified_user_outlined,
+                      color: roleSuccessColor,
                       onPressed: () => _bulkAccess(BulkAccessMode.grant, role),
                     ),
                   if (provider.hasRevokeAllPermission)
@@ -311,48 +312,60 @@ class _RoleDetailsViewState extends State<_RoleDetailsView>
                       color: AppTheme.dangerColor,
                       onPressed: () => _bulkAccess(BulkAccessMode.revoke, role),
                     ),
-                  DetailsBarAction(
-                    label: 'Refresh',
-                    icon: Icons.refresh_rounded,
-                    onPressed: _refresh,
-                  ),
                 ],
               ),
               appBarBottomWidget: PreferredSize(
                 preferredSize: const Size.fromHeight(kToolbarHeight - 14),
                 child: TabBar(
-                  controller: controller,
+                  controller: _tabController,
                   isScrollable: true,
                   tabAlignment: TabAlignment.start,
                   tabs: [
-                    for (final tab in _tabs)
+                    for (final tab in RoleDetailsTab.values)
                       TabHeader(title: tab.label, icon: tab.icon),
                   ],
                 ),
               ),
             ),
+            // Exactly the height left, not `SliverFillRemaining`: that keeps a
+            // scroll range which focusing a field could still move.
+            SliverLayoutBuilder(
+              builder: (context, constraints) => SliverToBoxAdapter(
+                child: SizedBox(
+                  height: math.max(
+                    0,
+                    constraints.viewportMainAxisExtent -
+                        constraints.precedingScrollExtent,
+                  ),
+                  child: TabBarView(
+                    controller: _tabController,
+                    children: [
+                      for (final tab in RoleDetailsTab.values)
+                        switch (tab) {
+                          RoleDetailsTab.summary => RoleSummaryTab(
+                            onEdit: _edit,
+                            onDelete: _delete,
+                            onHistory: _openHistory,
+                            onEditPermissions: () => _tabController.animateTo(
+                              RoleDetailsTab.permissions.index,
+                            ),
+                          ),
+                          RoleDetailsTab.permissions => RolePermissionsTab(
+                            onChanged: _onChanged,
+                          ),
+                          RoleDetailsTab.members => RoleMembersTab(
+                            onChanged: _onChanged,
+                          ),
+                          RoleDetailsTab.scope => RoleScopeTab(
+                            onChanged: _onChanged,
+                          ),
+                        },
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ],
-          body: TabBarView(
-            controller: controller,
-            children: [
-              for (final tab in _tabs)
-                switch (tab) {
-                  RoleDetailsTab.summary => RoleSummaryTab(
-                    onEdit: _edit,
-                    onDelete: _delete,
-                    onEditPermissions: () => controller.animateTo(
-                      _tabs.indexOf(RoleDetailsTab.permissions),
-                    ),
-                  ),
-                  RoleDetailsTab.permissions => RolePermissionsTab(
-                    onChanged: _onChanged,
-                  ),
-                  RoleDetailsTab.members => RoleMembersTab(onChanged: _onChanged),
-                  RoleDetailsTab.scope => RoleScopeTab(onChanged: _onChanged),
-                  RoleDetailsTab.history => const RoleHistoryTab(),
-                },
-            ],
-          ),
         ),
       ),
     );

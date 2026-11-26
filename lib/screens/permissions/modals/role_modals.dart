@@ -216,56 +216,61 @@ class _RoleDeleteModalState extends State<RoleDeleteModal> {
   @override
   Widget build(BuildContext context) {
     final impact = _impact;
-    return Padding(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom + 8,
-      ),
-      child: CustomScrollView(
-        slivers: [
-          ModalHeaderSliverAppBar(
-            icon: Icons.delete_outline_rounded,
-            title: 'Delete Role',
-            onClose: () => Navigator.pop(context),
-          ),
-          if (_loading)
-            const SliverFillRemaining(
-              hasScrollBody: false,
-              child: Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: 12,
-                  children: [
-                    CircularProgressIndicator(),
-                    Text('Checking who this affects…'),
-                  ],
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.only(
+          left: 16,
+          right: 16,
+          top: 8,
+          bottom: MediaQuery.of(context).viewInsets.bottom + 8,
+        ),
+        child: CustomScrollView(
+          slivers: [
+            ModalHeaderSliverAppBar(
+              icon: Icons.delete_outline_rounded,
+              title: 'Delete Role',
+              onClose: () => Navigator.pop(context),
+            ),
+            if (_loading)
+              const SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 12,
+                    children: [
+                      CircularProgressIndicator(),
+                      Text('Checking who this affects…'),
+                    ],
+                  ),
                 ),
-              ),
-            )
-          else if (impact == null)
-            SliverFillRemaining(
-              hasScrollBody: false,
-              child: RoleMessageView(
-                icon: Icons.warning_amber_rounded,
-                message: '${_error ?? ''}\nNothing has been deleted.',
-                onAction: _load,
-              ),
-            )
-          else if (!impact.canDelete)
-            SliverPadding(
-              padding: const EdgeInsets.all(16),
-              sliver: SliverToBoxAdapter(
-                child: RoleNotice.text(
-                  color: roleWarningColor,
-                  icon: Icons.lock_outline_rounded,
-                  message:
-                      '$_roleName cannot be deleted. '
-                      '${impact.blockedReason ?? ''}',
+              )
+            else if (impact == null)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: RoleMessageView(
+                  icon: Icons.warning_amber_rounded,
+                  message: '${_error ?? ''}\nNothing has been deleted.',
+                  onAction: _load,
                 ),
-              ),
-            )
-          else
-            ..._impactSlivers(context, impact),
-        ],
+              )
+            else if (!impact.canDelete)
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                sliver: SliverToBoxAdapter(
+                  child: RoleNotice.text(
+                    color: roleWarningColor,
+                    icon: Icons.lock_outline_rounded,
+                    message:
+                        '$_roleName cannot be deleted. '
+                        '${impact.blockedReason ?? ''}',
+                  ),
+                ),
+              )
+            else
+              ..._impactSlivers(context, impact),
+          ],
+        ),
       ),
     );
   }
@@ -301,7 +306,7 @@ class _RoleDeleteModalState extends State<RoleDeleteModal> {
 
     return [
       SliverPadding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+        padding: const EdgeInsets.only(top: 16),
         sliver: SliverList.list(
           children: [
             Text.rich(
@@ -378,18 +383,15 @@ class _RoleDeleteModalState extends State<RoleDeleteModal> {
           ],
         ),
       ),
-      SliverPadding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        sliver: SliverList.builder(
-          itemCount: members.length,
-          itemBuilder: (context, index) => _MemberImpactTile(
-            key: ValueKey(members[index].id),
-            member: members[index],
-          ),
+      SliverList.builder(
+        itemCount: members.length,
+        itemBuilder: (context, index) => _MemberImpactTile(
+          key: ValueKey(members[index].id),
+          member: members[index],
         ),
       ),
       SliverPadding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.symmetric(vertical: 16),
         sliver: SliverList.list(
           children: [
             for (final note in notes)

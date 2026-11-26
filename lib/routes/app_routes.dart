@@ -118,6 +118,8 @@ import '../screens/businessAndCompany/company_designation_details_screen.dart';
 import '../screens/businessAndCompany/company_designation_screen.dart';
 import '../screens/businessAndCompany/company_relationship_details_screen.dart';
 import '../screens/businessAndCompany/company_relationship_screen.dart';
+import '../screens/permissions/role_access_log_screen.dart';
+import '../screens/permissions/role_bulk_operations_screen.dart';
 import '../screens/permissions/role_details_screen.dart';
 import '../screens/permissions/role_management_screen.dart';
 import '../screens/businessAndCompany/employee_id_settings_details_screen.dart';
@@ -244,6 +246,10 @@ class AppRoutes {
   // Permissions
   static const String roleManagement = '/permissions/role-management';
   static const String roleDetails = '/permissions/role-management/details';
+  static const String roleBulkOperations =
+      '/permissions/role-management/bulk-operations';
+  static const String roleAccessLog =
+      '/permissions/role-management/access-log';
 
   static const String companyRelationshipDetails =
       '/business-company/company-relationship/details';
@@ -871,6 +877,8 @@ class AppRoutes {
       return CompanyRelationshipDetailsScreen(relationshipId: args);
     },
     roleManagement: (context) => const RoleManagementScreen(),
+    roleBulkOperations: (context) => const RoleBulkOperationsScreen(),
+    roleAccessLog: (context) => const RoleAccessLogScreen(),
     roleDetails: (context) {
       final args =
           ModalRoute.of(context)?.settings.arguments as RoleDetailsArgs;

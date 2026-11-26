@@ -183,12 +183,4 @@ class RoleDetailsProvider extends ChangeNotifier {
     }
     _notify();
   }
-
-  /// After a change: the history tab re-reads when it is next shown.
-  void invalidateHistory() {
-    if (_historyStatus == DataUiStatus.loading) return;
-    _historyStatus = DataUiStatus.initial;
-    _history = null;
-    _notify();
-  }
 }

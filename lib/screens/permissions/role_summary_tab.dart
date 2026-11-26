@@ -18,12 +18,14 @@ import 'utils/role_utils.dart';
 class RoleSummaryTab extends StatefulWidget {
   final Future<void> Function(RoleModel role) onEdit;
   final Future<void> Function(RoleModel role) onDelete;
+  final void Function(RoleModel role) onHistory;
   final VoidCallback onEditPermissions;
 
   const RoleSummaryTab({
     super.key,
     required this.onEdit,
     required this.onDelete,
+    required this.onHistory,
     required this.onEditPermissions,
   });
 
@@ -60,6 +62,8 @@ class _RoleSummaryTabState extends State<RoleSummaryTab>
         child: RefreshIndicator(
           onRefresh: () => Future.wait([details.fetchRole(), matrix.load()]),
           child: ListView(
+            // Pull to refresh works even when the page does not fill.
+            physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
             children: [
               if (role.isSystemRole) ...[
@@ -180,6 +184,7 @@ class _RoleSummaryTabState extends State<RoleSummaryTab>
         Align(
           alignment: Alignment.centerRight,
           child: OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact),
             onPressed: widget.onEditPermissions,
             icon: const Icon(Icons.edit_outlined),
             label: Text(
@@ -284,18 +289,25 @@ class _RoleSummaryTabState extends State<RoleSummaryTab>
     ];
   }
 
-  /// A system role is neither edited nor deleted.
+  /// A system role has its history, but is neither edited nor deleted.
   Widget? _buildFab(RoleDetailsProvider details, RoleModel role) {
-    if (role.isSystemRole) return null;
+    final custom = !role.isSystemRole;
     final actions = [
-      if (details.hasDeletePermission)
+      if (details.canViewHistory)
+        (
+          icon: Icons.history_rounded,
+          color: AppTheme.secondaryColor,
+          tooltip: 'View Role History',
+          onPressed: () => widget.onHistory(role),
+        ),
+      if (custom && details.hasDeletePermission)
         (
           icon: Icons.delete_outline_rounded,
           color: AppTheme.dangerColor,
           tooltip: 'Delete Role',
           onPressed: () => widget.onDelete(role),
         ),
-      if (details.hasUpdatePermission)
+      if (custom && details.hasUpdatePermission)
         (
           icon: Icons.edit_outlined,
           color: AppTheme.primaryColor,

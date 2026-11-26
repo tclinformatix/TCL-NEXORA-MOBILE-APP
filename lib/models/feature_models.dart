@@ -749,18 +749,22 @@ const Map<String, dynamic> featurePriorities = {
     'icon': Icons.lock_outline_rounded,
     'label': 'Permissions',
     'children': {
-      'employee-permissions': {
-        'priority': 1,
-        'label': 'Employee Permissions',
-      },
-      'employee-role-assign': {
-        'priority': 2,
-        'label': 'Employee Role Assign',
-      },
       'role-management': {
-        'priority': 3,
+        'priority': 1,
         'label': 'Role Management',
       },
+      'employee-permissions': {
+        'priority': 2,
+        'label': 'Employee Permissions',
+      },
+      'default-permissions': {
+        'priority': 3,
+        'label': 'Default Permissions',
+      },
+      // 'employee-role-assign': {
+      //   'priority': 2,
+      //   'label': 'Employee Role Assign',
+      // },
       // 'role-permissions': {
       //   'priority': 4,
       //   'label': 'Role Permissions',

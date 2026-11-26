@@ -181,6 +181,11 @@ class FakeRoleRepository extends Fake implements RoleManagementRepository {
   ApiException? readError;
   ApiException? undoConflict;
 
+  /// How many rows the two logs report in total.
+  int operationCount = 1;
+  int logCount = 1;
+  final List<Map<String, Object?>> logQueries = [];
+
   /// What was asked for and written, in order.
   final List<String> calls = [];
   final List<Map<String, Object?>> listQueries = [];
@@ -359,7 +364,14 @@ class FakeRoleRepository extends Fake implements RoleManagementRepository {
   Future<BulkOperationPage> fetchOperations({
     int page = 1,
     int pageSize = 10,
-  }) async => BulkOperationPage(results: operations, count: operations.length);
+  }) async {
+    calls.add('operations $page $pageSize');
+    _read();
+    return BulkOperationPage(
+      results: operations,
+      count: operations.isEmpty ? 0 : operationCount,
+    );
+  }
 
   @override
   Future<void> undoOperation(int id, {bool force = false}) async {
@@ -376,9 +388,16 @@ class FakeRoleRepository extends Fake implements RoleManagementRepository {
     String? actor,
     String? search,
   }) async {
-    calls.add('log $page ${action ?? ''}'.trim());
+    logQueries.add({
+      'page': page,
+      'pageSize': pageSize,
+      'action': action,
+      'actor': actor,
+      'search': search,
+    });
+    _read();
     return AccessLogPage(
-      count: 1,
+      count: logCount,
       results: [
         AuditHistoryEntry.fromJson({
           'id': 'a1',
@@ -388,7 +407,14 @@ class FakeRoleRepository extends Fake implements RoleManagementRepository {
           'action_type': 'Grant',
           'performed_by': 'Admin',
           'summary': "Granted 'view' on 'Payroll Run'",
-          'changes_made': const [],
+          'changes_made': [
+            {
+              'field': 'permissions',
+              'field_name': 'Permissions',
+              'old_value': '"none"',
+              'new_value': '"payroll-run:view"',
+            },
+          ],
         }),
       ],
     );
