@@ -374,8 +374,12 @@ class AppTheme {
   static final ListTileThemeData defaultListTileThemeData = ListTileThemeData(
     visualDensity: VisualDensity.compact,
     leadingAndTrailingTextStyle: defaultTextTheme.labelLarge,
-    titleTextStyle: defaultTextTheme.bodyMedium,
-    subtitleTextStyle: defaultTextTheme.labelLarge
+    titleTextStyle: defaultTextTheme.bodyMedium?.apply(
+      color: primaryForegroundColor
+    ),
+    subtitleTextStyle: defaultTextTheme.labelLarge?.apply(
+      color: secondaryForegroundColor
+    )
   );
 
   static final SwitchThemeData defaultSwitchTheme = SwitchThemeData(
@@ -654,7 +658,14 @@ class AppTheme {
       ),
     ),
 
-    listTileTheme: defaultListTileThemeData,
+    listTileTheme: defaultListTileThemeData.copyWith(
+      titleTextStyle: defaultTextTheme.bodyMedium?.apply(
+        color: primaryForegroundColorDark
+      ),
+      subtitleTextStyle: defaultTextTheme.labelLarge?.apply(
+        color: secondaryForegroundColorDark
+      )
+    ),
 
     cardTheme: defaultCardTheme.copyWith(
       color: secondaryBackgroundColorDark,

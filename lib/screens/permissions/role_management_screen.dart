@@ -730,24 +730,69 @@ class RoleListCard extends StatelessWidget {
       margin: const EdgeInsets.symmetric(vertical: 6),
       shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(14)),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
-        child: Row(
+        padding: EdgeInsets.only(
+          left: 12,
+          top: menu.isEmpty ? 10 : 0,
+          right: menu.isEmpty ? 12 : 0,
+          bottom: 10
+        ),
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 10,
+          spacing: 2,
           children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 6,
-                children: [
-                  Text(
-                    role.name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      fontWeight: FontWeight.bold,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 10,
+              children: [
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                      top: menu.isEmpty ? 0 : 10,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 2,
+                      children: [
+                        SizedBox(
+                          width: double.infinity,
+                          child: Wrap(
+                            spacing: 24,
+                            runSpacing: 2,
+                            alignment: WrapAlignment.spaceBetween,
+                            children: [
+                              RoleTypeChip(isSystem: role.isSystemRole),
+                              RoleStatusChip(isActive: role.isActive),
+                            ],
+                          ),
+                        ),
+                        Text(
+                          role.name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+
+                      ],
                     ),
                   ),
+                ),
+                if (menu.isNotEmpty)...[
+                  PopupMenuButton<void>(
+                    tooltip: 'Role actions',
+                    itemBuilder: (_) => menu,
+                  )
+                ],
+              ],
+            ),
+
+            Padding(
+              padding: EdgeInsets.only(right: menu.isEmpty ? 0 : 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 2,
+                children: [
                   Text(
                     role.description.trim().isEmpty
                         ? 'No description'
@@ -756,40 +801,70 @@ class RoleListCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.labelLarge,
                   ),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      RoleTypeChip(isSystem: role.isSystemRole),
-                      RoleStatusChip(isActive: role.isActive),
-                      GenericChip(
-                        label: counted(role.permissionsCount, 'permission'),
-                        color: AppTheme.primaryColor,
-                      ),
-                      GestureDetector(
-                        onTap: onMembers,
-                        child: GenericChip(
-                          label: counted(role.usersCount, 'member'),
-                          color: Colors.teal,
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    child: Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        GenericChip(
+                          label: counted(role.permissionsCount, 'permission'),
+                          color: AppTheme.primaryColor,
                         ),
-                      ),
-                    ],
+                        Material(
+                          color: Colors.transparent,
+                          shape: RoundedSuperellipseBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            side: BorderSide(color: Colors.teal, width: 0.7),
+                          ),
+                          child: InkWell(
+                            onTap: onMembers,
+                            customBorder: RoundedSuperellipseBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            focusColor: Colors.teal.withAlpha(50),
+                            hoverColor: Colors.teal.withAlpha(50),
+                            splashColor: Colors.teal.withAlpha(50),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                              child: Row(
+                                spacing: 8,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    counted(role.usersCount, 'member'),
+                                    style: TextStyle(
+                                        fontSize: Theme.of(
+                                          context,
+                                        ).textTheme.labelLarge?.fontSize,
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.teal
+                                    ),
+                                  ),
+                                  Icon(
+                                    Icons.open_in_new_rounded,
+                                    color: Colors.teal,
+                                    size: Theme.of(context).textTheme.bodySmall?.fontSize,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  Text(
-                    'Updated ${roleDate(role.updatedAt)}',
-                    style: theme.textTheme.labelMedium,
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      'Updated ${roleDate(role.updatedAt)}',
+                      style: theme.textTheme.labelMedium,
+                    ),
                   ),
                 ],
               ),
             ),
-            if (menu.isNotEmpty)
-              PopupMenuButton<void>(
-                tooltip: 'Role actions',
-                itemBuilder: (_) => menu,
-              )
-            else
-              const SizedBox(width: 8),
           ],
         ),
       ),

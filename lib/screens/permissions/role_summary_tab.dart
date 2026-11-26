@@ -236,7 +236,8 @@ class _RoleSummaryTabState extends State<RoleSummaryTab>
               expandedCrossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 for (final feature in module.features)
-                  Padding(
+                  Container(
+                    width: double.infinity,
                     padding: const EdgeInsets.only(top: 8),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -253,9 +254,9 @@ class _RoleSummaryTabState extends State<RoleSummaryTab>
                           runSpacing: 4,
                           children: [
                             for (final action in feature.actionLabels)
-                              GenericChip(
+                              OutlinedChip(
                                 label: action,
-                                color: AppTheme.primaryColor,
+                                color: Colors.blue,
                               ),
                           ],
                         ),
@@ -276,13 +277,16 @@ class _RoleSummaryTabState extends State<RoleSummaryTab>
           ),
           expandedCrossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Wrap(
-              spacing: 4,
-              runSpacing: 4,
-              children: [
-                for (final label in summary.emptyModules)
-                  GenericChip(label: label, color: Colors.blueGrey),
-              ],
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                spacing: 4,
+                runSpacing: 4,
+                children: [
+                  for (final label in summary.emptyModules)
+                    GenericChip(label: label, color: Colors.blueGrey),
+                ],
+              ),
             ),
           ],
         ),
