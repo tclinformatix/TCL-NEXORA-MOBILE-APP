@@ -106,6 +106,23 @@ class ApiEndpoints {
       '$userPermissionBaseUrl/${Uri.encodeComponent(userId)}/get-history/';
   static const String userPermissionModelHistory =
       '$userPermissionBaseUrl/get-model-history/';
+
+  // Default permissions (`default-permissions`). The server pins every call to
+  // the default employee role.
+  static const String defaultPermissionBaseUrl =
+      '$permissionBaseUrl/default-permission';
+  static const String defaultPermissionSummary =
+      '$defaultPermissionBaseUrl/summary/';
+  static const String defaultPermissionMatrix =
+      '$defaultPermissionBaseUrl/matrix/';
+  static const String defaultPermissionSetMatrix =
+      '$defaultPermissionBaseUrl/set-matrix/';
+  static const String defaultPermissionApply =
+      '$defaultPermissionBaseUrl/apply/';
+  static const String defaultPermissionOperations =
+      '$defaultPermissionBaseUrl/operations/';
+  static String defaultPermissionUndo(int pk) =>
+      '$defaultPermissionBaseUrl/$pk/undo/';
   static String userScopeByUser(String userId) =>
       '$permissionBaseUrl/user-extended-permission/by-user/'
       '${Uri.encodeComponent(userId)}/';

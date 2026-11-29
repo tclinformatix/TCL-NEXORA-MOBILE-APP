@@ -18,7 +18,7 @@ enum BackendSource {
   erp,
 }
 
-const releaseHost = 'http://103.23.42.186';
+// const releaseHost = 'https://hrm-api.tclinformatix.com/';
 
 class BackendConfig {
   static bool _isPhysicalDevice = false;
@@ -42,7 +42,12 @@ class BackendConfig {
       BackendSource.erp => 4000,
     };
 
-    final host = kReleaseMode ? '$releaseHost:$port'
+    final releaseHost = switch (source) {
+      BackendSource.hrm => 'https://hrm-api.tclinformatix.com',
+      BackendSource.erp => 'https://erp-api.tclinformatix.com',
+    };
+
+    final host = kReleaseMode ? releaseHost
         : Platform.isAndroid ? '$debugHost:$port' : 'http://127.0.0.1:$port';
     return '$host/api';
   }
@@ -126,7 +131,7 @@ class ApiService {
         options: Options(
           extra: {
             'requiresAuth': requiresAuth,
-            if (backend != null) 'backend': backend,
+            'backend': ?backend,
           },
         ),
       );
@@ -152,7 +157,7 @@ class ApiService {
         options: Options(
           extra: {
             'requiresAuth': requiresAuth,
-            if (backend != null) 'backend': backend,
+            'backend': ?backend,
           },
         ),
       );
@@ -179,7 +184,7 @@ class ApiService {
         options: Options(
           extra: {
             'requiresAuth': requiresAuth,
-            if (backend != null) 'backend': backend,
+            'backend': ?backend,
           },
         ),
       );
@@ -206,7 +211,7 @@ class ApiService {
         options: Options(
           extra: {
             'requiresAuth': requiresAuth,
-            if (backend != null) 'backend': backend,
+            'backend': ?backend,
           },
         ),
       );
@@ -232,7 +237,7 @@ class ApiService {
         options: Options(
           extra: {
             'requiresAuth': requiresAuth,
-            if (backend != null) 'backend': backend,
+            'backend': ?backend,
           },
         ),
       );

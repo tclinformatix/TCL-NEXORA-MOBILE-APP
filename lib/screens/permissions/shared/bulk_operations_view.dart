@@ -1,13 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../../../models/permission_models.dart';
 import '../../../models/permissions/role_access_models.dart';
 import '../../../providers/permissionProviders/bulk_operations_provider.dart';
 import '../../../routes/app_routes.dart';
 import '../../../theme/app_theme.dart';
 import '../../../utils/common_primitives.dart';
-import '../../../utils/permission_registry.dart';
 import '../../../widgets/general/chips.dart';
 import '../../../widgets/general/custom_sliver_app_bar.dart';
 import '../../../widgets/general/no_permission.dart';
@@ -16,21 +14,28 @@ import '../../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../../app_shell.dart';
 import '../utils/role_utils.dart';
 
-/// The restore points left by bulk grant / revoke, each undoable.
+/// The restore points left by bulk changes, each undoable.
 class BulkOperationsView<P extends BulkOperationsProvider>
     extends StatefulWidget {
   /// The list screen this one was opened from.
   final String currentRoute;
   final String backTooltip;
 
-  /// "role", "employee": what an operation changed.
+  /// "role", "employee": what an operation changed. One that targets roles says
+  /// "role" whatever this is.
   final String noun;
+  final String title;
+
+  /// Defaults to the grant / revoke wording.
+  final String? subtitle;
 
   const BulkOperationsView({
     super.key,
     required this.currentRoute,
     required this.backTooltip,
     required this.noun,
+    this.title = 'Bulk Operations',
+    this.subtitle,
   });
 
   @override
@@ -99,10 +104,14 @@ class _BulkOperationsViewState<P extends BulkOperationsProvider>
     return confirmed == true && mounted;
   }
 
+  String _nounOf(BulkOperation operation) =>
+      operation.targetType == 'ROLE' ? 'role' : widget.noun;
+
   /// A 409 lists the later changes the undo would also discard; a second
   /// confirmation forces it.
   Future<void> _undo(BulkOperation operation) async {
     final provider = context.read<P>();
+    final noun = _nounOf(operation);
     final proceed = await _confirm(
       title: 'Undo operation #${operation.id}?',
       label: 'Undo',
@@ -110,7 +119,7 @@ class _BulkOperationsViewState<P extends BulkOperationsProvider>
       content: Text(
         'Restore everything it changed to how it was before it ran. The undo '
         'is itself recorded, so it can be reversed too.\n\n'
-        '${operation.label} — ${counted(operation.subjects, widget.noun)}',
+        '${operation.label} — ${counted(operation.subjects, noun)}',
       ),
     );
     if (!proceed) return;
@@ -122,10 +131,10 @@ class _BulkOperationsViewState<P extends BulkOperationsProvider>
       label: 'Force undo',
       color: AppTheme.dangerColor,
       content: Text(
-        'Later changes touched the same ${widget.noun}s:\n'
+        'Later changes touched the same ${noun}s:\n'
         '${outcome.conflicts.map((c) => '• #${c.id} ${c.operation.replaceAll('_', ' ').toLowerCase()} — ${roleDateTime(c.createdAt)}').join('\n')}'
         '\n\nForcing the undo discards those changes for the overlapping '
-        '${widget.noun}s as well.',
+        '${noun}s as well.',
       ),
     );
     if (force) await provider.undo(operation.id, force: true);
@@ -167,8 +176,9 @@ class _BulkOperationsViewState<P extends BulkOperationsProvider>
                 onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
                 icon: const Icon(Icons.arrow_back_ios_new_rounded),
               ),
-              title: 'Bulk Operations',
-              subtitle: 'Bulk grant and revoke on ${widget.noun}s',
+              title: widget.title,
+              subtitle:
+                  widget.subtitle ?? 'Bulk grant and revoke on ${widget.noun}s',
             ),
             ..._body(provider),
           ],
@@ -193,12 +203,7 @@ class _BulkOperationsViewState<P extends BulkOperationsProvider>
     if (!provider.hasViewPermission) {
       return [
         fill(
-          NoPermissionDialog(
-            requiredPermission: PermissionCheckRequest(
-              provider.feature,
-              PermissionAction.grantAll,
-            ),
-          ),
+          NoPermissionDialog(requiredPermission: provider.requiredPermission),
         ),
       ];
     }
@@ -231,7 +236,7 @@ class _BulkOperationsViewState<P extends BulkOperationsProvider>
               final operation = provider.operations[index];
               return _OperationCard(
                 operation: operation,
-                noun: widget.noun,
+                noun: _nounOf(operation),
                 undoing: provider.undoingId == operation.id,
                 onUndo:
                     operation.canUndo &&
@@ -273,6 +278,8 @@ class _OperationCard extends StatelessWidget {
     final color = switch (operation.operation) {
       'GRANT_ALL' => roleSuccessColor,
       'REVOKE_ALL' => AppTheme.dangerColor,
+      'APPLY_DEFAULTS' => AppTheme.primaryColor,
+      'SEED_DEFAULTS' => Colors.teal,
       _ => Colors.blueGrey,
     };
     final names = operation.subjectNames;
@@ -285,22 +292,36 @@ class _OperationCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 6,
           children: [
-            Row(
-              spacing: 8,
-              children: [
-                Expanded(
-                  child: Text(
+            // The chips drop under the number when the label is a long one.
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  Text(
                     '#${operation.id}'
                     '${operation.undoOf != null ? ' · undo of #${operation.undoOf}' : ''}',
                     style: theme.textTheme.bodySmall?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-                ),
-                GenericChip(label: operation.label, color: color),
-                if (!operation.canUndo)
-                  const GenericChip(label: 'Undone', color: Colors.blueGrey),
-              ],
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      GenericChip(label: operation.label, color: color),
+                      if (!operation.canUndo)
+                        const GenericChip(
+                          label: 'Undone',
+                          color: Colors.blueGrey,
+                        ),
+                    ],
+                  ),
+                ],
+              ),
             ),
             Text(
               operation.targetAll

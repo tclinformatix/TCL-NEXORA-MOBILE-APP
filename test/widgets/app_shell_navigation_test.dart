@@ -26,14 +26,19 @@ const _dash = AppRoutes.dashboardsAnalytics;
 const _a = '/test/a';
 const _b = '/test/b';
 const _sub = '/test/a/sub';
+const _guarded = '/test/guarded';
 
 Widget _shell(String route, String label) => AppShell(
   currentRoute: route,
   child: Center(child: Text(label)),
 );
 
-Future<void> _pumpApp(WidgetTester tester) async {
+Future<void> _pumpApp(
+  WidgetTester tester, {
+  Map<String, WidgetBuilder> extra = const {},
+}) async {
   AppNavigation.routeTableOverride = {
+    ...extra,
     _dash: (_) => _shell(_dash, 'Dashboard'),
     _a: (_) => _shell(_a, 'Screen A'),
     _b: (_) => _shell(_b, 'Screen B'),
@@ -173,6 +178,45 @@ void main() {
     expect(find.text('Screen A'), findsOneWidget);
     expect(AppNavigation.history.length, 2);
     expect(find.text('Are you sure you want to exit?'), findsNothing);
+  });
+
+  testWidgets('a screen may refuse to be left by back or the drawer', (
+    tester,
+  ) async {
+    var allow = false;
+    var asked = 0;
+    await _pumpApp(
+      tester,
+      extra: {
+        _guarded: (_) => AppShell(
+          currentRoute: _guarded,
+          confirmLeave: () async {
+            asked++;
+            return allow;
+          },
+          child: const Center(child: Text('Guarded')),
+        ),
+        AppRoutes.settings: (_) => _shell(AppRoutes.settings, 'Settings page'),
+      },
+    );
+    AppNavigation.switchTo(_guarded);
+    await tester.pumpAndSettle();
+
+    await _back(tester);
+    expect(asked, 1);
+    expect(find.text('Guarded'), findsOneWidget);
+
+    tester.state<ScaffoldState>(find.byType(Scaffold).first).openDrawer();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Settings').last);
+    await tester.pumpAndSettle();
+    expect(asked, 2);
+    expect(find.text('Settings page'), findsNothing);
+
+    allow = true;
+    await tester.tap(find.text('Settings').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Settings page'), findsOneWidget);
   });
 
   testWidgets('launch resets the history to the dashboard', (tester) async {

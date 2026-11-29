@@ -210,6 +210,7 @@ import 'providers/businessCompanyProviders/company_location_details_provider.dar
 import 'providers/businessCompanyProviders/company_relationship_details_provider.dart';
 import 'providers/businessCompanyProviders/company_relationship_provider.dart';
 import 'providers/permissionProviders/role_access_log_provider.dart';
+import 'providers/permissionProviders/default_bulk_operations_provider.dart';
 import 'providers/permissionProviders/employee_bulk_operations_provider.dart';
 import 'providers/permissionProviders/employee_permissions_provider.dart';
 import 'providers/permissionProviders/role_bulk_operations_provider.dart';
@@ -225,6 +226,7 @@ import 'repositories/businessCompanyRepositories/company_department_type_reposit
 import 'repositories/businessCompanyRepositories/company_designation_repository.dart';
 import 'repositories/businessCompanyRepositories/company_location_repository.dart';
 import 'repositories/businessCompanyRepositories/company_relationship_repository.dart';
+import 'repositories/permissionRepositories/default_permission_repository.dart';
 import 'repositories/permissionRepositories/employee_permission_repository.dart';
 import 'repositories/permissionRepositories/role_management_repository.dart';
 import 'repositories/businessCompanyRepositories/company_repository.dart';
@@ -277,7 +279,11 @@ Future<void> main() async {
   registerGeoDataLicenses();
 
   final notificationService = NotificationService();
-  await notificationService.initialize();
+  try {
+    await notificationService.initialize();
+  } catch (e) {
+    debugPrint('NotificationService failed to initialize: $e');
+  }
   await notificationService.requestPermissions();
 
   runApp(
@@ -571,6 +577,11 @@ Future<void> main() async {
         ),
         Provider(
           create: (context) => RoleManagementRepository(
+            apiService: context.read<ApiService>(),
+          ),
+        ),
+        Provider(
+          create: (context) => DefaultPermissionRepository(
             apiService: context.read<ApiService>(),
           ),
         ),
@@ -1179,6 +1190,11 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (context) => EmployeePermissionsProvider(
             repository: context.read<EmployeePermissionRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => DefaultBulkOperationsProvider(
+            repository: context.read<DefaultPermissionRepository>(),
           ),
         ),
         ChangeNotifierProvider(

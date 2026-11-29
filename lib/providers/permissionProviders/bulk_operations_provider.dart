@@ -45,15 +45,34 @@ abstract class BulkOperationsProvider extends ChangeNotifier {
 
   DataUiStatus get permissionStatus => _permissionStatus;
 
-  bool _has(String feature, String action) =>
+  @protected
+  bool has(String feature, String action) =>
       _granted.contains('$feature:$action');
+
+  /// What [checkActionPermissions] asks about.
+  @protected
+  List<PermissionCheckRequest> get permissionRequests => [
+    for (final feature in [
+      PermissionFeature.rolePermissions,
+      PermissionFeature.employeePermissions,
+    ])
+      for (final action in [
+        PermissionAction.grantAll,
+        PermissionAction.revokeAll,
+      ])
+        PermissionCheckRequest(feature, action),
+  ];
 
   /// The endpoint answers to either bulk action of either access feature.
   bool get hasViewPermission => _granted.isNotEmpty;
 
+  /// Named to someone who may not see the list.
+  PermissionCheckRequest get requiredPermission =>
+      PermissionCheckRequest(feature, PermissionAction.grantAll);
+
   /// Whether the user may undo an operation of this [kind] (`GRANT_ALL` /
   /// `REVOKE_ALL`): the same capability it needed.
-  bool canUndo(String kind) => _has(
+  bool canUndo(String kind) => has(
     feature,
     kind == 'REVOKE_ALL'
         ? PermissionAction.revokeAll
@@ -69,17 +88,7 @@ abstract class BulkOperationsProvider extends ChangeNotifier {
 
     final permissionProvider = context.read<PermissionsProvider>();
     final results = await permissionProvider.bulkCheckPermissions(
-      requests: [
-        for (final feature in [
-          PermissionFeature.rolePermissions,
-          PermissionFeature.employeePermissions,
-        ])
-          for (final action in [
-            PermissionAction.grantAll,
-            PermissionAction.revokeAll,
-          ])
-            PermissionCheckRequest(feature, action),
-      ],
+      requests: permissionRequests,
       userId:
           permissionProvider.loadedUserId ??
           context.read<AuthProvider>().currentUser!.username,

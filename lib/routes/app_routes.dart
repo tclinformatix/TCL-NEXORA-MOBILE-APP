@@ -119,6 +119,8 @@ import '../screens/businessAndCompany/company_designation_screen.dart';
 import '../screens/businessAndCompany/company_relationship_details_screen.dart';
 import '../screens/businessAndCompany/company_relationship_screen.dart';
 import '../screens/permissions/role_access_log_screen.dart';
+import '../screens/permissions/default_operations_screen.dart';
+import '../screens/permissions/default_permissions_screen.dart';
 import '../screens/permissions/employee_access_details_screen.dart';
 import '../screens/permissions/employee_bulk_operations_screen.dart';
 import '../screens/permissions/employee_permissions_screen.dart';
@@ -249,6 +251,10 @@ class AppRoutes {
   // Permissions
   static const String roleManagement = '/permissions/role-management';
   static const String roleDetails = '/permissions/role-management/details';
+  static const String defaultPermissions =
+      '/permissions/default-permissions';
+  static const String defaultPermissionOperations =
+      '/permissions/default-permissions/operations';
   static const String employeePermissions =
       '/permissions/employee-permissions';
   static const String employeePermissionDetails =
@@ -612,6 +618,7 @@ class AppRoutes {
         // entries open the role list.
         'role-management' || 'role-permissions' => AppRoutes.roleManagement,
         'employee-permissions' => AppRoutes.employeePermissions,
+        'default-permissions' => AppRoutes.defaultPermissions,
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
       };
     }
@@ -888,6 +895,9 @@ class AppRoutes {
     },
     roleManagement: (context) => const RoleManagementScreen(),
     roleBulkOperations: (context) => const RoleBulkOperationsScreen(),
+    defaultPermissions: (context) => const DefaultPermissionsScreen(),
+    defaultPermissionOperations: (context) =>
+        const DefaultOperationsScreen(),
     employeePermissions: (context) => const EmployeePermissionsScreen(),
     employeeBulkOperations: (context) =>
         const EmployeeBulkOperationsScreen(),

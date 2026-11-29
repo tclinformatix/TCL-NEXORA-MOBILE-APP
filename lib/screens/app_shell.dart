@@ -62,13 +62,18 @@ class AppShell extends StatefulWidget {
   final Widget? floatingActionButton;
   final Widget? bottomNavBar;
 
+  /// Asked before back or the drawer leaves this destination, by a screen with
+  /// changes that would be lost. False stays.
+  final Future<bool> Function()? confirmLeave;
+
   const AppShell({
     super.key,
     required this.currentRoute,
     required this.child,
     this.endDrawer,
     this.floatingActionButton,
-    this.bottomNavBar
+    this.bottomNavBar,
+    this.confirmLeave,
   });
 
   @override
@@ -91,6 +96,11 @@ class _AppShellState extends State<AppShell> {
       ),
     ) : null;
   }
+
+  Widget _buildDrawer() => AppDrawer(
+    currentRoute: widget.currentRoute,
+    confirmLeave: widget.confirmLeave,
+  );
 
   @override
   void initState() {
@@ -127,7 +137,7 @@ class _AppShellState extends State<AppShell> {
 
     return PopScope(
       canPop: !isTopLevel,
-      onPopInvokedWithResult: (didPop, result) {
+      onPopInvokedWithResult: (didPop, result) async {
         if (didPop) return;
         // Back dismisses an open drawer first (a PopScope that blocks the pop
         // also bypasses the drawer's own back handling).
@@ -140,6 +150,9 @@ class _AppShellState extends State<AppShell> {
           scaffold.closeEndDrawer();
           return;
         }
+        final confirmLeave = widget.confirmLeave;
+        if (confirmLeave != null && !await confirmLeave()) return;
+        if (!context.mounted) return;
         if (AppNavigation.goBack()) return;
         final textButtonStyle = TextButton.styleFrom(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -187,7 +200,7 @@ class _AppShellState extends State<AppShell> {
                 }
               },
               appBar: AppBar(),
-              drawer: AppDrawer(currentRoute: widget.currentRoute),
+              drawer: _buildDrawer(),
               body: RefreshIndicator(
                 onRefresh: () async {
                   final authProvider = context.read<AuthProvider>();
@@ -293,7 +306,7 @@ class _AppShellState extends State<AppShell> {
               //   actionsIconTheme: Theme.of(context).iconTheme.copyWith(size: 24),
               //   actions: actions,
               // ),
-              drawer: AppDrawer(currentRoute: widget.currentRoute),
+              drawer: _buildDrawer(),
               endDrawer: _buildEndDrawer(context),
               floatingActionButton: widget.floatingActionButton,
               body: SafeArea(
@@ -317,7 +330,7 @@ class _AppShellState extends State<AppShell> {
           else {
             return Scaffold(
               key: _scaffoldKey,
-              drawer: AppDrawer(currentRoute: widget.currentRoute),
+              drawer: _buildDrawer(),
               onDrawerChanged: (isOpened) {
                 if (isOpened) {
                   FocusManager.instance.primaryFocus?.unfocus();
@@ -562,7 +575,11 @@ class _AccountMenuOverlayState extends State<_AccountMenuOverlay>
 
 class AppDrawer extends StatefulWidget {
   final String currentRoute;
-  const AppDrawer({super.key, required this.currentRoute});
+
+  /// See [AppShell.confirmLeave].
+  final Future<bool> Function()? confirmLeave;
+
+  const AppDrawer({super.key, required this.currentRoute, this.confirmLeave});
 
   @override
   State<AppDrawer> createState() => _AppDrawerState();
@@ -577,11 +594,17 @@ class _AppDrawerState extends State<AppDrawer> {
   /// Opens a top-level destination through [AppNavigation], which swaps the
   /// stack and records the move in the navigation history. Picking the screen
   /// already shown just closes the drawer.
-  void _navigate(BuildContext context, String route, {Object? args}) {
+  Future<void> _navigate(
+    BuildContext context,
+    String route, {
+    Object? args,
+  }) async {
     if (route == widget.currentRoute) {
       Navigator.pop(context);
       return;
     }
+    final confirmLeave = widget.confirmLeave;
+    if (confirmLeave != null && !await confirmLeave()) return;
     AppNavigation.switchTo(route, args: args);
   }
 
@@ -703,8 +726,8 @@ class _AppDrawerState extends State<AppDrawer> {
 
     String sectionOf(String key) {
       if (_hrmSectionKeys.contains(key)) return 'HRM';
-      if (_systemSectionKeys.contains(key)) return 'System';
       if (_erpSectionKeys.contains(key)) return 'ERP';
+      if (_systemSectionKeys.contains(key)) return 'System';
       return 'HRM';
     }
 

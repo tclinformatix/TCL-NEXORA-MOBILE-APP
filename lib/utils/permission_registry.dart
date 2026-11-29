@@ -101,6 +101,7 @@ class PermissionFeature {
   static const employeeRoleAssign = "employee-role-assign";
   static const rolePermissions = "role-permissions";
   static const employeePermissions = "employee-permissions";
+  static const defaultPermissions = "default-permissions";
   static const hrDashboard = "hr-dashboard";
   static const myLoanRequests = "my-loan-requests";
   static const employeeHierarchy = "employee-hierarchy";

@@ -224,6 +224,9 @@ only when no earlier destination is left, whichever screen that is.
   top-level destination, so back goes through `AppNavigation.goBack()` and, with nothing left, the exit dialog;
   back first closes an open drawer. An `AppShell` screen pushed on top of another (the hierarchy / tax /
   report sub-views) therefore needs no flag — there is no `canPop` parameter any more.
+- **A top-level screen with unsaved changes** passes `AppShell(confirmLeave:)`: it is asked before back or the
+  drawer leaves, and answers false to stay. A `PopScope` of the screen's own cannot do this, as `AppShell`'s would
+  still run and navigate. Reference: `default_permissions_screen.dart`.
 - **Only the route name and arguments are rebuilt.** A restored screen is built fresh: scroll position and
   unsaved local state are gone, and filters survive only if they live in a provider that outlives the screen.
 - **Logout** calls `AppNavigation.reset()` (in `AuthProvider`) so the next session can't back into the last
@@ -4996,6 +4999,24 @@ Management.
 - **Not on this page** (nor on the web's): the access change log. Model history has the same backend fault as roles'.
 
 Tests: `test/{providers,widgets}/employee_permission*`, `test/helpers/employee_permission_fixtures.dart`.
+
+### Default Permissions (`lib/screens/permissions/default_*`)
+
+Feature key `default-permissions`; built from the web's `permissions/default-permissions/page.jsx`. The "defaults"
+are one protected system role, so this is a **sidebar destination laid out as a details page**
+(`shared/PermissionTabsView` inside `AppShell`): tabs Overview, Summary, Permissions, Coverage.
+
+- Reuses the grid tab, `shared/access_summary_view.dart` (`AccessCoverage`, `AccessSummaryView`, also the role
+  page's) and `shared/bulk_operations_view.dart`. The web's History tab is the **Operations** screen.
+- Every call is `default-permission/…`, pinned server-side to the role; none takes an id. View = `view`; editing the
+  grid, applying and undoing = `update`.
+- `summary/` may answer `role: null` (not seeded): show the notice and do not read the grid (it answers 409).
+  `missing_employees` stops at 500 while `missing` is the real count.
+- Applying sends `missing_only` and an optional reason. Operations include role syncs (`target_type: ROLE`), so the
+  list is not filtered by target type and a card names its own noun.
+- Providers are created with the screen; only `DefaultBulkOperationsProvider` is app-wide.
+
+Tests: `test/{providers,widgets}/default_permission*`, `test/helpers/default_permission_fixtures.dart`.
 
 ## 13. Exemplar File Map
 
