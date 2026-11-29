@@ -1,4 +1,5 @@
-/// Members, data scope and bulk access of roles.
+/// The directory, data scope and bulk access, shared by the role and employee
+/// permission features.
 library;
 
 int _asInt(dynamic v, [int fallback = 0]) =>
@@ -21,37 +22,72 @@ Set<int> _asIdSet(dynamic v) => v is List
 /// One row of `permission/directory/`.
 class DirectoryEmployee {
   /// The login's username (the employee id when there is no login). This is
-  /// what `user-role/bulk-assign/` resolves.
+  /// what every user permission endpoint resolves.
   final String id;
   final String employeeId;
   final String name;
+  final String status;
+  final int? companyId;
+  final String company;
+  final int? locationId;
+  final String location;
+  final int? departmentId;
   final String department;
   final String designation;
+  final List<String> roleNames;
   final Set<int> roleIds;
+  final int directGrants;
+  final int directDenies;
 
   /// Without a login nobody can be given a role.
   final bool hasLogin;
+  final bool isSuperuser;
 
   const DirectoryEmployee({
     required this.id,
     required this.employeeId,
     required this.name,
+    this.status = '',
+    this.companyId,
+    this.company = '',
+    this.locationId,
+    this.location = '',
+    this.departmentId,
     this.department = '',
     this.designation = '',
+    this.roleNames = const [],
     this.roleIds = const {},
+    this.directGrants = 0,
+    this.directDenies = 0,
     this.hasLogin = true,
+    this.isSuperuser = false,
   });
 
-  factory DirectoryEmployee.fromJson(Map<String, dynamic> json) =>
-      DirectoryEmployee(
-        id: json['id']?.toString() ?? '',
-        employeeId: json['employee_id']?.toString() ?? '',
-        name: json['name']?.toString() ?? '',
-        department: json['department']?.toString() ?? '',
-        designation: json['designation']?.toString() ?? '',
-        roleIds: _asIdSet(json['role_ids']),
-        hasLogin: json['has_login'] != false,
-      );
+  factory DirectoryEmployee.fromJson(Map<String, dynamic> json) {
+    int? id(dynamic v) => v == null ? null : int.tryParse(v.toString());
+    final roles = json['roles'];
+    return DirectoryEmployee(
+      id: json['id']?.toString() ?? '',
+      employeeId: json['employee_id']?.toString() ?? '',
+      name: json['name']?.toString() ?? '',
+      status: json['status']?.toString() ?? '',
+      companyId: id(json['company_id']),
+      company: json['company']?.toString() ?? '',
+      locationId: id(json['location_id']),
+      location: json['location']?.toString() ?? '',
+      departmentId: id(json['department_id']),
+      department: json['department']?.toString() ?? '',
+      designation: json['designation']?.toString() ?? '',
+      roleNames: roles is List
+          ? roles.map((e) => e.toString()).toList()
+          : const [],
+      roleIds: _asIdSet(json['role_ids']),
+      directGrants: _asInt(json['direct_grants']),
+      directDenies: _asInt(json['direct_denies']),
+      hasLogin: json['has_login'] != false,
+      isSuperuser: json['is_superuser'] == true,
+    );
+  }
 
   bool matches(String term) =>
       name.toLowerCase().contains(term) ||
@@ -179,16 +215,30 @@ class BulkSkipped {
 }
 
 /// The answer to a `dry_run`: what the change would do. Nothing was written.
-class RoleBulkPreview {
+abstract class BulkPreview {
+  /// How many would be changed.
+  int get subjects;
+  List<String> get subjectNames;
+  List<BulkSkipped> get skipped;
+  int get skippedCount;
+
+  /// Must be typed back when everyone is targeted.
+  String? get confirmationPhrase;
+}
+
+class RoleBulkPreview implements BulkPreview {
+  @override
   final int subjects;
   final int permissionsTotal;
   final int toGrant;
   final int toRemove;
+  @override
   final List<String> subjectNames;
+  @override
   final List<BulkSkipped> skipped;
+  @override
   final int skippedCount;
-
-  /// Must be typed back when every role is targeted.
+  @override
   final String? confirmationPhrase;
 
   const RoleBulkPreview({

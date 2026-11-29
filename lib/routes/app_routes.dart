@@ -119,6 +119,9 @@ import '../screens/businessAndCompany/company_designation_screen.dart';
 import '../screens/businessAndCompany/company_relationship_details_screen.dart';
 import '../screens/businessAndCompany/company_relationship_screen.dart';
 import '../screens/permissions/role_access_log_screen.dart';
+import '../screens/permissions/employee_access_details_screen.dart';
+import '../screens/permissions/employee_bulk_operations_screen.dart';
+import '../screens/permissions/employee_permissions_screen.dart';
 import '../screens/permissions/role_bulk_operations_screen.dart';
 import '../screens/permissions/role_details_screen.dart';
 import '../screens/permissions/role_management_screen.dart';
@@ -246,6 +249,12 @@ class AppRoutes {
   // Permissions
   static const String roleManagement = '/permissions/role-management';
   static const String roleDetails = '/permissions/role-management/details';
+  static const String employeePermissions =
+      '/permissions/employee-permissions';
+  static const String employeePermissionDetails =
+      '/permissions/employee-permissions/details';
+  static const String employeeBulkOperations =
+      '/permissions/employee-permissions/bulk-operations';
   static const String roleBulkOperations =
       '/permissions/role-management/bulk-operations';
   static const String roleAccessLog =
@@ -602,6 +611,7 @@ class AppRoutes {
         // A role's permissions live on its page, as on the web, so both
         // entries open the role list.
         'role-management' || 'role-permissions' => AppRoutes.roleManagement,
+        'employee-permissions' => AppRoutes.employeePermissions,
         _ => featureRoute(groupKey: groupKey, featureName: featureName),
       };
     }
@@ -878,6 +888,14 @@ class AppRoutes {
     },
     roleManagement: (context) => const RoleManagementScreen(),
     roleBulkOperations: (context) => const RoleBulkOperationsScreen(),
+    employeePermissions: (context) => const EmployeePermissionsScreen(),
+    employeeBulkOperations: (context) =>
+        const EmployeeBulkOperationsScreen(),
+    employeePermissionDetails: (context) {
+      final args =
+          ModalRoute.of(context)?.settings.arguments as EmployeeAccessArgs;
+      return EmployeeAccessDetailsScreen(args: args);
+    },
     roleAccessLog: (context) => const RoleAccessLogScreen(),
     roleDetails: (context) {
       final args =

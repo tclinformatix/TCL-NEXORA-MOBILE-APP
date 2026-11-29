@@ -30,6 +30,7 @@ import '../app_shell.dart';
 import 'modals/role_bulk_modals.dart';
 import 'modals/role_modals.dart';
 import 'role_details_screen.dart';
+import 'shared/list_widgets.dart';
 import 'utils/role_utils.dart';
 
 /// Role Management (`role-management`): every role, switched-off ones
@@ -114,7 +115,7 @@ class _RoleManagementScreenState extends State<RoleManagementScreen> {
   /// re-read on the way back.
   Future<void> _openDetails(
     int roleId, {
-    RoleDetailsTab tab = RoleDetailsTab.summary,
+    RoleDetailsTab tab = RoleDetailsTab.overview,
   }) async {
     final provider = context.read<RoleManagementProvider>();
     await AppRoutes.navigatorKey.currentState?.pushNamed(
@@ -437,12 +438,12 @@ class _RoleManagementScreenState extends State<RoleManagementScreen> {
     if (!role.isSystemRole && provider.hasUpdatePermission)
       PopupMenuItem(
         onTap: () => _edit(role),
-        child: const _MenuRow(icon: Icons.edit_outlined, label: 'Edit'),
+        child: const PermissionMenuRow(icon: Icons.edit_outlined, label: 'Edit'),
       ),
     if (provider.hasAuditViewPermission)
       PopupMenuItem(
         onTap: () => _openHistory(role),
-        child: const _MenuRow(
+        child: const PermissionMenuRow(
           icon: Icons.history_rounded,
           label: 'View History',
         ),
@@ -450,7 +451,7 @@ class _RoleManagementScreenState extends State<RoleManagementScreen> {
     if (!role.isSystemRole && provider.hasDeletePermission)
       PopupMenuItem(
         onTap: () => _delete(role),
-        child: const _MenuRow(
+        child: const PermissionMenuRow(
           icon: Icons.delete_outline_rounded,
           label: 'Delete',
           color: AppTheme.dangerColor,
@@ -474,7 +475,7 @@ class _RoleManagementScreenState extends State<RoleManagementScreen> {
           Row(
             spacing: 8,
             children: [
-              _SummaryTile(
+              PermissionSummaryTile(
                 label: 'All roles',
                 value: summary.total,
                 icon: Icons.groups_rounded,
@@ -482,7 +483,7 @@ class _RoleManagementScreenState extends State<RoleManagementScreen> {
                 selected: status == null && type == null,
                 onTap: () => provider.setFilters(null, null),
               ),
-              _SummaryTile(
+              PermissionSummaryTile(
                 label: summary.inactive > 0
                     ? 'Active · ${summary.inactive} inactive'
                     : 'Active',
@@ -498,7 +499,7 @@ class _RoleManagementScreenState extends State<RoleManagementScreen> {
           Row(
             spacing: 8,
             children: [
-              _SummaryTile(
+              PermissionSummaryTile(
                 label: 'System',
                 value: summary.system,
                 icon: Icons.lock_outline_rounded,
@@ -507,7 +508,7 @@ class _RoleManagementScreenState extends State<RoleManagementScreen> {
                 onTap: () =>
                     provider.selectType(type == system ? null : system),
               ),
-              _SummaryTile(
+              PermissionSummaryTile(
                 label: 'Members',
                 value: summary.membersAssigned,
                 icon: Icons.how_to_reg_outlined,
@@ -529,7 +530,7 @@ class _RoleManagementScreenState extends State<RoleManagementScreen> {
       if (provider.hasBulkAccessPermission && provider.roles.isNotEmpty)
         PopupMenuItem(
           onTap: provider.enterSelectionMode,
-          child: const _MenuRow(
+          child: const PermissionMenuRow(
             icon: Icons.checklist_rounded,
             label: 'Select Roles',
           ),
@@ -537,7 +538,7 @@ class _RoleManagementScreenState extends State<RoleManagementScreen> {
       if (provider.hasGrantAllPermission)
         PopupMenuItem(
           onTap: () => _bulkAccess(BulkAccessMode.grant, allRoles: true),
-          child: const _MenuRow(
+          child: const PermissionMenuRow(
             icon: Icons.verified_user_outlined,
             label: 'Grant All (every role)',
           ),
@@ -545,7 +546,7 @@ class _RoleManagementScreenState extends State<RoleManagementScreen> {
       if (provider.hasRevokeAllPermission)
         PopupMenuItem(
           onTap: () => _bulkAccess(BulkAccessMode.revoke, allRoles: true),
-          child: const _MenuRow(
+          child: const PermissionMenuRow(
             icon: Icons.remove_moderator_outlined,
             label: 'Revoke All (every role)',
           ),
@@ -553,7 +554,7 @@ class _RoleManagementScreenState extends State<RoleManagementScreen> {
       if (provider.hasBulkAccessPermission)
         PopupMenuItem(
           onTap: _openOperations,
-          child: const _MenuRow(
+          child: const PermissionMenuRow(
             icon: Icons.manage_history_rounded,
             label: 'Bulk Operations',
           ),
@@ -561,7 +562,7 @@ class _RoleManagementScreenState extends State<RoleManagementScreen> {
       if (provider.hasAccessLogPermission)
         PopupMenuItem(
           onTap: _openAccessLog,
-          child: const _MenuRow(
+          child: const PermissionMenuRow(
             icon: Icons.fact_check_outlined,
             label: 'Access Change Log',
           ),
@@ -870,82 +871,4 @@ class RoleListCard extends StatelessWidget {
       ),
     );
   }
-}
-
-class _SummaryTile extends StatelessWidget {
-  final String label;
-  final int value;
-  final IconData icon;
-  final Color color;
-  final bool selected;
-  final VoidCallback? onTap;
-
-  const _SummaryTile({
-    required this.label,
-    required this.value,
-    required this.icon,
-    required this.color,
-    this.selected = false,
-    this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Expanded(
-      child: Material(
-        color: selected ? color.withAlpha(30) : Colors.transparent,
-        shape: RoundedSuperellipseBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: BorderSide(color: color.withAlpha(selected ? 160 : 60)),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            child: Row(
-              spacing: 8,
-              children: [
-                Icon(icon, size: 20, color: color),
-                Expanded(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.labelLarge,
-                  ),
-                ),
-                Text(
-                  '$value',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _MenuRow extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final Color? color;
-
-  const _MenuRow({required this.icon, required this.label, this.color});
-
-  @override
-  Widget build(BuildContext context) => Row(
-    spacing: 12,
-    children: [
-      Icon(icon, size: 20, color: color),
-      Flexible(
-        child: Text(label, style: TextStyle(color: color)),
-      ),
-    ],
-  );
 }

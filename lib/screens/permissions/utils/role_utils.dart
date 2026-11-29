@@ -36,9 +36,10 @@ class RoleStatusChip extends StatelessWidget {
   const RoleStatusChip({super.key, required this.isActive});
 
   @override
-  Widget build(BuildContext context) => GenericChip(
+  Widget build(BuildContext context) => SolidColorChip(
     label: isActive ? 'Active' : 'Inactive',
     color: isActive ? roleSuccessColor : Colors.grey,
+    fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
   );
 }
 

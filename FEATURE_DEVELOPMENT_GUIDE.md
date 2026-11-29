@@ -829,7 +829,8 @@ permission/data-driven *dynamic* tabs instead of a fixed set):
   NeverScrollableScrollPhysics(), slivers: [CustomSliverAppBar(...), SliverLayoutBuilder → SliverToBoxAdapter(
   SizedBox(height: viewportMainAxisExtent - precedingScrollExtent, child: TabBarView))])`. Not
   `SliverFillRemaining`, which keeps a scroll range that focusing a field can move. Reference:
-  `role_details_screen.dart`; test it by scrolling a long list and asserting the field has not moved.
+  `screens/permissions/shared/permission_details_scaffold.dart`; test it by scrolling a long list and asserting the
+  field has not moved.
 - "Details" tab: read-only `InfoCard`/`InfoRow` sections + a FAB for Edit/Delete/Audit History (each
   gated on its own permission). Edit reuses the list screen's create/update form modal.
 - A paginated related-list tab (e.g. "Assigned Employees"): identical shape to a list screen's body —
@@ -4947,9 +4948,10 @@ from the web's `permissions/role-management/` pages and `permissions/components/
   `PopScope`. `PermissionDraft` keeps each cell's starting state, so a search that hides a feature keeps its change.
 - **A grid on a phone**: module headings that open onto feature cards with one toggle per available action; the web's column
   toggles are a menu sheet. `permission/matrix/?compact=1` omits unavailable cells. The summary tab reads the same answer.
-- **Role page:** tabs Summary, Permissions, Members, Data Scope, pinned search fields and apply bars (see the header
-  pitfall under [Details screen](#details-screen-with-tabs)). History is the usual `AuditHistoryByIdModal`, opened from
-  the summary's expandable FAB. No refresh button: each tab pulls to refresh. Grant all is green, revoke all red.
+- **Role page:** tabs Overview, Summary, Permissions, Members, Data Scope. Overview holds the role card, how much of
+  the grid it covers and Edit Permissions; Summary lists only what is granted, under a fixed search field, and its FAB
+  has history (the usual `AuditHistoryByIdModal`), edit and delete. No refresh button: each tab pulls to refresh. Grant
+  all is green, revoke all red.
 - **Bulk Operations and Access Change Log are screens**, pushed from the list's app bar menu and shaped like list screens
   (`AppShell`, back arrow, `PaginationNavigationWidget`, own permission check). The log has search, and its action
   dropdown and "Changed By" field are in the end drawer. The operations endpoint has no search or filters.
@@ -4967,6 +4969,33 @@ from the web's `permissions/role-management/` pages and `permissions/components/
 **Files:** `models/permissions/`, `repositories/permissionRepositories/role_management_repository.dart`,
 `providers/permissionProviders/`, `screens/permissions/`. Tests: `test/{models,providers,widgets}/role_management_*`,
 `test/helpers/role_management_fixtures.dart`.
+
+### Employee Permissions (`lib/screens/permissions/employee_*`)
+
+Feature key `employee-permissions`; built from the web's `permissions/employee-permissions/` pages, shaped like Role
+Management.
+
+- **Shared with Role Management** (change them there for both): `shared/permission_grid_tab.dart` +
+  `PermissionGridProvider`, `shared/permission_scope_tab.dart` + `PermissionScopeProvider`,
+  `shared/bulk_access_sheet.dart` + `BulkAccessController`, `shared/bulk_operations_view.dart` +
+  `BulkOperationsProvider`, `shared/permission_details_scaffold.dart`, `shared/list_widgets.dart`,
+  `PermissionRepository` (base of both repositories) and `utils/role_utils.dart`. Role classes are thin subclasses.
+- **The list is client-side:** `permission/directory/` returns everyone with filter options, so search, company /
+  location / department filters and pages happen in the provider. Selection does not survive leaving the page of rows.
+- **The row id is the username**, which every user endpoint takes. Someone without a login has no access to read or
+  change.
+- **Permissions per action:** view / create|update (overrides) / `location-permission` (add scope) / grant-all /
+  revoke-all on `employee-permissions`; roles on `employee-role-assign:create`. **Removing** a user's scope is guarded
+  by the `restricted` sentinel (superusers only), so the app checks `restricted:view`. The working company and location
+  are never removed.
+- **A user's cell** is none, granted (direct), inherited (from a role) or denied; each opens a menu. Bulk edits (row,
+  column, standard set) only add or remove direct grants: they never lift a deny. Apply sends `grants`, `revokes`,
+  `denies`, `undenies` and an optional reason.
+- **Summary** reads `permission-check/effective/<user>/` (each permission with its source); the overview's progress
+  divides its total by the grid's cell count.
+- **Not on this page** (nor on the web's): the access change log. Model history has the same backend fault as roles'.
+
+Tests: `test/{providers,widgets}/employee_permission*`, `test/helpers/employee_permission_fixtures.dart`.
 
 ## 13. Exemplar File Map
 

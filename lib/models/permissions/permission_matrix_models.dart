@@ -5,13 +5,16 @@ List<Map<String, dynamic>> _asMapList(dynamic v) => v is List
     ? v.whereType<Map>().map((e) => e.cast<String, dynamic>()).toList()
     : const [];
 
-/// A cell's state in a role's grid. A pair the catalogue has no permission for
-/// is simply absent from [MatrixFeature.cells].
+/// A cell's state in a grid. A pair the catalogue has no permission for is
+/// simply absent from [MatrixFeature.cells]. A role's cells are only granted or
+/// none; a user's can also be inherited from a role, or explicitly denied.
 const String cellGranted = 'granted';
 const String cellNone = 'none';
+const String cellInherited = 'inherited';
+const String cellDenied = 'denied';
 
 bool isGrantedState(String? state) =>
-    state == cellGranted || state == 'inherited';
+    state == cellGranted || state == cellInherited;
 
 class MatrixAction {
   final String name;
@@ -79,7 +82,7 @@ class MatrixFeature {
   }
 }
 
-/// `permission/matrix/?scope=role&compact=1`. Features arrive grouped by module.
+/// `permission/matrix/?compact=1`. Features arrive grouped by module.
 class PermissionMatrixData {
   final List<MatrixAction> actions;
   final List<MatrixFeature> features;
@@ -136,9 +139,12 @@ class MatrixModule {
 /// One `{feature, action}` pair of a staged change.
 typedef PermissionPair = ({String feature, String action});
 
-/// Grants and revokes staged on top of the server's grid. Each entry remembers
-/// the state it started from, so it survives a search that hides its feature,
-/// and an edit that returns a cell to where it started disappears.
+/// Changes staged on top of the server's grid. Each entry remembers the state it
+/// started from, so it survives a search that hides its feature, and an edit
+/// that returns a cell to where it started disappears.
+///
+/// Bulk edits ([set], rows and columns) only ever add or remove a direct grant:
+/// they never lift an explicit deny, and cannot take away what a role gives.
 class PermissionDraft {
   final Map<PermissionPair, ({String next, String original})> _pending = {};
 
@@ -150,49 +156,89 @@ class PermissionDraft {
       _pending[(feature: feature.name, action: action)]?.next ??
       feature.cells[action];
 
+  /// What the server holds for the cell, whatever is staged on it.
+  String? originalOf(MatrixFeature feature, String action) =>
+      _pending[(feature: feature.name, action: action)]?.original ??
+      feature.cells[action];
+
   bool isChanged(String feature, String action) =>
       _pending.containsKey((feature: feature, action: action));
 
-  List<PermissionPair> get grants => [
+  List<PermissionPair> _where(
+    bool Function(({String next, String original}) change) test,
+  ) => [
     for (final entry in _pending.entries)
-      if (isGrantedState(entry.value.next)) entry.key,
+      if (test(entry.value)) entry.key,
   ];
 
-  List<PermissionPair> get revokes => [
-    for (final entry in _pending.entries)
-      if (!isGrantedState(entry.value.next)) entry.key,
-  ];
+  /// Direct grants to add.
+  List<PermissionPair> get grants => _where((c) => c.next == cellGranted);
+
+  /// Direct grants to remove.
+  List<PermissionPair> get revokes =>
+      _where((c) => c.next == cellNone && c.original == cellGranted);
+
+  List<PermissionPair> get denies => _where((c) => c.next == cellDenied);
+
+  /// Denies to lift, whether or not the cell is also granted.
+  List<PermissionPair> get undenies =>
+      _where((c) => c.original == cellDenied && c.next != cellDenied);
 
   /// Features with at least one staged change.
   Set<String> get changedFeatures => {
     for (final pair in _pending.keys) pair.feature,
   };
 
-  /// Stages [grant] on one cell. A pair the catalogue doesn't have is ignored.
-  void set(MatrixFeature feature, String action, bool grant) {
+  /// Stages [next] on one cell. A pair the catalogue doesn't have is ignored.
+  void setState(MatrixFeature feature, String action, String next) {
     final key = (feature: feature.name, action: action);
-    final original = _pending[key]?.original ?? feature.cells[action];
+    final original = originalOf(feature, action);
     if (original == null) return;
-    if (isGrantedState(original) == grant) {
+    if (next == original) {
       _pending.remove(key);
     } else {
-      _pending[key] = (
-        next: grant ? cellGranted : cellNone,
-        original: original,
+      _pending[key] = (next: next, original: original);
+    }
+  }
+
+  /// Puts one cell back to what the server holds.
+  void reset(String feature, String action) =>
+      _pending.remove((feature: feature, action: action));
+
+  /// Adds ([grant]) or removes a direct grant.
+  void set(MatrixFeature feature, String action, bool grant) {
+    final original = originalOf(feature, action);
+    if (original == null) return;
+    final current = stateOf(feature, action);
+    if (grant) {
+      if (current != cellNone) return;
+      // Granted to begin with: this only takes the staged removal back.
+      setState(
+        feature,
+        action,
+        isGrantedState(original) ? original : cellGranted,
       );
+    } else if (current == cellGranted) {
+      setState(feature, action, original == cellGranted ? cellNone : original);
     }
   }
 
   void toggle(MatrixFeature feature, String action) =>
-      set(feature, action, !isGrantedState(stateOf(feature, action)));
+      set(feature, action, stateOf(feature, action) == cellNone);
 
+  /// Nothing on [feature] is left to grant.
   bool isRowFullyGranted(MatrixFeature feature) =>
       feature.cells.isNotEmpty &&
-      feature.cells.keys.every(
-        (action) => isGrantedState(stateOf(feature, action)),
-      );
+      feature.cells.keys.every((a) => stateOf(feature, a) != cellNone);
 
-  /// Grants every action on [feature], or clears them all when already granted.
+  /// False when every cell is held through a role or denied, which a row
+  /// toggle changes neither way.
+  bool canToggleRow(MatrixFeature feature) => feature.cells.keys.any((a) {
+    final state = stateOf(feature, a);
+    return state == cellNone || state == cellGranted;
+  });
+
+  /// Grants every action on [feature], or clears them when nothing is left.
   void toggleRow(MatrixFeature feature) {
     final grant = !isRowFullyGranted(feature);
     for (final action in feature.cells.keys) {
@@ -200,13 +246,13 @@ class PermissionDraft {
     }
   }
 
-  /// Whether every listed feature offering [action] has it.
+  /// Whether no listed feature offering [action] is still without it.
   bool isActionFullyGranted(Iterable<MatrixFeature> features, String action) {
     var offered = false;
     for (final feature in features) {
       if (!feature.cells.containsKey(action)) continue;
       offered = true;
-      if (!isGrantedState(stateOf(feature, action))) return false;
+      if (stateOf(feature, action) == cellNone) return false;
     }
     return offered;
   }
@@ -224,7 +270,9 @@ class PermissionDraft {
         final key = (feature: feature.name, action: cell.key);
         final staged = _pending[key];
         if (staged == null) continue;
-        if (isGrantedState(staged.next) == isGrantedState(cell.value)) {
+        // A removed direct grant can leave what a role still gives.
+        if (staged.next == cell.value ||
+            (staged.next == cellNone && cell.value == cellInherited)) {
           _pending.remove(key);
         } else {
           _pending[key] = (next: staged.next, original: cell.value);

@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -17,19 +15,21 @@ import '../../routes/app_routes.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
-import '../../widgets/general/custom_sliver_app_bar.dart';
 import '../../widgets/general/details_app_bar_actions.dart';
 import '../../widgets/general/no_permission.dart';
 import '../../widgets/general/text_item_display_widgets.dart';
 import 'modals/role_bulk_modals.dart';
 import 'modals/role_modals.dart';
 import 'role_members_tab.dart';
+import 'role_overview_tab.dart';
 import 'role_permissions_tab.dart';
 import 'role_scope_tab.dart';
 import 'role_summary_tab.dart';
+import 'shared/permission_details_scaffold.dart';
 import 'utils/role_utils.dart';
 
 enum RoleDetailsTab {
+  overview('Overview', Icons.info_outline_rounded),
   summary('Summary', Icons.assignment_outlined),
   permissions('Permissions', Icons.verified_user_outlined),
   members('Members', Icons.groups_2_outlined),
@@ -47,12 +47,12 @@ class RoleDetailsArgs {
 
   const RoleDetailsArgs({
     required this.roleId,
-    this.tab = RoleDetailsTab.summary,
+    this.tab = RoleDetailsTab.overview,
   });
 }
 
 /// One role, with what it grants, who holds it and its data scope as tabs; its
-/// history opens from the summary. Its providers live and die with the page.
+/// history opens from the summary tab. Its providers live and die with the page.
 class RoleDetailsScreen extends StatelessWidget {
   final RoleDetailsArgs args;
 
@@ -277,97 +277,54 @@ class _RoleDetailsViewState extends State<_RoleDetailsView>
       );
     }
 
-    return Scaffold(
-      body: SafeArea(
-        // The header never moves and the tabs get exactly the room left under
-        // it, so only a tab's own list scrolls: its search field, switches and
-        // apply bar stay where they are.
-        child: CustomScrollView(
-          // Left to the tabs' lists.
-          primary: false,
-          physics: const NeverScrollableScrollPhysics(),
-          slivers: [
-            CustomSliverAppBar(
-              floating: false,
-              snap: false,
-              pinned: true,
-              leading: _backButton(),
-              title: role.name,
-              subtitle:
-                  '${role.isSystemRole ? 'System role' : 'Custom role'} · '
-                  '${role.isActive ? 'Active' : 'Inactive'}',
-              actions: buildDetailsAppBarActions(
-                actions: [
-                  if (provider.hasGrantAllPermission)
-                    DetailsBarAction(
-                      label: 'Grant all',
-                      icon: Icons.verified_user_outlined,
-                      color: roleSuccessColor,
-                      onPressed: () => _bulkAccess(BulkAccessMode.grant, role),
-                    ),
-                  if (provider.hasRevokeAllPermission)
-                    DetailsBarAction(
-                      label: 'Revoke all',
-                      icon: Icons.remove_moderator_outlined,
-                      color: AppTheme.dangerColor,
-                      onPressed: () => _bulkAccess(BulkAccessMode.revoke, role),
-                    ),
-                ],
-              ),
-              appBarBottomWidget: PreferredSize(
-                preferredSize: const Size.fromHeight(kToolbarHeight - 14),
-                child: TabBar(
-                  controller: _tabController,
-                  isScrollable: true,
-                  tabAlignment: TabAlignment.start,
-                  tabs: [
-                    for (final tab in RoleDetailsTab.values)
-                      TabHeader(title: tab.label, icon: tab.icon),
-                  ],
-                ),
-              ),
+    return PermissionDetailsScaffold(
+      leading: _backButton(),
+      title: role.name,
+      subtitle:
+          '${role.isSystemRole ? 'System role' : 'Custom role'} · '
+          '${role.isActive ? 'Active' : 'Inactive'}',
+      actions: buildDetailsAppBarActions(
+        actions: [
+          if (provider.hasGrantAllPermission)
+            DetailsBarAction(
+              label: 'Grant all',
+              icon: Icons.verified_user_outlined,
+              color: roleSuccessColor,
+              onPressed: () => _bulkAccess(BulkAccessMode.grant, role),
             ),
-            // Exactly the height left, not `SliverFillRemaining`: that keeps a
-            // scroll range which focusing a field could still move.
-            SliverLayoutBuilder(
-              builder: (context, constraints) => SliverToBoxAdapter(
-                child: SizedBox(
-                  height: math.max(
-                    0,
-                    constraints.viewportMainAxisExtent -
-                        constraints.precedingScrollExtent,
-                  ),
-                  child: TabBarView(
-                    controller: _tabController,
-                    children: [
-                      for (final tab in RoleDetailsTab.values)
-                        switch (tab) {
-                          RoleDetailsTab.summary => RoleSummaryTab(
-                            onEdit: _edit,
-                            onDelete: _delete,
-                            onHistory: _openHistory,
-                            onEditPermissions: () => _tabController.animateTo(
-                              RoleDetailsTab.permissions.index,
-                            ),
-                          ),
-                          RoleDetailsTab.permissions => RolePermissionsTab(
-                            onChanged: _onChanged,
-                          ),
-                          RoleDetailsTab.members => RoleMembersTab(
-                            onChanged: _onChanged,
-                          ),
-                          RoleDetailsTab.scope => RoleScopeTab(
-                            onChanged: _onChanged,
-                          ),
-                        },
-                    ],
-                  ),
-                ),
-              ),
+          if (provider.hasRevokeAllPermission)
+            DetailsBarAction(
+              label: 'Revoke all',
+              icon: Icons.remove_moderator_outlined,
+              color: AppTheme.dangerColor,
+              onPressed: () => _bulkAccess(BulkAccessMode.revoke, role),
             ),
-          ],
-        ),
+        ],
       ),
+      controller: _tabController,
+      tabs: [
+        for (final tab in RoleDetailsTab.values)
+          TabHeader(title: tab.label, icon: tab.icon),
+      ],
+      children: [
+        for (final tab in RoleDetailsTab.values)
+          switch (tab) {
+            RoleDetailsTab.overview => RoleOverviewTab(
+              onEditPermissions: () =>
+                  _tabController.animateTo(RoleDetailsTab.permissions.index),
+            ),
+            RoleDetailsTab.summary => RoleSummaryTab(
+              onEdit: _edit,
+              onDelete: _delete,
+              onHistory: _openHistory,
+            ),
+            RoleDetailsTab.permissions => RolePermissionsTab(
+              onChanged: _onChanged,
+            ),
+            RoleDetailsTab.members => RoleMembersTab(onChanged: _onChanged),
+            RoleDetailsTab.scope => RoleScopeTab(onChanged: _onChanged),
+          },
+      ],
     );
   }
 

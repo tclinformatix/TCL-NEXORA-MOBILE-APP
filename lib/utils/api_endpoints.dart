@@ -88,6 +88,32 @@ class ApiEndpoints {
   static const String roleScopeRemove =
       '$permissionBaseUrl/role-extended-permission/remove/';
 
+  // Employee permissions (`employee-permissions`). A user is addressed by
+  // username, which the directory gives as the row's id.
+  static String permissionDirectoryEntry(String userId) =>
+      '$permissionDirectory${Uri.encodeComponent(userId)}/';
+  static String permissionEffective(String userId) =>
+      '$permissionCheckBaseUrl/effective/${Uri.encodeComponent(userId)}/';
+  static const String userPermissionBaseUrl =
+      '$permissionBaseUrl/user-permission';
+  static const String userPermissionSetMatrix =
+      '$userPermissionBaseUrl/set-matrix/';
+  static const String userPermissionGrantAll =
+      '$userPermissionBaseUrl/grant-all/';
+  static const String userPermissionRevokeAll =
+      '$userPermissionBaseUrl/revoke-all/';
+  static String userPermissionHistory(String userId) =>
+      '$userPermissionBaseUrl/${Uri.encodeComponent(userId)}/get-history/';
+  static const String userPermissionModelHistory =
+      '$userPermissionBaseUrl/get-model-history/';
+  static String userScopeByUser(String userId) =>
+      '$permissionBaseUrl/user-extended-permission/by-user/'
+      '${Uri.encodeComponent(userId)}/';
+  static const String userScopeAssign =
+      '$permissionBaseUrl/user-extended-permission/assign/';
+  static const String userScopeRemove =
+      '$permissionBaseUrl/user-extended-permission/remove/';
+
   // Dashboard endpoints
 
   // Approval Reports

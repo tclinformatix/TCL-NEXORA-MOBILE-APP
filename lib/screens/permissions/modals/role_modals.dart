@@ -75,7 +75,6 @@ class _RoleFormModalState extends State<RoleFormModal> {
           bottom: MediaQuery.of(context).viewInsets.bottom + 8,
         ),
         child: CustomScrollView(
-          // shrinkWrap: true,
           slivers: [
             ModalHeaderSliverAppBar(
               icon: Icons.admin_panel_settings_outlined,

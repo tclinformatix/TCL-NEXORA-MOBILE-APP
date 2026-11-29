@@ -97,7 +97,7 @@ Future<FakeRoleRepository> _openDetails(
   FakeRoleRepository? repository,
   Set<String> denied = const {},
   int id = 1,
-  RoleDetailsTab tab = RoleDetailsTab.summary,
+  RoleDetailsTab tab = RoleDetailsTab.overview,
 }) async {
   _window(tester);
   final repo = repository ?? FakeRoleRepository();
@@ -293,18 +293,62 @@ void main() {
   });
 
   group('details', () {
-    testWidgets('the summary lists what the role grants', (tester) async {
+    testWidgets('the overview comes first and leads to the grid', (
+      tester,
+    ) async {
       await _openDetails(tester);
 
+      expect(
+        tester.widget<TabBar>(find.byType(TabBar)).controller!.index,
+        RoleDetailsTab.overview.index,
+      );
+      expect(RoleDetailsTab.overview.index, 0);
       expect(find.textContaining('grants 1 of 5 permissions'), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      expect(find.text('No access in 1 other module'), findsNothing);
+
+      await tester.tap(find.text('Edit permissions'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TabBar>(find.byType(TabBar)).controller!.index,
+        RoleDetailsTab.permissions.index,
+      );
+    });
+
+    testWidgets('the summary lists what the role grants', (tester) async {
+      await _openDetails(tester, tab: RoleDetailsTab.summary);
+
+      expect(find.text('Payroll'), findsOneWidget);
       expect(find.text('No access in 1 other module'), findsOneWidget);
+      expect(find.textContaining('grants 1 of 5'), findsNothing);
       expect(find.byType(ExpandableFab), findsOneWidget);
+    });
+
+    testWidgets('the summary search stays at the top of its tab', (
+      tester,
+    ) async {
+      await _openDetails(tester, tab: RoleDetailsTab.summary);
+      tester.view.physicalSize = const Size(420, 360);
+      await tester.pumpAndSettle();
+
+      final field = _field('Search module, feature or action…');
+      final before = tester.getTopLeft(field).dy;
+      final cardBefore = tester.getTopLeft(find.text('Payroll')).dy;
+      await tester.tap(find.text('Payroll'));
+      await tester.pumpAndSettle();
+      await tester.drag(find.text('Payroll'), const Offset(0, -60));
+      await tester.pumpAndSettle();
+
+      expect(tester.getTopLeft(find.text('Payroll')).dy, lessThan(cardBefore));
+      expect(tester.getTopLeft(field).dy, before);
     });
 
     testWidgets('a system role cannot be edited from here', (tester) async {
       await _openDetails(tester, id: 2);
-
       expect(find.textContaining('This is a system role'), findsOneWidget);
+
+      await tester.tap(find.text('Summary'));
+      await tester.pumpAndSettle();
       expect(find.byType(ExpandableFab), findsNothing);
       expect(find.byTooltip('View Role History'), findsOneWidget);
       expect(find.byTooltip('Edit Role'), findsNothing);
@@ -400,7 +444,7 @@ void main() {
     });
 
     testWidgets('history opens in a sheet from the summary', (tester) async {
-      await _openDetails(tester);
+      await _openDetails(tester, tab: RoleDetailsTab.summary);
       expect(
         find.descendant(
           of: find.byType(TabBar),
@@ -451,11 +495,11 @@ void main() {
                 ScopeCompany(id: i, name: 'Company $i'),
             ],
           );
-        // From a scrolled summary too: nothing may carry over to the header.
+        // From a scrolled overview too: nothing may carry over to the header.
         await _openDetails(tester, repository: repo);
-        tester.view.physicalSize = const Size(420, 700);
+        tester.view.physicalSize = const Size(420, 600);
         await tester.pumpAndSettle();
-        await tester.drag(find.text('Overview'), const Offset(0, -300));
+        await tester.drag(find.text('Created'), const Offset(0, -300));
         await tester.pumpAndSettle();
         await tester.ensureVisible(
           find.descendant(
