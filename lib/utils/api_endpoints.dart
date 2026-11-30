@@ -587,6 +587,8 @@ class ApiEndpoints {
       '$manualAttendanceBaseUrl/update/';
   static const String manualAttendanceBulkUpdate =
       '$manualAttendanceBaseUrl/bulk-update/';
+  static const String manualAttendanceEmployeeBulkSave =
+      '$manualAttendanceBaseUrl/employee-bulk-save/';
   static const String manualAttendanceModelHistory =
       '$manualAttendanceBaseUrl/model-history/';
   static const String manualAttendanceDownloadTemplate =

@@ -966,6 +966,8 @@ Future<void> main() async {
           create: (context) => AttendanceRecordProvider(
             attendanceRecordRepository: context
                 .read<AttendanceRecordRepository>(),
+            manualAttendanceRepository: context
+                .read<ManualAttendanceRepository>(),
           ),
         ),
         ChangeNotifierProvider(

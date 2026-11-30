@@ -666,6 +666,10 @@ class _EmployeeDetailsScreenState extends State<EmployeeDetailsScreen>
             EmployeeFactRow(label: 'National ID', value: n.nationalId),
             EmployeeFactRow(label: 'Passport Number', value: n.passportNumber),
             EmployeeFactRow(label: 'SSN', value: n.ssn),
+            EmployeeFactRow(
+              label: 'Birth Certificate Number',
+              value: n.birthCertificateNumber,
+            ),
           ],
         ),
         EmployeeDocumentRow(

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:developer';
 
 import 'package:material_ui/material_ui.dart';
@@ -7,9 +8,11 @@ import 'package:nexora/widgets/general/show_toast_message.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/attendance/attendance_records_models.dart';
+import '../../models/attendance/attendance_report_edit_models.dart';
 import '../../models/audit_history_models.dart';
 import '../../models/permission_models.dart';
 import '../../models/utils_paginated_list_model.dart';
+import '../../repositories/attendanceRepositories/manual_attendance_repository.dart';
 import '../../services/download_manager.dart';
 import '../../utils/api_exception.dart';
 import '../../utils/common_primitives.dart';
@@ -20,12 +23,20 @@ import 'employee_report_source.dart';
 import '../../routes/navigation_restorable.dart';
 
 class AttendanceRecordProvider extends ChangeNotifier
-    implements EmployeeReportSource, NavigationRestorable {
+    implements
+        EmployeeReportSource,
+        EmployeeReportAttendanceEditor,
+        NavigationRestorable {
   final AttendanceRecordRepository _attendanceRecordRepository;
+
+  /// Where edited report days are saved; without it the reports are read-only.
+  final ManualAttendanceRepository? _manualAttendanceRepository;
 
   AttendanceRecordProvider({
     required AttendanceRecordRepository attendanceRecordRepository,
-  }) : _attendanceRecordRepository = attendanceRecordRepository;
+    ManualAttendanceRepository? manualAttendanceRepository,
+  }) : _attendanceRecordRepository = attendanceRecordRepository,
+       _manualAttendanceRepository = manualAttendanceRepository;
 
   int? _attendanceReportCompanyId;
   String? _attendanceReportEmployeeId;
@@ -229,6 +240,38 @@ class AttendanceRecordProvider extends ChangeNotifier
     await downloadAttendanceReport(type);
   }
 
+  // ── EmployeeReportAttendanceEditor ──
+
+  @override
+  bool get canUpdateAttendance =>
+      _manualAttendanceRepository != null && _hasManualUpdatePermission;
+
+  @override
+  bool get canCreateAttendance =>
+      _manualAttendanceRepository != null && _hasManualCreatePermission;
+
+  @override
+  Future<ReportAttendanceSaveResult> saveAttendanceDays({
+    required int companyId,
+    required String employeeId,
+    required String remarks,
+    required List<Map<String, dynamic>> rows,
+  }) async {
+    final repository = _manualAttendanceRepository;
+    if (repository == null) {
+      throw ApiException(message: 'Attendance can not be edited here');
+    }
+    final result = await repository.employeeBulkSave(
+      employeeId: employeeId,
+      companyId: companyId,
+      remarks: remarks,
+      rows: rows,
+    );
+    // The day list behind the report shows the recalculated hours and statuses.
+    unawaited(fetchRecords(page: _currentPage));
+    return result;
+  }
+
   Future<EmployeeDailyReportModel> fetchEmployeeDailyReport({
     required int companyId,
     required String employeeId,
@@ -274,6 +317,8 @@ class AttendanceRecordProvider extends ChangeNotifier
   bool _hasLockUnlockPermission = false;
   bool _hasAuditViewPermission = false;
   bool _hasAuditViewModelPermission = false;
+  bool _hasManualCreatePermission = false;
+  bool _hasManualUpdatePermission = false;
 
   DataUiStatus get permissionStatus => _permissionStatus;
   bool get hasViewPermission => _hasViewPermission;
@@ -323,6 +368,14 @@ class AttendanceRecordProvider extends ChangeNotifier
           PermissionFeature.attendanceRecords,
           PermissionAction.auditViewModel,
         ),
+        PermissionCheckRequest(
+          PermissionFeature.manualAttendance,
+          PermissionAction.create,
+        ),
+        PermissionCheckRequest(
+          PermissionFeature.manualAttendance,
+          PermissionAction.update,
+        ),
       ],
       userId:
           permissionProvider.loadedUserId ??
@@ -331,6 +384,15 @@ class AttendanceRecordProvider extends ChangeNotifier
     );
 
     for (final result in results) {
+      // Shares action names with the records feature, so it is read apart.
+      if (result.feature == PermissionFeature.manualAttendance) {
+        if (result.action == PermissionAction.create) {
+          _hasManualCreatePermission = result.allowed;
+        } else if (result.action == PermissionAction.update) {
+          _hasManualUpdatePermission = result.allowed;
+        }
+        continue;
+      }
       switch (result.action) {
         case PermissionAction.view:
           _hasViewPermission = result.allowed;
@@ -1283,6 +1345,8 @@ class AttendanceRecordProvider extends ChangeNotifier
     _hasLockUnlockPermission = false;
     _hasAuditViewPermission = false;
     _hasAuditViewModelPermission = false;
+    _hasManualCreatePermission = false;
+    _hasManualUpdatePermission = false;
 
     notifyListeners();
   }

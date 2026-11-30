@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:file_saver/file_saver.dart';
 
+import '../../models/attendance/attendance_report_edit_models.dart';
 import '../../models/attendance/manual_attendance_models.dart';
 import '../../services/api_service.dart';
 import '../../services/download_manager.dart';
@@ -205,6 +206,48 @@ class ManualAttendanceRepository {
     throw ApiException(
       statusCode: response.statusCode,
       message: _apiService.extractMessage(decoded) ?? 'Bulk update failed',
+      details: decoded is Map<String, dynamic> ? decoded : null,
+    );
+  }
+
+  /// Saves several days of one employee, each with its own values, all or
+  /// nothing. A refusal's `details` carry `errors: [{date, error}]` when it is
+  /// about particular days.
+  Future<ReportAttendanceSaveResult> employeeBulkSave({
+    required String employeeId,
+    required int companyId,
+    required String remarks,
+    required List<Map<String, dynamic>> rows,
+  }) async {
+    final response = await _apiService.patch(
+      ApiEndpoints.manualAttendanceEmployeeBulkSave,
+      data: {
+        'employee_id': employeeId,
+        'company_id': companyId,
+        'remarks': remarks,
+        'rows': rows,
+      },
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (_isOk(response.statusCode)) {
+      return ReportAttendanceSaveResult.fromJson(
+        decoded is Map<String, dynamic> ? decoded : {},
+      );
+    }
+    final failedDays = decoded is Map<String, dynamic>
+        ? reportRowErrors(decoded).length
+        : 0;
+    throw ApiException(
+      statusCode: response.statusCode,
+      message:
+          _apiService.extractMessage(decoded) ??
+          (failedDays > 0
+              ? 'Nothing was saved: $failedDays day(s) have errors'
+              : 'Failed to save attendance'),
       details: decoded is Map<String, dynamic> ? decoded : null,
     );
   }

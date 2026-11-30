@@ -674,8 +674,14 @@ elsewhere, on purpose:
 #### Main-list pagination
 
 - Use `PaginationNavigationWidget` and the options in `PaginationUtils.pageSizeOptions`
-  (`5`, `10`, `20`, `50`, `100`); new provider/repository code should use
-  `PaginationUtils.defaultPageSize` rather than repeating the default value.
+  (`5`, `10`, `20`, `50`, `100`, `500`, `1000`, `2000`; the three large ones since 2026-11-30, web
+  `2459f60f1`); new provider/repository code should use
+  `PaginationUtils.defaultPageSize` rather than repeating the default value. The widget `assert`s the
+  size it is given is one of these, so a new option goes in **both** `pagination_utils.dart` and
+  `pagination_navigation_widget.dart`.
+- **The server caps the size, and the two backends differ.** HRM allows 2000 (`96dd0f7e`); ERP still
+  caps at 100 (500 on one requisition paginator), so on an ERP-backed list (accounting, asset, project,
+  requisition screens) picking 500+ returns at most the cap. Paging still works; the page is just shorter.
 - Main-list repositories accept `page` and `pageSize`, and always send `page_size` with the request.
   Keep paginated utils/dropdown "Load More" handling separate — it follows the `next` URL/query-param
   convention in [§5](#5-the-utils--filter-convention).
@@ -1169,6 +1175,11 @@ See the [Attendance Records case study](#attendance-records-file-split) and
 
 ## 11. Known Gotchas & Lessons Learned
 
+- **Expanding content animates; never swap it in with `if (open)`.** A bare conditional snaps, which the user rejected.
+  Use `Expansible` with an `ExpansibleController` (header turns its arrow with `RotationTransition(turns: 0 → 0.5)`
+  off the `animation` it is given; wrap the body in `SizedBox(width: double.infinity)`). In a lazy list keep the
+  controllers in the screen's `State`, one per row, so a row stays open after scrolling away and can be opened from
+  code (e.g. to show its error). Reference: `employee_attendance_edit_screen.dart`.
 - **A server-searched `EntityFilterDropdown` selection used to vanish.** The dropdown only knows the options
   in `items`; a server search replaces `items` with the matches, and the host then typically clears the
   search box (`controller.clear()` in `onChanged`), which reloads the unfiltered first page — usually without
@@ -1382,6 +1393,8 @@ features again — not required reading for unrelated feature work.
   `leave=true` flag.
 - Permissions: `view`, `create`, `update`, `audit-view-model`, `bulk_upload`. Per-item audit history
   (`audit-view` + a history-by-id endpoint) is planned but not built.
+- These permissions also gate editing days from the Attendance Records weekly / monthly report — see
+  [Attendance report editing](#attendance-report-editing-libscreensattendance).
 - **One "Bulk Operations" FAB entry**, not one per flow — it opens a small `AlertDialog` chooser with
   "Bulk Update" (gated on `update`) and "Bulk Upload" (gated on `bulk_upload`); the FAB entry itself
   shows if the user has *either*. `_openBulkOperationsChooser` in the screen.
@@ -1432,7 +1445,9 @@ features again — not required reading for unrelated feature work.
   only Company + Date show first; picking a date (once a company is set) calls
   `MyRegularizationRequestProvider.fetchCreateAttendance`, and the rest of the form (Current
   Attendance banner, Requested Status, Requested Check-in/out or Leave Type, Reason) only appears once
-  that succeeds. Also blocks (as an error state, same banner) when the fetched attendance is locked,
+  that succeeds. **The requested times start from the day's own; Requested Status starts empty** and the user picks it
+  (2026-11-30 — don't prefill it with the existing status). The prefill is applied once per fetched record
+  (`_prefilledFrom`), so a rebuild never overwrites the user's edits. Also blocks (as an error state, same banner) when the fetched attendance is locked,
   already regularized, or already has a pending regularization request — cheap client-side guards
   against a guaranteed-fail submission, mirroring the create endpoint's own validation. Reason is
   required in the UI though the backend defaults it to `''`, because both reference screenshots show
@@ -1450,6 +1465,18 @@ features again — not required reading for unrelated feature work.
 - Signatories open as a modal from an app-bar icon (the [signatory modal](#signatory-approval-modal)). This page
   uses `SignatoryDetailsSection.viewOnly` where Employee Regularization Details uses `.hrm` — a requester
   reviewing their own request's signatory layers shouldn't get approve/reject actions on it.
+
+### My Profile picture preview (`lib/screens/profile_picture_preview_screen.dart`)
+
+- Tapping the avatar on My Profile (only when there is a picture; the camera badge still picks a new one) pushes
+  `profilePicturePreviewRoute`: black page, pinch to zoom (`InteractiveViewer`, 1–5×), close at the top right,
+  **Change Photo** at the bottom. Change Photo runs the screen's own pick-and-upload; the preview watches
+  `ProfileProvider`, so the button shows the upload and the new picture appears in place (the server gives each upload
+  a new file name).
+- **Hero, circle to picture:** both ends share `profilePictureHeroTag` and `profilePictureFlight`, which draws the
+  image `cover` while the corner radius goes from circle to square. The preview first reads the image's aspect ratio
+  so the hero lands on exactly the area the picture fills — without that it flies to the whole screen and jumps.
+- Tests inject `imageProviderOf` (a `MemoryImage`); the default is `CachedNetworkImageProvider`.
 
 ### Requisition Management (`lib/screens/requisitionManagement/`)
 
@@ -2458,7 +2485,8 @@ alongside. It is built on pieces shared with [Employee Early Payouts](#employee-
   once the backend returns layers, which opens the [signatory modal](#signatory-approval-modal) via `SignatoryDetailsSection.hrm`
   — the wrapper is the shared `HrmSignatoryDetails`; decisions are offered only when the response says the employee may take them
   (never on the requester's own page). Delete / Submit / Edit are FAB actions, each gated on its permission *and*
-  the `can_*` flag; the application PDF is an app-bar icon gated on `export` + `can_export` (non-mutating, same precedent as the
+  the `can_*` flag. Submit stays a FAB action: web `6f709ce83` moved its button out of the Actions dropdown, and a
+  full-width button mirroring that was **rejected by the user** (2026-11-30) — don't add one. The application PDF is an app-bar icon gated on `export` + `can_export` (non-mutating, same precedent as the
   leave-request PDF). After a delete the screen reads **both** providers before awaiting, because popping disposes its `State`.
 - **The breakdown is a shared widget**, not feature code: the Employee Early Payouts screen reuses it. The web's four-column
   table would be unreadable on a phone, so the two ledgers stack below 640px (footers pinned to the bottom only in the
@@ -3387,6 +3415,11 @@ Tests: `test/helpers/employee_{fixtures,app}.dart`, `test/models/employee_models
   order, from any step; a refusal jumps to the step the backend names. Optional steps are all-or-nothing once started; Skip empties them.
   The bottom bar is two rows: `n/7 required steps done` (left) with Skip (right, optional steps only), then Back · Create Employee
   (takes the width, label scales down) · Next.
+- **Identity documents (2026-11-30, HRM-API `511606ab`, web `eed074da2`).** Nationality has a fourth number,
+  `employee_birth_certificate_number` (≤ 30 characters, no scanned copy), and **any one** of National ID, Passport, SSN or
+  birth certificate satisfies the "identify the employee" rule. It is on the Add / Edit Nationality step and the Employee Details
+  card; `create-employee/` saves it (it goes through the same write serializer). The bulk-upload templates and exports do not
+  carry it yet.
 - **Web / backend mismatches found (and how they are handled):**
   - `create-employee/` reads **one** emergency contact (the flat `employee_emergency_contact_*` fields) and ignores the web's
     `emergency_contacts` array. The first contact travels with the create; the rest are filed afterwards through
@@ -5018,6 +5051,62 @@ are one protected system role, so this is a **sidebar destination laid out as a 
 
 Tests: `test/{providers,widgets}/default_permission*`, `test/helpers/default_permission_fixtures.dart`.
 
+---
+
+### Attendance report editing (`lib/screens/attendance/`)
+
+Built 2026-11-30 (HRM-API `83b85ae0`, web `e88471aa0` + `6f709ce83`). The weekly and monthly employee report opened from **Attendance
+Records** has an **Edit Attendance** button on *Daily Attendance Details*; it pushes `employee_attendance_edit_screen.dart`, and a save
+reloads the report and the records list behind it.
+
+- **Save:** `PATCH manual-attendance/employee-bulk-save/` (`ManualAttendanceRepository.employeeBulkSave`) with `employee_id`,
+  `company_id`, `remarks` (shared) and `rows: [{date, status, check_in_time, check_out_time, leave_id, remarks}]` — times `HH:MM:SS`
+  or null. **Changed days only, all or nothing.** A refusal is `{errors: [{date, error}]}` (shown on each day, nothing saved) or a
+  plain `{error}`. The server creates or updates each day as the single-row manual endpoints do, and works out `old_leave_id` itself.
+- **What the report now sends** (weekly and monthly): per day `has_record`, `attendance_record_id`, `raw_status`, `is_locked`,
+  `leave_id`, `leave_type_name`, `manually_attendance_notes`, `clock_in_hm`, `clock_out_hm`; and at the top
+  `employee_eligible_leave_policies`. Edit from these — `status` / `clock_in` are display text (`Half Day`, `--:--:--`) and can't be
+  sent back. A server without `has_record` gets no Edit button.
+- **Who:** `manual-attendance` `create` / `update`, **not** `attendance-records`' own rights (`EmployeeReportAttendanceEditor`,
+  implemented by `AttendanceRecordProvider` only). The Employee Details reports stay read-only, as on the web. A provider that checks
+  two features in one bulk call must split the answers by `result.feature` — the action names collide.
+- **A day is locked** when: `is_locked`; it has a record and no `update`; it has none and no `create`; or it has none and is in the future.
+- **Draft rules** (`models/attendance/attendance_report_edit_models.dart`, pure): absent / holiday / on leave carry no times; picking
+  any other status fills the day's own times, else 09:00–18:00; identical in/out gets check-out +1 min (not at 23:59); on leave needs a
+  leave type (the day's current one stays offered even when no longer eligible); every changed day needs a remark, its own or the shared one.
+- **Layout:** the web edits inline in its table. On a phone it is its own screen: shared remarks first, one collapsed card per day that
+  opens to edit (`Expansible`, controllers held by the screen — see [§11](#11-known-gotchas--lessons-learned)), a footer with the changed count and Save, and a discard confirmation on back (`PopScope`).
+- The web's weekly-report refresh bug (it re-asked with `week_start`, sliding the window back six days — the weekly API takes the
+  **last** day of `date-6 … date`) did not exist here: the sheet re-asks with the date it was opened on.
+
+Tests: `test/models/attendance_report_edit_models_test.dart`, `test/widgets/employee_attendance_edit_screen_test.dart`. Not run
+against a live backend.
+
+---
+
+### Web / backend sync of 2026-11-25 → 11-30
+
+Checked 2026-11-30 across HRM-API, HRM-SITE and ERP-API, all branches. The previous sync ended at HRM-SITE `626fda240` / HRM-API
+`5d7142b1` / ERP-API `dc390316`.
+
+| `origin/production` change | In the app |
+|---|---|
+| Pagination up to 2000 (HRM-API `96dd0f7e`, web `2459f60f1`) | [Main-list pagination](#main-list-pagination) |
+| Birth certificate number (`511606ab`, `eed074da2`) | [Employee case study](#employee-list-add-employee-details--edit-libscreensemployees) |
+| Attendance editing from the weekly / monthly report (`83b85ae0`, `e88471aa0`, `6f709ce83`) | [Attendance report editing](#attendance-report-editing-libscreensattendance) |
+| Early payout Submit for Approval out of the dropdown (`6f709ce83`) | Not mirrored (user's choice): it stays in the FAB |
+
+HRM-API production head `83b85ae0`, HRM-SITE `6f709ce83`; ERP-API production had nothing new (`ba3525be`, 11-22).
+
+**Not in production, so not mirrored — re-check at the next sync:**
+
+- HRM-SITE `refactor/core-architecture` (~200 commits to `651dcde09`, 11-29): the web's attendance and loan modules being rebuilt on a
+  declarative CRUD core.
+- `sakib2186_utils_refactor` on HRM-SITE (`1cdc5702b`) and ERP-API (`077c8bcb`): a utils / procurement refactor.
+- ERP-API `sifat_erp` (`37537537`): a settings file change.
+
+These were identified by commit title and size, not reviewed for contract changes.
+
 ## 13. Exemplar File Map
 
 For a grouped, API-driven reports landing page shared across features, use
@@ -5028,6 +5117,7 @@ configuration. See [Reports catalogue and report screens](#reports-catalogue-and
 |---|---|
 | A new list screen from scratch | `lib/screens/attendance/workshifts_screen.dart` |
 | A new details screen with fixed tabs | `lib/screens/attendance/workshift_details_screen.dart` |
+| Editing many rows on a phone and saving them all-or-nothing, with an error per row | `lib/screens/attendance/employee_attendance_edit_screen.dart` — see [Attendance report editing](#attendance-report-editing-libscreensattendance) |
 | A new details screen with dynamic/conditional tabs | `lib/screens/assetManagement/asset_details_screen.dart` |
 | A create/update form modal | `WorkshiftFormModal` in `workshifts_screen.dart`, or `AttendanceSettingsFormModal` in `attendance_settings_screen.dart` |
 | A provider with many action permissions + file export | `lib/providers/requisitionManagementProviders/requisition_details_provider.dart` |

@@ -1,4 +1,5 @@
 import '../utils_paginated_list_model.dart';
+import 'manual_attendance_models.dart' show ManualAttendanceLeavePolicyModel;
 
 int _asInt(dynamic v, [int fallback = 0]) {
   if (v is int) return v;
@@ -1202,6 +1203,21 @@ class WeeklyMonthlyAttendanceDataModel extends BaseAttendanceDataModel {
   final bool isNonWorkingDay;
   final dynamic holidayInfo;
 
+  // The raw values the report editor works from: the display fields above
+  // (capitalised status, `HH:MM:SS` or `--:--:--`) can't be sent back.
+
+  /// The server sent the editing fields (older ones do not).
+  final bool canBeEdited;
+  final bool hasRecord;
+  final String? rawStatus;
+  final bool isLocked;
+
+  /// The policy of the approved leave behind an on-leave day.
+  final int? leaveId;
+  final String? leaveTypeName;
+  final String? clockInHm;
+  final String? clockOutHm;
+
   WeeklyMonthlyAttendanceDataModel({
     required super.clockIn,
     required super.clockOut,
@@ -1220,6 +1236,14 @@ class WeeklyMonthlyAttendanceDataModel extends BaseAttendanceDataModel {
     required this.isHoliday,
     required this.isNonWorkingDay,
     this.holidayInfo,
+    this.canBeEdited = false,
+    this.hasRecord = false,
+    this.rawStatus,
+    this.isLocked = false,
+    this.leaveId,
+    this.leaveTypeName,
+    this.clockInHm,
+    this.clockOutHm,
   });
 
   factory WeeklyMonthlyAttendanceDataModel.fromJson(Map<String, dynamic> json) {
@@ -1241,6 +1265,14 @@ class WeeklyMonthlyAttendanceDataModel extends BaseAttendanceDataModel {
       isHoliday: json['is_holiday'] as bool? ?? false,
       isNonWorkingDay: json['is_non_working_day'] as bool? ?? false,
       holidayInfo: json['holiday_info'],
+      canBeEdited: json.containsKey('has_record'),
+      hasRecord: json['has_record'] == true,
+      rawStatus: json['raw_status']?.toString(),
+      isLocked: json['is_locked'] == true,
+      leaveId: int.tryParse(json['leave_id']?.toString() ?? ''),
+      leaveTypeName: json['leave_type_name']?.toString(),
+      clockInHm: json['clock_in_hm']?.toString(),
+      clockOutHm: json['clock_out_hm']?.toString(),
     );
   }
 }
@@ -1287,6 +1319,9 @@ class EmployeePeriodReportModel {
   final WeekendDetailsModel weekendDetails;
   final List<WeeklyMonthlyAttendanceDataModel> attendance;
 
+  /// The leave policies an edited day can be put on.
+  final List<ManualAttendanceLeavePolicyModel> leavePolicies;
+
   EmployeePeriodReportModel({
     required this.strictAttendanceMode,
     required this.employeeInfo,
@@ -1297,6 +1332,7 @@ class EmployeePeriodReportModel {
     required this.holidayDetails,
     required this.weekendDetails,
     required this.attendance,
+    this.leavePolicies = const [],
   });
 
   factory EmployeePeriodReportModel.fromJson(Map<String, dynamic> json) {
@@ -1331,6 +1367,13 @@ class EmployeePeriodReportModel {
                 WeeklyMonthlyAttendanceDataModel.fromJson(_asJsonMap(item)),
           )
           .toList(growable: false),
+      leavePolicies:
+          (json['employee_eligible_leave_policies'] as List? ?? const [])
+              .map(
+                (item) =>
+                    ManualAttendanceLeavePolicyModel.fromJson(_asJsonMap(item)),
+              )
+              .toList(growable: false),
     );
   }
 }

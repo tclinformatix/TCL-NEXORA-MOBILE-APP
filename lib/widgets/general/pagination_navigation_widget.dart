@@ -39,7 +39,10 @@ class PaginationNavigationWidget extends StatefulWidget {
              pageSize == 10 ||
              pageSize == 20 ||
              pageSize == 50 ||
-             pageSize == 100,
+             pageSize == 100 ||
+             pageSize == 500 ||
+             pageSize == 1000 ||
+             pageSize == 2000,
          'pageSize must be one of the supported pagination options.',
        );
 

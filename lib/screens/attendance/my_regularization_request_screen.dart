@@ -574,6 +574,10 @@ class _MyRegularizationCreateModalState
   int? _leaveTypeId;
   Timer? _leaveSearchDebounce;
 
+  /// The attendance whose times are already in the form, so a rebuild doesn't
+  /// put them back over what the user changed.
+  MyRegularizationAttendanceModel? _prefilledFrom;
+
   bool get _isOnLeave => _requestedStatus == 'on_leave';
 
   @override
@@ -636,9 +640,11 @@ class _MyRegularizationCreateModalState
     );
   }
 
+  /// Starts the requested times from the day's own. The requested status is
+  /// left for the user to pick.
   void _prefillFromAttendance(MyRegularizationAttendanceModel attendance) {
-    if (_requestedStatus != null) return;
-    _requestedStatus = attendance.status;
+    if (identical(_prefilledFrom, attendance)) return;
+    _prefilledFrom = attendance;
     _checkInTime = attendance.checkInTime == null
         ? null
         : TimeOfDay.fromDateTime(attendance.checkInTime!.toLocal());

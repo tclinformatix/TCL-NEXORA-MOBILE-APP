@@ -19,6 +19,7 @@ import '../widgets/general/custom_sliver_app_bar.dart';
 import '../widgets/general/show_toast_message.dart';
 import '../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import 'app_shell.dart';
+import 'profile_picture_preview_screen.dart';
 
 class MyProfileScreen extends StatefulWidget {
   const MyProfileScreen({super.key});
@@ -68,6 +69,39 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
     CustomToast.showToast(
       profileProvider.pictureUploadError ?? 'Failed to update profile picture',
       type: ToastType.error,
+    );
+  }
+
+  void _viewPicture() {
+    Navigator.of(
+      context,
+    ).push(profilePicturePreviewRoute(onChangePhoto: _pickAndUploadPicture));
+  }
+
+  /// The picture inside the avatar's circle; tapping it opens the preview.
+  Widget _viewablePicture(BuildContext context, UserProfileModel profile) {
+    final url = profile.picture!;
+    return Semantics(
+      button: true,
+      label: 'View profile picture',
+      child: GestureDetector(
+        onTap: _viewPicture,
+        child: Hero(
+          tag: profilePictureHeroTag,
+          flightShuttleBuilder: (_, animation, _, _, _) =>
+              profilePictureFlight(animation, CachedNetworkImageProvider(url)),
+          child: ClipOval(
+            child: CachedNetworkImage(
+              imageUrl: url,
+              fit: BoxFit.cover,
+              placeholder: (_, _) =>
+                  _initialsAvatar(context, profile.fullName),
+              errorWidget: (_, _, _) =>
+                  _initialsAvatar(context, profile.fullName),
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -144,20 +178,11 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
               CircleAvatar(
                 radius: imageRadius,
                 backgroundColor: AppTheme.primaryColor.withAlpha(30),
-                child: ClipOval(
-                  child: SizedBox.square(
-                    dimension: imageRadius * 2,
-                    child: profile.picture == null
-                        ? _initialsAvatar(context, profile.fullName)
-                        : CachedNetworkImage(
-                      imageUrl: profile.picture!,
-                      fit: BoxFit.cover,
-                      placeholder: (_, _) =>
-                          _initialsAvatar(context, profile.fullName),
-                      errorWidget: (_, _, _) =>
-                          _initialsAvatar(context, profile.fullName),
-                    ),
-                  ),
+                child: SizedBox.square(
+                  dimension: imageRadius * 2,
+                  child: profile.picture == null
+                      ? _initialsAvatar(context, profile.fullName)
+                      : _viewablePicture(context, profile),
                 ),
               ),
               if (profileProvider.isUploadingPicture)

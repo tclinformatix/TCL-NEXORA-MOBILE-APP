@@ -418,6 +418,7 @@ class EmployeeNationalityInfo {
   final String? nationalId;
   final String? passportNumber;
   final String? ssn;
+  final String? birthCertificateNumber;
   final EmployeeDocument? nationalIdCopy;
   final EmployeeDocument? passportCopy;
   final EmployeeDocument? otherDocument;
@@ -428,6 +429,7 @@ class EmployeeNationalityInfo {
     this.nationalId,
     this.passportNumber,
     this.ssn,
+    this.birthCertificateNumber,
     this.nationalIdCopy,
     this.passportCopy,
     this.otherDocument,
@@ -442,6 +444,9 @@ class EmployeeNationalityInfo {
       nationalId: employeeNullableString(json['employee_national_id']),
       passportNumber: employeeNullableString(json['employee_passport_number']),
       ssn: employeeNullableString(json['employe_ssn']),
+      birthCertificateNumber: employeeNullableString(
+        json['employee_birth_certificate_number'],
+      ),
       nationalIdCopy: EmployeeDocument.fromUrl(
         json['employee_national_id_scanned_copy_url'],
       ),

@@ -12,6 +12,7 @@ import '../../../widgets/general/chips.dart';
 import '../../../widgets/general/modal_header_sliver_app_bar.dart';
 import '../../../widgets/general/show_toast_message.dart';
 import '../../../widgets/general/text_item_display_widgets.dart';
+import '../employee_attendance_edit_screen.dart';
 import '../widgets/analytics_kpi_tile.dart';
 import 'export_report_modals.dart';
 
@@ -354,6 +355,43 @@ class _EmployeePeriodReportModalState extends State<EmployeePeriodReportModal> {
     _load();
   }
 
+  /// The "Edit Attendance" action, or null when this report can't be edited:
+  /// a read-only source, no `manual-attendance` right, or a server that sends
+  /// no editing fields.
+  VoidCallback? _editAction(EmployeePeriodReportModel report) {
+    final Object source = widget.source;
+    if (source is! EmployeeReportAttendanceEditor) return null;
+    if (!source.canUpdateAttendance && !source.canCreateAttendance) {
+      return null;
+    }
+    if (!report.attendance.any((day) => day.canBeEdited)) return null;
+    return () => _edit(source, report);
+  }
+
+  Future<void> _edit(
+    EmployeeReportAttendanceEditor editor,
+    EmployeePeriodReportModel report,
+  ) async {
+    final period = report.reportPeriod;
+    final format = DateFormat('MMM dd');
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => EmployeeAttendanceEditScreen(
+          editor: editor,
+          companyId: widget.companyId,
+          employeeId: widget.subject.employeeId,
+          employeeName: widget.subject.name,
+          periodLabel:
+              '${format.format(period.fromDate)} - ${format.format(period.toDate)}',
+          days: report.attendance,
+          leavePolicies: report.leavePolicies,
+        ),
+      ),
+    );
+    // Hours, statuses and the summary are recalculated by the server.
+    if (saved == true && mounted) setState(_load);
+  }
+
   @override
   Widget build(BuildContext context) {
     final label = widget.monthly ? 'Monthly' : 'Weekly';
@@ -389,6 +427,7 @@ class _EmployeePeriodReportModalState extends State<EmployeePeriodReportModal> {
           return _PeriodReportBody(
             report: snapshot.requireData,
             monthly: widget.monthly,
+            onEdit: _editAction(snapshot.requireData),
           );
         },
       ),
@@ -399,8 +438,13 @@ class _EmployeePeriodReportModalState extends State<EmployeePeriodReportModal> {
 class _PeriodReportBody extends StatelessWidget {
   final EmployeePeriodReportModel report;
   final bool monthly;
+  final VoidCallback? onEdit;
 
-  const _PeriodReportBody({required this.report, required this.monthly});
+  const _PeriodReportBody({
+    required this.report,
+    required this.monthly,
+    this.onEdit,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -592,6 +636,16 @@ class _PeriodReportBody extends StatelessWidget {
         const SizedBox(height: 16),
         _ReportSection(
           title: 'Daily Attendance Details',
+          trailing: onEdit == null
+              ? null
+              : TextButton.icon(
+                  onPressed: onEdit,
+                  icon: const Icon(Icons.edit_rounded, size: 16),
+                  label: const Text('Edit Attendance'),
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                  ),
+                ),
           child: Column(
             children: report.attendance
                 .map((day) => _DailyAttendanceCard(day: day))
@@ -1003,8 +1057,14 @@ class _ReportSection extends StatelessWidget {
   final String title;
   final IconData? icon;
   final Widget child;
+  final Widget? trailing;
 
-  const _ReportSection({required this.title, required this.child, this.icon});
+  const _ReportSection({
+    required this.title,
+    required this.child,
+    this.icon,
+    this.trailing,
+  });
 
   @override
   Widget build(BuildContext context) => Container(
@@ -1020,12 +1080,15 @@ class _ReportSection extends StatelessWidget {
                 Icon(icon, size: 18, color: Colors.blue),
                 const SizedBox(width: 6),
               ],
-              Text(
-                title,
-                style: Theme.of(
-                  context,
-                ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
+              Expanded(
+                child: Text(
+                  title,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
+                ),
               ),
+              ?trailing,
             ],
           ),
         ),

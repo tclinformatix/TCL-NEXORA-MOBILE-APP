@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/permission_models.dart';
@@ -137,6 +138,7 @@ class _DefaultPermissionsViewState extends State<_DefaultPermissionsView>
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Apply default permissions?'),
+        titleTextStyle: Theme.of(dialogContext).textTheme.titleMedium,
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -146,6 +148,7 @@ class _DefaultPermissionsViewState extends State<_DefaultPermissionsView>
               Text(
                 'Give them to ${counted(missing, 'active employee')} who '
                 '${missing == 1 ? 'does' : 'do'} not have them.',
+                style: Theme.of(dialogContext).textTheme.bodySmall,
               ),
               TextField(
                 onChanged: (value) => reason = value,

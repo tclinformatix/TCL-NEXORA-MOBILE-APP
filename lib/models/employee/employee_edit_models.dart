@@ -78,6 +78,7 @@ extension AddEmployeeDraftEdit on AddEmployeeDraft {
     nationalId = info.nationalId ?? '';
     passportNumber = info.passportNumber ?? '';
     ssn = info.ssn ?? '';
+    birthCertificateNumber = info.birthCertificateNumber ?? '';
     nationalIdCopy = null;
     passportCopy = null;
     otherDocument = null;
@@ -219,6 +220,7 @@ extension AddEmployeeDraftEdit on AddEmployeeDraft {
           'employee_national_id': id.isEmpty ? null : id,
           'employee_passport_number': text(passportNumber.toUpperCase()),
           'employe_ssn': text(ssn),
+          'employee_birth_certificate_number': text(birthCertificateNumber),
         };
       case AddEmployeeStep.salary:
         return {

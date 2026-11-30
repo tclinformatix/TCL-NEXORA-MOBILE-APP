@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nexora/models/employee/add_employee_models.dart';
 import 'package:nexora/models/employee/employee_bulk_models.dart';
 import 'package:nexora/models/employee/employee_common_models.dart';
+import 'package:nexora/models/employee/employee_edit_models.dart';
 import 'package:nexora/models/employee/employee_export_models.dart';
 import 'package:nexora/models/employee/employee_list_models.dart';
 
@@ -722,12 +723,35 @@ void main() {
 
       expect(
         _problem(draft, AddEmployeeStep.nationality),
-        'At least one identity document (National ID, Passport Number or '
-        'SSN) is required',
+        'At least one identity document (National ID, Passport Number, SSN or '
+        'Birth Certificate Number) is required',
       );
 
       draft.ssn = '123-45-6789';
       expect(_problem(draft, AddEmployeeStep.nationality), isNull);
+    });
+
+    test('a birth certificate number alone identifies the employee', () {
+      final draft = _valid()
+        ..nationalId = ''
+        ..birthCertificateNumber = ' 19905551234567890 ';
+
+      expect(_problem(draft, AddEmployeeStep.nationality), isNull);
+      expect(
+        draft.editFields(
+          AddEmployeeStep.nationality,
+        )['employee_birth_certificate_number'],
+        '19905551234567890',
+      );
+
+      draft.birthCertificateNumber = '  ';
+      expect(_problem(draft, AddEmployeeStep.nationality), isNotNull);
+      expect(
+        draft.editFields(
+          AddEmployeeStep.nationality,
+        )['employee_birth_certificate_number'],
+        isNull,
+      );
     });
 
     test('a national ID is digits, and the right length for a Bangladeshi', () {

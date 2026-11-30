@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show Listenable;
 
 import '../../models/attendance/attendance_records_models.dart';
+import '../../models/attendance/attendance_report_edit_models.dart';
 import '../../repositories/attendanceRepositories/attendance_record_repository.dart';
 
 /// Whose attendance is reported on: the employee, as the report sheets name
@@ -26,6 +27,22 @@ class EmployeeReportSubject {
       department: item.employeeDepartment,
     );
   }
+}
+
+/// A report source whose weekly and monthly days can also be edited. Only
+/// Attendance Records is one: the Employee Details reports are read-only. The
+/// rights are `manual-attendance`'s, not the report page's own.
+abstract interface class EmployeeReportAttendanceEditor {
+  bool get canUpdateAttendance;
+  bool get canCreateAttendance;
+
+  /// Saves the [rows] all or nothing, throwing an `ApiException` on refusal.
+  Future<ReportAttendanceSaveResult> saveAttendanceDays({
+    required int companyId,
+    required String employeeId,
+    required String remarks,
+    required List<Map<String, dynamic>> rows,
+  });
 }
 
 /// Where the employee attendance reports (daily, weekly, monthly and the custom

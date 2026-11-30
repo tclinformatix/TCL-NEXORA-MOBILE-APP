@@ -487,6 +487,7 @@ class AddEmployeeDraft {
   String nationalId = '';
   String passportNumber = '';
   String ssn = '';
+  String birthCertificateNumber = '';
   PlatformFile? nationalIdCopy;
   PlatformFile? passportCopy;
   PlatformFile? otherDocument;
@@ -829,9 +830,10 @@ class AddEmployeeDraft {
 
     final id = normalizeEmployeeNationalId(nationalId);
     final passport = passportNumber.trim().toUpperCase();
-    final hasSsn = ssn.trim().isNotEmpty;
-    if (id.isEmpty && passport.isEmpty && !hasSsn) {
-      return 'At least one identity document (National ID, Passport Number or SSN) is required';
+    final hasOtherNumber =
+        ssn.trim().isNotEmpty || birthCertificateNumber.trim().isNotEmpty;
+    if (id.isEmpty && passport.isEmpty && !hasOtherNumber) {
+      return 'At least one identity document (National ID, Passport Number, SSN or Birth Certificate Number) is required';
     }
     if (id.isNotEmpty) {
       if (!RegExp(r'^[0-9]+$').hasMatch(id)) {
@@ -1058,6 +1060,7 @@ class AddEmployeeDraft {
     put('employee_national_id', normalizeEmployeeNationalId(nationalId));
     put('employee_passport_number', passportNumber.toUpperCase());
     put('employe_ssn', ssn);
+    put('employee_birth_certificate_number', birthCertificateNumber);
 
     // Bank information
     if (isFilled(AddEmployeeStep.bank)) {
@@ -1196,6 +1199,7 @@ const Map<String, String> _createFieldLabels = {
   'employee_national_id': 'National ID',
   'employee_passport_number': 'Passport Number',
   'employe_ssn': 'SSN',
+  'employee_birth_certificate_number': 'Birth Certificate Number',
   'bank_name': 'Bank Name',
   'branch_name': 'Branch Name',
   'account_number': 'Account Number',

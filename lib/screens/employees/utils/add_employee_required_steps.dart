@@ -705,7 +705,7 @@ class NationalityStep extends StatelessWidget {
           icon: Icons.info_outline_rounded,
           text:
               'At least one identity document is required: a National ID, a '
-              'passport number or an SSN.',
+              'passport number, an SSN or a birth certificate number.',
         ),
         EmployeeTextField(
           label: 'National ID',
@@ -746,6 +746,13 @@ class NationalityStep extends StatelessWidget {
           label: 'SSN',
           value: d.ssn,
           onChanged: (value) => provider.edit((d) => d.ssn = value),
+        ),
+        EmployeeTextField(
+          label: 'Birth Certificate Number',
+          inputFormatters: [LengthLimitingTextInputFormatter(30)],
+          value: d.birthCertificateNumber,
+          onChanged: (value) =>
+              provider.edit((d) => d.birthCertificateNumber = value),
         ),
         EmployeeFileField(
           label: 'Other Nationality Document',
