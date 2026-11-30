@@ -51,16 +51,21 @@ class _SignupScreenState extends State<SignupScreen> {
     super.dispose();
   }
 
+  String? _validateConfirmPassword(String? value) {
+    if (value == null || value.isEmpty) return 'Please confirm your password';
+    if (value != _passwordController.text) return 'Passwords must match';
+    return null;
+  }
+
   /// Handles the sign-up process.
   ///
   /// It checks:
-  /// - if the form is valid
   /// - if the user has accepted the Terms and Conditions
-  /// - if the passwords match
+  /// - if the form is valid, the passwords matching included
   ///
   /// If all checks are passed, it calls [AuthProvider.signUp] to create the user.
-  /// If the user is successfully created, it navigates to the home screen,
-  /// otherwise it shows a snackbar with an error message.
+  /// If the user is successfully created, it opens Verify Email,
+  /// otherwise it shows a toast with an error message.
   Future<void> _handleSignUp() async {
     if (!_acceptTerms) {
       CustomToast.showToast(
@@ -71,14 +76,6 @@ class _SignupScreenState extends State<SignupScreen> {
     }
 
     if (!_formKey.currentState!.validate()) return;
-
-    if (_passwordController.text != _confirmPasswordController.text) {
-      CustomToast.showToast(
-        'Passwords do not match',
-        type: ToastType.warning,
-      );
-      return;
-    }
 
     final authProvider = context.read<AuthProvider>();
     final success = await authProvider.signUp(
@@ -199,7 +196,7 @@ class _SignupScreenState extends State<SignupScreen> {
                           onChanged: (value) {
                             context.read<AuthProvider>().clearFieldErrors();
                           },
-                          validator: PasswordValidation.validateNewPassword,
+                          validator: _validateConfirmPassword,
                           errorText: context.watch<AuthProvider>().fieldErrors!['password_confirm'],
                         ),
                         const SizedBox(height: 16),
@@ -225,16 +222,18 @@ class _SignupScreenState extends State<SignupScreen> {
                           width: double.infinity,
                           height: 50,
                           child: ElevatedButton(
-                            onPressed: _handleSignUp,
+                            onPressed: context.watch<AuthProvider>().status == AuthStatus.authenticating
+                                ? null
+                                : _handleSignUp,
                             style: Theme.of(context).elevatedButtonTheme.style?.copyWith(
                               backgroundColor: WidgetStateProperty.all<Color>(
-                                AppTheme.dangerColor,
+                                AppTheme.primaryColor,
                               ),
-                              overlayColor: WidgetStateProperty.all<Color>(AppTheme.dangerColorActive),
+                              overlayColor: WidgetStateProperty.all<Color>(AppTheme.primaryColorActive),
                               shape: WidgetStateProperty.all<RoundedSuperellipseBorder>(
                                 RoundedSuperellipseBorder(
                                   borderRadius: BorderRadius.circular(8),
-                                  side: const BorderSide(color: AppTheme.dangerColor),
+                                  side: const BorderSide(color: AppTheme.primaryColor),
                                 ),
                               ),
                             ),

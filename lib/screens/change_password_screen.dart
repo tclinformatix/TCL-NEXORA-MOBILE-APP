@@ -1,7 +1,10 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/widgets/general/bullet_list.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/authProviders/auth_provider.dart';
+import '../providers/common_properties_provider.dart';
+import '../routes/app_navigation.dart';
 import '../routes/app_routes.dart';
 import '../theme/app_theme.dart';
 import '../utils/form_validators.dart';
@@ -10,8 +13,13 @@ import '../widgets/general/custom_sliver_app_bar.dart';
 import '../widgets/general/show_toast_message.dart';
 import 'app_shell.dart';
 
+/// Change Password, from the menu. With [mustChange] it is instead the step a
+/// sign-in on the default password has to pass: no menu, since the user isn't
+/// signed in yet, and back returns to Sign In.
 class ChangePasswordScreen extends StatefulWidget {
-  const ChangePasswordScreen({super.key});
+  final bool mustChange;
+
+  const ChangePasswordScreen({super.key, this.mustChange = false});
 
   @override
   State<ChangePasswordScreen> createState() => _ChangePasswordScreenState();
@@ -62,6 +70,47 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   void initState() {
     super.initState();
     _newPasswordController.addListener(_onNewPasswordChanged);
+    // Reached without a sign-in that asked for it: there is nothing to change.
+    if (widget.mustChange &&
+        !context.read<AuthProvider>().passwordChangeRequired) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _backToSignIn());
+    }
+  }
+
+  void _backToSignIn() {
+    if (!mounted) return;
+    final authProvider = context.read<AuthProvider>();
+    if (authProvider.status == AuthStatus.authenticating) return;
+    authProvider.cancelPasswordChange();
+    Navigator.pushReplacementNamed(context, AppRoutes.login);
+  }
+
+  /// Sets the first password, which signs the user in, and opens the app.
+  Future<void> _submitRequired(AuthProvider authProvider) async {
+    final success = await authProvider.changeDefaultPassword(
+      currentPassword: _currentPasswordController.text,
+      newPassword: _newPasswordController.text,
+      confirmNewPassword: _confirmPasswordController.text,
+    );
+    if (!mounted) return;
+
+    if (success) {
+      await context.read<CommonPropertiesProvider>().fetch(force: true);
+      if (!mounted) return;
+      CustomToast.showToast(
+        authProvider.infoMessage ?? 'Password changed successfully',
+        type: ToastType.success,
+      );
+      AppNavigation.launch();
+      return;
+    }
+
+    CustomToast.showToast(
+      authProvider.errorMessage ?? 'Failed to change password',
+      type: ToastType.error,
+    );
+    // The sign-in lapsed, so it has to be done again.
+    if (!authProvider.passwordChangeRequired) _backToSignIn();
   }
 
   void _onNewPasswordChanged() => setState(() {});
@@ -110,6 +159,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
     final authProvider = context.read<AuthProvider>();
     if (authProvider.status == AuthStatus.authenticating) return;
     if (!_formKey.currentState!.validate()) return;
+    if (widget.mustChange) return _submitRequired(authProvider);
 
     final success = await authProvider.changePassword(
       currentPassword: _currentPasswordController.text,
@@ -138,38 +188,58 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
     final authProvider = context.watch<AuthProvider>();
     final isSubmitting = authProvider.status == AuthStatus.authenticating;
 
-    return AppShell(
-      currentRoute: AppRoutes.changePassword,
-      child: CustomScrollView(
-        slivers: [
-          const CustomSliverAppBar(title: 'Change Password'),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
-            sliver: SliverToBoxAdapter(
-              child: Form(
-                key: _formKey,
-                autovalidateMode: AutovalidateMode.onUserInteraction,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _headerCard(context),
-                    const SizedBox(height: 12),
-                    _fieldsCard(context, isSubmitting),
-                    const SizedBox(height: 12),
-                    _passwordCriteriaCard(context),
-                    const SizedBox(height: 12),
-                    _securityRecommendationsCard(context),
-                    const SizedBox(height: 16),
-                    _actionButtons(context, isSubmitting),
-                  ],
-                ),
+    final page = CustomScrollView(
+      slivers: [
+        CustomSliverAppBar(
+          title: _title,
+          leading: widget.mustChange
+              ? IconButton(
+                  tooltip: 'Back to Sign In',
+                  onPressed: _backToSignIn,
+                  icon: const Icon(Icons.arrow_back_ios_new_rounded),
+                )
+              : null,
+        ),
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
+          sliver: SliverToBoxAdapter(
+            child: Form(
+              key: _formKey,
+              autovalidateMode: AutovalidateMode.onUserInteraction,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _headerCard(context),
+                  const SizedBox(height: 12),
+                  _fieldsCard(context, isSubmitting),
+                  const SizedBox(height: 12),
+                  _passwordCriteriaCard(context),
+                  const SizedBox(height: 12),
+                  _securityRecommendationsCard(context),
+                  const SizedBox(height: 16),
+                  _actionButtons(context, isSubmitting),
+                ],
               ),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
+    );
+
+    if (!widget.mustChange) {
+      return AppShell(currentRoute: AppRoutes.changePassword, child: page);
+    }
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _backToSignIn();
+      },
+      child: Scaffold(body: SafeArea(top: false, child: page)),
     );
   }
+
+  String get _title =>
+      widget.mustChange ? 'Set a New Password' : 'Change Password';
 
   Widget _headerCard(BuildContext context) {
     return Card(
@@ -197,14 +267,16 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'Change Password',
+                    _title,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           fontWeight: FontWeight.bold,
                         ),
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'Update your credentials to keep your account safe and secure.',
+                    widget.mustChange
+                        ? 'Your account is still on its default password. Choose your own to continue.'
+                        : 'Update your credentials to keep your account safe and secure.',
                     style: Theme.of(context).textTheme.labelLarge,
                   ),
                 ],
@@ -236,12 +308,15 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
               validator: PasswordValidation.validateExistingPassword,
               onToggleVisibility: () =>
                   setState(() => _obscureCurrent = !_obscureCurrent),
-              labelTrailing: TextButton(
-                onPressed: isSubmitting
-                    ? null
-                    : () => Navigator.pushNamed(context, AppRoutes.resetPassword),
-                child: const Text('Forgot current password?'),
-              ),
+              // Just used to sign in, so not forgotten.
+              labelTrailing: widget.mustChange
+                  ? null
+                  : TextButton(
+                      onPressed: isSubmitting
+                          ? null
+                          : () => Navigator.pushNamed(context, AppRoutes.resetPassword),
+                      child: const Text('Forgot current password?'),
+                    ),
             ),
             const SizedBox(height: 16),
             CustomTextFormField(
@@ -359,32 +434,20 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
               children: [
                 const Icon(Icons.lightbulb_outline_rounded, size: 18, color: Colors.amber),
                 const SizedBox(width: 8),
-                Text(
-                  'Security Recommendations',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                Expanded(
+                  child: Text(
+                    'Security Recommendations',
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                 ),
               ],
             ),
             const SizedBox(height: 12),
-            ...recommendations.map(
-              (text) => Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Padding(
-                      padding: EdgeInsets.only(top: 2),
-                      child: Icon(Icons.circle, size: 6, color: Colors.grey),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(text, style: Theme.of(context).textTheme.bodySmall),
-                    ),
-                  ],
-                ),
-              ),
+            BulletList(
+              items: recommendations,
+              textStyle: Theme.of(context).textTheme.bodySmall,
             ),
           ],
         ),
@@ -393,26 +456,30 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   }
 
   Widget _actionButtons(BuildContext context, bool isSubmitting) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.end,
-      children: [
-        OutlinedButton.icon(
-          onPressed: isSubmitting ? null : _resetForm,
-          icon: const Icon(Icons.refresh_rounded, size: 18),
-          label: const Text('Reset'),
-        ),
-        const SizedBox(width: 12),
-        ElevatedButton.icon(
-          onPressed: isSubmitting ? null : _submit,
-          icon: isSubmitting
-              ? const SizedBox.square(
-                  dimension: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                )
-              : const Icon(Icons.check_circle_outline_rounded, size: 18),
-          label: const Text('Update Password'),
-        ),
-      ],
+    return Align(
+      alignment: Alignment.centerRight,
+      child: Wrap(
+        alignment: WrapAlignment.end,
+        spacing: 12,
+        runSpacing: 4,
+        children: [
+          OutlinedButton.icon(
+            onPressed: isSubmitting ? null : _resetForm,
+            icon: const Icon(Icons.refresh_rounded, size: 18),
+            label: const Text('Reset'),
+          ),
+          ElevatedButton.icon(
+            onPressed: isSubmitting ? null : _submit,
+            icon: isSubmitting
+                ? const SizedBox.square(
+                    dimension: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                  )
+                : const Icon(Icons.check_circle_outline_rounded, size: 18),
+            label: const Text('Update Password'),
+          ),
+        ],
+      ),
     );
   }
 }

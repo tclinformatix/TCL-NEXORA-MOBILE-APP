@@ -2,6 +2,13 @@ import 'dart:developer';
 
 import 'user_model.dart';
 
+/// The `user` of a login or verification response, which carries `super_user`
+/// beside it rather than inside.
+User _signedInUser(Map<String, dynamic> json) => User.fromJson({
+  ...json['user'] as Map<String, dynamic>,
+  'super_user': json['super_user'] as bool?,
+});
+
 /// LoginResult class for parsing the login response into a LoginResult model class object.
 class LoginResult {
   final AuthTokens tokens;
@@ -12,11 +19,9 @@ class LoginResult {
   /// Factory method for creating a LoginResult object from a JSON map.
   factory LoginResult.fromJson(Map<String, dynamic> json) {
     log("\nLogin response: $json\n");
-    final userMap = json['user'] as Map<String, dynamic>;
-    userMap['super_user'] = json['super_user'] as bool?;
     return LoginResult(
       tokens: AuthTokens.fromJson(json),
-      user: User.fromJson(userMap),
+      user: _signedInUser(json),
     );
   }
 }
@@ -56,15 +61,43 @@ class PasswordResetRequestResult {
 /// VerifyEmailResult class for parsing the verify email response into a VerifyEmailResult model class object.
 class VerifyEmailResult {
   final AuthTokens tokens;
+  final User user;
   final String message;
 
-  VerifyEmailResult({required this.tokens, required this.message});
+  VerifyEmailResult({
+    required this.tokens,
+    required this.user,
+    required this.message,
+  });
 
   /// Factory method for creating a VerifyEmailResult object from a JSON map.
   factory VerifyEmailResult.fromJson(Map<String, dynamic> json) {
     return VerifyEmailResult(
       tokens: AuthTokens.fromJson(json),
+      user: _signedInUser(json),
       message: (json['message'] as String?) ?? 'Email verified successfully.',
+    );
+  }
+}
+
+/// A password change ends every token the account held; the response carries the
+/// ones that replace them, as a login does.
+class PasswordChangeResult {
+  final AuthTokens tokens;
+  final User user;
+  final String message;
+
+  PasswordChangeResult({
+    required this.tokens,
+    required this.user,
+    required this.message,
+  });
+
+  factory PasswordChangeResult.fromJson(Map<String, dynamic> json) {
+    return PasswordChangeResult(
+      tokens: AuthTokens.fromJson(json),
+      user: _signedInUser(json),
+      message: (json['message'] as String?) ?? 'Password changed successfully',
     );
   }
 }

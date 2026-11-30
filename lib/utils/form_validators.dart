@@ -47,33 +47,16 @@ class EmailAndIdValidation {
 
 /// Password validation class.
 class PasswordValidation {
-  /// Password validation Regular Expression.
-  ///
-  /// ^(?=.*[a-z]) :
-  /// Must contain at least one lowercase letter.
-  ///
-  /// (?=.*[A-Z]) : Must contain at least one uppercase letter.
-  ///
-  /// (?=.*\d) : Must contain at least one digit
-  ///
-  /// [a-zA-Z\d]+$ : Must consist ONLY of alphanumeric characters (no spaces/symbols)
-  static final RegExp passwordRegex = RegExp(r'(?=.*\d)[a-zA-Z\d]+$');
-
-  /// Password validation function.
+  /// Validates a password being chosen. The server and the web ask only for 8
+  /// characters or more, of any kind.
   ///
   /// Returns `null` if the password is valid.
-  /// Returns a string error message if the password is
-  /// less than 8 characters long, or is invalid,
-  /// based on the regular expression [passwordRegex].
   static String? validateNewPassword(String? value) {
     if (value == null || value.isEmpty) {
       return 'Please enter your password';
     }
     if (value.length < 8) {
       return 'Password must be at least 8 characters';
-    }
-    if (!passwordRegex.hasMatch(value)) {
-      return 'Password must contain at least one uppercase letter, one lowercase letter, and one number';
     }
     return null; // Return null if the password is valid
   }

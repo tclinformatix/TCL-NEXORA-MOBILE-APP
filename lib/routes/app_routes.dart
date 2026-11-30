@@ -559,6 +559,10 @@ class AppRoutes {
   static const String myProfile = '/my-profile';
   static const String changePassword = '/change-password';
 
+  /// Change Password as the step between signing in on the default password and
+  /// the app.
+  static const String requiredPasswordChange = '/set-new-password';
+
   static String featureRoute({required String groupKey, String? featureName}) {
     return '$groupKey/${featureName ?? ''}';
   }
@@ -834,6 +838,7 @@ class AppRoutes {
     signup,
     verifyEmail,
     resetPassword,
+    requiredPasswordChange,
   };
 
   /// Every named route. A signed-in screen is wrapped so that it is rebuilt
@@ -1326,5 +1331,7 @@ class AppRoutes {
     settings: (context) => const SettingsScreen(),
     myProfile: (context) => const MyProfileScreen(),
     changePassword: (context) => const ChangePasswordScreen(),
+    requiredPasswordChange: (context) =>
+        const ChangePasswordScreen(mustChange: true),
   };
 }

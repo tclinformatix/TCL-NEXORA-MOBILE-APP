@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:dio/dio.dart';
+
 import '../models/auth_models.dart';
 import '../models/user_model.dart';
 import '../services/api_service.dart';
@@ -7,6 +9,19 @@ import '../services/auth_storage.dart';
 import '../utils/api_endpoints.dart';
 import '../utils/api_exception.dart';
 import '../utils/custom_debug_print.dart';
+
+/// A sign-in to an account still on its default password. No session is given:
+/// [token] only changes the password ([AuthRepository.changeDefaultPassword])
+/// and lapses after ten minutes.
+class PasswordChangeRequiredException implements Exception {
+  final String token;
+  final String message;
+
+  const PasswordChangeRequiredException({
+    required this.token,
+    required this.message,
+  });
+}
 
 /// AuthRepository class for handling authentication-related operations.
 ///
@@ -22,7 +37,8 @@ class AuthRepository {
 
   /// Verifies the email of a user with the given user ID and verification code.
   ///
-  /// If the verification is successful, it saves the tokens and clears the pending user ID storage.
+  /// If the verification is successful, the user is signed in: it saves the tokens and user data, as
+  /// [signIn] does, and clears the pending user ID storage.
   /// Otherwise, it throws an [ApiException] with the appropriate error message.
   Future<VerifyEmailResult> verifyEmail({required String userId, required String verificationCode}) async {
     final response = await _apiService.post(
@@ -40,6 +56,7 @@ class AuthRepository {
     if (response.statusCode! >= 200 && response.statusCode! < 300) {
       final result = VerifyEmailResult.fromJson(decoded);
       await _authStorage.saveTokens(result.tokens);
+      await _authStorage.saveUser(result.user);
       await _authStorage.clearPendingUserId();
       return result;
     }
@@ -83,6 +100,8 @@ class AuthRepository {
   /// If the user is verified, it saves the tokens and user data in the storage,
   /// and clears the pending user ID storage.
   /// If the user is not verified, it saves the user ID in the pending user ID storage.
+  /// If the account is on its default password, nothing is saved and it throws a
+  /// [PasswordChangeRequiredException].
   /// Otherwise, it throws an [ApiException] with the appropriate error message.
   Future<LoginResult> signIn({required String identifier, required String password}) async {
     final response = await _apiService.post(
@@ -106,6 +125,16 @@ class AuthRepository {
     //   debugPrint('2. signIn[$reqId] success status=${response.statusCode}');
     //   return result;
     // }
+
+    if (response.statusCode! >= 200 &&
+        response.statusCode! < 300 &&
+        decoded['password_change_required'] == true) {
+      throw PasswordChangeRequiredException(
+        token: decoded['access'] as String,
+        message:
+            _extractMessage(decoded) ?? 'Please set a new password to continue.',
+      );
+    }
 
     if (response.statusCode! >= 200 && response.statusCode! < 300) {
       try {
@@ -200,12 +229,56 @@ class AuthRepository {
     );
   }
 
+  /// Sets a first password with the [token] a sign-in on the default one was
+  /// given, and signs the user in.
+  ///
+  /// The token is sent by hand: it is not a stored session, so it must neither
+  /// be swapped for the stored one nor refreshed on a 401.
+  Future<PasswordChangeResult> changeDefaultPassword({
+    required String token,
+    required String currentPassword,
+    required String newPassword,
+    required String confirmNewPassword,
+  }) async {
+    final response = await _apiService.dio.post<dynamic>(
+      ApiEndpoints.changePassword,
+      data: {
+        'current_password': currentPassword,
+        'new_password': newPassword,
+        'confirm_new_password': confirmNewPassword,
+      },
+      options: Options(
+        headers: {'Authorization': 'Bearer $token'},
+        extra: const {'requiresAuth': false},
+      ),
+    );
+
+    final decoded = _safeDecode(response.data);
+
+    if (response.statusCode! >= 200 && response.statusCode! < 300) {
+      final result = PasswordChangeResult.fromJson(decoded);
+      await _authStorage.saveTokens(result.tokens);
+      await _authStorage.saveUser(result.user);
+      await _authStorage.clearPendingUserId();
+      return result;
+    }
+
+    throw ApiException(
+      statusCode: response.statusCode,
+      message: response.statusCode == 401
+          ? 'Your sign-in has expired. Please sign in again.'
+          : _extractMessage(decoded) ?? 'Failed to change password',
+      details: decoded,
+    );
+  }
+
   /// Changes the logged-in user's password.
   ///
-  /// If the change is successful, it returns the success message from the
-  /// backend. Otherwise, it throws an [ApiException] with the appropriate
-  /// error message.
-  Future<String> changePassword({
+  /// The server ends every token the account held and answers with new ones,
+  /// which are saved; without them the next request would sign the user out.
+  /// Returns the server's message and the user as they now are. Otherwise it
+  /// throws an [ApiException] with the appropriate error message.
+  Future<({String message, User? user})> changePassword({
     required String currentPassword,
     required String newPassword,
     required String confirmNewPassword,
@@ -223,10 +296,19 @@ class AuthRepository {
     final decoded = _safeDecode(response.data);
 
     if (response.statusCode! >= 200 && response.statusCode! < 300) {
+      if (decoded['access'] is String && decoded['refresh'] is String) {
+        final result = PasswordChangeResult.fromJson(decoded);
+        await _authStorage.saveTokens(result.tokens);
+        await _authStorage.saveUser(result.user);
+        return (message: result.message, user: result.user);
+      }
       final message = decoded['message'];
-      return message is String && message.isNotEmpty
-          ? message
-          : 'Password changed successfully';
+      return (
+        message: message is String && message.isNotEmpty
+            ? message
+            : 'Password changed successfully',
+        user: null,
+      );
     }
 
     throw ApiException(

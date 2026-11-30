@@ -62,6 +62,14 @@ class _LoginScreenState extends State<LoginScreen> {
       );
       AppNavigation.launch();
     } else if (mounted) {
+      if (authProvider.passwordChangeRequired) {
+        CustomToast.showToast(
+          authProvider.infoMessage ?? 'Please set a new password to continue.',
+          type: ToastType.warning,
+        );
+        Navigator.pushReplacementNamed(context, AppRoutes.requiredPasswordChange);
+        return;
+      }
       if (authProvider.errorMessage == 'Email not verified' && authProvider.pendingUserId != null) {
         CustomToast.showToast(
           'Please verify your email. A new verification code has been sent.',

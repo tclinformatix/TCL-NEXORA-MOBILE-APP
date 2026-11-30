@@ -30,7 +30,10 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
   final _formKey = GlobalKey<FormState>();
   final _codeController = TextEditingController();
 
-  final DateTime _lastResend = DateTime.now().toLocal();
+  /// When the code in the user's inbox was sent. Signing up, and signing in
+  /// unverified, send one on the way here, and Resend sends another. Null for a
+  /// verification picked up from storage, whose code's age isn't known.
+  DateTime? _codeSentAt;
 
   String? _resolvedUserId;
 
@@ -38,6 +41,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
   void initState() {
     super.initState();
     _resolvedUserId = widget.userId;
+    if (widget.userId != null) _codeSentAt = DateTime.now();
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (_resolvedUserId != null) return;
@@ -143,6 +147,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
     if (!mounted) return;
 
     if (success) {
+      setState(() => _codeSentAt = DateTime.now());
       CustomToast.showToast(
         authProvider.infoMessage ?? 'Verification code sent successfully',
         type: ToastType.info,
@@ -207,10 +212,11 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
               
                           const SizedBox(height: 24),
               
-                          Text(
-                            "The code will expire in ${DateFormat.jm().format(_lastResend.add(const Duration(hours: 1)))}",
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
+                          if (_codeSentAt case final sentAt?)
+                            Text(
+                              'The code will expire at ${DateFormat.jm().format(sentAt.add(const Duration(hours: 1)))}',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
               
                           const SizedBox(height: 40),
               
@@ -233,13 +239,13 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                               onPressed: _handleVerify,
                               style: Theme.of(context).elevatedButtonTheme.style?.copyWith(
                                     backgroundColor: WidgetStateProperty.all<Color>(
-                                      AppTheme.dangerColor,
+                                      AppTheme.primaryColor,
                                     ),
-                                    overlayColor: WidgetStateProperty.all<Color>(AppTheme.dangerColorActive),
+                                    overlayColor: WidgetStateProperty.all<Color>(AppTheme.primaryColorActive),
                                     shape: WidgetStateProperty.all<RoundedSuperellipseBorder>(
                                       const RoundedSuperellipseBorder(
                                         borderRadius: BorderRadius.all(Radius.circular(8)),
-                                        side: BorderSide(color: AppTheme.dangerColor),
+                                        side: BorderSide(color: AppTheme.primaryColor),
                                       ),
                                     ),
                                   ),

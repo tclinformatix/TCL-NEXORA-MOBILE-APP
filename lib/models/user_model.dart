@@ -10,7 +10,9 @@ class User {
   final bool? isVerified;
   final bool? isSuperUser;
   final DateTime dateJoined;
-  final DateTime lastLogin;
+  /// Null for an account that has only been verified: the server sets it on
+  /// sign-in, which a new account has not done yet.
+  final DateTime? lastLogin;
 
   User({
     required this.id,
@@ -40,7 +42,10 @@ class User {
       isVerified: json['is_verified'],
       isSuperUser: json['super_user'],
       dateJoined: DateTime.parse(json['date_joined']).toLocal(),
-      lastLogin: DateTime.parse(json['last_login']).toLocal(),
+      lastLogin: switch (json['last_login']) {
+        final String value => DateTime.parse(value).toLocal(),
+        _ => null,
+      },
     );
   }
 
@@ -57,7 +62,7 @@ class User {
       'is_verified': isVerified,
       'super_user': isSuperUser,
       'date_joined': dateJoined.toIso8601String(),
-      'last_login': lastLogin.toIso8601String(),
+      'last_login': lastLogin?.toIso8601String(),
     };
   }
 }

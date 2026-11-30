@@ -28,6 +28,10 @@ class AuthProvider extends ChangeNotifier {
   String? _infoMessage;
   String? _pendingUserId;
 
+  /// Set by a sign-in on the default password: what changes it. Held in memory
+  /// only, so closing the app means signing in again.
+  String? _passwordChangeToken;
+
   AuthProvider({required AuthRepository authRepository, required ApiService apiService})
       : _authRepository = authRepository,
         _apiService = apiService {
@@ -62,12 +66,20 @@ class AuthProvider extends ChangeNotifier {
 
   bool get isAuthenticated => _status == AuthStatus.authenticated;
 
+  /// The password has to be changed before the user can be signed in
+  /// ([changeDefaultPassword]).
+  bool get passwordChangeRequired => _passwordChangeToken != null;
+
+  /// Gives up on a required password change; signing in again starts it over.
+  void cancelPasswordChange() => _passwordChangeToken = null;
+
   void _resetAuthState() {
     _status = AuthStatus.unauthenticated;
     _user = null;
     _errorMessage = null;
     _infoMessage = null;
     _pendingUserId = null;
+    _passwordChangeToken = null;
     _fieldErrors = {};
     notifyListeners();
   }
@@ -108,6 +120,7 @@ class AuthProvider extends ChangeNotifier {
   /// If the sign-in is successful, it saves the tokens and user data in the storage.
   /// Otherwise, it throws an [ApiException] with the appropriate error message.
   Future<bool> signIn(String email, String password) async {
+    _passwordChangeToken = null;
     _status = AuthStatus.authenticating;
     _errorMessage = null;
     _fieldErrors = {};
@@ -123,6 +136,12 @@ class AuthProvider extends ChangeNotifier {
       _status = AuthStatus.authenticated;
       notifyListeners();
       return true;
+    } on PasswordChangeRequiredException catch (e) {
+      _passwordChangeToken = e.token;
+      _infoMessage = e.message;
+      _status = AuthStatus.unauthenticated;
+      notifyListeners();
+      return false;
     } on ApiException catch (e) {
       _fieldErrors = e.details ?? {};
       _errorMessage = e.message;
@@ -184,7 +203,7 @@ class AuthProvider extends ChangeNotifier {
   /// The function that handles the email verification process.
   ///
   /// It takes the user ID and the verification code as parameters.
-  /// If the verification is successful, it saves the tokens and clears the pending user ID storage.
+  /// If the verification is successful, the user is signed in as [currentUser].
   /// Otherwise, it throws an [ApiException] with the appropriate error message.
   Future<bool> verifyEmail({required String userId, required String verificationCode}) async {
     _status = AuthStatus.authenticating;
@@ -199,6 +218,7 @@ class AuthProvider extends ChangeNotifier {
         verificationCode: verificationCode,
       );
 
+      _user = result.user;
       _infoMessage = result.message;
       _pendingUserId = null;
       _status = AuthStatus.authenticated;
@@ -284,6 +304,52 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  /// Replaces the default password after [signIn] asked for it, which signs the
+  /// user in. A lapsed token (ten minutes) ends [passwordChangeRequired].
+  Future<bool> changeDefaultPassword({
+    required String currentPassword,
+    required String newPassword,
+    required String confirmNewPassword,
+  }) async {
+    final token = _passwordChangeToken;
+    if (token == null) {
+      _errorMessage = 'Your sign-in has expired. Please sign in again.';
+      notifyListeners();
+      return false;
+    }
+    _status = AuthStatus.authenticating;
+    _errorMessage = null;
+    _fieldErrors = {};
+    _infoMessage = null;
+    notifyListeners();
+
+    try {
+      final result = await _authRepository.changeDefaultPassword(
+        token: token,
+        currentPassword: currentPassword,
+        newPassword: newPassword,
+        confirmNewPassword: confirmNewPassword,
+      );
+      _passwordChangeToken = null;
+      _user = result.user;
+      _infoMessage = result.message;
+      _status = AuthStatus.authenticated;
+      notifyListeners();
+      return true;
+    } on ApiException catch (e) {
+      if (e.statusCode == 401) _passwordChangeToken = null;
+      _errorMessage = e.message;
+      _status = AuthStatus.unauthenticated;
+      notifyListeners();
+      return false;
+    } catch (_) {
+      _errorMessage = 'Network error. Please check your connection and try again.';
+      _status = AuthStatus.unauthenticated;
+      notifyListeners();
+      return false;
+    }
+  }
+
   /// The function that handles the change-password process for an already
   /// authenticated user.
   ///
@@ -302,12 +368,13 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final message = await _authRepository.changePassword(
+      final result = await _authRepository.changePassword(
         currentPassword: currentPassword,
         newPassword: newPassword,
         confirmNewPassword: confirmNewPassword,
       );
-      _infoMessage = message;
+      _user = result.user ?? _user;
+      _infoMessage = result.message;
       _status = AuthStatus.authenticated;
       notifyListeners();
       return true;

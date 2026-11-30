@@ -1122,6 +1122,38 @@ app starts at the splash on a new navigator.
 
 Test: `test/widgets/session_scope_test.dart`.
 
+### Sign-up and email verification
+
+`signup/` → `verify-email/` (+ `resend-verification/`), screens in `lib/screens/auth/`. Synced with web/API 2026-11-30.
+
+- **Verifying signs the user in**, so `AuthRepository.verifyEmail` must store what `signIn` stores: tokens **and the
+  user** (`user` + top-level `super_user`). Without the user, permissions never load and the next launch asks to sign
+  in again. (The web ignores the tokens and goes to Sign In.)
+- **`User.lastLogin` is nullable:** the server sets `last_login` only in the login view, so a just-verified account
+  has none.
+- **Password rule at sign-up: 8 characters or more, nothing else** — all the backend serializer and the web ask for.
+- The match with Confirm Password is checked by that field's validator, and Create Account is disabled while sending.
+- The code lasts an hour. Verify Email counts it from when the code was sent (on the way in, or Resend) and shows no
+  time for a verification picked up from storage.
+
+Test: `test/widgets/sign_up_flow_test.dart`.
+
+### Required password change, and password changes in general
+
+- **Default password** (`{company prefix}@{employee id}`, HR-created accounts): `login/` answers 200 with
+  `password_change_required` and an `access` token that only `change-password/` accepts (10 minutes, **no refresh
+  token**). `AuthRepository.signIn` throws `PasswordChangeRequiredException`; nothing is saved.
+- `AuthProvider` holds that token **in memory only** (`passwordChangeRequired`) and Sign In opens
+  `AppRoutes.requiredPasswordChange` — `ChangePasswordScreen(mustChange: true)`: no `AppShell`, back returns to Sign In.
+  `changeDefaultPassword` sends the token **by hand with `requiresAuth: false`**, so the interceptor neither replaces it
+  nor refreshes on its 401 (which means it lapsed: back to Sign In).
+- **Every password change ends all of the account's tokens** and answers with new ones (`access`, `refresh`, `user`).
+  Save them — the menu's Change Password did not until 2026-11-30, and signed the user out on the next request.
+- The server also refuses common, all-numeric and too-similar passwords; its `error` text is shown as is. The screen
+  asks for 8+ characters with upper case, lower case and a digit, as the web's does (sign-up asks only for length).
+
+Test: `test/widgets/required_password_change_test.dart`.
+
 ### Conventions
 
 - **State shape:** one `DataUiStatus` (`initial | loading | loaded | error | empty`, from
