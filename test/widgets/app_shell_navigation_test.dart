@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nexora/models/feature_models.dart';
 import 'package:nexora/providers/authProviders/auth_provider.dart';
 import 'package:nexora/providers/common_properties_provider.dart';
 import 'package:nexora/providers/permissions_provider.dart';
@@ -33,9 +34,34 @@ Widget _shell(String route, String label) => AppShell(
   child: Center(child: Text(label)),
 );
 
+/// A signed-in user whose drawer lists the Permissions features.
+class _PermissionsFeatureProvider extends FakePermissionsProvider {
+  @override
+  List<PrimaryFeatureModel> get features => [
+    PrimaryFeatureModel(
+      id: 1,
+      key: 'permissions',
+      priority: 1,
+      icon: Icons.lock_outline_rounded,
+      label: 'Permissions',
+      hasPermission: true,
+      children: [
+        SecondaryFeatureModel(
+          id: 2,
+          priority: 1,
+          name: 'role-management',
+          label: 'Role Management',
+          hasPermission: true,
+        ),
+      ],
+    ),
+  ];
+}
+
 Future<void> _pumpApp(
   WidgetTester tester, {
   Map<String, WidgetBuilder> extra = const {},
+  PermissionsProvider? permissions,
 }) async {
   AppNavigation.routeTableOverride = {
     ...extra,
@@ -52,7 +78,7 @@ Future<void> _pumpApp(
       providers: [
         ChangeNotifierProvider<AuthProvider>.value(value: _TestAuthProvider()),
         ChangeNotifierProvider<PermissionsProvider>.value(
-          value: FakePermissionsProvider(),
+          value: permissions ?? FakePermissionsProvider(),
         ),
         ChangeNotifierProvider(
           create: (_) =>
@@ -79,6 +105,34 @@ void main() {
     AppNavigation.routeTableOverride = null;
     AppNavigation.history = NavigationHistory(maxEntries: 50);
   });
+
+  for (final withFeatures in [false, true]) {
+    testWidgets('the drawer has one header over its System entries '
+        '${withFeatures ? 'with' : 'without'} Permissions features', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(500, 1200);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await _pumpApp(
+        tester,
+        permissions: withFeatures ? _PermissionsFeatureProvider() : null,
+      );
+      tester.state<ScaffoldState>(find.byType(Scaffold).first).openDrawer();
+      await tester.pumpAndSettle();
+
+      double top(String text) => tester.getTopLeft(find.text(text)).dy;
+      expect(find.text('System'), findsOneWidget);
+      expect(top('System'), lessThan(top('Settings')));
+      expect(top('Settings'), lessThan(top('About App')));
+      if (withFeatures) {
+        expect(top('System'), lessThan(top('Permissions')));
+        expect(top('Permissions'), lessThan(top('Settings')));
+      } else {
+        expect(find.text('Permissions'), findsNothing);
+      }
+    });
+  }
 
   testWidgets('back retraces drawer switches, then asks to exit', (
     tester,

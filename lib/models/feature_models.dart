@@ -92,16 +92,16 @@ const Map<String, dynamic> featurePriorities = {
     'children': {
       'analytics': {
         'priority': 1,
-        'label': 'Analytics',
+        'label': 'Employee Workspace',
       },
-      'my-attendance-report': {
-        'priority': 2,
-        'label': 'My Attendance Report',
-      },
-      'hr-dashboard': {
-        'priority': 3,
-        'label': 'HR Dashboard',
-      },
+      // 'my-attendance-report': {
+      //   'priority': 2,
+      //   'label': 'My Attendance Report',
+      // },
+      // 'hr-dashboard': {
+      //   'priority': 3,
+      //   'label': 'HR Dashboard',
+      // },
       'approval-reports': {
         'priority': 4,
         'label': 'Approval Reports',

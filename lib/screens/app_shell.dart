@@ -779,6 +779,12 @@ class _AppDrawerState extends State<AppDrawer> {
       ));
     }
 
+    // Settings and About App are System entries everyone has, so the header is
+    // theirs when no System feature has put it there already.
+    if (lastSection != 'System') {
+      items.add(_buildSectionHeader(context, 'System'));
+    }
+
     items.addAll([
       _buildGeneralItems(
         icon: Icons.settings,
