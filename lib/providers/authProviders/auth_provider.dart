@@ -6,9 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../models/user_model.dart';
 import '../../repositories/auth_repository.dart';
 import '../../services/api_service.dart';
-import '../../routes/app_navigation.dart';
-import '../../routes/app_routes.dart';
 import '../../utils/api_exception.dart';
+import '../../widgets/general/session_scope.dart';
 
 /// Enum for all the possible authentication states.
 enum AuthStatus { authenticated, unauthenticated, authenticating, initial }
@@ -34,7 +33,8 @@ class AuthProvider extends ChangeNotifier {
         _apiService = apiService {
     _forcedLogoutSub = _apiService.onForcedLogout.listen((_) {
       _resetAuthState();
-      _navigateToSplash();
+      // Every provider, this one included, and the navigator start over.
+      SessionScope.restart();
     });
   }
 
@@ -70,16 +70,6 @@ class AuthProvider extends ChangeNotifier {
     _pendingUserId = null;
     _fieldErrors = {};
     notifyListeners();
-  }
-
-  void _navigateToSplash() {
-    // A new session must not be able to back into the last user's screens.
-    AppNavigation.reset();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final navigator = AppRoutes.navigatorKey.currentState;
-      if (navigator == null) return;
-      navigator.pushNamedAndRemoveUntil(AppRoutes.splash, (route) => false);
-    });
   }
 
   /// Clears all the field specific errors.
@@ -343,6 +333,6 @@ class AuthProvider extends ChangeNotifier {
   Future<void> signOut() async {
     await _authRepository.signOut();
     _resetAuthState();
-    _navigateToSplash();
+    SessionScope.restart();
   }
 }

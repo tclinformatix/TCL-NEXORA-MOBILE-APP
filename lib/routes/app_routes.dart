@@ -207,8 +207,9 @@ import '../screens/salaryAdvance/salary_advance_reports_screen.dart';
 ///
 /// It contains the whole routing setup for the app.
 class AppRoutes {
-  static final GlobalKey<NavigatorState> navigatorKey =
-      GlobalKey<NavigatorState>();
+  /// Replaced when a session ends (`SessionScope.restart`), so read it where
+  /// it is used rather than keeping it.
+  static GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
   static const String splash = '/';
 
   // Auth Routes

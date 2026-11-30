@@ -16,6 +16,9 @@ class PayrollDisbursementHandoff {
     }
   }
 
+  /// Forgets every selection, when the session ends.
+  static void clear() => _pending.clear();
+
   /// The employees waiting for [runId], removing them.
   static Set<String> take(int runId) => _pending.remove(runId) ?? const {};
 }

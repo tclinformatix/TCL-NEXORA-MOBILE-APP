@@ -229,8 +229,8 @@ only when no earlier destination is left, whichever screen that is.
   still run and navigate. Reference: `default_permissions_screen.dart`.
 - **Only the route name and arguments are rebuilt.** A restored screen is built fresh: scroll position and
   unsaved local state are gone, and filters survive only if they live in a provider that outlives the screen.
-- **Logout** calls `AppNavigation.reset()` (in `AuthProvider`) so the next session can't back into the last
-  user's screens.
+- **Logout** (chosen or forced) calls `SessionScope.restart()`, which forgets the history and replaces the
+  navigator and every provider — see [Sessions and sign-out](#sessions-and-sign-out).
 - **Without a `BuildContext`:** every method goes through `AppRoutes.navigatorKey`, so it can be driven from a
   push-notification tap handler. Tests swap the screens with `AppNavigation.routeTableOverride` and the history
   with `AppNavigation.history`; `test/widgets/app_shell_navigation_test.dart` is the reference.
@@ -1094,6 +1094,32 @@ See the [Attendance Records case study](#attendance-records-file-split) and
 ---
 
 ## 9. Provider Patterns
+
+### Sessions and sign-out
+
+Providers sit above `MaterialApp`, so they outlive every screen. Until 2026-11-30 they also outlived sign-out: the
+next account saw the last one's data wherever a provider kept what it had loaded (reported on My Profile, whose
+provider never refetches; unrelated to navigation history).
+
+`SessionScope` (`lib/widgets/general/session_scope.dart`) wraps the app's `MultiProvider`. `AuthProvider` calls
+`SessionScope.restart()` on sign-out and on forced logout: **every provider is disposed and created again** and the
+app starts at the splash on a new navigator.
+
+- **A new provider needs no logout code.** Register it in `main.dart` as usual. Don't add a hand-written "reset on
+  logout" list.
+- **It will be disposed**, so cancel its timers, subscriptions and listeners in `dispose()`.
+- **Survives sign-out only what is made outside the scope** and passed with `.value`: `ThemeProvider` (theme and text
+  size are device preferences) and `NotificationService`.
+- **State outside the widget tree is not covered.** A `static` or top-level cache of session data has to be cleared in
+  `SessionScope.restart()` (as `PayrollDisbursementHandoff` is). Anything written to disk has to be cleared in
+  `AuthRepository.signOut`.
+- **`AppRoutes.navigatorKey` is replaced** on restart: read it where you use it, don't keep it in a field.
+- A request still in flight at sign-out can finish after its provider is disposed; in debug builds that can log a
+  "used after being disposed" error. Its answer goes nowhere.
+
+Test: `test/widgets/session_scope_test.dart`.
+
+### Conventions
 
 - **State shape:** one `DataUiStatus` (`initial | loading | loaded | error | empty`, from
   `lib/utils/common_primitives.dart`) + one nullable error `String?` per independent data slice

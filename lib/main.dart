@@ -268,6 +268,7 @@ import 'providers/projectManagementProviders/projects_provider.dart';
 import 'repositories/projectManagementRepositories/boq_management_and_items_repository.dart';
 import 'repositories/projectManagementRepositories/project_types_and_works_repository.dart';
 import 'services/notification_service.dart';
+import 'widgets/general/session_scope.dart';
 import 'utils/geo_data_licenses.dart';
 
 Future<void> main() async {
@@ -286,10 +287,15 @@ Future<void> main() async {
   }
   await notificationService.requestPermissions();
 
+  // A device preference, so it is made here, outside the session: signing out
+  // must not reload it.
+  final themeProvider = ThemeProvider();
+
   runApp(
-    MultiProvider(
+    // Everything below is rebuilt on sign-out (see SessionScope).
+    SessionScope(child: MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => ThemeProvider()),
+        ChangeNotifierProvider.value(value: themeProvider),
         Provider(create: (_) => AuthStorage()),
         Provider.value(value: notificationService),
         Provider(
@@ -1703,7 +1709,7 @@ Future<void> main() async {
         ),
       ],
       child: const MyApp(),
-    ),
+    )),
   );
 }
 
