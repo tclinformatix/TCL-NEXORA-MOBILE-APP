@@ -335,7 +335,6 @@ class _CompanyScreenState extends State<CompanyScreen> {
     }
 
     return ExpandableFab(
-      distance: 112,
       children: [
         for (final action in actions)
           ActionButton(

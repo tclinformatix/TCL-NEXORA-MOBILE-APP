@@ -183,7 +183,6 @@ class _AssetScreenState extends State<AssetScreen> {
           : provider.assets.isNotEmpty && provider.assetListStatus == DataUiStatus.loaded
               ? provider.hasCreatePermission || provider.hasAuditViewModelPermission
                   ? ExpandableFab(
-                      distance: 112,
                       children: [
                         if (provider.hasAuditViewModelPermission)
                           ActionButton(

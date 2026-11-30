@@ -352,7 +352,6 @@ class _ProjectWorksScreenState extends State<ProjectWorksScreen>
           : displayedWorks.isNotEmpty && provider.worksStatus == DataUiStatus.loaded
               ? provider.hasCreatePermission || provider.hasAuditViewModelPermission
                   ? ExpandableFab(
-                      distance: 112,
                       children: [
                         if (provider.hasAuditViewModelPermission)
                           ActionButton(

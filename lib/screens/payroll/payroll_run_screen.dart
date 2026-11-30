@@ -477,7 +477,6 @@ class _PayrollRunScreenState extends State<PayrollRunScreen> {
       );
     }
     return ExpandableFab(
-      distance: 112,
       children: [
         for (final action in actions)
           ActionButton(

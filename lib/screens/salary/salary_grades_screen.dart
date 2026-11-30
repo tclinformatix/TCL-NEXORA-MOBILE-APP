@@ -459,7 +459,6 @@ class _SalaryGradesScreenState extends State<SalaryGradesScreen> {
     }
 
     return ExpandableFab(
-      distance: 112,
       children: [
         for (final action in actions)
           ActionButton(

@@ -350,7 +350,7 @@ class _SalaryAppraisalRecordsScreenState<
         child: Icon(only.icon),
       );
     }
-    return ExpandableFab(distance: 112, children: actions);
+    return ExpandableFab(children: actions);
   }
 
   List<Widget> _buildBody(P provider) {

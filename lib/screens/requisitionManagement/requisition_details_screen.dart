@@ -449,7 +449,6 @@ class _RequisitionDetailsScreenState extends State<RequisitionDetailsScreen> {
 
     return Scaffold(
       floatingActionButton: ExpandableFab(
-        distance: 112,
         children: [
           if (provider.hasAuditViewPermission) ...[
             ActionButton(

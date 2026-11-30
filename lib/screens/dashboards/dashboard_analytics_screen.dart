@@ -13,7 +13,7 @@ class DashboardAnalyticsScreen extends StatelessWidget {
       currentRoute: AppRoutes.dashboardsAnalytics,
       child: CustomScrollView(
         slivers: [
-          const CustomSliverAppBar(title: 'Analytics'),
+          const CustomSliverAppBar(title: 'Employee Workspace'),
           SliverPadding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             sliver: SliverToBoxAdapter(

@@ -458,7 +458,6 @@ class _AttendancePayRulesScreenState extends State<AttendancePayRulesScreen> {
     }
 
     return ExpandableFab(
-      distance: 112,
       children: [
         for (final action in actions)
           ActionButton(

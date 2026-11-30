@@ -544,7 +544,6 @@ class _HierarchyLinesScreenState extends State<HierarchyLinesScreen> {
     }
 
     return ExpandableFab(
-      distance: 112,
       children: [
         for (final action in actions)
           ActionButton(

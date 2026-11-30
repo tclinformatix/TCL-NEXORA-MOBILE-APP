@@ -10,6 +10,7 @@ import 'package:nexora/screens/attendance/modals/export_report_modals.dart'
     show DateSelectionField;
 import 'package:nexora/screens/employees/edit_employee_screen.dart';
 import 'package:nexora/screens/employees/employee_details_screen.dart';
+import 'package:nexora/screens/profile_picture_preview_screen.dart';
 import 'package:nexora/widgets/general/expandable_fab.dart';
 import 'package:nexora/widgets/general/no_permission.dart';
 import 'package:toastification/toastification.dart';
@@ -92,6 +93,44 @@ void main() {
         expect(find.text('Rahim Doe'), findsOneWidget);
         expect(find.text('Status History'), findsOneWidget);
         expect(find.textContaining('By Admin User'), findsOneWidget);
+      });
+
+      testWidgets('opens the photo on its own, with Change Photo', (
+        tester,
+      ) async {
+        final fakes = EmployeeFakes();
+        fakes.details.detailJson = {
+          ...fakes.details.detailJson,
+          'employee_photo_url': 'https://example.com/jane.png',
+        };
+        await _openDetails(tester, fakes: fakes);
+
+        await tester.tap(find.byType(Hero).first);
+        for (var i = 0; i < 6; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+
+        expect(find.byType(ProfilePicturePreviewScreen), findsOneWidget);
+        expect(find.text('Change Photo'), findsOneWidget);
+      });
+
+      testWidgets('offers no Change Photo without the right to update', (
+        tester,
+      ) async {
+        final fakes = EmployeeFakes();
+        fakes.details.detailJson = {
+          ...fakes.details.detailJson,
+          'employee_photo_url': 'https://example.com/jane.png',
+        };
+        await _openDetails(tester, fakes: fakes, denied: const {'update'});
+
+        await tester.tap(find.byType(Hero).first);
+        for (var i = 0; i < 6; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+
+        expect(find.byType(ProfilePicturePreviewScreen), findsOneWidget);
+        expect(find.text('Change Photo'), findsNothing);
       });
 
       testWidgets('reads a section only when it is opened', (tester) async {

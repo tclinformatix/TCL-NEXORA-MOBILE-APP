@@ -158,7 +158,6 @@ class _VoucherTypeManagementState extends State<VoucherTypeManagement> {
       : provider.voucherTypes.isNotEmpty && provider.voucherTypesStatus == DataUiStatus.loaded
           ? provider.hasCreatePermission || provider.hasAuditViewModelPermission
           ? ExpandableFab(
-              distance: 112,
               children: [
                 if (provider.hasAuditViewModelPermission)...[
                   ActionButton(

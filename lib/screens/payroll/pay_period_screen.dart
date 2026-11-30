@@ -525,7 +525,6 @@ class _PayPeriodScreenState extends State<PayPeriodScreen> {
     }
 
     return ExpandableFab(
-      distance: actions.length > 2 ? 140 : 112,
       children: [
         for (final action in actions)
           ActionButton(

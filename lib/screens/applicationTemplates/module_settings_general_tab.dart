@@ -151,7 +151,7 @@ class ModuleSettingsGeneralTab extends StatelessWidget {
         ),
     ];
     if (actions.isEmpty) return null;
-    return ExpandableFab(distance: 140, children: actions);
+    return ExpandableFab(children: actions);
   }
 
   void _confirmReset(BuildContext context, ModuleSettingsProvider provider) {

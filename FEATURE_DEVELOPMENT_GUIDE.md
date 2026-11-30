@@ -113,7 +113,10 @@ optionally a tabbed details page). This is the exact sequence used to build the 
    the next `priority` in that group (or renumbering siblings if it belongs in the middle). A feature
    with a `PermissionFeature` + route but no `featurePriorities` entry will never appear in the
    sidebar. `PrimaryFeatureModel.fromJsonWithKey` / `SecondaryFeatureModel.fromJson` read this map
-   directly.
+   directly. The sidebar shows the **server's** label; the map's `label` only stands in when the server
+   sends none (and names the entries a superuser's locally built list shows). To show the app's own name
+   instead, add `'useLocalLabel': true` to the entry, group or feature (`dashboards` → `analytics` is
+   *Employee Workspace*). Screen app-bar titles are written in each screen, so rename those too.
 9. **Routing:** add a route constant + `routes` map entry in `lib/routes/app_routes.dart`. If the
    feature is reachable from the sidebar, also add a case to `resolveRoute()` for its
    group/feature-name pair. A details screen reached only by pushing from a list card (never from
@@ -461,7 +464,7 @@ period report is a smaller `AppBarChart` example.
 | `LeavePolicyApprovalWorkflow` (`lib/widgets/sections/`) | Shared responsive approval-hierarchy editor/viewer used by Leave Policy forms and details. It renders optional line-manager/department-lead stages, signatory-skip rules, the mandatory final-sanction stage, and a live flow preview. Omit callbacks for read-only details mode. |
 | `PayrollBreakdownView` (`lib/widgets/sections/`) + `PayrollBreakdownModel` (`lib/models/payroll_breakdown_models.dart`) | The approved payroll snapshot (`payroll_breakdown` in a payroll-record-backed response): an Earnings & Additions / Deductions & Recoveries ledger (side by side from 640px wide, stacked below), payment-status chip, settlement strip ending in net payable, plus "Outstanding Brought Forward" (only when non-empty) and "Outstanding Deductions (Carried Forward)" cards. Mirrors the web `PayrollBreakdownView`; the model's getters take each figure from its section first and fall back to `totals`. Pass `breakdown: null` for the "no snapshot" card and `requestedAmount` to add a "Requested Early Payout" figure; `projected: true` swaps the payment status for an "Estimate" chip (the advance forms' projected payslip). Earned-basis payrolls (`totals.salary_basis == 'EARNED'`) start from "Earned Salary" and list the unpaid days in brackets, as the web does. |
 | `PaginationNavigationWidget` | The `bottomNavigationBar` for every main paginated list — first/previous/next/last navigation, a page-size selector, and a compact current/total-page display that expands into the jump-to-page field. Pass the provider's `currentPage`, `totalPages`, `pageSize`, navigation callbacks, `onPageSizeChanged`, and a `jumpController`. |
-| `ExpandableFab` + `ActionButton` | Multi-action FAB (edit/delete/history/etc.) — pass 2+ `ActionButton`s as `children`. For exactly one available action, use a plain `FloatingActionButton` instead (see any `_buildFab` in the codebase for the "1 action → plain FAB, 2+ → ExpandableFab" branch). |
+| `ExpandableFab` + `ActionButton` | Multi-action FAB (edit/delete/history/etc.) — pass 2+ `ActionButton`s as `children`. For exactly one available action, use a plain `FloatingActionButton` instead (see any `_buildFab` in the codebase for the "1 action → plain FAB, 2+ → ExpandableFab" branch). **Don't pass `distance`**: it follows the number of buttons (`ExpandableFab.distanceFor`: 1 → 50, 2 → 55, 3 → 70, 4 → 95, 5+ → 120), and a given value overrides it. The steps are sized for the 44px `ActionButton` (padding 10): changing its size means revisiting them. Six or more buttons would overlap at 120; no menu shows more than four today. |
 | `selection_mode_widgets.dart` (`SelectionModeBar`, `SelectableListItem`, `BulkActionBar`) | The UI half of the [selection-mode bulk-action pattern](#list-screen-with-selection-mode-bulk-actions) — pairs with the `SelectionModeMixin` provider mixin ([§9](#9-provider-patterns)). `SelectableListItem` wraps a list card to add its checkbox/long-press/tap-to-toggle from the *outside*, so the card itself never needs to know selection mode exists. |
 | `NoPermissionDialog` | See [§3](#3-permissions). |
 | `GenericSkeletonLoader` / `SkeletonLoaderCard` | List/card loading placeholders. |
@@ -1492,14 +1495,21 @@ features again — not required reading for unrelated feature work.
   uses `SignatoryDetailsSection.viewOnly` where Employee Regularization Details uses `.hrm` — a requester
   reviewing their own request's signatory layers shouldn't get approve/reject actions on it.
 
-### My Profile picture preview (`lib/screens/profile_picture_preview_screen.dart`)
+### Profile picture preview (`lib/screens/profile_picture_preview_screen.dart`)
+
+Used by My Profile and by the Basic Info header of Employee Details.
 
 - Tapping the avatar on My Profile (only when there is a picture; the camera badge still picks a new one) pushes
   `profilePicturePreviewRoute`: black page, pinch to zoom (`InteractiveViewer`, 1–5×), close at the top right,
-  **Change Photo** at the bottom. Change Photo runs the screen's own pick-and-upload; the preview watches
-  `ProfileProvider`, so the button shows the upload and the new picture appears in place (the server gives each upload
-  a new file name).
-- **Hero, circle to picture:** both ends share `profilePictureHeroTag` and `profilePictureFlight`, which draws the
+  **Change Photo** at the bottom. The route knows no provider: it takes a `source` (`Listenable`) with `pictureUrl` /
+  `isUploading` getters, so the button shows the upload and the new picture appears in place. `onChangePhoto: null`
+  hides the button. Picking is shared too (`pickProfilePicture`: any image, up to 5MB).
+- **Employee Details:** same gesture on the header avatar (only with a photo). Change Photo needs `employee` `update`;
+  `EmployeeDetailsProvider.uploadPhoto` sends a PATCH of `employee_photo` alone to `employee/{id}/update/` (the web
+  resends every basic field; the backend's PATCH is partial, so it isn't needed) and re-reads the employee **without**
+  `load(force: true)`, which would swap the page for a skeleton and lose the hero's avatar. An employee without a photo
+  gets one through Edit Employee.
+- **Hero, circle to picture:** both ends share a tag (`profilePictureHeroTag`, or `employeePictureHeroTag(id)`) and `profilePictureFlight`, which draws the
   image `cover` while the corner radius goes from circle to square. The preview first reads the image's aspect ratio
   so the hero lands on exactly the area the picture fills — without that it flies to the whole screen and jumps.
 - Tests inject `imageProviderOf` (a `MemoryImage`); the default is `CachedNetworkImageProvider`.
@@ -5104,6 +5114,8 @@ reloads the report and the records list behind it.
   opens to edit (`Expansible`, controllers held by the screen — see [§11](#11-known-gotchas--lessons-learned)), a footer with the changed count and Save, and a discard confirmation on back (`PopScope`).
 - The web's weekly-report refresh bug (it re-asked with `week_start`, sliding the window back six days — the weekly API takes the
   **last** day of `date-6 … date`) did not exist here: the sheet re-asks with the date it was opened on.
+- The Weekly / Monthly report's **Holidays** section is `_CollapsibleReportSection`: closed at first, with a taller
+  header than `_ReportSection`, and kept alive so that scrolling doesn't close it again.
 
 Tests: `test/models/attendance_report_edit_models_test.dart`, `test/widgets/employee_attendance_edit_screen_test.dart`. Not run
 against a live backend.

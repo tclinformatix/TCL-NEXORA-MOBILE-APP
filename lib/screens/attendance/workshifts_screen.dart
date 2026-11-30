@@ -431,7 +431,6 @@ class _WorkshiftsScreenState extends State<WorkshiftsScreen> {
         provider.listStatus == DataUiStatus.loaded) {
       if (!canCreate && !canShowModelHistory) return null;
       return ExpandableFab(
-        distance: 112,
         children: [
           if (canShowModelHistory)
             ActionButton(

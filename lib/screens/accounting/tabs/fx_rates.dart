@@ -123,7 +123,6 @@ class _FxRatesState extends State<FxRates> {
           floatingActionButton: provider.fxRates.isNotEmpty && provider.fxRatesStatus == DataUiStatus.loaded
               ? provider.hasCreatePermission || provider.hasAuditViewPermission
               ? ExpandableFab(
-                  distance: 112,
                   children: [
                     if (provider.hasAuditViewPermission)...[
                       ActionButton(

@@ -133,51 +133,12 @@ class _DefaultPermissionsViewState extends State<_DefaultPermissionsView>
   Future<void> _applyToMissing() async {
     final page = _page;
     final missing = page.coverage?.missing ?? 0;
-    var reason = '';
-    final confirmed = await showDialog<bool>(
+    // The reason when confirmed (empty when none was given), else null.
+    final reason = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Apply default permissions?'),
-        titleTextStyle: Theme.of(dialogContext).textTheme.titleMedium,
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 12,
-            children: [
-              Text(
-                'Give them to ${counted(missing, 'active employee')} who '
-                '${missing == 1 ? 'does' : 'do'} not have them.',
-                style: Theme.of(dialogContext).textTheme.bodySmall,
-              ),
-              TextField(
-                onChanged: (value) => reason = value,
-                decoration: const InputDecoration(
-                  labelText: 'Reason (optional)',
-                  hintText: 'e.g. Onboarding back-fill',
-                ),
-              ),
-              Text(
-                'A restore point is saved, so this can be undone from '
-                'Operations.',
-                style: Theme.of(dialogContext).textTheme.labelLarge,
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Apply defaults'),
-          ),
-        ],
-      ),
+      builder: (_) => _ApplyDefaultsDialog(missing: missing),
     );
-    if (confirmed != true || !mounted) return;
+    if (reason == null || !mounted) return;
     await page.applyToMissing(reason: reason);
   }
 
@@ -318,6 +279,71 @@ class _DefaultPermissionsViewState extends State<_DefaultPermissionsView>
             },
         ],
       ),
+    );
+  }
+}
+
+/// Confirms giving the default permissions to those without them, with an
+/// optional reason. Pops the reason, or null when cancelled.
+class _ApplyDefaultsDialog extends StatefulWidget {
+  final int missing;
+
+  const _ApplyDefaultsDialog({required this.missing});
+
+  @override
+  State<_ApplyDefaultsDialog> createState() => _ApplyDefaultsDialogState();
+}
+
+class _ApplyDefaultsDialogState extends State<_ApplyDefaultsDialog> {
+  final _reason = TextEditingController();
+
+  @override
+  void dispose() {
+    _reason.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final missing = widget.missing;
+    return AlertDialog(
+      title: const Text('Apply default permissions?'),
+      titleTextStyle: textTheme.titleMedium,
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 12,
+          children: [
+            Text(
+              'Give them to ${counted(missing, 'active employee')} who '
+              '${missing == 1 ? 'does' : 'do'} not have them.',
+              style: textTheme.bodySmall,
+            ),
+            CustomTextFormField(
+              label: 'Reason (optional)',
+              hint: 'e.g. Onboarding back-fill',
+              controller: _reason,
+            ),
+            Text(
+              'A restore point is saved, so this can be undone from '
+              'Operations.',
+              style: textTheme.labelLarge,
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(
+          onPressed: () => Navigator.pop(context, _reason.text),
+          child: const Text('Apply defaults'),
+        ),
+      ],
     );
   }
 }

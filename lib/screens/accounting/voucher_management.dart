@@ -622,7 +622,6 @@ class _VoucherManagementState extends State<VoucherManagement> {
       floatingActionButton: provider.vouchersStatus == DataUiStatus.loaded
       ? provider.hasCreatePermission || provider.hasAuditViewModelPermission
       ? ExpandableFab(
-        distance: 112,
         children: [
           if (provider.hasAuditViewModelPermission)...[
             ActionButton(

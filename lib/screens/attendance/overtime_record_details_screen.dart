@@ -374,7 +374,7 @@ class _OvertimeRecordDetailsScreenState
       );
     }
 
-    return ExpandableFab(distance: 112, children: actions);
+    return ExpandableFab(children: actions);
   }
 
   Widget _buildEmployeeCard(BuildContext context, OvertimeRecordDetailModel d) {

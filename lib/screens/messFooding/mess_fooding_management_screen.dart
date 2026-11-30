@@ -521,7 +521,6 @@ class _MessFoodingManagementScreenState
     }
 
     return ExpandableFab(
-      distance: 112,
       children: [
         for (final action in actions)
           ActionButton(

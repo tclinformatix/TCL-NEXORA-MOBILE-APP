@@ -627,9 +627,6 @@ class _DetailsTab extends StatelessWidget {
         child: Icon(actions.first.icon),
       );
     }
-    return ExpandableFab(
-      distance: actions.length == 2 ? 70 : 112,
-      children: actions,
-    );
+    return ExpandableFab(children: actions);
   }
 }

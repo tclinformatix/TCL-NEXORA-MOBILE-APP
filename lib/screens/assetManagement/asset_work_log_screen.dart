@@ -239,7 +239,6 @@ class _AssetWorkLogScreenState extends State<AssetWorkLogScreen> {
           : provider.items.isNotEmpty && provider.listStatus == DataUiStatus.loaded
               ? provider.hasCreatePermission || provider.hasAuditViewModelPermission
                   ? ExpandableFab(
-                      distance: 112,
                       children: [
                         if (provider.hasAuditViewModelPermission)
                           ActionButton(

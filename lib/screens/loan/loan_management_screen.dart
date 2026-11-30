@@ -584,7 +584,6 @@ class _LoanManagementScreenState extends State<LoanManagementScreen> {
         provider.listStatus == DataUiStatus.loaded) {
       if (!canCreate && !canShowModelHistory) return null;
       return ExpandableFab(
-        distance: 112,
         children: [
           if (canShowModelHistory)
             ActionButton(

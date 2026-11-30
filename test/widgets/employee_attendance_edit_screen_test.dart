@@ -54,6 +54,7 @@ WeeklyMonthlyAttendanceDataModel _day(String date, {bool locked = false}) =>
 /// A report source over one editable day; [_EditableSource] can also save.
 class _ReadOnlySource extends ChangeNotifier implements EmployeeReportSource {
   int fetches = 0;
+  List<Map<String, dynamic>> holidays = const [];
 
   @override
   Future<EmployeePeriodReportModel> fetchPeriodReport({
@@ -65,6 +66,10 @@ class _ReadOnlySource extends ChangeNotifier implements EmployeeReportSource {
     fetches++;
     return EmployeePeriodReportModel.fromJson({
       'report_period': {'week_start': '2026-11-04', 'week_end': '2026-11-10'},
+      'holiday_details': {
+        'total_holidays': holidays.length,
+        'holiday_list': holidays,
+      },
       'daily_attendance': [
         {
           'date': '2026-11-10',
@@ -224,6 +229,25 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await _openReport(tester, noRights);
     expect(find.text('Edit Attendance'), findsNothing);
+  });
+
+  testWidgets('holidays start closed and open on their header', (tester) async {
+    final source = _ReadOnlySource()
+      ..holidays = [
+        {'date': '2026-11-07', 'name': 'Victory Day', 'type': 'public'},
+      ];
+    await _openReport(tester, source);
+
+    expect(find.text('Holidays (1)'), findsOneWidget);
+    expect(find.text('Victory Day'), findsNothing);
+
+    await tester.tap(find.text('Holidays (1)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Victory Day'), findsOneWidget);
+
+    await tester.tap(find.text('Holidays (1)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Victory Day'), findsNothing);
   });
 
   testWidgets('a saved edit reloads the report', (tester) async {

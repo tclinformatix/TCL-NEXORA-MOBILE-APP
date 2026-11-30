@@ -399,7 +399,7 @@ class _MyRegularizationRequestDetailsTab extends StatelessWidget {
         child: Icon(actions.first.icon),
       );
     }
-    return ExpandableFab(distance: 90, children: actions);
+    return ExpandableFab(children: actions);
   }
 
   Widget _employeeAttendanceCard(

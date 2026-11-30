@@ -357,7 +357,7 @@ class _OffboardingPoliciesScreenState extends State<OffboardingPoliciesScreen> {
         child: Icon(action.icon),
       );
     }
-    return ExpandableFab(distance: 112, children: actions);
+    return ExpandableFab(children: actions);
   }
 
   List<Widget> _buildBody() {

@@ -22,6 +22,7 @@ import '../../widgets/general/expandable_fab.dart';
 import '../../widgets/general/no_permission.dart';
 import '../../widgets/general/text_item_display_widgets.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
+import '../profile_picture_preview_screen.dart';
 import 'edit_employee_screen.dart';
 import 'employee_reporting_tab.dart';
 import 'modals/employee_attendance_reports_sheet.dart';
@@ -159,6 +160,26 @@ class _EmployeeDetailsScreenState extends State<EmployeeDetailsScreen>
       onDelete: provider.deleteEmployee,
     );
     if (deleted && mounted) AppRoutes.navigatorKey.currentState?.pop();
+  }
+
+  /// The photo on its own, with Change Photo for those who may update.
+  void _viewPhoto(EmployeeDetail employee) {
+    final provider = context.read<EmployeeDetailsProvider>();
+    Navigator.of(context).push(
+      profilePicturePreviewRoute(
+        source: provider,
+        pictureUrl: () => provider.detail?.photoUrl,
+        isUploading: () => provider.isUploadingPhoto,
+        onChangePhoto: provider.hasUpdatePermission ? _changePhoto : null,
+        heroTag: employeePictureHeroTag(employee.employeeId),
+      ),
+    );
+  }
+
+  Future<void> _changePhoto() async {
+    final file = await pickProfilePicture();
+    if (file == null || !mounted) return;
+    await context.read<EmployeeDetailsProvider>().uploadPhoto(file);
   }
 
   void _exportPayroll() {
@@ -401,10 +422,7 @@ class _EmployeeDetailsScreenState extends State<EmployeeDetailsScreen>
         child: Icon(action.icon),
       );
     }
-    return ExpandableFab(
-      distance: actions.length > 3 ? 150 : 112,
-      children: actions,
-    );
+    return ExpandableFab(children: actions);
   }
 
   // ── Sections ──────────────────────────────────────────────────────────────
@@ -419,6 +437,8 @@ class _EmployeeDetailsScreenState extends State<EmployeeDetailsScreen>
         EmployeeProfileHeader(
           employee: employee,
           statusLabels: context.read<EmployeesProvider>().statuses,
+          onViewPhoto: () => _viewPhoto(employee),
+          isUploadingPhoto: provider.isUploadingPhoto,
         ),
         _employmentCard(provider, employee),
         _statusChangesCard(provider),

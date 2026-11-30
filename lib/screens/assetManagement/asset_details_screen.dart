@@ -485,7 +485,6 @@ class _AssetDetailsTabState extends State<_AssetDetailsTab> {
     }
 
     return ExpandableFab(
-      distance: fabActions.length == 2 ? 70 : 112,
       children: fabActions
           .map((a) => ActionButton(
                 onPressed: a.onPressed,

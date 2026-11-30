@@ -198,7 +198,6 @@ class _ProjectTypesScreenState extends State<ProjectTypesScreen> {
           : provider.projectTypes.isNotEmpty && provider.projectTypesStatus == DataUiStatus.loaded
               ? provider.hasCreatePermission || provider.hasAuditViewModelPermission
                   ? ExpandableFab(
-                      distance: 112,
                       children: [
                         if (provider.hasAuditViewModelPermission) ...[
                           ActionButton(

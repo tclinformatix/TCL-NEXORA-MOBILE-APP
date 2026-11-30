@@ -407,7 +407,6 @@ class _OvertimeRecordTabState extends State<OvertimeRecordTab> {
         provider.listStatus == DataUiStatus.loaded) {
       if (!canCreate && !canShowModelHistory) return null;
       return ExpandableFab(
-        distance: 112,
         children: [
           if (canShowModelHistory)
             ActionButton(

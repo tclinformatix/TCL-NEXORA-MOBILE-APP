@@ -240,7 +240,6 @@ class _AssetFuelLogScreenState extends State<AssetFuelLogScreen> {
           : provider.items.isNotEmpty && provider.listStatus == DataUiStatus.loaded
               ? provider.hasCreatePermission || provider.hasAuditViewModelPermission
                   ? ExpandableFab(
-                      distance: 112,
                       children: [
                         if (provider.hasAuditViewModelPermission)
                           ActionButton(

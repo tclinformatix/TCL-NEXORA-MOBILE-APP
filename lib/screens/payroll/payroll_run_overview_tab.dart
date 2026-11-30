@@ -85,7 +85,6 @@ class PayrollRunOverviewTab extends StatelessWidget {
       );
     }
     return ExpandableFab(
-      distance: actions.length > 2 ? 140 : 112,
       children: [
         for (final action in actions)
           ActionButton(

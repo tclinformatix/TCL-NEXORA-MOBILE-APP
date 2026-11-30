@@ -102,7 +102,6 @@ class _ConfigurationState extends State<Configuration> {
             : provider.configStatus == DataUiStatus.loaded && provider.config != null
                 ? provider.hasEditPermission || provider.hasAuditViewPermission || provider.hasDeletePermission
                 ? ExpandableFab(
-                    distance: 140,
                     children: [
                       if (provider.hasDeletePermission)...[
                         ActionButton(

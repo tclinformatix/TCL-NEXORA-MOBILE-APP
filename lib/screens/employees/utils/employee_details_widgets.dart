@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -17,6 +18,7 @@ import '../../../widgets/general/chips.dart';
 import '../../../widgets/general/show_toast_message.dart';
 import '../../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../../leaveManagement/utils/employee_leave_document_tile.dart';
+import '../../profile_picture_preview_screen.dart';
 import 'add_employee_fields.dart';
 import 'employee_widgets.dart';
 
@@ -50,10 +52,16 @@ class EmployeeProfileHeader extends StatelessWidget {
   final EmployeeDetail employee;
   final Map<String, String>? statusLabels;
 
+  /// Opens the photo's preview; the photo is only tappable when there is one.
+  final VoidCallback? onViewPhoto;
+  final bool isUploadingPhoto;
+
   const EmployeeProfileHeader({
     super.key,
     required this.employee,
     this.statusLabels,
+    this.onViewPhoto,
+    this.isUploadingPhoto = false,
   });
 
   @override
@@ -79,11 +87,7 @@ class EmployeeProfileHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: 12,
               children: [
-                EmployeeAvatar(
-                  photoUrl: employee.photoUrl,
-                  initials: employee.initials,
-                  radius: 34,
-                ),
+                _photo(),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -167,6 +171,46 @@ class EmployeeProfileHeader extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _photo() {
+    const radius = 34.0;
+    final url = employee.photoUrl;
+    Widget avatar = EmployeeAvatar(
+      photoUrl: url,
+      initials: employee.initials,
+      radius: radius,
+    );
+    final view = onViewPhoto;
+    if (url != null && view != null) {
+      avatar = Semantics(
+        button: true,
+        label: 'View profile picture',
+        child: GestureDetector(
+          onTap: view,
+          child: Hero(
+            tag: employeePictureHeroTag(employee.employeeId),
+            flightShuttleBuilder: (_, animation, _, _, _) =>
+                profilePictureFlight(
+                  animation,
+                  CachedNetworkImageProvider(url),
+                ),
+            child: avatar,
+          ),
+        ),
+      );
+    }
+    if (!isUploadingPhoto) return avatar;
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        Opacity(opacity: 0.4, child: avatar),
+        const SizedBox.square(
+          dimension: 22,
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
+      ],
     );
   }
 

@@ -294,7 +294,7 @@ class _MyRegularizationRequestScreenState
         child: Icon(actions.first.icon),
       );
     }
-    return ExpandableFab(distance: 90, children: actions);
+    return ExpandableFab(children: actions);
   }
 
   List<Widget> _buildBody(MyRegularizationRequestProvider provider) {

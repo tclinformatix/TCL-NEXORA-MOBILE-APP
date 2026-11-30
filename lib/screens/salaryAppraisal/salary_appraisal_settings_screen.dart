@@ -295,7 +295,6 @@ class _SalaryAppraisalSettingsScreenState
     }
 
     return ExpandableFab(
-      distance: 112,
       children: [
         for (final action in actions)
           ActionButton(

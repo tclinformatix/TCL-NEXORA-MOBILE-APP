@@ -412,7 +412,6 @@ class _PayrollGroupScreenState extends State<PayrollGroupScreen> {
     }
 
     return ExpandableFab(
-      distance: 112,
       children: [
         for (final action in actions)
           ActionButton(

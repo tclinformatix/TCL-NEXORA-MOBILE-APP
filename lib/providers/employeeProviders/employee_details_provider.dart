@@ -1,6 +1,8 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/audit_history_models.dart';
+import '../../models/employee/add_employee_models.dart';
 import '../../models/employee/employee_common_models.dart';
 import '../../models/employee/employee_details_models.dart';
 import '../../models/employee/employee_list_models.dart';
@@ -128,6 +130,51 @@ class EmployeeDetailsProvider extends ChangeNotifier
       _detailError = employeeNetworkError;
     }
     notifyListeners();
+  }
+
+  // ── Photo ─────────────────────────────────────────────────────────────────
+
+  bool _uploadingPhoto = false;
+
+  bool get isUploadingPhoto => _uploadingPhoto;
+
+  /// Replaces the employee's photo, and reads the employee again for its new
+  /// address without sending the page back to its skeleton. True when the photo
+  /// was saved; a refusal is toasted.
+  Future<bool> uploadPhoto(PlatformFile file) async {
+    final id = _employeeId;
+    if (id == null || _uploadingPhoto || !hasUpdatePermission) return false;
+    _uploadingPhoto = true;
+    notifyListeners();
+    var uploaded = false;
+    try {
+      await _repository.updateEmployee(
+        id,
+        const {},
+        files: {employeePhotoField: file},
+      );
+      uploaded = true;
+      CustomToast.showToast('Profile picture updated', type: ToastType.success);
+    } on ApiException catch (e) {
+      CustomToast.showToast(
+        e.message ?? 'Failed to update profile picture',
+        type: ToastType.error,
+      );
+    } catch (_) {
+      CustomToast.showToast(employeeNetworkError, type: ToastType.error);
+    }
+    if (uploaded) {
+      try {
+        final detail = await _repository.fetchEmployee(id);
+        // The page may have moved on to another employee meanwhile.
+        if (_employeeId == id) _detail = detail;
+      } catch (_) {
+        // The photo is saved; a pull to refresh will show it.
+      }
+    }
+    _uploadingPhoto = false;
+    notifyListeners();
+    return uploaded;
   }
 
   // ── Records ───────────────────────────────────────────────────────────────
@@ -508,6 +555,7 @@ class EmployeeDetailsProvider extends ChangeNotifier
     _savingContact = false;
     _deleting = false;
     _exportingPayroll = false;
+    _uploadingPhoto = false;
     notifyListeners();
   }
 }

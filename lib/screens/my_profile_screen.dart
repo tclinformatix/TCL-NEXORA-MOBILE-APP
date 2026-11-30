@@ -1,5 +1,4 @@
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -38,23 +37,8 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
   }
 
   Future<void> _pickAndUploadPicture() async {
-    final file = await FilePicker.pickFile(
-      type: FileType.image,
-    );
+    final file = await pickProfilePicture();
     if (file == null || !mounted) return;
-
-    const maxBytes = 5 * 1024 * 1024;
-    final pickedFileSize = await file.length();
-    if (pickedFileSize == null) {
-      CustomToast.showToast('Failed to get file size', type: ToastType.error);
-      return;
-    }
-    if (pickedFileSize > maxBytes) {
-      CustomToast.showToast('Image must be 5MB or smaller', type: ToastType.error);
-      return;
-    }
-
-    if (!mounted) return;
 
     final profileProvider = context.read<ProfileProvider>();
     final success = await profileProvider.uploadProfilePicture(file);
@@ -73,9 +57,15 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
   }
 
   void _viewPicture() {
-    Navigator.of(
-      context,
-    ).push(profilePicturePreviewRoute(onChangePhoto: _pickAndUploadPicture));
+    final provider = context.read<ProfileProvider>();
+    Navigator.of(context).push(
+      profilePicturePreviewRoute(
+        source: provider,
+        pictureUrl: () => provider.profile?.picture,
+        isUploading: () => provider.isUploadingPicture,
+        onChangePhoto: _pickAndUploadPicture,
+      ),
+    );
   }
 
   /// The picture inside the avatar's circle; tapping it opens the preview.

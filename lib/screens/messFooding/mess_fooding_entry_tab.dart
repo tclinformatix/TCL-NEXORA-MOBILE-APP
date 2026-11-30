@@ -496,7 +496,6 @@ class _MessFoodingEntryTabState<T, P extends MessFoodingEntryProviderBase<T>>
       );
     }
     return ExpandableFab(
-      distance: actions.length == 2 ? 70 : 112,
       children: [
         for (final action in actions)
           ActionButton(

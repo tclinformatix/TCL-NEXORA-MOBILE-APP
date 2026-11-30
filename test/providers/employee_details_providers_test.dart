@@ -232,6 +232,51 @@ void main() {
       ]);
     });
 
+    group('photo', () {
+      testWidgets('uploads it alone and keeps the page loaded', (tester) async {
+        final fakes = EmployeeFakes();
+        final provider = await _details(tester, fakes);
+        await provider.load('EMP-001');
+        fakes.details.detailJson = {
+          ...fakes.details.detailJson,
+          'employee_photo_url': 'https://example.com/new.png',
+        };
+        final statuses = <DataUiStatus>[];
+        provider.addListener(() => statuses.add(provider.detailStatus));
+        final file = TestEmployeeFile('face.png', size: 10);
+
+        expect(await provider.uploadPhoto(file), isTrue);
+
+        final write = fakes.details.writes.single;
+        expect(write.id, 'EMP-001');
+        expect(write.fields, isEmpty);
+        expect(write.files, {'employee_photo': file});
+        expect(provider.detail?.photoUrl, 'https://example.com/new.png');
+        expect(statuses, everyElement(DataUiStatus.loaded));
+        expect(provider.isUploadingPhoto, isFalse);
+
+        // Lets the success toast run out.
+        await tester.pump(const Duration(seconds: 10));
+        await tester.pump(const Duration(seconds: 1));
+      });
+
+      testWidgets('is refused without the right to update', (tester) async {
+        final fakes = EmployeeFakes();
+        final provider = await _details(
+          tester,
+          fakes,
+          denied: const {'update'},
+        );
+        await provider.load('EMP-001');
+
+        expect(
+          await provider.uploadPhoto(TestEmployeeFile('face.png', size: 10)),
+          isFalse,
+        );
+        expect(fakes.details.writes, isEmpty);
+      });
+    });
+
     group('emergency contacts', () {
       testWidgets('a new one is filed under the employee', (tester) async {
         final fakes = EmployeeFakes();

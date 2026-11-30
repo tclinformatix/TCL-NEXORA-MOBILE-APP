@@ -739,10 +739,7 @@ class _EmergencyAdvancePayoutDetailsScreenState
         child: Icon(actions.first.icon),
       );
     }
-    return ExpandableFab(
-      distance: actions.length > 2 ? 140 : 112,
-      children: actions,
-    );
+    return ExpandableFab(children: actions);
   }
 }
 

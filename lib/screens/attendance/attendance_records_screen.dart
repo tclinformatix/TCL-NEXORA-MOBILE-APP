@@ -557,7 +557,7 @@ class _AttendanceRecordsScreenState extends State<AttendanceRecordsScreen> {
       );
     }
 
-    return ExpandableFab(distance: 140, children: actions);
+    return ExpandableFab(children: actions);
   }
 
   Color _ingestHealthSeverityColor(String severity) {

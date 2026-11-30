@@ -7,7 +7,6 @@ import 'package:nexora/providers/profile_provider.dart';
 import 'package:nexora/repositories/profile_repository.dart';
 import 'package:nexora/screens/profile_picture_preview_screen.dart';
 import 'package:nexora/theme/app_theme.dart';
-import 'package:provider/provider.dart';
 
 /// A 1x1 PNG.
 final _pixel = base64Decode(
@@ -23,6 +22,29 @@ class _Repository extends Fake implements ProfileRepository {
 }
 
 void main() {
+  testWidgets('offers no Change Photo to someone who may only look', (
+    tester,
+  ) async {
+    final provider = ProfileProvider(repository: _Repository());
+    await provider.fetchProfile();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: ProfilePicturePreviewScreen(
+          source: provider,
+          pictureUrl: () => provider.profile?.picture,
+          isUploading: () => false,
+          imageProviderOf: (_) => MemoryImage(_pixel),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byTooltip('Close'), findsOneWidget);
+    expect(find.text('Change Photo'), findsNothing);
+  });
+
   testWidgets('opens from the avatar, offers Change Photo and closes', (
     tester,
   ) async {
@@ -32,26 +54,26 @@ void main() {
     final image = MemoryImage(_pixel);
 
     await tester.pumpWidget(
-      ChangeNotifierProvider<ProfileProvider>.value(
-        value: provider,
-        child: MaterialApp(
-          theme: AppTheme.lightTheme,
-          home: Scaffold(
-            body: Builder(
-              builder: (context) => Center(
-                child: GestureDetector(
-                  onTap: () => Navigator.of(context).push(
-                    profilePicturePreviewRoute(
-                      onChangePhoto: () => changes++,
-                      imageProviderOf: (_) => image,
-                    ),
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => Center(
+              child: GestureDetector(
+                onTap: () => Navigator.of(context).push(
+                  profilePicturePreviewRoute(
+                    source: provider,
+                    pictureUrl: () => provider.profile?.picture,
+                    isUploading: () => provider.isUploadingPicture,
+                    onChangePhoto: () => changes++,
+                    imageProviderOf: (_) => image,
                   ),
-                  child: Hero(
-                    tag: profilePictureHeroTag,
-                    child: SizedBox.square(
-                      dimension: 120,
-                      child: Image(image: image, fit: BoxFit.cover),
-                    ),
+                ),
+                child: Hero(
+                  tag: profilePictureHeroTag,
+                  child: SizedBox.square(
+                    dimension: 120,
+                    child: Image(image: image, fit: BoxFit.cover),
                   ),
                 ),
               ),

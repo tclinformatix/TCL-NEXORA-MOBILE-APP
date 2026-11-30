@@ -472,7 +472,6 @@ class _ManualTaxScreenState extends State<ManualTaxScreen> {
     }
 
     return ExpandableFab(
-      distance: 112,
       children: [
         for (final action in actions)
           ActionButton(

@@ -312,7 +312,6 @@ class _SalaryIncrementManagementScreenState
       );
     }
     return ExpandableFab(
-      distance: 112,
       children: [
         ActionButton(
           onPressed: _openModelHistory,

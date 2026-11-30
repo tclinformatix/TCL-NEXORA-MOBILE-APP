@@ -7,12 +7,29 @@ class ExpandableFab extends StatefulWidget {
   const ExpandableFab({
     super.key,
     this.initialOpen,
-    required this.distance,
+    this.distance,
     required this.children,
   });
 
+  static const double minDistance = 50;
+  static const double maxDistance = 120;
+
+  /// The distance for [count] buttons: they share a quarter circle, so more of
+  /// them need a wider one to stay apart. Sized for [ActionButton] (44 across);
+  /// six or more would overlap even at [maxDistance].
+  static double distanceFor(int count) => switch (count) {
+    <= 1 => minDistance,
+    2 => 55,
+    3 => 70,
+    4 => 95,
+    _ => maxDistance,
+  };
+
   final bool? initialOpen;
-  final double distance;
+
+  /// How far the buttons fan out. Leave it out to have it follow the number of
+  /// buttons ([distanceFor]).
+  final double? distance;
   final List<Widget> children;
 
   @override
@@ -107,6 +124,7 @@ class _ExpandableFabState extends State<ExpandableFab> with SingleTickerProvider
     final children = <Widget>[];
     final count = widget.children.length;
     final step = 90.0 / (count - 1);
+    final distance = widget.distance ?? ExpandableFab.distanceFor(count);
     for (
     var i = 0, angleInDegrees = 0.0;
     i < count;
@@ -115,7 +133,7 @@ class _ExpandableFabState extends State<ExpandableFab> with SingleTickerProvider
       children.add(
         _ExpandingActionButton(
           directionInDegrees: angleInDegrees,
-          maxDistance: widget.distance,
+          maxDistance: distance,
           progress: _expandAnimation,
           child: widget.children[i],
         ),
@@ -139,7 +157,7 @@ class _ExpandableFabState extends State<ExpandableFab> with SingleTickerProvider
             child: InkWell(
               onTap: _toggle,
               child: const Padding(
-                padding: EdgeInsets.all(8),
+                padding: EdgeInsets.all(4),
                 child: Icon(Icons.close),
               ),
             ),
@@ -199,7 +217,7 @@ class ActionButton extends StatelessWidget {
         child: InkWell(
           onTap: onPressed,
           child: Padding(
-            padding: const EdgeInsetsGeometry.all(14),
+            padding: const EdgeInsetsGeometry.all(10),
             child: Icon(icon, color: Colors.white),
           ),
         ),

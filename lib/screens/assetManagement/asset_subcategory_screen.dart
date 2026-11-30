@@ -164,7 +164,6 @@ class _AssetSubCategoryScreenState extends State<AssetSubCategoryScreen> {
           : provider.subCategories.isNotEmpty && provider.subCategoryListStatus == DataUiStatus.loaded
               ? provider.hasCreatePermission || provider.hasAuditViewModelPermission
                   ? ExpandableFab(
-                      distance: 112,
                       children: [
                         if (provider.hasAuditViewModelPermission)
                           ActionButton(

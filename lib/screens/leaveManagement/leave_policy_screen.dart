@@ -342,7 +342,7 @@ class _LeavePolicyScreenState extends State<LeavePolicyScreen> {
         child: Icon(actions.first.icon),
       );
     }
-    return ExpandableFab(distance: 112, children: actions);
+    return ExpandableFab(children: actions);
   }
 
   Widget _buildFilters() {

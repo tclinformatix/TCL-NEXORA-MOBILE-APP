@@ -237,7 +237,6 @@ class _SalaryStructureEmployeesTabState
       );
     }
     return ExpandableFab(
-      distance: 70,
       children: [
         for (final action in actions)
           ActionButton(

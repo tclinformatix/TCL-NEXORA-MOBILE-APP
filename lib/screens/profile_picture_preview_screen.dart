@@ -1,24 +1,59 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:provider/provider.dart';
 
-import '../providers/profile_provider.dart';
+import '../widgets/general/show_toast_message.dart';
 
 /// Shared by the avatar on My Profile and the picture in the preview.
 const String profilePictureHeroTag = 'my-profile-picture';
 
+/// The same for another employee's picture, on Employee Details.
+String employeePictureHeroTag(String employeeId) =>
+    'employee-picture-$employeeId';
+
+/// Lets the user pick a new profile picture; null when they backed out or the
+/// file can't be used (which is toasted).
+Future<PlatformFile?> pickProfilePicture() async {
+  final file = await FilePicker.pickFile(type: FileType.image);
+  if (file == null) return null;
+
+  const maxBytes = 5 * 1024 * 1024;
+  final size = await file.length();
+  if (size == null) {
+    CustomToast.showToast('Failed to get file size', type: ToastType.error);
+    return null;
+  }
+  if (size > maxBytes) {
+    CustomToast.showToast(
+      'Image must be 5MB or smaller',
+      type: ToastType.error,
+    );
+    return null;
+  }
+  return file;
+}
+
 ImageProvider _cachedImage(String url) => CachedNetworkImageProvider(url);
 
-/// The preview as a fade over the page, so the hero flight is what moves.
+/// The preview as a fade over the page, so the hero flight is what moves. See
+/// [ProfilePicturePreviewScreen] for the parameters.
 Route<void> profilePicturePreviewRoute({
-  required VoidCallback onChangePhoto,
+  required Listenable source,
+  required String? Function() pictureUrl,
+  required bool Function() isUploading,
+  VoidCallback? onChangePhoto,
+  String heroTag = profilePictureHeroTag,
   ImageProvider Function(String url) imageProviderOf = _cachedImage,
 }) => PageRouteBuilder<void>(
   transitionDuration: const Duration(milliseconds: 300),
   reverseTransitionDuration: const Duration(milliseconds: 250),
   pageBuilder: (_, _, _) => ProfilePicturePreviewScreen(
+    source: source,
+    pictureUrl: pictureUrl,
+    isUploading: isUploading,
     onChangePhoto: onChangePhoto,
+    heroTag: heroTag,
     imageProviderOf: imageProviderOf,
   ),
   transitionsBuilder: (_, animation, _, child) =>
@@ -41,16 +76,29 @@ Widget profilePictureFlight(Animation<double> animation, ImageProvider image) =>
       ),
     );
 
-/// The signed-in user's picture on its own: pinch to zoom, close at the top
-/// right and Change Photo at the bottom. It follows [ProfileProvider], so a
-/// newly uploaded picture shows in place.
+/// A profile picture on its own: pinch to zoom, close at the top right and
+/// Change Photo at the bottom. It follows [source], so a newly uploaded picture
+/// shows in place.
 class ProfilePicturePreviewScreen extends StatefulWidget {
-  final VoidCallback onChangePhoto;
+  /// What [pictureUrl] and [isUploading] read from.
+  final Listenable source;
+  final String? Function() pictureUrl;
+  final bool Function() isUploading;
+
+  /// Null hides Change Photo, for someone who may only look.
+  final VoidCallback? onChangePhoto;
+
+  /// The tag of the avatar the preview opens from.
+  final String heroTag;
   final ImageProvider Function(String url) imageProviderOf;
 
   const ProfilePicturePreviewScreen({
     super.key,
-    required this.onChangePhoto,
+    required this.source,
+    required this.pictureUrl,
+    required this.isUploading,
+    this.onChangePhoto,
+    this.heroTag = profilePictureHeroTag,
     this.imageProviderOf = _cachedImage,
   });
 
@@ -72,7 +120,7 @@ class _ProfilePicturePreviewScreenState
   void didChangeDependencies() {
     super.didChangeDependencies();
     // A cached picture answers at once, in time for the first frame.
-    final url = context.read<ProfileProvider>().profile?.picture;
+    final url = widget.pictureUrl();
     if (url != null) _measure(url);
   }
 
@@ -112,11 +160,13 @@ class _ProfilePicturePreviewScreenState
   }
 
   @override
-  Widget build(BuildContext context) {
-    final provider = context.watch<ProfileProvider>();
-    final url = provider.profile?.picture;
+  Widget build(BuildContext context) =>
+      ListenableBuilder(listenable: widget.source, builder: _preview);
+
+  Widget _preview(BuildContext context, Widget? _) {
+    final url = widget.pictureUrl();
     if (url != null) _measure(url);
-    final uploading = provider.isUploadingPicture;
+    final uploading = widget.isUploading();
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
@@ -158,25 +208,26 @@ class _ProfilePicturePreviewScreenState
                         ),
                       ),
                     ),
-                    ElevatedButton.icon(
-                      onPressed: uploading ? null : widget.onChangePhoto,
-                      icon: uploading
-                          ? const SizedBox.square(
-                              dimension: 16,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Icon(Icons.camera_alt_rounded),
-                      label: Text(uploading ? 'Uploading…' : 'Change Photo'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.white24,
-                        foregroundColor: Colors.white,
-                        disabledBackgroundColor: Colors.white12,
-                        disabledForegroundColor: Colors.white70,
+                    if (widget.onChangePhoto != null)
+                      ElevatedButton.icon(
+                        onPressed: uploading ? null : widget.onChangePhoto,
+                        icon: uploading
+                            ? const SizedBox.square(
+                                dimension: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Icon(Icons.camera_alt_rounded),
+                        label: Text(uploading ? 'Uploading…' : 'Change Photo'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.white24,
+                          foregroundColor: Colors.white,
+                          disabledBackgroundColor: Colors.white12,
+                          disabledForegroundColor: Colors.white70,
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),
@@ -188,7 +239,7 @@ class _ProfilePicturePreviewScreenState
   }
 
   Widget _picture(ImageProvider image) => Hero(
-    tag: profilePictureHeroTag,
+    tag: widget.heroTag,
     flightShuttleBuilder: (_, animation, _, _, _) =>
         profilePictureFlight(animation, image),
     child: Image(

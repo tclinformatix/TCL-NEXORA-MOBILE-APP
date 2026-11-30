@@ -493,7 +493,7 @@ class _CompanyHolidayTabState extends State<CompanyHolidayTab> {
         child: Icon(action.icon),
       );
     }
-    return ExpandableFab(distance: 112, children: actions);
+    return ExpandableFab(children: actions);
   }
 
   void _openFilters() {
@@ -902,7 +902,7 @@ class _EmployeeSpecificHolidayTabState
         child: Icon(action.icon),
       );
     }
-    return ExpandableFab(distance: 112, children: actions);
+    return ExpandableFab(children: actions);
   }
 
   void _openFilters() {

@@ -595,7 +595,7 @@ class _BonusRecordDetailsScreenState extends State<BonusRecordDetailsScreen> {
         child: Icon(actions.first.icon),
       );
     }
-    return ExpandableFab(distance: 112, children: actions);
+    return ExpandableFab(children: actions);
   }
 
   Widget _message(String text) {

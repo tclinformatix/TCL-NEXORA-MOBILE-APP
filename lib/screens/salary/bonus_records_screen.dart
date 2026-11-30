@@ -523,7 +523,6 @@ class _BonusRecordsScreenState extends State<BonusRecordsScreen> {
     }
 
     return ExpandableFab(
-      distance: 112,
       children: [
         for (final action in actions)
           ActionButton(

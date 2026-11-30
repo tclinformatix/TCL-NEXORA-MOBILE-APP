@@ -38,7 +38,7 @@ class PrimaryFeatureModel {
       priority: featurePriorities.containsKey(key) ? featurePriorities[key]['priority'] : featurePriorities.keys.length + 1,
       icon: featurePriorities.containsKey(key) ? featurePriorities[key]['icon'] : Icons.grid_view_outlined,
       id: json['id'] as int?,
-      label: json['label'] as String?,
+      label: _featureLabel(featurePriorities[key], json['label']),
       hasPermission: json['has_permission'] as bool?,
       children: children,
     );
@@ -79,11 +79,27 @@ class SecondaryFeatureModel {
       priority: priority,
       name: json['name'] as String?,
       hasPermission: json['has_permission'] as bool?,
-      label: json['label'] as String?,
+      label: _featureLabel(
+        featureExist ? featurePriorities[groupKey]['children'][json['name']] : null,
+        json['label'],
+      ),
     );
   }
 }
 
+/// The name a group or feature is shown under: the server's, unless its
+/// [featurePriorities] entry says `'useLocalLabel': true`. The entry's label
+/// also stands in when the server sends none.
+String? _featureLabel(Map<String, dynamic>? entry, Object? serverLabel) {
+  final local = entry?['label'] as String?;
+  final server = serverLabel as String?;
+  if (entry?['useLocalLabel'] == true) return local ?? server;
+  return server == null || server.isEmpty ? local : server;
+}
+
+/// The groups and features the sidebar shows, in `priority` order. Add
+/// `'useLocalLabel': true` to an entry (group or feature) to show its `label`
+/// here instead of the one the server returns.
 const Map<String, dynamic> featurePriorities = {
   'dashboards': {
     'priority': 1,
@@ -93,6 +109,7 @@ const Map<String, dynamic> featurePriorities = {
       'analytics': {
         'priority': 1,
         'label': 'Employee Workspace',
+        'useLocalLabel': true,
       },
       // 'my-attendance-report': {
       //   'priority': 2,

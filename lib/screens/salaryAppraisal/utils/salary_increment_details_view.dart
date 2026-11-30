@@ -555,7 +555,6 @@ class _DetailsBody extends StatelessWidget {
       );
     }
     return ExpandableFab(
-      distance: actions.length == 2 ? 70 : 112,
       children: actions,
     );
   }

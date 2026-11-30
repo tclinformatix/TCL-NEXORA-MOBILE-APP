@@ -154,7 +154,6 @@ class _BudgetItemsScreenState extends State<BudgetItemsScreen> {
           : hasItems && provider.itemsStatus == DataUiStatus.loaded
           ? (provider.hasCreatePermission || provider.hasAuditViewModelPermission)
               ? ExpandableFab(
-                  distance: 112,
                   children: [
                     if (provider.hasAuditViewModelPermission)
                       ActionButton(

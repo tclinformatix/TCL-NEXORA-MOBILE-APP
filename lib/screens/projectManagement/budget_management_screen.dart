@@ -170,7 +170,6 @@ class _BudgetManagementScreenState extends State<BudgetManagementScreen> {
             : displayedItems.isNotEmpty && provider.headerListStatus == DataUiStatus.loaded
             ? provider.hasCreatePermission || provider.hasAuditViewModelPermission
             ? ExpandableFab(
-          distance: 112,
           children: [
             if (provider.hasAuditViewModelPermission)
               ActionButton(

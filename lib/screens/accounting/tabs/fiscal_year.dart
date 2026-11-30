@@ -109,7 +109,6 @@ class _FiscalYearState extends State<FiscalYear> {
           floatingActionButton: provider.fiscalYearsByCompany.isNotEmpty && provider.fiscalYearsStatus == DataUiStatus.loaded
               ? provider.hasCreatePermission || provider.hasAuditViewPermission
               ? ExpandableFab(
-                  distance: 112,
                   children: [
                     if (provider.hasAuditViewPermission)...[
                       ActionButton(

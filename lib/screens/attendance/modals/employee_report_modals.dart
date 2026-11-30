@@ -570,8 +570,9 @@ class _PeriodReportBody extends StatelessWidget {
         if (report.holidayDetails.holidayList.isNotEmpty) ...[
           const SizedBox(height: 16),
 
-          _ReportSection(
+          _CollapsibleReportSection(
             title: 'Holidays (${report.holidayDetails.totalHolidays})',
+            icon: Icons.beach_access_outlined,
             child: ListView.separated(
               physics: const NeverScrollableScrollPhysics(),
               shrinkWrap: true,
@@ -1097,6 +1098,83 @@ class _ReportSection extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// A report section that starts closed. Its header is taller than a
+/// [_ReportSection]'s, so that it is not passed over while closed.
+class _CollapsibleReportSection extends StatefulWidget {
+  final String title;
+  final IconData icon;
+  final Widget child;
+
+  const _CollapsibleReportSection({
+    required this.title,
+    required this.icon,
+    required this.child,
+  });
+
+  @override
+  State<_CollapsibleReportSection> createState() =>
+      _CollapsibleReportSectionState();
+}
+
+class _CollapsibleReportSectionState extends State<_CollapsibleReportSection>
+    with AutomaticKeepAliveClientMixin {
+  final _expansion = ExpansibleController();
+
+  /// Scrolling it out of the report must not close it again.
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  void dispose() {
+    _expansion.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return Container(
+      decoration: _reportCardDecoration(context),
+      child: Expansible(
+        controller: _expansion,
+        headerBuilder: (context, animation) => InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: () => _expansion.isExpanded
+              ? _expansion.collapse()
+              : _expansion.expand(),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+            child: Row(
+              spacing: 8,
+              children: [
+                Icon(widget.icon, size: 20, color: Colors.blue),
+                Expanded(
+                  child: Text(
+                    widget.title,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                RotationTransition(
+                  turns: Tween<double>(begin: 0, end: 0.5).animate(animation),
+                  child: const Icon(Icons.keyboard_arrow_down_rounded),
+                ),
+              ],
+            ),
+          ),
+        ),
+        bodyBuilder: (context, animation) => Column(
+          children: [
+            const Divider(height: 1),
+            Padding(padding: const EdgeInsets.all(12), child: widget.child),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _AttendanceOverviewChart extends StatelessWidget {

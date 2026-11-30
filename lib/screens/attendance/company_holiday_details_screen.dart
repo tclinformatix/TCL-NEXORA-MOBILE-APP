@@ -237,7 +237,7 @@ class _CompanyHolidayDetailsScreenState
         child: Icon(action.icon),
       );
     }
-    return ExpandableFab(distance: 112, children: actions);
+    return ExpandableFab(children: actions);
   }
 
   Widget _scheduleCard(CompanyHolidayDetailModel details) {
