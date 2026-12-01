@@ -30,7 +30,7 @@ class AppNavigation {
   /// production. Point it at the feature being worked on to reach it faster.
   /// Release builds ignore it and always start on the dashboard; set it to
   /// the dashboard route to start there in debug builds too.
-  static const String devLaunchRoute = AppRoutes.roleManagement;
+  static const String devLaunchRoute = AppRoutes.dashboardsAnalytics;
 
   @visibleForTesting
   static NavigationHistory history = NavigationHistory(

@@ -416,6 +416,8 @@ whole series.
 | `AppDonutChart` | Donut/status split. It includes an optional shared legend; touching a sector expands it and shows that point plus tooltip metadata in the centre. Values at or below zero are omitted. |
 | `AppTrendChart` | A single-series line/trend. `swapAxes: true` switches category/value axes; `showDots`, `showArea`, and `isCurved` control the series presentation. Its value interval is calculated automatically from the resolved min/max range (roughly ten intervals, with a minimum of 2); pass `valueInterval` only to override it. |
 | `AppMultiTrendChart` + `ChartSeries` | Several named lines sharing one category axis (e.g. "Disbursed" vs "Recovered" over pay periods) — each `ChartSeries` supplies its own name/color/values, bounds are derived across every series together so they share one y-axis, and a legend is always shown. Use instead of `AppTrendChart` the moment a panel needs more than one comparable line. |
+| `AppStackedColumnChart` + `ChartSeries` | Columns split into named parts (e.g. regular hours and overtime per day). The value axis stays put while the columns scroll sideways, starting at the newest, once they would be narrower than `minSlotWidth`. |
+| `AppRingGauge` (`app_ring_gauge.dart`) | One fraction as an animated ring with anything in the middle: a rate, a balance of its allocation, net pay of gross. A null `fraction` draws the empty track. |
 
 Axis charts accept `minValue`, `maxValue`, `valueInterval`, category/value label styles, and a
 `valueFormatter`. `AppBarChart`, `AppTrendChart`, and `AppMultiTrendChart` expose independent
@@ -5151,6 +5153,31 @@ reloads the report and the records list behind it.
 
 Tests: `test/models/attendance_report_edit_models_test.dart`, `test/widgets/employee_attendance_edit_screen_test.dart`. Not run
 against a live backend.
+
+### Employee Workspace (`lib/screens/dashboards/`)
+
+The landing page (`dashboards/analytics`; `AppNavigation.launch` lands here). Web: `components/dashboard/workspace/`.
+Gated by `analytics:view`; actions by their own permission.
+
+**Data.** HRM `/dashboard/me/*` wraps each payload in `{data, computed_at}` and always answers about the caller.
+**ERP is used only for the Approval Center**: `/analytics/approvals/summary|queue/` merged with HRM
+`/dashboard/approvals/summary|queue/`. A queue row says where to POST `{comments}` (`actions`); use that, never build the path.
+The web's widget manifest is not read: every workspace widget needs only `analytics:view`. The queue's `deep_link` is a web path,
+mapped in `utils/workspace_deep_links.dart` (a page the app lacks stays unlinked, never guessed).
+
+**Layout.** A fixed gradient bar, a hero that scrolls away (`NestedScrollView`) and five tabs (Overview, Attendance, Pay,
+Leave, Team). Each tab is a `WorkspaceTabView` (pull to refresh, optional pinned strip) and loads only when first opened.
+The FAB carries the tab's actions, hides while scrolling down, and on Overview waits until the quick actions have scrolled away.
+No `SliverOverlapAbsorber`: the tab bar heads the `NestedScrollView` body instead of being a sliver.
+
+**Patterns worth reusing.**
+- `WorkspaceSlice<T>`: one notifier per section, so each draws when its own answer lands; a refresh keeps what is on screen,
+  a failure offers a retry for that section only, and a stale response is dropped.
+- `WorkspaceCard`, `StatTileGrid`, `SliceView`, `ChoiceStrip`, `EnterFade` in `utils/workspace_widgets.dart`;
+  motion is `kWorkspaceMotion` / `kWorkspaceCurve`.
+- The org chart is the shared one: `WorkspaceOrgChartProvider` points `HierarchyGraphMixin` at `me/org-graph/` by overriding
+  the repository's `fetchGraph`. While a finger is on the chart the page and the tabs stop scrolling.
+- The leave and regularization forms are the modules' own, opened with `initialDate` from the calendar or a day row.
 
 ---
 

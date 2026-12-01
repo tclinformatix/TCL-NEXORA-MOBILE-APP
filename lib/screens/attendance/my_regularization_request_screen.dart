@@ -551,7 +551,10 @@ class _MyRegularizationRequestScreenState
 /// the rest of the form only appears once that succeeds. Pops the built
 /// payload for the caller to hand to `provider.createRequest`.
 class MyRegularizationCreateModal extends StatefulWidget {
-  const MyRegularizationCreateModal({super.key});
+  /// A day the reader had already picked: the form opens on it.
+  final DateTime? initialDate;
+
+  const MyRegularizationCreateModal({super.key, this.initialDate});
 
   @override
   State<MyRegularizationCreateModal> createState() =>
@@ -587,6 +590,14 @@ class _MyRegularizationCreateModalState
         .read<MyRegularizationRequestProvider>()
         .selectedCompanyId;
     _leaveSearchController.addListener(_onLeaveSearchListenerFired);
+    final initialDate = widget.initialDate;
+    if (initialDate != null) {
+      _date = initialDate;
+      _dateController.text = DateFormat('dd/MM/yyyy').format(initialDate);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _fetchAttendanceIfReady();
+      });
+    }
   }
 
   @override

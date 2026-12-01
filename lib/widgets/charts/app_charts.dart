@@ -1500,3 +1500,212 @@ class AppMultiTrendChart extends StatelessWidget {
     );
   }
 }
+
+/// Columns stacked from several series over one category axis, such as each
+/// day's regular and overtime hours. Series values run in [categories] order
+/// and stack bottom-up in series order.
+///
+/// A long axis does not squeeze: past what fits at [minSlotWidth] the plot
+/// scrolls sideways, starting at the newest (last) category, while the value
+/// axis stays put.
+class AppStackedColumnChart extends StatelessWidget {
+  final List<String> categories;
+  final List<ChartSeries> series;
+  final double height;
+  final double barWidth;
+  final double minSlotWidth;
+  final bool showLegend;
+  final ChartValueFormatter valueFormatter;
+  final Duration duration;
+  final String emptyLabel;
+
+  const AppStackedColumnChart({
+    super.key,
+    required this.categories,
+    required this.series,
+    this.height = 220,
+    this.barWidth = 12,
+    this.minSlotWidth = 24,
+    this.showLegend = true,
+    this.valueFormatter = _defaultValueFormatter,
+    this.duration = const Duration(milliseconds: 500),
+    this.emptyLabel = 'No chart data available',
+  }) : assert(height > 0),
+       assert(barWidth > 0),
+       assert(minSlotWidth > 0);
+
+  double _valueAt(ChartSeries each, int index) => index < each.values.length
+      ? math.max(0, each.values[index].toDouble())
+      : 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final totals = [
+      for (var index = 0; index < categories.length; index++)
+        series.fold<double>(0, (sum, each) => sum + _valueAt(each, index)),
+    ];
+    final peak = totals.isEmpty ? 0.0 : totals.reduce(math.max);
+    if (peak <= 0) return _EmptyChart(height: height, label: emptyLabel);
+
+    final interval = math.max(1.0, _niceInterval(peak, targetTicks: 4));
+    final maxY = (peak / interval).ceil() * interval;
+    final theme = Theme.of(context);
+    final dividerColor = theme.dividerColor;
+    final categoryStyle = _categoryStyle(context, null);
+    final valueStyle = _valueStyle(context, null);
+    const bottomReserved = 28.0;
+    const leftReserved = 34.0;
+
+    BarChartGroupData group(int index) {
+      var base = 0.0;
+      final stacks = <BarChartRodStackItem>[];
+      for (final each in series) {
+        final value = _valueAt(each, index);
+        if (value <= 0) continue;
+        stacks.add(BarChartRodStackItem(base, base + value, each.color));
+        base += value;
+      }
+      return BarChartGroupData(
+        x: index,
+        barRods: [
+          BarChartRodData(
+            toY: totals[index],
+            width: barWidth,
+            color: Colors.transparent,
+            borderRadius: BorderRadius.vertical(
+              top: Radius.circular(barWidth / 3),
+            ),
+            rodStackItems: stacks,
+          ),
+        ],
+      );
+    }
+
+    // The value axis is outside the scrolling plot, so it stays put.
+    final axis = SizedBox(
+      width: leftReserved,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: bottomReserved),
+        child: LayoutBuilder(
+          builder: (context, constraints) => Stack(
+            clipBehavior: Clip.none,
+            children: [
+              for (var tick = 0.0; tick <= maxY + 0.01; tick += interval)
+                Positioned(
+                  right: 4,
+                  top: constraints.maxHeight * (1 - tick / maxY) - 7,
+                  child: Text(valueFormatter(tick), style: valueStyle),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    final plot = LayoutBuilder(
+      builder: (context, constraints) {
+        final width = math.max(
+          constraints.maxWidth,
+          categories.length * minSlotWidth,
+        );
+        final chart = SizedBox(
+          width: width,
+          child: BarChart(
+            BarChartData(
+              alignment: BarChartAlignment.spaceAround,
+              minY: 0,
+              maxY: maxY,
+              gridData: FlGridData(
+                drawVerticalLine: false,
+                horizontalInterval: interval,
+                getDrawingHorizontalLine: (_) =>
+                    FlLine(color: dividerColor.withAlpha(80), strokeWidth: 1),
+              ),
+              borderData: FlBorderData(
+                show: true,
+                border: Border(bottom: BorderSide(color: dividerColor)),
+              ),
+              titlesData: FlTitlesData(
+                topTitles: const AxisTitles(),
+                rightTitles: const AxisTitles(),
+                leftTitles: const AxisTitles(),
+                bottomTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    reservedSize: bottomReserved,
+                    getTitlesWidget: (value, meta) {
+                      final index = value.toInt();
+                      if (index < 0 || index >= categories.length) {
+                        return const SizedBox.shrink();
+                      }
+                      return SideTitleWidget(
+                        meta: meta,
+                        child: Text(categories[index], style: categoryStyle),
+                      );
+                    },
+                  ),
+                ),
+              ),
+              barTouchData: BarTouchData(
+                touchTooltipData: BarTouchTooltipData(
+                  fitInsideHorizontally: true,
+                  fitInsideVertically: true,
+                  tooltipBorder: BorderSide(color: dividerColor),
+                  getTooltipColor: (_) =>
+                      theme.colorScheme.surfaceContainerHighest,
+                  getTooltipItem: (group, groupIndex, rod, rodIndex) {
+                    final index = group.x;
+                    if (index < 0 || index >= categories.length) return null;
+                    return BarTooltipItem(
+                      [
+                        categories[index],
+                        for (final each in series)
+                          if (_valueAt(each, index) > 0)
+                            '${each.name}: '
+                                '${valueFormatter(_valueAt(each, index))}',
+                        'Total: ${valueFormatter(totals[index])}',
+                      ].join('\n'),
+                      _tooltipStyle(context, null),
+                    );
+                  },
+                ),
+              ),
+              barGroups: [
+                for (var index = 0; index < categories.length; index++)
+                  group(index),
+              ],
+            ),
+            duration: duration,
+            curve: Curves.easeInOutCubic,
+          ),
+        );
+        if (width <= constraints.maxWidth) return chart;
+        return SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          reverse: true,
+          child: chart,
+        );
+      },
+    );
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          height: height,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              axis,
+              Expanded(child: plot),
+            ],
+          ),
+        ),
+        if (showLegend) ...[
+          const SizedBox(height: 10),
+          _SeriesLegend(series: series),
+        ],
+      ],
+    );
+  }
+}

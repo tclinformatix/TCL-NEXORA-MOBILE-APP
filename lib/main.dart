@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexora/providers/accounting/accounting_voucher_details_provider.dart';
 import 'package:nexora/providers/accounting/accounting_voucher_management_provider.dart';
@@ -25,6 +26,10 @@ import 'package:nexora/providers/permissions_provider.dart';
 import 'package:nexora/widgets/general/permission_sync.dart';
 import 'package:nexora/providers/common_properties_provider.dart';
 import 'package:nexora/providers/profile_provider.dart';
+import 'package:nexora/providers/dashboardProviders/approval_center_provider.dart';
+import 'package:nexora/providers/dashboardProviders/workspace_org_chart_provider.dart';
+import 'package:nexora/providers/dashboardProviders/workspace_provider.dart';
+import 'package:nexora/repositories/dashboardRepositories/workspace_repository.dart';
 import 'package:nexora/repositories/profile_repository.dart';
 import 'package:nexora/providers/attendanceProviders/attendance_record_provider.dart';
 import 'package:nexora/providers/attendanceProviders/attendance_settings_provider.dart';
@@ -1707,6 +1712,29 @@ Future<void> main() async {
             downloadManager: context.read<DownloadManager>(),
           ),
         ),
+        Provider(
+          create: (context) => WorkspaceRepository(
+            apiService: context.read<ApiService>(),
+            downloadManager: context.read<DownloadManager>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => WorkspaceProvider(
+            repository: context.read<WorkspaceRepository>(),
+            leaveRepository: context.read<MyLeaveRequestRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => ApprovalCenterProvider(
+            repository: context.read<WorkspaceRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => WorkspaceOrgChartProvider(
+            apiService: context.read<ApiService>(),
+            workspaceRepository: context.read<WorkspaceRepository>(),
+          ),
+        ),
       ],
       child: const MyApp(),
     )),
@@ -1735,8 +1763,11 @@ class MyApp extends StatelessWidget {
           initialRoute: AppRoutes.splash,
           routes: AppRoutes.routes,
           onGenerateRoute: AppRoutes.onGenerateRoute,
-          builder: (context, child) =>
-              _TextScaleOverride(child: _KeyboardAvoider(child: child)),
+          builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+            // What a screen with no app bar of its own gets.
+            value: AppTheme.statusBarStyle(Theme.of(context).brightness),
+            child: _TextScaleOverride(child: _KeyboardAvoider(child: child)),
+          ),
         ),
       ),
     );

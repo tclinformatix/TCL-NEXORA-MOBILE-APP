@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:nexora/utils/color_utils.dart';
@@ -6,6 +7,20 @@ import 'package:nexora/utils/color_utils.dart';
 class AppTheme {
   // Private constructor to prevent instantiation
   AppTheme._();
+
+  /// Status bar icons that read against a [surface] of that brightness. The
+  /// last style applied sticks, so the root of the app states the theme's own
+  /// and only what differs from it overrides.
+  static SystemUiOverlayStyle statusBarStyle(Brightness surface) {
+    return SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      // Android names the icons' brightness, iOS the bar's.
+      statusBarIconBrightness: surface == Brightness.dark
+          ? Brightness.light
+          : Brightness.dark,
+      statusBarBrightness: surface,
+    );
+  }
 
   // Background and Foreground colors
   static const Color primaryBackgroundColor = Color(0xFFF0F0F2);

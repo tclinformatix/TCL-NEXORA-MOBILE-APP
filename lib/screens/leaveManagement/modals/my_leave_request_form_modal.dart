@@ -51,10 +51,15 @@ class MyLeaveRequestFormModal extends StatefulWidget {
   final List<EmployeeLeaveCompanyModel> companies;
   final int? defaultCompanyId;
 
+  /// A day the reader had already picked (create only): both dates open on it,
+  /// locked until a policy is chosen.
+  final DateTime? initialDate;
+
   const MyLeaveRequestFormModal.create({
     super.key,
     required this.companies,
     this.defaultCompanyId,
+    this.initialDate,
   }) : isEdit = false,
        leaveRequestId = null,
        initialDetails = null;
@@ -65,7 +70,8 @@ class MyLeaveRequestFormModal extends StatefulWidget {
     required this.initialDetails,
   }) : isEdit = true,
        companies = const [],
-       defaultCompanyId = null;
+       defaultCompanyId = null,
+       initialDate = null;
 
   @override
   State<MyLeaveRequestFormModal> createState() =>
@@ -117,6 +123,7 @@ class _MyLeaveRequestFormModalState extends State<MyLeaveRequestFormModal> {
           defaultId != null && widget.companies.any((c) => c.id == defaultId)
           ? defaultId
           : widget.companies.firstOrNull?.id;
+      _setDates(widget.initialDate);
       WidgetsBinding.instance.addPostFrameCallback((_) => _loadPolicies());
     }
   }
@@ -184,10 +191,7 @@ class _MyLeaveRequestFormModalState extends State<MyLeaveRequestFormModal> {
       _selectedCompanyId = companyId;
       _selectedLeavePolicyId = null;
       _selectedPolicy = null;
-      _startDate = null;
-      _endDate = null;
-      _startDateController.clear();
-      _endDateController.clear();
+      _setDates(widget.initialDate);
     });
     _policySearchController.clear();
     final form = context.read<MyLeaveRequestFormProvider>();
@@ -204,10 +208,7 @@ class _MyLeaveRequestFormModalState extends State<MyLeaveRequestFormModal> {
       _selectedPolicy = leavePolicyId == null
           ? null
           : _policyItems(form).where((p) => p.id == leavePolicyId).firstOrNull;
-      _startDate = null;
-      _endDate = null;
-      _startDateController.clear();
-      _endDateController.clear();
+      _dropRefusedDates();
     });
     form.clearPreview();
     final companyId = _selectedCompanyId;
@@ -219,6 +220,22 @@ class _MyLeaveRequestFormModalState extends State<MyLeaveRequestFormModal> {
     } else {
       form.clearBreakdown();
     }
+    await _refetchPreview();
+  }
+
+  void _setDates(DateTime? date) {
+    _startDate = date;
+    _endDate = date;
+    _startDateController.text = _display(date);
+    _endDateController.text = _display(date);
+  }
+
+  /// Dates survive a change of policy, as on the web, unless the new one
+  /// refuses a day already gone.
+  void _dropRefusedDates() {
+    final start = _startDate;
+    if (start == null || _allowPreviousDate) return;
+    if (start.isBefore(DateUtils.dateOnly(DateTime.now()))) _setDates(null);
   }
 
   Future<void> _refetchPreview() async {

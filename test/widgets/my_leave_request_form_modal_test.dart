@@ -6,6 +6,7 @@ import 'package:nexora/models/utils_paginated_list_model.dart';
 import 'package:nexora/providers/leaveManagementProviders/my_leave_request_form_provider.dart';
 import 'package:nexora/repositories/leaveManagementRepositories/my_leave_request_repository.dart';
 import 'package:nexora/screens/leaveManagement/modals/my_leave_request_form_modal.dart';
+import 'package:nexora/widgets/forms/custom_text_form_field.dart';
 import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
 
@@ -164,4 +165,54 @@ void main() {
     expect(find.text('View Policy Terms'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  // The fake's policy refuses days already gone.
+  for (final (name, offset, kept) in [
+    ('a day ahead stays once the policy is picked', 5, true),
+    ('a past day is cleared by a policy that refuses it', -5, false),
+  ]) {
+    testWidgets(name, (tester) async {
+      tester.view.physicalSize = const Size(800, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      final day = DateUtils.addDaysToDate(
+        DateUtils.dateOnly(DateTime.now()),
+        offset,
+      );
+      final shown =
+          '${'${day.day}'.padLeft(2, '0')}/'
+          '${'${day.month}'.padLeft(2, '0')}/${day.year}';
+
+      await tester.pumpWidget(
+        _host(
+          MyLeaveRequestFormModal.create(
+            companies: const [company],
+            defaultCompanyId: 1,
+            initialDate: day,
+          ),
+          onPopped: (_) {},
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      // Filled from the start, and locked until there is a policy.
+      expect(find.text(shown), findsNWidgets(2));
+      for (final field in tester.widgetList<CustomTextFormField>(
+        find.ancestor(
+          of: find.text(shown),
+          matching: find.byType(CustomTextFormField),
+        ),
+      )) {
+        expect(field.enabled, isFalse);
+      }
+
+      await tester.tap(find.textContaining('Select Leave').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('Casual Leave').last);
+      await tester.pumpAndSettle();
+
+      expect(find.text(shown), kept ? findsNWidgets(2) : findsNothing);
+    });
+  }
 }

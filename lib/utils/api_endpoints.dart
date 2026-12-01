@@ -133,6 +133,27 @@ class ApiEndpoints {
 
   // Dashboard endpoints
 
+  // Employee Workspace (HRM). Everything under `me/` is about the signed-in
+  // employee; none of it takes an employee id.
+  static const String workspaceBaseUrl = '/dashboard/me';
+  static const String workspaceSummary = '$workspaceBaseUrl/summary/';
+  static const String workspaceCalendar = '$workspaceBaseUrl/calendar/';
+  static const String workspaceRequests = '$workspaceBaseUrl/requests/';
+  static const String workspaceAttendance = '$workspaceBaseUrl/attendance/';
+  static const String workspaceLeave = '$workspaceBaseUrl/leave/';
+  static const String workspacePayForecast = '$workspaceBaseUrl/pay-forecast/';
+  static const String workspacePayslips = '$workspaceBaseUrl/payslips/';
+  static const String workspaceOrgGraph = '$workspaceBaseUrl/org-graph/';
+  static const String workspacePayslipDownload =
+      '/service_payroll/payroll-runs/export-my-payroll-doc/';
+  static const String workspaceAttendanceReportDownload =
+      '/employee/employees/download-attendance-report/';
+
+  // Approval Center: the same two paths on each service (the queue is read from
+  // the `queue_url` a summary group carries).
+  static const String approvalSummaryHrm = '/dashboard/approvals/summary/';
+  static const String approvalSummaryErp = '/analytics/approvals/summary/';
+
   // Approval Reports
   static const String dashboardApprovalReportsBaseUrl = '/dashboard/reports';
   static const String dashboardApprovalReportsCatalogue =

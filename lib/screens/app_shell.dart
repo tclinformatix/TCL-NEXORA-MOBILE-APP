@@ -2,6 +2,7 @@
 import 'dart:ui';
 
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_app_minimizer_plus/flutter_app_minimizer_plus.dart';
 import 'package:nexora/providers/common_properties_provider.dart';
@@ -66,6 +67,10 @@ class AppShell extends StatefulWidget {
   /// changes that would be lost. False stays.
   final Future<bool> Function()? confirmLeave;
 
+  /// Lets [child] reach the top edge of the screen, for a coloured header. It
+  /// then pads for the status bar itself.
+  final bool extendBehindStatusBar;
+
   const AppShell({
     super.key,
     required this.currentRoute,
@@ -74,6 +79,7 @@ class AppShell extends StatefulWidget {
     this.floatingActionButton,
     this.bottomNavBar,
     this.confirmLeave,
+    this.extendBehindStatusBar = false,
   });
 
   @override
@@ -310,6 +316,7 @@ class _AppShellState extends State<AppShell> {
               endDrawer: _buildEndDrawer(context),
               floatingActionButton: widget.floatingActionButton,
               body: SafeArea(
+                top: !widget.extendBehindStatusBar,
                 child: Row(
                   children: [
                     // if (isWide) _buildRail(context),
@@ -1133,49 +1140,53 @@ class _AppDrawerState extends State<AppDrawer> {
           .toDouble(),
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-        child: SafeArea(
-          child: Column(
-            children: [
-              _buildBrandingHeader(context, commonProperties),
-              const Divider(height: 1),
-              Expanded(
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (permissionsProvider.featureDataUiStatus ==
-                          DataUiStatus.loading)
-                        const Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 8,
+        // The drawer lies over whatever the screen did to the status bar.
+        child: AnnotatedRegion<SystemUiOverlayStyle>(
+          value: AppTheme.statusBarStyle(Theme.of(context).brightness),
+          child: SafeArea(
+            child: Column(
+              children: [
+                _buildBrandingHeader(context, commonProperties),
+                const Divider(height: 1),
+                Expanded(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (permissionsProvider.featureDataUiStatus ==
+                            DataUiStatus.loading)
+                          const Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 8,
+                            ),
+                            child: AppShellDrawerSkeletonLoader(),
                           ),
-                          child: AppShellDrawerSkeletonLoader(),
-                        ),
-                      if (permissionsProvider.featureDataUiStatus ==
-                          DataUiStatus.error)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 8,
+                        if (permissionsProvider.featureDataUiStatus ==
+                            DataUiStatus.error)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 8,
+                            ),
+                            child: Text(
+                              permissionsProvider
+                                      .featurePermissionsErrorMessage ??
+                                  'Failed to load permissions',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
                           ),
-                          child: Text(
-                            permissionsProvider
-                                    .featurePermissionsErrorMessage ??
-                                'Failed to load permissions',
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                        ),
-                      ..._buildSectionedItems(context, features, currentRoute),
-                    ],
+                        ..._buildSectionedItems(context, features, currentRoute),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4,),
-                child: _buildUserTile(context, authProvider, commonProperties),
-              ),
-            ],
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4,),
+                  child: _buildUserTile(context, authProvider, commonProperties),
+                ),
+              ],
+            ),
           ),
         ),
       ),

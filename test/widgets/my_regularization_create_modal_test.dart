@@ -70,4 +70,31 @@ void main() {
     await tester.pump();
     expect(find.text('Select a requested status.'), findsOneWidget);
   });
+
+  testWidgets('opened on a day, it reads that day without being asked', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(600, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<MyRegularizationRequestProvider>(
+        create: (_) => _Provider(),
+        child: MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Scaffold(
+            body: MyRegularizationCreateModal(
+              initialDate: DateTime(2026, 11, 10),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('10/11/2026'), findsOneWidget);
+    expect(find.text('09:15 AM'), findsOneWidget);
+    expect(find.text('06:05 PM'), findsOneWidget);
+  });
 }

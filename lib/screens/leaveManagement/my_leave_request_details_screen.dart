@@ -159,52 +159,54 @@ class _MyLeaveRequestDetailsScreenState
 
     return Scaffold(
       floatingActionButton: _buildFab(context, provider, details),
-      body: RefreshIndicator(
-        onRefresh: () =>
-            provider.fetchDetails(widget.leaveRequestId, force: true),
-        child: CustomScrollView(
-          slivers: [
-            CustomSliverAppBar(
-              floating: true,
-              pinned: true,
-              leading: IconButton(
-                onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
-                icon: const Icon(Icons.arrow_back_ios_new_rounded),
-              ),
-              title: 'Leave Request Details',
-              subtitle: details == null ? null : '#${details.id}',
-              actions: buildDetailsAppBarActions(
-                signatories: details == null || details.approvals.isEmpty
-                    ? null
-                    : DetailsBarAction(
-                        label: 'Approval Workflow',
-                        icon: Icons.groups_rounded,
-                        onPressed: () => showSignatoryModal(
-                          context,
-                          SignatoryDetailsSection.viewOnly(
-                            title: 'Leave Approval Workflow',
-                            signatories: details.approvals,
-                            // The request's own status is the overall one;
-                            // leave reports no overall status of its chain.
-                            reportedStatus: details.status,
+      body: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: () =>
+              provider.fetchDetails(widget.leaveRequestId, force: true),
+          child: CustomScrollView(
+            slivers: [
+              CustomSliverAppBar(
+                floating: true,
+                pinned: true,
+                leading: IconButton(
+                  onPressed: () => AppRoutes.navigatorKey.currentState?.pop(),
+                  icon: const Icon(Icons.arrow_back_ios_new_rounded),
+                ),
+                title: 'Leave Request Details',
+                subtitle: details == null ? null : '#${details.id}',
+                actions: buildDetailsAppBarActions(
+                  signatories: details == null || details.approvals.isEmpty
+                      ? null
+                      : DetailsBarAction(
+                          label: 'Approval Workflow',
+                          icon: Icons.groups_rounded,
+                          onPressed: () => showSignatoryModal(
+                            context,
+                            SignatoryDetailsSection.viewOnly(
+                              title: 'Leave Approval Workflow',
+                              signatories: details.approvals,
+                              // The request's own status is the overall one;
+                              // leave reports no overall status of its chain.
+                              reportedStatus: details.status,
+                            ),
                           ),
                         ),
+                  actions: [
+                    if (provider.hasExportPermission)
+                      DetailsBarAction(
+                        label: 'Download PDF',
+                        icon: Icons.picture_as_pdf_rounded,
+                        color: Colors.redAccent,
+                        onPressed: provider.detailsStatus == DataUiStatus.loaded
+                            ? () => _downloadPdf(context)
+                            : null,
                       ),
-                actions: [
-                  if (provider.hasExportPermission)
-                    DetailsBarAction(
-                      label: 'Download PDF',
-                      icon: Icons.picture_as_pdf_rounded,
-                      color: Colors.redAccent,
-                      onPressed: provider.detailsStatus == DataUiStatus.loaded
-                          ? () => _downloadPdf(context)
-                          : null,
-                    ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            ..._buildBodySlivers(provider, details),
-          ],
+              ..._buildBodySlivers(provider, details),
+            ],
+          ),
         ),
       ),
     );
