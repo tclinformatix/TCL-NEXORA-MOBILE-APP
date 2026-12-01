@@ -32,9 +32,11 @@ import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
 import 'modals/attendance_action_modals.dart';
 import 'modals/attendance_analytics_modal.dart';
+import 'modals/attendance_record_detail_modal.dart';
 import 'modals/company_export_modals.dart';
 import 'modals/employee_report_modals.dart';
 import 'utils/attendance_records_utils.dart';
+import 'widgets/pending_request_chips.dart';
 import '../../routes/app_navigation.dart';
 
 class AttendanceRecordsScreen extends StatefulWidget {
@@ -260,6 +262,24 @@ class _AttendanceRecordsScreenState extends State<AttendanceRecordsScreen> {
       isScrollControlled: true,
       requestFocus: false,
       builder: (context) => const CompanyExportReportModal(),
+    );
+  }
+
+  void _openRecordDetail(
+    BuildContext context,
+    AttendanceRecordListItemModel record,
+  ) {
+    final provider = context.read<AttendanceRecordProvider>();
+    showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      requestFocus: false,
+      builder: (_) => AttendanceRecordDetailModal(
+        record: record,
+        statusLabel: provider.statusChoices[record.status] ?? record.status,
+        load: () => provider.fetchRecordDetail(record.id),
+      ),
     );
   }
 
@@ -819,6 +839,7 @@ class _AttendanceRecordsScreenState extends State<AttendanceRecordsScreen> {
             hasExcelExportPermission: provider.hasExcelExportPermission,
             hasPdfExportPermission: provider.hasExportPermission,
             onOpenEmployeeReport: () => _openEmployeeReportModal(context, item),
+            onTap: () => _openRecordDetail(context, item),
           );
         },
       ),
@@ -1021,6 +1042,7 @@ class AttendanceRecordCard extends StatelessWidget {
   final bool hasExcelExportPermission;
   final bool hasPdfExportPermission;
   final VoidCallback? onOpenEmployeeReport;
+  final VoidCallback? onTap;
 
   const AttendanceRecordCard({
     super.key,
@@ -1032,6 +1054,7 @@ class AttendanceRecordCard extends StatelessWidget {
     required this.hasExcelExportPermission,
     required this.hasPdfExportPermission,
     this.onOpenEmployeeReport,
+    this.onTap,
   });
 
   @override
@@ -1040,6 +1063,8 @@ class AttendanceRecordCard extends StatelessWidget {
     final canViewEmployeeReport =
         (hasExcelExportPermission || hasPdfExportPermission) &&
         onOpenEmployeeReport != null;
+    // No button at all when the menu behind it would be empty.
+    final hasMenu = canViewHistory || canViewEmployeeReport;
 
     final statusColorValue = ColorResolver.attendanceStatusColor(item.status);
     final statusLabel = statusChoices[item.status] ?? item.status;
@@ -1052,207 +1077,201 @@ class AttendanceRecordCard extends StatelessWidget {
 
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      child: Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          // spacing: 4,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(left: 12),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 10),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              spacing: 2,
-                              children: [
-                                Wrap(
-                                  spacing: 8,
-                                  runSpacing: 4,
-                                  children: [
-                                    if (item.leaveDetails != null &&
-                                        item.leaveDetails!.appliedForLeave) ...[
-                                      GenericChip(
-                                        label: 'Applied for Leave',
-                                        color: Colors.teal,
-                                        fontSize: Theme.of(
-                                          context,
-                                        ).textTheme.labelLarge?.fontSize,
-                                      ),
-                                    ],
-                                    if (item.regularizationDetails != null &&
-                                        item
-                                            .regularizationDetails!
-                                            .appliedForRegularization) ...[
-                                      GenericChip(
-                                        label: 'Applied for Regularization',
-                                        color: Colors.amber,
-                                        fontSize: Theme.of(
-                                          context,
-                                        ).textTheme.labelLarge?.fontSize,
-                                      ),
-                                    ],
-                                  ],
-                                ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            // spacing: 4,
+            children: [
+              Padding(
+                padding: EdgeInsets.only(left: 12, right: hasMenu ? 0 : 12),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 10),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                spacing: 2,
+                                children: [
+                                  if (PendingRequestChips.hasAny(
+                                    item.leaveDetails,
+                                    item.regularizationDetails,
+                                  ))
+                                    PendingRequestChips(
+                                      leave: item.leaveDetails,
+                                      regularization:
+                                          item.regularizationDetails,
+                                    ),
 
-                                Text(
-                                  item.employeeName,
-                                  style: Theme.of(context).textTheme.bodySmall
-                                      ?.copyWith(fontWeight: FontWeight.bold),
-                                ),
+                                  Text(
+                                    item.employeeName,
+                                    style: Theme.of(context).textTheme.bodySmall
+                                        ?.copyWith(fontWeight: FontWeight.bold),
+                                  ),
 
-                                Text(
-                                  'ID: ${item.employee}',
-                                  style: Theme.of(context).textTheme.labelLarge,
-                                ),
-                              ],
+                                  Text(
+                                    'ID: ${item.employee}',
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.labelLarge,
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
 
-                          SolidColorChip(
-                            label: statusLabel,
-                            color: statusColorValue,
-                            fontSize: Theme.of(
-                              context,
-                            ).textTheme.labelLarge?.fontSize,
-                          ),
-                        ],
+                            SolidColorChip(
+                              label: statusLabel,
+                              color: statusColorValue,
+                              fontSize: Theme.of(
+                                context,
+                              ).textTheme.labelLarge?.fontSize,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
 
-                  PopupMenuButton(
-                    itemBuilder: (context) => [
-                      if (canViewHistory) ...[
-                        PopupMenuItem(
-                          onTap: onViewHistory,
-                          child: const Text('View History'),
+                    if (hasMenu)
+                      PopupMenuButton(
+                        itemBuilder: (context) => [
+                          if (canViewHistory) ...[
+                            PopupMenuItem(
+                              onTap: onViewHistory,
+                              child: const Text('View History'),
+                            ),
+                          ],
+                          if (canViewEmployeeReport) ...[
+                            PopupMenuItem(
+                              onTap: onOpenEmployeeReport,
+                              child: const Text('Employee Reports'),
+                            ),
+                          ],
+                        ],
+                      ),
+                  ],
+                ),
+              ),
+
+              if (entityLine.isNotEmpty) ...[
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 4,
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.badge_outlined,
+                        size: 14,
+                        color: Theme.of(context).textTheme.labelLarge?.color,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          entityLine,
+                          style: Theme.of(context).textTheme.labelLarge,
                         ),
-                      ],
-                      if (canViewEmployeeReport) ...[
-                        PopupMenuItem(
-                          onTap: onOpenEmployeeReport,
-                          child: const Text('Employee Reports'),
-                        ),
-                      ],
+                      ),
                     ],
                   ),
-                ],
-              ),
-            ),
+                ),
+              ],
 
-            if (entityLine.isNotEmpty) ...[
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 4,
+              Container(
+                margin: const EdgeInsets.symmetric(horizontal: 12),
+                padding: const EdgeInsets.all(6),
+                decoration: ShapeDecoration(
+                  color: Colors.blueGrey.withAlpha(40),
+                  shape: RoundedSuperellipseBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(
-                      Icons.badge_outlined,
-                      size: 14,
-                      color: Theme.of(context).textTheme.labelLarge?.color,
-                    ),
-                    const SizedBox(width: 6),
                     Expanded(
-                      child: Text(
-                        entityLine,
-                        style: Theme.of(context).textTheme.labelLarge,
+                      child: Container(
+                        padding: const EdgeInsets.only(right: 8),
+                        decoration: const BoxDecoration(
+                          border: Border(right: BorderSide(color: Colors.grey)),
+                        ),
+                        child: CheckColumn(
+                          label: 'Check In',
+                          time: item.checkInTime,
+                          location: item.checkInLocation,
+                          method:
+                              methodChoices[item.checkInMethod] ??
+                              item.checkInMethod,
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: Container(
+                        padding: const EdgeInsets.only(left: 8),
+                        child: CheckColumn(
+                          label: 'Check Out',
+                          time: item.checkOutTime,
+                          location: item.checkOutLocation,
+                          method:
+                              methodChoices[item.checkOutMethod] ??
+                              item.checkOutMethod,
+                        ),
                       ),
                     ),
                   ],
                 ),
               ),
-            ],
 
-            Container(
-              margin: const EdgeInsets.symmetric(horizontal: 12),
-              padding: const EdgeInsets.all(6),
-              decoration: ShapeDecoration(
-                color: Colors.blueGrey.withAlpha(40),
-                shape: RoundedSuperellipseBorder(
-                  borderRadius: BorderRadius.circular(12),
+              const SizedBox(height: 4),
+
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    GenericChip(
+                      label: '${item.workhours} hr worked',
+                      color: AppTheme.primaryColor,
+                    ),
+                    if ((double.tryParse(item.overtimeHours) ?? 0) > 0)
+                      GenericChip(
+                        label: '${item.overtimeHours}hr OT',
+                        color: Colors.teal,
+                      ),
+                    if (item.lateMinutes > 0)
+                      GenericChip(
+                        label: '${item.lateMinutes}m Late',
+                        color: Colors.orange,
+                      ),
+                    if (item.isLocked)
+                      const GenericChip(
+                        label: 'Locked',
+                        color: AppTheme.dangerColor,
+                      ),
+                    // Why is on the sheet the card opens.
+                    if (item.isProvisional)
+                      const GenericChip(
+                        label: 'Provisional',
+                        color: Colors.deepOrange,
+                      ),
+                  ],
                 ),
               ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Container(
-                      padding: const EdgeInsets.only(right: 8),
-                      decoration: const BoxDecoration(
-                        border: Border(right: BorderSide(color: Colors.grey)),
-                      ),
-                      child: CheckColumn(
-                        label: 'Check In',
-                        time: item.checkInTime,
-                        location: item.checkInLocation,
-                        method:
-                            methodChoices[item.checkInMethod] ??
-                            item.checkInMethod,
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: Container(
-                      padding: const EdgeInsets.only(left: 8),
-                      child: CheckColumn(
-                        label: 'Check Out',
-                        time: item.checkOutTime,
-                        location: item.checkOutLocation,
-                        method:
-                            methodChoices[item.checkOutMethod] ??
-                            item.checkOutMethod,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 4),
-
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                children: [
-                  GenericChip(
-                    label: '${item.workhours} hr worked',
-                    color: AppTheme.primaryColor,
-                  ),
-                  if ((double.tryParse(item.overtimeHours) ?? 0) > 0)
-                    GenericChip(
-                      label: '${item.overtimeHours}hr OT',
-                      color: Colors.teal,
-                    ),
-                  if (item.lateMinutes > 0)
-                    GenericChip(
-                      label: '${item.lateMinutes}m Late',
-                      color: Colors.orange,
-                    ),
-                  if (item.isLocked)
-                    const GenericChip(
-                      label: 'Locked',
-                      color: AppTheme.dangerColor,
-                    ),
-                ],
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

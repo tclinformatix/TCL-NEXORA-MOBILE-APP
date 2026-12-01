@@ -240,15 +240,15 @@ class AttendanceRecordProvider extends ChangeNotifier
     await downloadAttendanceReport(type);
   }
 
+  /// One record with its punches, for the sheet a list card opens.
+  Future<AttendanceRecordDetailModel> fetchRecordDetail(int id) =>
+      _attendanceRecordRepository.fetchRecordDetail(id);
+
   // ── EmployeeReportAttendanceEditor ──
 
   @override
   bool get canUpdateAttendance =>
       _manualAttendanceRepository != null && _hasManualUpdatePermission;
-
-  @override
-  bool get canCreateAttendance =>
-      _manualAttendanceRepository != null && _hasManualCreatePermission;
 
   @override
   Future<ReportAttendanceSaveResult> saveAttendanceDays({
@@ -317,7 +317,6 @@ class AttendanceRecordProvider extends ChangeNotifier
   bool _hasLockUnlockPermission = false;
   bool _hasAuditViewPermission = false;
   bool _hasAuditViewModelPermission = false;
-  bool _hasManualCreatePermission = false;
   bool _hasManualUpdatePermission = false;
 
   DataUiStatus get permissionStatus => _permissionStatus;
@@ -370,10 +369,6 @@ class AttendanceRecordProvider extends ChangeNotifier
         ),
         PermissionCheckRequest(
           PermissionFeature.manualAttendance,
-          PermissionAction.create,
-        ),
-        PermissionCheckRequest(
-          PermissionFeature.manualAttendance,
           PermissionAction.update,
         ),
       ],
@@ -386,11 +381,7 @@ class AttendanceRecordProvider extends ChangeNotifier
     for (final result in results) {
       // Shares action names with the records feature, so it is read apart.
       if (result.feature == PermissionFeature.manualAttendance) {
-        if (result.action == PermissionAction.create) {
-          _hasManualCreatePermission = result.allowed;
-        } else if (result.action == PermissionAction.update) {
-          _hasManualUpdatePermission = result.allowed;
-        }
+        _hasManualUpdatePermission = result.allowed;
         continue;
       }
       switch (result.action) {
@@ -1345,7 +1336,6 @@ class AttendanceRecordProvider extends ChangeNotifier
     _hasLockUnlockPermission = false;
     _hasAuditViewPermission = false;
     _hasAuditViewModelPermission = false;
-    _hasManualCreatePermission = false;
     _hasManualUpdatePermission = false;
 
     notifyListeners();

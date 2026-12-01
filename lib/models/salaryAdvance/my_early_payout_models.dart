@@ -30,6 +30,7 @@ const _statusLabels = {
   'APPROVED': 'Approved',
   'REJECTED': 'Rejected',
   'PAID': 'Paid',
+  'CANCELLED': 'Cancelled',
 };
 
 /// Human label for an early-payout [status] key; [labels] (the utils map)
@@ -141,6 +142,12 @@ class MyEarlyPayoutListItemModel {
   final String payPeriodName;
   final double amount;
   final String status;
+
+  /// The status the request had when payroll paid the salary elsewhere and
+  /// closed it (approved -> paid, draft / pending -> cancelled). Null for a
+  /// request that was not closed that way, and cleared if payroll reverses.
+  final String? autoClosedFrom;
+  final DateTime? autoClosedAt;
   final String reason;
   final bool canEdit;
   final bool canDelete;
@@ -158,6 +165,8 @@ class MyEarlyPayoutListItemModel {
     required this.payPeriodName,
     required this.amount,
     required this.status,
+    this.autoClosedFrom,
+    this.autoClosedAt,
     required this.reason,
     required this.canEdit,
     required this.canDelete,
@@ -177,6 +186,8 @@ class MyEarlyPayoutListItemModel {
       payPeriodName: json['pay_period_name']?.toString() ?? '',
       amount: _asDouble(json['amount']),
       status: json['status']?.toString() ?? '',
+      autoClosedFrom: _nullableString(json['auto_closed_from']),
+      autoClosedAt: DateTime.tryParse(json['auto_closed_at']?.toString() ?? ''),
       reason: json['reason']?.toString() ?? '',
       canEdit: json['can_edit'] as bool? ?? false,
       canDelete: json['can_delete'] as bool? ?? false,
@@ -290,6 +301,10 @@ class MyEarlyPayoutDetailModel {
   final String reason;
   final String? remarks;
   final String status;
+
+  /// See [MyEarlyPayoutListItemModel.autoClosedFrom].
+  final String? autoClosedFrom;
+  final DateTime? autoClosedAt;
   final PayrollBreakdownModel? breakdown;
   final DateTime? approvedAt;
   final String? approvedByName;
@@ -318,6 +333,8 @@ class MyEarlyPayoutDetailModel {
     required this.reason,
     required this.remarks,
     required this.status,
+    this.autoClosedFrom,
+    this.autoClosedAt,
     required this.breakdown,
     required this.approvedAt,
     required this.approvedByName,
@@ -353,6 +370,8 @@ class MyEarlyPayoutDetailModel {
       reason: json['reason']?.toString() ?? '',
       remarks: _nullableString(json['remarks']),
       status: json['status']?.toString() ?? '',
+      autoClosedFrom: _nullableString(json['auto_closed_from']),
+      autoClosedAt: DateTime.tryParse(json['auto_closed_at']?.toString() ?? ''),
       breakdown: PayrollBreakdownModel.tryParse(json['payroll_breakdown']),
       approvedAt: DateTime.tryParse(json['approved_at']?.toString() ?? ''),
       approvedByName: _nullableString(json['approved_by_name']),

@@ -148,23 +148,15 @@ String reportDayKey(DateTime date) =>
     '${date.month.toString().padLeft(2, '0')}-'
     '${date.day.toString().padLeft(2, '0')}';
 
-/// Why a day can't be edited, or null when it can.
+/// Why a day can't be edited, or null when it can. Only days that already have
+/// an attendance record are edited here.
 String? reportDayLockReason(
   WeeklyMonthlyAttendanceDataModel day, {
   required bool canUpdate,
-  required bool canCreate,
-  required DateTime today,
 }) {
   if (day.isLocked) return 'Attendance is locked';
-  if (day.hasRecord) {
-    return canUpdate ? null : 'You do not have permission to update attendance';
-  }
-  if (!canCreate) return 'You do not have permission to create attendance';
-  final todayOnly = DateTime(today.year, today.month, today.day);
-  if (day.date.isAfter(todayOnly)) {
-    return 'Attendance cannot be entered for a future date';
-  }
-  return null;
+  if (!day.hasRecord) return 'No attendance record to edit';
+  return canUpdate ? null : 'You do not have permission to update attendance';
 }
 
 class ReportAttendanceSaveResult {

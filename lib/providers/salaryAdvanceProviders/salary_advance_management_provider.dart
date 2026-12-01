@@ -556,6 +556,7 @@ class SalaryAdvanceManagementProvider extends ChangeNotifier
             ? null
             : _filterEmployeeSearch,
         payPeriod: true,
+        allPayPeriods: true,
         payPeriodSearch: _filterPayPeriodSearch.isEmpty
             ? null
             : _filterPayPeriodSearch,
@@ -666,6 +667,7 @@ class SalaryAdvanceManagementProvider extends ChangeNotifier
       final result = await _repository.fetchUtils(
         companyId: companyId,
         payPeriod: true,
+        allPayPeriods: true,
         payPeriodSearch: query.isEmpty ? null : query,
       );
       _filterPayPeriodsPage = result.payPeriods ?? UtilsPaginatedList.initial();
@@ -690,6 +692,7 @@ class SalaryAdvanceManagementProvider extends ChangeNotifier
       final result = await _repository.fetchUtils(
         companyId: companyId,
         payPeriod: true,
+        allPayPeriods: true,
         payPeriodSearch: _filterPayPeriodSearch.isEmpty
             ? null
             : _filterPayPeriodSearch,

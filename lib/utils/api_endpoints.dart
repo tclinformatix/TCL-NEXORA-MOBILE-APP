@@ -553,6 +553,8 @@ class ApiEndpoints {
       '$attendanceRecordsBaseUrl/model-history/';
   static String attendanceRecordsHistoryById(String pk) =>
       '$attendanceRecordsBaseUrl/$pk/history/';
+  static String attendanceRecordsDetail(String pk) =>
+      '$attendanceRecordsBaseUrl/$pk/detail/';
   static const String attendanceRecordsIngestHealth =
       '$attendanceRecordsBaseUrl/ingest-health/';
 

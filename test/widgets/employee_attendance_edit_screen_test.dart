@@ -17,9 +17,6 @@ class _FakeEditor implements EmployeeReportAttendanceEditor {
   bool canUpdateAttendance = true;
 
   @override
-  bool canCreateAttendance = true;
-
-  @override
   Future<ReportAttendanceSaveResult> saveAttendanceDays({
     required int companyId,
     required String employeeId,
@@ -104,9 +101,6 @@ class _EditableSource extends _ReadOnlySource
   bool get canUpdateAttendance => editor.canUpdateAttendance;
 
   @override
-  bool get canCreateAttendance => editor.canCreateAttendance;
-
-  @override
   Future<ReportAttendanceSaveResult> saveAttendanceDays({
     required int companyId,
     required String employeeId,
@@ -150,7 +144,11 @@ Future<void> _openReport(
 }
 
 /// Opens the editor over a host page, and remembers what it popped with.
-Future<List<bool?>> _open(WidgetTester tester, _FakeEditor editor) async {
+Future<List<bool?>> _open(
+  WidgetTester tester,
+  _FakeEditor editor, {
+  List<WeeklyMonthlyAttendanceDataModel>? days,
+}) async {
   tester.view.physicalSize = const Size(600, 1400);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -171,10 +169,12 @@ Future<List<bool?>> _open(WidgetTester tester, _FakeEditor editor) async {
                       employeeId: 'E-1',
                       employeeName: 'Ayesha Rahman',
                       periodLabel: 'Nov 10 - Nov 11',
-                      days: [
-                        _day('2026-11-10'),
-                        _day('2026-11-11', locked: true),
-                      ],
+                      days:
+                          days ??
+                          [
+                            _day('2026-11-10'),
+                            _day('2026-11-11', locked: true),
+                          ],
                       leavePolicies: const [],
                     ),
                   ),
@@ -223,12 +223,34 @@ void main() {
     await _openReport(tester, _ReadOnlySource());
     expect(find.text('Edit Attendance'), findsNothing);
 
-    final noRights = _EditableSource()
-      ..editor.canCreateAttendance = false
-      ..editor.canUpdateAttendance = false;
+    final noRights = _EditableSource()..editor.canUpdateAttendance = false;
     await tester.pumpWidget(const SizedBox());
     await _openReport(tester, noRights);
     expect(find.text('Edit Attendance'), findsNothing);
+  });
+
+  testWidgets('a day without a record can not be opened for editing', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      _FakeEditor(),
+      days: [
+        _day('2026-11-10'),
+        WeeklyMonthlyAttendanceDataModel.fromJson({
+          'date': '2026-11-09',
+          'weekday': 'Monday',
+          'status': 'No Record',
+          'has_record': false,
+        }),
+      ],
+    );
+
+    expect(find.text('No Record'), findsOneWidget);
+    expect(find.text('No attendance record to edit'), findsOneWidget);
+    await tester.tap(find.textContaining('Nov 09 •'));
+    await tester.pumpAndSettle();
+    expect(find.text('Day Remark'), findsNothing);
   });
 
   testWidgets('holidays start closed and open on their header', (tester) async {

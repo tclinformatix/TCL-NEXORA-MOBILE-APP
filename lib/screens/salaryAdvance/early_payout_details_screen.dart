@@ -341,6 +341,10 @@ class _EarlyPayoutDetailsTab extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
                   sliver: SliverList.list(
                     children: [
+                      if (details.autoClosedFrom != null) ...[
+                        EarlyPayoutAutoClosedNotice(details: details),
+                        const SizedBox(height: 8),
+                      ],
                       _requestCard(details),
                       const SizedBox(height: 12),
                       _employeeCard(details),
@@ -393,9 +397,17 @@ class _EarlyPayoutDetailsTab extends StatelessWidget {
           icon: Icons.flag_outlined,
           iconColor: color,
           label: 'Status',
-          valueWidget: SolidColorChip(
-            label: earlyPayoutStatusLabel(details.status),
-            color: color,
+          valueWidget: Wrap(
+            spacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              SolidColorChip(
+                label: earlyPayoutStatusLabel(details.status),
+                color: color,
+              ),
+              if (details.autoClosedFrom != null)
+                const Text(earlyPayoutViaPayroll),
+            ],
           ),
         ),
         InfoRow(

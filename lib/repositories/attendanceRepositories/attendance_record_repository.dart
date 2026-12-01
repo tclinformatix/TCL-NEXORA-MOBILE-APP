@@ -593,6 +593,30 @@ class AttendanceRecordRepository {
     }
   }
 
+  Future<AttendanceRecordDetailModel> fetchRecordDetail(int id) async {
+    final response = await _apiService.get(
+      ApiEndpoints.attendanceRecordsDetail(id.toString()),
+      requiresAuth: true,
+      backend: backend,
+    );
+
+    final decoded = _apiService.safeDecode(response.data);
+
+    if (response.statusCode != null &&
+        response.statusCode! >= 200 &&
+        response.statusCode! < 300 &&
+        decoded is Map<String, dynamic>) {
+      return AttendanceRecordDetailModel.fromJson(decoded);
+    }
+    throw ApiException(
+      statusCode: response.statusCode,
+      message:
+          _apiService.extractMessage(decoded) ??
+          'Failed to fetch attendance record details',
+      details: decoded is Map<String, dynamic> ? decoded : null,
+    );
+  }
+
   Future<AttendanceIngestHealthResponseModel> fetchIngestHealth() async {
     final response = await _apiService.get(
       ApiEndpoints.attendanceRecordsIngestHealth,

@@ -30,6 +30,9 @@ class SalaryAdvanceManagementRepository extends SalaryAdvanceRepositoryBase
   /// [employeeId] only matters together with [payPeriod]: the pay periods are
   /// then judged against that employee's own payroll, and each carries
   /// `approved_payroll_run_id`.
+  ///
+  /// Only the periods an advance can still be recovered from are listed, which
+  /// is what the forms want. A list filter asks for [allPayPeriods].
   Future<SalaryAdvanceUtilsResponse> fetchUtils({
     bool static_ = false,
     int? companyId,
@@ -40,6 +43,7 @@ class SalaryAdvanceManagementRepository extends SalaryAdvanceRepositoryBase
     String? payPeriodSearch,
     String? employeeId,
     Map<String, dynamic>? payPeriodPageParams,
+    bool allPayPeriods = false,
   }) async {
     final params = <String, dynamic>{
       if (static_) 'static': true,
@@ -48,6 +52,7 @@ class SalaryAdvanceManagementRepository extends SalaryAdvanceRepositoryBase
       if (employeeSearch != null && employeeSearch.isNotEmpty)
         'employee_search': employeeSearch,
       if (payPeriod) 'pay_period': true,
+      if (payPeriod && allPayPeriods) 'all_pay_periods': true,
       if (payPeriodSearch != null && payPeriodSearch.isNotEmpty)
         'pay_period_search': payPeriodSearch,
       if (payPeriod && employeeId != null && employeeId.isNotEmpty)

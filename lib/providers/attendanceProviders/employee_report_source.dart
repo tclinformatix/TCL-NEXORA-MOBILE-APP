@@ -31,10 +31,9 @@ class EmployeeReportSubject {
 
 /// A report source whose weekly and monthly days can also be edited. Only
 /// Attendance Records is one: the Employee Details reports are read-only. The
-/// rights are `manual-attendance`'s, not the report page's own.
+/// right is `manual-attendance`'s, not the report page's own.
 abstract interface class EmployeeReportAttendanceEditor {
   bool get canUpdateAttendance;
-  bool get canCreateAttendance;
 
   /// Saves the [rows] all or nothing, throwing an `ApiException` on refusal.
   Future<ReportAttendanceSaveResult> saveAttendanceDays({

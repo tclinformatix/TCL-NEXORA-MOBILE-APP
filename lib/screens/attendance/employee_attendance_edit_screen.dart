@@ -70,12 +70,7 @@ class _EmployeeAttendanceEditScreenState
       _expansion.putIfAbsent(key, ExpansibleController.new);
 
   String? _lockReason(WeeklyMonthlyAttendanceDataModel day) =>
-      reportDayLockReason(
-        day,
-        canUpdate: widget.editor.canUpdateAttendance,
-        canCreate: widget.editor.canCreateAttendance,
-        today: DateTime.now(),
-      );
+      reportDayLockReason(day, canUpdate: widget.editor.canUpdateAttendance);
 
   AttendanceDayDraft _draftOf(WeeklyMonthlyAttendanceDataModel day) =>
       _drafts[reportDayKey(day.date)] ?? AttendanceDayDraft.of(day);

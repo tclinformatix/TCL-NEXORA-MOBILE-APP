@@ -14,6 +14,8 @@ import '../../../widgets/general/show_toast_message.dart';
 import '../../../widgets/general/text_item_display_widgets.dart';
 import '../employee_attendance_edit_screen.dart';
 import '../widgets/analytics_kpi_tile.dart';
+import '../widgets/pending_request_chips.dart';
+import '../widgets/punch_list.dart';
 import 'export_report_modals.dart';
 
 /// The sheet that asks which report of an employee to open: daily, weekly,
@@ -262,6 +264,16 @@ class _EmployeeDailyReportModalState extends State<EmployeeDailyReportModal> {
                 },
                 status: attendance.status,
               ),
+              if (PendingRequestChips.hasAny(
+                attendance.leaveDetails,
+                attendance.regularizationDetails,
+              )) ...[
+                const SizedBox(height: 8),
+                PendingRequestChips(
+                  leave: attendance.leaveDetails,
+                  regularization: attendance.regularizationDetails,
+                ),
+              ],
               const SizedBox(height: 16),
               _ReportSection(
                 title: 'Daily Attendance Details',
@@ -308,6 +320,29 @@ class _EmployeeDailyReportModalState extends State<EmployeeDailyReportModal> {
                   ),
                 ),
               ),
+              if (report.punches case final punches?) ...[
+                const SizedBox(height: 16),
+                _ReportSection(
+                  title: 'All Punch Times (${punches.length})',
+                  icon: Icons.fingerprint_rounded,
+                  child: SizedBox(
+                    width: double.infinity,
+                    // A failed read must not look like a day nobody punched.
+                    child: report.punchError != null
+                        ? Text(
+                            report.punchError!,
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(color: Colors.orange),
+                          )
+                        : punches.isEmpty
+                        ? Text(
+                            'No punch times recorded.',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          )
+                        : PunchList(punches: punches),
+                  ),
+                ),
+              ],
             ],
           );
         },
@@ -356,15 +391,13 @@ class _EmployeePeriodReportModalState extends State<EmployeePeriodReportModal> {
   }
 
   /// The "Edit Attendance" action, or null when this report can't be edited:
-  /// a read-only source, no `manual-attendance` right, or a server that sends
-  /// no editing fields.
+  /// a read-only source, no `manual-attendance` update right, or no day with a
+  /// record (older servers send no editing fields at all).
   VoidCallback? _editAction(EmployeePeriodReportModel report) {
     final Object source = widget.source;
     if (source is! EmployeeReportAttendanceEditor) return null;
-    if (!source.canUpdateAttendance && !source.canCreateAttendance) {
-      return null;
-    }
-    if (!report.attendance.any((day) => day.canBeEdited)) return null;
+    if (!source.canUpdateAttendance) return null;
+    if (!report.attendance.any((day) => day.hasRecord)) return null;
     return () => _edit(source, report);
   }
 
@@ -1397,6 +1430,15 @@ class _DailyAttendanceCard extends StatelessWidget {
             ],
           ),
         ),
+
+        if (PendingRequestChips.hasAny(
+          day.leaveDetails,
+          day.regularizationDetails,
+        ))
+          PendingRequestChips(
+            leave: day.leaveDetails,
+            regularization: day.regularizationDetails,
+          ),
 
         Row(
           spacing: 8,

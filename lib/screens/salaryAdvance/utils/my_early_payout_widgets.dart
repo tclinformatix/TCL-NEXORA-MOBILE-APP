@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../models/salaryAdvance/my_early_payout_models.dart';
 import '../../../theme/app_theme.dart';
+import '../../../widgets/cards/outlined_cards.dart';
 import '../../../widgets/general/chips.dart';
 import '../../../widgets/general/text_item_display_widgets.dart';
 import '../../../widgets/sections/payroll_breakdown_view.dart';
@@ -53,6 +54,52 @@ Widget earlyPayoutRunDisplay({
       ),
     ],
   );
+}
+
+/// The few words under a status that payroll, not the request, put there.
+const String earlyPayoutViaPayroll = 'via payroll';
+
+/// Why a request closed by itself: its salary was paid in full outside it. A
+/// request cancelled that way is not a refusal, so it reads as neutral.
+class EarlyPayoutAutoClosedNotice extends StatelessWidget {
+  final MyEarlyPayoutDetailModel details;
+
+  const EarlyPayoutAutoClosedNotice({super.key, required this.details});
+
+  @override
+  Widget build(BuildContext context) {
+    final from = details.autoClosedFrom;
+    if (from == null) return const SizedBox.shrink();
+
+    final paid = details.status == 'PAID';
+    final previous = switch (from) {
+      'DRAFT' => 'a draft',
+      'PENDING' => 'awaiting approval',
+      'APPROVED' => 'approved',
+      _ => from.toLowerCase(),
+    };
+    final run = details.payrollRunName.isEmpty
+        ? 'this payroll run'
+        : details.payrollRunName;
+    final at = details.autoClosedAt;
+    final when = at == null
+        ? ''
+        : ' on ${DateFormat('dd MMM yyyy').format(at.toLocal())}';
+
+    return OutlinedInfoCard(
+      isExpanded: true,
+      icon: paid ? Icons.check_circle_rounded : Icons.info_outline_rounded,
+      color: paid ? Colors.green : Colors.blueGrey,
+      title: paid
+          ? 'Paid through payroll disbursement'
+          : 'Closed: salary already paid through payroll',
+      message:
+          'The salary for $run was paid in full$when outside this request, '
+          'while the request was $previous. '
+          '${paid ? 'It is marked paid; no further payout is needed.' : 'There is nothing left to collect, so it was cancelled.'} '
+          'If that payroll payment is reversed, the request reopens as it was.',
+    );
+  }
 }
 
 /// List card for one early payout: number + status, the payroll run it draws
@@ -114,13 +161,26 @@ class MyEarlyPayoutListCard extends StatelessWidget {
                                   label: 'Request #${request.id}',
                                   color: AppTheme.secondaryColor,
                                 ),
-                                SolidColorChip(
-                                  label: earlyPayoutStatusLabel(
-                                    request.status,
-                                    statusLabels,
-                                  ),
-                                  color: salaryAdvanceStatusColor(request.status),
-                                  fontSize: textTheme.labelLarge?.fontSize,
+                                Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    SolidColorChip(
+                                      label: earlyPayoutStatusLabel(
+                                        request.status,
+                                        statusLabels,
+                                      ),
+                                      color: salaryAdvanceStatusColor(
+                                        request.status,
+                                      ),
+                                      fontSize: textTheme.labelLarge?.fontSize,
+                                    ),
+                                    if (request.autoClosedFrom != null)
+                                      Text(
+                                        earlyPayoutViaPayroll,
+                                        style: textTheme.labelMedium,
+                                      ),
+                                  ],
                                 ),
                               ],
                             ),

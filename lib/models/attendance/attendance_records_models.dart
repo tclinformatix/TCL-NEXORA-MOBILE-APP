@@ -196,6 +196,22 @@ class AttendanceRecordRegularizationDetailsModel {
   }
 }
 
+AttendanceRecordLeaveDetailsModel? _leaveDetails(Map<String, dynamic> json) {
+  final raw = json['leave_details'];
+  return raw is Map<String, dynamic>
+      ? AttendanceRecordLeaveDetailsModel.fromJson(raw)
+      : null;
+}
+
+AttendanceRecordRegularizationDetailsModel? _regularizationDetails(
+  Map<String, dynamic> json,
+) {
+  final raw = json['regularization_details'];
+  return raw is Map<String, dynamic>
+      ? AttendanceRecordRegularizationDetailsModel.fromJson(raw)
+      : null;
+}
+
 /// The `leave` object embedded in a manual-attendance list item's
 /// `attendance_record`. Only populated for employees currently on leave —
 /// an empty object otherwise (parsed as `null`). Not present at all in the
@@ -235,6 +251,10 @@ class AttendanceRecordListItemModel {
   final String? manuallyAttendanceNotes;
   final int? leaveId;
   final bool isLocked;
+
+  /// `provisional` when the punch data behind the row may be incomplete.
+  final String? dataConfidence;
+  final String? provisionalReason;
   final DateTime? lockedAt;
   final String? lockedBy;
   final DateTime? createdAt;
@@ -272,6 +292,8 @@ class AttendanceRecordListItemModel {
     this.manuallyAttendanceNotes,
     this.leaveId,
     required this.isLocked,
+    this.dataConfidence,
+    this.provisionalReason,
     this.lockedAt,
     this.lockedBy,
     this.createdAt,
@@ -285,6 +307,8 @@ class AttendanceRecordListItemModel {
     this.regularizationDetails,
     this.leave,
   });
+
+  bool get isProvisional => dataConfidence == 'provisional';
 
   factory AttendanceRecordListItemModel.fromJson(Map<String, dynamic> json) {
     final createdByRaw = json['created_by'];
@@ -311,6 +335,8 @@ class AttendanceRecordListItemModel {
       manuallyAttendanceNotes: json['manually_attendance_notes']?.toString(),
       leaveId: json['leave_id'] as int?,
       isLocked: json['is_locked'] as bool? ?? false,
+      dataConfidence: json['data_confidence']?.toString(),
+      provisionalReason: json['provisional_reason']?.toString(),
       lockedAt: json['locked_at'] == null
           ? null
           : DateTime.tryParse(json['locked_at'].toString()),
@@ -330,15 +356,8 @@ class AttendanceRecordListItemModel {
       designation: json['designation'] as String?,
       employeeDepartment: json['employee_department'] as String?,
       employeeLocation: json['employee_location'] as String?,
-      leaveDetails: json['leave_details'] is Map<String, dynamic>
-          ? AttendanceRecordLeaveDetailsModel.fromJson(json['leave_details'])
-          : null,
-      regularizationDetails:
-          json['regularization_details'] is Map<String, dynamic>
-          ? AttendanceRecordRegularizationDetailsModel.fromJson(
-              json['regularization_details'],
-            )
-          : null,
+      leaveDetails: _leaveDetails(json),
+      regularizationDetails: _regularizationDetails(json),
       leave:
           json['leave'] is Map<String, dynamic> &&
               (json['leave'] as Map).isNotEmpty
@@ -1131,6 +1150,10 @@ class BaseAttendanceDataModel {
   final String checkInLocation;
   final String checkOutLocation;
 
+  /// A request for this day that is still awaiting a decision.
+  final AttendanceRecordLeaveDetailsModel? leaveDetails;
+  final AttendanceRecordRegularizationDetailsModel? regularizationDetails;
+
   BaseAttendanceDataModel({
     required this.clockIn,
     required this.clockOut,
@@ -1142,6 +1165,8 @@ class BaseAttendanceDataModel {
     required this.notes,
     required this.checkInLocation,
     required this.checkOutLocation,
+    this.leaveDetails,
+    this.regularizationDetails,
   });
 
   factory BaseAttendanceDataModel.fromJson(Map<String, dynamic> json) {
@@ -1156,6 +1181,8 @@ class BaseAttendanceDataModel {
       notes: json['notes']?.toString() ?? '',
       checkInLocation: json['check_in_location']?.toString() ?? 'N/A',
       checkOutLocation: json['check_out_location']?.toString() ?? 'N/A',
+      leaveDetails: _leaveDetails(json),
+      regularizationDetails: _regularizationDetails(json),
     );
   }
 }
@@ -1174,6 +1201,8 @@ class DailyAttendanceDataModel extends BaseAttendanceDataModel {
     required super.notes,
     required super.checkInLocation,
     required super.checkOutLocation,
+    super.leaveDetails,
+    super.regularizationDetails,
     required this.lateHours,
   });
 
@@ -1190,6 +1219,8 @@ class DailyAttendanceDataModel extends BaseAttendanceDataModel {
       checkInLocation: json['check_in_location']?.toString() ?? 'N/A',
       checkOutLocation: json['check_out_location']?.toString() ?? 'N/A',
       lateHours: _asDouble(json['late_hours']),
+      leaveDetails: _leaveDetails(json),
+      regularizationDetails: _regularizationDetails(json),
     );
   }
 }
@@ -1206,8 +1237,6 @@ class WeeklyMonthlyAttendanceDataModel extends BaseAttendanceDataModel {
   // The raw values the report editor works from: the display fields above
   // (capitalised status, `HH:MM:SS` or `--:--:--`) can't be sent back.
 
-  /// The server sent the editing fields (older ones do not).
-  final bool canBeEdited;
   final bool hasRecord;
   final String? rawStatus;
   final bool isLocked;
@@ -1229,6 +1258,8 @@ class WeeklyMonthlyAttendanceDataModel extends BaseAttendanceDataModel {
     required super.notes,
     required super.checkInLocation,
     required super.checkOutLocation,
+    super.leaveDetails,
+    super.regularizationDetails,
     required this.date,
     required this.weekday,
     required this.dutyDurationHours,
@@ -1236,7 +1267,6 @@ class WeeklyMonthlyAttendanceDataModel extends BaseAttendanceDataModel {
     required this.isHoliday,
     required this.isNonWorkingDay,
     this.holidayInfo,
-    this.canBeEdited = false,
     this.hasRecord = false,
     this.rawStatus,
     this.isLocked = false,
@@ -1265,7 +1295,6 @@ class WeeklyMonthlyAttendanceDataModel extends BaseAttendanceDataModel {
       isHoliday: json['is_holiday'] as bool? ?? false,
       isNonWorkingDay: json['is_non_working_day'] as bool? ?? false,
       holidayInfo: json['holiday_info'],
-      canBeEdited: json.containsKey('has_record'),
       hasRecord: json['has_record'] == true,
       rawStatus: json['raw_status']?.toString(),
       isLocked: json['is_locked'] == true,
@@ -1273,6 +1302,130 @@ class WeeklyMonthlyAttendanceDataModel extends BaseAttendanceDataModel {
       leaveTypeName: json['leave_type_name']?.toString(),
       clockInHm: json['clock_in_hm']?.toString(),
       clockOutHm: json['clock_out_hm']?.toString(),
+      leaveDetails: _leaveDetails(json),
+      regularizationDetails: _regularizationDetails(json),
+    );
+  }
+}
+
+/// One device punch, as the daily report and a record's detail list it.
+class AttendancePunchModel {
+  final String time;
+  final String? dateTime;
+  final String? state;
+  final String? location;
+  final String? terminal;
+
+  const AttendancePunchModel({
+    required this.time,
+    this.dateTime,
+    this.state,
+    this.location,
+    this.terminal,
+  });
+
+  factory AttendancePunchModel.fromJson(Map<String, dynamic> json) {
+    return AttendancePunchModel(
+      time: json['time']?.toString() ?? '',
+      dateTime: json['date_time']?.toString(),
+      state: json['punch_state']?.toString(),
+      location: json['location']?.toString(),
+      terminal: json['terminal']?.toString(),
+    );
+  }
+
+  static List<AttendancePunchModel> listFrom(dynamic raw) =>
+      (raw as List? ?? const [])
+          .map((item) => AttendancePunchModel.fromJson(_asJsonMap(item)))
+          .toList(growable: false);
+}
+
+class AttendanceRecordShiftModel {
+  final String? startTime;
+  final String? endTime;
+  final bool isNightShift;
+  final bool is24HourShift;
+
+  /// No work schedule was found, so a default shift was assumed.
+  final bool isAssumed;
+
+  /// The punch times the day accepts.
+  final String? punchWindowStart;
+  final String? punchWindowEnd;
+
+  const AttendanceRecordShiftModel({
+    this.startTime,
+    this.endTime,
+    this.isNightShift = false,
+    this.is24HourShift = false,
+    this.isAssumed = false,
+    this.punchWindowStart,
+    this.punchWindowEnd,
+  });
+
+  factory AttendanceRecordShiftModel.fromJson(Map<String, dynamic> json) {
+    return AttendanceRecordShiftModel(
+      startTime: json['start_time']?.toString(),
+      endTime: json['end_time']?.toString(),
+      isNightShift: json['is_night_shift'] == true,
+      is24HourShift: json['is_24_hour_shift'] == true,
+      isAssumed: json['source'] == 'default',
+      punchWindowStart: json['punch_window_start']?.toString(),
+      punchWindowEnd: json['punch_window_end']?.toString(),
+    );
+  }
+}
+
+/// One attendance record with its punches (`attendance-records/{id}/detail/`).
+class AttendanceRecordDetailModel {
+  final String notes;
+  final String remarks;
+  final int totalPunches;
+  final List<AttendancePunchModel> punches;
+  final String? firstCheckIn;
+  final String? lastCheckOut;
+  final AttendanceRecordShiftModel? shift;
+
+  const AttendanceRecordDetailModel({
+    this.notes = '',
+    this.remarks = '',
+    this.totalPunches = 0,
+    this.punches = const [],
+    this.firstCheckIn,
+    this.lastCheckOut,
+    this.shift,
+  });
+
+  /// There is something to summarise: punches, or the record's own times.
+  bool get hasPunchData =>
+      punches.isNotEmpty || firstCheckIn != null || lastCheckOut != null;
+
+  factory AttendanceRecordDetailModel.fromJson(Map<String, dynamic> json) {
+    String text(String key) => json[key]?.toString().trim() ?? '';
+    String? firstOf(String first, String second) =>
+        json[first]?.toString() ?? json[second]?.toString();
+
+    // `diplay_notes` is the spelling the endpoint has always returned.
+    var notes = text('display_notes');
+    if (notes.isEmpty) notes = text('diplay_notes');
+    if (notes.isEmpty) notes = text('notes');
+    // The server heads the punch block even when there is nothing under it.
+    if (notes == 'Punches:') notes = '';
+
+    final punches = AttendancePunchModel.listFrom(json['punches']);
+    final shift = json['shift'];
+    return AttendanceRecordDetailModel(
+      notes: notes,
+      remarks: text('manually_attendance_notes'),
+      totalPunches: json['total_punches'] == null
+          ? punches.length
+          : _asInt(json['total_punches']),
+      punches: punches,
+      firstCheckIn: firstOf('first_check_in', 'check_in_time'),
+      lastCheckOut: firstOf('last_check_out', 'check_out_time'),
+      shift: shift is Map<String, dynamic>
+          ? AttendanceRecordShiftModel.fromJson(shift)
+          : null,
     );
   }
 }
@@ -1284,16 +1437,25 @@ class EmployeeDailyReportModel {
   final String weekday;
   final DailyAttendanceDataModel attendanceData;
 
+  /// The day's punches, or null when the server sends no punch block.
+  final List<AttendancePunchModel>? punches;
+
+  /// Why the punches could not be read, which is not the same as none.
+  final String? punchError;
+
   EmployeeDailyReportModel({
     required this.strictAttendanceMode,
     required this.employeeInfo,
     required this.date,
     required this.weekday,
     required this.attendanceData,
+    this.punches,
+    this.punchError,
   });
 
   factory EmployeeDailyReportModel.fromJson(Map<String, dynamic> json) {
     final reportDate = _asJsonMap(json['report_date']);
+    final punchDetails = json['punch_details'];
     return EmployeeDailyReportModel(
       strictAttendanceMode: json['strict_attendance_mode'] as bool? ?? false,
       employeeInfo: ReportEmployeeInfoModel.fromJson(
@@ -1304,6 +1466,12 @@ class EmployeeDailyReportModel {
       attendanceData: DailyAttendanceDataModel.fromJson(
         _asJsonMap(json['attendance_data']),
       ),
+      punches: punchDetails is Map
+          ? AttendancePunchModel.listFrom(punchDetails['all_punch_times'])
+          : null,
+      punchError: punchDetails is Map
+          ? punchDetails['punch_fetch_error']?.toString()
+          : null,
     );
   }
 }

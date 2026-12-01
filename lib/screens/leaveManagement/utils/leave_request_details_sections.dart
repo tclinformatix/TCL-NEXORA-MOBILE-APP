@@ -107,6 +107,7 @@ class _LeaveRequestDetailsSectionsState
           valueWidget: SolidColorChip(
             label: details.status,
             color: employeeLeaveStatusColor(details.status),
+            fontSize: Theme.of(context).textTheme.labelLarge?.fontSize,
           ),
         ),
         InfoRow(

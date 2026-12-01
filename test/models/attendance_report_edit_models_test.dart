@@ -35,33 +35,26 @@ void main() {
       });
 
       final day = report.attendance.single;
-      expect(day.canBeEdited, isTrue);
+      expect(day.hasRecord, isTrue);
       expect(day.rawStatus, 'on_leave');
       expect(day.isLocked, isTrue);
       expect(day.leaveId, 4);
       expect(report.leavePolicies.single.leaveType, 'Casual');
     });
 
-    test('a server without the editing fields offers no editing', () {
+    test('a server without the editing fields offers no record to edit', () {
       final day = WeeklyMonthlyAttendanceDataModel.fromJson({
         'date': '2026-11-10',
       });
-      expect(day.canBeEdited, isFalse);
+      expect(day.hasRecord, isFalse);
     });
   });
 
   group('lock reason', () {
-    final today = DateTime(2026, 11, 30, 15);
     String? reason(
       WeeklyMonthlyAttendanceDataModel day, {
       bool canUpdate = true,
-      bool canCreate = true,
-    }) => reportDayLockReason(
-      day,
-      canUpdate: canUpdate,
-      canCreate: canCreate,
-      today: today,
-    );
+    }) => reportDayLockReason(day, canUpdate: canUpdate);
 
     test('locked days and missing rights', () {
       expect(reason(_day()), isNull);
@@ -70,22 +63,15 @@ void main() {
         reason(_day(), canUpdate: false),
         'You do not have permission to update attendance',
       );
-      expect(
-        reason(_day({'has_record': false}), canCreate: false),
-        'You do not have permission to create attendance',
-      );
     });
 
-    test('a day without a record can be today but not later', () {
-      Map<String, dynamic> missing(String date) => {
-        'has_record': false,
-        'date': date,
-      };
-      expect(reason(_day(missing('2026-11-30'))), isNull);
-      expect(
-        reason(_day(missing('2026-12-01'))),
-        'Attendance cannot be entered for a future date',
-      );
+    test('a day without a record is never edited, whatever the date', () {
+      for (final date in ['2026-11-30', '2026-12-01']) {
+        expect(
+          reason(_day({'has_record': false, 'date': date})),
+          'No attendance record to edit',
+        );
+      }
     });
   });
 

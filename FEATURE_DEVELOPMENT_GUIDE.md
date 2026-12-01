@@ -2501,6 +2501,14 @@ is My Encashment Requests' with a company/employee scope, so the feature is most
 - **Audit module data** (`EmployeeEncashmentHistoryByIdData`) is parsed defensively from `model_name` and the employee's
   name (flat or nested) — the doc only says "same structure as all audit history by id responses".
 
+### Early payouts closed by payroll (synced 2026-12-01, API `5f61fb06`, web `534026891`)
+
+Paying a salary in full elsewhere (disbursement, emergency record) now closes an open early payout request for it:
+approved becomes `PAID`, draft / pending becomes `CANCELLED` (new status). `auto_closed_from` / `auto_closed_at` come on
+the list and details, and are cleared if payroll reverses. Both features mark it "via payroll" and the details page
+explains (`EarlyPayoutAutoClosedNotice`); `CANCELLED` is grey, not red. In the same sync the Salary Advance list's pay
+period **filter** sends `all_pay_periods=true`; the forms must not (they get only the periods an advance can recover from).
+
 ### My Early Payouts (`lib/screens/salaryAdvance/my_early_payouts_screen.dart`, `my_early_payout_details_screen.dart`)
 
 Self-service early payout against an approved payroll run (`my-payroll-payment-collection/` endpoints, HRM backend, permission
@@ -5136,11 +5144,12 @@ reloads the report and the records list behind it.
 - **What the report now sends** (weekly and monthly): per day `has_record`, `attendance_record_id`, `raw_status`, `is_locked`,
   `leave_id`, `leave_type_name`, `manually_attendance_notes`, `clock_in_hm`, `clock_out_hm`; and at the top
   `employee_eligible_leave_policies`. Edit from these — `status` / `clock_in` are display text (`Half Day`, `--:--:--`) and can't be
-  sent back. A server without `has_record` gets no Edit button.
-- **Who:** `manual-attendance` `create` / `update`, **not** `attendance-records`' own rights (`EmployeeReportAttendanceEditor`,
+  sent back. The Edit button needs at least one day with `has_record`.
+- **Who:** `manual-attendance` `update`, **not** `attendance-records`' own rights (`EmployeeReportAttendanceEditor`,
   implemented by `AttendanceRecordProvider` only). The Employee Details reports stay read-only, as on the web. A provider that checks
   two features in one bulk call must split the answers by `result.feature` — the action names collide.
-- **A day is locked** when: `is_locked`; it has a record and no `update`; it has none and no `create`; or it has none and is in the future.
+- **A day is locked** when: `is_locked`; it has no record; or there is no `update`. **Deliberately unlike the web** (user,
+  2026-12-01), which lets a "No Record" day be created from the report; Manual Attendance is where those are entered.
 - **Draft rules** (`models/attendance/attendance_report_edit_models.dart`, pure): absent / holiday / on leave carry no times; picking
   any other status fills the day's own times, else 09:00–18:00; identical in/out gets check-out +1 min (not at 23:59); on leave needs a
   leave type (the day's current one stays offered even when no longer eligible); every changed day needs a remark, its own or the shared one.
@@ -5153,6 +5162,18 @@ reloads the report and the records list behind it.
 
 Tests: `test/models/attendance_report_edit_models_test.dart`, `test/widgets/employee_attendance_edit_screen_test.dart`. Not run
 against a live backend.
+
+### Attendance record detail and pending requests (`lib/screens/attendance/`)
+
+Added 2026-12-01.
+
+- **Record detail:** tapping an Attendance Records card opens `AttendanceRecordDetailModal`, from
+  `GET attendance-records/{id}/detail/` (`punches`, `shift`, `first_check_in`, `last_check_out`, notes under `diplay_notes` /
+  `display_notes`, `manually_attendance_notes`). A bare `Punches:` heading counts as no notes.
+- **Pending requests:** list rows and report days (daily too) carry `leave_details` / `regularization_details`
+  `{applied_for_*, link}`. `PendingRequestChips` reads the id from the web link through `workspaceLink`.
+- The daily report also lists `punch_details`; a list row with `data_confidence: provisional` is marked as such.
+- A card with nothing to put in its menu has no menu button.
 
 ### Employee Workspace (`lib/screens/dashboards/`)
 

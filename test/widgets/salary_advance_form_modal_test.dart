@@ -128,6 +128,7 @@ class _FakeRepository implements SalaryAdvanceManagementRepository {
     String? payPeriodSearch,
     String? employeeId,
     Map<String, dynamic>? payPeriodPageParams,
+    bool allPayPeriods = false,
   }) async {
     if (payPeriod) payPeriodEmployeeIds.add(employeeId);
     return SalaryAdvanceUtilsResponse(
