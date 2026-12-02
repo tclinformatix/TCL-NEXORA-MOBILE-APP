@@ -1,7 +1,11 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
+import '../../../providers/notificationProviders/notifications_provider.dart';
+import '../../../routes/app_navigation.dart';
+import '../../../routes/app_routes.dart';
 import '../../../theme/app_theme.dart';
 import '../../../utils/name_utils.dart';
 import '../../../widgets/general/chips.dart';
@@ -93,7 +97,7 @@ class WorkspaceAvatar extends StatelessWidget {
 }
 
 /// The bar that never leaves: the drawer, what page this is (who you are, once
-/// the hero has scrolled away) and the approvals waiting.
+/// the hero has scrolled away), the notifications and the approvals waiting.
 class WorkspaceTopBar extends StatelessWidget {
   final ValueNotifier<bool> collapsed;
   final WorkspaceHeaderPerson person;
@@ -117,6 +121,7 @@ class WorkspaceTopBar extends StatelessWidget {
     );
     // Zero unless the page reaches behind the status bar.
     final inset = MediaQuery.paddingOf(context).top;
+    final unread = context.watch<NotificationsProvider?>()?.unreadCount ?? 0;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       // White status bar icons on the gradient, in either theme.
       value: AppTheme.statusBarStyle(Brightness.dark),
@@ -174,6 +179,20 @@ class WorkspaceTopBar extends StatelessWidget {
                           style: title,
                         ),
                 ),
+              ),
+            ),
+            IconButton(
+              tooltip: unread > 0
+                  ? 'Notifications, $unread unread'
+                  : 'Notifications',
+              color: Colors.white,
+              onPressed: () => AppNavigation.switchTo(AppRoutes.notifications),
+              icon: Badge(
+                isLabelVisible: unread > 0,
+                label: Text(unread > 99 ? '99+' : '$unread'),
+                backgroundColor: Colors.orange.shade800,
+                textColor: Colors.white,
+                child: const Icon(Icons.notifications_outlined),
               ),
             ),
             IconButton(

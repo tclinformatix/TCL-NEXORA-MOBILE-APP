@@ -43,7 +43,7 @@ class PermissionsProvider extends ChangeNotifier {
   // ── Live sync ──────────────────────────────────────────────────────────────
   //
   // The server pushes its permission version over a WebSocket
-  // (`PermissionVersionSocket`). While that channel works and the cached
+  // (`LiveSocket`). While that channel works and the cached
   // answers belong to the version it last reported, they are the truth:
   // `forceRefresh` checks are served from the cache and opening a screen asks
   // the server nothing. A new version re-reads everything cached, in the

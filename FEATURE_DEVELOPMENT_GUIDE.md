@@ -160,13 +160,14 @@ optionally a tabbed details page). This is the exact sequence used to build the 
 
 ### Live permission sync (built 2026-11-25)
 
-- **The server pushes, the app doesn't ask.** `PermissionVersionSocket` (`lib/services/permission_version_socket.dart`, `dart:io`
-  WebSocket) opens HRM's notifications socket — `ws(s)://<hrm host>/ws/notifications/?ticket=…`, the ticket from `POST
-  /auth/ws-ticket/` (single use, 60 s; never the access token in the URL) — and reads only `{"type": "permission_version",
-  "version": N}`, sent on every (re)connect and on any role / grant edit. It pings `{"action": "ping"}` every 25 s, drops a silent
-  connection and reconnects with a growing, jittered delay (2 → 60 s). The same socket carries notifications, if the app ever wants them.
-- **`PermissionSync`** (`widgets/general/`, wraps `MaterialApp`) runs it while someone is signed in and the app is in front; a
-  superuser gets none.
+- **The server pushes, the app doesn't ask.** `LiveSocket` (`lib/services/live_socket.dart`, `dart:io`
+  WebSocket; one per session, a `Provider<LiveSocket>` in `main.dart`) opens HRM's notifications socket — `ws(s)://<hrm host>/ws/notifications/?ticket=…`, the ticket from `POST
+  /auth/ws-ticket/` (single use, 60 s; never the access token in the URL) — and reads `{"type": "permission_version",
+  "version": N}` (sent on every (re)connect and on any role / grant edit) into `onVersion`. It pings `{"action": "ping"}` every 25 s, drops a silent
+  connection and reconnects with a growing, jittered delay (2 → 60 s). **The same socket carries the notifications** (see
+  "Push notifications and the notifications screen" below): everything else it receives is on `LiveSocket.messages`.
+- **`LiveSync`** (`widgets/general/`, wraps `MaterialApp`) runs it while someone is signed in and the app is in front. Superusers get
+  it too (they need no permissions, but they have notifications). It was `PermissionSync` / `PermissionVersionSocket` until 2026-12-02.
 - **`PermissionsProvider`** trusts its cache while the socket is up *and* the cache was read at the version last pushed *and* it is
   under 15 minutes old (a dated grant starts or ends without any write, so nothing is pushed). Then `forceRefresh` checks and
   `AppShell`'s `ensureLoaded(force: true)` make **no request**. A new version re-reads the feature list and every cached pair in the
@@ -305,38 +306,118 @@ Advances) already keeps its filters and needs nothing.
   capture) and `test/widgets/employee_list_navigation_state_test.dart` (the whole back journey) are the
   references; `test/widgets/navigation_state_test.dart` covers the mechanism.
 
-### Push notifications → opening a screen (planned, not built)
+### Push notifications and the notifications screen
 
-The backend and web use websockets for notifications; the app will get FCM. Opening a screen from a tap should
-reuse `AppNavigation`, not a second navigation mechanism. Design notes for when it is built:
+Built 2026-12-02. The server pushes through FCM; the app shows every push as a system notification in the
+tray (app in front, in the background or closed), keeps a notifications screen like the web's bell, and opens
+the page a notification's web link names. Backend: `HRM-API/notification/` (`utils/service.py`,
+`utils/devices.py`, `notification_viewset.py`).
 
-- **Payload contract, agreed with the backend before they ship it.** Send stable keys, not app route strings
-  (which can change). The backend already speaks `(group, feature)` pairs and `AppRoutes.resolveRoute(groupKey,
-  featureName)` maps them to routes, so a payload like `{group, feature, entity_id, company_id?}` covers most
-  cases. The app owns a *mapper* from payload → `(listRoute, detailsRoute?, args)`.
-- **Typed details arguments.** Many details routes take an `int` / `String` id, but some take an args object:
-  `LoanDetailsArgs`, `MyLoanDetailsArgs`, `SalaryIncrementDetailsArgs`, `TerminationDetailsArgs`,
-  `BonusRecordDetailsArgs`, `MyAdvanceDetailsArgs`, `SalaryAdvanceDetailsArgs`,
-  `EmployeeSalaryStructureDetailsArgs`, `WorkingLocationTransferDetailsArgs`, `EmployeePayItemDetailsArgs`. The
-  mapper has to construct these from payload fields, so check what each needs (often a `company_id` beside the
-  id) and put it in the payload.
-- **Opening.** For a details target: `AppNavigation.switchTo(listRoute)` then
-  `AppRoutes.navigatorKey.currentState?.pushNamed(detailsRoute, arguments: args)`. The stack is
-  `[list, details]`: back from details returns to the list, and back from the list returns to whatever the
-  user was doing before the tap (the list was recorded in the history). A cold start through a notification is
-  `[dashboard, list, details]`, which matches the "always start at the dashboard" rule.
-- **Three tap sources**, all funnelled into one handler: app terminated (`FirebaseMessaging.getInitialMessage`),
-  app in the background (`onMessageOpenedApp`), app in the foreground (the local-notification tap callback).
-- **A tap can arrive before the app is ready** (splash, auth, permissions still loading). Keep a *pending
-  target* slot on `AppNavigation` and consume it once the shell is up; if the user isn't authenticated, hold
-  it until sign-in or drop it. Don't navigate from inside the splash timer path.
-- **Check permission before opening** (look the feature up in `PermissionsProvider.features`). If the user has
-  lost access, fall back to the dashboard or `NotFoundScreen` instead of a screen the API will reject.
-- **Unsaved work.** `switchTo` clears the stack, so a tap while the user is mid-form discards that form. That
-  is acceptable for an explicit tap; for foreground messages show an in-app banner the user chooses to tap
-  rather than navigating automatically.
-- **History is in-memory only.** If the process is killed the trail is gone and the app starts at the
-  dashboard — expected, and a notification tap on a cold start rebuilds `[dashboard, list, details]`.
+**How the server works (read this before changing anything).**
+- A device is registered by the **login or token-refresh body**: `fcm_token`, `device_type`, `device_id`,
+  `device_name`, `app_version`. There is no register endpoint. The token is tied to the login session
+  (JWT `sid`); logout (`/auth/logout/`), password change or revocation switches it off, and a refresh
+  re-touches it (devices not refreshed within the refresh-token lifetime are skipped).
+- A push is `notification: {title, body}` (body cut at 100 chars) **plus** `data: {notification_id,
+  user_notification_id, notification_type, link}`, Android `channel_id: 'default'`. `link` is a full **web**
+  URL (`generate_link(path)`), empty when the sender had none.
+- REST (HRM `/api/service_notification/notification/`): `fetch-user-notifications/`,
+  `fetch-user-unread-notifications/` (page-numbered, `page`/`page_size`; the unread list's `count` is the bell),
+  `mark-as-read/` (PUT, **multipart form**, `notification_ids` = *user-notification* ids; "all" is
+  `mark_all=true` plus a blank id, because an empty id list is refused). **The REST lists know only pages**:
+  date, search and unread-first filters exist only on the socket (`ws/notifications/`).
+- Socket (`NotificationConsumer`): on connect it sends `{"type": "initial", "notifications": {…, "unread_count"}}`
+  (newest 20), then `permission_version`; a notification created for the user arrives as `{"type":
+  "new_notification", "notification": <the same row as REST>}`; `{"action": "fetch-notifications", page, page_size,
+  start_date, end_date (yyyy-MM-dd), unread_only, unread_first, search}` is answered by `{"type": "notifications",
+  "notifications": <a page, as REST>}`. **There is no request id**: answers come back in the order asked.
+  The web's own comments say `new_notification` does not always arrive, hence its 30 s poll.
+
+**Pieces** (`lib/services/push/`, `lib/routes/`, `lib/providers/notificationProviders/`):
+- `PushService` (device-level, created in `main()` outside `SessionScope`, `PushService.current`) owns the
+  token and the three message streams through a `PushTransport` seam (`FirebasePushTransport`; tests use a
+  fake). It implements `DeviceRegistration`, which `ApiService` (every token refresh) and `AuthRepository`
+  (sign-in, verify-email) call for the device fields; `confirmed()` records what the server accepted, so
+  `registrationStale()` knows when a refresh must carry the token again.
+- **Tray, by app state.** Background/closed: the *system* shows the server's `notification` block on the
+  `default` channel; the app only has to have created that channel (`NotificationService.initialize`, importance
+  max) and declared the default channel/icon/colour in `AndroidManifest.xml`. In front: FCM shows nothing, so
+  `PushService._foreground` posts the same notification through `NotificationService.showPush`
+  (flutter_local_notifications, `default` channel, `PushPayload` JSON as payload). A data-only message is
+  shown by `firebaseMessagingBackgroundHandler` (top-level, `@pragma('vm:entry-point')`).
+- **Taps** from all sources (`getInitialMessage`, `onMessageOpenedApp`, the local notification's response
+  callback, plus `getNotificationAppLaunchDetails`) reach `NotificationLinkRouter.open(PushPayload)`. A tap can
+  arrive before any session exists (splash, sign-in), so it only sets a **pending target**;
+  `AppNavigation.launch()` calls `consumePendingAfterLaunch()`, and the target is dropped after 15 minutes or
+  on sign-out. A target is opened as: no/unmappable link -> the notifications screen; a **detail** page ->
+  `pushNamed` over what is on screen (back returns to it); a **list** -> `AppNavigation.switchTo`.
+  Opening also marks the notification read (`NotificationLinkRouter.onOpened`, set by `PushSync`).
+- `PushSync` (`lib/widgets/general/push_sync.dart`, wraps `LiveSync` in `MyApp`) is the session-scoped glue:
+  after sign-in, when the token changes and on resume it asks `registrationStale()` and, if so,
+  `ApiService.refreshSession()` (a refresh carrying the token); it also refreshes the bell's count and gives the
+  router its download handler.
+- `NotificationsProvider` (session provider) holds the unread count and the All / Unread feeds, applies read
+  changes optimistically with rollback, drops answers to superseded requests (a generation counter per feed) and
+  refreshes whatever is loaded when a push arrives in front (`PushService.onReceived`). **Live socket**
+  (`live: LiveSocket.messages`): `initial` sets the unread count and catches up every loaded list (it is sent on every
+  reconnect, so a trip to the background or a dropped connection loses nothing); `new_notification` puts the row on top
+  of the lists it belongs in (deduplicated by id, honouring the date range), bumps the bell at once and then
+  re-reads the server's count, so the push and the socket both announcing the same notification cannot leave it
+  off by one. **Date range** (`NotificationRange`, `provider.range` / `setRange`, applies to both lists): changing it
+  drops what was loaded, so the screen calls `load` again; while it is set the unread list no longer sets the bell
+  (it is a subset).
+- `NotificationRepository.fetchPage(range:)` reads a range **over the socket** (`LiveSocket.request`, which waits up
+  to 12 s for a connection and for the answer; an answer that never comes closes the connection so a late one cannot
+  be taken for the next request's); no range goes over REST as before, so the plain lists need no socket. With no
+  connection the filtered list shows an error with Retry.
+- Screen: `NotificationsScreen` (`/notifications`, a top-level destination: `AppNavigation.switchTo`). All /
+  Unread via `CupertinoSlidingSegmentedControl`, grouped by day, infinite scroll, pull to refresh, Mark all as
+  read. A Filters icon (badge = dates set) opens the end drawer (`FeatureFilterDrawer`: Start Date, End Date, Reset
+  Filters) like other list pages. Style mapping (icon/colour by type and title wording) is the web's, in
+  `notification_widgets.dart`.
+- Entry points: the drawer's icon row under the branding header (theme switcher, settings, notifications, in
+  that order; `AppDrawer._buildQuickActions`, providers read nullable so it works wherever the drawer does) and a
+  bell with the unread badge beside the approvals button in `WorkspaceTopBar`.
+
+**Link mapping.** `AppLinks.resolve(link, apiHost:)` (`lib/routes/app_links.dart`) is the one mapper, shared
+with the Employee Workspace (`workspaceLink` is now a thin wrapper). Only path and query are read (the web host
+is irrelevant); the last segment is the record id and the one before it the page, a lone page name opens that
+list. Only `http(s)` or relative links are accepted (never `javascript:`/`intent:`/`file:`), links over 2048 chars
+are refused, and a `download-temp` link is followed **only** when it points at the app's own API host. To
+support a new notification link add its page to `_record` (detail, with the typed `*DetailsArgs` if the route
+takes one) and `_lists` (list) and extend `test/routes/app_links_test.dart`. Links the app cannot map
+(`payroll/payroll-approval?id=`, the working-location-transfer ones that are sent blank) fall back to opening the
+notifications screen.
+
+**Sessions.** The server's logout is what stops pushes to a device, so `AuthRepository.signOut` now calls
+`/auth/logout/` first (4 s cap, bearer sent by hand so an expired token cannot trigger the forced-logout path;
+one `refreshSession()` retry on 401) and clears local data regardless. `SessionScope.restart` also clears the
+pending tap and takes every notification out of the tray (`PushService.clearDelivered`). A push carries no
+user id, so a tap on one that belongs to another account on the same phone opens a page that API will refuse.
+
+**Firebase setup (not in the repo).** The app builds and runs without it; push is simply off
+(`PushService.isAvailable == false`, nothing is sent to the server). To turn it on:
+1. Register the Android app `com.tclinformatix.nexora` in the **same Firebase project the backend's service
+   account belongs to** (`FIREBASE_CONFIG` in HRM-API settings) and put `google-services.json` in
+   `android/app/`; the Gradle plugin is applied only when that file exists.
+2. iOS: add `GoogleService-Info.plist` to `ios/Runner`, enable the Push Notifications capability and upload an
+   APNs key to Firebase (`UIBackgroundModes: remote-notification` is already in `Info.plist`). Not built or
+   tried on iOS.
+3. Use `getToken()` / `onTokenRefresh` (deprecated in firebase_messaging 17 but **correct here**): the newer
+   `register()` / `onRegistered` return a Firebase Installation ID, not the registration token the backend
+   sends to. Firebase now recommends targeting a device by that Installation ID (FID) and calls the token
+   deprecated, but the token still works. Moving over means the backend sends with `fid=` (a newer Admin SDK) and
+   stores a new field, and the app sends `onRegistered`'s value beside `fcm_token` in the same login / refresh body;
+   do both sides together, never one.
+
+**Tests:** `test/routes/app_links_test.dart`, `test/routes/notification_link_router_test.dart`,
+`test/services/push_service_test.dart` (fake transport), `test/providers/notifications_provider_test.dart`,
+`test/widgets/notifications_screen_test.dart`, `test/widgets/notification_entry_points_test.dart`,
+`test/repositories/notification_repository_test.dart`, `test/services/live_socket_test.dart` (a local `HttpServer`
+socket), `test/widgets/live_sync_test.dart`;
+`FakeNotificationRepository` / `FakeThemeProvider` in `test/helpers/notification_fixtures.dart`, and
+`WorkspaceHarness` now provides a `NotificationsProvider` and theme. A real device with a real Firebase project
+is the only way to test the tray itself; it was not done.
 
 ---
 
@@ -1114,10 +1195,11 @@ app starts at the splash on a new navigator.
   logout" list.
 - **It will be disposed**, so cancel its timers, subscriptions and listeners in `dispose()`.
 - **Survives sign-out only what is made outside the scope** and passed with `.value`: `ThemeProvider` (theme and text
-  size are device preferences) and `NotificationService`.
+  size are device preferences), `NotificationService` and `PushService` (the push token belongs to the install).
 - **State outside the widget tree is not covered.** A `static` or top-level cache of session data has to be cleared in
-  `SessionScope.restart()` (as `PayrollDisbursementHandoff` is). Anything written to disk has to be cleared in
-  `AuthRepository.signOut`.
+  `SessionScope.restart()` (as `PayrollDisbursementHandoff` and the pending notification tap are). Anything written to
+  disk has to be cleared in `AuthRepository.signOut`, which also ends the login on the server (that is what stops
+  pushes to the device) and `restart()` clears the notification tray.
 - **`AppRoutes.navigatorKey` is replaced** on restart: read it where you use it, don't keep it in a field.
 - A request still in flight at sign-out can finish after its provider is disposed; in debug builds that can log a
   "used after being disposed" error. Its answer goes nowhere.
@@ -5184,11 +5266,14 @@ Gated by `analytics:view`; actions by their own permission.
 **ERP is used only for the Approval Center**: `/analytics/approvals/summary|queue/` merged with HRM
 `/dashboard/approvals/summary|queue/`. A queue row says where to POST `{comments}` (`actions`); use that, never build the path.
 The web's widget manifest is not read: every workspace widget needs only `analytics:view`. The queue's `deep_link` is a web path,
-mapped in `utils/workspace_deep_links.dart` (a page the app lacks stays unlinked, never guessed).
+mapped by `AppLinks` (`lib/routes/app_links.dart`, shared with push notifications; `utils/workspace_deep_links.dart`
+wraps it; a page the app lacks stays unlinked, never guessed).
 
 **Layout.** A fixed gradient bar, a hero that scrolls away (`NestedScrollView`) and five tabs (Overview, Attendance, Pay,
 Leave, Team). Each tab is a `WorkspaceTabView` (pull to refresh, optional pinned strip) and loads only when first opened.
-The FAB carries the tab's actions, hides while scrolling down, and on Overview waits until the quick actions have scrolled away.
+The FAB carries the tab's actions and hides while scrolling down; it returns on any scroll up, and on Overview waits only while the
+tab sits at its very top (a depth threshold would hide it again on the way back up through the quick actions). Fanned-out
+`ActionButton`s each take their own `color` (leave teal, regularize orange, attendance report blue).
 No `SliverOverlapAbsorber`: the tab bar heads the `NestedScrollView` body instead of being a sliver.
 
 **Patterns worth reusing.**

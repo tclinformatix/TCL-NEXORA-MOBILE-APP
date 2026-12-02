@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#FFFFFF</color>
+    <!-- Tints the small icon of a push the system shows (FCM default colour). -->
+    <color name="notification_accent">#604AE3</color>
 </resources>

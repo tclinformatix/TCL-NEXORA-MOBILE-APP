@@ -12,6 +12,7 @@ import '../models/user_model.dart';
 import '../utils/api_endpoints.dart';
 import '../utils/custom_debug_print.dart';
 import 'auth_storage.dart';
+import 'push/device_registration.dart';
 
 enum BackendSource {
   hrm,
@@ -73,8 +74,11 @@ class ApiService {
   final Dio _dio;
   final AuthStorage _authStorage;
   final StreamController<void> _forcedLogoutController = StreamController<void>.broadcast();
+  late final _AuthInterceptor _authInterceptor;
 
-  ApiService({required AuthStorage authStorage})
+  /// [device] gives the push token and device details a token refresh carries,
+  /// so the server keeps pushing to this device for as long as it is signed in.
+  ApiService({required AuthStorage authStorage, DeviceRegistration? device})
       : _authStorage = authStorage,
         _dio = Dio(
           BaseOptions(
@@ -86,14 +90,21 @@ class ApiService {
             },
           ),
         ) {
-    _dio.interceptors.add(
-      _AuthInterceptor(
-        dio: _dio,
-        authStorage: _authStorage,
-        onForcedLogout: _handleForcedLogout,
-      ),
+    _authInterceptor = _AuthInterceptor(
+      dio: _dio,
+      authStorage: _authStorage,
+      onForcedLogout: _handleForcedLogout,
+      device: device,
     );
+    _dio.interceptors.add(_authInterceptor);
   }
+
+  /// Gets a new access token now, rather than at the next 401. The refresh
+  /// also tells the server this device's push token, which is how a token that
+  /// changed while signed in reaches it. False when it could not be done; the
+  /// session is left as it is.
+  Future<bool> refreshSession() async =>
+      await _authInterceptor.refreshTokens() != null;
 
   Dio get dio => _dio;
 
@@ -287,6 +298,7 @@ class _AuthInterceptor extends Interceptor {
   final Dio _dio;
   final AuthStorage _authStorage;
   final Future<void> Function() _onForcedLogout;
+  final DeviceRegistration? _device;
   final Lock _refreshLock = Lock();
   Future<AuthTokens?>? _refreshing;
 
@@ -294,9 +306,11 @@ class _AuthInterceptor extends Interceptor {
     required Dio dio,
     required AuthStorage authStorage,
     required Future<void> Function() onForcedLogout,
+    DeviceRegistration? device,
   })  : _dio = dio,
         _authStorage = authStorage,
-        _onForcedLogout = onForcedLogout;
+        _onForcedLogout = onForcedLogout,
+        _device = device;
 
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) async {
@@ -338,7 +352,7 @@ class _AuthInterceptor extends Interceptor {
     }
 
     try {
-      final tokens = await _refreshTokens();
+      final tokens = await refreshTokens();
       if (tokens == null) {
         await _logout();
         handler.next(response);
@@ -356,7 +370,7 @@ class _AuthInterceptor extends Interceptor {
     }
   }
 
-  Future<AuthTokens?> _refreshTokens() async {
+  Future<AuthTokens?> refreshTokens() async {
     late Future<AuthTokens?> refreshFuture;
 
     await _refreshLock.synchronized(() async {
@@ -393,10 +407,14 @@ class _AuthInterceptor extends Interceptor {
         ),
       );
 
+      // The device's push token rides along, so the server records it under
+      // this session (and keeps it alive: a refresh is proof of life).
+      final device = await _device?.payload() ?? const <String, String>{};
       final res = await refreshDio.post<dynamic>(
         ApiEndpoints.tokenRefresh,
         data: {
           'refresh': refreshToken,
+          ...device,
         },
       );
 
@@ -412,6 +430,7 @@ class _AuthInterceptor extends Interceptor {
 
         final tokens = AuthTokens(access: access, refresh: newRefresh);
         await _authStorage.saveTokens(tokens);
+        _device?.confirmed(device);
         completer.complete(tokens);
         return;
       }

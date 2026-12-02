@@ -14,6 +14,14 @@ if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 }
 
+// Push notifications need the Firebase project's google-services.json in this
+// folder (Firebase console > Project settings > Your apps > Android, package
+// com.tclinformatix.nexora). Without it the app still builds and runs, with
+// push switched off, so the plugin is only applied when the file is there.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 android {
     namespace = "com.tclinformatix.nexora"
 //    compileSdk = flutter.compileSdkVersion

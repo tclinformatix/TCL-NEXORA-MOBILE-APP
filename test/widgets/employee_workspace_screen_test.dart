@@ -181,8 +181,8 @@ void main() {
   });
 
   group('floating button', () {
-    testWidgets('waits for the quick actions to scroll away, and steps aside '
-        'while scrolling down', (tester) async {
+    testWidgets('waits at the top of the overview, steps aside while scrolling '
+        'down, and stays for the whole way back up', (tester) async {
       await open(tester);
       final fab = find.byType(FloatingActionButton);
       final scroll = scrollOf(WorkspaceOverviewTab).first;
@@ -192,9 +192,41 @@ void main() {
       await tester.pumpAndSettle();
       expect(fab.hitTestable(), findsNothing);
 
+      // A short scroll up brings it, and scrolling on up past where the quick
+      // actions sit does not take it away again.
       await tester.drag(scroll, const Offset(0, 120));
       await tester.pumpAndSettle();
       expect(fab.hitTestable(), findsOneWidget);
+
+      for (var i = 0; i < 4; i++) {
+        await tester.drag(scroll, const Offset(0, 120));
+        await tester.pumpAndSettle();
+        expect(fab.hitTestable(), findsOneWidget);
+      }
+    });
+
+    testWidgets('fans out buttons in their own colors', (tester) async {
+      await open(tester);
+      final scroll = scrollOf(WorkspaceOverviewTab).first;
+      await tester.drag(scroll, const Offset(0, -900));
+      await tester.drag(scroll, const Offset(0, 120));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Open Actions'));
+      await tester.pumpAndSettle();
+
+      Color colorOf(String tooltip) => tester
+          .widget<Material>(
+            find
+                .descendant(
+                  of: find.byTooltip(tooltip),
+                  matching: find.byType(Material),
+                )
+                .first,
+          )
+          .color!;
+      expect(colorOf('Apply for leave'), Colors.teal);
+      expect(colorOf('Regularize attendance'), Colors.orange);
     });
 
     testWidgets("is there at once on another tab, with that tab's action", (

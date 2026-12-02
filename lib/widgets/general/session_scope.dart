@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:toastification/toastification.dart';
 
 import '../../routes/app_navigation.dart';
 import '../../routes/app_routes.dart';
+import '../../routes/notification_link_router.dart';
 import '../../screens/payroll/payroll_disbursement_handoff.dart';
+import '../../services/push/push_service.dart';
 
 /// Holds everything that belongs to one signed-in session.
 ///
@@ -27,6 +31,10 @@ class SessionScope extends StatelessWidget {
   static void restart() {
     AppNavigation.reset();
     PayrollDisbursementHandoff.clear();
+    // The previous account's notifications, and a tap on one that was waiting
+    // for a session, are not for whoever signs in next.
+    NotificationLinkRouter.clearPending();
+    unawaited(PushService.current?.clearDelivered());
     toastification.dismissAll(delayForAnimation: false);
     // The old navigator must not be carried over with its screens.
     AppRoutes.navigatorKey = GlobalKey<NavigatorState>();

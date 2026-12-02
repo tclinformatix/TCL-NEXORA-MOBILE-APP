@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/routes/navigation_history.dart';
 import 'package:nexora/routes/navigation_restorable.dart';
+import 'package:nexora/routes/notification_link_router.dart';
 
 /// Navigation between the app's top-level destinations (everything reachable
 /// from the drawer, plus the account-menu pages).
@@ -37,6 +38,10 @@ class AppNavigation {
     maxEntries: maxHistoryEntries,
   );
 
+  /// Whether a session is on screen: [launch] has run and the user has not
+  /// signed out since.
+  static bool get isLaunched => history.current != null;
+
   /// Lets a test supply light screens instead of `AppRoutes.routes`.
   @visibleForTesting
   static Map<String, WidgetBuilder>? routeTableOverride;
@@ -56,6 +61,9 @@ class AppNavigation {
       target.isSameAs(_dashboard) ? [_dashboard] : [_dashboard, target],
     );
     _show(target);
+    // A notification tapped while the app was closed or signed out is waiting
+    // for exactly this.
+    NotificationLinkRouter.consumePendingAfterLaunch();
   }
 
   /// Forgets the trail, e.g. on sign-out. Does not touch the stack; the

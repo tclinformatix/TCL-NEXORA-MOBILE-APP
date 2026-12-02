@@ -6,9 +6,9 @@ import 'package:nexora/providers/permissions_provider.dart';
 import 'package:nexora/routes/app_navigation.dart';
 import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/routes/navigation_history.dart';
-import 'package:nexora/services/permission_version_socket.dart';
+import 'package:nexora/services/live_socket.dart';
 import 'package:nexora/widgets/general/permission_reload.dart';
-import 'package:nexora/widgets/general/permission_sync.dart';
+import 'package:nexora/widgets/general/live_sync.dart';
 import 'package:provider/provider.dart';
 
 import '../helpers/permission_sync_fixtures.dart';
@@ -49,7 +49,7 @@ class _Auth extends ChangeNotifier implements AuthProvider {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-class _Socket extends PermissionVersionSocket {
+class _Socket extends LiveSocket {
   _Socket() : super(fetchTicket: () async => null, socketUri: (_) => Uri());
 
   final List<String> calls = [];
@@ -123,7 +123,7 @@ class _ScreenState extends State<_Screen> {
 }
 
 void main() {
-  group('PermissionSync', () {
+  group('LiveSync', () {
     late _Auth auth;
     late _Socket socket;
     late LivePermissions permissions;
@@ -140,7 +140,7 @@ void main() {
               value: permissions,
             ),
           ],
-          child: PermissionSync(socket: (_) => socket, child: const SizedBox()),
+          child: LiveSync(socket: (_) => socket, child: const SizedBox()),
         ),
       );
     }
@@ -181,11 +181,13 @@ void main() {
       expect(socket.calls, ['start', 'stop', 'start']);
     });
 
-    testWidgets('a superuser needs none', (tester) async {
+    testWidgets('a superuser gets it too, for the notifications', (
+      tester,
+    ) async {
       await pump(tester);
       auth.enter('admin', superUser: true);
 
-      expect(socket.calls, isEmpty);
+      expect(socket.calls, ['start']);
     });
 
     testWidgets('hands the versions to the permissions', (tester) async {

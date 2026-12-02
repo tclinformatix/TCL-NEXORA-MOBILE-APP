@@ -6,10 +6,24 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter/services.dart';
 import 'package:open_filex_plus/open_filex_plus.dart';
 
+import '../theme/app_theme.dart';
+import 'push/push_payload.dart';
+
 class NotificationService {
   final FlutterLocalNotificationsPlugin _plugin;
 
   static const MethodChannel _platformFilesChannel = MethodChannel('com.tclinformatix.nexora/files');
+
+  /// The channel the server's pushes name (`channel_id: 'default'`), and the one
+  /// the app shows them on while it is in front. It has to exist on the device
+  /// before a push arrives, or Android files the push under a quiet default.
+  static const String pushChannelId = 'default';
+  static const String pushChannelName = 'Notifications';
+  static const String pushChannelDescription =
+      'Approvals, requests and announcements from your organisation';
+
+  /// Called when a notification the app showed for a push is tapped.
+  Future<void> Function(PushPayload payload)? onPushTapped;
 
   NotificationService({FlutterLocalNotificationsPlugin? plugin})
       : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
@@ -28,6 +42,11 @@ class NotificationService {
       onDidReceiveNotificationResponse: (response) async {
         final payload = response.payload;
         if (payload == null || payload.isEmpty) return;
+        final push = PushPayload.decode(payload);
+        if (push != null) {
+          await onPushTapped?.call(push);
+          return;
+        }
         String path = payload;
         String? type;
 
@@ -58,6 +77,72 @@ class NotificationService {
       final androidPlugin = _plugin
           .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
       await androidPlugin?.createNotificationChannel(channel);
+      await androidPlugin?.createNotificationChannel(
+        const AndroidNotificationChannel(
+          pushChannelId,
+          pushChannelName,
+          description: pushChannelDescription,
+          importance: Importance.max,
+        ),
+      );
+    }
+  }
+
+  /// Puts a push notification in the system tray, as the system itself does
+  /// for one that arrives while the app is away. Tapping it reaches
+  /// [onPushTapped] with [payload].
+  Future<void> showPush(PushPayload payload) async {
+    final body = payload.body;
+    final androidDetails = AndroidNotificationDetails(
+      pushChannelId,
+      pushChannelName,
+      channelDescription: pushChannelDescription,
+      importance: Importance.max,
+      priority: Priority.high,
+      icon: 'ic_stat_notification',
+      color: AppTheme.primaryColor,
+      category: AndroidNotificationCategory.message,
+      autoCancel: true,
+      // A long message opens out in the shade instead of being cut off.
+      styleInformation: BigTextStyleInformation(body),
+    );
+    const iosDetails = DarwinNotificationDetails(
+      presentAlert: true,
+      presentSound: true,
+      presentBadge: true,
+    );
+    await _plugin.show(
+      id: payload.localId,
+      title: payload.title,
+      body: body,
+      notificationDetails: NotificationDetails(
+        android: androidDetails,
+        iOS: iosDetails,
+      ),
+      payload: payload.encode(),
+    );
+  }
+
+  /// The push the app was started by, when the user opened it from one of the
+  /// notifications [showPush] posted; null for any other start.
+  Future<PushPayload?> launchPush() async {
+    try {
+      final details = await _plugin.getNotificationAppLaunchDetails();
+      if (details?.didNotificationLaunchApp != true) return null;
+      return PushPayload.decode(details?.notificationResponse?.payload);
+    } on Object catch (error) {
+      debugPrint('NotificationService.launchPush: $error');
+      return null;
+    }
+  }
+
+  /// Takes every notification of the app out of the tray: after sign-out, when
+  /// they belong to someone who is no longer here.
+  Future<void> cancelAll() async {
+    try {
+      await _plugin.cancelAll();
+    } on Object catch (error) {
+      debugPrint('NotificationService.cancelAll: $error');
     }
   }
 

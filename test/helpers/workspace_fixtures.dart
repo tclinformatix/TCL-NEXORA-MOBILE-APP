@@ -8,11 +8,13 @@ import 'package:nexora/providers/common_properties_provider.dart';
 import 'package:nexora/providers/dashboardProviders/approval_center_provider.dart';
 import 'package:nexora/providers/dashboardProviders/workspace_org_chart_provider.dart';
 import 'package:nexora/providers/dashboardProviders/workspace_provider.dart';
+import 'package:nexora/providers/notificationProviders/notifications_provider.dart';
 import 'package:nexora/providers/permissions_provider.dart';
 import 'package:nexora/repositories/common_properties_repository.dart';
 import 'package:nexora/repositories/dashboardRepositories/workspace_repository.dart';
 import 'package:nexora/repositories/leaveManagementRepositories/my_leave_request_repository.dart';
 import 'package:nexora/routes/app_routes.dart';
+import 'package:nexora/theme/theme_provider.dart';
 import 'package:nexora/screens/dashboards/dashboard_analytics_screen.dart';
 import 'package:nexora/services/api_service.dart';
 import 'package:nexora/services/auth_storage.dart';
@@ -22,6 +24,7 @@ import 'package:toastification/toastification.dart';
 
 import 'my_advance_fixtures.dart'
     show FakeAuthProvider, FakePermissionsProvider;
+import 'notification_fixtures.dart';
 
 /// Tuesday, half way through the morning of a 10:00–18:00 shift.
 final workspaceNow = DateTime(2026, 12, 15, 11, 30);
@@ -547,14 +550,23 @@ class _DrawerAuthProvider extends FakeAuthProvider {
 class WorkspaceHarness {
   final FakeWorkspaceRepository repository;
   final FakePermissionsProvider permissions;
+  final FakeNotificationRepository notificationRepository;
   late final WorkspaceProvider workspace;
   late final ApprovalCenterProvider approvals;
+  late final NotificationsProvider notifications;
+  final FakeThemeProvider deviceTheme = FakeThemeProvider();
 
   WorkspaceHarness({
     FakeWorkspaceRepository? repository,
+    FakeNotificationRepository? notificationRepository,
     Set<String> denied = const {},
   }) : repository = repository ?? FakeWorkspaceRepository(),
+       notificationRepository =
+           notificationRepository ?? FakeNotificationRepository(),
        permissions = FakePermissionsProvider(denied: denied) {
+    notifications = NotificationsProvider(
+      repository: this.notificationRepository,
+    );
     workspace = WorkspaceProvider(
       repository: this.repository,
       leaveRepository: _FakeLeaveRepository(),
@@ -563,7 +575,11 @@ class WorkspaceHarness {
     approvals = ApprovalCenterProvider(repository: this.repository);
   }
 
-  Widget app({ThemeData? theme, Widget? home}) {
+  Widget app({
+    ThemeData? theme,
+    Widget? home,
+    Map<String, WidgetBuilder> routes = const {},
+  }) {
     final api = ApiService(authStorage: AuthStorage());
     return MultiProvider(
       providers: [
@@ -577,6 +593,8 @@ class WorkspaceHarness {
         ),
         ChangeNotifierProvider.value(value: workspace),
         ChangeNotifierProvider.value(value: approvals),
+        ChangeNotifierProvider.value(value: notifications),
+        ChangeNotifierProvider<ThemeProvider>.value(value: deviceTheme),
         ChangeNotifierProvider(
           create: (_) => WorkspaceOrgChartProvider(
             apiService: api,
@@ -589,6 +607,7 @@ class WorkspaceHarness {
           debugShowCheckedModeBanner: false,
           theme: theme,
           navigatorKey: AppRoutes.navigatorKey,
+          routes: routes,
           home: home ?? const DashboardAnalyticsScreen(),
         ),
       ),

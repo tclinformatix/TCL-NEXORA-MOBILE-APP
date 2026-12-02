@@ -6,6 +6,7 @@ import '../models/auth_models.dart';
 import '../models/user_model.dart';
 import '../services/api_service.dart';
 import '../services/auth_storage.dart';
+import '../services/push/device_registration.dart';
 import '../utils/api_endpoints.dart';
 import '../utils/api_exception.dart';
 import '../utils/custom_debug_print.dart';
@@ -29,10 +30,17 @@ class PasswordChangeRequiredException implements Exception {
 class AuthRepository {
   final ApiService _apiService;
   final AuthStorage _authStorage;
+  final DeviceRegistration? _device;
 
-  AuthRepository({required ApiService apiService, required AuthStorage authStorage})
-      : _apiService = apiService,
-        _authStorage = authStorage;
+  /// [device] adds this device's push token to a sign-in, so notifications
+  /// reach it from the first moment of the session.
+  AuthRepository({
+    required ApiService apiService,
+    required AuthStorage authStorage,
+    DeviceRegistration? device,
+  })  : _apiService = apiService,
+        _authStorage = authStorage,
+        _device = device;
 
 
   /// Verifies the email of a user with the given user ID and verification code.
@@ -41,11 +49,13 @@ class AuthRepository {
   /// [signIn] does, and clears the pending user ID storage.
   /// Otherwise, it throws an [ApiException] with the appropriate error message.
   Future<VerifyEmailResult> verifyEmail({required String userId, required String verificationCode}) async {
+    final device = await _device?.payload() ?? const <String, String>{};
     final response = await _apiService.post(
       ApiEndpoints.verifyEmail,
       data: {
         'user_id': userId,
         'verification_code': verificationCode,
+        ...device,
       },
       requiresAuth: false,
     );
@@ -55,6 +65,7 @@ class AuthRepository {
 
     if (response.statusCode! >= 200 && response.statusCode! < 300) {
       final result = VerifyEmailResult.fromJson(decoded);
+      _device?.confirmed(device);
       await _authStorage.saveTokens(result.tokens);
       await _authStorage.saveUser(result.user);
       await _authStorage.clearPendingUserId();
@@ -104,11 +115,13 @@ class AuthRepository {
   /// [PasswordChangeRequiredException].
   /// Otherwise, it throws an [ApiException] with the appropriate error message.
   Future<LoginResult> signIn({required String identifier, required String password}) async {
+    final device = await _device?.payload() ?? const <String, String>{};
     final response = await _apiService.post(
       ApiEndpoints.login,
       data: {
         'identifier': identifier,
         'password': password,
+        ...device,
       },
       requiresAuth: false,
     );
@@ -139,6 +152,7 @@ class AuthRepository {
     if (response.statusCode! >= 200 && response.statusCode! < 300) {
       try {
         final result = LoginResult.fromJson(decoded);
+        _device?.confirmed(device);
 
         await _authStorage.saveTokens(result.tokens);
 
@@ -333,9 +347,45 @@ class AuthRepository {
     return token != null && token.isNotEmpty;
   }
 
-  /// Signs out the current user by clearing the tokens and user data from the storage.
+  /// Signs out the current user: ends the login on the server, then clears the
+  /// tokens and user data from the storage.
+  ///
+  /// Ending the login is what stops the server pushing this account's
+  /// notifications to this device, so it is tried first. It is not waited on for
+  /// long, and a failure (no network, a session already over) never keeps the
+  /// user signed in here.
   Future<void> signOut() async {
+    try {
+      await _endServerSession().timeout(const Duration(seconds: 4));
+    } on Object catch (error) {
+      customDebugPrint('Server logout skipped: $error');
+    }
     await _authStorage.clearAll();
+  }
+
+  /// Asks the server to end this login. An expired access token is replaced
+  /// once and the call repeated. The bearer header is sent by hand: a rejected
+  /// token must not sign the user out through the interceptor halfway through
+  /// signing out.
+  Future<void> _endServerSession() async {
+    Future<int?> attempt() async {
+      final access = await _authStorage.readAccessToken();
+      final refresh = await _authStorage.readRefreshToken();
+      if (access == null || access.isEmpty) return null;
+      final response = await _apiService.dio.post<dynamic>(
+        ApiEndpoints.logout,
+        data: {if (refresh != null && refresh.isNotEmpty) 'refresh': refresh},
+        options: Options(
+          headers: {'Authorization': 'Bearer $access'},
+          extra: const {'requiresAuth': false},
+        ),
+      );
+      return response.statusCode;
+    }
+
+    if (await attempt() == 401 && await _apiService.refreshSession()) {
+      await attempt();
+    }
   }
 
   /// Safely decodes the JSON response body.

@@ -36,6 +36,15 @@ class ApiEndpoints {
   static const String validateToken =
       '$authBaseUrl/service/service-validate-token/';
 
+  // The signed-in user's notifications (the web's bell and /notifications).
+  static const String notificationBaseUrl = '/service_notification/notification';
+  static const String userNotifications =
+      '$notificationBaseUrl/fetch-user-notifications/';
+  static const String userUnreadNotifications =
+      '$notificationBaseUrl/fetch-user-unread-notifications/';
+  static const String markNotificationsRead =
+      '$notificationBaseUrl/mark-as-read/';
+
   // Permission endpoints
   static const String permissionBaseUrl = '/service_permission';
 

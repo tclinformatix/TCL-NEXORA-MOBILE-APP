@@ -58,9 +58,9 @@ class _DashboardAnalyticsScreenState extends State<DashboardAnalyticsScreen>
   /// sits on what they are reading towards.
   final _fabShown = ValueNotifier<bool>(true);
 
-  /// How far the overview scrolls before its quick actions are out of sight and
-  /// the floating button takes over from them.
-  static const _quickActionsGone = 280.0;
+  /// How far the overview is scrolled. At rest at the top, its quick actions
+  /// sit right there and the floating button waits; anywhere else it comes with
+  /// the first scroll up and stays until the reader scrolls down again.
   double _overviewOffset = 0;
   bool _scrollingDown = false;
   int _tab = 0;
@@ -127,8 +127,7 @@ class _DashboardAnalyticsScreenState extends State<DashboardAnalyticsScreen>
 
   void _updateFab() {
     final onOverview = _tab == WorkspaceTab.overview.index;
-    _fabShown.value =
-        !_scrollingDown && (!onOverview || _overviewOffset > _quickActionsGone);
+    _fabShown.value = !_scrollingDown && (!onOverview || _overviewOffset > 0);
   }
 
   /// Follows the vertical scrolling of the tab on show.
@@ -336,17 +335,20 @@ class _DashboardAnalyticsScreenState extends State<DashboardAnalyticsScreen>
   /// The tab's actions, kept within reach however far it has scrolled.
   Widget _buildFab(WorkspaceProvider workspace) {
     final tab = WorkspaceTab.values[_tab];
+    // Each action keeps its own color, so the fanned-out buttons tell apart.
     final apply = (
       'Apply for leave',
       Icons.event_available_rounded,
+      Colors.teal,
       () => openLeaveRequestForm(context),
     );
     final regularize = (
       'Regularize attendance',
       Icons.edit_calendar_rounded,
+      Colors.orange,
       () => openRegularizationForm(context),
     );
-    final actions = <(String, IconData, VoidCallback)>[
+    final actions = <(String, IconData, Color, VoidCallback)>[
       ...switch (tab) {
         WorkspaceTab.overview => [
           if (workspace.canApplyLeave) apply,
@@ -358,6 +360,7 @@ class _DashboardAnalyticsScreenState extends State<DashboardAnalyticsScreen>
             (
               'Download attendance report',
               Icons.picture_as_pdf_rounded,
+              Colors.blue,
               () => showAttendanceReportSheet(context),
             ),
         ],
@@ -365,6 +368,7 @@ class _DashboardAnalyticsScreenState extends State<DashboardAnalyticsScreen>
           (
             'My payslips',
             Icons.receipt_long_rounded,
+            Colors.green,
             () => showPayslipsSheet(context),
           ),
         ],
@@ -377,7 +381,7 @@ class _DashboardAnalyticsScreenState extends State<DashboardAnalyticsScreen>
       [] => const SizedBox.shrink(),
       [final only] => FloatingActionButton(
         tooltip: only.$1,
-        onPressed: only.$3,
+        onPressed: only.$4,
         child: Icon(only.$2),
       ),
       _ => ExpandableFab(
@@ -386,7 +390,8 @@ class _DashboardAnalyticsScreenState extends State<DashboardAnalyticsScreen>
             ActionButton(
               tooltip: action.$1,
               icon: action.$2,
-              onPressed: action.$3,
+              color: action.$3,
+              onPressed: action.$4,
             ),
         ],
       ),

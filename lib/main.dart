@@ -23,7 +23,13 @@ import 'package:nexora/repositories/assetManagementRepositories/asset_maintenanc
 import 'package:nexora/repositories/assetManagementRepositories/asset_meter_reading_repository.dart';
 import 'package:nexora/repositories/assetManagementRepositories/asset_repository.dart';
 import 'package:nexora/providers/permissions_provider.dart';
-import 'package:nexora/widgets/general/permission_sync.dart';
+import 'package:nexora/widgets/general/live_sync.dart';
+import 'package:nexora/widgets/general/push_sync.dart';
+import 'package:nexora/providers/notificationProviders/notifications_provider.dart';
+import 'package:nexora/repositories/notification_repository.dart';
+import 'package:nexora/services/live_socket.dart';
+import 'package:nexora/services/push/push_service.dart';
+import 'package:nexora/services/push/push_transport.dart';
 import 'package:nexora/providers/common_properties_provider.dart';
 import 'package:nexora/providers/profile_provider.dart';
 import 'package:nexora/providers/dashboardProviders/approval_center_provider.dart';
@@ -292,6 +298,19 @@ Future<void> main() async {
   }
   await notificationService.requestPermissions();
 
+  // Push notifications belong to the device, so, like the theme, the service is
+  // made here and outlives every session. With no Firebase project behind the
+  // build it stays off and the rest of the app is unaffected.
+  final pushService = PushService(
+    transport: FirebasePushTransport(),
+    notifications: notificationService,
+  );
+  try {
+    await pushService.initialize();
+  } catch (e) {
+    debugPrint('PushService failed to initialize: $e');
+  }
+
   // A device preference, so it is made here, outside the session: signing out
   // must not reload it.
   final themeProvider = ThemeProvider();
@@ -303,9 +322,12 @@ Future<void> main() async {
         ChangeNotifierProvider.value(value: themeProvider),
         Provider(create: (_) => AuthStorage()),
         Provider.value(value: notificationService),
+        Provider.value(value: pushService),
         Provider(
-          create: (context) =>
-              ApiService(authStorage: context.read<AuthStorage>()),
+          create: (context) => ApiService(
+            authStorage: context.read<AuthStorage>(),
+            device: context.read<PushService>(),
+          ),
           dispose: (_, apiService) => apiService.dispose(),
         ),
         Provider(
@@ -318,6 +340,7 @@ Future<void> main() async {
           create: (context) => AuthRepository(
             apiService: context.read<ApiService>(),
             authStorage: context.read<AuthStorage>(),
+            device: context.read<PushService>(),
           ),
         ),
         Provider(
@@ -862,6 +885,23 @@ Future<void> main() async {
           create: (context) => AuthProvider(
             authRepository: context.read<AuthRepository>(),
             apiService: context.read<ApiService>(),
+          ),
+        ),
+        Provider<LiveSocket>(
+          create: (context) => LiveSocket.of(context.read<ApiService>()),
+          dispose: (_, socket) => socket.dispose(),
+        ),
+        Provider(
+          create: (context) => NotificationRepository(
+            apiService: context.read<ApiService>(),
+            live: context.read<LiveSocket>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => NotificationsProvider(
+            repository: context.read<NotificationRepository>(),
+            pushes: context.read<PushService>().onReceived,
+            live: context.read<LiveSocket>().messages,
           ),
         ),
         ChangeNotifierProvider(
@@ -1748,7 +1788,8 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final themeProvider = context.watch<ThemeProvider>();
 
-    return PermissionSync(
+    return PushSync(
+      child: LiveSync(
       child: ToastificationWrapper(
         child: MaterialApp(
           title: 'Nexora',
@@ -1769,6 +1810,7 @@ class MyApp extends StatelessWidget {
             child: _TextScaleOverride(child: _KeyboardAvoider(child: child)),
           ),
         ),
+      ),
       ),
     );
   }

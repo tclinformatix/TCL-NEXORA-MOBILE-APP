@@ -6,9 +6,11 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_app_minimizer_plus/flutter_app_minimizer_plus.dart';
 import 'package:nexora/providers/common_properties_provider.dart';
+import 'package:nexora/providers/notificationProviders/notifications_provider.dart';
 import 'package:nexora/providers/permissions_provider.dart';
 import 'package:nexora/routes/app_navigation.dart';
 import 'package:nexora/theme/app_theme.dart';
+import 'package:nexora/theme/theme_provider.dart';
 import 'package:nexora/utils/name_utils.dart';
 import 'package:nexora/widgets/dialogs/confirmation_dialogs.dart';
 import 'package:nexora/widgets/general/text_item_display_widgets.dart';
@@ -911,6 +913,64 @@ class _AppDrawerState extends State<AppDrawer> {
     );
   }
 
+  /// Theme, settings and notifications, a thumb's reach from the top of the
+  /// drawer. Each reads its provider if there is one, so the row works wherever
+  /// the drawer does.
+  Widget _buildQuickActions(BuildContext context) {
+    final theme = context.watch<ThemeProvider?>();
+    final unread = context.watch<NotificationsProvider?>()?.unreadCount ?? 0;
+    final dark = theme?.isDarkMode ?? false;
+    final onNotifications = widget.currentRoute == AppRoutes.notifications;
+    final onSettings = widget.currentRoute == AppRoutes.settings;
+
+    Widget action({
+      required String tooltip,
+      required Widget icon,
+      required VoidCallback onPressed,
+      bool selected = false,
+    }) => IconButton.filledTonal(
+      tooltip: tooltip,
+      onPressed: onPressed,
+      isSelected: selected,
+      icon: icon,
+    );
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: [
+          if (theme != null)
+            action(
+              tooltip: dark ? 'Switch to light theme' : 'Switch to dark theme',
+              icon: Icon(
+                dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+              ),
+              onPressed: () => theme.toggleTheme(!dark),
+            ),
+          action(
+            tooltip: 'Settings',
+            selected: onSettings,
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: () => _navigate(context, AppRoutes.settings),
+          ),
+          action(
+            tooltip: unread > 0
+                ? 'Notifications, $unread unread'
+                : 'Notifications',
+            selected: onNotifications,
+            icon: Badge(
+              isLabelVisible: unread > 0,
+              label: Text(unread > 99 ? '99+' : '$unread'),
+              child: const Icon(Icons.notifications_outlined),
+            ),
+            onPressed: () => _navigate(context, AppRoutes.notifications),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildUserAvatar(BuildContext context, String name, String? photoUrl) {
     final initials = getInitials(name);
 
@@ -1147,6 +1207,7 @@ class _AppDrawerState extends State<AppDrawer> {
             child: Column(
               children: [
                 _buildBrandingHeader(context, commonProperties),
+                _buildQuickActions(context),
                 const Divider(height: 1),
                 Expanded(
                   child: SingleChildScrollView(

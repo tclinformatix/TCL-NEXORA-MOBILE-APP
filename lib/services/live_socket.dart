@@ -7,23 +7,39 @@ import 'dart:math' show Random, min;
 import '../utils/api_endpoints.dart';
 import 'api_service.dart';
 
-/// The HRM notifications socket, listened to for one thing: the global
-/// permission version.
+/// The live connection could not do what was asked: it is off, never opened,
+/// closed meanwhile, or the server did not answer.
+class LiveSocketException implements Exception {
+  final String message;
+
+  const LiveSocketException(this.message);
+
+  @override
+  String toString() => message;
+}
+
+/// The HRM server's live socket (`/ws/notifications/`), one per signed-in
+/// session. The same connection carries two things:
 ///
-/// The server sends `{"type": "permission_version", "version": n}` when a
-/// socket connects and again whenever any role or grant changes. Everything
-/// else on the socket (notifications) is ignored.
+/// - **The permission version.** `{"type": "permission_version", "version": n}`
+///   when the socket connects and again whenever any role or grant changes,
+///   handed to [onVersion].
+/// - **Notifications.** `initial` (the newest ones and the unread count, sent on
+///   every connect) and `new_notification` (one that was just sent to this user)
+///   arrive on [messages]. [request] asks it a question (`fetch-notifications`,
+///   the only way to filter by date) and returns the reply.
 ///
 /// The credential in the URL is a one-minute, single-use ticket, never the
 /// access token. A `ping` every [heartbeat] keeps proxies from closing an idle
 /// socket, and a silent one is treated as dead. A dropped socket reconnects
 /// with a growing delay for as long as [start] stands.
-class PermissionVersionSocket {
-  PermissionVersionSocket({
+class LiveSocket {
+  LiveSocket({
     required Future<String?> Function() fetchTicket,
     required Uri Function(String ticket) socketUri,
     Future<WebSocket> Function(Uri uri)? connect,
     this.heartbeat = const Duration(seconds: 25),
+    this.requestTimeout = const Duration(seconds: 12),
     this.retryDelays = const [
       Duration(seconds: 2),
       Duration(seconds: 5),
@@ -38,7 +54,7 @@ class PermissionVersionSocket {
        _random = random ?? Random();
 
   /// The socket of the HRM backend, signed in through [api].
-  factory PermissionVersionSocket.of(ApiService api) => PermissionVersionSocket(
+  factory LiveSocket.of(ApiService api) => LiveSocket(
     fetchTicket: () async {
       // Through ApiService, so an expired access token is refreshed first.
       final response = await api.post(
@@ -76,6 +92,9 @@ class PermissionVersionSocket {
   final Future<WebSocket> Function(Uri uri) _connectSocket;
   final Random _random;
   final Duration heartbeat;
+
+  /// How long [request] waits for a connection, and then for the answer.
+  final Duration requestTimeout;
   final List<Duration> retryDelays;
 
   /// A version arrived: the connection is working and this is the server's now.
@@ -83,6 +102,14 @@ class PermissionVersionSocket {
 
   /// The connection that delivered versions is gone; changes would be missed.
   void Function()? onDisconnected;
+
+  final StreamController<Map<String, dynamic>> _messages =
+      StreamController<Map<String, dynamic>>.broadcast();
+
+  /// Requests sent and not yet answered, oldest first: the server answers in
+  /// the order it was asked.
+  final List<_Pending> _pending = [];
+  final List<Completer<void>> _openWaiters = [];
 
   bool _wanted = false;
 
@@ -98,6 +125,13 @@ class PermissionVersionSocket {
 
   bool get isStarted => _wanted;
 
+  /// Whether a connection is open right now.
+  bool get isOpen => _socket != null;
+
+  /// What the server sends besides pongs and the permission version
+  /// (`initial`, `new_notification`, …), as it arrives.
+  Stream<Map<String, dynamic>> get messages => _messages.stream;
+
   void start() {
     if (_wanted) return;
     _wanted = true;
@@ -109,7 +143,70 @@ class PermissionVersionSocket {
     if (!_wanted) return;
     _wanted = false;
     _close();
+    _failWaiters('Live updates are off.');
     onDisconnected?.call();
+  }
+
+  /// Ends it for good: the owner is going away.
+  void dispose() {
+    stop();
+    unawaited(_messages.close());
+  }
+
+  /// Sends [payload] and returns the server's next message of type [reply].
+  ///
+  /// Waits for the connection to open (it may be on its way back after a drop).
+  /// The server has no request ids, so the answers are matched in order, and an
+  /// answer that never comes ends the connection: a late one would be taken for
+  /// the next request's.
+  Future<Map<String, dynamic>> request(
+    Map<String, dynamic> payload, {
+    String reply = 'notifications',
+  }) async {
+    if (!_wanted) throw const LiveSocketException('Live updates are off.');
+    await _untilOpen();
+    final socket = _socket;
+    if (socket == null) {
+      throw const LiveSocketException('The live connection is not open.');
+    }
+    final pending = _Pending(reply);
+    _pending.add(pending);
+    socket.add(jsonEncode(payload));
+    try {
+      return await pending.completer.future.timeout(requestTimeout);
+    } on TimeoutException {
+      _pending.remove(pending);
+      _drop(_session);
+      throw const LiveSocketException('The server did not answer in time.');
+    }
+  }
+
+  Future<void> _untilOpen() async {
+    if (_socket != null) return;
+    final waiter = Completer<void>();
+    _openWaiters.add(waiter);
+    try {
+      await waiter.future.timeout(requestTimeout);
+    } on TimeoutException {
+      _openWaiters.remove(waiter);
+      throw const LiveSocketException('It did not open in time.');
+    }
+  }
+
+  void _failWaiters(String why) {
+    final waiters = List.of(_openWaiters);
+    _openWaiters.clear();
+    for (final waiter in waiters) {
+      waiter.completeError(LiveSocketException(why));
+    }
+  }
+
+  void _failPending(String why) {
+    final pending = List.of(_pending);
+    _pending.clear();
+    for (final request in pending) {
+      request.completer.completeError(LiveSocketException(why));
+    }
   }
 
   Future<void> _connect() async {
@@ -141,8 +238,13 @@ class PermissionVersionSocket {
         cancelOnError: true,
       );
       _heartbeatTimer = Timer.periodic(heartbeat, (_) => _beat(session));
+      final waiters = List.of(_openWaiters);
+      _openWaiters.clear();
+      for (final waiter in waiters) {
+        waiter.complete();
+      }
     } catch (error) {
-      log('$error', name: 'PermissionVersionSocket');
+      log('$error', name: 'LiveSocket');
       if (session == _session) _scheduleRetry();
     }
   }
@@ -153,11 +255,23 @@ class PermissionVersionSocket {
     if (data is! String) return;
     try {
       final message = jsonDecode(data);
-      if (message is! Map || message['type'] != 'permission_version') return;
-      final version = message['version'];
-      if (version is num) onVersion?.call(version.toInt());
+      if (message is! Map) return;
+      final type = message['type'];
+      if (type == 'pong') return;
+      if (type == 'permission_version') {
+        final version = message['version'];
+        if (version is num) onVersion?.call(version.toInt());
+        return;
+      }
+      final map = message.cast<String, dynamic>();
+      final at = _pending.indexWhere((request) => request.reply == type);
+      if (at >= 0) {
+        _pending.removeAt(at).completer.complete(map);
+      } else if (!_messages.isClosed) {
+        _messages.add(map);
+      }
     } on FormatException {
-      // Not ours to judge: only the version message matters here.
+      // Not ours to judge: only the messages above matter here.
     }
   }
 
@@ -195,5 +309,14 @@ class PermissionVersionSocket {
     _subscription = null;
     unawaited(_socket?.close().catchError((Object _) {}));
     _socket = null;
+    _failPending('The live connection closed.');
   }
+}
+
+class _Pending {
+  final String reply;
+  final Completer<Map<String, dynamic>> completer =
+      Completer<Map<String, dynamic>>();
+
+  _Pending(this.reply);
 }
