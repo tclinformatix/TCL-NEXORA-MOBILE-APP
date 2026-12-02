@@ -9,25 +9,25 @@ import 'package:nexora/services/push/push_transport.dart';
 
 class _FakeTransport implements PushTransport {
   bool configured = true;
-  String? currentToken = 'token-1';
+  String? currentFid = 'fid-1';
   PushMessage? launch;
-  bool slowToken = false;
+  bool slowFid = false;
 
   final foreground = StreamController<PushMessage>.broadcast();
   final opened = StreamController<PushMessage>.broadcast();
-  final refreshes = StreamController<String>.broadcast();
+  final registered = StreamController<String>.broadcast();
 
   @override
   Future<bool> start() async => configured;
 
   @override
-  Future<String?> token() async {
-    if (slowToken) await Completer<void>().future;
-    return currentToken;
+  Future<String?> fid() async {
+    if (slowFid) await Completer<void>().future;
+    return currentFid;
   }
 
   @override
-  Stream<String> get tokenRefreshes => refreshes.stream;
+  Stream<String> get registrations => registered.stream;
 
   @override
   Stream<PushMessage> get foregroundMessages => foreground.stream;
@@ -88,13 +88,13 @@ void main() {
   late List<PushPayload> opened;
   late PushService service;
 
-  PushService build({Duration tokenTimeout = const Duration(seconds: 5)}) =>
+  PushService build({Duration fidTimeout = const Duration(seconds: 5)}) =>
       PushService(
         transport: transport,
         notifications: notifications,
         identity: _identity(),
         onOpen: opened.add,
-        tokenTimeout: tokenTimeout,
+        fidTimeout: fidTimeout,
       );
 
   setUp(() {
@@ -201,11 +201,11 @@ void main() {
   });
 
   group('the device the server pushes to', () {
-    test('is described by its token and its install', () async {
+    test('is described by its FID and its install', () async {
       await service.initialize();
       final payload = await service.payload();
       expect(payload, {
-        'fcm_token': 'token-1',
+        'fid': 'fid-1',
         'device_type': 'android',
         'device_id': payload['device_id'],
         'device_name': 'Pixel 9',
@@ -216,19 +216,16 @@ void main() {
       expect((await service.payload())['device_id'], payload['device_id']);
     });
 
-    test(
-      'has nothing to say while there is no token, and never hangs',
-      () async {
-        await service.initialize();
-        transport.currentToken = null;
-        expect(await service.payload(), isEmpty);
+    test('has nothing to say while there is no FID, and never hangs', () async {
+      await service.initialize();
+      transport.currentFid = null;
+      expect(await service.payload(), isEmpty);
 
-        transport.slowToken = true;
-        service = build(tokenTimeout: const Duration(milliseconds: 20));
-        await service.initialize();
-        expect(await service.payload(), isEmpty);
-      },
-    );
+      transport.slowFid = true;
+      service = build(fidTimeout: const Duration(milliseconds: 20));
+      await service.initialize();
+      expect(await service.payload(), isEmpty);
+    });
 
     test('is told to the server until a call confirms it', () async {
       await service.initialize();
@@ -237,16 +234,16 @@ void main() {
       service.confirmed(await service.payload());
       expect(await service.registrationStale(), isFalse);
 
-      // A new token makes it stale again.
-      transport.currentToken = 'token-2';
+      // A new FID makes it stale again.
+      transport.currentFid = 'fid-2';
       expect(await service.registrationStale(), isTrue);
     });
 
-    test('a new token asks for it to be sent', () async {
+    test('a new FID asks for it to be sent', () async {
       var asked = 0;
       await service.initialize();
-      service.onTokenChanged = () => asked++;
-      transport.refreshes.add('token-2');
+      service.onFidChanged = () => asked++;
+      transport.registered.add('fid-2');
       await pumpEventQueue();
       expect(asked, 1);
     });

@@ -50,7 +50,7 @@ class _PushSyncState extends State<PushSync> with WidgetsBindingObserver {
     _notifications = context.read<NotificationsProvider?>();
     _downloads = context.read<DownloadManager?>();
 
-    _push?.onTokenChanged = _syncRegistration;
+    _push?.onFidChanged = _syncRegistration;
     NotificationLinkRouter.onOpened = (payload) {
       final id = payload.userNotificationId;
       if (id != null) unawaited(_notifications?.markReadIds([id]));
@@ -66,7 +66,7 @@ class _PushSyncState extends State<PushSync> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _auth.removeListener(_onAuthChanged);
-    _push?.onTokenChanged = null;
+    _push?.onFidChanged = null;
     NotificationLinkRouter.onOpened = null;
     NotificationLinkRouter.downloadHandler = null;
     super.dispose();

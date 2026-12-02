@@ -926,6 +926,7 @@ class _AppDrawerState extends State<AppDrawer> {
     Widget action({
       required String tooltip,
       required Widget icon,
+      Color? color,
       required VoidCallback onPressed,
       bool selected = false,
     }) => IconButton.filledTonal(
@@ -933,6 +934,7 @@ class _AppDrawerState extends State<AppDrawer> {
       onPressed: onPressed,
       isSelected: selected,
       icon: icon,
+      color: color ?? Theme.of(context).colorScheme.inverseSurface,
     );
 
     return Padding(
@@ -946,6 +948,7 @@ class _AppDrawerState extends State<AppDrawer> {
               icon: Icon(
                 dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
               ),
+              color: dark ? Colors.amber : AppTheme.primaryColor,
               onPressed: () => theme.toggleTheme(!dark),
             ),
           action(

@@ -7,15 +7,15 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 /// What the sign-in and token-refresh calls carry so the server knows where to
-/// push to: `fcm_token`, `device_type`, `device_id`, `device_name`,
+/// push to: `fid`, `device_type`, `device_id`, `device_name`,
 /// `app_version`.
 ///
-/// The server ties the token to the login session the call belongs to, and
+/// The server ties the FID to the login session the call belongs to, and
 /// switches it off when that session ends, so there is nothing to undo at
 /// sign-out beyond logging out.
 abstract class DeviceRegistration {
   /// The device fields to send; empty when this device cannot receive pushes
-  /// (no Firebase project, no token yet). Never throws and never waits long:
+  /// (no Firebase project, no FID yet). Never throws and never waits long:
   /// signing in must not depend on it.
   Future<Map<String, String>> payload();
 

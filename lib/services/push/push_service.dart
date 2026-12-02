@@ -8,7 +8,7 @@ import 'device_registration.dart';
 import 'push_payload.dart';
 import 'push_transport.dart';
 
-/// Push notifications for the device: gets the token the server pushes to,
+/// Push notifications for the device: gets the FID the server pushes to,
 /// shows what arrives while the app is in front, and passes on what the user
 /// taps.
 ///
@@ -28,7 +28,7 @@ class PushService implements DeviceRegistration {
     required NotificationService notifications,
     DeviceIdentity? identity,
     void Function(PushPayload payload)? onOpen,
-    this.tokenTimeout = const Duration(seconds: 5),
+    this.fidTimeout = const Duration(seconds: 5),
   }) : _transport = transport,
        _notifications = notifications,
        _identity = identity ?? DeviceIdentity(),
@@ -43,8 +43,8 @@ class PushService implements DeviceRegistration {
   final DeviceIdentity _identity;
   final void Function(PushPayload payload) _onOpen;
 
-  /// How long signing in waits for a token before going without one.
-  final Duration tokenTimeout;
+  /// How long signing in waits for the FID before going without one.
+  final Duration fidTimeout;
 
   final StreamController<PushPayload> _received =
       StreamController<PushPayload>.broadcast();
@@ -52,7 +52,7 @@ class PushService implements DeviceRegistration {
   final Set<String> _seen = {};
 
   bool _available = false;
-  String? _confirmedToken;
+  String? _confirmedFid;
 
   /// Whether this build can receive pushes at all.
   bool get isAvailable => _available;
@@ -60,8 +60,8 @@ class PushService implements DeviceRegistration {
   /// Every notification that reaches the app while it is in front.
   Stream<PushPayload> get onReceived => _received.stream;
 
-  /// A new token replaced the old one: the server has to hear of it.
-  void Function()? onTokenChanged;
+  /// A new FID replaced the old one: the server has to hear of it.
+  void Function()? onFidChanged;
 
   Future<void> initialize() async {
     current = this;
@@ -76,7 +76,7 @@ class PushService implements DeviceRegistration {
           (message) => _opened(_payloadOf(message), id: message.id),
         ),
       )
-      ..add(_transport.tokenRefreshes.listen((_) => onTokenChanged?.call()));
+      ..add(_transport.registrations.listen((_) => onFidChanged?.call()));
 
     // The notification that started the app, whichever way it was tapped.
     final launch = await _transport.launchMessage();
@@ -128,10 +128,10 @@ class PushService implements DeviceRegistration {
 
   // ── Registration with the server ──────────────────────────────────────────
 
-  Future<String?> token() async {
+  Future<String?> fid() async {
     if (!_available) return null;
     try {
-      return await _transport.token().timeout(tokenTimeout);
+      return await _transport.fid().timeout(fidTimeout);
     } on Object {
       return null;
     }
@@ -139,10 +139,10 @@ class PushService implements DeviceRegistration {
 
   @override
   Future<Map<String, String>> payload() async {
-    final token = await this.token();
-    if (token == null || token.isEmpty) return const {};
+    final fid = await this.fid();
+    if (fid == null || fid.isEmpty) return const {};
     try {
-      return {'fcm_token': token, ...await _identity.describe()};
+      return {'fid': fid, ...await _identity.describe()};
     } on Object catch (error) {
       debugPrint('Device details unavailable: $error');
       return const {};
@@ -151,15 +151,15 @@ class PushService implements DeviceRegistration {
 
   @override
   void confirmed(Map<String, String> sent) {
-    final token = sent['fcm_token'];
-    if (token != null && token.isNotEmpty) _confirmedToken = token;
+    final fid = sent['fid'];
+    if (fid != null && fid.isNotEmpty) _confirmedFid = fid;
   }
 
-  /// Whether the server has not yet been told this install's current token: it
+  /// Whether the server has not yet been told this install's current FID: it
   /// changed, or the app has not signed in or refreshed since it started.
   Future<bool> registrationStale() async {
-    final token = await this.token();
-    return token != null && token != _confirmedToken;
+    final fid = await this.fid();
+    return fid != null && fid != _confirmedFid;
   }
 
   /// Takes every notification of this app out of the tray, and forgets the tap

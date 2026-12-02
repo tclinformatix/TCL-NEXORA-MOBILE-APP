@@ -23,19 +23,21 @@ class PushMessage {
   );
 }
 
-/// The push network: where messages and the device's token come from. A seam
-/// for tests; [FirebasePushTransport] is the real one.
+/// The push network: where messages and the device's Firebase Installation ID
+/// (FID) come from. A seam for tests; [FirebasePushTransport] is the real one.
 abstract class PushTransport {
   /// Starts it. False when this build has no Firebase project behind it
   /// (`google-services.json` / `GoogleService-Info.plist` missing), in which
   /// case nothing else here is usable.
   Future<bool> start();
 
-  /// This install's token, or null when there is none to be had.
-  Future<String?> token();
+  /// This install's FID, the address the server pushes to, or null when there
+  /// is none to be had yet.
+  Future<String?> fid();
 
-  /// A new token replaced the old one.
-  Stream<String> get tokenRefreshes;
+  /// Firebase registered this install, with its FID, again (a first
+  /// registration, or one after the FID was reset).
+  Stream<String> get registrations;
 
   /// A message that arrived while the app is in front.
   Stream<PushMessage> get foregroundMessages;
@@ -50,6 +52,9 @@ abstract class PushTransport {
 
 class FirebasePushTransport implements PushTransport {
   bool _started = false;
+  String? _fid;
+  final StreamController<String> _registrations =
+      StreamController<String>.broadcast();
 
   @override
   Future<bool> start() async {
@@ -65,6 +70,13 @@ class FirebasePushTransport implements PushTransport {
             badge: false,
             sound: false,
           );
+      // `onRegistered` is the only place the FID comes from. Listen before
+      // asking, so an answer that is quick cannot be missed.
+      FirebaseMessaging.instance.onRegistered.listen((fid) {
+        _fid = fid;
+        if (!_registrations.isClosed) _registrations.add(fid);
+      });
+      unawaited(_register());
       return _started = true;
     } on Object catch (error) {
       debugPrint('Push notifications are off: $error');
@@ -72,26 +84,32 @@ class FirebasePushTransport implements PushTransport {
     }
   }
 
-  // The server pushes to classic FCM registration tokens (Admin SDK
-  // `send_each_for_multicast`). The newer `register()` / `onRegistered` hand out
-  // a Firebase Installation ID for direct send, which is not what it stores, so
-  // the older calls are the right ones here.
-  @override
-  Future<String?> token() async {
+  // The server pushes by Firebase Installation ID, which `register()` makes
+  // Firebase hand out through `onRegistered`. The older `getToken()` /
+  // `onTokenRefresh` are deprecated, and the server no longer accepts what they
+  // return.
+  Future<void> _register() async {
     try {
-      // ignore: deprecated_member_use
-      return await FirebaseMessaging.instance.getToken();
+      await FirebaseMessaging.instance.register();
     } on Object catch (error) {
       // iOS has none until the APNs token arrives; Android none offline.
-      debugPrint('No push token yet: $error');
-      return null;
+      debugPrint('Push registration is not ready: $error');
     }
   }
 
   @override
-  Stream<String> get tokenRefreshes =>
-      // ignore: deprecated_member_use
-      FirebaseMessaging.instance.onTokenRefresh;
+  Future<String?> fid() async {
+    final known = _fid;
+    if (known != null) return known;
+    // Register again and wait for the answer; the caller sets the time it is
+    // willing to wait.
+    final next = _registrations.stream.first;
+    await _register();
+    return _fid ?? await next;
+  }
+
+  @override
+  Stream<String> get registrations => _registrations.stream;
 
   @override
   Stream<PushMessage> get foregroundMessages =>

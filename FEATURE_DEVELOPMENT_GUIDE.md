@@ -314,8 +314,9 @@ the page a notification's web link names. Backend: `HRM-API/notification/` (`uti
 `utils/devices.py`, `notification_viewset.py`).
 
 **How the server works (read this before changing anything).**
-- A device is registered by the **login or token-refresh body**: `fcm_token`, `device_type`, `device_id`,
-  `device_name`, `app_version`. There is no register endpoint. The token is tied to the login session
+- A device is registered by the **login or token-refresh body**: `fid` (the Firebase Installation ID), `device_type`,
+  `device_id`, `device_name`, `app_version`. There is no register endpoint, and the server **no longer accepts
+  `fcm_token`** (registration tokens are dropped; the 2026-12-02 migration deleted every stored one). The FID is tied to the login session
   (JWT `sid`); logout (`/auth/logout/`), password change or revocation switches it off, and a refresh
   re-touches it (devices not refreshed within the refresh-token lifetime are skipped).
 - A push is `notification: {title, body}` (body cut at 100 chars) **plus** `data: {notification_id,
@@ -403,12 +404,12 @@ user id, so a tap on one that belongs to another account on the same phone opens
 2. iOS: add `GoogleService-Info.plist` to `ios/Runner`, enable the Push Notifications capability and upload an
    APNs key to Firebase (`UIBackgroundModes: remote-notification` is already in `Info.plist`). Not built or
    tried on iOS.
-3. Use `getToken()` / `onTokenRefresh` (deprecated in firebase_messaging 17 but **correct here**): the newer
-   `register()` / `onRegistered` return a Firebase Installation ID, not the registration token the backend
-   sends to. Firebase now recommends targeting a device by that Installation ID (FID) and calls the token
-   deprecated, but the token still works. Moving over means the backend sends with `fid=` (a newer Admin SDK) and
-   stores a new field, and the app sends `onRegistered`'s value beside `fcm_token` in the same login / refresh body;
-   do both sides together, never one.
+3. The app addresses the device by **FID**: `FirebasePushTransport` calls `FirebaseMessaging.register()` at start-up
+   and reads the FID from `onRegistered` (the only source; do not read it from Firebase Installations directly, the
+   server warns that such an FID is not registered for messaging). `getToken()` / `onTokenRefresh` are deprecated
+   and not used. `PushService.payload()` sends `fid` plus the device fields; `onFidChanged` re-sends after a new
+   registration. **Android needs `<meta-data android:name="firebase_messaging_installation_id_enabled" android:value="true"/>` in `AndroidManifest.xml`**, or `register()` throws "API disabled" and no FID ever arrives (found on the emulator). The server sends with `MulticastMessage(fids=...)`, so its `firebase_admin` must be a version that
+   supports it. Backend and app moved together: an old app build sending `fcm_token` registers nothing.
 
 **Tests:** `test/routes/app_links_test.dart`, `test/routes/notification_link_router_test.dart`,
 `test/services/push_service_test.dart` (fake transport), `test/providers/notifications_provider_test.dart`,
