@@ -1,0 +1,5 @@
+{
+  "FLAVOR": "prod",
+  "HRM_API_ORIGIN": "https://hrm-api.tclinformatix.com",
+  "ERP_API_ORIGIN": "https://erp-api.tclinformatix.com"
+}

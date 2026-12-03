@@ -1,0 +1,5 @@
+{
+  "FLAVOR": "staging",
+  "HRM_API_ORIGIN": "https://staging-hrm-api.tclinformatix.com",
+  "ERP_API_ORIGIN": "https://staging-erp-api.tclinformatix.com"
+}
