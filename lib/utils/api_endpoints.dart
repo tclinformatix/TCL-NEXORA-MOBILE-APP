@@ -1897,7 +1897,7 @@ class ApiEndpoints {
       '$accountingJournalEntriesBaseUrl/$pk/can-resubmit-journal-entry/';
 
   static const String accountingJournalEntryLinesCreate =
-      '${accountingJournalEntriesBaseUrl}add-journal-line/';
+      '$accountingJournalEntriesBaseUrl/add-journal-line/';
   static String accountingJournalEntryLinesUpdate(String pk) =>
       '$accountingJournalEntriesBaseUrl/$pk/update-journal-line/';
   static String accountingJournalEntryLinesDelete(String pk) =>
