@@ -1,4 +1,7 @@
 class PermissionFeature {
+  /// Nexora AI, declared by the AI service itself; `view` lets a person use it.
+  static const nexoraAi = "nexora-ai";
+
   static const dashboards = "dashboards";
   static const dashboardApprovalReports = "approval-reports";
 

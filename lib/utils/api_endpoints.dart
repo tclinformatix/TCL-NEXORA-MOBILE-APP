@@ -2830,4 +2830,19 @@ class ApiEndpoints {
       '$payPeriodBaseUrl/$pk/dashboard/';
   static String payPeriodHistoryById(String pk) =>
       '$payPeriodBaseUrl/$pk/history/';
+
+  // ── Nexora AI (BackendSource.ai) ──────────────────────────────────────────
+  // The AI service (TCL-AGENTIC-AI `conversations/urls.py`). Replies stream as
+  // Server-Sent Events from `stream/` and `respond/`.
+  static const String nexoraAiBaseUrl = '/nexora-ai';
+  static const String nexoraAiConversations = '$nexoraAiBaseUrl/conversations/';
+  static String nexoraAiConversation(String id) =>
+      '$nexoraAiBaseUrl/conversations/$id/';
+  static String nexoraAiStream(String id) =>
+      '$nexoraAiBaseUrl/conversations/$id/stream/';
+  static String nexoraAiRespond(String id, String interactionId) =>
+      '$nexoraAiBaseUrl/conversations/$id/interactions/$interactionId/respond/';
+  static const String nexoraAiAttachments = '$nexoraAiBaseUrl/attachments/';
+  static String nexoraAiAttachmentFile(String id) =>
+      '$nexoraAiBaseUrl/attachments/$id/file/';
 }

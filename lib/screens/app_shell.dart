@@ -22,6 +22,7 @@ import '../models/feature_models.dart';
 import '../providers/authProviders/auth_provider.dart';
 import '../routes/app_routes.dart';
 import '../utils/common_primitives.dart';
+import 'nexoraAi/utils/nexora_ai_access.dart';
 import '../widgets/loaders/image_spinner.dart';
 
 const _hrmSectionKeys = {
@@ -951,6 +952,13 @@ class _AppDrawerState extends State<AppDrawer> {
               color: dark ? Colors.amber : AppTheme.primaryColor,
               onPressed: () => theme.toggleTheme(!dark),
             ),
+          if (_showNexoraAi)
+            action(
+              tooltip: 'Nexora AI',
+              icon: const Icon(Icons.auto_awesome_outlined),
+              color: AppTheme.primaryColor,
+              onPressed: () => _openNexoraAi(context),
+            ),
           action(
             tooltip: 'Settings',
             selected: onSettings,
@@ -1176,9 +1184,34 @@ class _AppDrawerState extends State<AppDrawer> {
     );
   }
 
+  /// Whether the Nexora AI button shows. A cached answer shows at once; it is
+  /// still asked again (served from the cache while the live permission
+  /// channel vouches for it), so a grant made since appears.
+  bool _nexoraAiAllowed = false;
+
+  /// Read on every build: the drawer watches [PermissionsProvider], whose
+  /// cache a live permission push rewrites, so a grant or revoke shows while
+  /// the drawer is open.
+  bool get _showNexoraAi => cachedNexoraAiAccess(context) ?? _nexoraAiAllowed;
+
+  Future<void> _checkNexoraAi() async {
+    _nexoraAiAllowed = cachedNexoraAiAccess(context) ?? false;
+    final allowed = await checkNexoraAiAccess(context, forceRefresh: true);
+    if (mounted && allowed != _nexoraAiAllowed) {
+      setState(() => _nexoraAiAllowed = allowed);
+    }
+  }
+
+  /// The chat goes over the current page, so closing it returns here.
+  void _openNexoraAi(BuildContext context) {
+    Navigator.pop(context);
+    AppRoutes.navigatorKey.currentState?.pushNamed(AppRoutes.nexoraAi);
+  }
+
   @override
   void initState() {
     super.initState();
+    _checkNexoraAi();
     WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToCurrentItem());
   }
 

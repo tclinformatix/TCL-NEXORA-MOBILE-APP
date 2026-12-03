@@ -29,6 +29,7 @@ import 'package:nexora/screens/projectManagement/project_types_screen.dart';
 import 'package:nexora/screens/projectManagement/projects_screen.dart';
 import 'package:nexora/screens/settings_screen.dart';
 import 'package:nexora/screens/notifications/notifications_screen.dart';
+import 'package:nexora/screens/nexoraAi/nexora_ai_screen.dart';
 import 'package:nexora/screens/my_profile_screen.dart';
 import 'package:nexora/screens/change_password_screen.dart';
 import 'package:nexora/screens/splash_screen.dart';
@@ -558,6 +559,9 @@ class AppRoutes {
   // General
   static const String settings = '/settings';
   static const String notifications = '/notifications';
+
+  /// Nexora AI chat, pushed over the current page from the drawer.
+  static const String nexoraAi = '/nexora-ai';
   static const String myProfile = '/my-profile';
   static const String changePassword = '/change-password';
 
@@ -1343,6 +1347,7 @@ class AppRoutes {
 
     settings: (context) => const SettingsScreen(),
     notifications: (context) => const NotificationsScreen(),
+    nexoraAi: (context) => const NexoraAiScreen(),
     myProfile: (context) => const MyProfileScreen(),
     changePassword: (context) => const ChangePasswordScreen(),
     requiredPasswordChange: (context) =>

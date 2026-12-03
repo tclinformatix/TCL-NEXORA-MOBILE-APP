@@ -238,5 +238,17 @@ class AppLinks {
     'working-location-transfer-requests':
         AppRoutes.myWorkingLocationTransferRequests,
     'analytics': AppRoutes.dashboardsAnalytics,
+    // Pages Nexora AI points at (TCL-AGENTIC-AI `agent/links.py`). A report
+    // link names the report in `?report=`; the app opens the catalogue.
+    'leave-balance': AppRoutes.leaveBalance,
+    'leave-policy': AppRoutes.leavePolicy,
+    'attendance-reports': AppRoutes.attendanceReports,
+    'employee-reports': AppRoutes.employeeReports,
+    'payroll-reports': AppRoutes.payrollReports,
+    'project': AppRoutes.project,
+    'project-works': AppRoutes.projectWorks,
+    'boq-management': AppRoutes.boqManagement,
+    'budget-management': AppRoutes.budgetManagement,
+    'requisition-list': AppRoutes.requisitionList,
   };
 }

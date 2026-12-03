@@ -64,7 +64,8 @@ paginated sub-lists) gets its *own* separate provider rather than reusing the li
 `BackendSource.erp`), passed through to every `ApiService` call. HRM-side domains (Attendance,
 Employees, Salary Advance, Payroll…) default to `.hrm`; ERP-side domains (Requisition, Accounting,
 Asset Management, Project Management…) default to `.erp`. Check the API doc's base URL if unsure —
-`/api/service_attendance/...` etc. is `.hrm`, most other prefixes are `.erp`.
+`/api/service_attendance/...` etc. is `.hrm`, most other prefixes are `.erp`. `BackendSource.ai` is the Nexora AI microservice
+(`/api/nexora-ai/...`, port 8100); see the [Nexora AI](#nexora-ai-libscreensnexoraai-built-2026-12-03) case study.
 
 **Folder/naming conventions** — follow these exactly, they're what let you find things by pattern-matching:
 
@@ -141,6 +142,10 @@ optionally a tabbed details page). This is the exact sequence used to build the 
   (or `checkPermissions` on details providers) that does one `PermissionsProvider.bulkCheckPermissions`
   call with a `PermissionCheckRequest(feature, action)` per action needed, then a `switch` over the
   results setting one bool field per permission, then `notifyListeners()`.
+- **Even for a single permission, use `bulkCheckPermissions`.** `PermissionsProvider.checkPermission` (and the unused
+  `PermissionGuard` built on it) calls `permission-check/check-permission/`. That endpoint only answers signed sibling services and
+  reads `user_id`, so a user's token is refused. Every non-superuser got "no" from it, which hid the Nexora AI button until
+  2026-12-03. Pass no `companyId` either, as the other screens do: a different one resets the shared permission cache.
 - Screens call this in `initState`'s post-frame callback, `await`ed, before fetching any data — and
   again in pull-to-refresh. Always pass `forceRefresh: true` from screens: with the live channel up (below)
   it is served from the cache, and without it it asks the server.
@@ -5374,6 +5379,66 @@ Heads after this sync: HRM-API `980d620b`, HRM-SITE `aab00970b`, ERP-API `bbd608
 **Not in production, so not mirrored — re-check at the next sync:** HRM-SITE `refactor/core-architecture` (still moving: employee
 profile, business-company, leave, investment, attendance-settings, accounting and salary modules rebuilt with tests, up to `2f6ac375a` on
 12-03); HRM-API `sifat_hrm` (a merge of the dashboard branch); ERP-API `sifat_erp`. Identified by title, not reviewed for contract changes.
+
+### Nexora AI (`lib/screens/nexoraAi/`, built 2026-12-03)
+
+A chat with the assistant. The backend is its own microservice, **TCL-AGENTIC-AI** (Django + Celery, beside HRM and ERP). The
+contract is `Nexora_AI_Guide.txt` (repo root, from the backend devs), which matches web `src/components/nexora-ai/` +
+`context/NexoraAIContext.jsx` and the service's `conversations/` app.
+
+- **Backend:** `BackendSource.ai`. Port 8100 in debug, `https://ai-api.tclinformatix.com` in release (the service's
+  `PROD_ALLOWED_HOSTS`). It takes the **HRM access token**, so `ApiService`'s interceptor (and its refresh on 401) covers it.
+  Endpoints are under `/nexora-ai/` in `ApiEndpoints`. On a physical device the service has to listen on the LAN address, not only
+  on 127.0.0.1.
+- **Access:** feature `nexora-ai`, action `view` (`PermissionFeature.nexoraAi`), declared by the AI service and not part of the
+  sidebar. The drawer's quick-action row shows the ✨ button only when it is allowed (`nexora_ai_access.dart`, through
+  `bulk-check/`, not `check-permission/`: see §3). HRM keeps `nexora-ai` under a parent feature `nexora_ai`, and the parent needs a
+  registered `view` permission, though the check itself only looks at the exact `nexora-ai:view` pair. That was missing on 2026-12-03 and was added through the Django admin.
+  **Deleting** the `nexora_ai` Feature row would cascade (`parent_feature` is `on_delete=CASCADE`) and remove `nexora-ai` with every
+  grant of it. Re-parent the child first. Grants and revokes show live: the drawer reads the permission cache on every build,
+  and the chat route is wrapped in `PermissionReload`.
+  `PermissionsProvider.cachedPermission` answers from the cache, so the button doesn't pop in after a request. The AI service checks
+  again on every request.
+- **Navigation:** the drawer **pushes** `AppRoutes.nexoraAi` over the current page (not `switchTo`), so back returns to where the user
+  was. Links in replies are also pushed over the chat, so back returns to the conversation.
+- **Streaming:** `POST conversations/{id}/stream/` and `…/interactions/{id}/respond/` answer with Server-Sent Events. They are read
+  with Dio `ResponseType.stream` and parsed by `nexoraAiSseEvents`, which buffers a frame split across chunks and a UTF-8
+  character split across chunks. A replayed idempotency key on `respond/` answers with plain JSON instead, which becomes an
+  `interaction_resolved`. Stop cancels the `CancelToken`; the server keeps the partial reply.
+- **What a reply can carry (there are no charts):**
+  - text: plain only, never Markdown or HTML;
+  - `findings`: a table when `display.rows` is non-empty, otherwise a text box; `show: false` is skipped. Tables collapse after 8
+    rows and text after 6 lines, and a wide table scrolls sideways with a faded edge;
+  - `facts`: chips;
+  - `references`: link chips;
+  - `assumed`: a note;
+  - `boq_ingest`: only a note saying to review it on the web;
+  - interaction cards.
+- **Cards:**
+  - Kinds: `confirm`, `input`, `form`, `choice` (each row answers), `multi_choice` (ticks, then a button).
+  - Field types: text, textarea, number, date (`YYYY-MM-DD`), select. A select sends option ids.
+  - A card closes the moment it is tapped (`sending`) and reopens if the request never landed.
+  - The closed label reads **`outcome` before `status`**: a write HRM refused still ends `answered`.
+- **State:** `NexoraAiProvider` is registered in `main.dart`, so leaving the chat and coming back resumes the thread. Sign-out starts a
+  new chat, as the web does after sign-in.
+  - "New chat" creates nothing on the server until the first message or file.
+  - Text deltas are gathered for 40 ms before a repaint.
+  - A rate limit (`retry_after` in the body or header, or in an `error` frame) disables the composer and counts down in the banner.
+- **UI:** the transcript is a **reversed** `ListView`, so a growing reply and the opening keyboard stay in view with no scroll code.
+  - `findChildIndexCallback` keeps each turn's state (a half-filled card, an opened table) when a new turn arrives.
+  - Live turns fade and slide in; a reopened thread doesn't animate.
+  - A jump-to-latest button appears once the user scrolls up.
+  - Conversations (open, rename, remove) are in the end drawer.
+  - A card body needs its own transparent `Material`: the card's background is a `DecoratedBox`, and `CheckboxListTile` ink would
+    otherwise be hidden (an assertion in tests).
+- **`AppLinks`** gained the AI's list paths: leave balance and policy, the three report catalogues (a `?report=` link opens the
+  catalogue), project, project works, BOQ, budget, requisition list. Anything else gives a "not in the app yet" toast.
+- **Not built:** BOQ review and import (an ERP desk job; the guide marks it optional), and an in-app viewer for attachments (they
+  open through `DownloadManager.openRemoteFile`).
+
+Tests: `test/models/nexora_ai_models_test.dart` (SSE framing, errors, findings, labels, history parsing) and
+`test/widgets/nexora_ai_screen_test.dart` (stream → table, chips and card; required fields; multi-choice; refused write; stop; error
+frame; rate limit; history). Rendered to PNG and checked by eye, but not yet run against the live service.
 
 ## 13. Exemplar File Map
 

@@ -27,6 +27,8 @@ import 'package:nexora/widgets/general/live_sync.dart';
 import 'package:nexora/widgets/general/push_sync.dart';
 import 'package:nexora/providers/notificationProviders/notifications_provider.dart';
 import 'package:nexora/repositories/notification_repository.dart';
+import 'package:nexora/providers/nexoraAiProviders/nexora_ai_provider.dart';
+import 'package:nexora/repositories/nexoraAiRepositories/nexora_ai_repository.dart';
 import 'package:nexora/services/live_socket.dart';
 import 'package:nexora/services/push/push_service.dart';
 import 'package:nexora/services/push/push_transport.dart';
@@ -1773,6 +1775,17 @@ Future<void> main() async {
           create: (context) => WorkspaceOrgChartProvider(
             apiService: context.read<ApiService>(),
             workspaceRepository: context.read<WorkspaceRepository>(),
+          ),
+        ),
+        Provider(
+          create: (context) => NexoraAiRepository(
+            apiService: context.read<ApiService>(),
+            downloadManager: context.read<DownloadManager>(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => NexoraAiProvider(
+            repository: context.read<NexoraAiRepository>(),
           ),
         ),
       ],

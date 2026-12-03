@@ -241,6 +241,13 @@ class PermissionsProvider extends ChangeNotifier {
     actionMap[action] = allowed;
   }
 
+  /// The answer already known for a pair, without asking: null when it has
+  /// not been asked yet. For controls that should not pop in after a request.
+  bool? cachedPermission({required String feature, required String action}) {
+    if (_isSuperUser) return true;
+    return _getCachedPermission(feature: feature, action: action);
+  }
+
   bool? _getCachedPermission({required String feature, required String action}) {
     if (action == PermissionAction.view) {
       final cached = _featureViewCache[feature];
@@ -292,6 +299,9 @@ class PermissionsProvider extends ChangeNotifier {
     }
   }
 
+  /// Asks HRM's `permission-check/check-permission/`, which only answers
+  /// signed sibling services (ERP, Nexora AI). With a user's token it refuses,
+  /// so for anyone but a superuser this throws. Use [bulkCheckPermissions].
   Future<bool> checkPermission({
     required String feature,
     required String action,
