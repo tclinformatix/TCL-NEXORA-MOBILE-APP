@@ -107,6 +107,10 @@ class EarlyPayoutDetailsScreen extends StatefulWidget {
   final List<ActionButton> extraFabActions;
   final List<DetailsBarAction> extraAppBarActions;
 
+  /// Opens the emergency record that closed the request (HR only: the
+  /// employee-facing feature leaves it null, so the notice only names it).
+  final void Function(int recordId)? onOpenEmergencyRecord;
+
   const EarlyPayoutDetailsScreen({
     super.key,
     required this.provider,
@@ -115,6 +119,7 @@ class EarlyPayoutDetailsScreen extends StatefulWidget {
     this.showEmployeeInForm = false,
     this.extraFabActions = const [],
     this.extraAppBarActions = const [],
+    this.onOpenEmergencyRecord,
   });
 
   @override
@@ -260,6 +265,7 @@ class _EarlyPayoutDetailsScreenState extends State<EarlyPayoutDetailsScreen> {
           onSubmit: _confirmSubmit,
           onDelete: _confirmDelete,
           extraFabActions: widget.extraFabActions,
+          onOpenEmergencyRecord: widget.onOpenEmergencyRecord,
         ),
       ),
     );
@@ -301,6 +307,7 @@ class _EarlyPayoutDetailsTab extends StatelessWidget {
   final Future<void> Function() onSubmit;
   final Future<void> Function(MyEarlyPayoutDetailModel details) onDelete;
   final List<ActionButton> extraFabActions;
+  final void Function(int recordId)? onOpenEmergencyRecord;
 
   const _EarlyPayoutDetailsTab({
     required this.provider,
@@ -309,6 +316,7 @@ class _EarlyPayoutDetailsTab extends StatelessWidget {
     required this.onSubmit,
     required this.onDelete,
     required this.extraFabActions,
+    this.onOpenEmergencyRecord,
   });
 
   @override
@@ -342,7 +350,10 @@ class _EarlyPayoutDetailsTab extends StatelessWidget {
                   sliver: SliverList.list(
                     children: [
                       if (details.autoClosedFrom != null) ...[
-                        EarlyPayoutAutoClosedNotice(details: details),
+                        EarlyPayoutAutoClosedNotice(
+                          details: details,
+                          onOpenEmergencyRecord: onOpenEmergencyRecord,
+                        ),
                         const SizedBox(height: 8),
                       ],
                       _requestCard(details),
@@ -406,7 +417,7 @@ class _EarlyPayoutDetailsTab extends StatelessWidget {
                 color: color,
               ),
               if (details.autoClosedFrom != null)
-                const Text(earlyPayoutViaPayroll),
+                Text(earlyPayoutClosedVia(details.closedByEmergencyRecord)),
             ],
           ),
         ),

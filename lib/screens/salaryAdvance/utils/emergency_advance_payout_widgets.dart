@@ -78,16 +78,24 @@ String emergencyAdvanceActorLabel(MyEarlyPayoutActorModel? actor) {
 }
 
 /// The record's next step as a soft chip in the colour of the action.
+///
+/// With [onTap] it is a shortcut to that step (underlined, with its own ink),
+/// and the tap does not reach the card around it.
 class EmergencyAdvanceNextActionChip extends StatelessWidget {
   final EmergencyAdvanceNextActionInfo action;
+  final VoidCallback? onTap;
 
-  const EmergencyAdvanceNextActionChip({super.key, required this.action});
+  const EmergencyAdvanceNextActionChip({
+    super.key,
+    required this.action,
+    this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
     final color = emergencyAdvanceNextActionColor(action.key);
     final textTheme = Theme.of(context).textTheme;
-    return Container(
+    final chip = Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: ShapeDecoration(
         shape: RoundedSuperellipseBorder(
@@ -110,10 +118,29 @@ class EmergencyAdvanceNextActionChip extends StatelessWidget {
               style: textTheme.labelLarge?.copyWith(
                 color: color,
                 fontWeight: FontWeight.bold,
+                decoration: onTap == null ? null : TextDecoration.underline,
+                decorationColor: color,
               ),
             ),
           ),
+          if (onTap != null)
+            Icon(Icons.chevron_right_rounded, size: 14, color: color),
         ],
+      ),
+    );
+    final tap = onTap;
+    if (tap == null) return chip;
+    return Tooltip(
+      message: '${action.displayLabel} now',
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: tap,
+          customBorder: RoundedSuperellipseBorder(
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: chip,
+        ),
       ),
     );
   }
@@ -124,12 +151,15 @@ class EmergencyAdvanceNextActionChip extends StatelessWidget {
 /// advance, once one is raised), and the reason.
 ///
 /// Tapping opens the details page, where it is resolved; [onViewHistory] adds a
-/// "View History" popup menu.
+/// "View History" popup menu. With [onNextStep], a next step that is one of
+/// [EmergencyAdvanceNextAction.shortcuts] becomes a tappable chip that hands
+/// its key back (to open the record with that step's sheet open).
 class EmergencyAdvancePayoutListCard extends StatelessWidget {
   final EmergencyAdvancePayoutListItem item;
   final Map<String, String>? statusLabels;
   final VoidCallback onTap;
   final VoidCallback? onViewHistory;
+  final ValueChanged<String>? onNextStep;
 
   const EmergencyAdvancePayoutListCard({
     super.key,
@@ -137,6 +167,7 @@ class EmergencyAdvancePayoutListCard extends StatelessWidget {
     required this.onTap,
     this.statusLabels,
     this.onViewHistory,
+    this.onNextStep,
   });
 
   @override
@@ -144,6 +175,13 @@ class EmergencyAdvancePayoutListCard extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final hasActions = onViewHistory != null;
     final route = item.routeLabel;
+    final nextStep = onNextStep;
+    final nextKey = item.nextAction.key;
+    final shortcut =
+        nextStep != null &&
+            EmergencyAdvanceNextAction.shortcuts.contains(nextKey)
+        ? () => nextStep(nextKey)
+        : null;
     return InkWell(
       onTap: onTap,
       child: Card(
@@ -186,6 +224,7 @@ class EmergencyAdvancePayoutListCard extends StatelessWidget {
                                 if (!item.nextAction.isResolved)
                                   EmergencyAdvanceNextActionChip(
                                     action: item.nextAction,
+                                    onTap: shortcut,
                                   ),
                               ],
                             ),
@@ -258,6 +297,15 @@ class EmergencyAdvancePayoutListCard extends StatelessWidget {
                         value: item.salaryAdvanceId == null
                             ? route
                             : '$route (Advance #${item.salaryAdvanceId})',
+                        style: textTheme.labelLarge,
+                      ),
+                    // Blank until money has gone out, so left off until then.
+                    if (item.disbursementDate != null)
+                      TitleValueText(
+                        title: 'Disbursed:',
+                        value: formatEmergencyAdvanceDate(
+                          item.disbursementDate,
+                        ),
                         style: textTheme.labelLarge,
                       ),
                     if (item.reason.isNotEmpty)

@@ -27,6 +27,8 @@ import 'modals/salary_advance_disburse_modal.dart';
 import 'utils/emergency_advance_payout_widgets.dart';
 import 'utils/my_early_payout_widgets.dart'
     show EarlyPayoutMessageSliver, formatEarlyPayoutDateTime;
+import 'utils/salary_advance_payment_section.dart'
+    show SalaryAdvancePaymentMethod;
 import 'utils/salary_advance_utils.dart' show SalaryAdvanceDetailsArgs;
 import '../payroll/modals/payroll_single_pay_modal.dart';
 
@@ -49,12 +51,31 @@ import '../payroll/modals/payroll_single_pay_modal.dart';
 /// unresolved with no advance in progress); the record's audit history
 /// (`audit-view`) sits beside them. The model-wide history belongs to the list
 /// screen only.
+///
+/// Route argument that also asks for a step's sheet on arrival; the route
+/// takes a bare record id too.
+class EmergencyAdvancePayoutDetailsArgs {
+  final int recordId;
+  final String? openStep;
+
+  const EmergencyAdvancePayoutDetailsArgs({
+    required this.recordId,
+    this.openStep,
+  });
+}
+
+/// [openStep] (from the list's next-step chip, one of
+/// [EmergencyAdvanceNextAction.shortcuts]) opens that step's sheet once the
+/// record has loaded — if it is still the record's next step and the user may
+/// take it; a step that has moved on only toasts.
 class EmergencyAdvancePayoutDetailsScreen extends StatefulWidget {
   final int recordId;
+  final String? openStep;
 
   const EmergencyAdvancePayoutDetailsScreen({
     super.key,
     required this.recordId,
+    this.openStep,
   });
 
   @override
@@ -74,7 +95,29 @@ class _EmergencyAdvancePayoutDetailsScreenState
       if (!mounted) return;
       _provider.resetState();
       await _refresh();
+      if (mounted) _openRequestedStep();
     });
+  }
+
+  /// Opens [EmergencyAdvancePayoutDetailsScreen.openStep]'s sheet, once.
+  void _openRequestedStep() {
+    final wanted = widget.openStep;
+    final details = _provider.details;
+    if (wanted == null ||
+        details == null ||
+        !EmergencyAdvanceNextAction.shortcuts.contains(wanted)) {
+      return;
+    }
+    if (details.resolution.nextAction.key != wanted) {
+      CustomToast.showToast(
+        '"${emergencyAdvanceNextActionLabel(wanted)}" is no longer the next '
+        'step for this request.',
+        type: ToastType.info,
+      );
+      return;
+    }
+    // Without the permissions the page already says who has to take it.
+    if (_provider.canTake(wanted)) _takeStep(wanted, details);
   }
 
   Future<void> _refresh() async {
@@ -184,6 +227,14 @@ class _EmergencyAdvancePayoutDetailsScreenState
     );
   }
 
+  /// HR's page for an early payout request (it gates its own permission).
+  void _openEarlyPayout(int requestId) {
+    AppRoutes.navigatorKey.currentState?.pushNamed(
+      AppRoutes.employeeEarlyPayoutDetails,
+      arguments: requestId,
+    );
+  }
+
   // ── Resolving steps ──────────────────────────────────────────────────────
 
   Future<void> _payFromPayroll(EmergencyAdvancePayoutDetail details) async {
@@ -268,6 +319,8 @@ class _EmergencyAdvancePayoutDetailsScreenState
         employeeName: details.employeeName,
         employeeId: details.employeeId,
         outstanding: advance.toDisburse.toStringAsFixed(2),
+        // An emergency is usually paid in cash on the spot (web `80172de57`).
+        initialMethod: SalaryAdvancePaymentMethod.cash,
         recoveryNote:
             'Payroll recovers what has been disbursed so far, from the recovery period on',
         pickers: provider,
@@ -463,6 +516,7 @@ class _EmergencyAdvancePayoutDetailsScreenState
                 details: details,
                 onOpenAdvance: (id) =>
                     _openAdvance(id, companyId: details.companyId),
+                onOpenEarlyPayout: _openEarlyPayout,
               )
             : _NextStepPanel(
                 details: details,
@@ -693,6 +747,14 @@ class _EmergencyAdvancePayoutDetailsScreenState
           label: 'Resolved At',
           value: formatEarlyPayoutDateTime(details.resolvedAt),
         ),
+        // Blank, not a dash, until money has gone out (as on the web).
+        InfoRow(
+          icon: Icons.payments_outlined,
+          label: 'Disbursement Date',
+          value: details.disbursementDate == null
+              ? ''
+              : formatEmergencyAdvanceDate(details.disbursementDate),
+        ),
       ],
     );
   }
@@ -826,8 +888,13 @@ class _PanelFrame extends StatelessWidget {
 class _ResolvedPanel extends StatelessWidget {
   final EmergencyAdvancePayoutDetail details;
   final void Function(int advanceId) onOpenAdvance;
+  final void Function(int requestId) onOpenEarlyPayout;
 
-  const _ResolvedPanel({required this.details, required this.onOpenAdvance});
+  const _ResolvedPanel({
+    required this.details,
+    required this.onOpenAdvance,
+    required this.onOpenEarlyPayout,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -858,6 +925,27 @@ class _ResolvedPanel extends StatelessWidget {
             '${payment.payrollRunName}'
             '${payment.paymentMethod == null ? '' : ' · ${payment.paymentMethod}'}',
             style: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.bold),
+          ),
+        // Early payout requests the same payment settled: closed by this
+        // record's payment, or the request whose payment resolved it.
+        for (final request in details.earlyPayoutRequests)
+          Tooltip(
+            message: request.closedByThisRecord
+                ? 'Closed by the payment made from this record'
+                : 'Its payment resolved this record',
+            child: InkWell(
+              onTap: () => onOpenEarlyPayout(request.id),
+              child: Text(
+                'Early payout #${request.id} · '
+                '${formatPayrollAmount(request.amount)} · '
+                '${request.statusLabel}',
+                style: textTheme.labelLarge?.copyWith(
+                  color: AppTheme.primaryColor,
+                  fontWeight: FontWeight.bold,
+                  decoration: TextDecoration.underline,
+                ),
+              ),
+            ),
           ),
         if (advance != null)
           InkWell(

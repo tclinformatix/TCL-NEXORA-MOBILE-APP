@@ -8,6 +8,12 @@ int _asInt(dynamic value, [int fallback = 0]) {
   return int.tryParse(value?.toString() ?? '') ?? fallback;
 }
 
+int? _asNullableInt(dynamic value) {
+  if (value is int) return value;
+  if (value is num) return value.toInt();
+  return int.tryParse(value?.toString() ?? '');
+}
+
 double _asDouble(dynamic value, [double fallback = 0]) {
   if (value is num) return value.toDouble();
   return double.tryParse(value?.toString() ?? '') ?? fallback;
@@ -148,6 +154,11 @@ class MyEarlyPayoutListItemModel {
   /// request that was not closed that way, and cleared if payroll reverses.
   final String? autoClosedFrom;
   final DateTime? autoClosedAt;
+
+  /// The emergency record whose payment closed it, when the salary was paid
+  /// from one (the same salary and the one voucher). Cleared with
+  /// [autoClosedFrom] when the payment is reversed.
+  final int? closedByEmergencyRecord;
   final String reason;
   final bool canEdit;
   final bool canDelete;
@@ -167,6 +178,7 @@ class MyEarlyPayoutListItemModel {
     required this.status,
     this.autoClosedFrom,
     this.autoClosedAt,
+    this.closedByEmergencyRecord,
     required this.reason,
     required this.canEdit,
     required this.canDelete,
@@ -188,6 +200,9 @@ class MyEarlyPayoutListItemModel {
       status: json['status']?.toString() ?? '',
       autoClosedFrom: _nullableString(json['auto_closed_from']),
       autoClosedAt: DateTime.tryParse(json['auto_closed_at']?.toString() ?? ''),
+      closedByEmergencyRecord: _asNullableInt(
+        json['closed_by_emergency_record'],
+      ),
       reason: json['reason']?.toString() ?? '',
       canEdit: json['can_edit'] as bool? ?? false,
       canDelete: json['can_delete'] as bool? ?? false,
@@ -305,6 +320,9 @@ class MyEarlyPayoutDetailModel {
   /// See [MyEarlyPayoutListItemModel.autoClosedFrom].
   final String? autoClosedFrom;
   final DateTime? autoClosedAt;
+
+  /// See [MyEarlyPayoutListItemModel.closedByEmergencyRecord].
+  final int? closedByEmergencyRecord;
   final PayrollBreakdownModel? breakdown;
   final DateTime? approvedAt;
   final String? approvedByName;
@@ -335,6 +353,7 @@ class MyEarlyPayoutDetailModel {
     required this.status,
     this.autoClosedFrom,
     this.autoClosedAt,
+    this.closedByEmergencyRecord,
     required this.breakdown,
     required this.approvedAt,
     required this.approvedByName,
@@ -372,6 +391,9 @@ class MyEarlyPayoutDetailModel {
       status: json['status']?.toString() ?? '',
       autoClosedFrom: _nullableString(json['auto_closed_from']),
       autoClosedAt: DateTime.tryParse(json['auto_closed_at']?.toString() ?? ''),
+      closedByEmergencyRecord: _asNullableInt(
+        json['closed_by_emergency_record'],
+      ),
       breakdown: PayrollBreakdownModel.tryParse(json['payroll_breakdown']),
       approvedAt: DateTime.tryParse(json['approved_at']?.toString() ?? ''),
       approvedByName: _nullableString(json['approved_by_name']),

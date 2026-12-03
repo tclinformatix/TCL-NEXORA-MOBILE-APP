@@ -26,6 +26,8 @@ import '../../widgets/general/pagination_navigation_widget.dart';
 import '../../widgets/general/show_toast_message.dart';
 import '../../widgets/loaders/skeleton/generic_skeleton_loaders.dart';
 import '../app_shell.dart';
+import 'emergency_advance_payout_details_screen.dart'
+    show EmergencyAdvancePayoutDetailsArgs;
 import 'modals/emergency_advance_bulk_modal.dart';
 import 'modals/emergency_advance_payout_form_modal.dart';
 import 'modals/emergency_advance_summary_modal.dart';
@@ -223,6 +225,17 @@ class _EmergencyAdvancePayoutsScreenState
     AppRoutes.navigatorKey.currentState?.pushNamed(
       AppRoutes.emergencyAdvancePayoutDetails,
       arguments: id,
+    );
+  }
+
+  /// A next-step chip: straight into the record with that step's sheet open.
+  void _openStep(int id, String step) {
+    AppRoutes.navigatorKey.currentState?.pushNamed(
+      AppRoutes.emergencyAdvancePayoutDetails,
+      arguments: EmergencyAdvancePayoutDetailsArgs(
+        recordId: id,
+        openStep: step,
+      ),
     );
   }
 
@@ -531,6 +544,7 @@ class _EmergencyAdvancePayoutsScreenState
                   item: item,
                   statusLabels: provider.statuses,
                   onTap: () => _openDetails(item.id),
+                  onNextStep: (step) => _openStep(item.id, step),
                   onViewHistory: provider.hasAuditViewPermission
                       ? () => _openHistoryById(item)
                       : null,

@@ -2597,6 +2597,15 @@ the list and details, and are cleared if payroll reverses. Both features mark it
 explains (`EarlyPayoutAutoClosedNotice`); `CANCELLED` is grey, not red. In the same sync the Salary Advance list's pay
 period **filter** sends `all_pay_periods=true`; the forms must not (they get only the periods an advance can recover from).
 
+**2026-12-03 (API `647fe62e`, web `cc355196c`): closed by an emergency record.** List and detail now carry
+`closed_by_emergency_record` (the emergency record's id, cleared with `auto_closed_from` on a reversal) when the salary was paid from an
+emergency record's page. Both models read it (`closedByEmergencyRecord`); the card and the details Status say **"via emergency record"**
+instead of "via payroll" (`earlyPayoutClosedVia`), and `EarlyPayoutAutoClosedNotice` switches to "Paid from emergency record #N" /
+"Closed: salary paid from emergency record #N" ("that one payment (and its one voucher) settled both"). Only **Employee Early Payouts**
+passes `onOpenEmergencyRecord` (an *Open emergency record #N* button → `AppRoutes.emergencyAdvancePayoutDetails`); My Early Payouts names
+the record without a link, because an employee cannot open HR's emergency page. Server-side in the same window (`d6f66311`), nothing to
+build: a request paid through its **own** mark-as-paid now goes back to `APPROVED` when the run's payments are reversed.
+
 ### My Early Payouts (`lib/screens/salaryAdvance/my_early_payouts_screen.dart`, `my_early_payout_details_screen.dart`)
 
 Self-service early payout against an approved payroll run (`my-payroll-payment-collection/` endpoints, HRM backend, permission
@@ -2718,6 +2727,25 @@ and can be passed in.
 > advance is approved on the spot (no *Submit for approval now*), paying from payroll can leave an excess advance, and `CONVERT_ADVANCE` is a new next
 > action. The bullets below that describe an amount "held to the maximum" or "Raise & Submit" are superseded; see *Web / backend changes of
 > 2026-11-22 (midday) → 11-23* under Payroll Disbursement.
+
+> **2026-12-03 update (API `647fe62e` / `980d620b`, web `80172de57` / `cc355196c` / `5e33aac81`):**
+> - **Next-step chips are shortcuts.** On a list card, a next step in `EmergencyAdvanceNextAction.shortcuts` (`PAY_FROM_PAYROLL`,
+>   `START_ADVANCE`, `DISBURSE_ADVANCE`) is tappable (underlined, chevron, own ink so the card's tap doesn't fire) and pushes the details route
+>   with `EmergencyAdvancePayoutDetailsArgs(recordId, openStep)` (the route still takes a bare id too). After its first load the details page
+>   opens that step's sheet once — only if it is **still** `resolution.next_action.key` (otherwise an info toast: "*X* is no longer the next step
+>   for this request.") and only if `canTake` (otherwise nothing; the page already explains who has to). This replaces the web's `?open=` flag,
+>   which it strips from the URL; detail pushes aren't in `NavigationHistory`, so the step can't reopen on back.
+> - **Disbursement date** (`disbursement_date` on list and detail: the posted payroll payment's date, else the latest posted disbursement of the
+>   record's advance; null until money went out). The card shows *Disbursed:* only once set; the Record card's **Disbursement Date** row stays
+>   blank (not a dash) until then, as on the web.
+> - **Early payouts settled by the same payment** (`early_payout_requests` on the detail: `{id, status, status_display, amount,
+>   closed_by_this_record}`) are listed in the **Resolved** panel as links to Employee Early Payouts (`EmergencyAdvanceLinkedEarlyPayout`), with a
+>   tooltip saying which side's payment did it. The other direction is in *Early payouts closed by payroll*.
+> - **Disburse sheet opens on Cash** here (`SalaryAdvanceDisburseModal.initialMethod`); Salary Advance Management keeps Bank.
+> - Server-only, nothing to build: an approval granted for an emergency is now **recorded against the ERP chain's final signatory** (new ERP
+>   `final-signatories/` bridge, ERP-API `bbd6083f`), falling back to whoever raised it; a disbursed advance for the period **no longer blocks**
+>   creating a record (it becomes a `warnings` entry, which the create sheet already shows); an open early payout request **no longer blocks**
+>   `PAY_FROM_PAYROLL` (its hint says paying here closes the request too); a payroll reversal now reopens a fully-paid record at once.
 
 Requests for money an employee needs before payday (`emergency-advance-payouts/` endpoints, HRM backend, permission feature
 `emergency-advance-payout` = `PermissionFeature.emergencyAdvancePayout`, sidebar entry under `salary-advance`, priority 8). **Record first,
@@ -5052,6 +5080,15 @@ Feature key `payroll-run-management`, group `payroll`; `resolveRoute` gained the
   and pops the `BankAdviceGenerated` it raised (the run page treats any non-null result as "raised" and re-reads its advices). It now opens with flagged
   people shown and every location expanded. Details in the Disbursement section's *Web / backend changes of 2026-11-15 → 11-18*.
 - Not exercised against a live backend. The splash destination was **not** switched.
+- **Export sheet: designations and payroll groups pre-tick the Payroll Report's employees** (synced 2026-12-03, web `b123f3ba7` /
+  `aab00970b`). `PayrollRunExportModal` (basic Payroll Report only) now has, between Locations and Employees, a **Designations** multi-select
+  (the ticked locations' designations, sorted, with head counts; "No Designation" for blanks; all ticked by default, the sheet remembers the
+  *un*ticked) and, only when the company has any, a **Payroll Groups** multi-select (`payroll-groups/options/`, via
+  `PayrollRunRepository.fetchPayrollGroups`; none picked = everyone, picked = only their members; disabled until a location is picked). A hand
+  tick in Employees is an **override** that wins over both filters and is cleared when either filter changes. The rules are pure functions in
+  `screens/payroll/utils/payroll_export_selection.dart` (tests: `test/models/payroll_export_selection_test.dart`). Nothing new goes to the
+  server: the report still receives only `employee_ids` / `exclude_employee_ids` (the shorter list), now computed as "listed minus ticked".
+  A groups load failure just hides that field.
 
 ### Payroll Run Records
 
@@ -5315,6 +5352,28 @@ HRM-API production head `83b85ae0`, HRM-SITE `6f709ce83`; ERP-API production had
 - ERP-API `sifat_erp` (`37537537`): a settings file change.
 
 These were identified by commit title and size, not reviewed for contract changes.
+
+### Web / backend sync of 2026-12-01 → 12-03
+
+Checked 2026-12-03 across HRM-API, HRM-SITE and ERP-API, all branches. The previous sync ended at HRM-API `5d79ef71`, HRM-SITE `cbe71dda1`
+and ERP-API `18f48e66` (the followed branches `sakib2186_refactor_dashboard` / `sakib2186_dashboard`). By 12-03 those branches and
+`origin/production` point at the same commits in both repos, so this window is production.
+
+| Change | In the app |
+|---|---|
+| Emergency next-step shortcuts, Cash default, disbursement date, linked early payouts (web `80172de57`, `cc355196c`, `5e33aac81`; API `647fe62e`, `980d620b`) | [Emergency Advance & Early Payouts](#emergency-advance--early-payouts-libscreenssalaryadvanceemergency_advance_payouts_screendart-emergency_advance_payout_details_screendart) (2026-12-03 update) |
+| Early payout closed by an emergency record (API `647fe62e`, web `cc355196c`) | [Early payouts closed by payroll](#early-payouts-closed-by-payroll-synced-2026-12-01-api-5f61fb06-web-534026891) |
+| Payroll Report export: designations + payroll groups pre-tick employees (web `b123f3ba7`, `aab00970b`) | [Payroll Run](#payroll-run-libscreenspayroll) (last bullet) |
+| Emergency approvals in the final signatory's name, disbursed advance no longer blocks a record, early payout no longer blocks paying from payroll, reversal ordering, own-paid early payouts reopen on reversal (API `647fe62e`, `d6f66311`; ERP-API `bbd6083f`) | Server-only; the app already shows the server's warnings / hints / events |
+| FCM device purge and the `token` → `fid` rename (API `fc21348f`, `faa7e4ba`) | Already built with the notifications work (see [Push notifications](#push-notifications-and-the-notifications-screen)) |
+| Web push service worker (`2b3171c91`, `2bf2c6ab0`), sidebar logo (`f57923dc5`) | Web-only |
+| Bengali translation for generated documents now runs googletrans 4's async API (`faa7e4ba`, `core_hr/…/document_generation_viewset.py`) | Server-only |
+
+Heads after this sync: HRM-API `980d620b`, HRM-SITE `aab00970b`, ERP-API `bbd6083f`.
+
+**Not in production, so not mirrored — re-check at the next sync:** HRM-SITE `refactor/core-architecture` (still moving: employee
+profile, business-company, leave, investment, attendance-settings, accounting and salary modules rebuilt with tests, up to `2f6ac375a` on
+12-03); HRM-API `sifat_hrm` (a merge of the dashboard branch); ERP-API `sifat_erp`. Identified by title, not reviewed for contract changes.
 
 ## 13. Exemplar File Map
 

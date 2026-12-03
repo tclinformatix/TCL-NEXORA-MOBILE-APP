@@ -120,6 +120,67 @@ void main() {
     });
   });
 
+  // API 647fe62e / web cc355196c: `closed_by_emergency_record`.
+  group('an early payout closed by an emergency record', () {
+    Map<String, dynamic> closedBy(String status, String from) => {
+      ..._json(status, from),
+      'closed_by_emergency_record': 12,
+    };
+
+    testWidgets('is marked on its card', (tester) async {
+      await _pump(
+        tester,
+        MyEarlyPayoutListCard(
+          request: MyEarlyPayoutListItemModel.fromJson(
+            closedBy('PAID', 'APPROVED'),
+          ),
+          onTap: () {},
+        ),
+      );
+
+      expect(find.text('via emergency record'), findsOneWidget);
+      expect(find.text('via payroll'), findsNothing);
+    });
+
+    testWidgets('names the record and can open it', (tester) async {
+      int? opened;
+      await _pump(
+        tester,
+        EarlyPayoutAutoClosedNotice(
+          details: MyEarlyPayoutDetailModel.fromJson(
+            closedBy('PAID', 'APPROVED'),
+          ),
+          onOpenEmergencyRecord: (id) => opened = id,
+        ),
+      );
+
+      expect(find.text('Paid from emergency record #12'), findsOneWidget);
+      expect(
+        find.textContaining('That one payment (and its one voucher) settled'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Open emergency record #12'));
+      expect(opened, 12);
+    });
+
+    testWidgets('without a way to open it, only names it', (tester) async {
+      await _pump(
+        tester,
+        EarlyPayoutAutoClosedNotice(
+          details: MyEarlyPayoutDetailModel.fromJson(
+            closedBy('CANCELLED', 'PENDING'),
+          ),
+        ),
+      );
+
+      expect(
+        find.text('Closed: salary paid from emergency record #12'),
+        findsOneWidget,
+      );
+      expect(find.text('Open emergency record #12'), findsNothing);
+    });
+  });
+
   test(
     'the advance filter asks for every pay period, the forms do not',
     () async {

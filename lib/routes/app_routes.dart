@@ -1208,8 +1208,14 @@ class AppRoutes {
           : null,
     ),
     emergencyAdvancePayoutDetails: (context) {
-      final args = ModalRoute.of(context)?.settings.arguments as int;
-      return EmergencyAdvancePayoutDetailsScreen(recordId: args);
+      final args = ModalRoute.of(context)?.settings.arguments;
+      if (args is EmergencyAdvancePayoutDetailsArgs) {
+        return EmergencyAdvancePayoutDetailsScreen(
+          recordId: args.recordId,
+          openStep: args.openStep,
+        );
+      }
+      return EmergencyAdvancePayoutDetailsScreen(recordId: args as int);
     },
     myInvestmentRequests: (context) => const MyInvestmentRequestsScreen(),
     myInvestmentRequestDetails: (context) {
