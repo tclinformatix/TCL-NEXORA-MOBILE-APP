@@ -135,7 +135,7 @@ void main() {
         findsNWidgets(2),
       );
       expect(find.text('Inactive'), findsOneWidget);
-      expect(find.text('Multiple'), findsOneWidget);
+      expect(find.text('Multiple Allowed'), findsOneWidget);
     });
 
     testWidgets('asks for the first company\'s list with no filters', (

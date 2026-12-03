@@ -95,7 +95,10 @@ void main() {
           expect(find.text('0 ${kind.plural}'), findsOneWidget);
           expect(find.text('3 ${kind.plural}'), findsOneWidget);
           // Both seeded policies carry the same note.
-          expect(find.text('The usual one month'), findsNWidgets(2));
+          expect(
+            find.textContaining('The usual one month', findRichText: true),
+            findsNWidgets(2),
+          );
         });
 
         testWidgets('asks for the first company\'s list with no search', (

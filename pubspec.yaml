@@ -6,6 +6,9 @@ version: 1.0.0+3
 
 environment:
   sdk: ^3.10.7
+  # pubspec.lock was resolved with Flutter 3.50.x; an older SDK rewrites it on
+  # pub get. .fvmrc names the exact version CI and fvm users run.
+  flutter: ">=3.50.0 <4.0.0"
 
 dependencies:
   flutter:
@@ -75,10 +78,7 @@ flutter_launcher_icons:
 flutter:
   uses-material-design: true
   assets:
-    - assets/data/
     - assets/geo/
     - assets/geo/regions/
     - assets/geo/licenses/
-    - assets/icons/
-    - assets/images/
     - assets/logos/

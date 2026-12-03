@@ -280,10 +280,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Friday, 31 Jul 2026'), findsOneWidget);
-    expect(find.text('Example Company'), findsOneWidget);
+    // The company is the page's scope, not a filter: it gets no chip.
+    expect(find.text('Example Company'), findsNothing);
     expect(find.text('Head Office (HQ)'), findsOneWidget);
     expect(find.text('Operations (OPS)'), findsOneWidget);
-    expect(find.byType(GenericChipWithAction), findsNWidgets(5));
+    // Date, location, department and status.
+    expect(find.byType(GenericChipWithAction), findsNWidgets(4));
 
     final dateChip = find.ancestor(
       of: find.text('Friday, 31 Jul 2026'),
