@@ -10,7 +10,8 @@ import 'app_navigation.dart';
 import 'app_routes.dart';
 
 /// Takes the user to what a notification is about: the page its web link names,
-/// or the notifications screen when the app has no such page.
+/// the not-found screen when the app has no such page, or the notifications
+/// screen when the notification links nowhere.
 ///
 /// A tap can come at any time: with the app in front, in the background, or
 /// closed, in which case the app is still starting (splash, sign-in) and has no
@@ -71,8 +72,10 @@ class NotificationLinkRouter {
   /// else.
   static void clearPending() => _pending = null;
 
-  /// Opens the page [link] names. False when the app has none, or no session
-  /// is on screen.
+  /// Opens the page [link] names; a link the app has no page for opens the
+  /// not-found screen, as the drawer does for a feature without one. False
+  /// when there is no link, nothing could take a download, or no session is on
+  /// screen.
   static bool openLink(String? link) {
     if (!_ready) return false;
     final target = AppLinks.resolve(
@@ -97,7 +100,12 @@ class NotificationLinkRouter {
         unawaited(handler(uri));
         return true;
       case null:
-        return false;
+        if (link == null || link.trim().isEmpty) return false;
+        AppNavigation.switchTo(
+          AppRoutes.notFound,
+          args: const {'title': 'Page Not Found'},
+        );
+        return true;
     }
   }
 

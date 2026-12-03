@@ -75,6 +75,12 @@ class NotificationsProvider extends ChangeNotifier {
     for (final filter in NotificationFilter.values) filter: 0,
   };
 
+  /// Records this session marked read. A list the server answered before the
+  /// mark reached it (a refresh that raced a tap on a tray notification) would
+  /// show them unread again; they stay read. Nothing is ever marked unread, so
+  /// they never need forgetting, and a new session starts empty.
+  final Set<int> _readHere = {};
+
   int _unreadCount = 0;
   int _countGeneration = 0;
   bool _disposed = false;
@@ -172,8 +178,11 @@ class NotificationsProvider extends ChangeNotifier {
   /// One notification was just sent to this user: it goes on top of the lists
   /// it belongs in, and the bell moves at once. The server's count follows, so
   /// a push that got here first cannot leave it one too high.
-  void _onArrived(AppNotification item) {
-    if (item.id == 0) return;
+  void _onArrived(AppNotification arrived) {
+    if (arrived.id == 0) return;
+    final item = _readHere.contains(arrived.id) && !arrived.read
+        ? arrived.copyWith(read: true)
+        : arrived;
     final known = _feeds.values.any(
       (feed) => feed.items.any((other) => other.id == item.id),
     );
@@ -233,18 +242,20 @@ class NotificationsProvider extends ChangeNotifier {
         range: range,
       );
       if (generation != _generation[filter]) return;
+      final items = _reconciled(filter, page.items);
       _set(
         filter,
         NotificationFeed(
-          items: page.items,
-          status: page.items.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded,
+          items: items,
+          status: items.isEmpty ? DataUiStatus.empty : DataUiStatus.loaded,
           page: page.page,
           hasMore: page.hasMore,
         ),
       );
       // Narrowed to some days, the unread list is not the bell's count.
       if (filter == NotificationFilter.unread && range.isEmpty) {
-        _unreadCount = page.count;
+        final stale = page.items.length - items.length;
+        _unreadCount = (page.count - stale).clamp(0, 1 << 30);
         notifyListeners();
       }
     } on Object catch (error) {
@@ -288,7 +299,7 @@ class NotificationsProvider extends ChangeNotifier {
         before.copyWith(
           items: [
             ...before.items,
-            for (final item in page.items)
+            for (final item in _reconciled(filter, page.items))
               if (!known.contains(item.id)) item,
           ],
           page: page.page,
@@ -316,12 +327,14 @@ class NotificationsProvider extends ChangeNotifier {
         if (!item.read && ids.contains(item.id)) wasUnread.add(item.id);
       }
     }
+    final added = ids.where(_readHere.add).toList();
     _applyRead(ids.toSet());
     try {
       await _repository.markRead(ids);
       unawaited(loadUnreadCount());
       return true;
     } on Object {
+      _readHere.removeAll(added);
       _feeds
         ..clear()
         ..addAll(snapshot);
@@ -334,6 +347,11 @@ class NotificationsProvider extends ChangeNotifier {
   Future<bool> markAllRead() async {
     final snapshot = Map.of(_feeds);
     final before = _unreadCount;
+    final added = [
+      for (final feed in _feeds.values)
+        for (final item in feed.items)
+          if (!item.read) item.id,
+    ].where(_readHere.add).toList();
     _applyRead(null);
     _unreadCount = 0;
     notifyListeners();
@@ -342,6 +360,7 @@ class NotificationsProvider extends ChangeNotifier {
       unawaited(loadUnreadCount());
       return true;
     } on Object {
+      _readHere.removeAll(added);
       _feeds
         ..clear()
         ..addAll(snapshot);
@@ -350,6 +369,19 @@ class NotificationsProvider extends ChangeNotifier {
       return false;
     }
   }
+
+  /// [items] as the server sent them, less what this session has marked read
+  /// since: read in the full list, gone from the unread one.
+  List<AppNotification> _reconciled(
+    NotificationFilter filter,
+    List<AppNotification> items,
+  ) => [
+    for (final item in items)
+      if (item.read || !_readHere.contains(item.id))
+        item
+      else if (filter != NotificationFilter.unread)
+        item.copyWith(read: true),
+  ];
 
   /// Reads [ids] on screen, or everything when null.
   void _applyRead(Set<int>? ids) {

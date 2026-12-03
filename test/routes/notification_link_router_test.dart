@@ -18,6 +18,9 @@ Map<String, WidgetBuilder> _screens() => {
   ),
   AppRoutes.bonusRecords: (_) => const Scaffold(body: Text('Bonus records')),
   AppRoutes.notifications: (_) => const Scaffold(body: Text('Notifications')),
+  AppRoutes.notFound: (context) => Scaffold(
+    body: Text('Not found ${ModalRoute.of(context)?.settings.arguments}'),
+  ),
 };
 
 Future<void> _pump(WidgetTester tester) async {
@@ -106,7 +109,7 @@ void main() {
     expect(find.text('Dashboard'), findsOneWidget);
   });
 
-  testWidgets('with no page for the link, the notifications screen shows it', (
+  testWidgets('a link the app has no page for opens the not-found screen', (
     tester,
   ) async {
     await _pump(tester);
@@ -116,7 +119,15 @@ void main() {
       _tap(link: 'procurement-management/purchase-order/5'),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Notifications'), findsOneWidget);
+    expect(find.text('Not found {title: Page Not Found}'), findsOneWidget);
+    expect(AppNavigation.history.current?.route, AppRoutes.notFound);
+  });
+
+  testWidgets('a notification that links nowhere opens the notifications', (
+    tester,
+  ) async {
+    await _pump(tester);
+    await _signIn(tester);
 
     NotificationLinkRouter.open(_tap(link: null));
     await tester.pumpAndSettle();
@@ -157,22 +168,27 @@ void main() {
     Uri? downloaded;
     NotificationLinkRouter.downloadHandler = (uri) async => downloaded = uri;
 
-    // Not the app's own server: never followed.
-    expect(
-      NotificationLinkRouter.openLink(
-        'https://elsewhere.example.com/api/x/download-temp/?token=a',
-      ),
-      isFalse,
+    // Not the app's own server: never followed, so there is nothing to open.
+    NotificationLinkRouter.openLink(
+      'https://elsewhere.example.com/api/x/download-temp/?token=a',
     );
+    await tester.pumpAndSettle();
     expect(downloaded, isNull);
+    expect(AppNavigation.history.current?.route, AppRoutes.notFound);
   });
 
-  testWidgets('a link the app has no page for opens nothing', (tester) async {
+  testWidgets('no link opens nothing; a link not to follow is not found', (
+    tester,
+  ) async {
     await _pump(tester);
     await _signIn(tester);
     expect(NotificationLinkRouter.openLink(null), isFalse);
-    expect(NotificationLinkRouter.openLink('javascript:alert(1)'), isFalse);
+    expect(NotificationLinkRouter.openLink('  '), isFalse);
     await tester.pumpAndSettle();
     expect(find.text('Dashboard'), findsOneWidget);
+
+    expect(NotificationLinkRouter.openLink('javascript:alert(1)'), isTrue);
+    await tester.pumpAndSettle();
+    expect(AppNavigation.history.current?.route, AppRoutes.notFound);
   });
 }

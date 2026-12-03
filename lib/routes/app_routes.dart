@@ -565,6 +565,11 @@ class AppRoutes {
   /// the app.
   static const String requiredPasswordChange = '/set-new-password';
 
+  /// The not-found screen, for a page the app was asked for and does not have
+  /// (a notification's link, say). Deliberately not in [routes]: it is built by
+  /// [onGenerateRoute] like any other unknown route.
+  static const String notFound = '/not-found';
+
   static String featureRoute({required String groupKey, String? featureName}) {
     return '$groupKey/${featureName ?? ''}';
   }

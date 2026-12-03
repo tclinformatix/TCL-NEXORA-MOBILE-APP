@@ -187,6 +187,37 @@ void main() {
       },
     );
 
+    test(
+      'a list the server answered before the mark landed still shows it read',
+      () async {
+        final repo = FakeNotificationRepository(
+          items: [fakeNotification(1), fakeNotification(2)],
+        );
+        final p = provider(repo);
+        // A tap on a tray notification marks it read...
+        expect(await p.markReadIds([1]), isTrue);
+        // ...while the refresh that coming back to the front started is
+        // answered as the server stood before the mark.
+        repo.items = [fakeNotification(1), fakeNotification(2)];
+        await p.load(NotificationFilter.all);
+        await p.load(NotificationFilter.unread);
+
+        expect(p.feed(NotificationFilter.all).items.first.read, isTrue);
+        expect(ids(p, NotificationFilter.unread), [2]);
+        expect(p.unreadCount, 1);
+      },
+    );
+
+    test('a mark the server refused is not kept', () async {
+      final repo = FakeNotificationRepository(items: [fakeNotification(1)])
+        ..failMarking = true;
+      final p = provider(repo);
+      expect(await p.markReadIds([1]), isFalse);
+
+      await p.load(NotificationFilter.unread);
+      expect(ids(p, NotificationFilter.unread), [1]);
+    });
+
     test('emptying the unread list leaves it empty, not loaded', () async {
       final repo = FakeNotificationRepository(items: [fakeNotification(1)]);
       final p = provider(repo);
@@ -274,7 +305,10 @@ void main() {
       expect(ids(p, NotificationFilter.all), [3, 2, 1]);
 
       p.setRange(
-        NotificationRange(start: DateTime(2026, 12, 5), end: DateTime(2026, 12, 9)),
+        NotificationRange(
+          start: DateTime(2026, 12, 5),
+          end: DateTime(2026, 12, 9),
+        ),
       );
       // What was read for the old range is gone until it is read again.
       expect(p.feed(NotificationFilter.all).items, isEmpty);
@@ -332,17 +366,20 @@ void main() {
       expect(ids(p, NotificationFilter.all), [1]);
     });
 
-    test('a failure of the filtered read says why and can be retried', () async {
-      final repo = FakeNotificationRepository(items: [dec9])..failing = true;
-      final p = provider(repo)
-        ..setRange(NotificationRange(start: DateTime(2026, 12, 9)));
-      await p.load(NotificationFilter.all);
-      expect(p.feed(NotificationFilter.all).status, DataUiStatus.error);
+    test(
+      'a failure of the filtered read says why and can be retried',
+      () async {
+        final repo = FakeNotificationRepository(items: [dec9])..failing = true;
+        final p = provider(repo)
+          ..setRange(NotificationRange(start: DateTime(2026, 12, 9)));
+        await p.load(NotificationFilter.all);
+        expect(p.feed(NotificationFilter.all).status, DataUiStatus.error);
 
-      repo.failing = false;
-      await p.load(NotificationFilter.all);
-      expect(ids(p, NotificationFilter.all), [3]);
-    });
+        repo.failing = false;
+        await p.load(NotificationFilter.all);
+        expect(ids(p, NotificationFilter.all), [3]);
+      },
+    );
 
     test('clearing it reads everything again', () async {
       final repo = FakeNotificationRepository(items: [dec9, dec1]);
@@ -412,14 +449,14 @@ void main() {
     });
 
     test('one outside the chosen days only counts', () async {
-      final inside = fakeNotification(
-        1,
-        createdAt: DateTime(2026, 12, 5, 10),
-      );
+      final inside = fakeNotification(1, createdAt: DateTime(2026, 12, 5, 10));
       final repo = FakeNotificationRepository(items: [inside]);
       final p = provider(repo, live: live.stream)
         ..setRange(
-          NotificationRange(start: DateTime(2026, 12, 5), end: DateTime(2026, 12, 5)),
+          NotificationRange(
+            start: DateTime(2026, 12, 5),
+            end: DateTime(2026, 12, 5),
+          ),
         );
       await p.load(NotificationFilter.all);
 
@@ -430,19 +467,22 @@ void main() {
       expect(p.unreadCount, 1);
     });
 
-    test('a read one is not counted and stays out of the unread list', () async {
-      final repo = FakeNotificationRepository();
-      final p = provider(repo, live: live.stream);
-      await p.load(NotificationFilter.all);
-      await p.load(NotificationFilter.unread);
+    test(
+      'a read one is not counted and stays out of the unread list',
+      () async {
+        final repo = FakeNotificationRepository();
+        final p = provider(repo, live: live.stream);
+        await p.load(NotificationFilter.all);
+        await p.load(NotificationFilter.unread);
 
-      live.add(arrival(fakeNotification(1, read: true)));
-      await Future<void>.delayed(Duration.zero);
+        live.add(arrival(fakeNotification(1, read: true)));
+        await Future<void>.delayed(Duration.zero);
 
-      expect(ids(p, NotificationFilter.all), [1]);
-      expect(p.feed(NotificationFilter.unread).items, isEmpty);
-      expect(p.unreadCount, 0);
-    });
+        expect(ids(p, NotificationFilter.all), [1]);
+        expect(p.feed(NotificationFilter.unread).items, isEmpty);
+        expect(p.unreadCount, 0);
+      },
+    );
 
     test('a connect gives the count and catches up the open lists', () async {
       final repo = FakeNotificationRepository(items: [fakeNotification(1)]);

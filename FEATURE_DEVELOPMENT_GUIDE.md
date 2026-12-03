@@ -350,15 +350,20 @@ the page a notification's web link names. Backend: `HRM-API/notification/` (`uti
   callback, plus `getNotificationAppLaunchDetails`) reach `NotificationLinkRouter.open(PushPayload)`. A tap can
   arrive before any session exists (splash, sign-in), so it only sets a **pending target**;
   `AppNavigation.launch()` calls `consumePendingAfterLaunch()`, and the target is dropped after 15 minutes or
-  on sign-out. A target is opened as: no/unmappable link -> the notifications screen; a **detail** page ->
-  `pushNamed` over what is on screen (back returns to it); a **list** -> `AppNavigation.switchTo`.
-  Opening also marks the notification read (`NotificationLinkRouter.onOpened`, set by `PushSync`).
+  on sign-out. A target is opened as: no link -> the notifications screen; a link the app has no page for
+  (or one it will not follow) -> the **not-found screen** (`AppRoutes.notFound`, title "Page Not Found", the same
+  screen the drawer opens for an unrouted feature; the notifications screen's own tap does the same); a **detail**
+  page -> `pushNamed` over what is on screen (back returns to it); a **list** -> `AppNavigation.switchTo`.
+  Opening also marks the notification read, as every major app does (`NotificationLinkRouter.onOpened`, set by
+  `PushSync`); verified on the emulator for a tap with the app in front, in the background and closed.
 - `PushSync` (`lib/widgets/general/push_sync.dart`, wraps `LiveSync` in `MyApp`) is the session-scoped glue:
   after sign-in, when the token changes and on resume it asks `registrationStale()` and, if so,
   `ApiService.refreshSession()` (a refresh carrying the token); it also refreshes the bell's count and gives the
   router its download handler.
 - `NotificationsProvider` (session provider) holds the unread count and the All / Unread feeds, applies read
-  changes optimistically with rollback, drops answers to superseded requests (a generation counter per feed) and
+  changes optimistically with rollback, remembers the ids this session marked read (`_readHere`) and applies them
+  to every page that comes in (the refresh a tray tap's resume starts can be answered before the mark lands, and
+  would otherwise show the item unread again; a refused mark is forgotten), drops answers to superseded requests (a generation counter per feed) and
   refreshes whatever is loaded when a push arrives in front (`PushService.onReceived`). **Live socket**
   (`live: LiveSocket.messages`): `initial` sets the unread count and catches up every loaded list (it is sent on every
   reconnect, so a trip to the background or a dropped connection loses nothing); `new_notification` puts the row on top

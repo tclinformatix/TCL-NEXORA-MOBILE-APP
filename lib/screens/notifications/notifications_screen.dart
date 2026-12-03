@@ -128,10 +128,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       );
     }
     if (!item.hasLink) return;
+    // A link the app has no page for opens the not-found screen; this is only
+    // a file nothing can save right now.
     if (!NotificationLinkRouter.openLink(item.link)) {
       CustomToast.showToast(
-        'This notification has no page in the app.',
-        type: ToastType.info,
+        'This notification could not be opened.',
+        type: ToastType.error,
       );
     }
   }

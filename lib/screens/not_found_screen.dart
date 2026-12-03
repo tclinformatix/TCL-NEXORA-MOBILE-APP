@@ -45,7 +45,9 @@ class NotFoundScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      'This page does not exist (yet).\n\nRoute: $currentRoute',
+                      "We couldn't find the page you were looking for. The "
+                      'link might be broken, or the resource may have been '
+                      'permanently deleted from our system.',
                       style: Theme.of(context).textTheme.bodySmall,
                       textAlign: TextAlign.center,
                     ),
@@ -58,7 +60,7 @@ class NotFoundScreen extends StatelessWidget {
                       },
                       icon: const Icon(Icons.home),
                       label: const Text('Back to Home'),
-                    )
+                    ),
                   ],
                 ),
               ),
