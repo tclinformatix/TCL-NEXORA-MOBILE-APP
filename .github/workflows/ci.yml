@@ -60,9 +60,14 @@ jobs:
       - run: flutter pub get --enforce-lockfile
       - name: Count every lib file, tested or not
         run: dart run tool/gen_coverage_imports.dart
-      - run: >-
-          flutter test --coverage --reporter github
-          --total-shards 4 --shard-index ${{ matrix.shard }}
+      # Files, not tests, are split across jobs: each file compiles separately,
+      # and compiling is most of the time.
+      - name: flutter test (every 4th file)
+        run: |
+          find test -name '*_test.dart' | sort \
+            | awk -v n=4 -v k=${{ matrix.shard }} 'NR % n == k' > files.txt
+          wc -l < files.txt
+          flutter test --coverage --reporter github $(cat files.txt)
       - uses: actions/upload-artifact@v4
         with:
           name: lcov-${{ matrix.shard }}
