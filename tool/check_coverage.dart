@@ -18,20 +18,28 @@ void main(List<String> args) {
     stderr.writeln('coverage/lcov.info not found: run flutter test --coverage');
     exit(2);
   }
-  final hit = <String, int>{}, found = <String, int>{};
+  // A file can appear once per test shard: a line counts once, as hit if
+  // any shard ran it.
+  final lines = <String, Map<int, bool>>{};
   String? file;
   for (final line in lcov.readAsLinesSync()) {
     if (line.startsWith('SF:')) {
       file = line.substring(3).replaceAll(r'\', '/');
     } else if (line.startsWith('DA:') && file != null) {
-      final count = int.parse(line.substring(3).split(',')[1]);
-      for (final key in ['total', _area(file)]) {
-        if (key == null) continue;
-        found[key] = (found[key] ?? 0) + 1;
-        if (count > 0) hit[key] = (hit[key] ?? 0) + 1;
-      }
+      final parts = line.substring(3).split(',');
+      final byLine = lines.putIfAbsent(file, () => {});
+      final n = int.parse(parts[0]);
+      byLine[n] = (byLine[n] ?? false) || int.parse(parts[1]) > 0;
     }
   }
+  final hit = <String, int>{}, found = <String, int>{};
+  lines.forEach((file, byLine) {
+    for (final key in ['total', _area(file)]) {
+      if (key == null) continue;
+      found[key] = (found[key] ?? 0) + byLine.length;
+      hit[key] = (hit[key] ?? 0) + byLine.values.where((h) => h).length;
+    }
+  });
   double pct(String k) => found[k] == null ? 0 : 100 * (hit[k] ?? 0) / found[k]!;
 
   final current = {
