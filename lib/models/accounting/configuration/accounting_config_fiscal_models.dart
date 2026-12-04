@@ -1,3 +1,5 @@
+import 'package:nexora/utils/json_read.dart';
+
 class FiscalYearModel {
   final String id;
   final String companyId;
@@ -24,11 +26,11 @@ class FiscalYearModel {
       id: (json['id'] ?? '').toString().trim(),
       companyId: (json['company'] ?? '').toString().trim(),
       companyName: (json['company_name'] ?? '').toString().trim(),
-      startDate: DateTime.parse(json['start_date']),
-      endDate: DateTime.parse(json['end_date']),
+      startDate: jsonDate(json['start_date']),
+      endDate: jsonDate(json['end_date']),
       isActive: json['is_active'] ?? false,
       isClosed: json['is_closed'] ?? false,
-      fiscalPeriods: (json['fiscal_periods'] as List)
+      fiscalPeriods: jsonList(json['fiscal_periods'])
           .map((period) => FiscalPeriodModel.fromJson(period))
           .toList(),
     );
@@ -63,8 +65,8 @@ class FiscalPeriodModel {
       id: (json['id'] ?? '').toString().trim(),
       fiscalYearId: (json['fiscal_year'] ?? '').toString().trim(),
       name: (json['name'] ?? '').toString().trim(),
-      startDate: DateTime.parse(json['start_date']),
-      endDate: DateTime.parse(json['end_date']),
+      startDate: jsonDate(json['start_date']),
+      endDate: jsonDate(json['end_date']),
       // status: (json['status'] ?? '').toString().trim(),
       status: json['status'] == 'OPEN' ? FiscalPeriodStatus.open :
       json['status'] == 'LOCKED' ? FiscalPeriodStatus.locked :

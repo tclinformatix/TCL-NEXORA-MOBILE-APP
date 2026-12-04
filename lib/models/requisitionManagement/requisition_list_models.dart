@@ -3,6 +3,7 @@
 import 'package:nexora/models/signatory_details_model.dart';
 
 import '../utils_company_model.dart';
+import 'package:nexora/utils/json_read.dart';
 
 class RequisitionUnitModel {
   final String id;
@@ -17,9 +18,9 @@ class RequisitionUnitModel {
 
   factory RequisitionUnitModel.fromJson(Map<String, dynamic> json) {
     return RequisitionUnitModel(
-      id: json['id'] as String,
-      name: json['name'] as String,
-      symbol: json['symbol'] as String,
+      id: jsonString(json['id']),
+      name: jsonString(json['name']),
+      symbol: jsonString(json['symbol']),
     );
   }
 }
@@ -104,8 +105,8 @@ class RequisitionUtilsProjectWorkModel {
 
   factory RequisitionUtilsProjectWorkModel.fromJson(Map<String, dynamic> json) {
     return RequisitionUtilsProjectWorkModel(
-      id: json['project_work_id'] as String,
-      name: json['project_work_name'] as String,
+      id: jsonString(json['project_work_id']),
+      name: jsonString(json['project_work_name']),
     );
   }
 }
@@ -123,8 +124,8 @@ class RequisitionProjectModel {
 
   factory RequisitionProjectModel.fromJson(Map<String, dynamic> json) {
     return RequisitionProjectModel(
-      projectCode: json['project_code'] as String,
-      projectName: json['project_name'] as String,
+      projectCode: jsonString(json['project_code']),
+      projectName: jsonString(json['project_name']),
       shortName: json['short_name'] as String?,
     );
   }
@@ -151,11 +152,11 @@ class RequisitionUtilsEmployeeModel {
 
   factory RequisitionUtilsEmployeeModel.fromJson(Map<String, dynamic> json) {
     return RequisitionUtilsEmployeeModel(
-      employeeId: json['employee_id'] as String,
-      employeeFullName: json['employee_full_name'] as String,
+      employeeId: jsonString(json['employee_id']),
+      employeeFullName: jsonString(json['employee_full_name']),
       employeeFirstName: json['employee_first_name'] as String?,
       employeeLastName: json['employee_last_name'] as String?,
-      companyName: json['company_name'] as String,
+      companyName: jsonString(json['company_name']),
       employeeDesignationTitle: json['employee_designation_title'] as String?,
       employeeDepartmentName: json['employee_department_name'] as String?,
     );
@@ -193,8 +194,8 @@ class RequisitionCostCenterModel {
 
   factory RequisitionCostCenterModel.fromJson(Map<String, dynamic> json) {
     return RequisitionCostCenterModel(
-      id: json['id'] as String,
-      costCenterName: json['cost_center_name'] as String,
+      id: jsonString(json['id']),
+      costCenterName: jsonString(json['cost_center_name']),
       shortName: json['short_name'] as String?,
     );
   }
@@ -213,9 +214,9 @@ class RequisitionWarehouseModel {
 
   factory RequisitionWarehouseModel.fromJson(Map<String, dynamic> json) {
     return RequisitionWarehouseModel(
-      id: json['id'] as String,
-      code: json['code'] as String,
-      name: json['name'] as String,
+      id: jsonString(json['id']),
+      code: jsonString(json['code']),
+      name: jsonString(json['name']),
     );
   }
 }
@@ -255,10 +256,10 @@ class RequisitionLineHistoryByIdData {
 
   factory RequisitionLineHistoryByIdData.fromJson(Map<String, dynamic> json) {
     return RequisitionLineHistoryByIdData(
-      id: json['line_item_id'] as String,
-      itemName: json['item_name'] as String,
-      lineNo: json['line_no'] as int,
-      requisitionNo: json['requisition_no'] as String,
+      id: jsonString(json['line_item_id']),
+      itemName: jsonString(json['item_name']),
+      lineNo: jsonInt(json['line_no']),
+      requisitionNo: jsonString(json['requisition_no']),
     );
   }
 }
@@ -330,8 +331,8 @@ class RequisitionListItemModel {
 
   factory RequisitionListItemModel.fromJson(Map<String, dynamic> json) {
     return RequisitionListItemModel(
-      id: json['id'] as String,
-      requisitionNumber: json['requisition_no'] as String,
+      id: jsonString(json['id']),
+      requisitionNumber: jsonString(json['requisition_no']),
       description: json['description'] as String? ?? '',
       project: json['project'] as String? ?? '',
       projectCode: json['project_code'] as String? ?? '',
@@ -356,7 +357,7 @@ class RequisitionListItemModel {
       createdAt: json['created_at'] as String? ?? '',
       totalAmount: json['total_amount'] as String? ?? '0.0000',
       raisedForPurchaseOrder: json['raised_for_purchase_order'] as bool? ?? false,
-      canRaiseForPo: CanRaiseForPoModel.fromJson(json['can_raise_for_po'] as Map<String, dynamic>),
+      canRaiseForPo: CanRaiseForPoModel.fromJson(jsonMap(json['can_raise_for_po'])),
       purchaseOrderNo: json['purchase_order_no'] as String?,
       lineItemCount: json['line_item_count'] as int? ?? 0,
     );
@@ -374,7 +375,7 @@ class CanRaiseForPoModel {
 
   factory CanRaiseForPoModel.fromJson(Map<String, dynamic> json) {
     return CanRaiseForPoModel(
-      canRaiseForPo: json['can'] as bool,
+      canRaiseForPo: jsonBool(json['can']),
       reason: json['reason'] as String?,
     );
   }
@@ -395,9 +396,9 @@ class StatusPriorityBreakdownModel {
 
   factory StatusPriorityBreakdownModel.fromJson(Map<String, dynamic> json) {
     return StatusPriorityBreakdownModel(
-      key: json['key'] as String,
-      label: json['label'] as String,
-      count: json['count'] as int,
+      key: jsonString(json['key']),
+      label: jsonString(json['label']),
+      count: jsonInt(json['count']),
       totalAmount: (json['total_amount'] as num?)?.toDouble() ?? 0.0,
     );
   }
@@ -414,8 +415,8 @@ class PoStatsModel {
 
   factory PoStatsModel.fromJson(Map<String, dynamic> json) {
     return PoStatsModel(
-      raisedForPo: PoStatModel.fromJson(json['raised_for_po'] as Map<String, dynamic>),
-      notRaisedForPo: PoStatModel.fromJson(json['not_raised_for_po'] as Map<String, dynamic>),
+      raisedForPo: PoStatModel.fromJson(jsonMap(json['raised_for_po'])),
+      notRaisedForPo: PoStatModel.fromJson(jsonMap(json['not_raised_for_po'])),
     );
   }
 }
@@ -431,7 +432,7 @@ class PoStatModel {
 
   factory PoStatModel.fromJson(Map<String, dynamic> json) {
     return PoStatModel(
-      count: json['count'] as int,
+      count: jsonInt(json['count']),
       totalAmount: (json['total_amount'] as num?)?.toDouble() ?? 0.0,
     );
   }
@@ -452,9 +453,9 @@ class ProjectBreakdownModel {
 
   factory ProjectBreakdownModel.fromJson(Map<String, dynamic> json) {
     return ProjectBreakdownModel(
-      projectCode: json['project_code'] as String,
-      projectName: json['project_name'] as String,
-      count: json['count'] as int,
+      projectCode: jsonString(json['project_code']),
+      projectName: jsonString(json['project_name']),
+      count: jsonInt(json['count']),
       totalAmount: (json['total_amount'] as num?)?.toDouble() ?? 0.0,
     );
   }
@@ -473,7 +474,7 @@ class OverdueStatsModel {
 
   factory OverdueStatsModel.fromJson(Map<String, dynamic> json) {
     return OverdueStatsModel(
-      count: json['count'] as int,
+      count: jsonInt(json['count']),
       totalAmount: (json['total_amount'] as num?)?.toDouble() ?? 0.0,
       projectBreakdowns: (json['project_breakdown'] as List<dynamic>? ?? [])
           .map((e) => ProjectBreakdownModel.fromJson(e as Map<String, dynamic>))
@@ -503,27 +504,27 @@ class RequisitionStatisticsModel {
 
   factory RequisitionStatisticsModel.fromJson(Map<String, dynamic> json) {
     return RequisitionStatisticsModel(
-      totalCount: json['total_count'] as int,
+      totalCount: jsonInt(json['total_count']),
       totalAmount: (json['total_amount'] as num?)?.toDouble() ?? 0.0,
-      statusBreakdown: (json['status_breakdown'] as Map<String, dynamic>).entries
+      statusBreakdown: jsonMap(json['status_breakdown']).entries
           .map((e) {
             Map<String, dynamic> data = e.value as Map<String, dynamic>;
             data['key'] = e.key;
             return StatusPriorityBreakdownModel.fromJson(data);
           })
           .toList(growable: false),
-      priorityBreakdown: (json['priority_breakdown'] as Map<String, dynamic>).entries
+      priorityBreakdown: jsonMap(json['priority_breakdown']).entries
           .map((e) {
             Map<String, dynamic> data = e.value as Map<String, dynamic>;
             data['key'] = e.key;
             return StatusPriorityBreakdownModel.fromJson(data);
           })
           .toList(growable: false),
-      poStats: PoStatsModel.fromJson(json['po_stats'] as Map<String, dynamic>),
+      poStats: PoStatsModel.fromJson(jsonMap(json['po_stats'])),
       projectBreakdowns: (json['project_breakdown'] as List<dynamic>? ?? [])
           .map((e) => ProjectBreakdownModel.fromJson(e as Map<String, dynamic>))
           .toList(growable: false),
-      overdueStats: OverdueStatsModel.fromJson(json['overdue_stats'] as Map<String, dynamic>),
+      overdueStats: OverdueStatsModel.fromJson(jsonMap(json['overdue_stats'])),
     );
   }
 }
@@ -551,12 +552,12 @@ class ListPaginationModel {
 
   factory ListPaginationModel.fromJson(Map<String, dynamic> json) {
     return ListPaginationModel(
-      currentPage: json['current_page'] as int,
-      totalPages: json['total_pages'] as int,
-      pageSize: json['page_size'] as int,
-      totalCount: json['total_count'] as int,
-      hasNext: json['has_next'] as bool,
-      hasPrevious: json['has_previous'] as bool,
+      currentPage: jsonInt(json['current_page']),
+      totalPages: jsonInt(json['total_pages']),
+      pageSize: jsonInt(json['page_size']),
+      totalCount: jsonInt(json['total_count']),
+      hasNext: jsonBool(json['has_next']),
+      hasPrevious: jsonBool(json['has_previous']),
       nextPage: json['next_page'] as int?,
       previousPage: json['previous_page'] as int?,
     );
@@ -576,11 +577,11 @@ class RequisitionListResponseModel {
 
   factory RequisitionListResponseModel.fromJson(Map<String, dynamic> json) {
     return RequisitionListResponseModel(
-      pagination: ListPaginationModel.fromJson(json['pagination'] as Map<String, dynamic>),
-      results: (json['results'] as List<dynamic>)
+      pagination: ListPaginationModel.fromJson(jsonMap(json['pagination'])),
+      results: jsonList(json['results'])
           .map((e) => RequisitionListItemModel.fromJson(e as Map<String, dynamic>))
           .toList(growable: false),
-      statistics: RequisitionStatisticsModel.fromJson(json['statistics'] as Map<String, dynamic>),
+      statistics: RequisitionStatisticsModel.fromJson(jsonMap(json['statistics'])),
     );
   }
 }
@@ -602,12 +603,12 @@ class RequisitionLinesByRequisitionResponse {
 
   factory RequisitionLinesByRequisitionResponse.fromJson(Map<String, dynamic> json) {
     return RequisitionLinesByRequisitionResponse(
-      requisitionId: json['requisition_id'] as String,
-      requisitionNumber: json['requisition_no'] as String,
-      lineItems: (json['line_items'] as List<dynamic>)
+      requisitionId: jsonString(json['requisition_id']),
+      requisitionNumber: jsonString(json['requisition_no']),
+      lineItems: jsonList(json['line_items'])
         .map((e) => RequisitionLineItemModel.fromJson(e as Map<String, dynamic>))
         .toList(growable: false),
-      totalItems: json['total_items'] as int,
+      totalItems: jsonInt(json['total_items']),
       totalAmount: (json['total_amount'] as num?)?.toDouble() ?? 0.0,
     );
   }
@@ -726,9 +727,9 @@ class RequisitionDetailModel {
 
   factory RequisitionDetailModel.fromJson(Map<String, dynamic> json) {
     return RequisitionDetailModel(
-      id: json['id'] as String,
-      companyId: json['company_id'] as String,
-      requisitionNumber: json['requisition_no'] as String,
+      id: jsonString(json['id']),
+      companyId: jsonString(json['company_id']),
+      requisitionNumber: jsonString(json['requisition_no']),
       project: json['project'] as String? ?? '',
       projectCode: json['project_code'] as String? ?? '',
       projectName: json['project_name'] as String? ?? '',
@@ -774,7 +775,7 @@ class RequisitionDetailModel {
       canEdit: json['can_edit'] as bool? ?? false,
       canDelete: json['can_delete'] as bool? ?? false,
       canSubmit: json['can_submit'] as bool? ?? false,
-      signatoryDetails: (json['signatory_details'] as Map).map((key, value) {
+      signatoryDetails: jsonMap(json['signatory_details']).map((key, value) {
         return MapEntry(
             int.parse(key),
             (value as List).map((x) {
@@ -783,8 +784,8 @@ class RequisitionDetailModel {
         );
       }),
       signatoryHistory: SignatoryHistory.tryParse(json['signatory_history']),
-      canRaiseForPo: CanRaiseForPoModel.fromJson(json['can_raise_for_po'] as Map<String, dynamic>),
-      budgetSummary: BudgetSummaryModel.fromJson(json['budget_summary'] as Map<String, dynamic>),
+      canRaiseForPo: CanRaiseForPoModel.fromJson(jsonMap(json['can_raise_for_po'])),
+      budgetSummary: BudgetSummaryModel.fromJson(jsonMap(json['budget_summary'])),
     );
   }
 }
@@ -888,52 +889,52 @@ class RequisitionLineItemModel {
 
   factory RequisitionLineItemModel.fromJson(Map<String, dynamic> json) {
     return RequisitionLineItemModel(
-      id: json['id'] as String,
-      lineNo: json['line_no'] as int,
-      requisitionId: json['requisition'] as String,
-      requisitionNo: json['requisition_no'] as String,
-      requisitionItemId: json['requisition_item'] as String,
-      itemName: json['item_name'] as String,
-      itemSku: json['item_sku'] as String,
-      itemId: json['item_id'] as String,
-      uomId: json['uom_id'] as String,
-      itemCategory: json['item_category'] as String,
-      itemSubCategory: json['item_sub_category'] as String,
-      requisitionItemType: json['requisition_item_type'] as String,
-      itemTypeDisplay: json['item_type_display'] as String,
+      id: jsonString(json['id']),
+      lineNo: jsonInt(json['line_no']),
+      requisitionId: jsonString(json['requisition']),
+      requisitionNo: jsonString(json['requisition_no']),
+      requisitionItemId: jsonString(json['requisition_item']),
+      itemName: jsonString(json['item_name']),
+      itemSku: jsonString(json['item_sku']),
+      itemId: jsonString(json['item_id']),
+      uomId: jsonString(json['uom_id']),
+      itemCategory: jsonString(json['item_category']),
+      itemSubCategory: jsonString(json['item_sub_category']),
+      requisitionItemType: jsonString(json['requisition_item_type']),
+      itemTypeDisplay: jsonString(json['item_type_display']),
       projectWork: json['project_work'] as String?,
       projectWorkName: json['project_work_name'] as String?,
-      requisitionQuantity: json['requisition_quantity'] as String,
-      unit: json['unit'] as String,
-      unitName: json['unit_name'] as String,
-      unitSymbol: json['unit_symbol'] as String,
-      unitPrice: json['unit_price'] as String,
-      lineTotal: json['line_total'] as String,
+      requisitionQuantity: jsonString(json['requisition_quantity']),
+      unit: jsonString(json['unit']),
+      unitName: jsonString(json['unit_name']),
+      unitSymbol: jsonString(json['unit_symbol']),
+      unitPrice: jsonString(json['unit_price']),
+      lineTotal: jsonString(json['line_total']),
       totalCommittedQuantityOnRequisitionDate: json['total_committed_quantity_on_requisition_date'] as String?,
       remainingQuantityOnRequisitionDate: json['remaining_quantity_on_requisition_date'] as String?,
       boqPlannedQuantity: json['boq_planned_quantity'] as String?,
       boqItemName: json['boq_item_name'] as String?,
-      isOverBudget: json['is_over_budget'] as bool,
+      isOverBudget: jsonBool(json['is_over_budget']),
       overBudgetBy: json['over_budget_by'] as String?,
-      orderedQuantity: json['ordered_quantity'] as String,
-      receivedQuantity: json['received_quantity'] as String,
-      orderStatus: json['order_status'] as String,
-      orderStatusDisplay: json['order_status_display'] as String,
-      receiveStatus: json['receive_status'] as String,
-      receiveStatusDisplay: json['receive_status_display'] as String,
+      orderedQuantity: jsonString(json['ordered_quantity']),
+      receivedQuantity: jsonString(json['received_quantity']),
+      orderStatus: jsonString(json['order_status']),
+      orderStatusDisplay: jsonString(json['order_status_display']),
+      receiveStatus: jsonString(json['receive_status']),
+      receiveStatusDisplay: jsonString(json['receive_status_display']),
       issuedQuantity: json['issued_quantity'] as String?,
-      issueStatus: json['issue_status'] as String,
-      issueStatusDisplay: json['issue_status_display'] as String,
+      issueStatus: jsonString(json['issue_status']),
+      issueStatusDisplay: jsonString(json['issue_status_display']),
       pendingIssueQuantity: json['pending_issue_quantity'] as double?,
       transferredQuantity: json['transferred_quantity'] as String?,
-      transferStatus: json['transfer_status'] as String,
-      transferStatusDisplay: json['transfer_status_display'] as String,
+      transferStatus: jsonString(json['transfer_status']),
+      transferStatusDisplay: jsonString(json['transfer_status_display']),
       pendingTransferQuantity: json['pending_transfer_quantity'] as double?,
-      requisitionRemarks: json['requisition_remarks'] as String,
-      specification: json['specification'] as String,
-      createdAt: json['created_at'] as String,
-      updatedAt: json['updated_at'] as String,
-      canAddToSummary: json['can_add_to_summary'] as bool,
+      requisitionRemarks: jsonString(json['requisition_remarks']),
+      specification: jsonString(json['specification']),
+      createdAt: jsonString(json['created_at']),
+      updatedAt: jsonString(json['updated_at']),
+      canAddToSummary: jsonBool(json['can_add_to_summary']),
     );
   }
 }
@@ -945,7 +946,7 @@ class RequisitionLinesUtilsModel {
 
   factory RequisitionLinesUtilsModel.fromJson(Map<String, dynamic> json) {
     return RequisitionLinesUtilsModel(
-      headerTypes: json['header_type'] as Map<String, dynamic>,
+      headerTypes: jsonMap(json['header_type']),
     );
   }
 }
@@ -995,27 +996,27 @@ class RaisedForPoResponse {
 
   factory RaisedForPoResponse.fromJson(Map<String, dynamic> json) {
     return RaisedForPoResponse(
-      id: json['id'] as String,
-      requisitionNo: json['requisition_no'] as String,
-      requisitionNoDisplay: json['requisition_no_display'] as String,
-      requisitionId: json['requisition_id'] as String,
-      requisitionInfo: RequisitionInfoForPoRaiseResponse.fromJson(json['requisition_info'] as Map<String, dynamic>),
-      status: json['status'] as String,
-      statusDisplay: json['status_display'] as String,
-      remarks: json['remarks'] as String,
+      id: jsonString(json['id']),
+      requisitionNo: jsonString(json['requisition_no']),
+      requisitionNoDisplay: jsonString(json['requisition_no_display']),
+      requisitionId: jsonString(json['requisition_id']),
+      requisitionInfo: RequisitionInfoForPoRaiseResponse.fromJson(jsonMap(json['requisition_info'])),
+      status: jsonString(json['status']),
+      statusDisplay: jsonString(json['status_display']),
+      remarks: jsonString(json['remarks']),
       lineItems: (json['line_items'] as List<dynamic>? ?? [])
         .map((e) => RequisitionLineItemForPoRaiseResponse.fromJson(e as Map<String, dynamic>))
         .toList(growable: false),
-      createdBy: json['created_by'] as String,
-      createdByName: json['created_by_name'] as String,
-      createdByEmployeeId: json['created_by_employee_id'] as String,
-      createdAt: json['created_at'] as String,
-      lastUpdatedBy: json['last_updated_by'] as String,
-      lastUpdatedByName: json['last_updated_by_name'] as String,
-      lastUpdatedAt: json['last_updated_at'] as String,
-      canEdit: json['can_edit'] as bool,
-      canDelete: json['can_delete'] as bool,
-      canRaiseForRfq: json['can_raise_for_rfq'] as bool,
+      createdBy: jsonString(json['created_by']),
+      createdByName: jsonString(json['created_by_name']),
+      createdByEmployeeId: jsonString(json['created_by_employee_id']),
+      createdAt: jsonString(json['created_at']),
+      lastUpdatedBy: jsonString(json['last_updated_by']),
+      lastUpdatedByName: jsonString(json['last_updated_by_name']),
+      lastUpdatedAt: jsonString(json['last_updated_at']),
+      canEdit: jsonBool(json['can_edit']),
+      canDelete: jsonBool(json['can_delete']),
+      canRaiseForRfq: jsonBool(json['can_raise_for_rfq']),
     );
   }
 }
@@ -1051,18 +1052,18 @@ class RequisitionInfoForPoRaiseResponse {
 
   factory RequisitionInfoForPoRaiseResponse.fromJson(Map<String, dynamic> json) {
     return RequisitionInfoForPoRaiseResponse(
-      id: json['id'] as String,
-      requisitionNo: json['requisition_no'] as String,
-      projectId: json['project'] as String,
-      projectCode: json['project_code'] as String,
-      projectName: json['project_name'] as String,
-      requisitionStatus: json['requisition_status'] as String,
-      statusDisplay: json['status_display'] as String,
+      id: jsonString(json['id']),
+      requisitionNo: jsonString(json['requisition_no']),
+      projectId: jsonString(json['project']),
+      projectCode: jsonString(json['project_code']),
+      projectName: jsonString(json['project_name']),
+      requisitionStatus: jsonString(json['requisition_status']),
+      statusDisplay: jsonString(json['status_display']),
       totalAmount: (json['total_amount'] as num?)?.toDouble() ?? 0.0,
-      requiredByDate: DateTime.tryParse(json['required_by_date']),
-      raisedForPo: json['raised_for_purchase_order'] as bool,
-      requestedBy: json['requested_by'] as String,
-      requestedByName: json['requested_by_name'] as String,
+      requiredByDate: jsonDateOrNull(json['required_by_date']),
+      raisedForPo: jsonBool(json['raised_for_purchase_order']),
+      requestedBy: jsonString(json['requested_by']),
+      requestedByName: jsonString(json['requested_by_name']),
     );
   }
 }
@@ -1116,27 +1117,27 @@ class RequisitionLineItemForPoRaiseResponse {
 
   factory RequisitionLineItemForPoRaiseResponse.fromJson(Map<String, dynamic> json) {
     return RequisitionLineItemForPoRaiseResponse(
-      id: json['id'] as String,
-      lineNo: json['line_no'] as int,
-      requisitionItemId: json['requisition_item'] as String,
-      itemName: json['item_name'] as String,
-      itemSku: json['item_sku'] as String,
-      requisitionItemType: json['requisition_item_type'] as String,
-      itemTypeDisplay: json['item_type_display'] as String,
-      requisitionQuantity: json['requisition_quantity'] as String,
-      unit: json['unit'] as String,
-      unitName: json['unit_name'] as String,
-      unitSymbol: json['unit_symbol'] as String,
-      unitPrice: json['unit_price'] as String,
-      lineTotal: json['line_total'] as String,
-      orderedQuantity: json['ordered_quantity'] as String,
-      receivedQuantity: json['received_quantity'] as String,
-      orderStatus: json['order_status'] as String,
-      orderStatusDisplay: json['order_status_display'] as String,
-      receiveStatus: json['receive_status'] as String,
-      receiveStatusDisplay: json['receive_status_display'] as String,
-      requisitionRemarks: json['requisition_remarks'] as String,
-      specification: json['specification'] as String,
+      id: jsonString(json['id']),
+      lineNo: jsonInt(json['line_no']),
+      requisitionItemId: jsonString(json['requisition_item']),
+      itemName: jsonString(json['item_name']),
+      itemSku: jsonString(json['item_sku']),
+      requisitionItemType: jsonString(json['requisition_item_type']),
+      itemTypeDisplay: jsonString(json['item_type_display']),
+      requisitionQuantity: jsonString(json['requisition_quantity']),
+      unit: jsonString(json['unit']),
+      unitName: jsonString(json['unit_name']),
+      unitSymbol: jsonString(json['unit_symbol']),
+      unitPrice: jsonString(json['unit_price']),
+      lineTotal: jsonString(json['line_total']),
+      orderedQuantity: jsonString(json['ordered_quantity']),
+      receivedQuantity: jsonString(json['received_quantity']),
+      orderStatus: jsonString(json['order_status']),
+      orderStatusDisplay: jsonString(json['order_status_display']),
+      receiveStatus: jsonString(json['receive_status']),
+      receiveStatusDisplay: jsonString(json['receive_status_display']),
+      requisitionRemarks: jsonString(json['requisition_remarks']),
+      specification: jsonString(json['specification']),
     );
   }
 }
@@ -1214,7 +1215,7 @@ class OverBudgetItemModel {
 
   factory OverBudgetItemModel.fromJson(Map<String, dynamic> json) {
     return OverBudgetItemModel(
-      lineNo: json['line_no'] as int,
+      lineNo: jsonInt(json['line_no']),
       itemId: json['item_id'] as String? ?? '',
       itemName: json['item_name'] as String? ?? '',
       requestedQuantity: (json['requested_quantity'] as num?)?.toDouble() ?? 0.0,

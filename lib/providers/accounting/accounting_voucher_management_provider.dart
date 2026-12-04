@@ -18,6 +18,7 @@ import '../../utils/common_primitives.dart';
 import '../../utils/permission_registry.dart';
 import '../authProviders/auth_provider.dart';
 import '../permissions_provider.dart';
+import 'package:nexora/utils/error_message.dart';
 
 class AccountingVoucherManagementProvider extends ChangeNotifier {
   final AccountingVoucherRepository _repository;
@@ -400,7 +401,7 @@ class AccountingVoucherManagementProvider extends ChangeNotifier {
     } catch (e) {
       log(e.toString(), name: "AccountingVoucherTypeProvider.fetchUtils.Exception");
       _utilsStatus = DataUiStatus.error;
-      _utilsError = 'Network error. Please check your connection and try again.';
+      _utilsError = describeError(e);
       notifyListeners();
     }
   }
@@ -492,7 +493,7 @@ class AccountingVoucherManagementProvider extends ChangeNotifier {
     catch (e) {
       log(e.toString(), name: "AccountingVoucherTypeProvider.fetchVouchers.Exception");
       _vouchersStatus = DataUiStatus.error;
-      _vouchersError = 'Network error. Please check your connection and try again.';
+      _vouchersError = describeError(e);
       notifyListeners();
     }
   }
@@ -542,7 +543,7 @@ class AccountingVoucherManagementProvider extends ChangeNotifier {
     } on ApiException catch (e) {
       CustomToast.showToast(e.message ?? 'Failed to archive voucher');
     } catch (e) {
-      CustomToast.showToast('Network error. Please check your connection and try again.');
+      CustomToast.showToast(describeError(e));
     }
     finally {
       _vouchersStatus = DataUiStatus.loaded;
@@ -572,7 +573,7 @@ class AccountingVoucherManagementProvider extends ChangeNotifier {
         name: 'AccountingVoucherManagementProvider.createVoucherEntry.Exception',
       );
       CustomToast.showToast(
-        'Network error. Please check your connection and try again.',
+        describeError(e),
         type: ToastType.error,
       );
     } finally {
@@ -609,7 +610,7 @@ class AccountingVoucherManagementProvider extends ChangeNotifier {
         name: 'AccountingVoucherManagementProvider.updateVoucherEntry.Exception',
       );
       CustomToast.showToast(
-        'Network error. Please check your connection and try again.',
+        describeError(e),
         type: ToastType.error,
       );
     } finally {
@@ -636,9 +637,9 @@ class AccountingVoucherManagementProvider extends ChangeNotifier {
     } on ApiException catch (e) {
       CustomToast.showToast(e.message ?? 'Export failed', type: ToastType.error);
       return null;
-    } catch (_) {
+    } catch (error) {
       CustomToast.showToast(
-        'Network error. Please check your connection and try again.',
+        describeError(error),
         type: ToastType.error,
       );
       return null;
@@ -652,8 +653,8 @@ class AccountingVoucherManagementProvider extends ChangeNotifier {
       await fetchVouchers();
     } on ApiException catch (e) {
       CustomToast.showToast(e.message ?? 'Failed to submit voucher', type: ToastType.error);
-    } catch (_) {
-      CustomToast.showToast('Network error. Please check your connection and try again.', type: ToastType.error);
+    } catch (error) {
+      CustomToast.showToast(describeError(error), type: ToastType.error);
     } finally {
       notifyListeners();
     }
@@ -680,10 +681,10 @@ class AccountingVoucherManagementProvider extends ChangeNotifier {
       _voucherTypeHistoryByIdStatus = DataUiStatus.error;
       _voucherTypeHistoryByIdError = e.message ?? 'Failed to load history';
       notifyListeners();
-    } catch (_) {
+    } catch (error) {
       _voucherHistoryById = null;
       _voucherTypeHistoryByIdStatus = DataUiStatus.error;
-      _voucherTypeHistoryByIdError = 'Network error. Please check your connection and try again.';
+      _voucherTypeHistoryByIdError = describeError(error);
       notifyListeners();
     }
   }

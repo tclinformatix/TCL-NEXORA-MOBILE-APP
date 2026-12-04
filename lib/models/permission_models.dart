@@ -1,3 +1,5 @@
+import 'package:nexora/utils/json_read.dart';
+
 class PermissionCheckRequest {
   final String feature;
   final String action;
@@ -27,11 +29,11 @@ class PermissionResult {
 
   factory PermissionResult.fromJson(Map<String, dynamic> json) {
     return PermissionResult(
-      feature: json['feature'],
-      action: json['action'],
-      allowed: json['has_permission'] ?? false,
+      feature: jsonString(json['feature']),
+      action: jsonString(json['action']),
+      allowed: jsonBool(json['has_permission']),
       companyId: json['company_id'],
-      details: PermissionResultDetails.fromJson(json['details']),
+      details: PermissionResultDetails.fromJson(jsonMap(json['details'])),
     );
   }
 
@@ -64,7 +66,7 @@ class PermissionResultDetails {
 
   factory PermissionResultDetails.fromJson(Map<String, dynamic> json) {
     return PermissionResultDetails(
-      source: json['source'],
+      source: jsonString(json['source']),
       roleName: json['role_name'],
       permissionName: json['permission_name'],
       reason: json['reason'],
