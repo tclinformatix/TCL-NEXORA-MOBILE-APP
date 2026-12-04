@@ -56,6 +56,9 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   # Already in the app through file_picker; tests build a picked file with it.
   cross_file: ^0.3.5+5
+  # Already in the app through path_provider; download tests point it at a
+  # temporary folder instead of the real Downloads.
+  path_provider_platform_interface: ^2.1.2
 
 flutter_launcher_icons:
   android: "launcher_icon"

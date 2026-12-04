@@ -15,12 +15,15 @@ class RecordedRequest {
   String get path => uri.path;
 }
 
-/// What the fake server answers.
+/// What the fake server answers: JSON, or raw bytes for a file.
 class FakeResponse {
   final int status;
   final Object? body;
 
-  const FakeResponse(this.status, [this.body]);
+  /// Extra response headers, such as `content-disposition`.
+  final Map<String, String> headers;
+
+  const FakeResponse(this.status, [this.body, this.headers = const {}]);
 }
 
 typedef FakeHandler = FakeResponse? Function(RecordedRequest request);
@@ -39,22 +42,27 @@ class FakeServer implements HttpClientAdapter {
   final _handlers = <FakeHandler>[];
 
   /// Answers [method] requests whose path ends with [pathSuffix].
-  void on(String method, String pathSuffix, FakeResponse Function(RecordedRequest) answer) =>
-      handle((r) => r.method == method && r.path.endsWith(pathSuffix) ? answer(r) : null);
+  void on(
+    String method,
+    String pathSuffix,
+    FakeResponse Function(RecordedRequest) answer,
+  ) => handle(
+    (r) => r.method == method && r.path.endsWith(pathSuffix) ? answer(r) : null,
+  );
 
   void handle(FakeHandler handler) => _handlers.insert(0, handler);
 
   /// A Dio set up as the app's own, talking to this server.
   Dio dio({String baseUrl = 'https://api.test/api'}) => Dio(
-        BaseOptions(
-          baseUrl: baseUrl,
-          validateStatus: (_) => true,
-          headers: const {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-          },
-        ),
-      )..httpClientAdapter = this;
+    BaseOptions(
+      baseUrl: baseUrl,
+      validateStatus: (_) => true,
+      headers: const {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+    ),
+  )..httpClientAdapter = this;
 
   @override
   Future<ResponseBody> fetch(
@@ -88,12 +96,21 @@ class FakeServer implements HttpClientAdapter {
     answer ??= const FakeResponse(404, {'detail': 'Not found.'});
 
     final payload = answer.body;
+    final headers = {
+      Headers.contentTypeHeader: [
+        payload is Uint8List
+            ? 'application/octet-stream'
+            : Headers.jsonContentType,
+      ],
+      for (final e in answer.headers.entries) e.key.toLowerCase(): [e.value],
+    };
+    if (payload is Uint8List) {
+      return ResponseBody.fromBytes(payload, answer.status, headers: headers);
+    }
     return ResponseBody.fromString(
       payload is String ? payload : jsonEncode(payload),
       answer.status,
-      headers: {
-        Headers.contentTypeHeader: [Headers.jsonContentType],
-      },
+      headers: headers,
     );
   }
 
