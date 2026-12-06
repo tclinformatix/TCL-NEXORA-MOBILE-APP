@@ -275,7 +275,7 @@ class ProjectTypesProvider extends ChangeNotifier {
   }
 
   Future<void> jumpToPage(int page) async {
-    if (page < 1 || page > _totalPages!) return;
+    if (page < 1 || page > (_totalPages ?? 1)) return;
     await fetchProjectTypes(page: page);
   }
 
