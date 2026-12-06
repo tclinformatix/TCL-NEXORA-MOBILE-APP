@@ -143,7 +143,7 @@ void testRepository<R>(
         expect(request.uri.port, _portOf(c.backend!), reason: 'backend');
       }
       c.expect?.call(result);
-      _record(c.method, request.uri, c.okStatus, c.ok);
+      _record(c.method, request.uri, c.okStatus, c.ok, '$R', c.name.split(' ').first);
     });
 
     if (c.refused != null) {
@@ -208,7 +208,7 @@ final class _TempFile extends PlatformFile {
 /// With NEXORA_RECORD_BACKEND set to a folder, every answer a repository test
 /// reads is written there, one JSON line per request; tool/build_sample_backend.dart
 /// turns them into the sample backend the page tests serve.
-void _record(String method, Uri uri, int status, Object? body) {
+void _record(String method, Uri uri, int status, Object? body, String repository, String call) {
   final dir = Platform.environment['NEXORA_RECORD_BACKEND'];
   if (dir == null || dir.isEmpty || status >= 300) return;
   final String line;
@@ -218,6 +218,9 @@ void _record(String method, Uri uri, int status, Object? body) {
       'path': uri.path,
       'backend': uri.port == _portOf(BackendSource.erp) ? 'erp' : 'hrm',
       'body': body,
+      // Which repository method read it: what model the answer must fit.
+      'repository': repository,
+      'call': call,
     });
   } on JsonUnsupportedObjectError {
     return; // A file, not JSON.

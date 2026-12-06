@@ -13,6 +13,7 @@ import 'package:nexora/routes/app_routes.dart';
 import 'package:nexora/services/push/push_service.dart';
 import 'package:nexora/theme/theme_provider.dart';
 import 'package:nexora/utils/api_endpoints.dart';
+import 'package:nexora/widgets/filters/searchable_dropdown.dart';
 import 'package:toastification/toastification.dart';
 
 import '../helpers/app_harness.dart';
@@ -145,6 +146,31 @@ void crawlPages({required int shard, required int shards}) {
         return true;
       }
 
+      /// Picks the first choice of every dropdown still empty, as a person
+      /// picks a company before anything else shows.
+      Future<void> choose(String where) async {
+        final chosen = <String>{};
+        for (var round = 0; round < 6; round++) {
+          final open = find
+              .byWidgetPredicate(
+                (w) =>
+                    w is SearchableDropdown &&
+                    w.enabled &&
+                    w.selectedValue == null &&
+                    (w.values?.isNotEmpty ?? false) &&
+                    !chosen.contains(w.label),
+              )
+              .hitTestable()
+              .evaluate()
+              .toList();
+          if (open.isEmpty) return;
+          final dropdown = open.first.widget as SearchableDropdown;
+          chosen.add(dropdown.label);
+          dropdown.onChanged(dropdown.values!.first);
+          await frames('$where › ${dropdown.label} chosen');
+        }
+      }
+
       /// Presses the [index]th control there is now; null when there is none.
       Future<String?> press(int index, String where) async {
         final candidates = _pressable().evaluate().toList();
@@ -163,6 +189,7 @@ void crawlPages({required int shard, required int shards}) {
         return label;
       }
 
+      await choose(name);
       for (var i = 0; i < _perPage; i++) {
         if (!await reset()) break;
         final label = await press(i, name);
@@ -176,6 +203,7 @@ void crawlPages({required int shard, required int shards}) {
           if (!await reset()) break;
           if (await press(i, name) == null) break;
           if (top() == page) break;
+          await choose('$name › $label');
           if (await press(j, '$name › $label') == null) break;
         }
       }

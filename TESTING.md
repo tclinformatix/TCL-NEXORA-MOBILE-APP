@@ -24,11 +24,20 @@ prefix commands with `TZ=Asia/Dhaka` on Linux and macOS.
   rebuild it:
 
   ```sh
+  mkdir -p /tmp/rec
   NEXORA_RECORD_BACKEND=/tmp/rec flutter test test/repositories
   dart run tool/build_sample_backend.dart /tmp/rec
+  python3 tool/synthesize_samples.py /tmp/rec
   ```
 
-  This also rewrites `test/contract/app_endpoints.json`.
+  This also rewrites `test/contract/app_endpoints.json`. Where a repository
+  test answered with nothing (`{}`), `synthesize_samples.py` builds an answer
+  from the model the app reads it into (every key its `fromJson` reads) and
+  writes it to `test/fixtures/synthesized_backend.json`; recorded answers with
+  data always win.
+- `test/helpers/provider_world.dart` runs the app's own providers and
+  repositories on that sample backend, and again on a failing server
+  (`test/providers/world/`).
 
 ## Backend route snapshots
 

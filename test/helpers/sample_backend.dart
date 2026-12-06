@@ -5,9 +5,20 @@ import 'fake_server.dart';
 
 /// The answers the repository tests read, by endpoint (ids as `{id}`), from
 /// test/fixtures/sample_backend.json (tool/build_sample_backend.dart).
-final Map<String, Object?> sampleAnswers = (jsonDecode(
-  File('test/fixtures/sample_backend.json').readAsStringSync(),
-) as Map).cast<String, Object?>();
+final Map<String, Object?> sampleAnswers = () {
+  final recorded = (jsonDecode(File('test/fixtures/sample_backend.json').readAsStringSync()) as Map)
+      .cast<String, Object?>();
+  // Where a test answered with nothing, an answer built from the model the
+  // app reads it into (tool/synthesize_samples.py).
+  final synthesized = (jsonDecode(File('test/fixtures/synthesized_backend.json').readAsStringSync()) as Map)
+      .cast<String, Object?>();
+  bool empty(Object? v) => v == null || (v is Map && v.isEmpty) || (v is List && v.isEmpty);
+  return {
+    ...recorded,
+    for (final e in synthesized.entries)
+      if (empty(recorded[e.key])) e.key: e.value,
+  };
+}();
 
 String sampleKey(String method, String path) =>
     '$method ${path.replaceAllMapped(RegExp(r'/(\d+|[0-9a-fA-F]{8}-[0-9a-fA-F-]{27,})(?=/|$)'), (_) => '/{id}')}';

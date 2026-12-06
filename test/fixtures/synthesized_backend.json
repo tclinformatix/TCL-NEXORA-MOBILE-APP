@@ -1,0 +1,4691 @@
+{
+ "GET /api/accounting/configuration/K1/get-config/": {
+  "pk": "1",
+  "company": "Sample",
+  "company_name": "Sample company name",
+  "code_format": "C-001",
+  "spacing_strategy": "1000.00",
+  "get_spacicing_strategy_display": "1000.00",
+  "max_hierarchy_depth": 5,
+  "allow_transactions_on_header": true,
+  "coa_type": "Sample",
+  "sync_depth": 5,
+  "coa_entity_type": "Sample",
+  "coa_entity_type_display": "Sample",
+  "enforce_parent_type_match": true,
+  "fiscal_year_start_month": 2026,
+  "fiscal_year_start_day": 2026,
+  "currency": 5,
+  "currency_code": "C-001",
+  "enable_multi_currency": true,
+  "industry_template": "Sample",
+  "created_at": "2026-12-01T09:00:00Z",
+  "updated_at": "2026-12-01T09:00:00Z"
+ },
+ "GET /api/accounting/currencies/": [
+  {
+   "id": 1,
+   "company": "Sample",
+   "code": "C-001",
+   "name": "Sample name",
+   "symbol": "Sample",
+   "precision": 5
+  }
+ ],
+ "GET /api/accounting/fiscal-period/": [
+  {
+   "id": "1",
+   "fiscal_year": "2026",
+   "name": "Sample name",
+   "start_date": "2026-12-01",
+   "end_date": "2026-12-01",
+   "status": "pending"
+  }
+ ],
+ "GET /api/accounting/fiscal-year/": [
+  {
+   "id": "1",
+   "company": "Sample",
+   "company_name": "Sample company name",
+   "start_date": "2026-12-01",
+   "end_date": "2026-12-01",
+   "is_active": true,
+   "is_closed": true,
+   "fiscal_periods": [
+    {
+     "id": "1",
+     "fiscal_year": "2026",
+     "name": "Sample name",
+     "start_date": "2026-12-01",
+     "end_date": "2026-12-01",
+     "status": "pending"
+    }
+   ]
+  }
+ ],
+ "GET /api/accounting/fx-rate/get-fxrates/": [
+  {
+   "id": "1",
+   "from_currency": 5,
+   "to_currency": 5,
+   "from_currency_code": "C-001",
+   "to_currency_code": "C-001",
+   "rate": "1000.00",
+   "date": "2026-12-01",
+   "company": "Sample"
+  }
+ ],
+ "GET /api/accounting/journal/fetch-journals/": [
+  {
+   "id": "1",
+   "company": "Sample",
+   "company_name": "Sample company name",
+   "code": "C-001",
+   "name": "Sample name",
+   "category": "Sample",
+   "allow_manual": true,
+   "sequence_prefix": "Sample",
+   "default_currency": 5,
+   "default_currency_name": "Sample default currency name",
+   "required_fields": {
+    "KEY_ONE": "Label one",
+    "KEY_TWO": "Label two"
+   },
+   "required_fields_values": {
+    "KEY_ONE": "Label one",
+    "KEY_TWO": "Label two"
+   }
+  }
+ ],
+ "GET /api/accounting/payroll-employee-cost-center/fetch-assignments/": [
+  {
+   "id": "1",
+   "employee": "Sample",
+   "employee_name": "Rahim Uddin",
+   "assignment_reason_display": "Sample",
+   "cost_center": "1000.00",
+   "cost_center_name": "1000.00"
+  }
+ ],
+ "GET /api/accounting/payroll-employee-cost-center/unassigned-employees/": {
+  "employees": [
+   {
+    "employee_id": "TCL-0001",
+    "employee_name": "Rahim Uddin",
+    "department": "Sample",
+    "working_location_name": "Sample working location name",
+    "reason": "Sample",
+    "reason_label": "Sample",
+    "reason_display": "Sample"
+   }
+  ],
+  "company_id": "1",
+  "count": 1,
+  "cost_centers": [
+   {
+    "id": "1",
+    "cost_center_name": "1000.00",
+    "cost_center_location__location_name": "1000.00"
+   }
+  ]
+ },
+ "GET /api/business_company/company-department-type/utils/": {
+  "companies": [
+   {
+    "id": 1,
+    "name": "Sample name",
+    "short_name": "Sample short name"
+   }
+  ]
+ },
+ "GET /api/business_company/company-department/utils/": {
+  "companies": [
+   {
+    "id": 1,
+    "name": "Sample name",
+    "short_name": "Sample short name"
+   }
+  ]
+ },
+ "GET /api/business_company/company-department/{id}/details/": {
+  "employees": [
+   {
+    "designation": "Sample",
+    "working_location": "Sample",
+    "employee_id": "TCL-0001",
+    "name": "Sample name",
+    "first_name": "Rahim Uddin",
+    "last_name": "Sample last name",
+    "status": "pending",
+    "joining_date": "2026-12-01"
+   }
+  ],
+  "id": 1,
+  "name": "Sample name",
+  "department_code": "C-001",
+  "department_id_prefix": "Sample",
+  "company": 5,
+  "company_name": "Sample company name",
+  "location": 5,
+  "location_name": "Sample location name",
+  "parent_department": 5,
+  "parent_department_name": "Sample parent department name",
+  "department_type": [
+   1
+  ],
+  "department_type_names": [
+   "Sample"
+  ],
+  "description": "Sample",
+  "employee_count": 2,
+  "created_at": "2026-12-01T09:00:00Z",
+  "updated_at": "2026-12-01T09:00:00Z"
+ },
+ "GET /api/business_company/company-designation/fetch-all/": [
+  {
+   "id": 1,
+   "company_name": "Sample company name",
+   "department_name": "Sample department name",
+   "title": "Sample",
+   "name": "Sample name",
+   "designation_title": "Sample",
+   "description": "Sample",
+   "designation_weight": 5,
+   "is_management": true,
+   "is_executive": true,
+   "created_at": "2026-12-01T09:00:00Z",
+   "updated_at": "2026-12-01T09:00:00Z",
+   "designation_code": "C-001",
+   "company": 5,
+   "department": 5
+  }
+ ],
+ "GET /api/business_company/company-employee-id-settings/utils/": {
+  "results": [
+   {
+    "id": 1,
+    "name": "Sample name",
+    "department_code": "C-001",
+    "location__name": "Sample location  name"
+   }
+  ],
+  "data": [
+   {
+    "id": 1,
+    "name": "Sample name",
+    "department_code": "C-001",
+    "location__name": "Sample location  name"
+   }
+  ],
+  "count": 1,
+  "next": null
+ },
+ "GET /api/business_company/company-employee-id-settings/{id}/analyze-existing-ids/": {
+  "company_name": "Sample company name",
+  "analysis_results": [
+   {
+    "location": "Sample",
+    "department": "Sample",
+    "expected_prefix": "Sample",
+    "max_number": 5,
+    "matching_count": 2,
+    "next_number": 5
+   }
+  ]
+ },
+ "GET /api/business_company/company-employee-id-settings/{id}/details/": {
+  "combinations_preview": [
+   {
+    "location_id": 1,
+    "location_name": "Sample location name",
+    "location_prefix": "Sample",
+    "preview_id": "1",
+    "next_number": 5
+   }
+  ],
+  "locations_count": 2,
+  "departments_count": 2
+ },
+ "GET /api/business_company/company-group/{id}/detail/": {
+  "companies": [
+   {
+    "id": 1,
+    "name": "Sample name"
+   }
+  ],
+  "id": 1,
+  "name": "Sample name",
+  "description": "Sample",
+  "website": "Sample",
+  "founded_date": "2026-12-01",
+  "headquarters_country": "Sample",
+  "headquarters_city": "Sample",
+  "logo_url": "",
+  "logo": "Sample",
+  "big_logo_url": "",
+  "big_logo": "Sample",
+  "small_logo_url": "",
+  "small_logo": "Sample",
+  "favicon_url": "",
+  "favicon": "Sample",
+  "company_count": 2,
+  "created_at": "2026-12-01T09:00:00Z",
+  "updated_at": "2026-12-01T09:00:00Z"
+ },
+ "GET /api/business_company/company-location/utils/": {
+  "companies": [
+   {
+    "id": 1,
+    "name": "Sample name",
+    "short_name": "Sample short name"
+   }
+  ],
+  "location_type": []
+ },
+ "GET /api/business_company/company-location/{id}/details/": {
+  "id": 1,
+  "name": "Sample name",
+  "short_name": "Sample short name",
+  "location_code": "C-001",
+  "location_id_prefix": "Sample",
+  "company": 5,
+  "company_name": "Sample company name",
+  "location_type": "Sample",
+  "location_type_display": "Sample",
+  "address_line1": "Sample",
+  "address_line2": "Sample",
+  "city": "Sample",
+  "state_province": "Sample",
+  "postal_code": "C-001",
+  "country": "Sample",
+  "full_address": "Sample",
+  "phone": "01711000000",
+  "email": "rahim@example.com",
+  "opening_date": "2026-12-01",
+  "is_active": true,
+  "created_at": "2026-12-01T09:00:00Z",
+  "updated_at": "2026-12-01T09:00:00Z"
+ },
+ "GET /api/business_company/company-relationship/hierarchy/{id}/": {
+  "company": {
+   "KEY_ONE": "Label one",
+   "KEY_TWO": "Label two"
+  },
+  "parent_companies": [
+   {
+    "id": 1,
+    "name": "Sample name",
+    "ownership_percentage": 1000.5
+   }
+  ],
+  "subsidiaries": [
+   {
+    "id": 1,
+    "name": "Sample name",
+    "ownership_percentage": 1000.5
+   }
+  ],
+  "sister_concerns": [
+   {
+    "id": 1,
+    "name": "Sample name",
+    "ownership_percentage": 1000.5
+   }
+  ]
+ },
+ "GET /api/business_company/company-relationship/utils/": {
+  "companies": [
+   {
+    "id": 1,
+    "name": "Sample name",
+    "short_name": "Sample short name"
+   }
+  ],
+  "relationship_types": []
+ },
+ "GET /api/business_company/company-relationship/{id}/details/": {
+  "from_company_short_name": "Sample from company short name",
+  "to_company_short_name": "Sample to company short name"
+ },
+ "GET /api/business_company/company/utils/": {
+  "results": [
+   {
+    "id": 1,
+    "name": "Sample name"
+   }
+  ],
+  "data": [
+   {
+    "id": 1,
+    "name": "Sample name"
+   }
+  ],
+  "count": 1,
+  "next": null
+ },
+ "GET /api/business_company/company/{id}/details/": {
+  "company_group": 5,
+  "industries": [],
+  "industries_names": [],
+  "id": 1,
+  "name": "Sample name",
+  "legal_name": "Sample legal name",
+  "trading_name": "Sample trading name",
+  "short_name": "Sample short name",
+  "employee_id_prefix": "Sample",
+  "company_type": "Sample",
+  "company_type_display": "Sample",
+  "registration_number": "Sample",
+  "tax_id": "1",
+  "company_group_name": "Sample company group name",
+  "is_parent_company": true,
+  "is_sister_concern": true,
+  "sister_companies": [
+   {
+    "id": 1,
+    "name": "Sample name"
+   }
+  ],
+  "email": "rahim@example.com",
+  "phone": "01711000000",
+  "website": "Sample",
+  "address_line1": "Sample",
+  "address_line2": "Sample",
+  "city": "Sample",
+  "state_province": "Sample",
+  "postal_code": "C-001",
+  "country": "Sample",
+  "full_address": "Sample",
+  "description": "Sample",
+  "mission_statement": "Sample",
+  "vision_statement": "Sample",
+  "tag_line": "Sample",
+  "founded_date": "2026-12-01",
+  "status": "pending",
+  "status_display": "pending",
+  "created_at": "2026-12-01T09:00:00Z",
+  "updated_at": "2026-12-01T09:00:00Z"
+ },
+ "GET /api/business_company/industry/utils/": {
+  "industry_type": "Sample"
+ },
+ "GET /api/employee/employee-hierarchy/analytics/": {
+  "hierarchy_levels": 5,
+  "managers_with_most_subordinates": [
+   {
+    "manager__employee_first_name": "Rahim Uddin",
+    "manager__employee_last_name": "Rahim Uddin",
+    "manager__employee_id": "TCL-0001",
+    "subordinate_count": 2
+   }
+  ],
+  "total_reporting_lines": 2,
+  "total_employees": 2,
+  "total_managers": 2,
+  "employees_without_manager": 5,
+  "employees_without_any_reporting_line": 5,
+  "average_span_of_control": 1000.5,
+  "max_span_of_control": 5,
+  "min_span_of_control": 5,
+  "max_hierarchy_level": 5,
+  "min_hierarchy_level": 5,
+  "primary_lines": 5,
+  "secondary_lines": 5
+ },
+ "GET /api/employee/employee-hierarchy/graph/": {
+  "stats": {
+   "id": "1",
+   "name": "Sample name",
+   "photo": "",
+   "status": "pending",
+   "designation": "Sample",
+   "department": "Sample",
+   "company": "Sample",
+   "working_location": "Sample",
+   "depth": 5,
+   "relation": "Sample",
+   "is_focus": true,
+   "direct_reports": 5,
+   "total_reports": 2
+  }
+ },
+ "GET /api/employee/employee-hierarchy/integrity/": {
+  "cycles": [
+   {
+    "results": [
+     {
+      "employee_id": "TCL-0001",
+      "employee_name": "Rahim Uddin",
+      "department": "Sample",
+      "designation": "Sample",
+      "manager_id": "1",
+      "manager_name": "Sample manager name",
+      "manager_status": "pending",
+      "hierarchy_level": 5,
+      "count": 1
+     }
+    ],
+    "count": 1,
+    "page": 1,
+    "page_size": 20,
+    "total_pages": 1
+   }
+  ],
+  "issue_count": 2
+ },
+ "GET /api/employee/employee-hierarchy/utils/": {
+  "companies": [
+   {
+    "id": 1,
+    "name": "Sample name"
+   }
+  ]
+ },
+ "GET /api/employee/employee/E1/detail/": {
+  "employee_emergency_contacts": [
+   {
+    "id": 1,
+    "employee_emergency_contact_name": "Rahim Uddin",
+    "employee_emergency_contact_relationship": "Sample",
+    "employee_emergency_contact_no": "Sample"
+   }
+  ],
+  "employee_id": "TCL-0001",
+  "employee_full_name": "Rahim Uddin",
+  "employee_first_name": "Rahim Uddin",
+  "employee_middle_name": "Rahim Uddin",
+  "employee_last_name": "Rahim Uddin",
+  "employee_photo_url": "",
+  "employee_status": "pending",
+  "employee_company_name": "Rahim Uddin",
+  "employee_department_name": "Rahim Uddin",
+  "employee_designation_name": "Rahim Uddin",
+  "employee_appointment_location_name": "Rahim Uddin",
+  "employee_working_location_name": "Rahim Uddin",
+  "employee_salary_location_name": "1000.00",
+  "employee_contact_number": "Sample",
+  "employee_email": "rahim@example.com",
+  "employee_hiring_date": "2026-12-01",
+  "employee_joining_date": "2026-12-01",
+  "employee_resigned_date": "2026-12-01",
+  "employee_termination_date": "2026-12-01",
+  "employee_retired_date": "2026-12-01",
+  "employee_inactive_date": "2026-12-01"
+ },
+ "GET /api/employee/employee/emergency-contact-information/E1/list/": [
+  {
+   "employee_emergency_contact_relationship": "Sample",
+   "employee_emergency_contact_relationship_display": "Sample",
+   "id": 1,
+   "employee_emergency_contact_name": "Rahim Uddin",
+   "employee_emergency_contact_no": "Sample",
+   "employee_emergency_contact_address": "Sample"
+  }
+ ],
+ "GET /api/employee/employee/employee-basic-utils/": {
+  "export_report_types": {
+   "KEY_ONE": "Label one",
+   "KEY_TWO": "Label two"
+  },
+  "export_custom_columns": {}
+ },
+ "GET /api/employee/employee/employee-investment-management/utils/": {
+  "results": [
+   {
+    "employee_id": "TCL-0001",
+    "employee_first_name": "Rahim Uddin",
+    "employee_middle_name": "Rahim Uddin",
+    "employee_last_name": "Rahim Uddin",
+    "employee_department__name": "Rahim Uddin",
+    "employee_designation__title": "Sample"
+   }
+  ],
+  "data": [
+   {
+    "employee_id": "TCL-0001",
+    "employee_first_name": "Rahim Uddin",
+    "employee_middle_name": "Rahim Uddin",
+    "employee_last_name": "Rahim Uddin",
+    "employee_department__name": "Rahim Uddin",
+    "employee_designation__title": "Sample"
+   }
+  ],
+  "count": 1,
+  "next": null
+ },
+ "GET /api/employee/employee/employee-resignation-management/utils/": {
+  "results": [
+   {
+    "employee_id": "TCL-0001",
+    "employee_first_name": "Rahim Uddin",
+    "employee_middle_name": "Rahim Uddin",
+    "employee_last_name": "Rahim Uddin",
+    "employee_department__name": "Rahim Uddin",
+    "employee_designation__title": "Sample"
+   }
+  ],
+  "data": [
+   {
+    "employee_id": "TCL-0001",
+    "employee_first_name": "Rahim Uddin",
+    "employee_middle_name": "Rahim Uddin",
+    "employee_last_name": "Rahim Uddin",
+    "employee_department__name": "Rahim Uddin",
+    "employee_designation__title": "Sample"
+   }
+  ],
+  "count": 1,
+  "next": null
+ },
+ "GET /api/employee/employee/employee-termination-management/utils/": {
+  "results": [
+   {
+    "employee_id": "TCL-0001",
+    "employee_first_name": "Rahim Uddin",
+    "employee_middle_name": "Rahim Uddin",
+    "employee_last_name": "Rahim Uddin",
+    "employee_department__name": "Rahim Uddin",
+    "employee_designation__title": "Sample"
+   }
+  ],
+  "data": [
+   {
+    "employee_id": "TCL-0001",
+    "employee_first_name": "Rahim Uddin",
+    "employee_middle_name": "Rahim Uddin",
+    "employee_last_name": "Rahim Uddin",
+    "employee_department__name": "Rahim Uddin",
+    "employee_designation__title": "Sample"
+   }
+  ],
+  "count": 1,
+  "next": null
+ },
+ "GET /api/employee/employee/employee-termination-management/{id}/details/": {
+  "signatory_details": {
+   "data": 5,
+   "overall_status": "pending",
+   "task_type": "Sample",
+   "task_content_type_id": 1,
+   "task_object_id": "1"
+  },
+  "id": 1,
+  "employee_details": {
+   "employee_id": "TCL-0001",
+   "employee_full_name": "Rahim Uddin",
+   "employee_status": "pending",
+   "employee_department_name": "Rahim Uddin",
+   "employee_designation_name": "Rahim Uddin"
+  },
+  "termination_type": "Sample",
+  "termination_type_display": "Sample",
+  "termination_reason": "Sample",
+  "termination_reason_display": "Sample",
+  "reason_details": "Sample",
+  "initiated_by": "Sample",
+  "initiated_by_display": "Sample",
+  "initiated_by_user": "Sample",
+  "status": "pending",
+  "status_display": "pending",
+  "initiation_date": "2026-12-01",
+  "notice_period_type": 5,
+  "notice_period_type_display": "Sample",
+  "notice_period_policy_days": 5,
+  "standard_notice_period_days": 5,
+  "actual_notice_period_days": 5,
+  "notice_period_start_date": "2026-12-01",
+  "last_working_day": "2026-12-01T09:00:00Z",
+  "effective_date": "2026-12-01",
+  "payment_in_lieu_amount": 1000.5,
+  "termination_letter": "Sample",
+  "supporting_documents": "Sample",
+  "settlement_amount": 1000.5,
+  "employee_agreement": true,
+  "employee_agreement_date": "2026-12-01",
+  "employee_comments": "Sample",
+  "created_at": "2026-12-01T09:00:00Z",
+  "updated_at": "2026-12-01T09:00:00Z",
+  "signatory_history": "Sample",
+  "can_edit": true,
+  "can_cancel": true,
+  "can_submit": true
+ },
+ "GET /api/employee/employee/employee-working-location-transfer-management/utils/": {
+  "results": [
+   {
+    "employee_id": "TCL-0001",
+    "employee_first_name": "Rahim Uddin",
+    "employee_middle_name": "Rahim Uddin",
+    "employee_last_name": "Rahim Uddin",
+    "employee_department__name": "Rahim Uddin",
+    "employee_designation__title": "Sample"
+   }
+  ],
+  "data": [
+   {
+    "employee_id": "TCL-0001",
+    "employee_first_name": "Rahim Uddin",
+    "employee_middle_name": "Rahim Uddin",
+    "employee_last_name": "Rahim Uddin",
+    "employee_department__name": "Rahim Uddin",
+    "employee_designation__title": "Sample"
+   }
+  ],
+  "count": 1,
+  "next": null
+ },
+ "GET /api/employee/employee/employee-working-location-transfer-management/{id}/details/": {
+  "signatory_details": {
+   "data": 5,
+   "overall_status": "pending",
+   "task_type": "Sample",
+   "task_content_type_id": 1,
+   "task_object_id": "1"
+  },
+  "id": 1,
+  "employee_details": {
+   "employee_id": "TCL-0001",
+   "employee_full_name": "Rahim Uddin",
+   "employee_status": "pending",
+   "employee_department_name": "Rahim Uddin",
+   "employee_designation_name": "Rahim Uddin"
+  },
+  "initiated_by_details": {
+   "employee_id": "TCL-0001",
+   "employee_full_name": "Rahim Uddin",
+   "employee_status": "pending",
+   "employee_department_name": "Rahim Uddin",
+   "employee_designation_name": "Rahim Uddin"
+  },
+  "current_location_details": {
+   "id": 1,
+   "name": "Sample name",
+   "location_code": "C-001"
+  },
+  "transferred_location_details": {
+   "id": 1,
+   "name": "Sample name",
+   "location_code": "C-001"
+  },
+  "reason": "Sample",
+  "transfer_date": "2026-12-01",
+  "status": "pending",
+  "status_display": "pending",
+  "transfer_applied": true,
+  "created_at": "2026-12-01T09:00:00Z",
+  "updated_at": "2026-12-01T09:00:00Z",
+  "signatory_history": "Sample",
+  "can_edit": true,
+  "can_cancel": true,
+  "can_submit": true
+ },
+ "GET /api/employee/employee/employee-working-location-transfer-requests/utils/": {
+  "results": [
+   {
+    "id": 1,
+    "name": "Sample name",
+    "location_code": "C-001"
+   }
+  ],
+  "data": [
+   {
+    "id": 1,
+    "name": "Sample name",
+    "location_code": "C-001"
+   }
+  ],
+  "count": 1,
+  "next": null
+ },
+ "GET /api/employee/employee/employee-working-location-transfer-requests/{id}/details/": {
+  "signatory_details": {
+   "data": 5,
+   "overall_status": "pending",
+   "task_type": "Sample",
+   "task_content_type_id": 1,
+   "task_object_id": "1"
+  },
+  "id": 1,
+  "employee_details": {
+   "employee_id": "TCL-0001",
+   "employee_full_name": "Rahim Uddin",
+   "employee_status": "pending",
+   "employee_department_name": "Rahim Uddin",
+   "employee_designation_name": "Rahim Uddin"
+  },
+  "initiated_by_details": {
+   "employee_id": "TCL-0001",
+   "employee_full_name": "Rahim Uddin",
+   "employee_status": "pending",
+   "employee_department_name": "Rahim Uddin",
+   "employee_designation_name": "Rahim Uddin"
+  },
+  "current_location_details": {
+   "id": 1,
+   "name": "Sample name",
+   "location_code": "C-001"
+  },
+  "transferred_location_details": {
+   "id": 1,
+   "name": "Sample name",
+   "location_code": "C-001"
+  },
+  "reason": "Sample",
+  "transfer_date": "2026-12-01",
+  "status": "pending",
+  "status_display": "pending",
+  "transfer_applied": true,
+  "created_at": "2026-12-01T09:00:00Z",
+  "updated_at": "2026-12-01T09:00:00Z",
+  "signatory_history": "Sample",
+  "can_edit": true,
+  "can_cancel": true,
+  "can_submit": true
+ },
+ "GET /api/employee/employee/salary-structure/utils/": {
+  "results": [
+   {
+    "id": 1,
+    "structure_name": "Sample structure name",
+    "base_salary": "1000.00",
+    "hourly_rate": "1000.00"
+   }
+  ],
+  "data": [
+   {
+    "id": 1,
+    "structure_name": "Sample structure name",
+    "base_salary": "1000.00",
+    "hourly_rate": "1000.00"
+   }
+  ],
+  "count": 1,
+  "next": null
+ },
+ "GET /api/mess-fooding/mess-fooding-header/{id}/details/": {
+  "mess_fooding_information": {
+   "KEY_ONE": "Label one",
+   "KEY_TWO": "Label two"
+  },
+  "pay_period_information": {
+   "id": 1,
+   "company": 5,
+   "company_name": "Sample company name",
+   "period_name": "Sample period name",
+   "start_date": "2026-12-01",
+   "end_date": "2026-12-01",
+   "payment_date": "2026-12-01",
+   "status": "pending"
+  },
+  "pk": 1,
+  "id": 1,
+  "status": "pending",
+  "payroll_collections": [
+   {
+    "collection_id": 1,
+    "payroll_run_id": 1,
+    "payroll_run_name": "1000.00",
+    "payroll_run_status": "pending",
+    "pay_period": "1000.00",
+    "amount": 1000.5,
+    "debited_amount": 1000.5,
+    "shortfall": 1000.5,
+    "employee_count": 2,
+    "collected_at": "2026-12-01T09:00:00Z",
+    "voucher_no": "Sample",
+    "voucher_status": "pending"
+   }
+  ],
+  "can_submit": true,
+  "can_finalize": true,
+  "can_edit": true,
+  "can_delete": true
+ },
+ "GET /api/mess-fooding/mess-fooding-util/mess-fooding-debited-util/": {
+  "employees": []
+ },
+ "GET /api/mess-fooding/mess-fooding-util/mess-fooding-header-util/": {
+  "companies": [
+   {
+    "id": 1,
+    "name": "Sample name",
+    "short_name": "Sample short name"
+   }
+  ],
+  "status": [],
+  "mess_fooding": [],
+  "payperiods": []
+ },
+ "GET /api/mess-fooding/mess-fooding-util/util/": {
+  "companies": [
+   {
+    "id": 1,
+    "name": "Sample name",
+    "short_name": "Sample short name"
+   }
+  ],
+  "locations": []
+ },
+ "GET /api/project-management/project-management-utils/project-type/utils/": {
+  "companies": [
+   {
+    "id": "1",
+    "reference_id": "1",
+    "company_name": "Sample company name"
+   }
+  ]
+ },
+ "GET /api/salary_appraisal/company-salary-appraisal-settings/utils/": {
+  "results": [
+   {
+    "employee_id": "TCL-0001",
+    "employee_first_name": "Rahim Uddin",
+    "employee_middle_name": "Rahim Uddin",
+    "employee_last_name": "Rahim Uddin",
+    "employee_department__name": "Rahim Uddin",
+    "employee_designation__title": "Sample"
+   }
+  ],
+  "data": [
+   {
+    "employee_id": "TCL-0001",
+    "employee_first_name": "Rahim Uddin",
+    "employee_middle_name": "Rahim Uddin",
+    "employee_last_name": "Rahim Uddin",
+    "employee_department__name": "Rahim Uddin",
+    "employee_designation__title": "Sample"
+   }
+  ],
+  "count": 1,
+  "next": null
+ },
+ "GET /api/salary_appraisal/company-salary-appraisal-settings/{id}/details/": {
+  "company_details": {
+   "id": 1,
+   "name": "Sample name",
+   "short_name": "Sample short name"
+  },
+  "id": 1,
+  "policy": 1000.5,
+  "date": 5,
+  "month": 12,
+  "skip_employees_details": [
+   {
+    "employee_id": "TCL-0001",
+    "employee_full_name": "Rahim Uddin"
+   }
+  ]
+ },
+ "GET /api/salary_appraisal/hr-salary-appraisal/current-salary/": {
+  "salary_structure": {
+   "KEY_ONE": "Label one",
+   "KEY_TWO": "Label two"
+  },
+  "employee": "Sample",
+  "current_placement": {
+   "designation": "Sample",
+   "salary_structure": "1000.00",
+   "working_location": "Sample",
+   "department": "Sample"
+  },
+  "employee_full_name": "Rahim Uddin",
+  "structure_name": "Sample structure name",
+  "company_name": "Sample company name",
+  "base_salary": 1000.5,
+  "hourly_rate": 1000.5,
+  "salary_type": "1000.00",
+  "effective_from": "2026-12-01T09:00:00Z",
+  "employee_department": "Sample",
+  "employee_designation": "Sample"
+ },
+ "GET /api/service_attendance/attendance-location-settings/list/": [
+  {
+   "override": {
+    "id": "1",
+    "company": 5,
+    "location": 5,
+    "punch_before_shift_minutes": 5,
+    "punch_after_shift_minutes": 5,
+    "day_start_time": "09:00:00"
+   },
+   "location": 5,
+   "location_name": "Sample location name"
+  }
+ ],
+ "GET /api/service_attendance/attendance-records/analytics/": {
+  "day": {
+   "date": "2026-12-01",
+   "weekday": "Sample",
+   "is_locked": true,
+   "is_holiday": true,
+   "holiday_name": "Sample holiday name",
+   "holiday_info": {
+    "KEY_ONE": "Label one",
+    "KEY_TWO": "Label two"
+   }
+  },
+  "headcount": {
+   "total": 1,
+   "scheduled": 5,
+   "attended": 5,
+   "present": 5,
+   "absent": 5,
+   "late": 5,
+   "half_day": 5,
+   "on_leave": 5,
+   "exchanged_leave": 5,
+   "holiday": 5
+  },
+  "rates": {
+   "attendance_rate": 1000.5,
+   "absence_rate": 1000.5,
+   "punctuality_rate": 1000.5,
+   "half_day_rate": 1000.5
+  },
+  "status_breakdown": [
+   {
+    "status": "pending",
+    "label": "Sample",
+    "count": 1
+   }
+  ],
+  "punctuality": {
+   "late_count": 2,
+   "total_late_minutes": 2,
+   "avg_late_minutes": 1000.5,
+   "worst_late": [
+    {
+     "pk": "1",
+     "employee_id": "TCL-0001",
+     "name": "Sample name",
+     "late_minutes": 5
+    }
+   ]
+  },
+  "hours": {
+   "standard_work_hours": 1000.5,
+   "short_day_threshold": 1000.5,
+   "total_workhours": 1000.5,
+   "avg_workhours": 1000.5,
+   "total_overtime_hours": 1000.5,
+   "overtime_employee_count": 2,
+   "short_day_count": 2,
+   "shortest_days": [
+    {
+     "pk": "1",
+     "employee_id": "TCL-0001",
+     "name": "Sample name",
+     "workhours": 1000.5
+    }
+   ]
+  },
+  "coverage": {
+   "missing_checkout": 5,
+   "provisional": 5,
+   "unverified": 5,
+   "manual_entries": 5,
+   "regularized": 5,
+   "locked": 5,
+   "coverage_tracked_from": "2026-12-01",
+   "day_covered": true
+  },
+  "department_breakdown": [
+   {
+    "id": 1,
+    "name": "Sample name",
+    "total": 1,
+    "scheduled": 5,
+    "attended": 5,
+    "absent": 5,
+    "late": 5,
+    "on_leave": 5,
+    "attendance_rate": 1000.5,
+    "absence_rate": 1000.5
+   }
+  ],
+  "location_breakdown": [
+   {
+    "id": 1,
+    "name": "Sample name",
+    "total": 1,
+    "scheduled": 5,
+    "attended": 5,
+    "absent": 5,
+    "late": 5,
+    "on_leave": 5,
+    "attendance_rate": 1000.5,
+    "absence_rate": 1000.5
+   }
+  ],
+  "trend": [
+   {
+    "date": "2026-12-01",
+    "scheduled": 5,
+    "attended": 5,
+    "absent": 5,
+    "late": 5,
+    "attendance_rate": 1000.5
+   }
+  ]
+ },
+ "GET /api/service_attendance/attendance-records/ingest-health/": {
+  "severity": "Sample",
+  "healthy": true,
+  "checked_at": "2026-12-01T09:00:00Z",
+  "companies": [
+   {
+    "company_id": "1",
+    "company_name": "Sample company name",
+    "configured": true,
+    "enabled": true,
+    "severity": "Sample",
+    "issues": [
+     {
+      "code": "C-001",
+      "severity": "Sample",
+      "message": "Sample",
+      "admin_hint": "Sample"
+     }
+    ],
+    "last_poll_at": "2026-12-01T09:00:00Z",
+    "last_poll_age": "Sample",
+    "last_reconcile_at": "2026-12-01T09:00:00Z",
+    "last_reconcile_age": "Sample",
+    "consecutive_failures": 5,
+    "punches_today": 5,
+    "detail": "Sample"
+   }
+  ]
+ },
+ "GET /api/service_attendance/attendance-records/utils/": {
+  "companies": [
+   {
+    "id": 1,
+    "name": "Sample name",
+    "short_name": "Sample short name"
+   }
+  ],
+  "employee_status": {
+   "KEY_ONE": "Label one",
+   "KEY_TWO": "Label two"
+  },
+  "status": {
+   "KEY_ONE": "Label one",
+   "KEY_TWO": "Label two"
+  },
+  "method_choide": {
+   "KEY_ONE": "Label one",
+   "KEY_TWO": "Label two"
+  },
+  "locations": {
+   "results": [],
+   "data": [],
+   "count": 1,
+   "next": null
+  },
+  "departments": {
+   "results": [],
+   "data": [],
+   "count": 1,
+   "next": null
+  }
+ },
+ "GET /api/service_attendance/attendance-records/{id}/detail/": {
+  "punches": [
+   {
+    "time": "09:00:00",
+    "date_time": "2026-12-01",
+    "punch_state": "Sample",
+    "location": "Sample",
+    "terminal": "Sample"
+   }
+  ],
+  "shift": {
+   "start_time": "09:00:00",
+   "end_time": "09:00:00",
+   "is_night_shift": true,
+   "is_24_hour_shift": true,
+   "source": true,
+   "punch_window_start": "2026-12-01",
+   "punch_window_end": "2026-12-01"
+  },
+  "total_punches": 2
+ },
+ "GET /api/service_attendance/attendance-settings/get-attendance-settings/": {
+  "tracking_methods": [
+   "Sample"
+  ],
+  "working_days": [
+   "Sample"
+  ],
+  "id": "1",
+  "company": 5,
+  "standard_work_hours": 1000.5,
+  "overtime_enabled": true,
+  "geolocation_required": true,
+  "strict_attendance": true,
+  "auto_lock_enabled": true,
+  "lock_day_of_month": 12,
+  "week_start_date": 5,
+  "punch_before_shift_minutes": 5,
+  "punch_after_shift_minutes": 5,
+  "day_start_time": "09:00:00",
+  "created_at": "2026-12-01T09:00:00Z",
+  "updated_at": "2026-12-01T09:00:00Z"
+ },
+ "GET /api/service_attendance/attendance-settings/utils/": {
+  "companies": [
+   {
+    "id": 1,
+    "name": "Sample name",
+    "short_name": "Sample short name"
+   }
+  ],
+  "tracking_methods": {
+   "KEY_ONE": "Label one",
+   "KEY_TWO": "Label two"
+  },
+  "day_choices": {
+   "KEY_ONE": "Label one",
+   "KEY_TWO": "Label two"
+  }
+ },
+ "GET /api/service_attendance/company-holiday/fetch-all/": {
+  "results": [
+   {
+    "company": "Sample",
+    "company_info": "Sample",
+    "location": "Sample",
+    "location_info": "Sample",
+    "id": 1,
+    "name": "Sample name",
+    "date": "2026-12-01",
+    "end_date": "2026-12-01",
+    "created_at": "2026-12-01T09:00:00Z"
+   }
+  ],
+  "count": 1,
+  "total_pages": 1,
+  "current_page": 1,
+  "page_size": 20
+ },
+ "GET /api/service_attendance/company-holiday/utils/": {
+  "companies": [
+   {
+    "id": 1,
+    "name": "Sample name",
+    "short_name": "Sample short name"
+   }
+  ],
+  "locations": {
+   "results": [],
+   "data": [],
+   "count": 1,
+   "next": null
+  }
+ },
+ "GET /api/service_attendance/company-holiday/{id}/details/": {
+  "company_info": "Sample",
+  "company": "Sample",
+  "location_info": "Sample",
+  "location": "Sample",
+  "created_by_info": "Sample",
+  "updated_by_info": "2026-12-01",
+  "id": 1,
+  "name": "Sample name",
+  "date": "2026-12-01",
+  "end_date": "2026-12-01",
+  "description": "Sample",
+  "is_recurring_weekly": true,
+  "is_recurring_monthly": true,
+  "is_recurring_yearly": true,
+  "recurring_weekly": 5,
+  "recurring_monthly": 12,
+  "recurring_yearly": 2026,
+  "non_working_days": "1000.00",
+  "recurrence_display": "Sample",
+  "created_at": "2026-12-01T09:00:00Z",
+  "updated_at": "2026-12-01T09:00:00Z"
+ },
+ "GET /api/service_attendance/employee-regularization/utils/": {
+  "companies": [
+   {
+    "id": 1,
+    "name": "Sample name",
+    "short_name": "Sample short name"
+   }
+  ],
+  "attendance_choices": {
+   "KEY_ONE": "Label one",
+   "KEY_TWO": "Label two"
+  },
+  "status": {
+   "KEY_ONE": "Label one",
+   "KEY_TWO": "Label two"
+  }
+ },
+ "GET /api/service_attendance/employee-regularization/{id}/details/": {
+  "approval_details": {
+   "approved_check_in_time": "2026-12-01T09:00:00Z",
+   "approved_check_out_time": "2026-12-01T09:00:00Z",
+   "approved_requested_status": "pending",
+   "approved_status": "pending",
+   "reviewed_by": "Sample",
+   "reviewed_at": "2026-12-01T09:00:00Z",
+   "reviewer_comments": "Sample"
+  },
+  "signatory_details": {
+   "data": 5,
+   "overall_status": "pending",
+   "task_type": "Sample",
+   "task_content_type_id": 1,
+   "task_object_id": "1"
+  },
+  "id": 1,
+  "employee_details": {
+   "employee_id": "TCL-0001",
+   "employee_full_name": "Rahim Uddin",
+   "employee_designation": "Sample",
+   "employee_department": "Sample"
+  },
+  "attendance_details": {
+   "date": "2026-12-01",
+   "check_in_time": "09:00:00",
+   "check_out_time": "09:00:00",
+   "status": "pending",
+   "check_in_location": "Sample",
+   "check_out_location": "Sample"
+  },
+  "regularization_details": {
+   "requested_leave_type": {
+    "id": 1,
+    "leave_type": "Sample",
+    "leave_days_per_year": 1000.5
+   },
+   "date": "2026-12-01",
+   "requested_check_in_time": "09:00:00",
+   "requested_check_out_time": "09:00:00",
+   "requested_status": "pending",
+   "status": "pending",
+   "reason": "Sample",
+   "created_at": "2026-12-01T09:00:00Z",
+   "updated_at": "2026-12-01T09:00:00Z"
+  },
+  "signatory_history": "Sample",
+  "can_edit": true,
+  "can_hr_edit": true,
+  "can_delete": true,
+  "can_submit": true
+ },
+ "GET /api/service_attendance/employee-specific-holiday/fetch-employee-specific-holidays/": {
+  "results": [
+   {
+    "holiday_days": [
+     {
+      "employee_id": "TCL-0001",
+      "employee_full_name": "Rahim Uddin",
+      "employee_name": "Rahim Uddin",
+      "employee_department": "Sample",
+      "department": "Sample",
+      "employee_designation": "Sample",
+      "designation": "Sample"
+     }
+    ],
+    "created_by_details": "Sample",
+    "updated_by_details": "2026-12-01",
+    "id": 1,
+    "employee": "Sample",
+    "employee_details": {
+     "employee_name": "Rahim Uddin",
+     "designation": "Sample",
+     "department": "Sample",
+     "location": "Sample",
+     "company": "Sample",
+     "company_id": 1
+    },
+    "created_at": "2026-12-01T09:00:00Z",
+    "updated_at": "2026-12-01T09:00:00Z"
+   }
+  ],
+  "count": 1,
+  "total_pages": 1,
+  "current_page": 1,
+  "page_size": 20
+ },
+ "GET /api/service_attendance/employee-specific-holiday/utils/": {
+  "companies": [
+   {
+    "id": 1,
+    "name": "Sample name",
+    "short_name": "Sample short name"
+   }
+  ],
+  "day_choices": {
+   "KEY_ONE": "Label one",
+   "KEY_TWO": "Label two"
+  },
+  "locations": {
+   "results": [],
+   "data": [],
+   "count": 1,
+   "next": null
+  },
+  "departments": {
+   "results": [],
+   "data": [],
+   "count": 1,
+   "next": null
+  },
+  "designations": {
+   "results": [],
+   "data": [],
+   "count": 1,
+   "next": null
+  },
+  "employees": {
+   "results": [],
+   "data": [],
+   "count": 1,
+   "next": null
+  }
+ },
+ "GET /api/service_attendance/manual-attendance/utils/": {
+  "companies": [
+   {
+    "id": 1,
+    "name": "Sample name",
+    "short_name": "Sample short name"
+   }
+  ],
+  "status": {
+   "KEY_ONE": "Label one",
+   "KEY_TWO": "Label two"
+  },
+  "locations": {
+   "results": [],
+   "data": [],
+   "count": 1,
+   "next": null
+  },
+  "departments": {
+   "results": [],
+   "data": [],
+   "count": 1,
+   "next": null
+  },
+  "employees": {
+   "results": [],
+   "data": [],
+   "count": 1,
+   "next": null
+  },
+  "leave": {
+   "results": [],
+   "data": [],
+   "count": 1,
+   "next": null
+  }
+ },
+ "GET /api/service_attendance/my-regularization-request/fetch-attendance/": {
+  "regularization_details": "Sample",
+  "id": 1,
+  "employee": "Sample",
+  "employee_name": "Rahim Uddin",
+  "date": "2026-12-01",
+  "check_in_time": "2026-12-01T09:00:00Z",
+  "check_out_time": "2026-12-01T09:00:00Z",
+  "status": "pending",
+  "check_in_location": "Sample",
+  "check_out_location": "Sample",
+  "is_regularized": true,
+  "is_locked": true
+ },
+ "GET /api/service_attendance/my-regularization-request/utils/": {
+  "companies": [
+   {
+    "id": 1,
+    "name": "Sample name",
+    "short_name": "Sample short name"
+   }
+  ],
+  "attendance_choices": {
+   "KEY_ONE": "Label one",
+   "KEY_TWO": "Label two"
+  },
+  "status": {
+   "KEY_ONE": "Label one",
+   "KEY_TWO": "Label two"
+  }
+ },
+ "GET /api/service_attendance/my-regularization-request/{id}/details/": {
+  "approval_details": {
+   "approved_check_in_time": "2026-12-01T09:00:00Z",
+   "approved_check_out_time": "2026-12-01T09:00:00Z",
+   "approved_requested_status": "pending",
+   "approved_status": "pending",
+   "reviewed_by": "Sample",
+   "reviewed_at": "2026-12-01T09:00:00Z",
+   "reviewer_comments": "Sample"
+  },
+  "signatory_details": {
+   "data": 5,
+   "overall_status": "pending",
+   "task_type": "Sample",
+   "task_content_type_id": 1,
+   "task_object_id": "1"
+  },
+  "id": 1,
+  "employee_details": {
+   "employee_id": "TCL-0001",
+   "employee_full_name": "Rahim Uddin",
+   "employee_designation": "Sample",
+   "employee_department": "Sample"
+  },
+  "attendance_details": {
+   "date": "2026-12-01",
+   "check_in_time": "09:00:00",
+   "check_out_time": "09:00:00",
+   "status": "pending",
+   "check_in_location": "Sample",
+   "check_out_location": "Sample"
+  },
+  "regularization_details": {
+   "requested_leave_type": {
+    "id": 1,
+    "leave_type": "Sample",
+    "leave_days_per_year": 1000.5
+   },
+   "date": "2026-12-01",
+   "requested_check_in_time": "09:00:00",
+   "requested_check_out_time": "09:00:00",
+   "requested_status": "pending",
+   "status": "pending",
+   "reason": "Sample",
+   "created_at": "2026-12-01T09:00:00Z",
+   "updated_at": "2026-12-01T09:00:00Z"
+  },
+  "signatory_history": "Sample",
+  "can_edit": true,
+  "can_hr_edit": true,
+  "can_delete": true,
+  "can_submit": true
+ },
+ "GET /api/service_attendance/overtime-record/utils/": {
+  "companies": [
+   {
+    "id": 1,
+    "name": "Sample name",
+    "short_name": "Sample short name"
+   }
+  ],
+  "status": {
+   "KEY_ONE": "Label one",
+   "KEY_TWO": "Label two"
+  },
+  "overtime_type": {
+   "results": [],
+   "data": [],
+   "count": 1,
+   "next": null
+  },
+  "employees": {
+   "results": [],
+   "data": [],
+   "count": 1,
+   "next": null
+  },
+  "payperiods": {
+   "results": [],
+   "data": [],
+   "count": 1,
+   "next": null
+  }
+ },
+ "GET /api/service_attendance/overtime-record/{id}/detail/": {
+  "id": 1,
+  "employee": "Sample",
+  "employee_name": "Rahim Uddin",
+  "employee_id_display": "Sample",
+  "overtime_type": 5,
+  "overtime_type_name": "09:00:00",
+  "pay_period": 5,
+  "pay_period_name": "1000.00",
+  "overtime_date": "2026-12-01",
+  "hours_worked": "1000.00",
+  "hourly_rate": "1000.00",
+  "total_amount": "1000.00",
+  "calculated_total": 1000.5,
+  "status": "pending",
+  "approved_by": "Sample",
+  "approved_by_name": "Sample approved by name",
+  "approved_at": "2026-12-01T09:00:00Z",
+  "remarks": "Sample",
+  "created_at": "2026-12-01T09:00:00Z",
+  "updated_at": "2026-12-01T09:00:00Z",
+  "can_update": true,
+  "can_delete": true,
+  "can_approve": true,
+  "can_reject": true
+ },
+ "GET /api/service_attendance/overtime-type/utils/": {
+  "companies": [
+   {
+    "id": 1,
+    "name": "Sample name",
+    "short_name": "Sample short name"
+   }
+  ],
+  "calculation_type": {
+   "KEY_ONE": "Label one",
+   "KEY_TWO": "Label two"
+  }
+ },
+ "GET /api/service_attendance/workshifts/get-workshifts/": [
+  {
+   "id": 1,
+   "name": "Sample name",
+   "start_time": "09:00:00",
+   "end_time": "09:00:00",
+   "flexible_hours": true,
+   "is_night_shift": true,
+   "company": [
+    1
+   ],
+   "location": [
+    1
+   ],
+   "department": [
+    1
+   ]
+  }
+ ],
+ "GET /api/service_attendance/workshifts/utils/": {
+  "companies": [
+   {
+    "id": 1,
+    "name": "Sample name",
+    "short_name": "Sample short name"
+   }
+  ],
+  "locations": {
+   "results": [],
+   "data": [],
+   "count": 1,
+   "next": null
+  },
+  "departments": {
+   "results": [],
+   "data": [],
+   "count": 1,
+   "next": null
+  }
+ },
+ "GET /api/service_attendance/workshifts/{id}/details/": {
+  "company": [
+   1
+  ],
+  "department": [
+   1
+  ],
+  "location": [
+   1
+  ],
+  "id": 1,
+  "company_details": [
+   {
+    "id": 1,
+    "name": "Sample name"
+   }
+  ],
+  "department_details": [
+   {
+    "id": 1,
+    "name": "Sample name"
+   }
+  ],
+  "location_details": [
+   {
+    "id": 1,
+    "name": "Sample name"
+   }
+  ],
+  "name": "Sample name",
+  "start_time": "09:00:00",
+  "end_time": "09:00:00",
+  "break_duration_minutes": 5,
+  "flexible_hours": true,
+  "grace_period_minutes": 5,
+  "is_night_shift": true,
+  "repeat_late_schedule": 5,
+  "is_24_hour_shift": true,
+  "created_at": "2026-12-01T09:00:00Z",
+  "updated_at": "2026-12-01T09:00:00Z"
+ },
+ "GET /api/service_leave_management/employee-leave-balances/utils/": {
+  "companies": [
+   {
+    "id": 1,
+    "name": "Sample name",
+    "short_name": "Sample short name"
+   }
+  ],
+  "leave": {
+   "results": [],
+   "data": [],
+   "count": 1,
+   "next": null
+  },
+  "employees": {
+   "results": [],
+   "data": [],
+   "count": 1,
+   "next": null
+  }
+ },
+ "GET /api/service_leave_management/employee-leave-balances/{id}/detail/": {
+  "employee": {
+   "employee_id": "TCL-0001",
+   "employee_full_name": "Rahim Uddin",
+   "employee_designation": "Sample",
+   "employee_department": "Sample"
+  },
+  "leave_policy": {
+   "id": 1,
+   "leave_type": "Sample",
+   "leave_days_per_year": 1000.5,
+   "max_carry_forward_days": 1000.5,
+   "include_earned_leave": true,
+   "is_special_leave": true,
+   "is_active": true
+  },
+  "id": 1,
+  "company_id": 1,
+  "available_balance": 1000.5,
+  "year": 2026,
+  "total_used_days": 1000.5,
+  "leave_balance": 1000.5,
+  "carry_forward_balance": 1000.5,
+  "created_at": "2026-12-01T09:00:00Z",
+  "updated_at": "2026-12-01T09:00:00Z"
+ },
+ "GET /api/service_leave_management/employee-leave-request/leave-balance/": [
+  {
+   "id": 1,
+   "year": 2026,
+   "policy_name": "Sample policy name",
+   "total_used_days": 1000.5,
+   "annual_leave_entitlement": 1000.5,
+   "carry_forward_balance": 1000.5,
+   "leave_balance": 1000.5,
+   "pending_leave_days": 1000.5,
+   "usable_leave_days": 1000.5
+  }
+ ],
+ "GET /api/service_leave_management/employee-leave-request/leave-policy-breakdown/": {
+  "annual_leave_entitlement": 5,
+  "carry_forward_balance": 5,
+  "total_used_days": 2,
+  "current_leave_balance": 5,
+  "pending_leave_days": 5,
+  "year": 2026,
+  "usable_leave_days": 5
+ },
+ "GET /api/service_leave_management/employee-leave-request/leave-request-preview/": {
+  "years": [
+   {
+    "year": 2026,
+    "days_in_year": 2026,
+    "annual_leave_entitlement": 5,
+    "carry_forward_balance": 5,
+    "total_used_days": 2,
+    "current_leave_balance": 5,
+    "pending_leave_days": 5,
+    "usable_leave_days": 5,
+    "fits": true,
+    "shortfall": 5,
+    "reason": "Sample"
+   }
+  ],
+  "leave_days": 5,
+  "leave_start_date": "2026-12-01",
+  "leave_end_date": "2026-12-01",
+  "spans_multiple_years": true,
+  "can_submit": true,
+  "blocking_reason": "Sample",
+  "overlapping_request_id": 1
+ },
+ "GET /api/service_leave_management/employee-leave-request/utils/": {
+  "companies": [
+   {
+    "id": 1,
+    "name": "Sample name",
+    "short_name": "Sample short name"
+   }
+  ],
+  "status": {
+   "KEY_ONE": "Label one",
+   "KEY_TWO": "Label two"
+  },
+  "leave": {
+   "results": [],
+   "data": [],
+   "count": 1,
+   "next": null
+  }
+ },
+ "GET /api/service_leave_management/employee-leave-request/{id}/detail/": {
+  "employee": {
+   "employee_id": "TCL-0001",
+   "employee_full_name": "Rahim Uddin",
+   "employee_designation": "Sample",
+   "employee_department": "Sample",
+   "employee_working_location": "Sample"
+  },
+  "leave_policy": {
+   "id": 1,
+   "leave_type": "Sample",
+   "leave_days_per_year": 2026,
+   "terms_and_conditions": "Sample",
+   "include_holidays": true,
+   "number_of_days": 5,
+   "is_special_leave": true,
+   "allow_document_upload": true,
+   "allow_previous_date": true
+  },
+  "created_by": {
+   "employee_id": "TCL-0001",
+   "employee_full_name": "Rahim Uddin",
+   "employee_designation": "Sample",
+   "employee_department": "Sample",
+   "employee_working_location": "Sample"
+  },
+  "documents": [
+   {
+    "id": 1,
+    "document": "Sample",
+    "uploaded_at": "2026-12-01T09:00:00Z"
+   }
+  ],
+  "id": 1,
+  "leave_start_date": "2026-12-01",
+  "leave_end_date": "2026-12-01",
+  "leave_days": 5,
+  "leave_reason": "Sample",
+  "status": "pending",
+  "approvals": {
+   "KEY_ONE": "Label one",
+   "KEY_TWO": "Label two"
+  },
+  "can_update": true,
+  "can_cancel": true,
+  "created_at": "2026-12-01T09:00:00Z"
+ },
+ "GET /api/service_leave_management/leave-management/leave-policy-breakdown/": {
+  "annual_leave_entitlement": 5,
+  "carry_forward_balance": 5,
+  "total_used_days": 2,
+  "current_leave_balance": 5,
+  "pending_leave_days": 5,
+  "year": 2026,
+  "usable_leave_days": 5
+ },
+ "GET /api/service_leave_management/leave-management/leave-request-preview/": {
+  "years": [
+   {
+    "year": 2026,
+    "days_in_year": 2026,
+    "annual_leave_entitlement": 5,
+    "carry_forward_balance": 5,
+    "total_used_days": 2,
+    "current_leave_balance": 5,
+    "pending_leave_days": 5,
+    "usable_leave_days": 5,
+    "fits": true,
+    "shortfall": 5,
+    "reason": "Sample"
+   }
+  ],
+  "leave_days": 5,
+  "leave_start_date": "2026-12-01",
+  "leave_end_date": "2026-12-01",
+  "spans_multiple_years": true,
+  "can_submit": true,
+  "blocking_reason": "Sample",
+  "overlapping_request_id": 1
+ },
+ "GET /api/service_leave_management/leave-management/utils/": {
+  "companies": [
+   {
+    "id": 1,
+    "name": "Sample name",
+    "short_name": "Sample short name"
+   }
+  ],
+  "status": {
+   "KEY_ONE": "Label one",
+   "KEY_TWO": "Label two"
+  },
+  "locations": {
+   "results": [],
+   "data": [],
+   "count": 1,
+   "next": null
+  },
+  "employees": {
+   "results": [],
+   "data": [],
+   "count": 1,
+   "next": null
+  },
+  "leave": {
+   "results": [],
+   "data": [],
+   "count": 1,
+   "next": null
+  }
+ },
+ "GET /api/service_leave_management/leave-management/{id}/detail/": {
+  "employee": {
+   "employee_id": "TCL-0001",
+   "employee_full_name": "Rahim Uddin",
+   "employee_designation": "Sample",
+   "employee_department": "Sample",
+   "employee_working_location": "Sample"
+  },
+  "leave_policy": {
+   "id": 1,
+   "leave_type": "Sample",
+   "leave_days_per_year": 2026,
+   "terms_and_conditions": "Sample",
+   "include_holidays": true,
+   "number_of_days": 5,
+   "is_special_leave": true,
+   "allow_document_upload": true,
+   "allow_previous_date": true
+  },
+  "created_by": {
+   "employee_id": "TCL-0001",
+   "employee_full_name": "Rahim Uddin",
+   "employee_designation": "Sample",
+   "employee_department": "Sample",
+   "employee_working_location": "Sample"
+  },
+  "documents": [
+   {
+    "id": 1,
+    "document": "Sample",
+    "uploaded_at": "2026-12-01T09:00:00Z"
+   }
+  ],
+  "id": 1,
+  "leave_start_date": "2026-12-01",
+  "leave_end_date": "2026-12-01",
+  "leave_days": 5,
+  "leave_reason": "Sample",
+  "status": "pending",
+  "approvals": {
+   "KEY_ONE": "Label one",
+   "KEY_TWO": "Label two"
+  },
+  "can_update": true,
+  "can_cancel": true,
+  "created_at": "2026-12-01T09:00:00Z"
+ },
+ "GET /api/service_leave_management/leave-policies/utils/": {
+  "companies": [
+   {
+    "id": 1,
+    "name": "Sample name",
+    "short_name": "Sample short name"
+   }
+  ]
+ },
+ "GET /api/service_leave_management/leave-policies/{id}/detail/": {
+  "id": 1,
+  "company": 5,
+  "company_name": "Sample company name",
+  "leave_type": "Sample",
+  "leave_days_per_year": 2026,
+  "max_carry_forward_days": 5,
+  "is_paid": true,
+  "terms_and_conditions": "Sample",
+  "include_holidays": true,
+  "is_department_lead_first_signatory": true,
+  "is_line_manager_first_signatory": true,
+  "skip_line_manager_if_in_signatory": true,
+  "skip_department_lead_if_in_signatory": true,
+  "include_earned_leave": true,
+  "encashment_policy": 1000.5,
+  "is_special_leave": true,
+  "is_active": true,
+  "allow_document_upload": true,
+  "allow_previous_date": true,
+  "created_at": "2026-12-01T09:00:00Z",
+  "updated_at": "2026-12-01T09:00:00Z"
+ },
+ "GET /api/service_leave_management/leave-signatory-layers/utils/": {
+  "companies": [
+   {
+    "id": 1,
+    "name": "Sample name",
+    "short_name": "Sample short name"
+   }
+  ]
+ },
+ "GET /api/service_leave_management/leave-signatory-layers/{id}/detail/": {
+  "company_leave_policy": {
+   "id": 1,
+   "leave_type": "Sample"
+  },
+  "signatory_location": {
+   "id": 1,
+   "name": "Sample name",
+   "location_code": "C-001"
+  },
+  "id": 1,
+  "company_id": 1,
+  "signatory_layer": 5,
+  "signatory_department": {
+   "id": 1,
+   "name": "Sample name",
+   "department_code": "C-001",
+   "location__id": 1,
+   "location__name": "Sample location  name"
+  },
+  "signatories": [
+   {
+    "employee_id": "TCL-0001",
+    "name": "Sample name",
+    "designation": "Sample",
+    "department": "Sample",
+    "working_location": "Sample",
+    "status": "pending"
+   }
+  ],
+  "created_at": "2026-12-01T09:00:00Z",
+  "updated_at": "2026-12-01T09:00:00Z"
+ },
+ "GET /api/service_payroll/allowance-types/utils/": {
+  "companies": [
+   {
+    "id": 1,
+    "name": "Sample name",
+    "short_name": "Sample short name"
+   }
+  ],
+  "calculation_types": [],
+  "categories": []
+ },
+ "GET /api/service_payroll/allowance-types/{id}/details/": {
+  "company_details": {
+   "id": 1,
+   "name": "Sample name",
+   "short_name": "Sample short name"
+  },
+  "id": {
+   "KEY_ONE": "Label one",
+   "KEY_TWO": "Label two"
+  },
+  "allowance_name": "1000.00",
+  "allowance_code": "1000.00",
+  "calculation_type": "Sample",
+  "calculation_type_display": "Sample",
+  "default_amount": 1000.5,
+  "is_taxable": true,
+  "is_mandatory": true,
+  "is_active": true,
+  "description": "Sample",
+  "created_at": "2026-12-01T09:00:00Z",
+  "updated_at": "2026-12-01T09:00:00Z"
+ },
+ "GET /api/service_payroll/application-templates/": [
+  {
+   "blocks": "Sample",
+   "id": 1,
+   "company": 5,
+   "module": "Sample",
+   "name": "Sample name",
+   "description": "Sample",
+   "is_default": true,
+   "is_active": true,
+   "show_company_logo": true,
+   "show_letterhead": true,
+   "accent_color": "Sample",
+   "body_font_size": 1000.5,
+   "block_count": 2,
+   "updated_at": "2026-12-01T09:00:00Z"
+  }
+ ],
+ "GET /api/service_payroll/application-templates/placeholders/": {
+  "block_schema": {
+   "KEY_ONE": "Label one",
+   "KEY_TWO": "Label two"
+  },
+  "placeholders": [
+   {
+    "key": "Sample",
+    "label": "Sample",
+    "group": "Sample",
+    "available": true
+   }
+  ],
+  "block_types": [
+   "Sample"
+  ],
+  "singleton_blocks": [
+   "Sample"
+  ],
+  "request_fields": [
+   {
+    "key": "Sample",
+    "label": "Sample"
+   }
+  ],
+  "salary_fields": [
+   {
+    "key": "Sample",
+    "label": "Sample"
+   }
+  ],
+  "default_blocks": [],
+  "schedule_columns": [
+   {
+    "key": "Sample",
+    "label": "Sample"
+   }
+  ]
+ },
+ "GET /api/service_payroll/bonus-records/calculate-amount/": {
+  "breakdown": {
+   "KEY_ONE": "Label one",
+   "KEY_TWO": "Label two"
+  },
+  "employee_id": "TCL-0001",
+  "bonus_type_id": 1,
+  "bonus_type_name": "Sample bonus type name",
+  "calculation_type": "Sample",
+  "calculated_amount": 1000.5,
+  "message": "Sample"
+ },
+ "GET /api/service_payroll/bonus-records/utils/": {
+  "companies": [
+   {
+    "id": 1,
+    "name": "Sample name",
+    "short_name": "Sample short name"
+   }
+  ],
+  "status": [],
+  "employees": {
+   "results": [],
+   "data": [],
+   "count": 1,
+   "next": null
+  },
+  "bonus_type": {
+   "results": [],
+   "data": [],
+   "count": 1,
+   "next": null
+  },
+  "payperiods": {
+   "results": [],
+   "data": [],
+   "count": 1,
+   "next": null
+  }
+ },
+ "GET /api/service_payroll/bonus-records/{id}/details/": {
+  "employee_details": "Sample",
+  "bonus_type_details": "Sample",
+  "pay_period_details": "1000.00",
+  "approved_by_details": "Sample",
+  "id": 1,
+  "bonus_amount": 1000.5,
+  "calculated_amount": 1000.5,
+  "bonus_date": "2026-12-01",
+  "status": "pending",
+  "status_display": "pending",
+  "approved_at": "2026-12-01T09:00:00Z",
+  "remarks": "Sample",
+  "created_at": "2026-12-01T09:00:00Z",
+  "updated_at": "2026-12-01T09:00:00Z",
+  "can_edit": true,
+  "can_delete": true,
+  "can_approve": true,
+  "can_reject": true,
+  "can_mark_as_paid": true
+ },
+ "GET /api/service_payroll/bonus-types/utils/": {
+  "companies": [
+   {
+    "id": 1,
+    "name": "Sample name",
+    "short_name": "Sample short name"
+   }
+  ],
+  "calculation_types": [],
+  "categories": []
+ },
+ "GET /api/service_payroll/bonus-types/{id}/details/": {
+  "company_details": {
+   "id": 1,
+   "name": "Sample name",
+   "short_name": "Sample short name"
+  },
+  "id": {
+   "KEY_ONE": "Label one",
+   "KEY_TWO": "Label two"
+  },
+  "bonus_name": "Sample bonus name",
+  "bonus_code": "C-001",
+  "calculation_type": "Sample",
+  "calculation_type_display": "Sample",
+  "default_amount": 1000.5,
+  "percentage": 1000.5,
+  "is_taxable": true,
+  "is_recurring": true,
+  "is_active": true,
+  "description": "Sample",
+  "created_at": "2026-12-01T09:00:00Z",
+  "updated_at": "2026-12-01T09:00:00Z"
+ },
+ "GET /api/service_payroll/calculator/utils/": {
+  "companies": [
+   {
+    "id": 1,
+    "name": "Sample name",
+    "short_name": "Sample short name",
+    "status": "pending"
+   }
+  ],
+  "employees": {
+   "results": [],
+   "data": [],
+   "count": 1,
+   "next": null
+  },
+  "loan_types": {
+   "results": [],
+   "data": [],
+   "count": 1,
+   "next": null
+  },
+  "loans": {
+   "results": [],
+   "data": [],
+   "count": 1,
+   "next": null
+  }
+ },
+ "GET /api/service_payroll/deduction-types/utils/": {
+  "companies": [
+   {
+    "id": 1,
+    "name": "Sample name",
+    "short_name": "Sample short name"
+   }
+  ],
+  "calculation_types": [],
+  "categories": []
+ },
+ "GET /api/service_payroll/deduction-types/{id}/details/": {
+  "company_details": {
+   "id": 1,
+   "name": "Sample name",
+   "short_name": "Sample short name"
+  },
+  "id": {
+   "KEY_ONE": "Label one",
+   "KEY_TWO": "Label two"
+  },
+  "deduction_name": "1000.00",
+  "deduction_code": "1000.00",
+  "category": "Sample",
+  "category_display": "Sample",
+  "calculation_type": "Sample",
+  "calculation_type_display": "Sample",
+  "default_amount": 1000.5,
+  "max_deduction_amount": 1000.5,
+  "is_mandatory": true,
+  "is_active": true,
+  "description": "Sample",
+  "created_at": "2026-12-01T09:00:00Z",
+  "updated_at": "2026-12-01T09:00:00Z"
+ },
+ "GET /api/service_payroll/emergency-advance-payouts/creation-state/": {
+  "pay_period": "1000.00",
+  "payroll": {
+   "run": "Sample",
+   "status": "pending",
+   "status_display": "pending",
+   "payroll_record_id": 1,
+   "net_salary": 1000.5,
+   "amount_paid": 1000.5,
+   "outstanding": 1000.5,
+   "payment_status": "pending",
+   "is_paid": true,
+   "on_hold": true,
+   "early_payout_request": "1000.00"
+  },
+  "route": "Sample",
+  "suggested_amount": 1000.5,
+  "cap": 1000.5,
+  "max_amount": 1000.5,
+  "suggested_from": "2026-12-01",
+  "amount_basis": "1000.00",
+  "headroom_evaluation": "Sample",
+  "warnings": [
+   "Sample"
+  ],
+  "blocked_reason": "Sample",
+  "adopt_advance": "Sample",
+  "recovery_period": "Sample",
+  "existing_record_id": 1
+ },
+ "GET /api/service_payroll/emergency-advance-payouts/employee-context/": {
+  "last_salary_disbursement": "1000.00",
+  "last_salary_advance": "1000.00",
+  "open_records": [
+   {
+    "id": 1,
+    "pay_period_name": "1000.00",
+    "amount": 1000.5,
+    "status": "pending",
+    "status_display": "pending"
+   }
+  ]
+ },
+ "GET /api/service_payroll/emergency-advance-payouts/for-run/": {
+  "record_count": 2,
+  "pay_period_name": "1000.00",
+  "groups": [
+   {
+    "employees": [
+     {
+      "record_id": 1,
+      "employee_id": "TCL-0001",
+      "employee_name": "Rahim Uddin",
+      "amount": 1000.5,
+      "advance_id": 1,
+      "advance_status_display": "pending",
+      "advance_status": "pending"
+     }
+    ],
+    "key": "Sample",
+    "severity": "Sample",
+    "title": "Sample",
+    "hint": "Sample",
+    "count": 1
+   }
+  ]
+ },
+ "GET /api/service_payroll/emergency-advance-payouts/summary/": {
+  "total": 1,
+  "unresolved": 5,
+  "in_progress": 5,
+  "resolved": 5,
+  "payable_now": 5,
+  "needs_advance": 5,
+  "to_disburse": 5
+ },
+ "GET /api/service_payroll/emergency-advance-payouts/utils/": {
+  "results": [
+   {
+    "id": 1,
+    "period_name": "Sample period name",
+    "start_date": "2026-12-01",
+    "end_date": "2026-12-01",
+    "status": "pending",
+    "payroll_run_id": 1,
+    "payroll_run_status": "pending",
+    "payroll_is_paid": true
+   }
+  ],
+  "data": [
+   {
+    "id": 1,
+    "period_name": "Sample period name",
+    "start_date": "2026-12-01",
+    "end_date": "2026-12-01",
+    "status": "pending",
+    "payroll_run_id": 1,
+    "payroll_run_status": "pending",
+    "payroll_is_paid": true
+   }
+  ],
+  "count": 1,
+  "next": null
+ },
+ "GET /api/service_payroll/employee-salary-structures/utils/": {
+  "companies": [
+   {
+    "id": 1,
+    "name": "Sample name"
+   }
+  ],
+  "employees": {
+   "results": [],
+   "data": [],
+   "count": 1,
+   "next": null
+  },
+  "salary_structure": {
+   "results": [],
+   "data": [],
+   "count": 1,
+   "next": null
+  }
+ },
+ "GET /api/service_payroll/employee-salary-structures/{id}/details/": {
+  "employee_details": {
+   "employee_id": "TCL-0001",
+   "employee_full_name": "Rahim Uddin",
+   "company_name": "Sample company name",
+   "designation": "Sample",
+   "department": "Sample"
+  },
+  "salary_structure_details": {
+   "id": 1,
+   "structure_name": "Sample structure name",
+   "company_name": "Sample company name",
+   "salary_grade_name": "1000.00",
+   "salary_type": "1000.00",
+   "base_salary": 1000.5,
+   "hourly_rate": 1000.5,
+   "is_active": true
+  },
+  "salary_breakdown": {
+   "calculation_date": "2026-12-01",
+   "monthly_salary": 1000.5,
+   "allowances": [
+    {
+     "source": "Sample",
+     "name": "Sample name",
+     "code": "C-001",
+     "calculation_type": "Sample",
+     "rate": 1000.5,
+     "is_overridden": true,
+     "amount": 1000.5
+    }
+   ],
+   "deductions": [
+    {
+     "source": "Sample",
+     "name": "Sample name",
+     "code": "C-001",
+     "calculation_type": "Sample",
+     "rate": 1000.5,
+     "is_overridden": true,
+     "amount": 1000.5
+    }
+   ],
+   "totals": {
+    "total_allowances": 1000.5,
+    "total_deductions": 1000.5,
+    "gross_salary": 1000.5,
+    "net_salary": 1000.5
+   }
+  },
+  "id": 1,
+  "employee": "Sample",
+  "salary_structure": 5,
+  "salary_type": "1000.00",
+  "base_salary": 1000.5,
+  "hourly_rate": 1000.5,
+  "custom_base_salary": 1000.5,
+  "custom_hourly_rate": 1000.5,
+  "effective_from": "2026-12-01T09:00:00Z",
+  "effective_to": "2026-12-01T09:00:00Z",
+  "is_active": true,
+  "remarks": "Sample",
+  "created_at": "2026-12-01T09:00:00Z",
+  "updated_at": "2026-12-01T09:00:00Z"
+ },
+ "GET /api/service_payroll/loan-types/utils/": {
+  "companies": [
+   {
+    "id": 1,
+    "name": "Sample name",
+    "short_name": "Sample short name"
+   }
+  ],
+  "repayment_types": [],
+  "max_loan_calculation_types": [],
+  "interest_methods": []
+ },
+ "GET /api/service_payroll/loan-types/{id}/details/": {
+  "company_details": {
+   "id": 1,
+   "name": "Sample name",
+   "short_name": "Sample short name"
+  },
+  "description": "Sample",
+  "created_at": "2026-12-01T09:00:00Z",
+  "updated_at": "2026-12-01T09:00:00Z"
+ },
+ "GET /api/service_payroll/loan/dashboard/company-summary/": {
+  "company": {
+   "id": 1,
+   "name": "Sample name"
+  },
+  "by_status": [
+   {
+    "status": "pending",
+    "label": "Sample",
+    "variant": "Sample",
+    "count": 1,
+    "value": "1000.00"
+   }
+  ],
+  "by_department": [
+   {
+    "label": "Sample",
+    "value": "1000.00",
+    "count": 1
+   }
+  ],
+  "by_purpose": [
+   {
+    "label": "Sample",
+    "value": "1000.00",
+    "count": 1
+   }
+  ],
+  "by_type": [
+   {
+    "label": "Sample",
+    "value": "1000.00",
+    "count": 1
+   }
+  ],
+  "trend": [
+   {
+    "period": "Sample",
+    "disbursed": "Sample",
+    "collected": "Sample"
+   }
+  ],
+  "forward": [
+   {
+    "period": "Sample",
+    "amount": "1000.00",
+    "count": 1
+   }
+  ],
+  "arrears": [
+   {
+    "id": 1,
+    "employee": "Sample",
+    "employee_id": "TCL-0001",
+    "shortfall": "Sample",
+    "periods_behind": 5,
+    "ageing_bucket": "Sample",
+    "outstanding": "Sample"
+   }
+  ],
+  "pending": [
+   {
+    "id": 1,
+    "employee": "Sample",
+    "employee_id": "TCL-0001",
+    "amount": "1000.00",
+    "raised_on": "2026-12-01T09:00:00Z",
+    "days_waiting": 5,
+    "stage": "Sample"
+   }
+  ],
+  "as_of": "2026-12-01T09:00:00Z",
+  "kpis": {
+   "outstanding": "Sample",
+   "disbursed": "Sample",
+   "collected": "Sample",
+   "collection_rate": 1000.5,
+   "open_count": 2,
+   "pending_count": 2,
+   "pending_amount": "1000.00",
+   "arrears_count": 2,
+   "arrears_amount": "1000.00",
+   "due_next_period": "Sample",
+   "next_period_name": "Sample next period name",
+   "borrower_count": 2
+  }
+ },
+ "GET /api/service_payroll/loan/employee-statistics/": {
+  "employee": {
+   "employee_id": "TCL-0001",
+   "employee_full_name": "Rahim Uddin",
+   "company_id": 1,
+   "department": "Sample",
+   "designation": "Sample",
+   "location": "Sample"
+  },
+  "current_loan": {
+   "id": 1,
+   "loan_type": "Sample",
+   "loan_amount": "1000.00",
+   "interest_rate": "1000.00",
+   "loan_date": "2026-12-01",
+   "total_installments": 2,
+   "installment_amount": "1000.00",
+   "total_paid": "1000.00",
+   "recovered_amount": "1000.00",
+   "remaining_balance": "1000.00",
+   "status": "pending",
+   "loan_deduction_skipped": true,
+   "period_breakdown": [
+    {
+     "pay_period_id": 1,
+     "pay_period_name": "1000.00",
+     "status": "pending",
+     "collected": "Sample",
+     "due": "Sample",
+     "is_estimated": true,
+     "voucher": "Sample"
+    }
+   ]
+  },
+  "other_loans": [
+   {
+    "id": 1,
+    "loan_type": "Sample",
+    "loan_date": "2026-12-01",
+    "loan_amount": "1000.00",
+    "interest_rate": "1000.00",
+    "total_installments": 2,
+    "installment_amount": "1000.00",
+    "recovered_amount": "1000.00",
+    "remaining_balance": "1000.00",
+    "repaid_percentage": 1000.5,
+    "is_settled": true,
+    "status": "pending",
+    "status_display": "pending"
+   }
+  ],
+  "summary": {
+   "loan_count": 2,
+   "total_taken": "1000.00",
+   "total_recovered": "1000.00",
+   "total_outstanding": "1000.00"
+  }
+ },
+ "GET /api/service_payroll/loan/employee/my-portfolio/": {
+  "employee": {
+   "employee_id": "TCL-0001",
+   "employee_full_name": "Rahim Uddin",
+   "company_id": 1,
+   "department": "Sample",
+   "designation": "Sample",
+   "location": "Sample"
+  },
+  "summary": {
+   "loan_count": 2,
+   "total_taken": "1000.00",
+   "total_recovered": "1000.00",
+   "total_outstanding": "1000.00"
+  },
+  "next_deduction": {
+   "pay_period_id": 1,
+   "pay_period_name": 5,
+   "total_due": "1000.00"
+  }
+ },
+ "GET /api/service_payroll/loan/employee/suggestive-recovery/": {
+  "suggestive_recovery_start_date": "2026-12-01",
+  "allow_multiple": true,
+  "reference_loan_id": 1
+ },
+ "GET /api/service_payroll/loan/employee/utils/": {
+  "companies": [
+   {
+    "id": 1,
+    "name": "Sample name",
+    "short_name": "Sample short name",
+    "status": "pending"
+   }
+  ],
+  "status": {
+   "KEY_ONE": "Label one",
+   "KEY_TWO": "Label two"
+  },
+  "employees": {
+   "results": [],
+   "data": [],
+   "count": 1,
+   "next": null
+  },
+  "payperiods": {
+   "results": [],
+   "data": [],
+   "count": 1,
+   "next": null
+  },
+  "loan_types": {
+   "results": [],
+   "data": [],
+   "count": 1,
+   "next": null
+  }
+ },
+ "GET /api/service_payroll/loan/employee/{id}/application/templates/": {
+  "templates": [
+   {
+    "id": 1,
+    "name": "Sample name",
+    "is_default": true
+   }
+  ],
+  "enforce_default": true
+ },
+ "GET /api/service_payroll/loan/employee/{id}/details/": {
+  "signatory_details": {
+   "data": 5,
+   "overall_status": "pending",
+   "task_type": "Sample",
+   "task_content_type_id": 1,
+   "task_object_id": "1"
+  },
+  "id": 1,
+  "employee": "Sample",
+  "employee_name": "Rahim Uddin",
+  "company_id": 1,
+  "loan_type": 5,
+  "loan_type_name": "Sample loan type name",
+  "loan_amount": "1000.00",
+  "interest_rate": "1000.00",
+  "loan_date": "2026-12-01",
+  "repayment_start_date": "2026-12-01",
+  "total_installments": 2,
+  "installment_amount": "1000.00",
+  "total_paid": "1000.00",
+  "remaining_balance": "1000.00",
+  "status": "pending",
+  "approved_by_name": "Sample approved by name",
+  "approved_at": "2026-12-01T09:00:00Z",
+  "reason": "Sample",
+  "purpose": "Sample",
+  "purpose_display": "Sample",
+  "remarks": "Sample",
+  "created_at": "2026-12-01T09:00:00Z",
+  "updated_at": "2026-12-01T09:00:00Z",
+  "employee_details": {
+   "employee_id": "TCL-0001",
+   "employee_full_name": "Rahim Uddin",
+   "company_name": "Sample company name",
+   "designation": "Sample",
+   "department": "Sample"
+  },
+  "can_submit": true,
+  "can_edit": true,
+  "can_delete": true,
+  "signatory_history": "Sample",
+  "created_by_info": "Sample",
+  "updated_by_info": "2026-12-01"
+ },
+ "GET /api/service_payroll/loan/employee/{id}/installment-schedule/": {
+  "totals": true,
+  "interest_enabled": true,
+  "interest_method": "Sample",
+  "interest_rate": "1000.00",
+  "schedule": [
+   {
+    "id": 1,
+    "installment_no": 5,
+    "due_date": "2026-12-01",
+    "principal_component": "Sample",
+    "interest_component": "Sample",
+    "total_amount": "1000.00",
+    "is_paid": true,
+    "paid_amount": "1000.00",
+    "pay_period_name": "1000.00"
+   }
+  ]
+ },
+ "GET /api/service_payroll/loan/erp-bank-accounts/": [
+  {
+   "id": "1",
+   "bank_name": "Sample bank name",
+   "bank_short": "Sample",
+   "swift_code": "C-001",
+   "branch_name": "Sample branch name",
+   "routing_number": "Sample",
+   "account_name": "Sample account name",
+   "account_number": "Sample",
+   "account_type": "Sample",
+   "currency": "Sample",
+   "ledger_account_code": "C-001",
+   "ledger_account_name": "Sample ledger account name",
+   "is_default": true
+  }
+ ],
+ "GET /api/service_payroll/loan/erp-cash-accounts/": [
+  {
+   "id": "1",
+   "code": "C-001",
+   "name": "Sample name",
+   "account_type": "Sample",
+   "is_default": true
+  }
+ ],
+ "GET /api/service_payroll/loan/erp-cheque-books/": [
+  {
+   "id": "1",
+   "cheque_book_no": "Sample",
+   "bank_account_id": "1",
+   "bank_name": "Sample bank name",
+   "account_number": "Sample",
+   "available_leaves": 5,
+   "next_cheque_number": "Sample"
+  }
+ ],
+ "GET /api/service_payroll/loan/settings/": {
+  "id": 1,
+  "company": 5,
+  "configured": true,
+  "updated_at": "2026-12-01T09:00:00Z"
+ },
+ "GET /api/service_payroll/loan/suggestive-recovery/": {
+  "suggestive_recovery_start_date": "2026-12-01",
+  "allow_multiple": true,
+  "reference_loan_id": 1
+ },
+ "GET /api/service_payroll/loan/utils/": {
+  "companies": [
+   {
+    "id": 1,
+    "name": "Sample name",
+    "short_name": "Sample short name",
+    "status": "pending"
+   }
+  ],
+  "status": {
+   "KEY_ONE": "Label one",
+   "KEY_TWO": "Label two"
+  },
+  "employees": {
+   "results": [],
+   "data": [],
+   "count": 1,
+   "next": null
+  },
+  "payperiods": {
+   "results": [],
+   "data": [],
+   "count": 1,
+   "next": null
+  },
+  "loan_types": {
+   "results": [],
+   "data": [],
+   "count": 1,
+   "next": null
+  }
+ },
+ "GET /api/service_payroll/loan/{id}/application/templates/": {
+  "templates": [
+   {
+    "id": 1,
+    "name": "Sample name",
+    "is_default": true
+   }
+  ],
+  "enforce_default": true
+ },
+ "GET /api/service_payroll/loan/{id}/detail/": {
+  "signatory_details": {
+   "data": 5,
+   "overall_status": "pending",
+   "task_type": "Sample",
+   "task_content_type_id": 1,
+   "task_object_id": "1"
+  },
+  "id": 1,
+  "employee": "Sample",
+  "employee_name": "Rahim Uddin",
+  "company_id": 1,
+  "loan_type": 5,
+  "loan_type_name": "Sample loan type name",
+  "loan_amount": "1000.00",
+  "interest_rate": "1000.00",
+  "loan_date": "2026-12-01",
+  "repayment_start_date": "2026-12-01",
+  "total_installments": 2,
+  "installment_amount": "1000.00",
+  "total_paid": "1000.00",
+  "remaining_balance": "1000.00",
+  "status": "pending",
+  "approved_by_name": "Sample approved by name",
+  "approved_at": "2026-12-01T09:00:00Z",
+  "reason": "Sample",
+  "purpose": "Sample",
+  "purpose_display": "Sample",
+  "remarks": "Sample",
+  "created_at": "2026-12-01T09:00:00Z",
+  "updated_at": "2026-12-01T09:00:00Z",
+  "employee_details": {
+   "employee_id": "TCL-0001",
+   "employee_full_name": "Rahim Uddin",
+   "company_name": "Sample company name",
+   "designation": "Sample",
+   "department": "Sample"
+  },
+  "can_submit": true,
+  "can_edit": true,
+  "can_delete": true,
+  "signatory_history": "Sample",
+  "created_by_info": "Sample",
+  "updated_by_info": "2026-12-01"
+ },
+ "GET /api/service_payroll/loan/{id}/disbursements/": {
+  "disbursements": [
+   {
+    "id": 1,
+    "disbursed_amount": "1000.00",
+    "disbursement_date": "2026-12-01",
+    "payment_method": "1000.00",
+    "reference_no": "Sample",
+    "remarks": "Sample",
+    "status": "pending",
+    "is_legacy_backfill": true,
+    "voucher": "Sample",
+    "cheque_number": "Sample",
+    "cheque_date": "2026-12-01",
+    "is_post_dated": true,
+    "payee_name": "1000.00",
+    "erp_cheque_id": "1",
+    "erp_bank_transaction_id": "1"
+   }
+  ],
+  "id": 1,
+  "status": "pending",
+  "approved_amount": "1000.00",
+  "disbursed_total": "1000.00",
+  "outstanding_to_disburse": "Sample"
+ },
+ "GET /api/service_payroll/loan/{id}/installment-schedule/": {
+  "totals": true,
+  "interest_enabled": true,
+  "interest_method": "Sample",
+  "interest_rate": "1000.00",
+  "schedule": [
+   {
+    "id": 1,
+    "installment_no": 5,
+    "due_date": "2026-12-01",
+    "principal_component": "Sample",
+    "interest_component": "Sample",
+    "total_amount": "1000.00",
+    "is_paid": true,
+    "paid_amount": "1000.00",
+    "pay_period_name": "1000.00"
+   }
+  ]
+ },
+ "GET /api/service_payroll/pay-periods/utils/": {
+  "status": "pending",
+  "companies": [
+   {
+    "id": 1,
+    "name": "Sample name",
+    "short_name": "Sample short name"
+   }
+  ]
+ },
+ "GET /api/service_payroll/pay-periods/{id}/dashboard/": {
+  "pay_period": {
+   "company": "Sample",
+   "id": 1,
+   "name": "Sample name",
+   "start_date": "2026-12-01",
+   "end_date": "2026-12-01",
+   "payment_date": "2026-12-01",
+   "status": "pending",
+   "status_variant": "pending",
+   "payroll_processed_date": "2026-12-01",
+   "payroll_finalized_date": "2026-12-01"
+  },
+  "as_of": "2026-12-01T09:00:00Z",
+  "kpis": {
+   "employee_count": 2,
+   "run_count": 2,
+   "gross_pay": 1000.5,
+   "total_deductions": 1000.5,
+   "net_pay": 1000.5,
+   "paid_count": 2,
+   "paid_amount": 1000.5,
+   "unpaid_count": 2,
+   "unpaid_amount": 1000.5,
+   "disbursement_rate": 1000.5,
+   "outstanding_raised": 1000.5,
+   "outstanding_recovered": 1000.5
+  },
+  "runs": [
+   {
+    "id": 1,
+    "run_name": "Sample run name",
+    "status": "pending",
+    "status_variant": "pending",
+    "locations": [
+     {
+      "id": 1,
+      "name": "Sample name",
+      "short_name": "Sample short name"
+     }
+    ],
+    "total_employees": 2,
+    "total_gross_pay": 1000.5,
+    "total_deductions": 1000.5,
+    "total_net_pay": 1000.5
+   }
+  ],
+  "deductions": [
+   {
+    "family": "Sample",
+    "label": "Sample",
+    "total": 1,
+    "items": [
+     {
+      "label": "Sample",
+      "value": 1000.5
+     }
+    ]
+   }
+  ],
+  "earnings": [
+   {
+    "label": "Sample",
+    "value": 1000.5
+   }
+  ],
+  "by_location": [
+   {
+    "label": "Sample",
+    "count": 1,
+    "value": 1000.5,
+    "gross": 1000.5
+   }
+  ],
+  "by_department": [
+   {
+    "label": "Sample",
+    "count": 1,
+    "value": 1000.5,
+    "gross": 1000.5
+   }
+  ],
+  "disbursement": [
+   {
+    "label": "Sample",
+    "paid": 5,
+    "unpaid": 5,
+    "paid_amount": 1000.5,
+    "unpaid_amount": 1000.5
+   }
+  ],
+  "recovery": {
+   "loan_due": 1000.5,
+   "loan_count": 2,
+   "advance_due": 1000.5,
+   "advance_count": 2
+  },
+  "alerts": [
+   {
+    "level": "Sample",
+    "message": "Sample",
+    "action": "Sample"
+   }
+  ]
+ },
+ "GET /api/service_payroll/pay-periods/{id}/fetch-pay-period/": {
+  "id": 1,
+  "company": 5,
+  "company_name": "Sample company name",
+  "company_short_name": "Sample company short name",
+  "period_name": "Sample period name",
+  "start_date": "2026-12-01",
+  "end_date": "2026-12-01",
+  "payment_date": "2026-12-01",
+  "status": "pending",
+  "payroll_processed_date": "2026-12-01",
+  "payroll_finalized_date": "2026-12-01",
+  "can_delete": true,
+  "created_at": "2026-12-01T09:00:00Z",
+  "updated_at": "2026-12-01T09:00:00Z"
+ },
+ "GET /api/service_payroll/payroll-calculation-skips/for-run/": {
+  "skips": [
+   {
+    "id": 1,
+    "employee_id": "TCL-0001",
+    "employee_name": "Rahim Uddin",
+    "reason": "Sample"
+   }
+  ],
+  "skip_count": 2,
+  "dismissed_count": 2
+ },
+ "GET /api/service_payroll/payroll-groups/employees/": [
+  {
+   "group": {
+    "KEY_ONE": "Label one",
+    "KEY_TWO": "Label two"
+   },
+   "id": "1",
+   "employee_id": "TCL-0001",
+   "name": "Sample name",
+   "location": "Sample",
+   "department": "Sample"
+  }
+ ],
+ "GET /api/service_payroll/payroll-groups/options/": [
+  {
+   "employee_ids": 5,
+   "id": 1,
+   "name": "Sample name"
+  }
+ ],
+ "GET /api/service_payroll/payroll-groups/utils/": {
+  "companies": [
+   {
+    "id": 1,
+    "name": "Sample name",
+    "short_name": "Sample short name"
+   }
+  ]
+ },
+ "GET /api/service_payroll/payroll-groups/{id}/": {
+  "company_details": {
+   "KEY_ONE": "Label one",
+   "KEY_TWO": "Label two"
+  },
+  "members": [
+   {
+    "id": "1",
+    "employee_id": "TCL-0001",
+    "name": "Sample name"
+   }
+  ],
+  "id": 1,
+  "company": 5,
+  "name": "Sample name",
+  "description": "Sample",
+  "is_active": true,
+  "member_count": 2,
+  "created_at": "2026-12-01T09:00:00Z",
+  "updated_at": "2026-12-01T09:00:00Z"
+ },
+ "GET /api/service_payroll/payroll-payment-collection/utils/": {
+  "results": [
+   {
+    "employee__employee_id": "TCL-0001",
+    "employee__employee_first_name": "Rahim Uddin",
+    "employee__employee_middle_name": "Rahim Uddin",
+    "employee__employee_last_name": "Rahim Uddin"
+   }
+  ],
+  "data": [
+   {
+    "employee__employee_id": "TCL-0001",
+    "employee__employee_first_name": "Rahim Uddin",
+    "employee__employee_middle_name": "Rahim Uddin",
+    "employee__employee_last_name": "Rahim Uddin"
+   }
+  ],
+  "count": 1,
+  "next": null
+ },
+ "GET /api/service_payroll/payroll-runs/erp-accounting-status/": {
+  "disbursement_ready": [],
+  "disbursement_blockers": []
+ },
+ "GET /api/service_payroll/payroll-runs/erp-bank-accounts/": [
+  {
+   "id": "1",
+   "bank_name": "Sample bank name",
+   "bank_short": "Sample",
+   "swift_code": "C-001",
+   "branch_name": "Sample branch name",
+   "routing_number": "Sample",
+   "account_name": "Sample account name",
+   "account_number": "Sample",
+   "account_type": "Sample",
+   "currency": "Sample",
+   "ledger_account_code": "C-001",
+   "ledger_account_name": "Sample ledger account name",
+   "is_default": true
+  }
+ ],
+ "GET /api/service_payroll/payroll-runs/erp-cash-accounts/": [
+  {
+   "id": "1",
+   "code": "C-001",
+   "name": "Sample name",
+   "account_type": "Sample",
+   "is_default": true
+  }
+ ],
+ "GET /api/service_payroll/payroll-runs/erp-cheque-books/": [
+  {
+   "id": "1",
+   "cheque_book_no": "Sample",
+   "bank_account_id": "1",
+   "bank_name": "Sample bank name",
+   "account_number": "Sample",
+   "available_leaves": 5,
+   "next_cheque_number": "Sample"
+  }
+ ],
+ "GET /api/service_payroll/payroll-runs/erp-cheque-leaves/": [
+  {
+   "id": "1",
+   "cheque_page_number": "Sample",
+   "numeric_number": 5
+  }
+ ],
+ "GET /api/service_payroll/payroll-runs/simulations/{id}/": {
+  "id": 1,
+  "name": "Sample name",
+  "notes": "Sample",
+  "pay_period": "1000.00",
+  "locations": "Sample",
+  "summary": {
+   "total_employees": 2,
+   "total_gross_pay": 1000.5,
+   "total_deductions": 1000.5,
+   "total_net_pay": 1000.5
+  },
+  "errors": [
+   "Sample"
+  ],
+  "warnings": [
+   "Sample"
+  ],
+  "records": [
+   {
+    "employee_id_display": "Sample",
+    "deduction_order": {
+     "KEY_ONE": "Label one",
+     "KEY_TWO": "Label two"
+    },
+    "employee": "Sample",
+    "employee_name": "Rahim Uddin",
+    "employee_designation": "Sample",
+    "employee_department": "Sample",
+    "employee_payroll_location": "1000.00",
+    "salary_basis": true,
+    "base_salary": 1000.5,
+    "earned_base_salary": 1000.5,
+    "gross_salary": 1000.5,
+    "total_deductions": 1000.5,
+    "net_salary": 1000.5,
+    "allowances": {
+     "KEY_ONE": "Label one",
+     "KEY_TWO": "Label two"
+    },
+    "overtime": {
+     "KEY_ONE": "Label one",
+     "KEY_TWO": "Label two"
+    },
+    "bonuses": {
+     "KEY_ONE": "Label one",
+     "KEY_TWO": "Label two"
+    },
+    "attendance_deductions": {
+     "KEY_ONE": "Label one",
+     "KEY_TWO": "Label two"
+    },
+    "regular_deductions": {
+     "KEY_ONE": "Label one",
+     "KEY_TWO": "Label two"
+    },
+    "tax_deductions": {
+     "KEY_ONE": "Label one",
+     "KEY_TWO": "Label two"
+    },
+    "loan_deductions": {
+     "KEY_ONE": "Label one",
+     "KEY_TWO": "Label two"
+    },
+    "advance_deductions": {
+     "KEY_ONE": "Label one",
+     "KEY_TWO": "Label two"
+    },
+    "outstanding_deductions": {
+     "KEY_ONE": "Label one",
+     "KEY_TWO": "Label two"
+    },
+    "unpaid_attendance": {
+     "KEY_ONE": "Label one",
+     "KEY_TWO": "Label two"
+    },
+    "outstanding_deductions_for_current_month": {
+     "KEY_ONE": "Label one",
+     "KEY_TWO": "Label two"
+    },
+    "arrears_owed_at_period_start": {
+     "KEY_ONE": "Label one",
+     "KEY_TWO": "Label two"
+    },
+    "line_items": [
+     {
+      "line_item_type": "Sample",
+      "description": "Sample",
+      "explanation": "Sample",
+      "formula": "Sample",
+      "amount": 1000.5
+     }
+    ],
+    "outstanding_items": [
+     {
+      "employee_name": "Rahim Uddin",
+      "employee_working_location": "Sample",
+      "payroll_run": "1000.00",
+      "total_outstanding": 1000.5,
+      "outstanding": {
+       "KEY_ONE": "Label one",
+       "KEY_TWO": "Label two"
+      }
+     }
+    ]
+   }
+  ],
+  "created_at": "2026-12-01T09:00:00Z",
+  "created_by": "Sample",
+  "totals_changed": true
+ },
+ "GET /api/service_payroll/payroll-runs/status-summary/": {
+  "statuses": "pending",
+  "total_count": 1,
+  "total_net": 1000.5
+ },
+ "GET /api/service_payroll/payroll-runs/utils/": {
+  "locations": {
+   "results": [],
+   "data": [],
+   "count": 1,
+   "next": null
+  },
+  "payperiods": {
+   "results": [],
+   "data": [],
+   "count": 1,
+   "next": null
+  },
+  "payroll_run": {
+   "results": [],
+   "data": [],
+   "count": 1,
+   "next": null
+  }
+ },
+ "GET /api/service_payroll/payroll-runs/verify/": [
+  {
+   "payroll_location": "1000.00",
+   "employee_id": "TCL-0001",
+   "employee_full_name": "Rahim Uddin",
+   "designation": "Sample",
+   "department": "Sample",
+   "working_location": "Sample",
+   "excluded_reason": "Sample"
+  }
+ ],
+ "GET /api/service_payroll/payroll-runs/verify/excluded/": {
+  "next": null,
+  "results": [
+   {
+    "payroll_location": "1000.00",
+    "employee_id": "TCL-0001",
+    "employee_full_name": "Rahim Uddin",
+    "designation": "Sample",
+    "department": "Sample",
+    "working_location": "Sample",
+    "excluded_reason": "Sample"
+   }
+  ],
+  "count": 1
+ },
+ "GET /api/service_payroll/payroll-runs/{id}/addable-employees/": [
+  {
+   "payroll_location": "1000.00",
+   "employee_id": "TCL-0001",
+   "employee_full_name": "Rahim Uddin",
+   "department": "Sample",
+   "designation": "Sample",
+   "working_location": "Sample"
+  }
+ ],
+ "GET /api/service_payroll/payroll-runs/{id}/cost-center-coverage/": {
+  "unassigned_employees": [
+   {
+    "employee_id": "TCL-0001",
+    "employee_name": "Rahim Uddin",
+    "department": "Sample",
+    "working_location_name": "Sample working location name",
+    "reason": "Sample",
+    "reason_label": "Sample",
+    "reason_display": "Sample"
+   }
+  ]
+ },
+ "GET /api/service_payroll/payroll-runs/{id}/detail/": {
+  "total_paid": "1000.00",
+  "total_unpaid": "1000.00",
+  "insights": "Sample",
+  "created_by_info": {
+   "employee_id": "TCL-0001",
+   "employee_full_name": "Rahim Uddin",
+   "employee_designation": "Sample",
+   "employee_department": "Sample"
+  },
+  "signatory_details": {
+   "label": "Sample",
+   "headcount": 2,
+   "net": 1000.5
+  },
+  "id": 1,
+  "company": 5,
+  "company_name": "Sample company name",
+  "pay_period": 5,
+  "pay_period_name": "1000.00",
+  "run_name": "Sample run name",
+  "notes": "Sample",
+  "status": "pending",
+  "locations": [
+   {
+    "id": 1,
+    "name": "Sample name"
+   }
+  ],
+  "total_employees": 2,
+  "total_gross_pay": 1000.5,
+  "total_deductions": 1000.5,
+  "total_net_pay": 1000.5,
+  "include_overtime": true,
+  "include_bonuses": true,
+  "include_loans": true,
+  "include_advances": true,
+  "allowance_taxable": true,
+  "overtime_taxable": true,
+  "bonus_taxable": true,
+  "override_rebate_requirement": true,
+  "skip_loan_for_employee": true,
+  "apply_rebate_for_employees": [
+   {
+    "employee_id": "TCL-0001",
+    "id": "1",
+    "name": "Sample name"
+   }
+  ],
+  "skip_loan_for_employees": [
+   {
+    "employee_id": "TCL-0001",
+    "id": "1",
+    "name": "Sample name"
+   }
+  ],
+  "skip_loans_for_employees": [
+   {
+    "employee_id": "TCL-0001",
+    "id": "1",
+    "name": "Sample name"
+   }
+  ],
+  "can_edit": true,
+  "can_delete": true,
+  "can_calculate": true,
+  "can_recalculate": true,
+  "can_finalize": true,
+  "can_mark_as_paid": true,
+  "can_view_payroll_records": true,
+  "created_at": "2026-12-01T09:00:00Z",
+  "updated_at": "2026-12-01T09:00:00Z",
+  "calculation_started_at": "2026-12-01T09:00:00Z",
+  "calculation_completed_at": "2026-12-01T09:00:00Z",
+  "finalized_at": "2026-12-01T09:00:00Z",
+  "approved_at": "2026-12-01T09:00:00Z",
+  "signatory_history": "Sample"
+ },
+ "GET /api/service_payroll/payroll-runs/{id}/erp-vouchers/": {
+  "accrual": [
+   {
+    "voucher_no": "Sample",
+    "payment_method": "1000.00",
+    "status": "pending",
+    "amount": 1000.5,
+    "posted_at": "2026-12-01T09:00:00Z",
+    "source_type": "Sample",
+    "batch_seq": "Sample",
+    "last_error": "Sample",
+    "attempts": 5
+   }
+  ],
+  "disbursements": [
+   {
+    "voucher_no": "Sample",
+    "payment_method": "1000.00",
+    "status": "pending",
+    "amount": 1000.5,
+    "posted_at": "2026-12-01T09:00:00Z",
+    "source_type": "Sample",
+    "batch_seq": "Sample",
+    "last_error": "Sample",
+    "attempts": 5
+   }
+  ],
+  "total_posted": 1000.5,
+  "total_awaiting_posting": 1000.5,
+  "awaiting_posting_count": 2,
+  "has_failure": true,
+  "can_retry_any": true
+ },
+ "GET /api/service_payroll/payroll-runs/{id}/recovery-preview/": {
+  "pay_period": [],
+  "employee_count": 2,
+  "loans": [],
+  "advances": [],
+  "excluded": [
+   {
+    "kind": true,
+    "record_id": "1",
+    "employee_id": "TCL-0001",
+    "employee_name": "Rahim Uddin",
+    "label": "Sample",
+    "amount": 1000.5,
+    "reason": "Sample"
+   }
+  ]
+ },
+ "GET /api/service_payroll/payroll-runs/{id}/run-summary/": {
+  "title": "Sample",
+  "subtitle": "Sample",
+  "company_name": "Sample company name",
+  "columns": [],
+  "tables": [
+   {
+    "title": "Sample",
+    "rows": [
+     {
+      "label": "Sample",
+      "is_total": true,
+      "is_text": true,
+      "text": "Sample",
+      "values": {
+       "KEY_ONE": "Label one",
+       "KEY_TWO": "Label two"
+      },
+      "total": 1
+     }
+    ]
+   }
+  ]
+ },
+ "GET /api/service_payroll/payroll-sync-issues/for-run/": {
+  "issue_count": 2,
+  "employee_count": 2,
+  "pending_count": 2,
+  "dismissed_count": 2,
+  "by_source": "Sample",
+  "employees": [
+   {
+    "employee_id": "TCL-0001",
+    "employee_name": "Rahim Uddin",
+    "payroll_record_id": 1,
+    "recalculable": true,
+    "issues": [
+     {
+      "id": 1,
+      "source_label": "Sample",
+      "change_type_display": "Sample",
+      "summary": "Sample",
+      "changed_by_name": "Sample changed by name",
+      "last_detected_at": "2026-12-01T09:00:00Z",
+      "clears_on_recalculate": true
+     }
+    ]
+   }
+  ]
+ },
+ "GET /api/service_payroll/payroll/bank-advice-templates/": [
+  {
+   "blocks": "Sample",
+   "id": 1,
+   "company": 5,
+   "name": "Sample name",
+   "description": "Sample",
+   "is_default": true,
+   "is_active": true,
+   "show_letterhead": true,
+   "accent_color": true,
+   "body_font_size": 1000.5,
+   "number_format": true,
+   "block_count": 2,
+   "updated_at": "2026-12-01T09:00:00Z"
+  }
+ ],
+ "GET /api/service_payroll/payroll/bank-advice-templates/placeholders/": {
+  "block_schema": {
+   "KEY_ONE": "Label one",
+   "KEY_TWO": "Label two"
+  },
+  "placeholders": [
+   {
+    "key": "Sample",
+    "label": "Sample",
+    "group": "Sample",
+    "available": true
+   }
+  ],
+  "block_types": [
+   "Sample"
+  ],
+  "singleton_blocks": [
+   "Sample"
+  ],
+  "request_fields": [
+   {
+    "key": "Sample",
+    "label": "Sample"
+   }
+  ],
+  "salary_fields": [
+   {
+    "key": "Sample",
+    "label": "Sample"
+   }
+  ],
+  "default_blocks": [],
+  "schedule_columns": [
+   {
+    "key": "Sample",
+    "label": "Sample"
+   }
+  ]
+ },
+ "GET /api/service_payroll/payroll/bank-advice/": [
+  {
+   "location_names": [],
+   "id": 1,
+   "reference_no": "Sample",
+   "status": "pending",
+   "status_display": "pending",
+   "advice_date": "2026-12-01",
+   "bank_name": "Sample bank name",
+   "branch_name": "Sample branch name",
+   "total_amount": 1000.5,
+   "employee_count": 2,
+   "disbursement_batch_seq": "Sample",
+   "created_at": "2026-12-01T09:00:00Z"
+  }
+ ],
+ "GET /api/service_payroll/payroll/bank-advice/eligible-employees/": {
+  "payroll_run": true,
+  "totals": [
+   {
+    "employee_id": "TCL-0001",
+    "name": "Sample name",
+    "location_id": 1,
+    "location_name": "Sample location name",
+    "net_salary": 1000.5,
+    "selectable": true,
+    "flags": [
+     "Sample"
+    ],
+    "flag_labels": [
+     "Sample"
+    ]
+   }
+  ],
+  "employees": [
+   {
+    "employee_id": "TCL-0001",
+    "name": "Sample name",
+    "location_id": 1,
+    "location_name": "Sample location name",
+    "net_salary": 1000.5,
+    "selectable": true,
+    "flags": [
+     "Sample"
+    ],
+    "flag_labels": [
+     "Sample"
+    ]
+   }
+  ],
+  "locations": {
+   "KEY_ONE": "Label one",
+   "KEY_TWO": "Label two"
+  }
+ },
+ "GET /api/service_payroll/payroll/bank-advice/erp-bank-accounts/": [
+  {
+   "label": "Sample",
+   "bank_name": "Sample bank name",
+   "account_number": "Sample",
+   "id": "1",
+   "bank_short": "Sample",
+   "branch_name": "Sample branch name",
+   "branch_city": "Sample",
+   "is_default": true
+  }
+ ],
+ "GET /api/service_payroll/payroll/bank-advice/templates/": {
+  "selected_id": 1,
+  "templates": []
+ },
+ "GET /api/service_payroll/payroll/bank-advice/{id}/": [
+  {
+   "employee": "Sample",
+   "employee_name": "Rahim Uddin",
+   "amount": 1000.5,
+   "project_code": "C-001",
+   "amount_paid": 1000.5,
+   "remaining": 1000.5,
+   "settled": true
+  }
+ ],
+ "GET /api/service_payroll/payroll/disbursement/hold-categories/": [
+  {
+   "value": "1000.00",
+   "label": "Sample"
+  }
+ ],
+ "GET /api/service_payroll/payroll/disbursement/settings/": {
+  "default_payment_method": true,
+  "id": 1,
+  "company": 5,
+  "configured": true,
+  "default_erp_bank_account_id": "1",
+  "default_cash_account_id": "1",
+  "allow_method_override": true,
+  "bank_advice_ref_pattern": "Sample",
+  "bank_advice_serial": 5,
+  "default_advice_template": 5,
+  "default_advice_template_name": "Sample default advice template name"
+ },
+ "GET /api/service_payroll/payroll/disbursement/summary/": {
+  "run_count": 2,
+  "record_count": 2,
+  "net_total": 1000.5,
+  "paid_total": 1000.5,
+  "outstanding_total": 1000.5,
+  "ready_total": 1000.5,
+  "ready_count": 2,
+  "partial_count": 2,
+  "held_count": 2,
+  "held_amount": 1000.5,
+  "awaiting_posting_count": 2,
+  "awaiting_posting_amount": 1000.5
+ },
+ "GET /api/service_payroll/payroll/disbursement/utils/": {
+  "locations": {
+   "results": [],
+   "data": [],
+   "count": 1,
+   "next": null
+  },
+  "payperiods": {
+   "results": [],
+   "data": [],
+   "count": 1,
+   "next": null
+  }
+ },
+ "GET /api/service_payroll/payroll/disbursement/{id}/": {
+  "vouchers": {
+   "accrual": [
+    {
+     "voucher_no": "Sample",
+     "payment_method": "1000.00",
+     "status": "pending",
+     "amount": 1000.5,
+     "posted_at": "2026-12-01T09:00:00Z",
+     "source_type": "Sample",
+     "batch_seq": "Sample",
+     "last_error": "Sample",
+     "attempts": 5
+    }
+   ],
+   "disbursements": [
+    {
+     "voucher_no": "Sample",
+     "payment_method": "1000.00",
+     "status": "pending",
+     "amount": 1000.5,
+     "posted_at": "2026-12-01T09:00:00Z",
+     "source_type": "Sample",
+     "batch_seq": "Sample",
+     "last_error": "Sample",
+     "attempts": 5
+    }
+   ],
+   "total_posted": 1000.5,
+   "total_awaiting_posting": 1000.5,
+   "awaiting_posting_count": 2,
+   "has_failure": true,
+   "can_retry_any": true
+  },
+  "id": 1,
+  "run_name": "Sample run name",
+  "status": "pending",
+  "status_display": "pending",
+  "company": 5,
+  "company_name": "Sample company name",
+  "pay_period": 5,
+  "pay_period_name": "1000.00",
+  "pay_period_start": "2026-12-01T09:00:00Z",
+  "pay_period_end": "2026-12-01T09:00:00Z",
+  "locations": [
+   {
+    "id": 1,
+    "name": "Sample name"
+   }
+  ],
+  "approved_at": "2026-12-01T09:00:00Z",
+  "record_count": 2,
+  "paid_count": 2,
+  "partial_count": 2,
+  "unpaid_count": 2,
+  "held_count": 2,
+  "net_total": 1000.5,
+  "paid_total": 1000.5,
+  "outstanding_total": 1000.5,
+  "held_amount": 1000.5,
+  "paid_percent": 1000.5,
+  "can_disburse": true
+ },
+ "GET /api/service_payroll/payroll/reports/catalogue/list/": {
+  "report": "Sample",
+  "company_name": "Sample company name",
+  "sub_title": "Sample",
+  "file_name": "",
+  "sections": [
+   {
+    "kind": "Sample",
+    "header": "Sample",
+    "items": [
+     {
+      "label": "Sample",
+      "value": "1000.00",
+      "color": "Sample",
+      "fmt": "Sample"
+     }
+    ],
+    "data": {
+     "KEY_ONE": "Label one",
+     "KEY_TWO": "Label two"
+    },
+    "rows": [],
+    "columns": [
+     {
+      "key": "Sample",
+      "label": "Sample",
+      "fmt": "Sample",
+      "align": "Sample"
+     }
+    ],
+    "chart": {
+     "kind": "Sample",
+     "label_column": "Sample",
+     "value_column": "1000.00",
+     "title": "Sample",
+     "series": [],
+     "size": 1000.5
+    },
+    "share_column": "Sample",
+    "totals": {
+     "KEY_ONE": "Label one",
+     "KEY_TWO": "Label two"
+    },
+    "serial": true,
+    "repeat_header": true,
+    "grouped": true,
+    "text": "Sample"
+   }
+  ],
+  "page": 1,
+  "page_size": 20,
+  "total_count": 1,
+  "total_pages": 1,
+  "has_next": true
+ },
+ "GET /api/service_payroll/salary-advances/dashboard/company-summary/": {
+  "company": {
+   "id": 1,
+   "name": "Sample name"
+  },
+  "by_status": [
+   {
+    "status": "pending",
+    "label": "Sample",
+    "variant": "Sample",
+    "count": 1,
+    "value": "1000.00"
+   }
+  ],
+  "by_department": [
+   {
+    "label": "Sample",
+    "value": "1000.00",
+    "count": 1
+   }
+  ],
+  "by_purpose": [
+   {
+    "label": "Sample",
+    "value": "1000.00",
+    "count": 1
+   }
+  ],
+  "by_type": [
+   {
+    "label": "Sample",
+    "value": "1000.00",
+    "count": 1
+   }
+  ],
+  "trend": [
+   {
+    "period": "Sample",
+    "disbursed": "Sample",
+    "collected": "Sample"
+   }
+  ],
+  "forward": [
+   {
+    "period": "Sample",
+    "amount": "1000.00",
+    "count": 1
+   }
+  ],
+  "arrears": [
+   {
+    "id": 1,
+    "employee": "Sample",
+    "employee_id": "TCL-0001",
+    "shortfall": "Sample",
+    "periods_behind": 5,
+    "ageing_bucket": "Sample",
+    "outstanding": "Sample"
+   }
+  ],
+  "pending": [
+   {
+    "id": 1,
+    "employee": "Sample",
+    "employee_id": "TCL-0001",
+    "amount": "1000.00",
+    "raised_on": "2026-12-01T09:00:00Z",
+    "days_waiting": 5,
+    "stage": "Sample"
+   }
+  ],
+  "as_of": "2026-12-01T09:00:00Z",
+  "kpis": {
+   "outstanding": "Sample",
+   "disbursed": "Sample",
+   "collected": "Sample",
+   "collection_rate": 1000.5,
+   "open_count": 2,
+   "pending_count": 2,
+   "pending_amount": "1000.00",
+   "arrears_count": 2,
+   "arrears_amount": "1000.00",
+   "due_next_period": "Sample",
+   "next_period_name": "Sample next period name",
+   "borrower_count": 2
+  }
+ },
+ "GET /api/service_payroll/salary-advances/employee-statistics/": {
+  "other_advances": [
+   {
+    "id": 1,
+    "advance_date": "2026-12-01",
+    "advance_amount": "1000.00",
+    "recovery_installments": 5,
+    "installment_amount": "1000.00",
+    "recovered_amount": "1000.00",
+    "remaining_balance": "1000.00",
+    "recovered_percentage": 1000.5,
+    "is_settled": true,
+    "status": "pending",
+    "status_display": "pending"
+   }
+  ],
+  "employee": {
+   "employee_id": "TCL-0001",
+   "employee_full_name": "Rahim Uddin",
+   "company_id": 1,
+   "department": "Sample",
+   "designation": "Sample",
+   "location": "Sample"
+  },
+  "current_advance": {
+   "period_breakdown": [
+    {
+     "pay_period_id": 1,
+     "pay_period_name": "1000.00",
+     "status": "pending",
+     "collected": "Sample",
+     "due": "Sample",
+     "is_estimated": true,
+     "voucher": "Sample"
+    }
+   ],
+   "id": 1,
+   "advance_amount": "1000.00",
+   "advance_date": "2026-12-01",
+   "recovery_installments": 5,
+   "installment_amount": "1000.00",
+   "total_recovered": "1000.00",
+   "remaining_balance": "1000.00",
+   "status": "pending",
+   "reason": "Sample"
+  },
+  "summary": {
+   "advance_count": 2,
+   "total_taken": "1000.00",
+   "total_recovered": "1000.00",
+   "total_outstanding": "1000.00"
+  }
+ },
+ "GET /api/service_payroll/salary-advances/employee/fetch-employee-utils/": {
+  "companies": [
+   {
+    "id": 1,
+    "name": "Sample name",
+    "short_name": "Sample short name",
+    "status": "pending"
+   }
+  ],
+  "status": {
+   "KEY_ONE": "Label one",
+   "KEY_TWO": "Label two"
+  },
+  "employees": {
+   "results": [],
+   "data": [],
+   "count": 1,
+   "next": null
+  },
+  "payperiods": {
+   "results": [],
+   "data": [],
+   "count": 1,
+   "next": null
+  }
+ },
+ "GET /api/service_payroll/salary-advances/employee/my-portfolio/": {
+  "employee": {
+   "employee_id": "TCL-0001",
+   "employee_full_name": "Rahim Uddin",
+   "company_id": 1,
+   "department": "Sample",
+   "designation": "Sample",
+   "location": "Sample"
+  },
+  "summary": {
+   "advance_count": 2,
+   "total_taken": "1000.00",
+   "total_recovered": "1000.00",
+   "total_outstanding": "1000.00"
+  },
+  "next_deduction": {
+   "pay_period_id": 1,
+   "pay_period_name": 5,
+   "total_due": "1000.00"
+  }
+ },
+ "GET /api/service_payroll/salary-advances/employee/{id}/application/templates/": {
+  "templates": [
+   {
+    "id": 1,
+    "name": "Sample name",
+    "is_default": true
+   }
+  ],
+  "enforce_default": true
+ },
+ "GET /api/service_payroll/salary-advances/employee/{id}/fetch_advance/": {
+  "signatory_details": {
+   "data": 5,
+   "overall_status": "pending",
+   "task_type": "Sample",
+   "task_content_type_id": 1,
+   "task_object_id": "1"
+  },
+  "id": 1,
+  "employee": "Sample",
+  "employee_name": "Rahim Uddin",
+  "employee_full_name": "Rahim Uddin",
+  "advance_amount": "1000.00",
+  "advance_date": "2026-12-01",
+  "recovery_start_period": 5,
+  "recovery_period_name": "Sample recovery period name",
+  "recovery_installments": 5,
+  "installment_amount": "1000.00",
+  "total_recovered": "1000.00",
+  "remaining_balance": "1000.00",
+  "status": "pending",
+  "approved_by_name": "Sample approved by name",
+  "approved_at": "2026-12-01T09:00:00Z",
+  "reason": "Sample",
+  "purpose": "Sample",
+  "purpose_display": "Sample",
+  "remarks": "Sample",
+  "created_at": "2026-12-01T09:00:00Z",
+  "updated_at": "2026-12-01T09:00:00Z",
+  "employee_details": {
+   "employee_id": "TCL-0001",
+   "employee_full_name": "Rahim Uddin",
+   "company_name": "Sample company name",
+   "designation": "Sample",
+   "department": "Sample"
+  },
+  "can_submit": true,
+  "can_edit": true,
+  "can_delete": true,
+  "can_mark_as_paid": true,
+  "signatory_history": "Sample",
+  "created_by_info": "Sample",
+  "updated_by_info": "2026-12-01",
+  "emergency_source": "Sample",
+  "loan_adjustments": [
+   {
+    "loan": 5,
+    "loan_name": "Sample loan name",
+    "scheduled_amount": "1000.00",
+    "amount": "1000.00"
+   }
+  ],
+  "outstanding_skips": [
+   {
+    "run": 5,
+    "key": "Sample",
+    "source": "Sample"
+   }
+  ],
+  "disbursed_total": "1000.00",
+  "outstanding_to_disburse": "Sample",
+  "conversion": "Sample",
+  "converted_amount": 1000.5
+ },
+ "GET /api/service_payroll/salary-advances/erp-bank-accounts/": [
+  {
+   "id": "1",
+   "bank_name": "Sample bank name",
+   "bank_short": "Sample",
+   "swift_code": "C-001",
+   "branch_name": "Sample branch name",
+   "routing_number": "Sample",
+   "account_name": "Sample account name",
+   "account_number": "Sample",
+   "account_type": "Sample",
+   "currency": "Sample",
+   "ledger_account_code": "C-001",
+   "ledger_account_name": "Sample ledger account name",
+   "is_default": true
+  }
+ ],
+ "GET /api/service_payroll/salary-advances/erp-cash-accounts/": [
+  {
+   "id": "1",
+   "code": "C-001",
+   "name": "Sample name",
+   "account_type": "Sample",
+   "is_default": true
+  }
+ ],
+ "GET /api/service_payroll/salary-advances/erp-cheque-books/": [
+  {
+   "id": "1",
+   "cheque_book_no": "Sample",
+   "bank_account_id": "1",
+   "bank_name": "Sample bank name",
+   "account_number": "Sample",
+   "available_leaves": 5,
+   "next_cheque_number": "Sample"
+  }
+ ],
+ "GET /api/service_payroll/salary-advances/utils/": {
+  "companies": [
+   {
+    "id": 1,
+    "name": "Sample name",
+    "short_name": "Sample short name",
+    "status": "pending"
+   }
+  ],
+  "status": {
+   "KEY_ONE": "Label one",
+   "KEY_TWO": "Label two"
+  },
+  "employees": {
+   "results": [],
+   "data": [],
+   "count": 1,
+   "next": null
+  },
+  "payperiods": {
+   "results": [],
+   "data": [],
+   "count": 1,
+   "next": null
+  }
+ },
+ "GET /api/service_payroll/salary-advances/{id}/application/templates/": {
+  "templates": [
+   {
+    "id": 1,
+    "name": "Sample name",
+    "is_default": true
+   }
+  ],
+  "enforce_default": true
+ },
+ "GET /api/service_payroll/salary-advances/{id}/disbursements/": {
+  "disbursements": [
+   {
+    "id": 1,
+    "disbursed_amount": "1000.00",
+    "disbursement_date": "2026-12-01",
+    "payment_method": "1000.00",
+    "reference_no": "Sample",
+    "remarks": "Sample",
+    "status": "pending",
+    "is_legacy_backfill": true,
+    "voucher": "Sample",
+    "cheque_number": "Sample",
+    "cheque_date": "2026-12-01",
+    "is_post_dated": true,
+    "payee_name": "1000.00",
+    "erp_cheque_id": "1",
+    "erp_bank_transaction_id": "1"
+   }
+  ],
+  "id": 1,
+  "status": "pending",
+  "approved_amount": "1000.00",
+  "disbursed_total": "1000.00",
+  "outstanding_to_disburse": "Sample"
+ },
+ "GET /api/service_payroll/salary-advances/{id}/fetch-advance/": {
+  "signatory_details": {
+   "data": 5,
+   "overall_status": "pending",
+   "task_type": "Sample",
+   "task_content_type_id": 1,
+   "task_object_id": "1"
+  },
+  "id": 1,
+  "employee": "Sample",
+  "employee_name": "Rahim Uddin",
+  "employee_full_name": "Rahim Uddin",
+  "advance_amount": "1000.00",
+  "advance_date": "2026-12-01",
+  "recovery_start_period": 5,
+  "recovery_period_name": "Sample recovery period name",
+  "recovery_installments": 5,
+  "installment_amount": "1000.00",
+  "total_recovered": "1000.00",
+  "remaining_balance": "1000.00",
+  "status": "pending",
+  "approved_by_name": "Sample approved by name",
+  "approved_at": "2026-12-01T09:00:00Z",
+  "reason": "Sample",
+  "purpose": "Sample",
+  "purpose_display": "Sample",
+  "remarks": "Sample",
+  "created_at": "2026-12-01T09:00:00Z",
+  "updated_at": "2026-12-01T09:00:00Z",
+  "employee_details": {
+   "employee_id": "TCL-0001",
+   "employee_full_name": "Rahim Uddin",
+   "company_name": "Sample company name",
+   "designation": "Sample",
+   "department": "Sample"
+  },
+  "can_submit": true,
+  "can_edit": true,
+  "can_delete": true,
+  "can_mark_as_paid": true,
+  "signatory_history": "Sample",
+  "created_by_info": "Sample",
+  "updated_by_info": "2026-12-01",
+  "emergency_source": "Sample",
+  "loan_adjustments": [
+   {
+    "loan": 5,
+    "loan_name": "Sample loan name",
+    "scheduled_amount": "1000.00",
+    "amount": "1000.00"
+   }
+  ],
+  "outstanding_skips": [
+   {
+    "run": 5,
+    "key": "Sample",
+    "source": "Sample"
+   }
+  ],
+  "disbursed_total": "1000.00",
+  "outstanding_to_disburse": "Sample",
+  "conversion": "Sample",
+  "converted_amount": 1000.5
+ },
+ "GET /api/service_payroll/salary-grades/utils/": {
+  "companies": [
+   {
+    "id": 1,
+    "name": "Sample name",
+    "short_name": "Sample short name"
+   }
+  ]
+ },
+ "GET /api/service_payroll/salary-structures/summary/": {
+  "statistics": {
+   "KEY_ONE": "Label one",
+   "KEY_TWO": "Label two"
+  },
+  "structures": [
+   {
+    "id": 1,
+    "structure_name": "Sample structure name",
+    "salary_grade_name": "1000.00",
+    "salary_type": "1000.00",
+    "monthly_salary": 1000.5,
+    "gross_salary": 1000.5,
+    "net_salary": 1000.5,
+    "allowances_count": 2,
+    "deductions_count": 2,
+    "employees_count": 2,
+    "is_active": true
+   }
+  ],
+  "company_id": 1
+ },
+ "GET /api/service_payroll/salary-structures/utils/": {
+  "companies": [
+   {
+    "id": 1,
+    "name": "Sample name",
+    "short_name": "Sample short name"
+   }
+  ],
+  "salary_type": [],
+  "salary_grade": {
+   "results": [],
+   "data": [],
+   "count": 1,
+   "next": null
+  },
+  "allowance_type": {
+   "results": [],
+   "data": [],
+   "count": 1,
+   "next": null
+  },
+  "deduction_type": {
+   "results": [],
+   "data": [],
+   "count": 1,
+   "next": null
+  },
+  "employees": {
+   "results": [],
+   "data": [],
+   "count": 1,
+   "next": null
+  }
+ },
+ "GET /api/service_payroll/salary-structures/{id}/breakdown/": {
+  "breakdown": {
+   "totals": {
+    "total_allowances": 1000.5,
+    "total_deductions": 1000.5,
+    "gross_salary": 1000.5,
+    "net_salary": 1000.5
+   },
+   "salary_type": "1000.00",
+   "base_salary": 1000.5,
+   "hourly_rate": 1000.5,
+   "monthly_salary": 1000.5,
+   "allowances": [
+    {
+     "type_id": 1,
+     "name": "Sample name",
+     "code": "C-001",
+     "calculation_type": "Sample",
+     "rate": 1000.5,
+     "amount": 1000.5,
+     "category": "Sample"
+    }
+   ],
+   "deductions": [
+    {
+     "type_id": 1,
+     "name": "Sample name",
+     "code": "C-001",
+     "calculation_type": "Sample",
+     "rate": 1000.5,
+     "amount": 1000.5,
+     "category": "Sample"
+    }
+   ]
+  },
+  "structure_id": 1,
+  "structure_name": "Sample structure name",
+  "company_name": "Sample company name",
+  "calculation_base": "Sample"
+ },
+ "GET /api/service_payroll/salary-structures/{id}/details/": {
+  "company_details": {
+   "id": 1,
+   "name": "Sample name",
+   "short_name": "Sample short name"
+  },
+  "salary_grade_details": {
+   "id": 1,
+   "grade_name": "Sample grade name",
+   "grade_code": "C-001",
+   "min_salary": 1000.5,
+   "max_salary": 1000.5
+  },
+  "id": 1,
+  "structure_name": "Sample structure name",
+  "salary_type": "1000.00",
+  "base_salary": 1000.5,
+  "hourly_rate": 1000.5,
+  "allowances": [
+   {
+    "id": 1,
+    "allowance_name": "1000.00",
+    "allowance_code": "1000.00",
+    "calculation_type": "Sample",
+    "calculation_type_display": "Sample",
+    "default_amount": 1000.5,
+    "is_taxable": true,
+    "is_mandatory": true,
+    "is_active": true
+   }
+  ],
+  "deductions": [
+   {
+    "id": 1,
+    "deduction_name": "1000.00",
+    "deduction_code": "1000.00",
+    "category": "Sample",
+    "category_display": "Sample",
+    "calculation_type": "Sample",
+    "calculation_type_display": "Sample",
+    "default_amount": 1000.5,
+    "max_deduction_amount": 1000.5,
+    "is_mandatory": true,
+    "is_active": true
+   }
+  ],
+  "employees_count": 2,
+  "is_active": true,
+  "description": "Sample",
+  "created_at": "2026-12-01T09:00:00Z",
+  "updated_at": "2026-12-01T09:00:00Z"
+ },
+ "GET /api/service_payroll/salary-structures/{id}/validate/": {
+  "structure_id": 1,
+  "structure_name": "Sample structure name",
+  "is_valid": true,
+  "errors": [
+   "Sample"
+  ],
+  "warnings": [
+   "Sample"
+  ]
+ },
+ "GET /api/service_permission/default-permission/matrix/": {
+  "totals": [
+   {
+    "name": "Sample name",
+    "module": "Sample",
+    "cells": "Sample",
+    "label": "Sample",
+    "depth": 5,
+    "source": "Sample",
+    "module_label": "Sample",
+    "search_match": "Sample"
+   }
+  ],
+  "actions": [
+   {
+    "name": "Sample name",
+    "label": "Sample"
+   }
+  ],
+  "features": [
+   {
+    "name": "Sample name",
+    "module": "Sample",
+    "cells": "Sample",
+    "label": "Sample",
+    "depth": 5,
+    "source": "Sample",
+    "module_label": "Sample",
+    "search_match": "Sample"
+   }
+  ]
+ },
+ "GET /api/service_permission/default-permission/summary/": {
+  "role": {
+   "id": 1,
+   "name": "Sample name",
+   "description": "Sample",
+   "is_system_role": true,
+   "is_active": true
+  },
+  "missing_employees": [
+   {
+    "id": "1",
+    "employee_id": "TCL-0001",
+    "name": "Sample name",
+    "department": "Sample",
+    "company": "Sample"
+   }
+  ],
+  "permissions_count": 2,
+  "employees": 5,
+  "covered": 5,
+  "missing": 5
+ },
+ "GET /api/service_permission/permission-check/effective/U1/": {
+  "totals": [],
+  "roles": [
+   "Sample"
+  ],
+  "permissions": [
+   {
+    "feature": "Sample",
+    "feature_label": "Sample",
+    "action": "Sample",
+    "feature_path": "Sample",
+    "allowed": true,
+    "source": "Sample",
+    "source_detail": "Sample"
+   }
+  ]
+ },
+ "GET /api/service_permission/permission/directory/": [
+  {
+   "roles": [
+    "Sample"
+   ],
+   "id": "1",
+   "employee_id": "TCL-0001",
+   "name": "Sample name",
+   "status": "pending",
+   "company_id": 1,
+   "company": "Sample",
+   "location_id": 1,
+   "location": "Sample",
+   "department_id": 1,
+   "department": "Sample",
+   "designation": "Sample",
+   "role_ids": [
+    1
+   ],
+   "direct_grants": 5,
+   "direct_denies": 5,
+   "has_login": true,
+   "is_superuser": true
+  }
+ ],
+ "GET /api/service_permission/permission/directory/U1/": {
+  "roles": [
+   "Sample"
+  ],
+  "id": "1",
+  "employee_id": "TCL-0001",
+  "name": "Sample name",
+  "status": "pending",
+  "company_id": 1,
+  "company": "Sample",
+  "location_id": 1,
+  "location": "Sample",
+  "department_id": 1,
+  "department": "Sample",
+  "designation": "Sample",
+  "role_ids": [
+   1
+  ],
+  "direct_grants": 5,
+  "direct_denies": 5,
+  "has_login": true,
+  "is_superuser": true
+ },
+ "GET /api/service_permission/permission/matrix/": {
+  "totals": [
+   {
+    "name": "Sample name",
+    "module": "Sample",
+    "cells": "Sample",
+    "label": "Sample",
+    "depth": 5,
+    "source": "Sample",
+    "module_label": "Sample",
+    "search_match": "Sample"
+   }
+  ],
+  "actions": [
+   {
+    "name": "Sample name",
+    "label": "Sample"
+   }
+  ],
+  "features": [
+   {
+    "name": "Sample name",
+    "module": "Sample",
+    "cells": "Sample",
+    "label": "Sample",
+    "depth": 5,
+    "source": "Sample",
+    "module_label": "Sample",
+    "search_match": "Sample"
+   }
+  ]
+ },
+ "GET /api/service_permission/role/{id}/delete-impact/": {
+  "role": "Sample",
+  "can_delete": true,
+  "blocked_reason": "Sample",
+  "permissions_count": 2,
+  "members_count": 2,
+  "dormant_members_count": 2,
+  "affected_count": 2,
+  "unaffected_count": 2,
+  "permissions_lost_total": 2,
+  "hidden_members_count": 2,
+  "members_truncated": true,
+  "members": [
+   {
+    "id": "1",
+    "employee_id": "TCL-0001",
+    "name": "Sample name",
+    "is_superuser": true,
+    "lost_count": 2,
+    "kept_count": 2,
+    "lost": [
+     {
+      "feature": "Sample",
+      "label": "Sample",
+      "actions": [
+       "Sample"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "GET /api/system_manager/common-properties/common-properties/": {
+  "user": {
+   "id": "1",
+   "is_superuser": true,
+   "full_name": "Rahim Uddin",
+   "employee_id": "TCL-0001",
+   "profile_photo_url": "",
+   "designation": "Sample",
+   "email": "rahim@example.com",
+   "designation_id": 1,
+   "department_id": 1,
+   "appointment_location_id": 1,
+   "working_location_id": 1
+  },
+  "company": {
+   "id": 1,
+   "company_uuid": "1",
+   "name": "Sample name",
+   "short_name": "Sample short name",
+   "logo": "Sample",
+   "big_logo": "Sample",
+   "small_logo": "Sample",
+   "favicon": "Sample"
+  }
+ },
+ "GET /api/system_manager/common-properties/my-profile/": {
+  "user_id": "1",
+  "is_superuser": true,
+  "is_employee": true,
+  "employee_id": "TCL-0001",
+  "full_name": "Rahim Uddin",
+  "picture": "Sample",
+  "employee_status": "pending",
+  "working_location": {
+   "id": 1,
+   "name": "Sample name"
+  },
+  "department": {
+   "id": 1,
+   "name": "Sample name"
+  },
+  "designation": {
+   "id": 1,
+   "title": "Sample"
+  },
+  "gender": "Sample",
+  "date_of_birth": "2026-12-01",
+  "blood_group": "Sample",
+  "company": {
+   "id": 1,
+   "company_uuid": "1",
+   "name": "Sample name",
+   "short_name": "Sample short name",
+   "logo": "Sample"
+  },
+  "contact_information": {
+   "personal_contact_no": "Sample",
+   "alternative_contact_no": "Sample",
+   "office_contact_no": "Sample",
+   "personal_email": "rahim@example.com",
+   "office_email": "rahim@example.com",
+   "present_address": "Sample",
+   "permanent_address": "Sample"
+  }
+ }
+}
