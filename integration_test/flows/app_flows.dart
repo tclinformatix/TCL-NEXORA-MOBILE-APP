@@ -58,7 +58,14 @@ FakeServer _server() {
   return server;
 }
 
-Future<FakeServer> _start(WidgetTester tester, {bool signedIn = false, FakeServer? server}) async {
+/// Boots the real app against [server] (by default one user, every
+/// permission, no data); [configure] adds a journey's own endpoints.
+Future<FakeServer> startApp(
+  WidgetTester tester, {
+  bool signedIn = false,
+  FakeServer? server,
+  void Function(FakeServer server)? configure,
+}) async {
   FlutterSecureStorage.setMockInitialValues({
     if (signedIn) ...{
       'access_token': 'access-0',
@@ -70,7 +77,17 @@ Future<FakeServer> _start(WidgetTester tester, {bool signedIn = false, FakeServe
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
 
+  // The test font is far wider than the app's, so on the host text that fits
+  // on a phone overflows; layout has its own tests. Other errors still fail.
+  final onError = FlutterError.onError;
+  FlutterError.onError = (details) {
+    if (details.exceptionAsString().contains('overflowed')) return;
+    onError?.call(details);
+  };
+  addTearDown(() => FlutterError.onError = onError);
+
   final s = server ?? _server();
+  configure?.call(s);
   final notifications = QuietNotificationService();
   await tester.pumpWidget(
     buildApp(
@@ -82,18 +99,18 @@ Future<FakeServer> _start(WidgetTester tester, {bool signedIn = false, FakeServe
   );
   // The splash holds for a second, then hands over.
   await tester.pump(const Duration(seconds: 1));
-  await _settle(tester);
+  await settle(tester);
   return s;
 }
 
 /// Settles, with time for page transitions and the dashboard's loads.
-Future<void> _settle(WidgetTester tester) async {
+Future<void> settle(WidgetTester tester) async {
   for (var i = 0; i < 10; i++) {
     await tester.pump(const Duration(milliseconds: 200));
   }
 }
 
-Future<void> _clearToasts(WidgetTester tester) async {
+Future<void> clearToasts(WidgetTester tester) async {
   toastification.dismissAll();
   await tester.pump(const Duration(seconds: 2));
 }
@@ -107,28 +124,28 @@ Future<void> _signIn(WidgetTester tester, String id, String password) async {
   await tester.enterText(_field('Employee ID or Email'), id);
   await tester.enterText(_field('Password'), password);
   await tester.tap(find.widgetWithText(ElevatedButton, 'Sign In').first);
-  await _settle(tester);
+  await settle(tester);
 }
 
 /// Opens the drawer's account menu and logs out.
 Future<void> _logOut(WidgetTester tester) async {
   final scaffold = tester.state<ScaffoldState>(find.byType(Scaffold).first);
   scaffold.openDrawer();
-  await _settle(tester);
+  await settle(tester);
   // The account tile; the profile is empty on this server.
   await tester.tap(find.text('Employee ID unavailable').last);
-  await _settle(tester);
+  await settle(tester);
   await tester.tap(find.text('Logout').last);
-  await _settle(tester);
+  await settle(tester);
   // The confirmation dialog.
   await tester.tap(find.descendant(of: find.byType(Dialog), matching: find.text('Logout')).last);
-  await _settle(tester);
+  await settle(tester);
 }
 
 void appFlows() {
   group('signing in', () {
     testWidgets('a wrong password says why and stays on the sign-in page', (tester) async {
-      await _start(tester);
+      await startApp(tester);
       expect(find.byType(LoginScreen), findsOneWidget);
 
       await _signIn(tester, 'rahim', 'wrong');
@@ -136,11 +153,11 @@ void appFlows() {
       final auth = tester.element(find.byType(LoginScreen)).read<AuthProvider>();
       expect(auth.errorMessage, 'Invalid credentials');
       expect(find.byType(LoginScreen), findsOneWidget);
-      await _clearToasts(tester);
+      await clearToasts(tester);
     });
 
     testWidgets('the right password opens the dashboard and keeps the session', (tester) async {
-      final server = await _start(tester);
+      final server = await startApp(tester);
       await _signIn(tester, 'rahim', 'correct horse');
 
       expect(find.byType(DashboardAnalyticsScreen), findsOneWidget);
@@ -150,26 +167,26 @@ void appFlows() {
       final after = server.requests.skipWhile((r) => !r.path.endsWith(ApiEndpoints.login)).skip(1);
       expect(after, isNotEmpty);
       expect(after.every((r) => r.headers['Authorization'] == 'Bearer access-1'), isTrue);
-      await _clearToasts(tester);
+      await clearToasts(tester);
     });
   });
 
   testWidgets('a saved session goes straight to the dashboard', (tester) async {
-    final server = await _start(tester, signedIn: true);
+    final server = await startApp(tester, signedIn: true);
     expect(find.byType(DashboardAnalyticsScreen), findsOneWidget);
     expect(server.requests.where((r) => r.path.endsWith(ApiEndpoints.login)), isEmpty);
-    await _clearToasts(tester);
+    await clearToasts(tester);
   });
 
   testWidgets('logging out ends the session on the server and on the phone', (tester) async {
-    final server = await _start(tester, signedIn: true);
+    final server = await startApp(tester, signedIn: true);
     await _logOut(tester);
 
     expect(find.byType(LoginScreen), findsOneWidget);
     expect(server.requests.where((r) => r.path.endsWith(ApiEndpoints.logout)), hasLength(1));
     expect(await const FlutterSecureStorage().read(key: 'access_token'), isNull);
     expect(await const FlutterSecureStorage().read(key: 'user_data'), isNull);
-    await _clearToasts(tester);
+    await clearToasts(tester);
   });
 
   testWidgets('a session the server no longer accepts signs out', (tester) async {
@@ -182,11 +199,11 @@ void appFlows() {
             ? null
             : const FakeResponse(401, {'detail': 'Given token not valid'}),
       );
-    await _start(tester, signedIn: true, server: server);
+    await startApp(tester, signedIn: true, server: server);
 
     expect(find.byType(LoginScreen), findsOneWidget);
     expect(server.requests.where((r) => r.path.endsWith(ApiEndpoints.tokenRefresh)), isNotEmpty);
     expect(await const FlutterSecureStorage().read(key: 'access_token'), isNull);
-    await _clearToasts(tester);
+    await clearToasts(tester);
   });
 }

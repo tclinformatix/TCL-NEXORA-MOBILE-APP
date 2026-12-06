@@ -1,6 +1,8 @@
 import 'package:integration_test/integration_test.dart';
 
 import 'flows/app_flows.dart';
+import 'flows/leave_flow.dart';
+import 'flows/payroll_flow.dart';
 
 /// The app's main journeys on a device or emulator, against the fake server:
 ///
@@ -10,4 +12,6 @@ import 'flows/app_flows.dart';
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   appFlows();
+  leaveFlows();
+  payrollFlows();
 }
