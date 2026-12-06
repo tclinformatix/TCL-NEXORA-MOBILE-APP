@@ -59,6 +59,9 @@ dev_dependencies:
   # Already in the app through path_provider; download tests point it at a
   # temporary folder instead of the real Downloads.
   path_provider_platform_interface: ^2.1.2
+  alchemist: ^0.15.0
+  integration_test:
+    sdk: flutter
 
 flutter_launcher_icons:
   android: "launcher_icon"
