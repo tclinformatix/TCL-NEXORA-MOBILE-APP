@@ -29,6 +29,7 @@ class CustomTextFormField extends StatelessWidget {
   // final BuildContext context;
   final String? label;
   final String? hint;
+  final Iterable<String>? autofillHints;
   final TextEditingController controller;
   final TextStyle? textStyle;
   final TextStyle? hintStyle;
@@ -61,6 +62,7 @@ class CustomTextFormField extends StatelessWidget {
     // required this.context,
     this.label,
     this.hint,
+    this.autofillHints,
     required this.controller,
     this.textStyle,
     this.hintStyle,
@@ -144,6 +146,7 @@ class CustomTextFormField extends StatelessWidget {
         TextFormField(
           onFieldSubmitted: onFieldSubmitted,
           autovalidateMode: autoValidateMode,
+          autofillHints: autofillHints,
           controller: controller,
           readOnly: isReadOnly,
           keyboardType: textInputType,

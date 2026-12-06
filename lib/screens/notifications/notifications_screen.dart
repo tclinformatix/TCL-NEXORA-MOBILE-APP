@@ -162,7 +162,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     // );
     final control = textScale + 38;
     final fontSizeRatio = textScale/16;
-    final extraHeight = fontSizeRatio < 1 ? -0.4
+    final extraHeight = fontSizeRatio < 1 ? -0.28
         : fontSizeRatio >= 1 && fontSizeRatio < 1.1 ? 0
         : fontSizeRatio >= 1.1 && fontSizeRatio < 1.2 ? 0.8
         : fontSizeRatio >= 1.2 && fontSizeRatio < 1.3 ? 1.55

@@ -574,6 +574,30 @@ period report is a smaller `AppBarChart` example.
 | `DeleteDialog` / `ActionConfirmationDialog` (`lib/widgets/dialogs/confirmation_dialogs.dart`) | Delete confirmation and generic confirm-with-optional-form dialogs. |
 | `CupertinoSlidingSegmentedControl<T>` (`package:cupertino_ui/cupertino_ui.dart`) | **Always preferred over Material's `SegmentedButton`** for choosing one of a few options (view mode, number format, alignment, theme). `SegmentedButton` is not used anywhere in the app — don't introduce it. Wrap it in `SizedBox(width: double.infinity)`, give each segment a `Padding(vertical: 8, horizontal: 8)` + `Text` (`bodySmall`, `w600`, white in dark mode — the control's own text colour vanishes into the thumb), and guard `onValueChanged` against `null` and against read-only mode. Examples: `settings_screen.dart`, `template_block_form.dart` (alignment, with icons), `bank_advice_template_editor_screen.dart` (number format). |
 
+#### Autofill and saved passwords (auth screens)
+
+Added 2026-12-06. Credentials only autofill and save when **three** things are in place; a `AutofillGroup` alone does
+nothing, which is why the first attempt (group + `finishAutofillContext`, no hints) showed no prompt.
+
+- **Hints on every field** — `CustomTextFormField(autofillHints: const [AutofillHints.x])`. Login / sign-up / reset
+  identifier = `username` (**not** `email`: an Employee ID is accepted too); Login password = `password`; Sign-up and
+  Change Password new + confirm = `newPassword`; Change Password current = `password`; Verify Email code = `oneTimeCode`.
+- **One `AutofillGroup` around the `Form`** on Login, Sign-up and Change Password, with
+  `onDisposeAction: AutofillContextAction.cancel`. The default (`commit`) saves whenever the screen is disposed —
+  including after a refused password, or on the forced-change path, where the credential is the default password.
+- **An explicit `TextInput.finishAutofillContext()` on success only** (`import 'package:flutter/services.dart'`; it is
+  not re-exported by `material_ui`), called **before** navigating away or clearing the controllers
+  (`ChangePasswordScreen._resetForm`).
+
+Emulator checks: Android needs an autofill service enabled (Settings → System → Languages & input → Autofill
+service; Google's needs a signed-in account) or nothing ever prompts; use a cold run, not a hot restart. iOS saves
+through the keychain prompt, but cross-app suggestions need an Associated Domains `webcredentials` entitlement (not
+set up). The forced-change screen has no username field, so a saved entry from it can lack the ID.
+
+Test: `test/widgets/auth_autofill_test.dart` — reads `tester.testTextInput.log` for `TextInput.finishAutofillContext`
+(`true` = save, `false` = cancel) and the `TextField.autofillHints`. Assert `contains(true)` / `isNot(contains(true))`,
+never "no call": the group's cancel-on-dispose always sends a `false`.
+
 ### Audit History — `lib/modals/`
 
 | Widget | Use for |

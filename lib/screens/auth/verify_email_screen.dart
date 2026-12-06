@@ -224,6 +224,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                             label: 'Verification Code',
                             hint: 'Enter 6-digit code',
                             controller: _codeController,
+                            autofillHints: const [AutofillHints.oneTimeCode],
                             autoFocus: true,
                             validator: _validateCode,
                             errorText: authProvider.fieldErrors?['verification_code'],
